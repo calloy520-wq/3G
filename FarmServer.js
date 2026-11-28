@@ -54,6 +54,24 @@ function farmReadRow_(sh, row) {
   return { name: String(v[0]), ver: Number(v[1]) || 0, rev: Number(v[2]) || 0, json: v.slice(5).map(function (c) { return String(c || ''); }).join('') };
 }
 
+// 重新開始：刪掉這個名字的存檔與自訂 Q 版（名字空出來，可以重新取名或用同名從頭玩）
+function farmDelete(name) {
+  const nm = farmCleanName_(name);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  try {
+    const sh = farmSheet_();
+    const row = farmFindRow_(sh, nm);
+    if (row) sh.deleteRow(row);
+    const cb = farmSheet_().getParent().getSheetByName(FARM_CHIBI_SHEET_);
+    if (cb) { const r2 = farmFindRow_(cb, nm); if (r2) cb.deleteRow(r2); }
+    const props = PropertiesService.getScriptProperties();
+    props.deleteProperty('help:' + nm); props.deleteProperty('mail:' + nm);
+    CacheService.getScriptCache().remove('cb:' + nm);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
 function farmLoad(name) {
   const nm = farmCleanName_(name);
   const sh = farmSheet_();

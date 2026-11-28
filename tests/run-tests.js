@@ -166,7 +166,7 @@ test('Index.html 前端呼叫的後端函式都存在', () => {
 
 function memProps() {
   const m = {};
-  return { getScriptProperties: () => ({ getProperty: (k) => m[k] || null, setProperty: (k, v) => { m[k] = v; } }) };
+  return { getScriptProperties: () => ({ getProperty: (k) => m[k] || null, setProperty: (k, v) => { m[k] = v; }, deleteProperty: (k) => { delete m[k]; } }) };
 }
 const gasStubs = () => ({
   PropertiesService: memProps(),
@@ -221,6 +221,7 @@ function fakeSpreadsheetApp() {
       getLastRow: () => rows.length,
       setFrozenRows() {},
       appendRow(r) { rows.push(r.map(norm)); },
+      deleteRow(r) { rows.splice(r - 1, 1); },
       getRange(r, c, nr, nc) {
         return {
           getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] === undefined ? '' : row[c - 1 + j]); out.push(o); } return out; },
@@ -313,6 +314,17 @@ test('farm：同步位置，看得到同地點的其他人、看不到自己與�
   assert.strictEqual(r.others[0].l, 'd', '別人看得到我選的造型');
   c.farmPresence('丁', 'village', 1, 1, 'up', false, '', '<script>');
   assert.strictEqual(c.farmPresence('甲', 'village', 3, 4, 'up', false).others.find(o => o.n === '丁').l, 'a', '亂傳的造型變回預設');
+});
+
+test('farm：重新開始會刪掉這個名字的存檔，名字可以重新使用', () => {
+  const st = farmStubs(); st.PropertiesService = memProps(); const c = load(st);
+  c.farmSave('老王', JSON.stringify({ v: 3, plots: {} }), 0);
+  c.farmSave('小紅', JSON.stringify({ v: 3, plots: {} }), 0);
+  assert.strictEqual(c.farmLoad('老王').exists, true);
+  c.farmDelete('老王');
+  assert.strictEqual(c.farmLoad('老王').exists, false);
+  assert.strictEqual(c.farmLoad('小紅').exists, true, '別人的存檔不受影響');
+  assert.strictEqual(c.farmSave('老王', JSON.stringify({ v: 3, plots: {} }), 0).ok, true, '同名可以重新開始');
 });
 
 test('farm：拜訪名冊列出所有玩家、新的在前；地點可以用中文名字', () => {

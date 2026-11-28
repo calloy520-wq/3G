@@ -106,6 +106,8 @@
   .zoom[hidden] { display: none; }
   .zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
   .wpic img { cursor: zoom-in; }
+  .btns button.danger { background: #b23a2b; color: #fff; border-color: #7e2216; }
+  .btns button.danger:disabled { opacity: 0.6; }
   .chip.quest { color: #6b3d0a; background: #fff3c4; cursor: pointer; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .npc .emo { flex: 0 0 auto; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 56px; background: #efe3c8; border-radius: 8px; }
   .intro.chap h2 { font-size: 26px; letter-spacing: 4px; color: #8a3324; }
@@ -2057,8 +2059,8 @@
     if (b.dataset.propose) return propose(b.dataset.propose);
     if (b.dataset.ring) { if (S.money < RING_PRICE) return toast('錢不夠'); S.money -= RING_PRICE; S.ring = (S.ring || 0) + 1; refreshHud(); cloudSave('force'); return openNpc('courtesan', '同心結……祝妳心想事成。'); }
     if (b.dataset.roster) return openRoster();
-    if (b.dataset.reset === 'ask') return showPanel('<h2>重新開始？</h2><p>田地、房子、材料、金錢和日期都會回到第一天。</p><div class="btns"><button type="button" data-close>取消</button><button class="main" type="button" data-reset="yes">重新開始</button></div>');
-    if (b.dataset.reset === 'yes') { var keepAv = S.avatar; S = freshState(); S.avatar = keepAv; S.intro = 1; buildAll(); enterMap(S.map, S.pos.x, S.pos.y, 'up'); closePanel(); cloudSave('force'); }
+    if (b.dataset.reset === 'ask') return showPanel('<h2>重新開始？</h2><p><b style="color:var(--cinnabar)">所有進度都會刪掉、無法復原</b>：田地、房子、金錢、外貌、衣服、同伴、伴侶、劇情。</p><p>刪掉後從序章重新開始，' + (HAS_GAS ? '也可以換一個新名字。' : '重新選外貌。') + '</p><div class="btns"><button type="button" data-close>取消</button><button class="danger" type="button" data-reset="yes">全部刪掉，重新開始</button></div>');
+    if (b.dataset.reset === 'yes') return resetAll();
     if (b.dataset.login) return doLogin();
     if (b.dataset.logout) { cloudSave(); lockPanel = true; return showLogin(); }
     if (b.dataset.reload) return reloadCloud();
@@ -3189,8 +3191,8 @@
     showPanel('<h2>' + houseOf(S.houseLv).name + '（' + S.houseLv + '／' + HOUSE_MAX + ' 級）</h2><p>' + houseOf(S.houseLv).desc + '</p>' + houseUpgradeHtml() + '<p class="pr">也可以到桃源鎮的公輸木匠鋪找公輸妍。木料石料在田裡和樹林清雜物取得，礦石在大石頭裡。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
-    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button class="danger" type="button" data-reset="ask">重新開始</button></div>');
+    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button class="danger" type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
@@ -3228,6 +3230,16 @@
       if (!d) { lockPanel = false; closePanel(); return toast('讀取失敗，稍後再試'); }
       CLOUD.rev = res.rev; lockPanel = false; veil.hidden = true; boot(d); CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取最新');
     }).withFailureHandler(function () { toast('連線失敗，稍後再試'); }).farmLoad(CLOUD.name);
+  }
+  function resetAll() {
+    var wipeLocal = function () { try { localStorage.removeItem(localKey()); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('farm_cb:' + (CLOUD.name || '') + ':') === 0) localStorage.removeItem(k); }); } catch (e) { /* 略過 */ } };
+    if (!HAS_GAS) { wipeLocal(); S = freshState(); buildAll(); boot(S); lockPanel = false; closePanel(); return startIntro(); }
+    var b2 = panel.querySelector('[data-reset="yes"]'); if (b2) { b2.disabled = true; b2.textContent = '刪除中……'; }
+    google.script.run.withSuccessHandler(function () {
+      wipeLocal(); try { localStorage.removeItem('farm_name'); } catch (e) { /* 略過 */ }
+      CLOUD.name = ''; CLOUD.rev = 0; CLOUD.lastJson = ''; MYCB.sig = '';
+      boot(freshState()); lockPanel = true; showLogin('進度已經刪掉了。輸入名字重新開始（可以換新名字）。');
+    }).withFailureHandler(function (err) { showPanel('<h2>刪不掉</h2><p>' + esc(err && err.message ? err.message : '連線不穩') + '</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmDelete(CLOUD.name);
   }
   function showLogin(msg) {
     var last = ''; try { last = localStorage.getItem('farm_name') || ''; } catch (e) { /* 略過 */ }
