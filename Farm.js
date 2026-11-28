@@ -433,8 +433,11 @@ function farmDirect_(g, ctx, adult) {
 // 畫角色：固定長相（look）＋服裝＋表情＋動作＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；
 // 免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
 const FARM_IMG_DAILY_MAX_ = 60;
+const FARM_COUPLE_BASE_ = '1girl, 1boy, adult woman, adult man, hetero, couple, anime, beautiful face, detailed eyes, long eyelashes';
+const FARM_PLAYER_LOOK_ = 'short black hair';   /* 主角（玩家）：和農場 Q 版一樣黑短髮，事件圖只畫背影 */
 const FARM_EVENT_SCENES_ = {
-  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, gentle smile', action: 'sitting in water, leaning back on rocks, wet hair, looking at viewer', scene: 'upper body, onsen, hot spring, steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true },
+  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning head on his shoulder, partially submerged', scene: 'upper body, sitting side by side in hot spring, shoulder to shoulder, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
+    player: 'from behind, back view, face not visible, bare shoulders, towel on head, partially submerged' },
   wedding: { outfit: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments', expr: 'blush, happy tears, smile', action: 'holding red silk, looking at viewer, slight head tilt', scene: 'upper body, wedding chamber, red candles, warm lighting, bokeh' },
   fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
   mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' }
@@ -449,10 +452,19 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (used >= FARM_IMG_DAILY_MAX_) throw new Error('今天的圖畫太多了，明天再來吧');
   cache.put(key, String(used + 1), 86400);
   const scene = farmNightLight_(farmTags_(parts.scene, 220) || 'cowboy shot');
-  const prompt = [FARM_LOOK_BASE_, g.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
+  const her = [g.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160)].filter(Boolean).join(', ');
   const land = parts.orientation === 'landscape';
-  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, multiple girls, modern clothes', adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
-  return { base64: img.base64, seed: img.seed, prompt: prompt };
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, modern clothes';
+  let prompt, chars;
+  if (parts.player) {
+    /* 雙人畫面：主角背對鏡頭、看不到臉（玩家自己代入），用 NovelAI V5 角色提示詞分開描述兩人 */
+    prompt = [FARM_COUPLE_BASE_, scene, 'ancient chinese setting'].join(', ');
+    chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'boy, adult man, ' + FARM_PLAYER_LOOK_ + ', ' + farmTags_(parts.player, 160) }];
+  } else {
+    prompt = [FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].join(', ');
+  }
+  const img = generateNaiImage_({ prompt: prompt, characters: chars, uc: uc + (chars ? ', extra girls' : ', multiple girls'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
 // 每回合生圖：導演讀這一刻決定畫面；導演失敗就用聊天 AI 給的表情與畫面
@@ -469,7 +481,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
 function farmEventImage(name, charId, eventId, adult) {
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
-  const parts = { outfit: ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene };
+  const parts = { outfit: ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, player: ev.player };
   if (ev.nudeOk && adult === true) parts.outfit = 'nude, completely nude';
   return farmDrawCast_(name, charId, parts, adult);
 }

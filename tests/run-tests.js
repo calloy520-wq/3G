@@ -430,8 +430,14 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
   const c = load(st);
   c.farmEventImage('甲', 'xiangning', 'spring');
-  assert.ok(sent.input.includes('onsen') && sent.input.includes('towel') && sent.input.includes('black hair'));
+  const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(sent.input.includes('onsen') && sent.input.includes('1boy') && caps.length === 2, '溫泉事件畫主角一起（兩人）');
+  assert.ok(caps[0].includes('towel') && caps[0].includes('black hair') && caps[1].includes('face not visible'), '她的長相＋浴巾，主角背影看不到臉');
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
+  c.farmEventImage('甲', 'xiangning', 'spring', true);
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[0].char_caption.includes('nude'), '成人開啟才換掉浴巾');
+  const pl = c.buildNaiPayload_({ prompt: 'onsen', characters: [{ prompt: 'girl, nude, towel' }], adultMode: false });
+  assert.ok(!/\bnude\b/.test(pl.parameters.v4_prompt.caption.char_captions[0].char_caption), '成人關閉：角色提示詞也拿掉裸露');
   c.farmEventImage('甲', 'xiaotao', 'wedding');
   assert.ok(sent.input.includes('wedding') && sent.input.includes('peach colored hair'));
   assert.throws(() => c.farmEventImage('甲', 'xiaotao', 'evil'), /沒有這個場景/);

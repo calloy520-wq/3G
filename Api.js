@@ -195,7 +195,8 @@ function buildNaiPayload_(params) {
   params = params || {};
   const size = clampNaiSize_(params.width, params.height);
   const chars = (Array.isArray(params.characters) ? params.characters : [])
-    .filter(function (c) { return c && String(c.prompt || '').trim(); });
+    .filter(function (c) { return c && String(c.prompt || '').trim(); })
+    .map(function (c) { return params.adultMode === false ? { prompt: stripNudeTags_(String(c.prompt)), uc: c.uc } : c; });   /* 多人時每個人的描述也一樣拿掉裸露標籤 */
 
   let prompt = String(params.prompt || '').trim();
   if (params.adultMode === false) prompt = stripNudeTags_(prompt);   /* 成人模式關閉：先把裸露標籤從正面提示詞拿掉，負面詞再擋一次 */

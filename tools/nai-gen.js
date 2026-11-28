@@ -6,6 +6,7 @@
 // 用法：
 //   node tools/nai-gen.js --out 路徑.png --prompt "1girl, ..." [--uc "..."] [--style sweet]
 //        [--size portrait|landscape|square] [--seed 123] [--scale 5] [--adult] [--dry]
+//   --chars '[{"prompt":"girl, ..."},{"prompt":"boy, ..."}]' 兩人以上時分開描述每個人（NovelAI V5 角色提示詞）
 //   --scale 聽話指數（NovelAI 的 Prompt Guidance），預設 5，越高越照提示詞畫
 //   --adult 不加就是成人模式關閉（性感不露點）
 //   --dry   只印出請求內容，不呼叫 NovelAI
@@ -39,6 +40,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Api.js'), 'utf8'), c
 const payload = ctx.buildNaiPayload_({
   prompt: opt.prompt,
   uc: typeof opt.uc === 'string' ? opt.uc : '',
+  characters: typeof opt.chars === 'string' ? JSON.parse(opt.chars) : undefined,
   artStyle: typeof opt.style === 'string' ? opt.style : undefined,
   adultMode: Boolean(opt.adult),
   width: size[0],
