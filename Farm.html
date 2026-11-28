@@ -1258,7 +1258,7 @@
       var got = addAff(id, delta, true);
       cloudSave('force'); openGeneral(id, reply, mood);
       if (got > 0) toast(g.name + '的好感 +' + got);
-      if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene);
+      if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene, msg, reply);
     };
     if (!HAS_GAS) { setTimeout(function () { done(g.lines[Math.floor(Math.random() * g.lines.length)] + '（試玩版沒有連 AI，上線後就能自由對話、每回合生圖）', 'smile', 1, st.mem.summary, ''); }, 300); return; }
     var d = dateParts();
@@ -1266,7 +1266,7 @@
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
       .farmChat(CLOUD.name, id, msg, { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), spouses: S.spouses || [], neglect: st.married ? S.day - (st.lastTalk || S.day) : 0, date: d.year + ' ' + d.season + ' 第 ' + d.day + ' 日' });
   }
-  function drawChatImage(id, mood, scene) {
+  function drawChatImage(id, mood, scene, msg, reply) {
     var say = document.getElementById('chatSay');
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     google.script.run.withSuccessHandler(function (res) {
@@ -1279,7 +1279,7 @@
         else pic.querySelector('img').src = res.base64;
       }
     }).withFailureHandler(function (err) { var w = document.getElementById('imgWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; })
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn());
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { msg: msg || '', reply: reply || '', place: M ? M.name + (NPC[CAST[id].where] ? '・' + NPC[CAST[id].where].title : '') : '', time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })() });
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */

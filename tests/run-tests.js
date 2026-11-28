@@ -454,6 +454,24 @@ test('farm：成人開關——只有玩家打開（adult === true）時才不�
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
 });
 
+test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提示詞；角色固定長相一定在', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => {
+    calls.push({ u, body: JSON.parse(o.payload) });
+    if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"orientation":"portrait","scene":"upper body, pavilion, night","outfit":"sleepwear","action":"holding hands, pov hands, looking at viewer","expression":"blush, shy smile"}' } }] }));
+    return resp(200, '');
+  } };
+  const c = load(st);
+  const r = c.farmChatImage('甲', 'xiaotao', 'shy', '', false, { msg: '可以牽妳的手嗎', reply: '是、是的……', place: '香凝閣', time: '夜' });
+  const dir = calls.find(x => /openrouter/.test(x.u)).body.messages;
+  assert.ok(dir[0].content.includes('NATURAL, ALIVE POSE') && dir[0].content.includes('towel'));
+  assert.ok(dir[1].content.includes('可以牽妳的手嗎') && dir[1].content.includes('白') === false);
+  assert.ok(r.prompt.includes('peach colored hair') && r.prompt.includes('sleepwear') && r.prompt.includes('holding hands') && r.prompt.includes('warm ambient light'));
+  assert.ok(!r.prompt.includes('servant hanfu'), '導演換了服裝就不用預設服裝');
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };

@@ -248,59 +248,87 @@ const FARM_CAST_ = {
   hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'], seed: 5201314,
     harem: '嘴上吃醋會發脾氣，但重情義最後會接受；最怕被冷落',
     persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，自稱「本將」。',
-    look: 'long red hair, high ponytail, swept bangs, gold tiara hair ornament, orange eyes, pink hanfu, crossed collar, red sash, gold shoulder armor on both shoulders' },
+    look: 'long red hair, high ponytail, swept bangs, gold tiara hair ornament, orange eyes',
+    outfit: 'pink hanfu, crossed collar, red sash, gold shoulder armor on both shoulders',
+    expr: 'confident grin' },
   xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'], seed: 31313,
     harem: '理性接受，會說「家和萬事興」之類的話，但會淡淡地酸一句',
     persona: '白衣軍師，二十多歲。書香世家出身，為避戰禍隱居，常在香凝閣聽曲。冷靜聰慧、說話文雅愛用典故，表面冷淡其實很在意人；不擅體力活、怕熱。',
-    look: 'long straight silver hair, half updo, white jade hairpin, ice blue eyes, calm elegant face, white and pale blue hanfu, silver embroidery, feather fan tucked in sash' },
+    look: 'long straight silver hair, half updo, white jade hairpin, ice blue eyes, calm elegant face',
+    outfit: 'white and pale blue hanfu, silver embroidery, feather fan tucked in sash',
+    expr: 'calm faint smile' },
   cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'], seed: 41419,
     harem: '單純，覺得家裡人多很熱鬧，偶爾會羨慕別人被疼',
     persona: '獵戶出身的弓手，二十出頭。百步穿楊，熟悉山林動物，在牧歌商行幫忙。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
-    look: 'long brown hair, high ponytail, green ribbon, bright green eyes, fair skin, green and white hanfu, short sleeves, leather bracer, quiver strap across chest' },
+    look: 'long brown hair, high ponytail, green ribbon, bright green eyes, fair skin',
+    outfit: 'green and white hanfu, short sleeves, leather bracer, quiver strap across chest',
+    expr: 'cheerful smile' },
   seed: { name: '蘇青禾', moods: ['smile'], seed: 11101,
     harem: '有點落寞但溫柔包容，會默默關心其他姊妹',
     persona: '青禾種子鋪老闆娘，二十多歲。溫柔細心、愛花草，說話慢慢的帶點鄉音，最開心的事是聽客人說作物豐收；有點怕蟲。',
-    look: 'long brown hair, low ponytail, green eyes, gentle expression, straw hat on back, green hanfu, apron, flower hair ornament' },
+    look: 'long brown hair, low ponytail, green eyes, flower hair ornament',
+    outfit: 'green hanfu, apron, straw hat on back',
+    expr: 'gentle smile' },
   ranch: { name: '秦牧歌', moods: ['smile'], seed: 22203,
     harem: '覺得多了家人很好，常把大家當成一窩小雞來照顧',
     persona: '牧歌商行的年輕老闆，二十出頭。元氣十足、大嗓門、把每隻動物都當家人，會幫動物取名字；不太會算帳。',
-    look: 'short orange hair, side braid, amber eyes, energetic grin, blue bandana, brown vest over white hanfu, rolled up sleeves' },
+    look: 'short orange hair, side braid, amber eyes',
+    outfit: 'blue bandana, brown vest over white hanfu, rolled up sleeves',
+    expr: 'energetic grin' },
   carpenter: { name: '公輸妍', moods: ['smile'], seed: 33303,
     harem: '毒舌吐槽「房子又要蓋大了」，其實不討厭',
     persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、有點毒舌，對做工粗糙的東西很挑剔；其實偷偷收集可愛的木雕。',
-    look: 'black hair in high bun, wooden hairpin, sharp dark eyes, confident smirk, white headband, dark blue short work hanfu, tool belt' },
+    look: 'black hair in high bun, wooden hairpin, sharp dark eyes',
+    outfit: 'white headband, dark blue short work hanfu, tool belt',
+    expr: 'confident smirk' },
   mayor: { name: '程婉', moods: ['smile'], seed: 88808,
     harem: '在意名聲與公平，要求主角一視同仁、別讓鎮上說閒話',
     persona: '桃源鎮里長，二十多歲。沉穩可靠、處事公正、關心鎮民，說話得體；私下很愛吃甜食，工作太多時會小小抱怨。',
-    look: 'neat dark green hair in elegant bun, jade hairpin, calm wise amber eyes, scholarly smile, dark teal official robe' },
+    look: 'neat dark green hair in elegant bun, jade hairpin, calm wise amber eyes',
+    outfit: 'dark teal official robe',
+    expr: 'composed smile' },
   tavern: { name: '柳如煙', moods: ['smile'], seed: 44404,
     harem: '看得很開，笑主角風流，偶爾故意試探',
     persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
-    look: 'long wavy black hair, loose updo, purple eyes, alluring smile, mole under eye, red and black hanfu, off shoulder' },
+    look: 'long wavy black hair, loose updo, purple eyes, mole under eye',
+    outfit: 'red and black hanfu, off shoulder',
+    expr: 'alluring smile' },
   casino: { name: '金六娘', moods: ['smile'], seed: 55505,
     harem: '把後宮當成一場賭局，自信自己會贏得最多寵愛',
     persona: '金骰坊莊家，二十多歲。精明狡黠、愛財、賭技高超但講規矩，說話帶著笑意和試探；欣賞有膽識的人。',
-    look: 'silver hair, twin buns, golden eyes, sly playful smile, black and gold hanfu with chinese knot buttons, folding fan' },
+    look: 'silver hair, twin buns, golden eyes',
+    outfit: 'black and gold hanfu with chinese knot buttons, folding fan',
+    expr: 'sly playful smile' },
   black: { name: '影娘', moods: ['smile'], seed: 77707,
     harem: '不太說話，但會不動聲色地打聽其他人的事',
     persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
-    look: 'dark hooded cloak, black face mask covering lower face, long dark purple hair, glowing violet eyes, dark clothes' },
+    look: 'long dark purple hair, glowing violet eyes',
+    outfit: 'dark hooded cloak, black face mask covering lower face, dark clothes',
+    expr: 'narrowed eyes' },
   xiangning: { name: '沈香凝', moods: ['smile'], seed: 70101,
     harem: '溫柔大度、從不抱怨，但會在曲子裡流露淡淡的寂寞',
     persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
-    look: 'long flowing black hair, half updo, gold phoenix hairpin with tassels, red eyes, red eyeshadow, beauty mark, crimson and white layered silk hanfu, off shoulder' },
+    look: 'long flowing black hair, half updo, gold phoenix hairpin with tassels, red eyes, red eyeshadow, beauty mark',
+    outfit: 'crimson and white layered silk hanfu, off shoulder',
+    expr: 'gentle elegant smile' },
   meier: { name: '蘇媚兒', moods: ['smile'], seed: 70202,
     harem: '超會吃醋、愛撒嬌爭寵，會問「她跟我誰比較好嘛」',
     persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的常帶「嘛～」；舞跳得最好，其實很怕寂寞。',
-    look: 'long wavy pink hair, side ponytail, gold bell hair ornaments, golden eyes, playful smile, pink and gold dancer outfit, bare shoulders, bare midriff, sheer veil sleeves, gold bracelets' },
+    look: 'long wavy pink hair, side ponytail, gold bell hair ornaments, golden eyes',
+    outfit: 'pink and gold dancer outfit, bare shoulders, bare midriff, sheer veil sleeves, gold bracelets',
+    expr: 'playful wink, smile' },
   lengyue: { name: '冷月', moods: ['smile'], seed: 70303,
     harem: '嘴上說不在乎，其實獨占欲很強，被冷落會變得更冷',
     persona: '香凝閣紅牌，以劍舞聞名，二十出頭。高冷寡言、驕傲，說話簡短冷淡；據說曾是劍客，只對真正認可的人展露笑容。',
-    look: 'very long straight black hair, silver crescent moon hairpin, cold violet eyes, aloof expression, black and silver hanfu with side slit, sheer black shawl' },
+    look: 'very long straight black hair, silver crescent moon hairpin, cold violet eyes',
+    outfit: 'black and silver hanfu with side slit, sheer black shawl',
+    expr: 'aloof expression, faint smile' },
   xiaotao: { name: '小桃', moods: ['smile'], seed: 70404,
     harem: '覺得自己身分低不敢爭，難過時只會偷偷掉眼淚',
     persona: '香凝閣的侍女，剛滿二十的成年女子。單純善良、害羞、做事勤快，說話客氣常說「是、是的」；偷偷憧憬鎮外的世界。',
-    look: 'peach colored hair, low side braid, pink ribbon, warm brown eyes, gentle smile, simple pale pink servant hanfu, white apron' }
+    look: 'peach colored hair, low side braid, pink ribbon, warm brown eyes',
+    outfit: 'simple pale pink servant hanfu, white apron',
+    expr: 'shy smile, blush' },
 };
 const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, embarrassed, shy', cry: 'tears, sad', surprised: 'surprised, open mouth', laugh: 'laughing, happy, closed eyes' };
 const FARM_CHAT_DAILY_MAX_ = 80;
@@ -359,15 +387,59 @@ function farmChat(name, genId, message, ctx) {
   return { reply: reply, mood: mood, affinity: delta, summary: newSummary, scene: scene };
 }
 
-// 畫角色：固定長相＋表情＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
+// ---------- 生圖導演（參考 FATE）：先請 AI 讀這一刻，決定構圖、姿勢、服裝、表情，再交給 NovelAI ----------
+const FARM_DIRECTOR_RULES_ = [
+  'You are an elite visual director and NovelAI Diffusion V5 prompt writer for an ancient-China farming romance game.',
+  'Read the moment (Traditional Chinese) and output ONE cinematic shot of the single heroine. 100% English, crisp Danbooru tags plus at most one short natural-language clause for mood or lighting.',
+  'RULES:',
+  '1. PEOPLE FIRST: her face, expression and body language are the subject; props and scenery are atmosphere and never fill the frame.',
+  '2. NATURAL, ALIVE POSE: never a stiff symmetrical straight-on pose. Pick body language that fits the moment and her personality: weight on one leg, head tilt, hand on cheek or chin, arms behind back, leaning on something, looking over shoulder, mid-step, sitting casually; add motion (hair blowing, sleeves swaying). Prefer three-quarter view or from the side, and a lively angle (slightly from below or above).',
+  '3. FRAMING: "cowboy shot" or "upper body"; tender or romantic moments use "upper body" or "close-up" with soft lighting, blush, bokeh. Nothing may block her face.',
+  '4. CURRENT MOMENT: depict what is happening at the END of her reply. If the player\'s line is an intimate gesture (holding hands, headpat, hug, feeding, leaning on shoulder, kiss) and she accepts it, depict that gesture with her reaction.',
+  '5. CAMERA = THE PLAYER (first-person POV): never draw the player\'s face or body. She is looking at viewer unless the moment says otherwise. Add "pov hands" only if the player\'s hand directly touches her (holding hands, headpat, cheek touch), small at the frame edge.',
+  '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
+  '7. Setting is ancient China (Three Kingdoms era): no modern objects.',
+  '8. Do NOT write character names, count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
+  'Output strictly JSON: {"orientation":"portrait or landscape (landscape only for wide scenery)","scene":"framing + location + time + lighting tags","outfit":"final clothing tags","action":"pose, gesture, gaze, props","expression":"facial expression tags"}'
+].join('\n');
+
+// 夜景補暖光、黃昏保留膚色（FATE 的 addNightFillLight_ 簡化版）
+function farmNightLight_(p) {
+  const s = String(p || '');
+  if (/\b(sunset|golden hour|dusk|evening)\b/i.test(s)) return /natural skin tone/i.test(s) ? s : s + ', natural skin tone, soft lighting';
+  if (!/\b(night|midnight|dark)\b/i.test(s)) return s;
+  if (/\b(warm|lamp|lantern|candle|fire|natural skin tone)\b/i.test(s)) return s;
+  return s + ', warm ambient light, natural skin tone';
+}
+function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 200); }
+
+// ctx: { msg 玩家剛說的話, reply 角色的回覆, mood, place, time }
+function farmDirect_(g, ctx, adult) {
+  const sys = FARM_DIRECTOR_RULES_.replace('ADULT_RULE', adult === true
+    ? 'adult mode is ON, so follow the moment (nude or towel as the moment implies) and add "wet skin, steam"'
+    : 'adult mode is OFF, so she wears a towel ("wrapped in towel"), sexy but never nude, and add "wet skin, steam"');
+  const user = [
+    'Heroine: ' + g.name + '. Personality: ' + g.persona,
+    'default_outfit: ' + g.outfit,
+    'default_expression: ' + g.expr,
+    'Location: ' + String(ctx.place || '桃源鎮').slice(0, 30) + '　Time: ' + String(ctx.time || '').slice(0, 40),
+    'Mood hint: ' + String(ctx.mood || 'smile'),
+    'Player says: ' + String(ctx.msg || '').slice(0, 200),
+    'She replies: ' + String(ctx.reply || '').slice(0, 240)
+  ].join('\n');
+  try { return callOpenRouterJson_(sys, user, { temperature: 0.35, maxTokens: 400 }); } catch (e) { return null; }
+}
+
+// 畫角色：固定長相（look）＋服裝＋表情＋動作＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；
+// 免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
 const FARM_IMG_DAILY_MAX_ = 60;
 const FARM_EVENT_SCENES_ = {
-  spring: { mood: 'blush, gentle smile', scene: 'onsen, hot spring, wrapped in towel, wet hair, steam, night, lanterns, rocks, upper body' },
-  wedding: { mood: 'blush, happy tears, smile', scene: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments, red candles, wedding chamber, upper body' },
-  fishing: { mood: 'smile', scene: 'fishing, holding fishing rod, riverbank, sitting, willow, sunset' },
-  mining: { mood: 'determined, sweat', scene: 'mountain cave, holding pickaxe, lantern light, rocks, crystals' }
+  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, gentle smile', action: 'sitting in water, leaning back on rocks, wet hair, looking at viewer', scene: 'upper body, onsen, hot spring, steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true },
+  wedding: { outfit: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments', expr: 'blush, happy tears, smile', action: 'holding red silk, looking at viewer, slight head tilt', scene: 'upper body, wedding chamber, red candles, warm lighting, bokeh' },
+  fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
+  mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' }
 };
-function farmDrawCast_(name, charId, moodTags, scene, adult) {
+function farmDrawCast_(name, charId, parts, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
@@ -376,22 +448,30 @@ function farmDrawCast_(name, charId, moodTags, scene, adult) {
   const used = Number(cache.get(key) || 0);
   if (used >= FARM_IMG_DAILY_MAX_) throw new Error('今天的圖畫太多了，明天再來吧');
   cache.put(key, String(used + 1), 86400);
-  const sc = String(scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-  const prompt = [FARM_LOOK_BASE_, g.look, moodTags || 'smile', sc || 'looking at viewer', 'cowboy shot, ancient chinese setting'].join(', ');
-  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face', adultMode: adult === true, width: 832, height: 1216, scale: 6 });
-  return { base64: img.base64, seed: img.seed };
+  const scene = farmNightLight_(farmTags_(parts.scene, 220) || 'cowboy shot');
+  const prompt = [FARM_LOOK_BASE_, g.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
+  const land = parts.orientation === 'landscape';
+  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, multiple girls, modern clothes', adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
-// 每回合生圖：聊天時 AI 回傳的表情與畫面
-function farmChatImage(name, charId, mood, scene, adult) {
-  return farmDrawCast_(name, charId, FARM_MOOD_TAGS_[mood] || 'smile', scene, adult);
+// 每回合生圖：導演讀這一刻決定畫面；導演失敗就用聊天 AI 給的表情與畫面
+function farmChatImage(name, charId, mood, scene, adult, ctx) {
+  const g = FARM_CAST_[charId];
+  if (!g) throw new Error('沒有這個人');
+  const c = Object.assign({}, ctx || {}, { mood: mood });
+  const d = (c.reply || c.msg) ? farmDirect_(g, c, adult) : null;
+  const parts = d && (d.scene || d.action) ? d : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
+  return farmDrawCast_(name, charId, parts, adult);
 }
 
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……
 function farmEventImage(name, charId, eventId, adult) {
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
-  return farmDrawCast_(name, charId, ev.mood, ev.scene, adult);
+  const parts = { outfit: ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene };
+  if (ev.nudeOk && adult === true) parts.outfit = 'nude, completely nude';
+  return farmDrawCast_(name, charId, parts, adult);
 }
 
 // 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）
