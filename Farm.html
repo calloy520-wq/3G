@@ -786,20 +786,20 @@
   /* 桃源鎮（地圖 id 仍是 village，舊存檔相容）：每棟建築走近按動作就會跳出店家 */
   /* 依規模給佔地：香凝閣、里長府最大；酒館、金骰坊次之；一般店 4 格；醫館、鐵匠、空鋪小一點（地圖格座標不進存檔，可以放心改） */
   var TOWN_BUILDINGS = [
-    { id: 'seed', x: 2, y: 2, w: 4, label: '青禾種子鋪', wall: '#efe6cc' },
-    { id: 'ranch', x: 6, y: 2, w: 4, label: '牧歌商行', wall: '#e9dcc0' },
-    { id: 'lotA', x: 10, y: 2, w: 3, label: '空鋪', wall: '#e3d9c4', lot: true },
-    { id: 'lotB', x: 13, y: 2, w: 2, label: '空攤', wall: '#e3d9c4', lot: true },
-    { id: 'smith', x: 15, y: 2, w: 3, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
-    { id: 'carpenter', x: 21, y: 2, w: 4, label: '公輸木匠鋪', wall: '#e6d6b8' },
-    { id: 'mayor', x: 26, y: 1, w: 5, h: 4, label: '里長府', wall: '#f2ead6' },
-    { id: 'lotC', x: 32, y: 2, w: 3, label: '空鋪', wall: '#e3d9c4', lot: true },
-    { id: 'tavern', x: 2, y: 15, w: 5, label: '醉月酒館', wall: '#efe0c8', lantern: true },
-    { id: 'doctor', x: 7, y: 15, w: 3, label: '白芷醫館', wall: '#f4f1ea' },
-    { id: 'casino', x: 10, y: 15, w: 5, label: '金骰坊', wall: '#e8d5a8', gold: true },
-    { id: 'lotD', x: 15, y: 15, w: 3, label: '空鋪', wall: '#e3d9c4', lot: true },
-    { id: 'courtesan', x: 21, y: 15, w: 7, h: 4, label: '香凝閣', wall: '#f4dfe0', lantern: true, pink: true },
-    { id: 'black', x: 33, y: 15, w: 4, label: '黑街', wall: '#5a4a5e', dark: true }
+    { id: 'seed', x: 2, y: 2, w: 5, h: 4, label: '青禾種子鋪', wall: '#efe6cc' },
+    { id: 'ranch', x: 8, y: 2, w: 5, h: 4, label: '牧歌商行', wall: '#e9dcc0' },
+    { id: 'lotA', x: 14, y: 2, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'lotB', x: 18, y: 3, w: 3, h: 3, label: '空攤', wall: '#e3d9c4', lot: true },
+    { id: 'smith', x: 25, y: 2, w: 4, h: 4, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
+    { id: 'carpenter', x: 29, y: 2, w: 5, h: 4, label: '公輸木匠鋪', wall: '#e6d6b8' },
+    { id: 'mayor', x: 35, y: 1, w: 7, h: 5, label: '里長府', wall: '#f2ead6' },
+    { id: 'lotC', x: 43, y: 2, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'tavern', x: 2, y: 18, w: 6, h: 4, label: '醉月酒館', wall: '#efe0c8', lantern: true },
+    { id: 'doctor', x: 9, y: 18, w: 4, h: 4, label: '白芷醫館', wall: '#f4f1ea' },
+    { id: 'casino', x: 14, y: 18, w: 6, h: 4, label: '金骰坊', wall: '#e8d5a8', gold: true },
+    { id: 'lotD', x: 26, y: 18, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'courtesan', x: 31, y: 18, w: 9, h: 5, label: '香凝閣', wall: '#f4dfe0', lantern: true, pink: true },
+    { id: 'black', x: 42, y: 18, w: 5, h: 3, label: '黑街', wall: '#5a4a5e', dark: true }
   ];
   function bldH(b) { return b.h || (b.dark ? 2 : 3); }
   /* ---------- 開店：買下鋪面、選店種、上架自己的貨，每天早上結算；可以請同伴當掌櫃 ---------- */
@@ -1215,27 +1215,27 @@
     });
   }
   function buildVillage() {
-    var W = 40, H = 24, t = [], signs = {}, warps = {}, bld = {}, x, y;
+    var W = 49, H = 28, t = [], signs = {}, warps = {}, bld = {}, x, y;
     function set(x, y, v) { t[y * W + x] = v; }
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) set(x, y, 'g');
     for (x = 0; x < W; x++) { set(x, 0, 't'); set(x, H - 1, 't'); }
     for (y = 0; y < H; y++) { set(0, y, 't'); set(W - 1, y, 't'); }
-    for (x = 2; x <= 37; x++) { set(x, 6, 'p'); set(x, 14, 'p'); }
-    for (y = 7; y <= 13; y++) for (x = 10; x <= 29; x++) set(x, y, 'p');
-    for (y = 15; y <= H - 2; y++) { set(19, y, 'p'); set(20, y, 'p'); }
-    for (y = 1; y <= 5; y++) { set(19, y, 'p'); set(20, y, 'p'); }
-    for (y = 7; y <= 14; y++) for (x = 32; x <= 37; x++) set(x, y, 'A');
-    set(19, H - 1, 'E'); set(20, H - 1, 'E');
-    warps[(H - 1) * W + 19] = { to: 'farm', x: 14, y: 1, name: '自家農場' };
-    warps[(H - 1) * W + 20] = { to: 'farm', x: 15, y: 1, name: '自家農場' };
-    TOWN_BUILDINGS.forEach(function (b) { var by0 = b.y, bh = bldH(b); for (y = by0; y < by0 + bh; y++) for (x = b.x; x < b.x + b.w; x++) { set(x, y, 'Q'); bld[y * W + x] = b.id; } });
-    set(19, 10, 'L');
-    set(14, 8, 'J');
-    set(25, 8, 'V');
-    set(17, 12, 'n'); signs[12 * W + 17] = '桃源鎮：種子、動物、委託都在這裡，也能碰到其他玩家';
-    set(31, 9, 'n'); signs[9 * W + 31] = '黑街：小心荷包';
-    [[2, 9], [2, 11], [36, 3], [6, 9], [6, 11], [12, 20], [27, 20], [7, 20], [32, 20], [29, 16], [30, 18], [17, 20], [23, 21], [37, 4]].forEach(function (p) { if (t[p[1] * W + p[0]] === 'g') set(p[0], p[1], 't'); });
-    return { id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs: signs, warps: warps, bld: bld, outdoor: true, shared: true, entry: { x: 19, y: H - 2 } };
+    for (x = 2; x <= 46; x++) { set(x, 7, 'p'); set(x, 16, 'p'); }
+    for (y = 8; y <= 15; y++) for (x = 12; x <= 36; x++) set(x, y, 'p');
+    for (y = 17; y <= H - 2; y++) { set(23, y, 'p'); set(24, y, 'p'); }
+    for (y = 1; y <= 6; y++) { set(23, y, 'p'); set(24, y, 'p'); }
+    for (y = 8; y <= 17; y++) for (x = 40; x <= 46; x++) set(x, y, 'A');
+    set(23, H - 1, 'E'); set(24, H - 1, 'E');
+    warps[(H - 1) * W + 23] = { to: 'farm', x: 14, y: 1, name: '自家農場' };
+    warps[(H - 1) * W + 24] = { to: 'farm', x: 15, y: 1, name: '自家農場' };
+    TOWN_BUILDINGS.forEach(function (b) { var bh = bldH(b); for (y = b.y; y < b.y + bh; y++) for (x = b.x; x < b.x + b.w; x++) { set(x, y, 'Q'); bld[y * W + x] = b.id; } });
+    set(23, 12, 'L');
+    set(17, 10, 'J');
+    set(30, 10, 'V');
+    set(21, 14, 'n'); signs[14 * W + 21] = '桃源鎮：種子、動物、委託都在這裡，也能碰到其他玩家';
+    set(38, 11, 'n'); signs[11 * W + 38] = '黑街：小心荷包';
+    [[3, 10], [3, 13], [7, 10], [7, 13], [45, 4], [21, 4], [13, 24], [8, 24], [18, 25], [29, 25], [37, 25], [44, 24], [27, 4], [11, 4]].forEach(function (p) { if (t[p[1] * W + p[0]] === 'g') set(p[0], p[1], 't'); });
+    return { id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs: signs, warps: warps, bld: bld, outdoor: true, shared: true, entry: { x: 23, y: H - 2 } };
   }
   var HOUSE_ROWS = {
     1: ['WWUWMWW',
@@ -3561,8 +3561,8 @@
     return IMG[key].complete && IMG[key].naturalWidth ? IMG[key] : null;
   }
   function drawBldImage(tx, ty, tw, th, im) {
-    var x = tx * TS, y = ty * TS, w = tw * TS, h = th * TS, sw = w + 16, sh = sw * im.naturalHeight / im.naturalWidth;
-    if (sh > h + TS * 1.3) { sh = h + TS * 1.3; sw = sh * im.naturalWidth / im.naturalHeight; }
+    var x = tx * TS, y = ty * TS, w = tw * TS, h = th * TS, sw = w + TS * 0.8, sh = sw * im.naturalHeight / im.naturalWidth;
+    if (sh > h + TS * 2) { sh = h + TS * 2; sw = sh * im.naturalWidth / im.naturalHeight; }
     ctx.drawImage(im, x + w / 2 - sw / 2, y + h - sh + 4, sw, sh);
   }
   function drawVillage() {
