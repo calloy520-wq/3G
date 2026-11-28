@@ -106,6 +106,6 @@ node --check Api.js && node tests/run-tests.js
 - 動物 Q 版：`--style flat`（預設 sweet 畫風含「精細背景」會畫出花叢），提示詞 `no humans, solo, single animal, chibi, ...`，負面詞擋 `flowers, plants, bush, multiple animals, group`。存 `assets/animal/<id>.webp`。
 
 ## 遊戲內每回合生圖的導演（2026-11-28）
-- `Farm.js` 的 `farmDirect_`：先請 AI 讀「玩家的話＋角色回覆＋地點時間」產生 scene／outfit／action／expression／orientation，再由 `farmDrawCast_` 組成：基本詞＋固定長相 look＋服裝＋表情＋動作＋畫面（夜景補暖光）。
-- 本機實測方法：`node <scratchpad>/real_director.js <輸出資料夾> '<情境 JSON>'`，用真的 OpenRouter＋NovelAI 跑 Farm.js 的同一套程式（金鑰由環境代理帶上）。
+- `FarmServer.js` 的 `farmDirect_`：先請 AI 讀「玩家的話＋角色回覆＋地點時間」產生 scene／outfit／action／expression／orientation，再由 `farmDrawCast_` 組成：基本詞＋固定長相 look＋服裝＋表情＋動作＋畫面（夜景補暖光）。
+- 本機實測方法：`node <scratchpad>/real_director.js <輸出資料夾> '<情境 JSON>'`，用真的 OpenRouter＋NovelAI 跑 FarmServer.js 的同一套程式（金鑰由環境代理帶上）。
 - 實測結果：加導演後會出現第一人稱牽手、側身舞劍、捧小雞遞給你這類有互動的構圖；舊做法只會站著看鏡頭。

@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..');
 function load(stubs) {
   const ctx = Object.assign({ console: console }, stubs || {});
   vm.createContext(ctx);
-  for (const f of ['Api.js', 'Code.js', 'Farm.js']) {
+  for (const f of ['Api.js', 'Code.js', 'FarmServer.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   }
   return ctx;
@@ -207,7 +207,7 @@ test('getAiComment 正常回傳、失敗時用內建講評', () => {
   assert.ok(fb.title && fb.comment);
 });
 
-// ---------- Farm.js（存檔、多人同步） ----------
+// ---------- FarmServer.js（存檔、多人同步） ----------
 
 // 假試算表：模擬 getRange/getValues/setValues/appendRow，以及「單引號開頭會被當成文字、讀回來時去掉單引號」
 function fakeSpreadsheetApp() {
