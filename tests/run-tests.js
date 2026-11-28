@@ -365,10 +365,11 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
 test('farm：武將對話把人設、記憶、最近 2 回合送給 AI，並驗證回傳', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ OAPIKEY: 'k' });
-  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '```json\n{"reply":"哼，算你有眼光。","mood":"shy","affinity":9,"summary":"玩家請本將喝酒"}\n```' } }] })); } };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '```json\n{"reply":"哼，算你有眼光。","mood":"shy","affinity":9,"summary":"玩家請本將喝酒","scene":"tavern, sitting, holding cup<script>"}\n```' } }] })); } };
   const c = load(st);
   const r = c.farmChat('小紅', 'hongling', '一起喝一杯吧', { summary: '初次見面', turns: [{ u: 'a', a: 'b' }, { u: 'c', a: 'd' }, { u: 'e', a: 'f' }], aff: 30, date: '建安元年 春 第 3 日' });
   assert.strictEqual(r.reply, '哼，算你有眼光。'); assert.strictEqual(r.mood, 'shy'); assert.strictEqual(r.affinity, 5); assert.strictEqual(r.summary, '玩家請本將喝酒');
+  assert.ok(!/[<>]/.test(r.scene) && r.scene.startsWith('tavern, sitting'));
   const sys = sent.messages[0].content, user = sent.messages[1].content;
   assert.ok(sys.includes('燕紅綾') && sys.includes('成年'));
   assert.ok(user.includes('初次見面') && user.includes('一起喝一杯吧') && user.includes('玩家：e') && !user.includes('玩家：a'));
@@ -384,6 +385,31 @@ test('farm：武將對話 AI 回傳怪怪的時候有安全預設值', () => {
   assert.strictEqual(r.reply, '……'); assert.strictEqual(r.mood, 'smile'); assert.strictEqual(r.affinity, 1);
 });
 
+test('farm：每個角色的對話人設都不同（獨立）', () => {
+  const st = farmStubs(); const sys = [];
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯","mood":"smile","affinity":1,"summary":""}' } }] })); } };
+  const c = load(st);
+  ['meier', 'lengyue', 'xiaotao', 'casino'].forEach(id => c.farmChat('甲', id, '你好', {}));
+  assert.ok(sys[0].includes('蘇媚兒') && sys[1].includes('冷月') && sys[2].includes('小桃') && sys[3].includes('金六娘'));
+  assert.ok(sys.every(x => x.includes('成年')));
+});
+
+test('farm：每回合生圖用角色固定長相＋畫面，成人模式關閉、免費範圍', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  const r = c.farmChatImage('甲', 'meier', 'shy', 'dancing, nude, stage, night');
+  assert.strictEqual(r.base64, 'data:image/png;base64,QUJD');
+  assert.ok(sent.input.includes('pink hair') && sent.input.includes('blush') && sent.input.includes('dancing'));
+  assert.ok(!/\bnude\b/.test(sent.input));
+  assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
+  assert.strictEqual(sent.parameters.n_samples, 1); assert.ok(sent.parameters.steps <= 28);
+  assert.throws(() => c.farmChatImage('甲', 'nobody', 'smile', ''), /沒有這個人/);
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
@@ -395,7 +421,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');

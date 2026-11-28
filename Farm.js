@@ -242,29 +242,60 @@ function farmTakeMail(name) {
 }
 
 // ---------- 武將對話（OpenRouter）：人設放在伺服器端；記憶＝長期摘要＋最近 2 回合完整對話，由前端存在玩家存檔 ----------
-const FARM_GENERALS_ = {
-  hongling: {
-    name: '燕紅綾',
-    persona: '赤髮的槍將，二十多歲的成年女性。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮的醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，偶爾自稱「本將」。',
-    moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh']
-  },
-  xue: {
-    name: '司徒雪',
-    persona: '白衣軍師，二十多歲的成年女性。出身書香世家，為避戰禍隱居桃源鎮，常在香凝閣聽曲。冷靜聰慧、說話文雅、愛用典故，表面冷淡其實很在意別人；不擅長體力活，怕熱。',
-    moods: ['smile', 'shy', 'laugh']
-  },
-  cuiwei: {
-    name: '林翠微',
-    persona: '獵戶出身的弓手，二十出頭的成年女性。箭術百步穿楊，熟悉山林與動物，在牧歌商行幫忙照顧牲畜。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
-    moods: ['smile', 'shy', 'angry']
-  }
+// 角色表：人設（對話用）＋長相（每回合生圖用，和 assets/ 的立繪是同一組提示詞與 seed）。所有角色都是成年女性
+const FARM_LOOK_BASE_ = '1girl, solo, adult woman, anime, beautiful face, detailed eyes, long eyelashes';
+const FARM_CAST_ = {
+  hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'], seed: 5201314,
+    persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，自稱「本將」。',
+    look: 'long red hair, high ponytail, swept bangs, gold tiara hair ornament, orange eyes, pink hanfu, crossed collar, red sash, gold shoulder armor on both shoulders' },
+  xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'], seed: 31313,
+    persona: '白衣軍師，二十多歲。書香世家出身，為避戰禍隱居，常在香凝閣聽曲。冷靜聰慧、說話文雅愛用典故，表面冷淡其實很在意人；不擅體力活、怕熱。',
+    look: 'long straight silver hair, half updo, white jade hairpin, ice blue eyes, calm elegant face, white and pale blue hanfu, silver embroidery, feather fan tucked in sash' },
+  cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'], seed: 41414,
+    persona: '獵戶出身的弓手，二十出頭。百步穿楊，熟悉山林動物，在牧歌商行幫忙。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
+    look: 'long brown hair, high ponytail, green ribbon, bright green eyes, freckles, tanned skin, green and brown short hanfu, leather bracer, quiver strap across chest' },
+  seed: { name: '蘇青禾', moods: ['smile'], seed: 11101,
+    persona: '青禾種子鋪老闆娘，二十多歲。溫柔細心、愛花草，說話慢慢的帶點鄉音，最開心的事是聽客人說作物豐收；有點怕蟲。',
+    look: 'long brown hair, low ponytail, green eyes, gentle expression, straw hat on back, green hanfu, apron, flower hair ornament' },
+  ranch: { name: '秦牧歌', moods: ['smile'], seed: 22203,
+    persona: '牧歌商行的年輕老闆，二十出頭。元氣十足、大嗓門、把每隻動物都當家人，會幫動物取名字；不太會算帳。',
+    look: 'short orange hair, side braid, amber eyes, energetic grin, blue bandana, brown vest over white hanfu, rolled up sleeves' },
+  carpenter: { name: '公輸妍', moods: ['smile'], seed: 33303,
+    persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、有點毒舌，對做工粗糙的東西很挑剔；其實偷偷收集可愛的木雕。',
+    look: 'black hair in high bun, wooden hairpin, sharp dark eyes, confident smirk, white headband, dark blue short work hanfu, tool belt' },
+  mayor: { name: '程婉', moods: ['smile'], seed: 88808,
+    persona: '桃源鎮里長，二十多歲。沉穩可靠、處事公正、關心鎮民，說話得體；私下很愛吃甜食，工作太多時會小小抱怨。',
+    look: 'neat dark green hair in elegant bun, jade hairpin, calm wise amber eyes, scholarly smile, dark teal official robe' },
+  tavern: { name: '柳如煙', moods: ['smile'], seed: 44404,
+    persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
+    look: 'long wavy black hair, loose updo, purple eyes, alluring smile, mole under eye, red and black hanfu, off shoulder' },
+  casino: { name: '金六娘', moods: ['smile'], seed: 55505,
+    persona: '金骰坊莊家，二十多歲。精明狡黠、愛財、賭技高超但講規矩，說話帶著笑意和試探；欣賞有膽識的人。',
+    look: 'silver hair, twin buns, golden eyes, sly playful smile, black and gold hanfu with chinese knot buttons, folding fan' },
+  black: { name: '影娘', moods: ['smile'], seed: 77707,
+    persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
+    look: 'dark hooded cloak, black face mask covering lower face, long dark purple hair, glowing violet eyes, dark clothes' },
+  xiangning: { name: '沈香凝', moods: ['smile'], seed: 70101,
+    persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
+    look: 'long flowing black hair, half updo, gold phoenix hairpin with tassels, red eyes, red eyeshadow, beauty mark, crimson and white layered silk hanfu, off shoulder' },
+  meier: { name: '蘇媚兒', moods: ['smile'], seed: 70202,
+    persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的常帶「嘛～」；舞跳得最好，其實很怕寂寞。',
+    look: 'long wavy pink hair, side ponytail, gold bell hair ornaments, golden eyes, playful smile, pink and gold dancer outfit, bare shoulders, bare midriff, sheer veil sleeves, gold bracelets' },
+  lengyue: { name: '冷月', moods: ['smile'], seed: 70303,
+    persona: '香凝閣紅牌，以劍舞聞名，二十出頭。高冷寡言、驕傲，說話簡短冷淡；據說曾是劍客，只對真正認可的人展露笑容。',
+    look: 'very long straight black hair, silver crescent moon hairpin, cold violet eyes, aloof expression, black and silver hanfu with side slit, sheer black shawl' },
+  xiaotao: { name: '小桃', moods: ['smile'], seed: 70404,
+    persona: '香凝閣的侍女，剛滿二十的成年女子。單純善良、害羞、做事勤快，說話客氣常說「是、是的」；偷偷憧憬鎮外的世界。',
+    look: 'peach colored hair, low side braid, pink ribbon, warm brown eyes, gentle smile, simple pale pink servant hanfu, white apron' }
 };
+const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, embarrassed, shy', cry: 'tears, sad', surprised: 'surprised, open mouth', laugh: 'laughing, happy, closed eyes' };
 const FARM_CHAT_DAILY_MAX_ = 80;
 
 function farmChat(name, genId, message, ctx) {
   const nm = farmCleanName_(name);
-  const g = FARM_GENERALS_[genId];
+  const g = FARM_CAST_[genId];
   if (!g) throw new Error('沒有這個人');
+  const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
   const msg = String(message || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
   if (!msg) throw new Error('說點什麼吧');
   const c = ctx || {};
@@ -277,12 +308,12 @@ function farmChat(name, genId, message, ctx) {
   const summary = String(c.summary || '').slice(0, 400);
   const turns = (Array.isArray(c.turns) ? c.turns : []).slice(-2).map(function (t) { return { u: String(t && t.u || '').slice(0, 200), a: String(t && t.a || '').slice(0, 240) }; });
   const aff = Math.max(0, Math.min(100, Number(c.aff) || 0));
-  const status = c.married ? '已經和玩家成婚' : c.joined ? '已加入玩家的農場當同伴' : '還沒加入，在鎮上';
+  const status = c.married ? '已經和玩家成婚，住在玩家家裡' : c.joined ? '已加入玩家的農場當同伴' : '在鎮上，和玩家是' + (aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識的人');
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
     '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
     '好感度越高越親近；可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
-    '只輸出 JSON：{"reply":"角色的回覆","mood":"' + g.moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展"}'
+    '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色服裝，不要裸露"}'
   ].join('\n');
   const user = [
     '現在：' + String(c.date || '').slice(0, 30) + '。好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
@@ -293,12 +324,30 @@ function farmChat(name, genId, message, ctx) {
 
   const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 500 });
   const reply = String(out && out.reply || '').trim().slice(0, 200) || '……';
-  const mood = g.moods.indexOf(out && out.mood) >= 0 ? out.mood : 'smile';
+  const mood = moods.indexOf(out && out.mood) >= 0 ? out.mood : 'smile';
+  const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   let delta = Math.round(Number(out && out.affinity));
   if (!isFinite(delta)) delta = 1;
   delta = Math.max(-3, Math.min(5, delta));
   const newSummary = String(out && out.summary || summary).trim().slice(0, 400);
-  return { reply: reply, mood: mood, affinity: delta, summary: newSummary };
+  return { reply: reply, mood: mood, affinity: delta, summary: newSummary, scene: scene };
+}
+
+// 每回合生圖：角色固定長相＋這一刻的表情與畫面；成人模式關閉（性感不露點）、免費範圍。圖片只回傳給前端，不存伺服器
+const FARM_IMG_DAILY_MAX_ = 60;
+function farmChatImage(name, charId, mood, scene) {
+  const nm = farmCleanName_(name);
+  const g = FARM_CAST_[charId];
+  if (!g) throw new Error('沒有這個人');
+  const cache = CacheService.getScriptCache();
+  const key = 'img:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
+  const used = Number(cache.get(key) || 0);
+  if (used >= FARM_IMG_DAILY_MAX_) throw new Error('今天的圖畫太多了，明天再來吧');
+  cache.put(key, String(used + 1), 86400);
+  const sc = String(scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const prompt = [FARM_LOOK_BASE_, g.look, FARM_MOOD_TAGS_[mood] || 'smile', sc || 'looking at viewer', 'cowboy shot, ancient chinese setting'].join(', ');
+  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face', adultMode: false, width: 832, height: 1216, scale: 6 });
+  return { base64: img.base64, seed: img.seed };
 }
 
 // 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）
