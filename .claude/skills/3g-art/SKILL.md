@@ -83,3 +83,10 @@ node --check Api.js && node tests/run-tests.js
 
 - 一般圖（成人模式關閉）：可存 Drive 或預先畫好放 `assets/`。
 - **成人模式的圖不可放 git（公開 repo）也不建議放 Drive**：網頁以部署者身分執行，圖會進部署者帳號，透過 Drive 傳給玩家等於散布露骨內容，有帳號被停用的風險。改存玩家瀏覽器（IndexedDB），存檔只記生圖參數（提示詞、seed、尺寸、scale）以便重畫。
+
+## 武將表情組（立繪固定、可切換）
+
+- 每位武將一個資料夾 `assets/portraits/<id>/`：`character.json`（seed、scale、core、outfit、framing、uc、各表情提示詞）＋各表情的透明 WebP。
+- 生同一位武將的新表情或新服裝：讀 `character.json`，提示詞 = `core, <表情>, outfit, framing`，用同一個 seed、scale 7、同一組 uc。
+- 讓一致性變好的關鍵（2026-11-28 實測）：scale 7；把容易跑的細節寫死（瀏海類型、髮飾、衣領、腰帶、兩邊肩甲）；`hands out of frame` 並在 uc 擋手；用正面 `upper body`。
+- 第一位：`general01` 紅髮女將，6 種表情（smile/angry/shy/cry/surprised/laugh）幾乎完全一致，只有耳環、額飾、髮簪偶爾出現或消失。

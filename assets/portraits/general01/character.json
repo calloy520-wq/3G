@@ -1,0 +1,19 @@
+{
+  "id": "general01",
+  "name": "（未命名）紅髮女將",
+  "seed": 5201314,
+  "scale": 7,
+  "size": "portrait",
+  "core": "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, long red hair, high ponytail, swept bangs, gold tiara hair ornament, orange eyes",
+  "outfit": "pink hanfu, crossed collar, white inner collar, red sash, gold shoulder armor on both shoulders",
+  "framing": "upper body, looking at viewer, hands out of frame, transparent background",
+  "uc": "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips, scenery, detailed background, hands, hand on own face, hand on own cheek, blunt bangs, black armor",
+  "expressions": {
+    "smile": "smile, gentle smile, closed mouth",
+    "angry": "angry, frown, furrowed brow, clenched teeth",
+    "shy": "blush, embarrassed, shy, looking away, wavy mouth",
+    "cry": "crying, tears, sad, streaming tears",
+    "surprised": "surprised, wide-eyed, open mouth",
+    "laugh": "laughing, happy, open mouth, closed eyes, ^_^"
+  }
+}
