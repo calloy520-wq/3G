@@ -1,0 +1,21 @@
+# 3G — Google Apps Script 專案說明
+
+請用**繁體中文**回覆使用者。
+
+## 檔案
+- `Api.js`：外部 API 共用層（OpenRouter 文字、NovelAI 繪圖、JSON 容錯解析）。
+- `appsscript.json`：GAS 設定（以部署者身分執行、任何人可開）。
+- `tests/run-tests.js`：Node 單元測試（假的 GAS 物件，不呼叫真 API）。
+- `.claspignore`：白名單，只推要上 GAS 的 `.js`／`.html`／`appsscript.json`。新增檔案要加 `!檔名`；**tests/、tools/ 絕對不能推**（GAS 所有 .js 共用全域，會函式衝突）。
+
+## 部署
+- push 到 `main` 才會部署（GitHub Actions：語法檢查＋測試 → `clasp push --force` → `clasp deploy -i <部署ID>`，網址不變）。
+- 每次部署產生一個 GAS 版本，上限 200。**平常在工作分支累積，使用者說「上線」才合併 main。**
+- 憑證在 GitHub Secrets（`CLASPRC_JSON`、`SCRIPT_ID`），不需要看。`.clasp.json`、`.clasprc.json` 不可進 repo。
+
+## 規則
+- API Key 只放 GAS「指令碼屬性」：`OAPIKEY`（OpenRouter）、`NAI_API_KEY`（NovelAI），程式只用名稱讀取。
+- OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
+- NovelAI 只能在免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制套用，不要放寬）。生圖用 LockService 排隊。
+- `Index.html` 的 JS 裡不能出現雙斜線字串（GAS 會當註解刪掉），網址寫成 `'https:' + '/' + '/...'`。
+- 推送前：`node --check` 所有根目錄 `.js`，並跑 `node tests/run-tests.js`。

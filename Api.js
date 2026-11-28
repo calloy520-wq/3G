@@ -1,0 +1,254 @@
+// ==================== 外部 API 共用層（OpenRouter 文字、NovelAI 繪圖） ====================
+// API Key 只放在 GAS「專案設定 -> 指令碼屬性」，程式只用名稱讀取，絕不寫進程式或 repo：
+//   OAPIKEY      ：OpenRouter
+//   NAI_API_KEY  ：NovelAI
+
+const OPENROUTER_URL_ = 'https://openrouter.ai/api/v1/chat/completions';
+const OPENROUTER_MODEL_ = 'google/gemini-3.1-flash-lite';
+const NAI_URL_ = 'https://image.novelai.net/ai/generate-image';
+const NAI_MODEL_ = 'nai-diffusion-5-full';
+
+// NovelAI Opus 免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖。超過會扣 Anlas。
+const NAI_MAX_PIXELS_ = 1024 * 1024;
+const NAI_MAX_STEPS_ = 28;
+const NAI_DEFAULT_WIDTH_ = 832;
+const NAI_DEFAULT_HEIGHT_ = 1216;
+const NAI_LOCK_WAIT_MS_ = 25000;
+
+// ---------- 金鑰 ----------
+
+function getScriptKey_(name) {
+  const key = PropertiesService.getScriptProperties().getProperty(name);
+  if (!key || !String(key).trim()) {
+    throw new Error('找不到 ' + name + '，請至 GAS「專案設定 -> 指令碼屬性」新增 ' + name + '。');
+  }
+  return String(key).trim();
+}
+
+function getOpenRouterKey_() { return getScriptKey_('OAPIKEY'); }
+function getNovelAIKey_() { return getScriptKey_('NAI_API_KEY'); }
+
+// 在 GAS 編輯器手動執行：只檢查兩把金鑰有沒有設定，不呼叫任何 API、不花錢
+function checkScriptProperties() {
+  const props = PropertiesService.getScriptProperties();
+  const result = {};
+  ['OAPIKEY', 'NAI_API_KEY'].forEach(function (name) {
+    const v = props.getProperty(name);
+    result[name] = v && String(v).trim() ? '已設定' : '缺少';
+  });
+  Logger.log(JSON.stringify(result));
+  return result;
+}
+
+// ---------- JSON 容錯解析 ----------
+
+// 模型偶爾多包 ```json 圍欄、前後多吐文字、或被截斷；盡量救回第一個完整的 JSON 物件
+function parseJsonLoose_(text) {
+  const t = String(text || '').trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/, '')
+    .replace(/```\s*$/, '')
+    .trim();
+  try {
+    return JSON.parse(t);
+  } catch (e) {
+    const s = t.indexOf('{');
+    if (s < 0) throw e;
+    let depth = 0, inStr = false, esc = false;
+    for (let i = s; i < t.length; i++) {
+      const ch = t[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          try { return JSON.parse(t.slice(s, i + 1)); } catch (e3) { break; }
+        }
+      }
+    }
+    const e2 = t.lastIndexOf('}');
+    if (e2 > s) return JSON.parse(t.slice(s, e2 + 1));
+    throw e;
+  }
+}
+
+// ---------- OpenRouter ----------
+
+// 單次呼叫，回傳模型輸出的文字。opts: { temperature, maxTokens, jsonMode, model }
+function callOpenRouterOnce_(systemPrompt, userMessage, opts) {
+  opts = opts || {};
+  const payload = {
+    model: opts.model || OPENROUTER_MODEL_,
+    messages: [
+      { role: 'system', content: String(systemPrompt || '') },
+      { role: 'user', content: String(userMessage || '') }
+    ],
+    temperature: typeof opts.temperature === 'number' ? opts.temperature : 0.8,
+    max_tokens: opts.maxTokens || 2048
+  };
+  if (opts.jsonMode) payload.response_format = { type: 'json_object' };
+
+  const response = UrlFetchApp.fetch(OPENROUTER_URL_, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      Authorization: 'Bearer ' + getOpenRouterKey_(),
+      'HTTP-Referer': 'https://script.google.com',
+      'X-Title': '3G GAS'
+    },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+
+  const code = response.getResponseCode();
+  const body = response.getContentText();
+  if (code !== 200) throw new Error('OpenRouter (' + code + '): ' + String(body).slice(0, 500));
+
+  const json = JSON.parse(body);
+  const content = json && json.choices && json.choices[0] && json.choices[0].message
+    ? json.choices[0].message.content
+    : '';
+  if (!content) throw new Error('OpenRouter 回傳內容為空');
+  return String(content).trim();
+}
+
+// 文字生成，失敗重試一次
+function callOpenRouterText_(systemPrompt, userMessage, opts) {
+  try {
+    return callOpenRouterOnce_(systemPrompt, userMessage, opts);
+  } catch (e) {
+    Utilities.sleep(1500);
+    return callOpenRouterOnce_(systemPrompt, userMessage, opts);
+  }
+}
+
+// JSON 生成：容錯解析，HTTP 失敗或解析失敗都重試一次
+function callOpenRouterJson_(systemPrompt, userMessage, opts) {
+  const o = Object.assign({}, opts || {}, { jsonMode: true });
+  let lastErr;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return parseJsonLoose_(callOpenRouterOnce_(systemPrompt, userMessage, o));
+    } catch (e) {
+      lastErr = e;
+      if (attempt < 2) Utilities.sleep(1500);
+    }
+  }
+  throw new Error('AI 回傳格式錯誤：' + (lastErr && lastErr.message ? lastErr.message : String(lastErr)));
+}
+
+// ---------- NovelAI V5 ----------
+
+// 把尺寸壓在免費範圍內：64 的倍數、像素量 ≤ 1024×1024；超過就等比縮小，絕不放大
+function clampNaiSize_(width, height) {
+  let w = Math.round(Number(width) || NAI_DEFAULT_WIDTH_);
+  let h = Math.round(Number(height) || NAI_DEFAULT_HEIGHT_);
+  if (w < 64) w = 64;
+  if (h < 64) h = 64;
+  if (w * h > NAI_MAX_PIXELS_) {
+    const r = Math.sqrt(NAI_MAX_PIXELS_ / (w * h));
+    w = w * r;
+    h = h * r;
+  }
+  w = Math.max(64, Math.floor(w / 64) * 64);
+  h = Math.max(64, Math.floor(h / 64) * 64);
+  return { width: w, height: h };
+}
+
+// 組出 NovelAI 請求內容。免費範圍的限制在這裡強制套用，呼叫端傳什麼都不會超過
+function buildNaiPayload_(params) {
+  params = params || {};
+  const size = clampNaiSize_(params.width, params.height);
+  const prompt = String(params.prompt || '').trim();
+  const uc = String(params.uc || 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, censored, mosaic censoring').trim();
+  const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
+  const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || NAI_MAX_STEPS_)), NAI_MAX_STEPS_);
+
+  return {
+    input: prompt,
+    model: NAI_MODEL_,
+    action: 'generate',
+    parameters: {
+      params_version: 4,
+      width: size.width,
+      height: size.height,
+      scale: Number(params.scale) || 5.0,
+      sampler: 'k_euler_ancestral',
+      steps: steps,
+      n_samples: 1,
+      ucPreset: 0,
+      qualityToggle: false,
+      autoSmea: false,
+      dynamic_thresholding: false,
+      controlnet_strength: 1,
+      legacy: false,
+      add_original_image: true,
+      cfg_rescale: 0.25,
+      noise_schedule: 'karras',
+      legacy_v3_extend: false,
+      skip_cfg_above_sigma: null,
+      use_coords: false,
+      seed: seed,
+      characterPrompts: [],
+      v4_prompt: {
+        caption: { base_caption: prompt, char_captions: [] },
+        use_coords: false,
+        use_order: true
+      },
+      v4_negative_prompt: {
+        caption: { base_caption: uc, char_captions: [] },
+        legacy_uc: false
+      },
+      negative_prompt: uc
+    }
+  };
+}
+
+// 生圖：回傳 { base64: 'data:image/png;base64,...', seed, width, height }
+// NovelAI 同時只能生成一張，用鎖讓請求排隊。網頁以部署者身分執行，UserLock 實際上全體共用。
+function generateNaiImage_(params) {
+  const payload = buildNaiPayload_(params);
+  const key = getNovelAIKey_();
+  const lock = LockService.getUserLock();
+  if (!lock.tryLock(NAI_LOCK_WAIT_MS_)) throw new Error('目前生圖的人太多，請稍後再試。');
+
+  try {
+    let lastError = '';
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const response = UrlFetchApp.fetch(NAI_URL_, {
+          method: 'post',
+          contentType: 'application/json',
+          headers: { Authorization: 'Bearer ' + key, Accept: '*/*' },
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true
+        });
+        const code = response.getResponseCode();
+        if (code === 200) {
+          const files = Utilities.unzip(response.getBlob().setContentType('application/zip'));
+          if (!files || files.length === 0) { lastError = '(200) 回傳壓縮檔為空'; continue; }
+          return {
+            base64: 'data:image/png;base64,' + Utilities.base64Encode(files[0].getBytes()),
+            seed: payload.parameters.seed,
+            width: payload.parameters.width,
+            height: payload.parameters.height
+          };
+        }
+        lastError = '(' + code + ') ' + String(response.getContentText()).slice(0, 300);
+        if (!(code === 429 || code >= 500)) break;
+      } catch (err) {
+        lastError = '(例外) ' + (err && err.message ? err.message : String(err));
+      }
+      if (attempt < 3) Utilities.sleep(2500 * attempt);
+    }
+    throw new Error('NovelAI 生圖失敗 ' + lastError);
+  } finally {
+    lock.releaseLock();
+  }
+}
