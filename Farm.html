@@ -3559,7 +3559,8 @@
     if (d) drawDebris(px, py, d);
   }
   function drawDebris(px, py, d) {
-    var cx = px + TS / 2, cy = py + TS / 2;
+    var cx = px + TS / 2, cy = py + TS / 2, DW = { weed: 0.8, stone: 0.6, rock: 0.95, stump: 0.85 };
+    if (DW[d.k] && drawProp(d.k, px, py, DW[d.k], false)) return;
     ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(cx, py + TS - 9, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
     if (d.k === 'weed') {
       ctx.strokeStyle = '#4f7d2f'; ctx.lineWidth = 2.5;
@@ -3610,7 +3611,20 @@
     }
     if (ripe) { ctx.fillStyle = 'rgba(255,236,150,' + (0.55 + Math.sin(now * 5) * 0.35) + ')'; ctx.beginPath(); ctx.arc(cx + 13, by - 30, 2.5, 0, Math.PI * 2); ctx.fill(); }
   }
+  /* 田地小物（AI 畫，assets/props/）：有圖用圖，沒圖用程式畫。w、h 以格為單位，底部對齊格子 */
+  function propImg(k) {
+    var key = 'prop_' + k;
+    if (!IMG[key]) { IMG[key] = new Image(); IMG[key].src = SRC[key] || ROOT + 'props/' + k + '.webp'; }
+    return IMG[key].complete && IMG[key].naturalWidth ? IMG[key] : null;
+  }
+  function drawProp(k, px, py, w, shadow) {
+    var im = propImg(k); if (!im) return false;
+    var dw = w * TS, dh = dw * im.naturalHeight / im.naturalWidth;
+    if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(px + TS / 2, py + TS - 4, dw * 0.32, 5, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.drawImage(im, px + TS / 2 - dw / 2, py + TS - dh + 2, dw, dh); return true;
+  }
   function drawPine(px, py) {
+    if (drawProp('pine', px, py, 1.25, true)) return;
     ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(px + 24, py + 43, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6b4a2e'; ctx.fillRect(px + 21, py + 28, 6, 15);
     ctx.fillStyle = '#2f5a39'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
@@ -3618,6 +3632,7 @@
     ctx.fillStyle = '#4a7f50'; ctx.beginPath(); ctx.ellipse(px + 24, py + 11, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
   }
   function drawWillow(px, py) {
+    if (drawProp('willow', px, py, 1.35, true)) return;
     ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(px + 24, py + 44, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6b4a2e'; ctx.fillRect(px + 21, py + 22, 6, 22);
     ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.ellipse(px + 24, py + 16, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
@@ -3635,6 +3650,7 @@
     ctx.fillStyle = '#c3bb73'; ctx.fillRect(px + 20, py + 10, 8, 3);
   }
   function drawSign(px, py) {
+    if (drawProp('sign', px, py, 0.95, true)) return;
     ctx.fillStyle = '#5c3e24'; ctx.fillRect(px + 22, py + 22, 4, 22);
     ctx.fillStyle = '#e9dcbc'; ctx.fillRect(px + 8, py + 6, 32, 20);
     ctx.strokeStyle = '#5c3e24'; ctx.lineWidth = 3; ctx.strokeRect(px + 8, py + 6, 32, 20);
@@ -3642,6 +3658,7 @@
     ctx.fillStyle = '#a8342a'; ctx.fillRect(px + 31, py + 17, 4, 4);
   }
   function drawQuestBoard(px, py) {
+    if (drawProp('quest', px, py, 1.1, true)) return;
     ctx.fillStyle = '#5c3e24'; ctx.fillRect(px + 6, py + 14, 4, 32); ctx.fillRect(px + 38, py + 14, 4, 32);
     ctx.fillStyle = '#4a5966'; ctx.fillRect(px + 1, py + 1, 46, 9);
     ctx.fillStyle = '#e9dcbc'; ctx.fillRect(px + 4, py + 10, 40, 26); ctx.strokeStyle = '#5c3e24'; ctx.lineWidth = 2; ctx.strokeRect(px + 4, py + 10, 40, 26);
@@ -3656,12 +3673,14 @@
     for (var i = 0; i < 2; i++) { var k = (now * 0.5 + hash(x, y + i)) % 1; ctx.fillStyle = 'rgba(255,255,255,' + (0.45 * (1 - k)) + ')'; ctx.beginPath(); ctx.arc(px + 14 + i * 18 + Math.sin(now + i) * 3, py + 30 - k * 34, 5 + k * 6, 0, Math.PI * 2); ctx.fill(); }
   }
   function drawBoard(px, py) {
+    if (drawProp('visit', px, py, 1.1, true)) return;
     ctx.fillStyle = '#5c3e24'; ctx.fillRect(px + 6, py + 14, 4, 32); ctx.fillRect(px + 38, py + 14, 4, 32);
     ctx.fillStyle = '#a8342a'; ctx.fillRect(px + 2, py + 2, 44, 8);
     ctx.fillStyle = '#e9dcbc'; ctx.fillRect(px + 4, py + 10, 40, 26); ctx.strokeStyle = '#5c3e24'; ctx.lineWidth = 2; ctx.strokeRect(px + 4, py + 10, 40, 26);
     ctx.fillStyle = '#2f2418'; ctx.font = 'bold 10px serif'; ctx.textAlign = 'center'; ctx.fillText('拜訪', px + 24, py + 22); ctx.fillText('名冊', px + 24, py + 33);
   }
   function drawBox(px, py) {
+    if (drawProp('box', px, py, 0.95, true)) return;
     ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(px + 6, py + 38, 38, 6);
     ctx.fillStyle = '#8c5d34'; ctx.fillRect(px + 5, py + 14, 38, 28);
     ctx.fillStyle = '#6a4222'; ctx.fillRect(px + 3, py + 10, 42, 7); ctx.fillRect(px + 5, py + 27, 38, 2);
@@ -3669,6 +3688,7 @@
     ctx.fillStyle = '#f6eedb'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText('出貨', px + 24, py + 33);
   }
   function drawWell(px, py) {
+    if (drawProp('well', px, py, 1.15, false)) return;
     ctx.fillStyle = '#7d8388'; ctx.beginPath(); ctx.ellipse(px + 24, py + 33, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#9aa0a4'; ctx.beginPath(); ctx.ellipse(px + 24, py + 31, 17, 9, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#3d6f8a'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
