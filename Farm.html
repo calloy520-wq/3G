@@ -82,6 +82,15 @@
   .cost span { padding: 2px 8px; border-radius: 3px; background: #efe3c6; font-variant-numeric: tabular-nums; }
   .cost .lack { background: #f1d3cc; color: var(--cinnabar); }
   .login input { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 10px 12px; border: 1.5px solid var(--paper-edge); border-radius: 5px; background: #fffaf0; color: var(--ink); text-align: center; margin: 8px 0 4px; }
+  .emotes { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(96px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 4px; }
+  .emotes[hidden] { display: none; }
+  .emotes button { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--paper-edge); background: rgba(246, 238, 219, 0.92); font-size: 20px; cursor: pointer; padding: 0; }
+  .panel select, .panel input[type=number] { font: inherit; font-size: 15px; padding: 6px 8px; border: 1.5px solid var(--paper-edge); border-radius: 5px; background: #fffaf0; color: var(--ink); min-width: 0; }
+  .panel input[type=number] { width: 64px; }
+  .deal { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  .deal label { font-size: 13px; color: var(--muted); width: 100%; }
+  .deal select { flex: 1; }
+  .panel h3 { margin: 12px 0 2px; font-size: 15px; font-family: var(--font-display); }
   .cloud { font-size: 13px; }
   .cloud.bad { color: var(--cinnabar); }
   @media (prefers-reduced-motion: reduce) { .toast, .stam i { transition: none; } }
@@ -102,6 +111,13 @@
 </div>
 
 <div class="picker" id="picker" hidden></div>
+<div class="emotes" id="emotes" hidden>
+  <button type="button" data-emote="wave" aria-label="揮手">👋</button>
+  <button type="button" data-emote="heart" aria-label="愛心">❤️</button>
+  <button type="button" data-emote="bow" aria-label="鞠躬">🙇</button>
+  <button type="button" data-emote="smile" aria-label="笑">😄</button>
+  <button type="button" data-emote="party" aria-label="慶祝">🎉</button>
+</div>
 <div class="tools" id="tools">
   <button class="tool on" data-tool="hoe" type="button"><span class="ic">⛏</span><span class="lb">鋤頭</span></button>
   <button class="tool" data-tool="can" type="button"><span class="ic">💧</span><span class="lb" id="tCanLb">水 30</span></button>
@@ -158,7 +174,16 @@
   var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '' };
   var PRES = { busy: false, others: {}, lastSend: 0 };
   var lockPanel = false, loopStarted = false;
-  var VISIT = null;   /* 拜訪別人農場時：{ owner, data, map, lastFetch } */
+  var VISIT = null;
+  var EMOJI = { wave: '👋', heart: '❤️', bow: '🙇', smile: '😄', party: '🎉' };
+  var myEmote = { e: '', until: 0 };
+  /* 可以送、可以交易的東西 */
+  var ITEMS = [
+    ['bag.cabbage', '青菜'], ['bag.radish', '蘿蔔'], ['bag.rice', '稻米'],
+    ['seeds.cabbage', '青菜種子'], ['seeds.radish', '蘿蔔種子'], ['seeds.rice', '稻米種子'],
+    ['mat.wood', '木料'], ['mat.stone', '石料'], ['mat.grass', '草料'], ['money', '錢（文）']
+  ];
+  var ITEM_NAME = {}; ITEMS.forEach(function (i) { ITEM_NAME[i[0]] = i[1]; });   /* 拜訪別人農場時：{ owner, data, map, lastFetch } */
 
   /* ---------- 農場大地圖 40×30 ---------- */
   var FW = 40, FH = 30;
@@ -324,6 +349,7 @@
     if (!d.debris || typeof d.debris !== 'object') d.debris = {};
     Object.keys(f.plots).forEach(function (k) { if (!d.plots[k]) d.plots[k] = f.plots[k]; });
     d.houseLv = d.houseLv >= 2 ? 2 : 1; d.upgradePending = !!d.upgradePending;
+    if (!Array.isArray(d.inbox)) d.inbox = [];
     if (['farm', 'house', 'coop', 'barn', 'village'].indexOf(d.map) < 0) d.map = 'house';
     if (!d.pos || typeof d.pos.x !== 'number' || typeof d.pos.y !== 'number') { d.map = 'house'; d.pos = { x: 3, y: 4 }; }
     d.v = CUR_VER;
@@ -571,7 +597,7 @@
     var income = S.shipped; S.money += income; S.shipped = 0;
     S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : 100;
     var hm = MAPS.house; enterMap('house', hm.entry.x, hm.entry.y - 1, 'down'); fade = 0;
-    refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200);
+    refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200); setTimeout(takeMail, 2000);
     var d = dateParts();
     showPanel('<h2>' + d.year + '　' + d.season + '　第 ' + d.day + ' 日</h2>' +
       (built ? '<p><b>工匠連夜趕工，茅草屋擴建成瓦房了！</b>屋子變大，多了儲物箱。</p>' : '') +
@@ -611,6 +637,10 @@
     if (b.dataset.logout) { cloudSave(); lockPanel = true; return showLogin(); }
     if (b.dataset.reload) return reloadCloud();
     if (b.dataset.visit) return visitFarm(b.dataset.visit);
+    if (b.dataset.gift) return sendGift(b.dataset.gift);
+    if (b.dataset.offer) return sendOffer(b.dataset.offer);
+    if (b.dataset.answer) return answerOffer(b.dataset.answer === 'yes');
+    if (b.dataset.inbox) return showNextOffer(true);
   });
   function openShop() {
     var rows = CROP_KEYS.map(function (k) {
@@ -634,7 +664,7 @@
       '<div class="btns"><button type="button" data-close>再說</button><button class="main" type="button" data-upgrade="1"' + (ok ? '' : ' disabled') + '>請工匠動工</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
     showPanel('<h2>選單</h2><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {
@@ -692,7 +722,7 @@
       CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = '';
       lockPanel = false; veil.hidden = true;
       boot(d || freshState());
-      if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); }
+      if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
       else { cloudSave('force'); toast('歡迎，' + res.name + '！新的農場準備好了'); }
     }).withFailureHandler(function (err) { showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
   }
@@ -713,13 +743,14 @@
       (res && res.others || []).forEach(function (o) {
         seen[o.n] = 1;
         var cur = PRES.others[o.n];
-        if (!cur) PRES.others[o.n] = { dx: o.x, dy: o.y, x: o.x, y: o.y, d: o.d, a: o.a };
-        else { cur.x = o.x; cur.y = o.y; cur.d = o.d; cur.a = o.a; }
+        if (!cur) PRES.others[o.n] = { dx: o.x, dy: o.y, x: o.x, y: o.y, d: o.d, a: o.a, e: o.e };
+        else { cur.x = o.x; cur.y = o.y; cur.d = o.d; cur.a = o.a; cur.e = o.e; }
       });
       Object.keys(PRES.others).forEach(function (n) { if (!seen[n]) delete PRES.others[n]; });
       if (res && res.help && !VISIT) takeHelp();
+      if (res && res.mail) takeMail();
       refreshHud();
-    }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0);
+    }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0, now < myEmote.until ? myEmote.e : '');
   }
 
   /* ---------- 拜訪別人的農場 ---------- */
@@ -811,6 +842,100 @@
     }).withFailureHandler(function () { v.busy = false; }).farmLoad(v.owner);
   }
 
+  /* ---------- 小互動：表情、送禮、交易 ---------- */
+  document.getElementById('emotes').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    myEmote = { e: b.dataset.emote, until: now + 3 }; PRES.lastSend = 0;
+  });
+  function qty(k) { var p = k.split('.'); return p.length === 1 ? (S[k] || 0) : ((S[p[0]] || {})[p[1]] || 0); }
+  function addQty(k, n) { var p = k.split('.'); if (p.length === 1) S[k] = (S[k] || 0) + n; else { S[p[0]] = S[p[0]] || {}; S[p[0]][p[1]] = (S[p[0]][p[1]] || 0) + n; } }
+  function itemsText(items) { return Object.keys(items).map(function (k) { return (ITEM_NAME[k] || k) + ' ' + items[k]; }).join('、'); }
+  function itemOptions(onlyOwned) {
+    return ITEMS.filter(function (i) { return !onlyOwned || qty(i[0]) > 0; }).map(function (i) { return '<option value="' + i[0] + '">' + i[1] + (onlyOwned ? '（有 ' + qty(i[0]) + '）' : '') + '</option>'; }).join('');
+  }
+  function openPlayer(name) {
+    var own = itemOptions(true);
+    showPanel('<h2>' + esc(name) + '</h2><p>可以送禮物，或提出交易。對方不在線上的話，下次登入就會收到。</p>' +
+      (own ? '<h3>送禮</h3><div class="deal"><select id="gItem">' + own + '</select><input type="number" id="gQty" min="1" value="1"></div>' +
+        '<div class="btns"><button class="main" type="button" data-gift="' + esc(name) + '">送給' + esc(name) + '</button></div>' +
+        '<h3>交易</h3><div class="deal"><label>我給</label><select id="tGive">' + own + '</select><input type="number" id="tGiveQty" min="1" value="1"></div>' +
+        '<div class="deal"><label>換對方的</label><select id="tWant">' + itemOptions(false) + '</select><input type="number" id="tWantQty" min="1" value="1"></div>' +
+        '<div class="btns"><button type="button" data-offer="' + esc(name) + '">提出交易</button></div>'
+        : '<p>你身上還沒有可以送的東西。收成、清雜物拿到材料後再來吧。</p>') +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>');
+  }
+  function readDeal(itemId, qtyId) {
+    var k = document.getElementById(itemId).value, n = Math.floor(Number(document.getElementById(qtyId).value));
+    return { k: k, n: n > 0 ? n : 0 };
+  }
+  function sendGift(to) {
+    var g = readDeal('gItem', 'gQty');
+    if (!g.n) return toast('數量要大於 0');
+    if (qty(g.k) < g.n) return toast(ITEM_NAME[g.k] + '不夠');
+    var items = {}; items[g.k] = g.n;
+    showPanel('<h2>送禮中…</h2>');
+    google.script.run.withSuccessHandler(function () {
+      addQty(g.k, -g.n); refreshHud(); cloudSave('force');
+      showPanel('<h2>送出了</h2><p>送給' + esc(to) + '：' + esc(itemsText(items)) + '。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
+      myEmote = { e: 'heart', until: now + 3 }; PRES.lastSend = 0;
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在你身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items);
+  }
+  function sendOffer(to) {
+    var g = readDeal('tGive', 'tGiveQty'), w = readDeal('tWant', 'tWantQty');
+    if (!g.n || !w.n) return toast('數量要大於 0');
+    if (qty(g.k) < g.n) return toast(ITEM_NAME[g.k] + '不夠');
+    var give = {}, want = {}; give[g.k] = g.n; want[w.k] = w.n;
+    showPanel('<h2>送出交易邀請…</h2>');
+    google.script.run.withSuccessHandler(function () {
+      addQty(g.k, -g.n); refreshHud(); cloudSave('force');
+      showPanel('<h2>邀請送出了</h2><p>你出 ' + esc(itemsText(give)) + '，想換' + esc(to) + '的 ' + esc(itemsText(want)) + '。</p><p>你的東西先交給交易所保管：對方接受就會收到換來的東西，拒絕就退回給你。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在你身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want);
+  }
+  /* 收信：禮物、交易完成、退回直接入帳；交易邀請存進自己的存檔，等回覆（不會因為關網頁而遺失） */
+  var mailBusy = false;
+  function takeMail() {
+    if (!HAS_GAS || !CLOUD.name || mailBusy) return;
+    mailBusy = true;
+    google.script.run.withSuccessHandler(function (list) {
+      mailBusy = false;
+      if (!list || !list.length) return;
+      var msgs = [], gotOffer = false;
+      list.forEach(function (m) {
+        if (m.type === 'offer') { if (!S.inbox.some(function (o) { return o.id === m.id; })) { S.inbox.push(m); gotOffer = true; } return; }
+        Object.keys(m.items || {}).forEach(function (k) { if (ITEM_NAME[k]) addQty(k, m.items[k]); });
+        if (m.type === 'gift') msgs.push(m.from + '送你 ' + itemsText(m.items));
+        if (m.type === 'traded') msgs.push(m.from + '接受交易，你換到 ' + itemsText(m.items));
+        if (m.type === 'returned') msgs.push(m.from + '婉拒交易，退回 ' + itemsText(m.items));
+      });
+      refreshHud(); cloudSave('force');
+      if (msgs.length) {
+        if (veil.hidden) showPanel('<h2>收到信件</h2>' + msgs.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">好</button></div>');
+        else toast(msgs[0]);
+      } else if (gotOffer && veil.hidden) showNextOffer();
+    }).withFailureHandler(function () { mailBusy = false; }).farmTakeMail(CLOUD.name);
+  }
+  function showNextOffer(force) {
+    var o = S.inbox[0];
+    if (!o) return force ? closePanel() : null;
+    var enough = Object.keys(o.want).every(function (k) { return qty(k) >= o.want[k]; });
+    showPanel('<h2>' + esc(o.from) + '想跟你交易</h2><p>對方給你：<b>' + esc(itemsText(o.give)) + '</b></p><p>想換你的：<b>' + esc(itemsText(o.want)) + '</b></p>' +
+      (enough ? '' : '<p style="color:var(--cinnabar)">你的東西不夠，只能婉拒，或先去準備再從選單回覆。</p>') +
+      '<div class="btns"><button type="button" data-answer="no">婉拒</button><button class="main" type="button" data-answer="yes"' + (enough ? '' : ' disabled') + '>接受</button></div>' +
+      '<div class="btns"><button type="button" data-close>晚點再說</button></div>');
+  }
+  function answerOffer(accept) {
+    var o = S.inbox[0]; if (!o) return closePanel();
+    if (accept && !Object.keys(o.want).every(function (k) { return qty(k) >= o.want[k]; })) return toast('東西不夠');
+    showPanel('<h2>回覆中…</h2>');
+    google.script.run.withSuccessHandler(function () {
+      S.inbox.shift();
+      if (accept) { Object.keys(o.want).forEach(function (k) { addQty(k, -o.want[k]); }); Object.keys(o.give).forEach(function (k) { addQty(k, o.give[k]); }); }
+      refreshHud(); cloudSave('force');
+      showPanel('<h2>' + (accept ? '交易完成' : '已婉拒') + '</h2><p>' + (accept ? '你得到 ' + esc(itemsText(o.give)) + '，' + esc(o.from) + '會收到 ' + esc(itemsText(o.want)) + '。' : esc(o.from) + '的東西會退回給他。') + '</p>' +
+        '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>');
+    }).withFailureHandler(function () { showPanel('<h2>連線失敗</h2><p>交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept);
+  }
+
   /* ---------- HUD ---------- */
   var toastEl = document.getElementById('toast'), toastTimer = 0;
   function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800); }
@@ -826,6 +951,7 @@
     var bag = CROP_KEYS.filter(function (k) { return S.bag[k]; }).map(function (k) { return CROPS[k].name + '×' + S.bag[k]; });
     document.getElementById('hBag').textContent = '背簍 ' + (bag.length ? bag.join(' ') : '空') + (S.shipped ? '　待入帳 ' + S.shipped : '');
     var crowd = Object.keys(PRES.others).length;
+    document.getElementById('emotes').hidden = !(HAS_GAS && CLOUD.name && M && (M.shared || crowd || VISIT));
     document.getElementById('hPlace').textContent = M ? M.name + ((M.shared || crowd) ? '・' + (1 + crowd) + ' 人' : '') : '';
     document.getElementById('tCanLb').textContent = '水 ' + S.water;
     document.getElementById('tSeedLb').textContent = CROPS[S.cropSel].name + ' ' + S.seeds[S.cropSel];
@@ -880,7 +1006,13 @@
   cv.addEventListener('pointerdown', function (e) {
     if (!veil.hidden) return;
     picker.hidden = true;
-    tapTile(Math.floor((e.clientX / zoom + camX) / TS), Math.floor((e.clientY / zoom + camY) / TS));
+    var wx = e.clientX / zoom + camX, wy = e.clientY / zoom + camY, hit = null;
+    Object.keys(PRES.others).forEach(function (n) {
+      var o = PRES.others[n], bx = o.dx * TS + TS / 2, by = o.dy * TS + TS - 4;
+      if (Math.abs(wx - bx) < 24 && wy < by + 4 && wy > by - 100) hit = n;
+    });
+    if (hit) return openPlayer(hit);
+    tapTile(Math.floor(wx / TS), Math.floor(wy / TS));
   });
 
   function hash(x, y) { var h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
@@ -1137,6 +1269,12 @@
     drawRoof(x - 4, y - 10, w + 8, 18, '#4a5966', '#33404b');
     ctx.fillStyle = '#e9dcbc'; ctx.fillRect(x + 30, y + 12, 36, 12); ctx.fillStyle = '#2f2418'; ctx.font = 'bold 10px serif'; ctx.textAlign = 'center'; ctx.fillText('往農場', x + 48, y + 21);
   }
+  function drawBubble(cx, by, emoji) {
+    ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(cx, by - 16, 18, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 4, by - 2); ctx.lineTo(cx, by + 5); ctx.lineTo(cx + 4, by - 2); ctx.closePath(); ctx.fill();
+    ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(emoji, cx, by - 15); ctx.textBaseline = 'alphabetic';
+  }
   function drawOthers() {
     Object.keys(PRES.others).forEach(function (n) {
       var o = PRES.others[n], bx = o.dx * TS + TS / 2, by = o.dy * TS + TS - 4;
@@ -1149,6 +1287,7 @@
       ctx.font = 'bold 12px serif'; var tw = ctx.measureText(n).width + 12;
       ctx.fillStyle = 'rgba(79,127,90,0.92)'; ctx.fillRect(bx - tw / 2, by - 98 - bob, tw, 17);
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(n, bx, by - 85 - bob);
+      if (o.e && EMOJI[o.e]) drawBubble(bx, by - 104 - bob, EMOJI[o.e]);
     });
   }
   function drawLabel(text, tx, ty) {
@@ -1233,6 +1372,7 @@
     var arrow = DIRS[P.dir];
     if (!P.moving) { ctx.fillStyle = 'rgba(255,248,220,0.9)'; ctx.beginPath(); ctx.arc(bx + arrow[0] * 20, by - 2 + arrow[1] * 10, 3, 0, Math.PI * 2); ctx.fill(); }
     if (P.job) { ctx.fillStyle = '#2f4f36'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText('忙碌中…', bx, by - hgt - 6 - bob); }
+    if (now < myEmote.until) drawBubble(bx, by - hgt - 10 - bob, EMOJI[myEmote.e]);
   }
 
   function render() {

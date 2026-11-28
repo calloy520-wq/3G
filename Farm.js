@@ -97,7 +97,7 @@ function farmSave(name, json, baseRev) {
 }
 
 // 回報自己的位置，同時拿回同一地點其他玩家的位置（前端約每秒呼叫一次）
-function farmPresence(name, place, x, y, dir, act) {
+function farmPresence(name, place, x, y, dir, act, emote) {
   const nm = farmCleanName_(name);
   const loc = String(place || '').replace(/[\u0000-\u001f\s<>"'`\\]/g, '').slice(0, 40) || 'village';
   const cache = CacheService.getScriptCache();
@@ -108,6 +108,7 @@ function farmPresence(name, place, x, y, dir, act) {
     y: Math.round((Number(y) || 0) * 10) / 10,
     d: ['up', 'down', 'left', 'right'].indexOf(dir) >= 0 ? dir : 'down',
     a: act ? 1 : 0,
+    e: FARM_EMOTES_.indexOf(emote) >= 0 ? emote : '',
     t: now
   };
   cache.put('pr:' + loc + ':' + nm, JSON.stringify(me), FARM_PRES_TTL_);
@@ -128,7 +129,7 @@ function farmPresence(name, place, x, y, dir, act) {
       if (o.n !== nm && now - o.t < FARM_PRES_STALE_MS_) others.push(o);
     } catch (e) { /* 壞掉的資料略過 */ }
   });
-  return { others: others, t: now, help: help };
+  return { others: others, t: now, help: help, mail: !!cache.get('ml:' + nm) };
 }
 
 // ---------- 幫忙：訪客的動作先記成「待處理」，主人在線上時馬上套用、不在時下次登入套用（不直接改主人存檔，避免互相覆蓋） ----------
@@ -165,6 +166,75 @@ function farmTakeHelp(owner) {
     try { list = JSON.parse(props.getProperty('help:' + o) || '[]'); } catch (e) { list = []; }
     if (list.length) props.deleteProperty('help:' + o);
     CacheService.getScriptCache().remove('hp:' + o);
+    return list;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------- 信件：送禮、交易（寄到收件人的信箱，由收件人那邊套用到自己的存檔） ----------
+const FARM_EMOTES_ = ['wave', 'heart', 'bow', 'smile', 'party'];
+const FARM_ITEM_RE_ = /^(bag\.(cabbage|radish|rice)|seeds\.(cabbage|radish|rice)|mat\.(wood|stone|grass)|money)$/;
+const FARM_MAIL_MAX_ = 100;
+
+function farmCleanItems_(items) {
+  const out = {};
+  let n = 0;
+  Object.keys(items || {}).forEach(function (k) {
+    const q = Math.floor(Number(items[k]));
+    if (FARM_ITEM_RE_.test(k) && q > 0) { out[k] = Math.min(q, 99999); n++; }
+  });
+  if (!n) throw new Error('沒有選東西');
+  return out;
+}
+
+function farmPushMail_(to, mail) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let list = [];
+    try { list = JSON.parse(props.getProperty('mail:' + to) || '[]'); } catch (e) { list = []; }
+    mail.t = Date.now();
+    list.push(mail);
+    props.setProperty('mail:' + to, JSON.stringify(list.slice(-FARM_MAIL_MAX_)));
+    CacheService.getScriptCache().put('ml:' + to, '1', 21600);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function farmSendGift(from, to, items) {
+  const f = farmCleanName_(from), t = farmCleanName_(to);
+  if (f === t) throw new Error('不能送給自己');
+  return farmPushMail_(t, { type: 'gift', from: f, items: farmCleanItems_(items) });
+}
+
+// 提出交易：提議的人送出前已經先扣掉 give（暫時保管），對方接受就換到 want，拒絕就退回 give
+function farmOffer(from, to, give, want) {
+  const f = farmCleanName_(from), t = farmCleanName_(to);
+  if (f === t) throw new Error('不能跟自己交易');
+  const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  return farmPushMail_(t, { type: 'offer', id: id, from: f, give: farmCleanItems_(give), want: farmCleanItems_(want) });
+}
+
+function farmAnswerOffer(name, offer, accept) {
+  const n = farmCleanName_(name), proposer = farmCleanName_(offer && offer.from);
+  if (accept) return farmPushMail_(proposer, { type: 'traded', from: n, items: farmCleanItems_(offer.want), id: offer.id });
+  return farmPushMail_(proposer, { type: 'returned', from: n, items: farmCleanItems_(offer.give), id: offer.id });
+}
+
+function farmTakeMail(name) {
+  const n = farmCleanName_(name);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return [];
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let list = [];
+    try { list = JSON.parse(props.getProperty('mail:' + n) || '[]'); } catch (e) { list = []; }
+    if (list.length) props.deleteProperty('mail:' + n);
+    CacheService.getScriptCache().remove('ml:' + n);
     return list;
   } finally {
     lock.releaseLock();

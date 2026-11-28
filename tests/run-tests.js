@@ -337,6 +337,27 @@ test('farm：幫忙先記成待處理，主人在自己農場時會收到通知�
   assert.throws(() => c.farmHelp('小藍', '小紅', 'harvest', 1, 1), /不支援/);
 });
 
+test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，表情會同步', () => {
+  const c = load(farmStubs());
+  c.farmSendGift('小藍', '小紅', { 'bag.radish': 3, 'mat.wood': 0, 'hack': 9 });
+  c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 });
+  assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false).mail, true);
+  const box = c.farmTakeMail('小紅');
+  assert.strictEqual(box.length, 2);
+  assert.strictEqual(JSON.stringify(box[0].items), '{"bag.radish":3}');
+  assert.strictEqual(box[1].type, 'offer');
+  assert.strictEqual(c.farmTakeMail('小紅').length, 0);
+  c.farmAnswerOffer('小紅', box[1], true);
+  c.farmAnswerOffer('小紅', { from: '小藍', give: { 'mat.wood': 5 }, want: { 'bag.cabbage': 2 } }, false);
+  const back = c.farmTakeMail('小藍');
+  assert.strictEqual(back[0].type, 'traded'); assert.strictEqual(back[0].items['bag.cabbage'], 2);
+  assert.strictEqual(back[1].type, 'returned'); assert.strictEqual(back[1].items['mat.wood'], 5);
+  assert.throws(() => c.farmSendGift('小紅', '小紅', { money: 1 }), /自己/);
+  assert.throws(() => c.farmSendGift('小紅', '小藍', { hack: 1 }), /沒有選/);
+  c.farmPresence('小藍', 'village', 2, 2, 'down', false, 'heart');
+  assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
@@ -348,7 +369,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');
