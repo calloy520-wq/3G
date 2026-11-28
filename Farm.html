@@ -851,7 +851,14 @@
     if (total) { S.money += total; addStat('shopIncome', total); gainXp('trade', Math.max(1, Math.floor(total / 120))); }
     return notes;
   }
-  function shopEventRate(id) { var st = story(); return (st.step === 'c3_tasting' ? 0.6 : 1) * (st.fame ? 1.2 : 1); }
+  /* ---------- 桃源鎮人口：鎮子被妳做大了就看得見；影響店裡客人與租金，以後也能拿來算壯丁（兵源） ---------- */
+  var STORY_POP = { c2_debt: 10, c2_shop: 10, c3_wait: 25, c3_tasting: 25, c4_wait: 50, c4_fight: 50, c5_wait: 80, c5_case: 80, c6_deeds: 130, end: 300 };
+  function townPop() {
+    var st = story();
+    return Math.round(120 + (S.rep || 0) * 2 + Object.keys(S.shops || {}).length * 25 + deedCount() * 40 + (STORY_POP[st.step] || 0) + (hasTech('ad') ? 20 : 0) + (S.smith ? 15 : 0) + (S.spouses || []).length * 2);
+  }
+  function popRate() { return 0.8 + townPop() / 600; }
+  function shopEventRate(id) { var st = story(); return (st.step === 'c3_tasting' ? 0.6 : 1) * (st.fame ? 1.2 : 1) * popRate(); }
   /* ---------- 地契：第五章後在里長府收購，老闆照常營業、每天付租金；買下全部就是桃源鎮主 ---------- */
   var DEEDS = {
     seed:      { price: 30000, rent: 500 },
@@ -881,7 +888,7 @@
     openNpc(k, DEED_SAY[k] || '請多指教，東家。');
   }
   function rentMorning() {
-    var total = 0; DEED_IDS.forEach(function (k) { if (S.deeds && S.deeds[k]) total += DEEDS[k].rent; });
+    var total = 0; DEED_IDS.forEach(function (k) { if (S.deeds && S.deeds[k]) total += Math.round(DEEDS[k].rent * (0.7 + townPop() / 500)); });
     if (!total) return '';
     S.money += total; addStat('rent', total);
     return '🏮 收租：' + deedCount() + ' 間，' + fmtMoney(total);
@@ -1770,7 +1777,7 @@
       ensureQuests();
       body = (S.debt > 0 ? '<h3>安家債務</h3><p>還欠 <b class="num">' + fmtMoney(S.debt) + '</b>，身上有 ' + fmtMoney(S.money) + '。不收利息、不限期限。</p>' +
         '<div class="btns"><button type="button" data-repay="100">還 100 文</button><button type="button" data-repay="1000">還 1 貫</button><button class="main" type="button" data-repay="all">能還多少還多少</button></div><h3>委託</h3>' : '') +
-        '<p>每天都有新的委託，完成能拿報酬和鎮上的聲望（目前 <b class="num">' + S.rep + '</b>）。</p>' + S.quests.list.map(function (q, i) {
+        '<p>桃源鎮人口 <b class="num">' + townPop() + '</b> 人（壯丁約 ' + Math.round(townPop() * 0.3) + ' 人）。每天都有新的委託，完成能拿報酬和鎮上的聲望（目前 <b class="num">' + S.rep + '</b>）。</p>' + S.quests.list.map(function (q, i) {
         var have = S.bag[q.k] || 0, can = !q.done && have >= q.n;
         return '<div class="row"><span class="nm">' + q.who + '想要 ' + GOODS[q.k].name + ' ×' + q.n + '<br><span class="pr">報酬 ' + Math.round(q.reward * questRate()) + ' 文・妳有 ' + have + '</span></span><button type="button" data-quest="' + i + '"' + (can ? '' : ' disabled') + '>' + (q.done ? '完成' : '交付') + '</button></div>';
       }).join('');
@@ -2133,6 +2140,14 @@
   };
   var GENERALS = CAST;
   var GEN_IDS = Object.keys(CAST);
+  /* 鎮上每個人都能邀請當同伴（好感 40 以上）：有空就來農場幫忙，店照常開 */
+  var JOIN_SKILL = { seed: ['harvest', 'water'], ranch: ['feed', 'collect'], carpenter: ['clear', 'mine'], smith: ['clear', 'mine'], mayor: ['harvest', 'water'], tavern: ['harvest', 'fish'],
+    casino: ['fish'], black: ['fish', 'mine'], xiangning: ['water'], meier: ['harvest'], lengyue: ['clear', 'fish'], xiaotao: ['water', 'harvest'] };
+  GEN_IDS.forEach(function (id) {
+    var g = CAST[id]; if (g.join) return;
+    g.join = { need: function () { return true; }, text: '沒有其他條件', pts: g.kind === 'town' ? 7 : 9, skill: JOIN_SKILL[id] || ['harvest'],
+      helpText: '有空就來農場幫忙' + (g.kind === 'town' ? '（店照常開）' : '') + '，擅長' + (JOIN_SKILL[id] || ['harvest']).map(function (t) { return { harvest: '收成', water: '澆水', clear: '開墾', mine: '挖礦', fish: '釣魚', feed: '餵動物', collect: '收蛋奶毛' }[t]; }).join('、') };
+  });
   var RING_PRICE = 3000;
   function st_(k) { return (S.stats && S.stats[k]) || 0; }
   function addStat(k, n) { S.stats = S.stats || {}; S.stats[k] = (S.stats[k] || 0) + (n || 1); }
@@ -2482,6 +2497,7 @@
     if (!g.join || st.joined || st.aff < 40 || !g.join.need()) return;
     st.joined = true; cloudSave('force');
     var say = { hongling: '……好吧。本將就暫時借住妳的農場。田裡那些石頭，交給我。', xue: '天下雖亂，妳的農場倒是個清靜處。往後就叨擾了。', cuiwei: '真的可以嗎？太好了！妳家的動物我會照顧得好好的！' }[id];
+    if (!say) say = g.kind === 'town' ? '好呀！店裡不忙的時候，我就去妳的農場幫忙！' : '嗯……能常常見到妳的話，我很樂意。';
     openGeneral(id, say, g.moods.indexOf('laugh') >= 0 ? 'laugh' : 'smile');
     toast(g.name + '加入了！' + g.join.helpText);
   }
@@ -2733,7 +2749,7 @@
       '<div class="btns"><button type="button" data-close>再說</button><button class="main" type="button" data-upgrade="1"' + (ok ? '' : ' disabled') + '>請工匠動工</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button></div><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
     showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {

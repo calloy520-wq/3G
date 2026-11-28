@@ -33,6 +33,10 @@
 - 開店：鎮上四塊鋪面 `LOTS`（地圖上 lotA～D）、店種 `SHOP_TYPES`、定價 `SHOP_PRICE`、`S.shops[鋪] = { type, price, stock, mgr }`；早上 `shopsMorning()` 結算；同伴當掌櫃（`SHOP_FAN` 擅長加成），當掌櫃就不下田。要先還清安家錢才能買。
 - 穿越者筆記（家裡灶台 `openKitchen`）：配方 `RECIPES`（產物 `m_<id>`，modern 新奇貨讓店裡客人 +30%）、發明 `TECHS`（堆肥、複式記帳、水車、招牌），`S.recipes`／`S.tech`。
 - 主線 `S.story.step`：c1 惡霸上門（刀疤劉、燕紅綾出手）→ c2 還債開店 → c3 試吃會打臉錢萬貫 → c4 夜襲（同伴守店、刀疤劉變夥計 `guards`）→ c5 縣令新商稅（里長寫信）→ c6 收購地契 `DEEDS`（每天收租）→ end 桃源鎮主。過場用 `cutscene(lines, done)`，目標顯示在上方 📜（`storyGoal()`）。事件圖新增 duel／defend／feast。
+- 工具（v15）：不放工具欄，點什麼自動用對的工具（`fieldAction` 依田地狀態選鋤／種／澆；`DEBRIS_TOOL` 樹樁要斧頭、大石要十字鎬；河邊有釣竿就釣魚，井邊裝水）。`S.tools[k]` 0 沒有／1 基本／2 銅／3 鐵／4 玉；斧頭、十字鎬、釣竿、捕蟲網要木匠鋪買或「工具」面板用材料做。鋤頭水壺升級一次處理 3／6／9 格（`areaTiles`）。一鍵農事（job 'farm'）＝收成＋澆水＋播種，翻土自己來。
+- 鐵匠劉嫂（`smith`，劉鐵英）：鐵匠鋪在鎮上 (23,2)；三個委託 `SMITH_Q`（石料 10、木料 15、銅礦 3）後 `S.smith = true`，用 `TOOL_UP`（銅礦／鐵礦／玉石＋錢）升級。
+- 同伴：每個人好感 40 以上都能邀請加入（三位武將另有條件，其他人用預設 `JOIN_SKILL`，店照常開）。農場上的同伴 `CREW`（Q 版在 `assets/chibi/cast/<id>.webp`，燕紅綾用 general01）白天真的去澆水、收成、清雜物（`stepCrew`／`crewDo`，記在 `gen.<id>.used`），早上 `helperWork` 只算剩下的；妻子沒加入的在家附近散步冒愛心台詞。
+- 人口 `townPop()`：由聲望、店、地契、主線、發明算出（不存檔），影響店裡客人（`popRate`）與租金；壯丁約三成，之後接戰爭。
 - 衣服自訂：創角一次免費；之後要木匠鋪的「私人裁縫台」`S.tailor`（瓦房後）＋每次 1 匹萬能布料 `bag.cloth`（布莊買或羊毛 3 織 1）。
 
 ## 武將與 AI 對話
