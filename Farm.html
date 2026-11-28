@@ -196,7 +196,7 @@
 
   /* ---------- 素材 ---------- */
   var ROOT = 'https:' + '/' + '/cdn.jsdelivr.net/gh/calloy520-wq/3G@main/assets/';
-  var NPC_IDS = ['seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'xiaotao', 'smith'];
+  var NPC_IDS = ['seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'xiaotao', 'smith', 'doctor'];
   var SRC = window.FARM_ASSETS || (function () {
     var o = { walk: 'chibi/player/walk.webp', hoe: 'chibi/player/hoe.webp', water: 'chibi/player/water.webp', hl_walk: 'chibi/general01/walk.webp' };
     NPC_IDS.forEach(function (k) { o['npc_' + k] = 'npc/' + k + '.webp'; });
@@ -367,6 +367,7 @@
   };
   Object.keys(RECIPES).forEach(function (k) { var r = RECIPES[k]; GOODS['m_' + k] = { name: r.name, sell: r.sell, kind: r.kind, modern: true }; });
   GOODS.cloth = { name: '萬能布料', sell: 300, kind: 'craft' };
+  GOODS.herb = { name: '草藥', sell: 60, kind: 'herb' };
   var TAILOR_COST = { wood: 40, stone: 15, money: 15000 };
   function clothPrice() { return Math.round(400 * (spouseIs('ranch') ? 0.5 : 1) * (1 - dealRate('ranch'))); }
   var TECHS = {
@@ -416,6 +417,7 @@
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     setTimeout(function () { BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
   }
+  function stamMax() { return 100 + (S.vigor || 0) * 10 + (spouseIs('doctor') ? 20 : 0); }
   function farmCost(tool) { var lv = skillLv('farm'); if (tool === 'seed') return lv >= 2 ? 0 : 1; if (tool === 'hoe') return lv >= 5 ? 1 : 2; if (tool === 'can') return lv >= 8 ? 0 : 1; return 1; }
   function tradeRate() { return (1 + 0.03 * (skillLv('trade') - 1)) * (S.tech && S.tech.abacus ? 1.05 : 1); }
   function openSkills() {
@@ -699,6 +701,7 @@
     { id: 'courtesan', x: 19, y: 14, w: 4, label: '香凝閣', wall: '#f4dfe0', lantern: true, pink: true },
     { id: 'black', x: 26, y: 15, w: 3, label: '黑街', wall: '#5a4a5e', dark: true },
     { id: 'smith', x: 23, y: 2, w: 2, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
+    { id: 'doctor', x: 7, y: 14, w: 2, label: '白芷醫館', wall: '#f4f1ea' },
     { id: 'lotA', x: 12, y: 2, w: 3, label: '空鋪', wall: '#e3d9c4', lot: true },
     { id: 'lotB', x: 17, y: 2, w: 2, label: '空攤', wall: '#e3d9c4', lot: true },
     { id: 'lotC', x: 13, y: 14, w: 2, label: '空鋪', wall: '#e3d9c4', lot: true },
@@ -716,11 +719,11 @@
     tea:   { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], base: 8 },
     fish:  { name: '魚鋪', ic: '🐟', kinds: ['fish'], base: 9 },
     cloth: { name: '布莊', ic: '🧵', kinds: ['animal', 'craft'], base: 6 },
-    curio: { name: '珍寶閣', ic: '💎', kinds: ['ore', 'bug', 'craft'], base: 5 }
+    curio: { name: '珍寶閣', ic: '💎', kinds: ['ore', 'bug', 'craft', 'herb'], base: 5 }
   };
   var SHOP_PRICE = { cheap: { name: '薄利多銷', m: 1.25, c: 1.5 }, fair: { name: '公道價', m: 1.5, c: 1 }, high: { name: '高檔路線', m: 2, c: 0.6 } };
   /* 掌櫃擅長的店：顧擅長的店客人 ×1.6，其他 ×1.3 */
-  var SHOP_FAN = { smith: ['curio', 'fish'], tavern: ['snack', 'tea'], ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'],
+  var SHOP_FAN = { doctor: ['tea', 'curio'], smith: ['curio', 'fish'], tavern: ['snack', 'tea'], ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'],
     xiaotao: ['snack', 'tea'], carpenter: ['curio', 'cloth'], mayor: ['snack', 'tea', 'fish', 'cloth', 'curio'], cuiwei: ['fish'], lengyue: ['fish', 'curio'], xue: ['tea', 'curio'], hongling: ['snack'] };
   function shopOf(id) { return S.shops && S.shops[id]; }
   function shopName(id) { var sh = shopOf(id); return sh ? (sh.name || SHOP_TYPES[sh.type].name) : ''; }
@@ -752,7 +755,7 @@
       (mgrs.length ? '<div class="btns" style="flex-wrap:wrap">' + mgrs.map(function (g) { return '<button type="button" data-smgr="' + id + ':' + g + '"' + (sh.mgr === g ? ' disabled' : '') + '>' + CAST[g].name + ((SHOP_FAN[g] || []).indexOf(sh.type) >= 0 ? '★' : '') + '</button>'; }).join('') + (sh.mgr ? '<button type="button" data-smgr="' + id + ':">不用掌櫃</button>' : '') + '</div>' : '<p class="pr">還沒有同伴，先去結交鎮上的人吧。</p>') +
       '<div class="btns"><button type="button" data-close>離開</button><button type="button" data-stype="' + id + '">改店種</button></div>', true);
   }
-  var KIND_NAME = { crop: '作物', animal: '蛋奶毛', fish: '魚', ore: '礦石', bug: '蟲', dish: '料理', drink: '飲品', craft: '手工品' };
+  var KIND_NAME = { herb: '草藥', crop: '作物', animal: '蛋奶毛', fish: '魚', ore: '礦石', bug: '蟲', dish: '料理', drink: '飲品', craft: '手工品' };
   function pickShopType(id) {
     showPanel('<h2>要開什麼店？</h2>' + Object.keys(SHOP_TYPES).map(function (k) {
       var T = SHOP_TYPES[k];
@@ -964,6 +967,17 @@
     var st = story();
     if (CUT || introAt >= 0) return false;
     if (!st.step) st.step = 'c1_wait';
+    if (where === 'morning' && S.faintMeet) {
+      S.faintMeet = false;
+      cutscene([
+        { who: 'narr', t: '……迷迷糊糊中，有一股淡淡的藥香。' },
+        { who: 'doctor', t: '醒了？別亂動。妳昨晚倒在路邊，是鎮上的人把妳抬來的。' },
+        { who: 'doctor', t: '……脈象虛浮，眼下發青。妳到底幾天沒好好睡了？' },
+        { who: 'me', t: '（好、好兇……）' },
+        { who: 'doctor', t: '我是這間醫館的大夫，白芷。以後累了就來，別再把自己逼到昏倒——聽到沒有？' }
+      ], function () { gstate('doctor').met = true; toast('認識了醫館大夫白芷'); });
+      return true;
+    }
     if (st.step === 'c1_wait' && where === 'village' && S.day >= 2) { storyC1(); return true; }
     if (st.step === 'c1_find' && where === 'npc:tavern') { storyC1b(); return true; }
     if (st.step === 'c2_debt' && S.debt <= 0 && (where === 'debt' || where === 'morning' || where === 'village')) { storyC2(); return true; }
@@ -1241,6 +1255,7 @@
     if (!d.story || typeof d.story !== 'object') d.story = {};
     if (!d.deeds || typeof d.deeds !== 'object') d.deeds = {};
     d.tailor = !!d.tailor;
+    d.vigor = Math.max(0, Math.min(3, Math.floor(Number(d.vigor) || 0))); d.metDoctor = !!d.metDoctor; d.faintMeet = !!d.faintMeet;
     d.smith = !!d.smith; d.smithQ = Math.max(0, Math.min(3, Math.floor(Number(d.smithQ) || 0)));
     Object.keys(d.deeds).forEach(function (k) { if (!DEEDS[k]) delete d.deeds[k]; });
     /* 店鋪 */
@@ -1404,6 +1419,7 @@
     delete S.debris[k];
     var got = [];
     Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; got.push(MAT_NAME[m] + '+' + def.give[m]); });
+    if (d.k === 'weed' && Math.random() < 0.15) { S.bag.herb = (S.bag.herb || 0) + 1; got.push('草藥+1'); }
     if (d.k === 'rock' || (d.k === 'stone' && Math.random() < 0.25)) { var ore = rollOre(); if (ore) { var on = d.k === 'rock' && toolLv('pick') >= 3 ? 2 : 1; S.bag[ore] = (S.bag[ore] || 0) + on; got.push(GOODS[ore].name + '+' + on); } }
     if (!P.job) toast('用' + def.tool + '清掉' + def.name + '　' + got.join(' '));
     refreshHud(); return true;
@@ -1542,7 +1558,9 @@
       if (a.ready) products++;
     });
     var oldSeason = seasonIdx();
-    S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : 100;
+    S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : stamMax();
+    var faintFee = 0;
+    if (fainted) { faintFee = spouseIs('doctor') ? 0 : Math.min(S.money, 300); S.money -= faintFee; if (!S.metDoctor) { S.metDoctor = true; S.faintMeet = true; } }
     var withered = 0;
     var helpNotes = generalsMorning();
     if (seasonIdx() !== oldSeason) Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.crop && CROPS[pl.crop].seasons.indexOf(seasonIdx()) < 0) { pl.crop = null; pl.age = 0; withered++; } });
@@ -1551,7 +1569,7 @@
     var d = dateParts();
     showPanel('<h2>' + d.year + '　' + d.season + '　第 ' + d.day + ' 日</h2>' +
       (built ? '<p><b>工匠連夜趕工，茅草屋擴建成瓦房了！</b>屋子變大，多了儲物箱。</p>' : '') +
-      (fainted ? '<p>熬夜太晚，昏倒了……今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿。</p>') +
+      (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') +
       '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。田裡又冒出一些雜草。</p>' +
       '<p>出貨收入 <b class="num">' + fmtMoney(income) + '</b>。</p>' +
       (products ? '<p>牧場有 <b class="num">' + products + '</b> 份產物可以收（蛋、奶、毛）。</p>' : '') +
@@ -1640,6 +1658,13 @@
     if (b.dataset.deed) return buyDeed(b.dataset.deed);
     if (b.dataset.tmake) return makeTool(b.dataset.tmake);
     if (b.dataset.smithq) return smithTurnIn();
+    if (b.dataset.clinic) {
+      var cv = b.dataset.clinic;
+      if (cv === 'acu') { if (S.money < 300) return toast('錢不夠'); S.money -= 300; S.stamina = Math.max(S.stamina, stamMax()); refreshHud(); return openNpc('doctor', '……好了，經絡通了。下次累了就休息，別等到撐不住。'); }
+      if (cv === 'soup') { if (S.money < 900) return toast('錢不夠'); S.money -= 900; S.stamina = Math.min(stamMax() + 80, S.stamina + 80); refreshHud(); return openNpc('doctor', '趁熱喝。……慢點，別燙著。'); }
+      if (cv === 'vigor') { if ((S.vigor || 0) >= 3) return; if (S.money < 5000) return toast('錢不夠'); S.money -= 5000; S.vigor = (S.vigor || 0) + 1; S.stamina += 10; refreshHud(); cloudSave('force'); banner('💊 強身散！', '體力上限永久 +10（現在 ' + stamMax() + '）'); return openNpc('doctor', '這是我爹傳下來的方子。……要好好愛惜自己，知道嗎？'); }
+      if (cv === 'herb') { var hq = S.bag.herb || 0; if (!hq) return; S.bag.herb = 0; S.money += hq * 60; addAff('doctor', Math.min(3, Math.ceil(hq / 3))); refreshHud(); save(); return openNpc('doctor', '這些草藥品質很好呢，謝謝妳。'); }
+    }
     if (b.dataset.smithup) return smithUpgrade(b.dataset.smithup);
     if (b.dataset.tbuy) {
       var tk = b.dataset.tbuy, tpr = Math.round(TOOL_BASIC[tk].price * (1 - dealRate('carpenter')));
@@ -1730,6 +1755,7 @@
     tavern: { name: '柳如煙', title: '醉月酒館', lines: ['坐，喝一杯暖暖身子。', '聽說最近有幾位身手不凡的女子在附近出沒……', '累了就來吃點東西。'] },
     casino: { name: '金六娘', title: '金骰坊', lines: ['買定離手～押大還是押小？', '小賭怡情嘛。', '今天手氣如何呀？'] },
     courtesan: { name: '小桃', title: '香凝閣', img: 'xiaotao', lines: ['客、客官請進！今晚想找哪位姑娘？', '姑娘們的牌都在這裡了。', '先喝杯茶歇歇吧。'] },
+    doctor: { name: '白芷', title: '白芷醫館', lines: ['哪裡不舒服？讓我看看。', '……臉色這麼差，昨晚又熬夜了吧？', '藥要按時吃，飯也是。'] },
     smith: { name: '劉鐵英', title: '劉嫂鐵匠鋪', lines: ['叮——噹！要打什麼？', '好工具配好姑娘，哈哈！', '銅、鐵、玉，帶來我就給妳打。'] },
     black: { name: '影娘', title: '黑街', lines: ['……妳要的東西，這裡都有。', '蟲子、魚，好貨我高價收。', '別問來路。'] }
   };
@@ -1773,6 +1799,13 @@
       body += toolRows('carpenter');
     } else if (id === 'smith') {
       body = money + smithBody();
+    } else if (id === 'doctor') {
+      var herbs = S.bag.herb || 0;
+      body = money + '<p>體力 ' + Math.round(S.stamina) + '／' + stamMax() + '</p>' +
+        '<div class="row"><span class="nm">針灸推拿<br><span class="pr">300 文・體力回滿</span></span><button type="button" data-clinic="acu"' + (S.stamina >= stamMax() ? ' disabled' : '') + '>治療</button></div>' +
+        '<div class="row"><span class="nm">人參雞湯<br><span class="pr">900 文・體力 +80（今天可以超過上限）</span></span><button type="button" data-clinic="soup">喝一碗</button></div>' +
+        '<div class="row"><span class="nm">強身散<br><span class="pr">5 貫・體力上限永久 +10（' + (S.vigor || 0) + '／3）</span></span><button type="button" data-clinic="vigor"' + ((S.vigor || 0) >= 3 ? ' disabled' : '') + '>服用</button></div>' +
+        '<div class="row"><span class="nm">收購草藥<br><span class="pr">一株 60 文・妳有 ' + herbs + '（拔雜草時偶爾會找到）</span></span><button type="button" data-clinic="herb"' + (herbs ? '' : ' disabled') + '>全賣</button></div>';
     } else if (id === 'mayor') {
       ensureQuests();
       body = (S.debt > 0 ? '<h3>安家債務</h3><p>還欠 <b class="num">' + fmtMoney(S.debt) + '</b>，身上有 ' + fmtMoney(S.money) + '。不收利息、不限期限。</p>' +
@@ -1858,7 +1891,7 @@
   }
   function spendFor(id, cost, stamina, say) {
     if (S.money < cost) return toast('錢不夠');
-    S.money -= cost; S.stamina = Math.min(100, S.stamina + stamina); refreshHud();
+    S.money -= cost; S.stamina = Math.max(S.stamina, Math.min(stamMax(), S.stamina + stamina)); refreshHud();
     openNpc(id, say);
   }
   function blackSell(k) {
@@ -2080,7 +2113,7 @@
       S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 60); S.minutes += 60;
       var st2 = gstate(withId); addAff(withId, 4, false); st2.lastTalk = S.day; refreshHud(); cloudSave('force');
       return eventPanel(withId, 'spring', '♨ 和' + CAST[withId].name + '一起泡溫泉', '熱氣氤氳，' + CAST[withId].name + '臉頰紅紅的。體力恢復了，好感 +4。');
-    } S.stamina = Math.min(100, S.stamina + 60); S.minutes += 60; fade = 0.7;
+    } S.stamina = Math.max(S.stamina, Math.min(stamMax(), S.stamina + 60)); S.minutes += 60; fade = 0.7;
     refreshHud(); toast('泡了一小時溫泉，全身暖呼呼，體力恢復了！');
   }
 
@@ -2131,6 +2164,9 @@
     lengyue: { name: '冷月', title: '香凝閣紅牌・劍舞', kind: 'courtesan', where: 'courtesan', at: '劍舞，高冷不愛說話', moods: ['smile'], visit: 1200, likes: ['fish_mandarin', 'fish_gold', 'taro'], hates: ['bug_butterfly'],
       wed: { need: function () { return st_('fish') >= 20; }, text: '釣過 20 條魚、贖身費 25000 文', fee: 25000 }, bonus: '石頭樹樁一劍就碎（雜物一下清掉）；釣魚變簡單',
       lines: ['……有事？', '劍，不是用來取悅人的。'], yes: '……嗯。（她別過臉，耳根紅了）' },
+    doctor: { name: '白芷', title: '醫館大夫', kind: 'town', where: 'doctor', moods: ['smile'], likes: ['herb', 'tea', 'm_milktea', 'fish_mandarin'], hates: ['bug_cricket'],
+      wed: { need: function () { return (S.vigor || 0) >= 1; }, text: '在醫館買過強身散（懂得愛惜身體）', fee: 0 }, bonus: '體力上限 +20；昏倒不收診金',
+      lines: ['……妳又來了。坐下，伸手。', '身子是自己的，要好好疼惜。'], yes: '……往後，妳的身子就交給我照顧了。不准再熬夜，聽到沒有？' },
     smith: { name: '劉鐵英', title: '鐵匠（劉嫂）', kind: 'town', where: 'smith', moods: ['smile'], likes: ['ore_iron', 'ore_jade', 'm_hotpot', 'fish_carp'], hates: ['bug_butterfly'],
       wed: { need: function () { return S.smith && S.rep >= 10; }, text: '鐵匠鋪重新開張、聲望 10', fee: 0 }, bonus: '工具升級費用 -30%、礦石少要 1 塊',
       lines: ['哈哈！來啦？爐子正旺著呢！', '我叫劉鐵英！大家叫我劉嫂……我還沒嫁人啦！'], yes: '……哈、哈哈！這、這回可真成了「劉嫂」了！好！這輩子，我替妳打一輩子的鐵！' },
@@ -2141,7 +2177,7 @@
   var GENERALS = CAST;
   var GEN_IDS = Object.keys(CAST);
   /* 鎮上每個人都能邀請當同伴（好感 40 以上）：有空就來農場幫忙，店照常開 */
-  var JOIN_SKILL = { seed: ['harvest', 'water'], ranch: ['feed', 'collect'], carpenter: ['clear', 'mine'], smith: ['clear', 'mine'], mayor: ['harvest', 'water'], tavern: ['harvest', 'fish'],
+  var JOIN_SKILL = { doctor: ['water', 'feed'], seed: ['harvest', 'water'], ranch: ['feed', 'collect'], carpenter: ['clear', 'mine'], smith: ['clear', 'mine'], mayor: ['harvest', 'water'], tavern: ['harvest', 'fish'],
     casino: ['fish'], black: ['fish', 'mine'], xiangning: ['water'], meier: ['harvest'], lengyue: ['clear', 'fish'], xiaotao: ['water', 'harvest'] };
   GEN_IDS.forEach(function (id) {
     var g = CAST[id]; if (g.join) return;
@@ -2552,7 +2588,7 @@
   /* ---------- 同伴、伴侶：農場上的身影與早上的幫忙 ---------- */
   /* ---------- 同伴在農場上：白天走去澆水、收成、清雜物（真的會做），晚上沒做完的早上結算 ---------- */
   var CREW = {};
-  var CREW_QUIPS = { hongling: ['哼！', '這點小事！', '交給本將！'], xiaotao: ['澆好了～', '嘿嘿～', '姑娘妳看！'], lengyue: ['……好了。', '嗯。'], meier: ['人家好累喔～', '嘻嘻♪'], smith: ['哈哈！輕鬆！', '嘿咻！'], mayor: ['公務之餘……', '好了。'], xue: ['如此甚好。', '……算是活動筋骨。'], cuiwei: ['交給我！', '這片我包了！'], black: ['……', '別多問。'], casino: ['這把穩贏～', '嘿！'], tavern: ['做完喝一杯？', '好了喲～'], xiangning: ['……手會粗的。', '好了。'] };
+  var CREW_QUIPS = { doctor: ['要按時吃飯喔。', '……又熬夜了？', '曬點草藥。'], hongling: ['哼！', '這點小事！', '交給本將！'], xiaotao: ['澆好了～', '嘿嘿～', '姑娘妳看！'], lengyue: ['……好了。', '嗯。'], meier: ['人家好累喔～', '嘻嘻♪'], smith: ['哈哈！輕鬆！', '嘿咻！'], mayor: ['公務之餘……', '好了。'], xue: ['如此甚好。', '……算是活動筋骨。'], cuiwei: ['交給我！', '這片我包了！'], black: ['……', '別多問。'], casino: ['這把穩贏～', '嘿！'], tavern: ['做完喝一杯？', '好了喲～'], xiangning: ['……手會粗的。', '好了。'] };
   var CREW_LOVE = ['♥', '今天也加油喔', '早點回來吃飯～', '……想妳了。'];
   var WATER_SPOT = null;
   function crewImg(id) {
@@ -3036,7 +3072,7 @@
     document.getElementById('hDebtChip').hidden = !(S.debt > 0);
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
     var qg = S.intro ? storyGoal() : '', qe = document.getElementById('hQuest'); qe.hidden = !qg; if (qg) qe.textContent = '📜 ' + qg;
-    document.getElementById('hStam').style.width = Math.max(0, Math.min(100, S.stamina)) + '%';
+    document.getElementById('hStam').style.width = Math.max(0, Math.min(100, S.stamina / stamMax() * 100)) + '%';
     document.getElementById('hMat').textContent = '木 ' + S.mat.wood + '　石 ' + S.mat.stone + '　草 ' + S.mat.grass;
     var cnt = 0; Object.keys(S.bag).forEach(function (k) { cnt += S.bag[k] || 0; });
     var bag = cnt ? [cnt + ' 件'] : [];
