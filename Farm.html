@@ -243,6 +243,7 @@
     summer: { name: '夏日紗裙', tags: 'light summer hanfu, sheer sleeves, pastel colors', price: 1500, where: 'ranch' },
     snow:   { name: '冬日斗篷', tags: 'white fur-trimmed cloak, warm winter hanfu', price: 2000, where: 'ranch' },
     knight: { name: '女俠勁裝', tags: 'black martial arts outfit, red sash, arm guards, boots', price: 2500, where: 'ranch' },
+    modern: { name: '穿越時的衣服', tags: 'cream knit sweater, blue denim jeans, white sneakers, modern clothes', price: 1500, where: 'ranch' },
     red:    { name: '紅妝襦裙', tags: 'red ruqun hanfu, gold embroidery, elegant', gift: true }
   };
   var CUSTOM_MAX = 6;
@@ -1932,6 +1933,7 @@
       cloudSave(); syncChibi(); return openWardrobe('換好外形了：' + LOOKS[S.avatar.base]);
     }
     if (b.dataset.intro) { introAt++; return showIntro(); }
+    if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) { if (S.avatar.wardrobe.indexOf(b.dataset.starter) < 0) S.avatar.wardrobe.push(b.dataset.starter); S.avatar.outfit = 'farm'; save(); toast('「' + OUTFITS[b.dataset.starter].name + '」放進衣櫃了'); introAt++; return showIntro(); }
     if (b.dataset.ward === 'open') return openWardrobe();
     if (b.dataset.ward === 'draw') return drawMe();
     if (b.dataset.ward === 'body' || b.dataset.ward === 'outfit') return openDescribe(b.dataset.ward);
@@ -2771,9 +2773,10 @@
   function openCreate() {
     if (!HAS_GAS) return toast('試玩版不能自己設計，上線版才能用');
     if (introAt < 0 && (!S.tailor || !(S.bag.cloth > 0))) return openWardrobe('自己設計要有私人裁縫台和 1 匹萬能布料（創角那一次免費）。');
-    showPanel('<h2>自己設計</h2><p>用中文寫妳的樣子和穿著，AI 會照著畫出妳的 Q 版、立繪和事件圖。只寫一項也可以。</p>' +
+    var intro = introAt >= 0;
+    showPanel('<h2>自己設計</h2><p>' + (intro ? '用中文寫妳的樣子（髮型、髮色、眼睛、氣質），AI 會照著畫出妳的 Q 版、立繪和事件圖。衣服先穿鎮上的農家衣，之後可以買、也能用裁縫台自己做。' : '用中文寫妳的樣子和穿著，AI 會照著畫出妳的 Q 版、立繪和事件圖。只寫一項也可以。') + '</p>' +
       '<h3>外形</h3><textarea class="txt" id="crBody" maxlength="80" rows="2" placeholder="例如：及腰的淡金色長髮、紅色眼睛、溫柔">' + esc(S.avatar.bodyText) + '</textarea>' +
-      '<h3>衣服</h3><textarea class="txt" id="crOutfit" maxlength="80" rows="2" placeholder="例如：月白色長裙，繡著藍色蝴蝶，腰間繫著玉珮"></textarea>' +
+      (intro ? '' : '<h3>衣服</h3><textarea class="txt" id="crOutfit" maxlength="80" rows="2" placeholder="例如：月白色長裙，繡著藍色蝴蝶；或：毛衣、黑絲襪"></textarea>') +
       '<p id="crMsg" class="pr"></p><div class="btns"><button type="button" data-look="' + (introAt >= 0 ? 'first' : 'pick') + '">返回</button><button class="main" type="button" data-create="go">開始設計</button></div>', true);
   }
   function doCreate() {
@@ -2826,6 +2829,7 @@
     { m: '啊，妳醒了！妳倒在鎮口的溪邊，可把大家嚇壞了。我是桃源鎮的里長，程婉。' },
     { m: '這裡是桃源鎮，今天是正月初一，大家正準備過新年呢……妳說妳從很遠很遠的地方來？瞧妳這身奇裝異服，先換上鎮上的衣裳吧。' },
     { look: true },
+    { starter: true },
     { m: '嗯，順眼多了。鎮子南邊有塊荒了好幾年的農地，還有一間茅草屋，妳就先住那兒吧。' },
     { m: '不過呀——房子、田地、鋤頭、水壺、種子，可都不是白來的。這些我先替妳墊上，一共一萬文，也就是十貫錢。' },
     { n: '（一千文串成一貫。作物放進出貨箱，隔天早上就會換成錢；存夠了，到鎮上的里長府找程婉還債。）' },
@@ -2833,6 +2837,13 @@
     { m: '好了，回屋裡歇著吧。明天一早，就是妳在桃源鎮的新生活。' }
   ];
   var introAt = -1;
+  /* 創角：先穿農家衣，再從三件挑一件放進衣櫃（其他之後在布莊買得到） */
+  var STARTERS = ['knight', 'summer', 'modern'];
+  function openStarter() {
+    showPanel('<div class="vn">' + npcHead('mayor', '這身農家衣先將就著穿吧。另外鎮上的布莊送一件新衣裳給妳——挑一件喜歡的？') + '</div>' +
+      STARTERS.map(function (k) { var o = OUTFITS[k]; return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + { knight: '俐落的黑色勁裝，配紅腰帶和護腕', summer: '輕薄的淡色紗裙，夏天穿最涼快', modern: '妳穿越那天穿的毛衣和牛仔褲' }[k] + '</span></span><button type="button" data-starter="' + k + '">選這件</button></div>'; }).join('') +
+      '<p class="pr">現在先穿農家衣，選的這件放進衣櫃，隨時可以換上。沒選的之後在牧歌商行的布莊買得到。</p>', true);
+  }
   function startIntro() { introAt = 0; lockPanel = true; showIntro(); }
   function showIntro() {
     var p = INTRO[introAt];
@@ -2841,6 +2852,7 @@
       toast('先到門外的田裡鋤地、播種、澆水吧！'); return;
     }
     if (p.look) return openLookPicker(true);
+    if (p.starter) return openStarter();
     var btn = '<div class="btns"><button class="main" type="button" data-intro="next">' + (introAt === INTRO.length - 1 ? '開始新生活' : '繼續') + '</button></div>';
     if (p.m) return showPanel('<div class="vn">' + npcHead('mayor', p.m) + '</div>' + btn, true);
     showPanel('<div class="intro">' + (p.t ? '<h2>' + p.t + '</h2>' : '') + '<p>' + p.n + '</p></div>' + btn, true);
