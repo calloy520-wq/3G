@@ -204,9 +204,13 @@ function buildNaiPayload_(params) {
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
   if (params.autoQuality !== false) prompt = prompt ? prompt + ', ' + NAI_QUALITY_TAGS_ : NAI_QUALITY_TAGS_;
 
+  /* 畫面裡的字（V5 支援中文、日文、英文）：Text: 一定要放在提示詞最後面，負面詞也不能再擋 text */
+  const text = String(params.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
+  if (text) prompt = prompt + ', text, chinese text, Text: ' + text;
   const cloneUc = chars.length >= 3 ? 'clone' : '';   /* 3 人以上偶爾會把同一角色畫兩次 */
   const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless' : '';
-  const uc = [NAI_DEFAULT_UC_, cloneUc, sfwUc, params.uc].filter(Boolean).join(', ');
+  let uc = [NAI_DEFAULT_UC_, cloneUc, sfwUc, params.uc].filter(Boolean).join(', ');
+  if (text) uc = uc.split(/\s*,\s*/).filter(function (t) { return t !== 'text' && t !== 'signature'; }).join(', ');
 
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
   const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || NAI_MAX_STEPS_)), NAI_MAX_STEPS_);

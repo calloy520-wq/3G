@@ -426,6 +426,15 @@ test('farm：每回合生圖用角色固定長相＋畫面，成人模式關閉�
   assert.throws(() => c.farmChatImage('甲', 'nobody', 'smile', ''), /沒有這個人/);
 });
 
+test('NovelAI 畫面文字：Text: 放最後、負面詞不擋 text', () => {
+  const c = load({ PropertiesService: props({}), Utilities: util });
+  const p = c.buildNaiPayload_({ prompt: 'shop', text: '青禾種子鋪', adultMode: false });
+  assert.ok(p.input.endsWith('Text: 青禾種子鋪'));
+  assert.ok(!p.parameters.negative_prompt.split(', ').includes('text'));
+  const q = c.buildNaiPayload_({ prompt: 'shop', adultMode: false });
+  assert.ok(q.parameters.negative_prompt.split(', ').includes('text') && !q.input.includes('Text:'));
+});
+
 test('farm：自訂 Q 版——畫圖用外形＋衣服、小圖存進 Farm_Chibi、別人拿得到、同步位置帶版本', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = memProps(); st.PropertiesService.getScriptProperties().setProperty('NAI_API_KEY', 'n');
