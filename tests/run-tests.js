@@ -566,6 +566,8 @@ test('farm：溫泉最多 3 人（她＋另一位＋主角）、第三人稱主�
   assert.ok(caps.length === 3 && sent.input.includes('3girls') && sent.parameters.width === 1216, '三人、橫圖');
   assert.ok(caps[1].includes('girl, adult woman') && caps[2].includes('long pink hair') && caps[2].includes('face not visible'), '另一位＋主角背影');
   assert.ok(caps.every(x => !/\bnude\b/.test(x)), '成人關閉不露');
+  const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(ucs.length === 3 && ucs[2].includes('beauty mark') && ucs[2].includes('golden eyes') && !ucs[2].includes('pink hair') && !ucs[2].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
   c.farmEventImage('甲', 'xiangning', 'bed', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third' });
   const caps2 = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(caps2.length === 2 && caps2[1].includes('long pink hair') && !caps2[1].includes('face not visible'), '第三人稱：主角入鏡、可以露臉');

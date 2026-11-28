@@ -595,6 +595,23 @@ function farmNudeOutfit_(outfit, adult) {
   if (!FARM_NUDE_RE_.test(o)) return o;
   return adult === true ? o : 'convenient censoring';
 }
+const FARM_COLORS_ = ['black', 'brown', 'red', 'pink', 'silver', 'white', 'blonde', 'golden', 'gold', 'blue', 'green', 'purple', 'orange', 'auburn', 'grey', 'gray', 'peach', 'lavender', 'violet', 'amber', 'crimson'];
+const FARM_MARK_RE_ = /(eyeshadow|mole|beauty mark|freckles|scar|tattoo|glasses|eyepatch|hairpin|hair ornament|hair ribbon|ribbon|tiara|crown|bell|hair flower|earrings|armor|horns|veil|bun|ponytail|twin ?tails|braid|updo|bangs)/i;
+function farmCrossUc_(theirs, own) {
+  const mine = String(own || '').toLowerCase();
+  const colorsOf = function (t) { return FARM_COLORS_.filter(function (c) { return new RegExp('\\b' + c + '\\b').test(t); }); };
+  const myHair = mine.split(',').filter(function (t) { return /hair/.test(t); }).join(' '), myEyes = mine.split(',').filter(function (t) { return /eyes/.test(t); }).join(' ');
+  const out = [];
+  String(theirs || '').toLowerCase().split(',').map(function (t) { return t.trim(); }).forEach(function (t) {
+    if (!t || mine.indexOf(t) >= 0) return;
+    const cs = colorsOf(t);
+    if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) { out.push(t); return; }
+    if (/\beyes\b/.test(t)) { cs.forEach(function (c) { if (myEyes.indexOf(c) < 0) out.push(c + ' eyes'); }); return; }
+    if (/\bhair\b/.test(t) && cs.length) { cs.forEach(function (c) { if (myHair.indexOf(c) < 0) out.push(c + ' hair'); }); return; }
+    if (FARM_MARK_RE_.test(t)) out.push(t);
+  });
+  return out.filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 14).join(', ');
+}
 function farmDrawCast_(name, charId, parts, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
@@ -604,7 +621,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* 同框的其他角色（最多 1 位，加上她和主角最多 3 人） */
   const others = (Array.isArray(parts.others) ? parts.others : []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).slice(0, parts.player ? 1 : 2).map(function (o) {
     const c = FARM_CAST_[o.id];
-    return 'girl, adult woman, ' + [c.look, farmTags_(farmNudeOutfit_(o.outfit, adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ');
+    return { look: c.look, prompt: 'girl, adult woman, ' + [c.look, farmTags_(farmNudeOutfit_(o.outfit, adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ') };
   });
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
@@ -618,13 +635,16 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（第一人稱的溫泉只畫背影看不到臉） */
     const base = n === 2 && parts.player ? FARM_COUPLE_BASE_ : (n === 2 ? '2girls' : '3girls') + ', adult women, anime, beautiful face, detailed eyes, long eyelashes';
     prompt = [nudeOn ? 'nsfw' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
-    chars = [{ prompt: 'girl, adult woman, ' + her }].concat(others.map(function (o) { return { prompt: o }; }));
+    const people = [{ look: g.look, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
-      /* 主角專用負面詞：擋住她的招牌特徵（眼影、美人痣、髮飾）跑到主角身上；主角自己有的就不擋 */
       const pb = farmPlayerBody_(parts.look);
-      const pUc = ['red eyeshadow', 'eyeshadow', 'mole', 'beauty mark', 'mole under eye', 'hairpin', 'hair ornament', 'tiara', 'armor'].filter(function (t) { return pb.indexOf(t) < 0 && playerOutfit.indexOf(t) < 0; }).join(', ');
-      chars.push({ prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160), uc: pUc });
+      people.push({ look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
     }
+    /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
+    chars = people.map(function (p, i) {
+      const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.look; }).join(', ');
+      return { prompt: p.prompt, uc: farmCrossUc_(theirs, p.look) };
+    });
   } else {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
