@@ -576,15 +576,11 @@ function farmDescribe(name, kind, text) {
   const t = String(text || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80);
   if (!t) throw new Error('請先寫描述');
   const isBody = kind === 'body';
-  const cache = CacheService.getScriptCache();
-  const key = 'ds:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
-  const used = Number(cache.get(key) || 0);
-  if (used >= 30) throw new Error('今天改太多次了，明天再來吧');
-  cache.put(key, String(used + 1), 86400);
   const sys = [
-    'Convert the player\'s Traditional Chinese description of her own ' + (isBody ? 'appearance' : 'clothing') + ' in an ancient-China farming game into concise English Danbooru tags for NovelAI, comma separated, at most 12 tags.',
+    'Convert the player\'s Traditional Chinese description of her own ' + (isBody ? 'appearance' : 'clothing') + ' into concise English Danbooru tags for NovelAI, comma separated, at most 14 tags.',
     isBody ? 'Only hair style, hair color, eyes, face and vibe, body build. No clothing.' : 'Only clothing, colors, patterns and accessories. No hair or eye color, no body.',
-    'She is an adult woman: never output child or age-down tags. No names. Ancient Chinese style; no modern items.',
+    'Follow her description exactly and literally. She is a time traveler from the modern world, so modern clothing (sweater, pantyhose, jeans, school-style uniform, dress, etc.) is allowed and must stay modern; never convert it into hanfu or ancient style unless she asks for it.',
+    'She is an adult woman: never output child or age-down tags. No names.',
     'Output strictly JSON: {"tags":"..."}'
   ].join('\n');
   let tags = '';
@@ -607,8 +603,8 @@ function farmPlayerImage(name, look, adult, pose) {
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
-  const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand, 'ancient chinese setting'].join(', ');
-  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, multiple girls, modern clothes, hat', adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
+  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, multiple girls, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
@@ -632,7 +628,7 @@ function farmMakeChibi(name, look, adult) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const prompt = ['1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
   const img = generateNaiImage_({ prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
-    uc: 'ugly face, bad face, realistic, photorealistic, 3d, scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands, hat, modern clothes' });
+    uc: 'ugly face, bad face, realistic, photorealistic, 3d, scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 function farmSetChibi(name, dataUrl) {
