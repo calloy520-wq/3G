@@ -525,10 +525,12 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   c.farmEventImage('甲', 'xiangning', 'spring');
   const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(sent.input.includes('onsen') && sent.input.includes('2girls') && !/boy/.test(sent.input) && caps.length === 2, '溫泉事件畫主角一起（兩個女生）');
-  assert.ok(caps[0].includes('towel') && caps[0].includes('black hair') && caps[1].includes('face not visible') && caps[1].includes('adult woman'), '她的長相＋浴巾，主角（女）背影看不到臉');
+  assert.ok(caps[0].includes('convenient censoring') && !/\bnude\b/.test(caps[0]) && caps[0].includes('black hair') && caps[1].includes('face not visible') && caps[1].includes('adult woman'), '她的長相＋自然遮掩（成人關閉），主角（女）背影看不到臉');
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
   c.farmEventImage('甲', 'xiangning', 'spring', true);
-  assert.ok(sent.parameters.v4_prompt.caption.char_captions[0].char_caption.includes('nude'), '成人開啟才換掉浴巾');
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[0].char_caption.includes('nude') && /^nsfw/.test(sent.input), '成人開啟：照原樣裸露，主提示詞補 nsfw');
+  c.farmEventImage('甲', 'xiangning', 'bed');
+  assert.ok(sent.input.includes('convenient censoring') && sent.input.includes('blanket') && !/\bnude\b/.test(sent.input), '同床：成人關閉用自然遮掩');
   c.farmEventImage('甲', 'xiangning', 'spring', false, 'e');
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('pink hair, double bun'), '主角背影照玩家選的造型');
   c.farmEventImage('甲', 'xiangning', 'spring', false, 'zz');
@@ -570,7 +572,7 @@ test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提
   const c = load(st);
   const r = c.farmChatImage('甲', 'xiaotao', 'shy', '', false, { msg: '可以牽妳的手嗎', reply: '是、是的……', place: '香凝閣', time: '夜' });
   const dir = calls.find(x => /openrouter/.test(x.u)).body.messages;
-  assert.ok(dir[0].content.includes('NATURAL, ALIVE POSE') && dir[0].content.includes('towel') && dir[0].content.includes('WEATHER'));
+  assert.ok(dir[0].content.includes('NATURAL, ALIVE POSE') && dir[0].content.includes('completely nude') && dir[0].content.includes('WEATHER'));
   assert.ok(dir[1].content.includes('可以牽妳的手嗎') && dir[1].content.includes('白') === false);
   assert.ok(r.prompt.includes('peach colored hair') && r.prompt.includes('sleepwear') && r.prompt.includes('holding hands') && r.prompt.includes('warm ambient light'));
   assert.ok(!r.prompt.includes('servant hanfu'), '導演換了服裝就不用預設服裝');

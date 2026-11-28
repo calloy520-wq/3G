@@ -469,9 +469,8 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 
 // ctx: { msg 玩家剛說的話, reply 角色的回覆, mood, place, time }
 function farmDirect_(g, ctx, adult) {
-  const sys = FARM_DIRECTOR_RULES_.replace('ADULT_RULE', adult === true
-    ? 'adult mode is ON, so follow the moment (nude or towel as the moment implies) and add "wet skin, steam"'
-    : 'adult mode is OFF, so she wears a towel ("wrapped in towel"), sexy but never nude, and add "wet skin, steam"');
+  /* 和 FATE 一樣：導演照劇情寫（洗澡、溫泉、脫衣就寫 nude），成人模式關閉時由 farmNudeOutfit_ 換成 convenient censoring 自然遮掩 */
+  const sys = FARM_DIRECTOR_RULES_.replace('ADULT_RULE', 'outfit MUST be "nude, completely nude" when she is bathing, in a hot spring, undressed or naked under the blanket (add "wet skin, steam" when bathing)');
   const user = [
     'Heroine: ' + g.name + '. Personality: ' + g.persona,
     'default_outfit: ' + g.outfit,
@@ -527,11 +526,21 @@ function farmPlayerBody_(look) {
   if (look && typeof look === 'object') return farmTags_(look.body, 160) || FARM_PLAYER_LOOKS_[look.base] || FARM_PLAYER_LOOKS_.a;
   return FARM_PLAYER_LOOKS_[look] || FARM_PLAYER_LOOKS_.a;
 }
+/* 裸露處理（照 FATE）：成人模式關閉 → 不指定衣物，用 convenient censoring 讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住（負面詞另外排除 nsfw、nude、nipples）；
+   開啟 → 照原樣，主提示詞補 nsfw（V4 以後沒有這個標籤常會自動補衣服或遮擋） */
+const FARM_NUDE_RE_ = /\b(nude|naked|completely nude|no clothes|topless|bottomless|undressed)\b/i;
+function farmNudeOutfit_(outfit, adult) {
+  const o = String(outfit || '');
+  if (!FARM_NUDE_RE_.test(o)) return o;
+  return adult === true ? o : 'convenient censoring';
+}
 function farmDrawCast_(name, charId, parts, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
+  parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(parts.outfit, adult) });
+  const nudeOn = adult === true && FARM_NUDE_RE_.test(String(parts.outfit || '') + ' ' + String(parts.scene || '') + ' ' + String(parts.action || ''));
   const scene = farmNightLight_(farmTags_(parts.scene, 220) || 'cowboy shot');
   const her = [g.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160)].filter(Boolean).join(', ');
   const land = parts.orientation === 'landscape';
@@ -539,10 +548,10 @@ function farmDrawCast_(name, charId, parts, adult) {
   let prompt, chars;
   if (parts.player) {
     /* 雙人畫面：主角背對鏡頭、看不到臉（玩家自己代入），用 NovelAI V5 角色提示詞分開描述兩人 */
-    prompt = [FARM_COUPLE_BASE_, scene, 'ancient chinese setting'].join(', ');
+    prompt = [nudeOn ? 'nsfw' : '', FARM_COUPLE_BASE_, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'girl, adult woman, ' + farmPlayerBody_(parts.look) + ', ' + farmTags_(parts.player, 160) }];
   } else {
-    prompt = [FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].join(', ');
+    prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
   const img = generateNaiImage_({ prompt: prompt, characters: chars, uc: uc + (chars ? ', 3girls, boy, male' : ', multiple girls'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
@@ -563,7 +572,7 @@ function farmEventImage(name, charId, eventId, adult, look) {
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
   const parts = { outfit: ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, player: ev.player, look: look };
-  if (ev.nudeOk && adult === true) parts.outfit = ev.nudeOutfit || 'nude, completely nude';
+  if (ev.nudeOk) parts.outfit = ev.nudeOutfit || 'nude, completely nude';   /* 關閉時 farmDrawCast_ 換成 convenient censoring */
   return farmDrawCast_(name, charId, parts, adult);
 }
 
