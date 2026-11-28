@@ -147,11 +147,12 @@ test('generateNaiImage_ 400 不重試、直接丟錯', () => {
 
 // ---------- Code.js ----------
 
-test('Index.html 不可出現雙斜線（GAS 會當註解刪掉）', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'Index.html'), 'utf8');
-  const lines = html.split('\n');
-  const bad = lines.map((l, i) => [i + 1, l]).filter(([, l]) => l.includes('//'));
-  assert.deepStrictEqual(bad, []);
+test('所有 .html 不可出現雙斜線（GAS 會當註解刪掉）', () => {
+  for (const f of fs.readdirSync(ROOT).filter(n => n.endsWith('.html'))) {
+    const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');
+    const bad = lines.map((l, i) => [f + ':' + (i + 1), l]).filter(([, l]) => l.includes('//'));
+    assert.deepStrictEqual(bad, []);
+  }
 });
 
 test('Index.html 前端呼叫的後端函式都存在', () => {
