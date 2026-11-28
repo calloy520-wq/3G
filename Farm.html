@@ -80,6 +80,20 @@
   .intro { padding: 18px 8px; text-align: center; }
   .intro p { font-size: 17px; line-height: 1.9; }
   .chip.debt { color: #8a3324; }
+  .banner { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none; z-index: 60;
+    background: linear-gradient(135deg, #fff3c4, #f2c14e); border: 3px solid #8a5a12; border-radius: 14px; padding: 14px 26px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.35); min-width: 240px; }
+  .banner b { display: block; font-size: 22px; color: #6b3d0a; letter-spacing: 1px; }
+  .banner span { display: block; margin-top: 4px; font-size: 14px; color: #5c3e24; }
+  .banner.show { animation: bannerIn 2.6s ease forwards; }
+  @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 20% { transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
+  .skill { padding: 6px 0; border-bottom: 1px dashed #d4bf94; }
+  .sk1 { display: flex; justify-content: space-between; }
+  .bar { height: 8px; background: #e6d6b8; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e2a93b, #c0392b); }
+  .hag .hl { margin: 2px 0; font-size: 14px; }
+  .hagb { flex-wrap: wrap; }
+  .hagb button { flex: 1 1 30%; }
+  .deal { color: #c0392b; font-weight: bold; margin-left: 4px; }
   .looks button.mk { justify-content: center; border-style: dashed; }
   .looks button.mk b { font-size: 34px; line-height: 1.6; }
   .looks button.mk small { font-size: 11px; color: #7a6a52; }
@@ -170,6 +184,7 @@
 <button class="act" id="actBtn" type="button">動作</button>
 <div class="keys">點地面就能走過去做事　方向鍵／WASD 走路（輕按只轉身）　空白鍵 動作（釣魚時按住拉竿）　1～5 換工具　Q 選種子　F 一鍵自動</div>
 <div class="toast" id="toast"></div>
+<div class="banner" id="banner"></div>
 <div class="veil" id="veil" hidden><div class="panel" id="panel"></div></div>
 
 <script>
@@ -330,6 +345,7 @@
   CROP_KEYS.forEach(function (k) { GOODS[k] = { name: CROPS[k].name, sell: CROPS[k].sell, kind: 'crop' }; });
   [['egg', '雞蛋', 50, 'animal'], ['milk', '牛奶', 120, 'animal'], ['wool', '羊毛', 220, 'animal'],
    ['fish_crucian', '鯽魚', 30, 'fish'], ['fish_carp', '鯉魚', 80, 'fish'], ['fish_grass', '草魚', 70, 'fish'], ['fish_mandarin', '鱖魚', 160, 'fish'], ['fish_gold', '金鯉', 500, 'fish'],
+   ['fish_shad', '鰣魚', 320, 'fish'], ['fish_puffer', '河豚', 680, 'fish'], ['fish_koi', '錦鯉', 1500, 'fish'], ['fish_dragon', '龍鬚鯉', 5000, 'fish'],
    ['ore_copper', '銅礦', 60, 'ore'], ['ore_iron', '鐵礦', 110, 'ore'], ['ore_jade', '玉石', 450, 'ore'],
    ['bug_butterfly', '蝴蝶', 40, 'bug'], ['bug_dragonfly', '蜻蜓', 50, 'bug'], ['bug_cricket', '蟋蟀', 35, 'bug'], ['bug_firefly', '螢火蟲', 80, 'bug']
   ].forEach(function (g) { GOODS[g[0]] = { name: g[1], sell: g[2], kind: g[3] }; });
@@ -339,8 +355,103 @@
     { k: 'fish_carp', seasons: [0, 2], w: 25, diff: 0.9 },
     { k: 'fish_grass', seasons: [1], w: 25, diff: 0.85 },
     { k: 'fish_mandarin', seasons: [3, 0], w: 12, diff: 1.3 },
-    { k: 'fish_gold', seasons: [0, 1, 2, 3], w: 3, diff: 1.8 }
+    { k: 'fish_gold', seasons: [0, 1, 2, 3], w: 3, diff: 1.8 },
+    { k: 'fish_shad', seasons: [0, 1], w: 9, diff: 1.35, lv: 3 },
+    { k: 'fish_puffer', seasons: [1, 2], w: 6, diff: 1.6, lv: 6 },
+    { k: 'fish_koi', seasons: [0, 1, 2, 3], w: 3, diff: 1.9, lv: 8 },
+    { k: 'fish_dragon', seasons: [0, 1, 2, 3], w: 1.2, diff: 2.2, lv: 10, legend: true }
   ];
+  /* ---------- 技能等級（做事就升級，最高 10 級；升級跳出金色橫幅） ---------- */
+  var SKILLS = { farm: { name: '農耕', ic: '🌾' }, fish: { name: '釣魚', ic: '🎣' }, talk: { name: '口才', ic: '💬' }, trade: { name: '經商', ic: '💰' }, craft: { name: '巧藝', ic: '🔧' } };
+  var SKILL_KEYS = Object.keys(SKILLS);
+  var XP_NEED = [0, 0, 30, 80, 160, 280, 450, 680, 1000, 1450, 2050];
+  var SKILL_PERKS = {
+    farm: { 2: '播種不花體力', 3: '收成有機會豐收（多收一個）', 5: '鋤地只要 1 體力', 6: '有機會收到極品（多收兩個）', 8: '澆水不花體力', 10: '神農再世：豐收機率大增' },
+    fish: { 2: '魚比較好釣', 3: '春夏釣得到鰣魚（320 文）', 5: '拋竿只要 1 體力', 6: '夏秋釣得到河豚（680 文）', 8: '釣得到錦鯉（1 貫 500 文）', 10: '傳說中的龍鬚鯉（5 貫）出沒！' },
+    talk: { 2: '殺價成功率提升', 4: '解鎖殺價招式「現代話術」', 5: '聊天好感多 +1', 7: '殺價最多砍到四成', 10: '舌燦蓮花：殺價幾乎必成' },
+    trade: { 2: '出貨價 +3%', 4: '出貨價 +9%', 6: '出貨價 +15%', 8: '出貨價 +21%', 10: '富甲一方：出貨價 +27%' },
+    craft: { 2: '巧手：之後開放現代配方', 5: '做東西更快更省材料', 10: '天工開物' }
+  };
+  function skillLv(k) { var xp = (S.skills && S.skills[k]) || 0, lv = 1; while (lv < 10 && xp >= XP_NEED[lv + 1]) lv++; return lv; }
+  var BANNERS = [];
+  function gainXp(k, n) {
+    if (!S.skills) S.skills = {};
+    var before = skillLv(k); S.skills[k] = (S.skills[k] || 0) + n;
+    var after = skillLv(k);
+    for (var lv = before + 1; lv <= after; lv++) banner(SKILLS[k].ic + ' ' + SKILLS[k].name + ' 升到 ' + lv + ' 級！', SKILL_PERKS[k][lv] || '熟練度提升');
+  }
+  function banner(title, sub) {
+    BANNERS.push([title, sub]);
+    if (BANNERS.length === 1) showBanner();
+  }
+  function showBanner() {
+    var b = BANNERS[0], el = document.getElementById('banner'); if (!b || !el) return;
+    el.innerHTML = '<b>' + esc(b[0]) + '</b>' + (b[1] ? '<span>' + esc(b[1]) + '</span>' : '');
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    setTimeout(function () { BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
+  }
+  function farmCost(tool) { var lv = skillLv('farm'); if (tool === 'seed') return lv >= 2 ? 0 : 1; if (tool === 'hoe') return lv >= 5 ? 1 : 2; if (tool === 'can') return lv >= 8 ? 0 : 1; return 1; }
+  function tradeRate() { return 1 + 0.03 * (skillLv('trade') - 1); }
+  function openSkills() {
+    showPanel('<h2>技能</h2>' + SKILL_KEYS.map(function (k) {
+      var lv = skillLv(k), xp = (S.skills && S.skills[k]) || 0, next = lv < 10 ? XP_NEED[lv + 1] : XP_NEED[10], prev = XP_NEED[lv], pct = lv >= 10 ? 100 : Math.round((xp - prev) / (next - prev) * 100);
+      var nextPerk = ''; for (var i = lv + 1; i <= 10; i++) if (SKILL_PERKS[k][i]) { nextPerk = i + ' 級：' + SKILL_PERKS[k][i]; break; }
+      return '<div class="skill"><div class="sk1"><b>' + SKILLS[k].ic + ' ' + SKILLS[k].name + '</b><span class="num">Lv ' + lv + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><p class="pr">' + (lv >= 10 ? '已經滿級！' : '下一個：' + esc(nextPerk || '熟練度提升')) + '</p></div>';
+    }).join('') + '<p class="pr">農耕：種田收成　釣魚：釣魚　口才：殺價、聊天　經商：出貨、開店　巧藝：做東西</p><div class="btns"><button type="button" data-close>關閉</button></div>', true);
+  }
+  /* ---------- 殺價：三回合，看口才、交情和運氣；每家店每天一次 ---------- */
+  var HAGGLE_MOVES = [
+    { k: 'plead', name: '誠懇求情', base: 0.55, gain: 0.06, say: '老闆～我剛來鎮上，手頭真的很緊……' },
+    { k: 'friend', name: '搬出交情', base: 0.25, gain: 0.1, aff: true, say: '我們都這麼熟了，算便宜點嘛？' },
+    { k: 'praise', name: '誇她的店', base: 0.6, gain: 0.05, say: '整條街就妳家的東西最好！' },
+    { k: 'walk', name: '假裝要走', base: 0.38, gain: 0.12, say: '那……我去別家看看好了。' },
+    { k: 'modern', name: '現代話術', base: 0.32, gain: 0.16, lv: 4, say: '老闆，薄利多銷，回頭客才是王道啊！' }
+  ];
+  var HAGGLE_OK = ['……好吧好吧，算妳會說話。', '唉，誰叫我心軟呢。', '妳這張嘴喔……行，再便宜一點。', '哈哈，有意思，就依妳。'];
+  var HAGGLE_NO = ['這價錢我可虧大了！', '不行不行，小本生意。', '妳當我傻呀？', '……再說我可要漲價了。'];
+  var HAGGLE = null;
+  function dealRate(id) { var d = S.deals && S.deals[id]; return d && d.day === S.day ? d.rate : 0; }
+  function dealTag(id, sell) { var r = dealRate(id); return r ? '<span class="deal">' + (sell ? '加價' : '打折') + ' ' + Math.round(r * 100) + '%</span>' : ''; }
+  function haggleBtn(id, sell) {
+    var d = S.deals && S.deals[id];
+    if (d && d.day === S.day) return '<p class="pr">今天的殺價結果：' + (d.rate ? (sell ? '收購價 +' : '全部打 ') + (sell ? Math.round(d.rate * 100) + '%' : Math.round((1 - d.rate) * 100) / 10 + ' 折') : '老闆不肯讓價') + '</p>';
+    return '<div class="btns"><button type="button" data-haggle="' + id + '">💬 殺價（' + (sell ? '賣得更貴' : '買得更便宜') + '）</button></div>';
+  }
+  function startHaggle(id) {
+    HAGGLE = { id: id, round: 0, rate: 0, patience: 2, log: [] };
+    haggleStep('');
+  }
+  function haggleStep(line) {
+    var H = HAGGLE, max = skillLv('talk') >= 7 ? 0.4 : 0.3, done = H.round >= 3 || H.patience <= 0;
+    if (line) H.log.push(line);
+    var moves = HAGGLE_MOVES.filter(function (m) { return !m.lv || skillLv('talk') >= m.lv; });
+    var body = '<div class="hag"><div class="bar"><i style="width:' + Math.round(H.rate / max * 100) + '%"></i></div><p class="pr">已經砍下 <b>' + Math.round(H.rate * 100) + '%</b>（最多 ' + Math.round(max * 100) + '%）・第 ' + Math.min(3, H.round + 1) + '／3 回合・老闆耐心 ' + '♥'.repeat(Math.max(0, H.patience)) + '</p>' +
+      H.log.slice(-4).map(function (t) { return '<p class="hl">' + esc(t) + '</p>'; }).join('') + '</div>';
+    if (done) {
+      var angry = H.patience <= 0, rate = angry ? 0 : Math.min(max, H.rate);
+      S.deals = S.deals || {}; S.deals[H.id] = { day: S.day, rate: rate };
+      gainXp('talk', angry ? 2 : 4 + Math.round(rate * 30));
+      if (angry && CAST[H.id]) addAff(H.id, -1);
+      if (rate >= 0.25) banner('💰 殺價大成功！', NPC[H.id].name + '今天給妳打 ' + Math.round((1 - rate) * 100) / 10 + ' 折');
+      save();
+      return showPanel(npcHead(H.id, angry ? '哼，不賣了不賣了！今天別再跟我講價！' : rate ? '好啦好啦，今天就給妳這個價。' : '……就這樣吧。') + body + '<div class="btns"><button class="main" type="button" data-npc="' + H.id + '">回到店裡</button></div>', true);
+    }
+    showPanel(npcHead(H.id, H.round ? '還想怎樣？' : '嗯？想講價？') + body + '<div class="btns hagb">' + moves.map(function (m) { return '<button type="button" data-hmove="' + m.k + '">' + m.name + '</button>'; }).join('') + '</div>', true);
+  }
+  function haggleMove(k) {
+    var H = HAGGLE, m = HAGGLE_MOVES.filter(function (x) { return x.k === k; })[0]; if (!H || !m || H.round >= 3 || H.patience <= 0) return;
+    var aff = CAST[H.id] ? gstate(H.id).aff : 0, talk = skillLv('talk');
+    var p = m.base + talk * 0.045 + aff / 100 * (m.aff ? 0.5 : 0.15) + (talk >= 10 ? 0.3 : 0);
+    H.round++; H.log.push('妳：「' + m.say + '」');
+    if (Math.random() < p) {
+      var g = m.gain * (Math.random() < 0.15 ? 2 : 1);
+      H.rate += g; H.log.push(NPC[H.id].name + '：「' + HAGGLE_OK[Math.floor(Math.random() * HAGGLE_OK.length)] + '」（-' + Math.round(g * 100) + '%）');
+    } else {
+      H.patience--; H.log.push(NPC[H.id].name + '：「' + HAGGLE_NO[Math.floor(Math.random() * HAGGLE_NO.length)] + '」');
+    }
+    haggleStep('');
+  }
+
   var BUGS_BY_SEASON = { 0: ['bug_butterfly'], 1: ['bug_butterfly', 'bug_dragonfly'], 2: ['bug_cricket', 'bug_dragonfly'], 3: [] };
   var ANIMALS = {
     chicken: { name: '雞', price: 600, home: 'coop', product: 'egg', every: 1, size: 42 },
@@ -362,7 +473,7 @@
   var SAVE_KEY = 'sanguo-farm-v3';
   var TURN_DELAY = 0.14;
   var UPGRADE = { wood: 30, stone: 20, money: 800 };
-  function upCost() { var h = (typeof S !== 'undefined' && S && (S.spouses || []).some(function (x) { return x.id === 'carpenter'; })) ? 0.5 : 1; return { wood: Math.ceil(UPGRADE.wood * h), stone: Math.ceil(UPGRADE.stone * h), money: Math.ceil(UPGRADE.money * h) }; }
+  function upCost() { var h = (typeof S !== 'undefined' && S && (S.spouses || []).some(function (x) { return x.id === 'carpenter'; })) ? 0.5 : 1; return { wood: Math.ceil(UPGRADE.wood * h), stone: Math.ceil(UPGRADE.stone * h), money: Math.ceil(UPGRADE.money * h * (1 - (typeof S !== 'undefined' && S ? dealRate('carpenter') : 0))) }; }
   var CUR_VER = 3;
   var HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
   var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '' };
@@ -539,7 +650,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [],
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {},
       avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -580,6 +691,10 @@
     /* 安家債務與開頭劇情：舊存檔沒有債、也不重看劇情 */
     if (typeof d.debt !== 'number' || !isFinite(d.debt) || d.debt < 0) d.debt = 0;
     if (typeof d.intro !== 'number') d.intro = 1;
+    /* 技能經驗與殺價紀錄 */
+    if (!d.skills || typeof d.skills !== 'object') d.skills = {};
+    SKILL_KEYS.forEach(function (k) { d.skills[k] = Math.max(0, Math.floor(Number(d.skills[k]) || 0)); });
+    if (!d.deals || typeof d.deals !== 'object') d.deals = {};
     if (typeof d.ring !== 'number') d.ring = 0;
     if (!d.stats || typeof d.stats !== 'object') d.stats = {};
     if (!Array.isArray(d.spouses)) d.spouses = (d.spouse && GENERALS[d.spouse]) ? [{ id: d.spouse, day: d.day }] : [];
@@ -739,28 +854,34 @@
     var pl = S.plots[fidx(x, y)];
     if (plotReady(pl)) {
       var c = CROPS[pl.crop];
-      S.bag[pl.crop] += 1; addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false;
-      anim('walk'); burst(x, y, '#ffe27a', 14); if (!P.job) toast('收成 ' + c.name + '！'); refreshHud(); return true;
+      var flv = skillLv('farm'), extra = 0, rr = Math.random();
+      if (flv >= 6 && rr < (flv - 5) * 0.03) extra = 2;
+      else if (flv >= 3 && rr < (flv >= 10 ? 0.5 : flv * 0.04)) extra = 1;
+      var hk = pl.crop;
+      S.bag[hk] += 1 + extra; addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false; gainXp('farm', 3);
+      anim('walk'); burst(x, y, extra ? '#ffd23a' : '#ffe27a', extra ? 24 : 14);
+      if (extra === 2) toast('✨ 極品！' + c.name + ' ×3'); else if (extra) toast('豐收！' + c.name + ' ×2'); else if (!P.job) toast('收成 ' + c.name + '！');
+      refreshHud(); return true;
     }
     var tool = P.job ? P.job.tool : S.tool;
     if (tool === 'hoe') {
       if (pl.till) { if (!P.job) toast(pl.crop ? '作物還在長' : '已經翻好土了'); return false; }
-      if (!spend(COST.hoe)) return false;
-      pl.till = true; anim('hoe'); burst(x, y, '#5e3d22', 10);
+      if (!spend(farmCost('hoe'))) return false;
+      pl.till = true; gainXp('farm', 1); anim('hoe'); burst(x, y, '#5e3d22', 10);
     } else if (tool === 'can') {
       if (!pl.till) { if (!P.job) toast('先用鋤頭翻土'); return false; }
       if (pl.wet) { if (!P.job) toast('今天已經澆過了'); return false; }
       if (S.water <= 0) { if (!P.job) toast('水用完了，去井邊裝水'); return false; }
-      if (!spend(COST.can)) return false;
-      pl.wet = true; S.water -= 1; anim('water'); burst(x, y, '#8ec9e8', 8);
+      if (!spend(farmCost('can'))) return false;
+      pl.wet = true; gainXp('farm', 1); S.water -= 1; anim('water'); burst(x, y, '#8ec9e8', 8);
     } else if (tool === 'seed') {
       if (!pl.till) { if (!P.job) toast('先用鋤頭翻土'); return false; }
       if (pl.crop) { if (!P.job) toast('這裡已經種了'); return false; }
       var k = S.cropSel;
       if (S.seeds[k] <= 0) { if (!P.job) toast(CROPS[k].name + '種子用完了，去鎮上種子鋪買'); return false; }
       if (CROPS[k].seasons.indexOf(seasonIdx()) < 0) { if (!P.job) toast(SEASONS[seasonIdx()] + '天不能種' + CROPS[k].name); return false; }
-      if (!spend(COST.seed)) return false;
-      S.seeds[k] -= 1; pl.crop = k; pl.age = 0; anim('walk'); burst(x, y, '#9bd06a', 6);
+      if (!spend(farmCost('seed'))) return false;
+      S.seeds[k] -= 1; gainXp('farm', 1); pl.crop = k; pl.age = 0; anim('walk'); burst(x, y, '#9bd06a', 6);
     }
     refreshHud(); return true;
   }
@@ -768,11 +889,11 @@
   function anim(sprite) { P.actDur = P.job ? 0.26 : 0.38; P.act = P.actDur; P.actSprite = sprite; }
   function ship() {
     var total = 0, n = 0;
-    Object.keys(S.bag).forEach(function (k) { var q = S.bag[k] || 0; if (q > 0 && GOODS[k]) { total += q * sellPrice(k); n += q; S.bag[k] = 0; } });
-    if (total) addStat('shipped', total);
+    Object.keys(S.bag).forEach(function (k) { var q = S.bag[k] || 0; if (q > 0 && GOODS[k]) { total += q * Math.round(sellPrice(k) * tradeRate()); n += q; S.bag[k] = 0; } });
+    if (total) { addStat('shipped', total); gainXp('trade', Math.max(1, Math.floor(total / 150))); }
     if (!n) return toast('背簍是空的');
     S.shipped += total; burst(13, 7, '#ffe27a', 12);
-    toast('出貨 ' + n + ' 件，明早入帳 ' + total + ' 文'); refreshHud();
+    toast('出貨 ' + n + ' 件，明早入帳 ' + fmtMoney(total)); refreshHud();
   }
 
   /* ---------- 一鍵自動 ---------- */
@@ -905,7 +1026,7 @@
       refreshHud(); return openNpc(CROPS[k].rare ? 'black' : 'seed', '收好了，' + CROPS[k].name + '種子 ' + n + ' 份。');
     }
     if (b.dataset.animal) return buyAnimal(b.dataset.animal);
-    if (b.dataset.fodder) { var fc = 10 * 8; if (S.money < fc) return toast('錢不夠'); S.money -= fc; S.mat.grass += 10; refreshHud(); return openNpc('ranch', '草料 10 份，拿去餵牠們吧！'); }
+    if (b.dataset.fodder) { var fc = Math.round(80 * (1 - dealRate('ranch'))); if (S.money < fc) return toast('錢不夠'); S.money -= fc; S.mat.grass += 10; refreshHud(); return openNpc('ranch', '草料 10 份，拿去餵牠們吧！'); }
     if (b.dataset.quest) return deliverQuest(Number(b.dataset.quest));
     if (b.dataset.chip) { DICE.bet = Number(b.dataset.chip); return openDice(); }
     if (b.dataset.pick) { DICE.pick = b.dataset.pick; return openDice(); }
@@ -942,11 +1063,16 @@
       save(); cloudSave(); syncChibi(); return openWardrobe('丟掉了。');
     }
     if (b.dataset.repay) return repay(b.dataset.repay);
+    if (b.dataset.haggle) return startHaggle(b.dataset.haggle);
+    if (b.dataset.hmove) return haggleMove(b.dataset.hmove);
+    if (b.dataset.npc) return openNpc(b.dataset.npc);
+    if (b.dataset.skills) return openSkills();
     if (b.dataset.buyout && OUTFITS[b.dataset.buyout]) {
       var ob = OUTFITS[b.dataset.buyout];
       if (S.avatar.wardrobe.indexOf(b.dataset.buyout) >= 0) return;
-      if (S.money < ob.price) return openNpc('ranch', '錢不太夠呢，' + ob.name + '要 ' + fmtMoney(ob.price) + '。');
-      S.money -= ob.price; S.avatar.wardrobe.push(b.dataset.buyout); refreshHud(); cloudSave('force');
+      var obp = Math.round(ob.price * (1 - dealRate('ranch')));
+      if (S.money < obp) return openNpc('ranch', '錢不太夠呢，' + ob.name + '要 ' + fmtMoney(obp) + '。');
+      S.money -= obp; S.avatar.wardrobe.push(b.dataset.buyout); refreshHud(); cloudSave('force');
       return openNpc('ranch', '「' + ob.name + '」包好了！回去在選單的衣櫃換上吧。');
     }
     if (b.dataset.imgtoggle) { setImgOn(!imgOn()); return openImgSettings(); }
@@ -954,7 +1080,7 @@
     if (b.dataset.adult === 'on') { setAdult(true); toast('成人模式已開啟'); return openImgSettings(); }
     if (b.dataset.adult === 'off') { setAdult(false); toast('成人模式已關閉'); return openImgSettings(); }
     if (b.dataset.imgclear) { imgClear(); toast('本機圖片已清除'); return openImgSettings(); }
-    if (b.dataset.meal) return spendFor('tavern', spouseIs('tavern') ? 0 : 80, 40, '熱騰騰的飯菜下肚，體力恢復了。');
+    if (b.dataset.meal) return spendFor('tavern', spouseIs('tavern') ? 0 : Math.round(80 * (1 - dealRate('tavern'))), 40, '熱騰騰的飯菜下肚，體力恢復了。');
     if (b.dataset.music) return spendFor('courtesan', 120, 30, RUMORS[Math.floor(Math.random() * RUMORS.length)]);
     if (b.dataset.tea) return spendFor('courtesan', 40, 12, '一壺清茶，心也靜了下來。');
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
@@ -983,7 +1109,7 @@
       return '<div class="row"><span class="nm">' + c.name + '種子<br><span class="pr">' + seedPrice(k) + ' 文・' + c.days + ' 天熟・賣 ' + c.sell + '・有 ' + S.seeds[k] + '</span></span>' +
         '<button type="button" data-buy="' + k + '" data-n="1">買 1</button><button type="button" data-buy="' + k + '" data-n="5">買 5</button></div>';
     }).join('');
-    showPanel('<h2>雜貨攤</h2><p>身上有 <b class="num">' + S.money + '</b> 文。買了的種子會自動換到手上。</p>' + rows + '<div class="btns"><button type="button" data-close>離開</button></div>');
+    showPanel('<h2>雜貨攤</h2><p>身上有 <b class="num">' + fmtMoney(S.money) + '</b>。買了的種子會自動換到手上。</p>' + rows + '<div class="btns"><button type="button" data-close>離開</button></div>');
   }
   /* ---------- 鎮上的店家（立繪＋選單） ---------- */
   var NPC = {
@@ -1005,7 +1131,7 @@
   function openNpc(id, say) {
     if (!NPC[id]) return;
     if (id === 'casino') return openDice(say);
-    var body = '', money = '<p>身上有 <b class="num">' + S.money + '</b> 文。</p>';
+    var body = '', money = '<p>身上有 <b class="num">' + fmtMoney(S.money) + '</b>。</p>';
     if (id === 'seed') {
       var s = seasonIdx(), list = CROP_KEYS.filter(function (k) { return !CROPS[k].rare && CROPS[k].seasons.indexOf(s) >= 0; });
       body = money + (list.length ? list.map(seedRow).join('') : '<p>冬天什麼都種不了，好好休息、釣魚吧。</p>');
@@ -1050,19 +1176,22 @@
         return '<div class="row"><span class="nm">' + GOODS[k].name + ' ×' + S.bag[k] + '<br><span class="pr">一隻 ' + Math.round(GOODS[k].sell * blackRate()) + ' 文</span></span><button type="button" data-bsell="' + k + '">全賣</button></div>';
       }).join('') : '<p>沒帶蟲子或魚來？</p>') + '<h3>稀有貨</h3>' + seedRow('melon');
     }
+    if (['seed', 'ranch', 'carpenter', 'tavern'].indexOf(id) >= 0) body = haggleBtn(id, false) + body;
+    if (id === 'black') body = haggleBtn(id, true) + body;
     body += genRows(id);
     showPanel(npcHead(id, say) + '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
   }
   function seedRow(k) {
     var c = CROPS[k], ss = c.seasons.map(function (i) { return SEASONS[i]; }).join('');
-    return '<div class="row"><span class="nm">' + c.name + '種子<br><span class="pr">' + c.seed + ' 文・' + c.days + ' 天熟・' + ss + '・賣 ' + c.sell + '・有 ' + S.seeds[k] + '</span></span>' +
+    return '<div class="row"><span class="nm">' + c.name + '種子<br><span class="pr">' + seedPrice(k) + ' 文・' + c.days + ' 天熟・' + ss + '・賣 ' + c.sell + '・有 ' + S.seeds[k] + '</span></span>' +
       '<button type="button" data-buy="' + k + '" data-n="1">買 1</button>' + (c.rare ? '' : '<button type="button" data-buy="' + k + '" data-n="5">買 5</button>') + '</div>';
   }
   function buyAnimal(kind) {
     var a = ANIMALS[kind], have = S.animals.filter(function (x) { return ANIMALS[x.kind].home === a.home; }).length;
     if (have >= HOME_CAP[a.home]) return toast((a.home === 'coop' ? '雞舍' : '牛棚') + '住滿了');
-    if (S.money < a.price) return toast('錢不夠');
-    S.money -= a.price;
+    var ap = Math.round(a.price * (1 - dealRate('ranch')));
+    if (S.money < ap) return toast('錢不夠');
+    S.money -= ap;
     var same = S.animals.filter(function (x) { return x.kind === kind; }).length;
     S.animals.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000), kind: kind, name: a.name + (same + 1), love: 0, fed: false, petted: false, ready: false, days: 0 });
     refreshHud(); cloudSave('force');
@@ -1107,7 +1236,7 @@
   }
   function blackSell(k) {
     var q = S.bag[k] || 0; if (!q) return;
-    var got = Math.round(GOODS[k].sell * blackRate()) * q;
+    var got = Math.round(GOODS[k].sell * blackRate() * (1 + dealRate('black'))) * q;
     addStat('blackSold', q);
     S.bag[k] = 0; S.money += got; refreshHud(); cloudSave('force');
     openNpc('black', '……' + GOODS[k].name + ' ' + q + ' 隻，' + got + ' 文。成交。');
@@ -1181,15 +1310,16 @@
   /* ---------- 釣魚：拋竿等上鉤，再按住拉竿讓綠框跟住魚 ---------- */
   var FISHING = null;
   function startFishing(tx, ty) {
-    if (!spend(2)) return;
+    if (!spend(skillLv('fish') >= 5 ? 1 : 2)) return;
     FISHING = { phase: 'wait', t: 1.2 + Math.random() * 2.3, bx: tx, by: ty, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, vel: 0, prog: 0.3, hold: false };
     anim('walk'); refreshHud(); toast('拋竿……等魚上鉤（方向鍵收竿）');
   }
   function pickFish() {
-    var s = seasonIdx(), pool = FISH.filter(function (f) { return f.seasons.indexOf(s) >= 0; }), tot = 0;
-    pool.forEach(function (f) { tot += f.w; });
+    var s = seasonIdx(), lv = skillLv('fish'), pool = FISH.filter(function (f) { return f.seasons.indexOf(s) >= 0 && (!f.lv || lv >= f.lv); }), tot = 0;
+    var wt = function (f) { return f.w * (f.k === 'fish_crucian' ? Math.max(0.4, 1 - lv * 0.06) : 1 + (f.lv ? lv * 0.05 : 0)); };
+    pool.forEach(function (f) { tot += wt(f); });
     var r = Math.random() * tot;
-    for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) return pool[i]; }
+    for (var i = 0; i < pool.length; i++) { r -= wt(pool[i]); if (r <= 0) return pool[i]; }
     return pool[0];
   }
   function stepFishing(dt) {
@@ -1203,8 +1333,16 @@
     F.zone += F.vel * dt;
     if (F.zone < 0) { F.zone = 0; F.vel = Math.abs(F.vel) * 0.3; }
     if (F.zone > 1) { F.zone = 1; F.vel = -Math.abs(F.vel) * 0.3; }
-    if (Math.abs(F.zone - F.pos) < (spouseIs('lengyue') ? 0.18 : 0.12)) F.prog += dt * 0.32; else F.prog -= dt * (0.16 + 0.06 * d);
-    if (F.prog >= 1) { var g = GOODS[F.fish.k]; S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1; addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14); toast('釣到 ' + g.name + '！（' + g.sell + ' 文）'); refreshHud(); }
+    var flv = skillLv('fish');
+    if (Math.abs(F.zone - F.pos) < (spouseIs('lengyue') ? 0.18 : 0.12) + flv * 0.008) F.prog += dt * 0.32 * (1 + flv * 0.04); else F.prog -= dt * (0.16 + 0.06 * d);
+    if (F.prog >= 1) {
+      var g = GOODS[F.fish.k]; S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1; addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14);
+      gainXp('fish', 3 + Math.round(d * 4));
+      if (F.fish.legend) { addStat('legend'); banner('🐉 傳說之魚！', '釣到了龍鬚鯉！一條就值 5 貫！'); }
+      else if (g.sell >= 300) banner('✨ 大魚上鉤！', g.name + '（' + fmtMoney(g.sell) + '）');
+      else toast('釣到 ' + g.name + '！（' + g.sell + ' 文）');
+      refreshHud();
+    }
     else if (F.prog <= 0) { FISHING = null; toast('魚跑掉了……'); }
   }
   function drawBobber() {
@@ -1457,7 +1595,8 @@
     var done = function (reply, mood, delta, summary, scene) {
       st.mem.turns.push({ u: msg, a: reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
-      var got = addAff(id, delta, true);
+      gainXp('talk', 2);
+      var got = addAff(id, delta > 0 && skillLv('talk') >= 5 ? delta + 1 : delta, true);
       cloudSave('force'); openGeneral(id, reply, mood);
       if (got > 0) toast(g.name + '的好感 +' + got);
       if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene, msg, reply);
@@ -1734,7 +1873,7 @@
     var chips = [50, 100, 500, 1000].map(function (c) { return '<button type="button" data-chip="' + c + '"' + (DICE.bet === c ? ' class="main"' : '') + '>' + c + '</button>'; }).join('');
     var picks = Object.keys(DICE_BETS).map(function (k) { var b = DICE_BETS[k]; return '<button type="button" data-pick="' + k + '"' + (DICE.pick === k ? ' class="main"' : '') + '>' + b[0] + '<br><small>1 賠 ' + b[2] + '</small></button>'; }).join('');
     var f = faces || [1, 2, 3];
-    var html = npcHead('casino', say) + '<p>身上有 <b class="num">' + S.money + '</b> 文。押「大小單雙」開出豹子算莊家贏。' + (spouseIs('casino') ? '<b>老闆娘是妳夫人，贏錢多 25%。</b>' : '') + '</p>' +
+    var html = npcHead('casino', say) + '<p>身上有 <b class="num">' + fmtMoney(S.money) + '</b>。押「大小單雙」開出豹子算莊家贏。' + (spouseIs('casino') ? '<b>老闆娘是妳夫人，贏錢多 25%。</b>' : '') + '</p>' +
       '<div id="diceBox" style="display:flex;justify-content:center;padding:10px 0;background:#5a2a20;border-radius:8px;margin:6px 0">' + f.map(dieFace).join('') + '</div>' +
       '<h3>籌碼</h3><div class="btns">' + chips + '</div><h3>押什麼</h3><div class="btns">' + picks + '</div>' +
       '<div class="btns"><button class="main" type="button" data-roll="1">搖骰（押 ' + DICE_BETS[DICE.pick][0] + ' ' + DICE.bet + ' 文）</button></div>' +
@@ -1846,7 +1985,7 @@
     return notes;
   }
   /* 婚後加成的計算點 */
-  function seedPrice(k) { return Math.round(CROPS[k].seed * (spouseIs('seed') ? 0.7 : 1)); }
+  function seedPrice(k) { return Math.round(CROPS[k].seed * (spouseIs('seed') ? 0.7 : 1) * (1 - dealRate('seed'))); }
   function sellPrice(k) {
     var p = GOODS[k].sell;
     if (spouseIs('ranch') && GOODS[k].kind === 'animal') p *= 1.3;
@@ -1871,8 +2010,8 @@
       '<div class="btns"><button type="button" data-close>再說</button><button class="main" type="button" data-upgrade="1"' + (ok ? '' : ' disabled') + '>請工匠動工</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button></div><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
-    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button></div><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
+    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
