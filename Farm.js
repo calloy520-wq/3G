@@ -327,7 +327,7 @@ const FARM_CAST_ = {
     expr: 'aloof expression, faint smile' },
   scar: { name: '狄三娘', moods: ['smile'], seed: 77701,
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給主角，看到別人黏著主角就假裝咳嗽',
-    persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去），以前為了大家的飯錢在鎮上收平安錢，被主角感化後帶姊妹們到主角農場做工。粗聲粗氣、自稱「老娘」、嘴硬心軟、講義氣；其實很怕別人對她好，一被誇就臉紅。',
+    persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去）。姊妹們欠黃金樓錢家五十貫高利貸，她只好替錢家到處討債收利錢，其實很不想做；被主角感化後倒戈，帶姊妹們到主角農場做工，錢家的借據後來被州府判作廢。粗聲粗氣、自稱「老娘」、嘴硬心軟、講義氣；其實很怕別人對她好，一被誇就臉紅。',
     look: 'messy dark red hair in high ponytail, long scar across left cheek, sharp golden eyes, tall athletic body',
     outfit: 'torn black and red short hanfu, cloth arm wraps, red bandana around neck',
     expr: 'tough smirk' },
