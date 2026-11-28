@@ -43,6 +43,7 @@
 - 裝飾 `DECOR`（木匠鋪家具、種子鋪花木，圖在 `assets/decor/`）：`S.decorBag` 收著、`S.decor = [{ m: 'house'|'farm', x, y, k }]` 擺著；選單→布置，點地面放下或收回；非 flat 的擋路；雅致度 `elegance()` 每 10 點早上體力 +5（最多 +30）。
 - 個人劇情 `HEART[id][60|80]`：好感到 60、80 時打開聊天自動播放（`heartCheck`，記在 `gen.<id>.h60/h80`），事件圖 heart60／heart80。第四章夜襲由玩家挑同伴（`c4Choose`，各人打法 `C4_STYLE`）。
 - 曆法與節慶：不用年號，一季一個月（`MONTHS` 春＝正月、夏＝五月、秋＝八月、冬＝臘月，各 30 天，`dateParts()` 回 `full` 如「正月十五」）。節慶 `FESTS`（新春 正月初一、元宵燈會 正月十五、端午 五月初五、七夕 五月二十、中秋 八月十五、臘八 臘月初八、除夕 臘月三十）：當天鎮上掛燈籠、起床畫面與選單「節慶」可參加，一年一次記在 `S.fest[key] = 年`；邀約事件圖 lantern／moon／qixi／newyear。
+- 作物圖：`c_sprout`（發芽）、`c_young`（長大中）、`c_<作物>`（成熟），樹枝 `branch2`；沒圖時 `drawCrop` 退回程式畫。
 - 後山圖：`h_cliff`（石壁一排）、`h_pond`（小潭＋瀑布，整張蓋在水格上，`drawHillBig`）、`h_vein`、`h_herb`。**美術盡量找 NovelAI 畫，程式畫只當沒圖時的備案。**
 - 田地小物（v18）：`assets/props/<k>.webp`（pine／willow／well／sign／box／quest／visit／weed／stone／rock／stump），`drawProp()` 有圖用圖；籬笆、樹枝仍程式畫。
 - 醫館（`doctor`，女大夫白芷）：鎮上 (7,14)；昏倒送醫（付診金、第一次有初遇劇情）、針灸、人參雞湯、強身散（`S.vigor`，體力上限 `stamMax()`）、收購草藥（`bag.herb`，拔雜草掉落）。

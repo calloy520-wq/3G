@@ -4037,8 +4037,8 @@
     if (d) drawDebris(px, py, d);
   }
   function drawDebris(px, py, d) {
-    var cx = px + TS / 2, cy = py + TS / 2, DW = { weed: 0.8, stone: 0.6, rock: 0.95, stump: 0.85 };
-    if (DW[d.k] && drawProp(d.k, px, py, DW[d.k], false)) return;
+    var cx = px + TS / 2, cy = py + TS / 2, DW = { weed: 0.8, stone: 0.6, rock: 0.95, stump: 0.85, branch: 0.85 };
+    if (DW[d.k] && drawProp(d.k === 'branch' ? 'branch2' : d.k, px, py, DW[d.k], false)) return;
     ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(cx, py + TS - 9, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
     if (d.k === 'weed') {
       ctx.strokeStyle = '#4f7d2f'; ctx.lineWidth = 2.5;
@@ -4064,6 +4064,15 @@
   function drawCrop(px, py, pl) {
     var c = CROPS[pl.crop], ripe = pl.age >= c.days, stage = ripe ? 3 : Math.min(2, Math.floor(pl.age / c.days * 3));
     var cx = px + TS / 2, by = py + TS - 10;
+    /* AI 圖：發芽 c_sprout、長大中 c_young、成熟 c_<作物>（沒圖就用下面程式畫） */
+    var ck = stage === 0 ? 'c_sprout' : ripe ? 'c_' + pl.crop : 'c_young', cim = propImg(ck);
+    if (cim) {
+      var cw = TS * (stage === 0 ? 0.55 : ripe ? (pl.crop === 'melon' ? 1.05 : 0.95) : 0.75), chh = cw * cim.naturalHeight / cim.naturalWidth;
+      if (stage === 2 && !ripe) { cw *= 1.15; chh *= 1.15; }
+      ctx.drawImage(cim, cx - cw / 2, py + TS - 4 - chh, cw, chh);
+      if (ripe) { var tw0 = (now * 2 + px * 0.1) % 6; if (tw0 < 1) { ctx.fillStyle = 'rgba(255,240,170,' + (1 - tw0) + ')'; ctx.beginPath(); ctx.arc(cx + 12, py + 10, 3, 0, Math.PI * 2); ctx.fill(); } }
+      return;
+    }
     if (stage === 0) { ctx.fillStyle = 'rgba(40,24,12,0.45)'; ctx.beginPath(); ctx.ellipse(cx, by - 5, 11, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#f0deae'; [[-6, -6], [0, -9], [6, -5], [-1, -3]].forEach(function (d) { ctx.beginPath(); ctx.arc(cx + d[0], by + d[1], 2.2, 0, Math.PI * 2); ctx.fill(); }); return; }
     var leaf = '#6aa84f', dark = '#3f7d36';
     if (pl.crop === 'rice') {
