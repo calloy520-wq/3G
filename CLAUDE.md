@@ -37,6 +37,8 @@
 - 鐵匠劉嫂（`smith`，劉鐵英）：鐵匠鋪在鎮上 (23,2)；三個委託 `SMITH_Q`（石料 10、木料 15、銅礦 3）後 `S.smith = true`，用 `TOOL_UP`（銅礦／鐵礦／玉石＋錢）升級。
 - 同伴：每個人好感 40 以上都能邀請加入（三位武將另有條件，其他人用預設 `JOIN_SKILL`，店照常開）。農場上的同伴 `CREW`（Q 版在 `assets/chibi/cast/<id>.webp`，燕紅綾用 general01）白天真的去澆水、收成、清雜物（`stepCrew`／`crewDo`，記在 `gen.<id>.used`），早上 `helperWork` 只算剩下的；妻子沒加入的在家附近散步冒愛心台詞。
 - 人口 `townPop()`：由聲望、店、地契、主線、發明算出（不存檔），影響店裡客人（`popRate`）與租金；壯丁約三成，之後接戰爭。
+- 建築圖（v16）：`assets/bld/<key>.webp` 由 NovelAI 畫（含中文招牌：`buildNaiPayload_` 的 `text`，V5 支援中文，`Text:` 放在提示詞最後、負面詞不擋 text）；`bldKey()`：店家 id、空鋪 `lot_empty`、開店後 `shop_<type>`、鐵匠 `smith`／`smith_off`、自家 `home1`／`home2`／`coop`／`barn`。有圖用圖，沒圖退回程式畫。
+- 醫館（`doctor`，女大夫白芷）：鎮上 (7,14)；昏倒送醫（付診金、第一次有初遇劇情）、針灸、人參雞湯、強身散（`S.vigor`，體力上限 `stamMax()`）、收購草藥（`bag.herb`，拔雜草掉落）。
 - 衣服自訂：創角一次免費；之後要木匠鋪的「私人裁縫台」`S.tailor`（瓦房後）＋每次 1 匹萬能布料 `bag.cloth`（布莊買或羊毛 3 織 1）。
 
 ## 武將與 AI 對話
