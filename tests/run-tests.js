@@ -354,6 +354,9 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(back[1].type, 'returned'); assert.strictEqual(back[1].items['mat.wood'], 5);
   assert.throws(() => c.farmSendGift('小紅', '小紅', { money: 1 }), /自己/);
   assert.throws(() => c.farmSendGift('小紅', '小藍', { hack: 1 }), /沒有選/);
+  assert.strictEqual(c.farmSendGift('小紅', '小藍', { 'bag.egg': 2, 'bag.fish_gold': 1, 'seeds.melon': 1, 'bag.Bad-Key': 3 }).ok, true);
+  const mail = c.farmTakeMail('小藍');
+  assert.strictEqual(JSON.stringify(mail[mail.length - 1].items), '{"bag.egg":2,"bag.fish_gold":1,"seeds.melon":1}');
   c.farmPresence('小藍', 'village', 2, 2, 'down', false, 'heart');
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
 });

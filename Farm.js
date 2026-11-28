@@ -174,7 +174,7 @@ function farmTakeHelp(owner) {
 
 // ---------- 信件：送禮、交易（寄到收件人的信箱，由收件人那邊套用到自己的存檔） ----------
 const FARM_EMOTES_ = ['wave', 'heart', 'bow', 'smile', 'party'];
-const FARM_ITEM_RE_ = /^(bag\.(cabbage|radish|rice)|seeds\.(cabbage|radish|rice)|mat\.(wood|stone|grass)|money)$/;
+const FARM_ITEM_RE_ = /^((bag|seeds)\.[a-z_]{2,20}|mat\.(wood|stone|grass)|money)$/;
 const FARM_MAIL_MAX_ = 100;
 
 function farmCleanItems_(items) {
