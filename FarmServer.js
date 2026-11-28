@@ -363,7 +363,7 @@ const FARM_CAST_ = {
     expr: 'shy smile, blush' },
 };
 const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, embarrassed, shy', cry: 'tears, sad', surprised: 'surprised, open mouth', laugh: 'laughing, happy, closed eyes' };
-const FARM_CHAT_DAILY_MAX_ = 80;
+const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用量） */
 
 function farmChat(name, genId, message, ctx) {
   const nm = farmCleanName_(name);
@@ -376,7 +376,7 @@ function farmChat(name, genId, message, ctx) {
   const cache = CacheService.getScriptCache();
   const key = 'chat:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
   const used = Number(cache.get(key) || 0);
-  if (used >= FARM_CHAT_DAILY_MAX_) throw new Error('今天聊太多了，明天再來吧');
+  if (FARM_CHAT_DAILY_MAX_ > 0 && used >= FARM_CHAT_DAILY_MAX_) throw new Error('今天聊太多了，明天再來吧');
   cache.put(key, String(used + 1), 86400);
 
   const summary = String(c.summary || '').slice(0, 400);
@@ -467,7 +467,7 @@ function farmDirect_(g, ctx, adult) {
 
 // 畫角色：固定長相（look）＋服裝＋表情＋動作＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；
 // 免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
-const FARM_IMG_DAILY_MAX_ = 60;
+const FARM_IMG_DAILY_MAX_ = 0;   /* 0 = 不限張數（NovelAI 仍是一次一張排隊） */
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
    事件圖只畫背影，所以只記髮型髮色 */
@@ -499,7 +499,7 @@ function farmImgQuota_(nm) {
   const cache = CacheService.getScriptCache();
   const key = 'img:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
   const used = Number(cache.get(key) || 0);
-  if (used >= FARM_IMG_DAILY_MAX_) throw new Error('今天的圖畫太多了，明天再來吧');
+  if (FARM_IMG_DAILY_MAX_ > 0 && used >= FARM_IMG_DAILY_MAX_) throw new Error('今天的圖畫太多了，明天再來吧');
   cache.put(key, String(used + 1), 86400);
 }
 /* 主角的長相：look 可以是造型代號（舊版），或 { base 造型代號, body 外形標籤, outfit 衣服標籤 } */
