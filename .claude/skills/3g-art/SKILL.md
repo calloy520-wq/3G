@@ -59,3 +59,13 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
 node --check Api.js && node tests/run-tests.js
 ```
 `tools/` 不在 `.claspignore` 白名單內，不會被推上 GAS。
+
+## 背景與去背
+
+- **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**不要使用**，除非使用者明確同意花 Anlas。
+- 免費做法：
+  1. 角色用 `simple background, white background` 生白底圖（負面詞加 `scenery, detailed background`）。
+  2. `python3 tools/cutout-white.py 輸入.png 輸出.webp [容差=28]`：從四邊把相連的白色變透明、柔化邊緣、自動裁切。衣服裡的白色只要沒碰到畫面邊緣的白底就不會被挖掉。
+  3. 背景另外生（`no humans, scenery`，負面詞加 `people, person, character`），轉 WebP 放 `assets/bg/`。
+- 2026-11-28 實測：紅髮女將（白底）去背後合成在 `assets/bg/battlefield_sunset.webp` 上，邊緣乾淨，可用。
+- 圖檔放 `assets/`（不在 `.claspignore` 白名單，不會推上 GAS），遊戲用 jsDelivr 載入。
