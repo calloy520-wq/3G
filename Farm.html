@@ -3555,6 +3555,11 @@
       if (Math.abs(wx - bx) < 24 && wy < by + 4 && wy > by - 100) hit = n;
     });
     if (hit) return openPlayer(hit);
+    var tbx = Math.floor(wx / TS), tby = Math.floor(wy / TS), tt0 = getT(tbx, tby);
+    if (tt0 !== 'Q' && tt0 !== 'H' && tt0 !== 'K' && !M.warps[idx(tbx, tby)]) {
+      var bh = bldAtPoint(wx, wy);
+      if (bh) { if (bh.warp) return tapTile(bh.x, bh.y); cancelAuto(true); if (!goDo(bh.x, bh.y)) toast('走不過去'); return; }
+    }
     tapTile(Math.floor(wx / TS), Math.floor(wy / TS));
   });
 
@@ -3856,6 +3861,27 @@
     var key = 'bld_' + k;
     if (!IMG[key]) { IMG[key] = new Image(); IMG[key].src = SRC[key] || ROOT + 'bld/' + k + '.webp'; }
     return IMG[key].complete && IMG[key].naturalWidth ? IMG[key] : null;
+  }
+  /* 建築圖畫得比佔地高（屋頂、招牌在上面），點圖上任何地方都算點到這棟：走到門口並互動 */
+  function bldRect(tx, ty, tw, th, im) {
+    var x = tx * TS, y = ty * TS, w = tw * TS, h = th * TS;
+    if (!im) return { x: x, y: y, w: w, h: h };
+    var sw = w + TS * 0.8, sh = sw * im.naturalHeight / im.naturalWidth;
+    if (sh > h + TS * 2) { sh = h + TS * 2; sw = sh * im.naturalWidth / im.naturalHeight; }
+    return { x: x + w / 2 - sw / 2, y: y + h - sh + 4, w: sw, h: sh };
+  }
+  function bldAtPoint(wx, wy) {
+    var inR = function (r) { return wx >= r.x && wx <= r.x + r.w && wy >= r.y && wy <= r.y + r.h; }, best = null;
+    if (M.id === 'village') TOWN_BUILDINGS.forEach(function (b) {
+      var r = bldRect(b.x, b.y, b.w, bldH(b), bldImg(bldKey(b)));
+      if (inR(r) && (!best || b.y + bldH(b) > best.by)) best = { by: b.y + bldH(b), x: b.x + Math.floor(b.w / 2), y: b.y + bldH(b) - 1 };
+    });
+    if (M.id === 'farm' && !VISIT) {
+      var lv = world().houseLv, hd = houseDoor(lv), y0 = houseY0(lv);
+      if (inR(bldRect(2, y0, houseOf(lv).w, 5 - y0, bldImg('home' + Math.min(HOUSE_MAX, lv))))) best = { x: hd.x, y: hd.y, warp: true };
+      [COOP, BARN].forEach(function (B) { if (inR(bldRect(B.x, B.y, B.w, B.h, bldImg(B === COOP ? 'coop' : 'barn')))) best = { x: B.door.x, y: B.door.y, warp: true }; });
+    }
+    return best;
   }
   function drawBldImage(tx, ty, tw, th, im) {
     var x = tx * TS, y = ty * TS, w = tw * TS, h = th * TS, sw = w + TS * 0.8, sh = sw * im.naturalHeight / im.naturalWidth;
