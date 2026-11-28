@@ -29,7 +29,14 @@
   .stam i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #b8862f, #d9b25a); transition: width 0.2s; }
   .menu-btn { margin-left: auto; pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); }
   .place { font-family: var(--font-display); font-weight: 700; color: var(--jade); }
-  @media (max-width: 440px) { .hud { gap: 4px; padding-top: 6px; } .chip { font-size: 12px; padding: 2px 6px; gap: 4px; } .stam { width: 50px; } #hCloud { display: none; } .emotes { top: calc(76px + env(safe-area-inset-top, 0px)); } }
+  /* 上方狀態列：平常只有日期時間、錢、體力、選單；點日期展開其他資訊 */
+  .tog { pointer-events: auto; cursor: pointer; font: inherit; font-family: var(--font-display); font-weight: 700; color: var(--ink); }
+  .more-ic { font-size: 11px; color: var(--muted); }
+  .more-ic.dot::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cinnabar); margin-left: 3px; vertical-align: middle; }
+  .hud-more { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 6px; }
+  .hud.open .hud-more { display: flex; }
+  .hud-more .chip { pointer-events: auto; }
+  @media (max-width: 440px) { .hud { gap: 4px; padding-top: 6px; } .chip { font-size: 12px; padding: 2px 6px; gap: 4px; } .stam { width: 50px; } .emotes { top: calc(46px + env(safe-area-inset-top, 0px)); } }
 
   .tools { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     display: flex; gap: 5px; background: #6b4a2b; border: 2px solid #3f2a17; border-radius: 8px; padding: 5px; box-shadow: 0 3px 0 rgba(0,0,0,0.25); }
@@ -146,7 +153,7 @@
   .cost span { padding: 2px 8px; border-radius: 3px; background: #efe3c6; font-variant-numeric: tabular-nums; }
   .cost .lack { background: #f1d3cc; color: var(--cinnabar); }
   .login input { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 10px 12px; border: 1.5px solid var(--paper-edge); border-radius: 5px; background: #fffaf0; color: var(--ink); text-align: center; margin: 8px 0 4px; }
-  .emotes { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(96px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 4px; }
+  .emotes { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(56px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 4px; }
   .emotes[hidden] { display: none; }
   .emotes button { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--paper-edge); background: rgba(246, 238, 219, 0.92); font-size: 20px; cursor: pointer; padding: 0; }
   .panel select, .panel input[type=number] { font: inherit; font-size: 15px; padding: 6px 8px; border: 1.5px solid var(--paper-edge); border-radius: 5px; background: #fffaf0; color: var(--ink); min-width: 0; }
@@ -162,18 +169,19 @@
 
 <canvas id="game"></canvas>
 
-<div class="hud">
-  <div class="chip date"><span id="hEra">正月</span><span class="season" id="hSeason">春</span><span id="hDay">初一</span></div>
-  <div class="chip"><span class="num" id="hClock">06:00</span></div>
+<div class="hud" id="hud">
+  <button class="chip date tog" id="hudTog" type="button" aria-label="展開狀態"><span id="hEra">正月</span><span class="season" id="hSeason">春</span><span id="hDay">初一</span><span class="num" id="hClock">06:00</span><span class="more-ic" id="hMoreIc">▾</span></button>
   <div class="chip"><span class="num" id="hMoney">300 文</span></div>
-  <div class="chip debt" id="hDebtChip" hidden>欠<span class="num" id="hDebt"></span></div>
-  <div class="chip quest" id="hQuest" hidden></div>
-  <div class="chip">體力<span class="stam"><i id="hStam"></i></span></div>
-  <div class="chip" id="hMat">木 0　石 0　草 0</div>
-  <div class="chip" id="hBag">背簍 空</div>
-  <div class="chip place" id="hPlace">家</div>
-  <div class="chip cloud" id="hCloud">本機</div>
+  <div class="chip"><span class="stam"><i id="hStam"></i></span></div>
   <button class="chip menu-btn" id="menuBtn" type="button">選單</button>
+  <div class="hud-more" id="hudMore">
+    <div class="chip quest" id="hQuest" hidden></div>
+    <div class="chip debt" id="hDebtChip" hidden>欠<span class="num" id="hDebt"></span></div>
+    <div class="chip" id="hMat">木 0　石 0　草 0</div>
+    <div class="chip" id="hBag">背簍 空</div>
+    <div class="chip place" id="hPlace">家</div>
+    <div class="chip cloud" id="hCloud">本機</div>
+  </div>
 </div>
 
 <div class="picker" id="picker" hidden></div>
@@ -3489,6 +3497,7 @@
     document.getElementById('hDebtChip').hidden = !(S.debt > 0);
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
     var qg = S.intro ? storyGoal() : '', qe = document.getElementById('hQuest'); qe.hidden = !qg; if (qg) qe.textContent = '📜 ' + qg;
+    var hOpen = document.getElementById('hud').classList.contains('open'); document.getElementById('hMoreIc').textContent = hOpen ? '▴' : '▾'; document.getElementById('hMoreIc').classList.toggle('dot', !hOpen && !!qg);
     document.getElementById('hStam').style.width = Math.max(0, Math.min(100, S.stamina / stamMax() * 100)) + '%';
     document.getElementById('hMat').textContent = '木 ' + S.mat.wood + '　石 ' + S.mat.stone + '　草 ' + S.mat.grass;
     var cnt = 0; Object.keys(S.bag).forEach(function (k) { cnt += S.bag[k] || 0; });
@@ -4141,6 +4150,7 @@
     imgLoadLatest();
     document.getElementById('zoom').addEventListener('click', function () { this.hidden = true; });
     document.getElementById('hQuest').addEventListener('click', openStoryLog);
+    document.getElementById('hudTog').addEventListener('click', function () { var h = document.getElementById('hud'); h.classList.toggle('open'); try { localStorage.setItem('farm_hud_open', h.classList.contains('open') ? '1' : '0'); } catch (e) { /* 略過 */ } refreshHud(); });
     setInterval(save, 10000);
     setInterval(function () { cloudSave(); }, 180000);
     document.addEventListener('visibilitychange', function () { if (document.hidden) cloudSave(); });
