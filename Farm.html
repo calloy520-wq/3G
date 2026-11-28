@@ -965,7 +965,7 @@
     return Math.round(120 + (S.rep || 0) * 2 + Object.keys(S.shops || {}).length * 25 + deedCount() * 40 + (STORY_POP[st.step] || 0) + (hasTech('ad') ? 20 : 0) + (S.smith ? 15 : 0) + ((S.houseLv || 1) >= 5 ? 50 : 0) + (S.spouses || []).length * 2);
   }
   function popRate() { return 0.8 + townPop() / 600; }
-  function shopEventRate(id) { var st = story(); return (st.step === 'c3_tasting' ? 0.6 : 1) * (st.fame ? 1.2 : 1) * popRate(); }
+  function shopEventRate(id) { var st = story(); return (st.guards && S.sisJob === 'shop' ? 1 + 0.15 * (spouseIs('scar') ? 2 : 1) : 1) * (st.step === 'c3_tasting' ? 0.6 : 1) * (st.fame ? 1.2 : 1) * popRate(); }
   /* ---------- 地契：第五章後在里長府收購，老闆照常營業、每天付租金；買下全部就是桃源鎮主 ---------- */
   var DEEDS = {
     seed:      { price: 30000, rent: 500 },
@@ -999,6 +999,22 @@
     if (!total) return '';
     S.money += total; addStat('rent', total);
     return '🏮 收租：' + deedCount() + ' 間，' + fmtMoney(total);
+  }
+  /* 破廟姊妹們（第四章後）：每天的工作由妳指派，在黑街找三娘或選單「姊妹們」 */
+  var SIS_JOBS = {
+    farm: { name: '下田', desc: '每天澆 12 株、清 4 處雜物' },
+    weave: { name: '織布編蓆', desc: '每天萬能布料 1 匹、草料 2 份' },
+    cook: { name: '做飯', desc: '每天早飯體力 +20，還多做 2 份料理' },
+    shop: { name: '顧店', desc: '所有店鋪客人 +15%' },
+    gather: { name: '上山採集', desc: '每天草藥 2 株、木料 3 塊' }
+  };
+  function openSisters(msg) {
+    if (!story().guards) return showPanel('<h2>破廟姊妹們</h2><p>還沒有認識她們。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
+    var cur = SIS_JOBS[S.sisJob] ? S.sisJob : 'farm';
+    showPanel('<div class="vn">' + sayHead('scar', msg || '姊妹們都是苦出身，什麼活都肯幹。老闆娘，今天要我們做什麼？') + '</div>' +
+      '<p class="pr">十幾個逃難來的姑娘，現在住在妳農場旁的工寮，管吃管住、工錢照付。' + (spouseIs('scar') ? '三娘是妳的妻子，大家幹活特別起勁（效果加倍）。' : '') + '</p>' +
+      Object.keys(SIS_JOBS).map(function (k) { var J = SIS_JOBS[k]; return '<div class="row"><span class="nm">' + J.name + '<br><span class="pr">' + J.desc + '</span></span><button type="button" data-sisjob="' + k + '"' + (cur === k ? ' disabled' : '') + '>' + (cur === k ? '正在做' : '改做這個') + '</button></div>'; }).join('') +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   function storyQian() {
     var st = story();
@@ -1191,7 +1207,8 @@
       { title: '第一章　惡霸上門', t: '來到桃源鎮第六天，廣場上傳來一陣吵鬧……' },
       { who: 'scar', t: '這個月的「平安錢」呢？交不出來，攤子就別擺了！' },
       { who: 'seed', t: '三、三娘，這個月種子賣得不好，能不能寬限幾天……' },
-      { who: 'narr', t: '「嘩啦」一聲，刀疤三娘一腳踢翻了青禾的種子攤，種子撒了一地。' },
+      { who: 'narr', t: '刀疤三娘一把拎起青禾攤上最大的那籃種子，往肩上一扛。' },
+      { who: 'scar', t: '沒錢？那這籃先拿去抵。下個月連本帶利。' },
       { who: 'crowd', t: '（竊竊私語）又是刀疤三娘……她一個打五個，誰惹得起……' },
       { who: 'mayor', t: '……我寫過三次狀子了，縣衙一次也沒派人來。' },
       { who: 'me', t: '（太過分了……可是我一個人也打不過她。）' },
@@ -1217,8 +1234,8 @@
       { who: 'narr', t: '隔天，刀疤三娘又來到廣場。' },
       { who: 'scar', t: '喲，今天怎麼大家都在？正好，平安錢一起交——' },
       { who: 'hongling', mood: 'angry', t: '平安錢？好啊。本將這桿槍，就是妳的「平安」。' },
-      { who: 'narr', t: '紅光一閃——三招之內，三娘的木棍飛上了屋頂，人單膝跪在青禾的攤子前。' },
-      { who: 'scar', t: '……我認輸。要打要罰隨便妳們——別去找廟裡那些姊妹的麻煩就好。' },
+      { who: 'narr', t: '紅光一閃——三招之內，三娘的木棍飛上了屋頂，人單膝跪在地上。' },
+      { who: 'scar', t: '（把那籃種子放回攤上）……我認輸。要打要罰隨便妳們——別去找廟裡那些姊妹的麻煩就好。' },
       { who: 'me', t: '姊妹？' },
       { who: 'scar', t: '城外破廟裡，十幾個逃難來的姑娘，家鄉打仗、沒地方去。沒人肯僱我們，我不收錢，大家這個冬天就要餓死。……就這樣。' },
       { who: 'seed', t: '……三娘，妳怎麼不早說呢。' },
@@ -1293,8 +1310,8 @@
     ], function () {
       st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
       storyDone('第四章　夜襲：' + nm + '一人擊退二十個打手，刀疤三娘帶廟裡的姊妹們來農場做工');
-      banner('📜 第四章完成', '三娘和姊妹們來農場做工：每天幫忙澆水、清雜物');
-      eventPanel(pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（三娘和破廟的姊妹們每天早上會來幫妳澆水、清雜物。可以和三娘聊天、邀請、甚至結婚了。）');
+      banner('📜 第四章完成', '破廟姊妹們來幫工：選單→姊妹們，指派她們的工作');
+      eventPanel(pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（破廟的姊妹們住進農場旁的工寮，每天幫妳工作：下田、織布、做飯、顧店、採集，由妳指派（選單→姊妹們）。可以和三娘聊天、邀請、甚至結婚了。）');
     });
   }
   function storyC5() {
@@ -1490,6 +1507,7 @@
     Object.keys(d.tech).forEach(function (k) { if (!TECHS[k]) delete d.tech[k]; });
     if (!d.story || typeof d.story !== 'object') d.story = {};
     if (!d.fest || typeof d.fest !== 'object') d.fest = {};
+    if (typeof d.sisJob !== 'string') d.sisJob = 'farm';
     if (!d.deeds || typeof d.deeds !== 'object') d.deeds = {};
     d.tailor = !!d.tailor;
     if (!Array.isArray(d.decor)) d.decor = [];
@@ -1905,6 +1923,8 @@
     if (b.dataset.storylog) return openStoryLog();
     if (b.dataset.deed) return buyDeed(b.dataset.deed);
     if (b.dataset.festopen) return openFestival();
+    if (b.dataset.sisters) return openSisters();
+    if (b.dataset.sisjob && SIS_JOBS[b.dataset.sisjob]) { S.sisJob = b.dataset.sisjob; save(); cloudSave(); return openSisters('好！明天開始，姊妹們去' + SIS_JOBS[S.sisJob].name + '。'); }
     if (b.dataset.fest) return festDo(b.dataset.fest);
     if (b.dataset.fdate) return festDate(b.dataset.fdate);
     if (b.dataset.rans !== undefined && RID) { var rr = RIDDLES[RID.list[RID.i]], good = Number(b.dataset.rans) === rr.ok; if (good) RID.ok++; RID.i++; toast(good ? '猜對了！' : '答案是「' + rr.a[rr.ok] + '」'); return riddleStep(); }
@@ -2093,6 +2113,7 @@
     if (id === 'mayor' && (stp === 'c6_deeds' || stp === 'end')) body = deedRows() + body;
     if (id === 'mayor' && stp === 'c5_case') body = '<div class="btns"><button class="main" type="button" data-storyact="c5"' + (S.money >= 5000 && gstate('mayor').aff >= 40 ? '' : ' disabled') + '>繳 5 貫保證金，請里長寫信（好感 ' + gstate('mayor').aff + '／40）</button></div>' + body;
     if (id === 'black') body = haggleBtn(id, true) + body;
+    if (id === 'black' && story().guards) body += '<div class="btns"><button type="button" data-sisters="1">找三娘安排姊妹們的工作</button></div>';
     body += genRows(id);
     showPanel(npcHead(id, say) + '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
   }
@@ -2424,7 +2445,7 @@
       lines: ['……妳又來了。坐下，伸手。', '身子是自己的，要好好疼惜。'], yes: '……往後，妳的身子就交給我照顧了。不准再熬夜，聽到沒有？' },
     scar: { name: '狄三娘', title: '刀疤三娘', kind: 'guest', where: 'black', at: '在黑街口啃饅頭', moods: ['smile'], likes: ['m_zongzi', 'egg', 'cabbage', 'fish_carp'], hates: ['bug_cricket'],
       avail: function () { return !!story().step && story().step.indexOf('c1') !== 0; },
-      wed: { need: function () { return !!story().guards; }, text: '主線第四章後（姊妹們有了著落）', fee: 0 }, bonus: '姊妹們上工加倍：每天多澆 12 株、多清 4 處雜物',
+      wed: { need: function () { return !!story().guards; }, text: '主線第四章後（姊妹們有了著落）', fee: 0 }, bonus: '姊妹們幹活效果加倍',
       lines: ['……幹嘛？老娘沒錢給妳。', '姊妹們今天吃飽了，謝啦。'], yes: '……老娘這輩子，沒想過會有人要我。……好。以後廟裡的姊妹們也有家、也有……妳了。' },
     qianmom: { name: '錢萬金', title: '錢夫人', kind: 'guest', where: 'tavern', at: '在酒館櫃檯幫忙記帳', moods: ['smile'], likes: ['ore_jade', 'm_milktea', 'm_eggtart', 'melon'], hates: ['fish_crucian'],
       avail: function () { return !!story().qianFell; },
@@ -3019,9 +3040,15 @@
       if (away >= (sp === 'hongling' ? 6 : 4)) notes.push('💭 ' + name + '好像有點想妳（' + away + ' 天沒好好說話了）');
     });
     if (story().guards) {
-      var gmul = spouseIs('scar') ? 2 : 1, gw = plotsToWater(12 * gmul), gc = 0;
-      Object.keys(S.debris).slice(0, 4 * gmul).forEach(function (k) { var def = DEBRIS[S.debris[k].k]; Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; }); delete S.debris[k]; gc++; });
-      if (gw || gc) notes.push('三娘帶著破廟的姊妹們來上工：澆了 ' + gw + ' 株、清了 ' + gc + ' 處雜物（「老闆娘早！」）');
+      var gmul = spouseIs('scar') ? 2 : 1, sj = SIS_JOBS[S.sisJob] ? S.sisJob : 'farm';
+      if (sj === 'farm') {
+        var gw = plotsToWater(12 * gmul), gc = 0;
+        Object.keys(S.debris).slice(0, 4 * gmul).forEach(function (k) { var def = DEBRIS[S.debris[k].k]; Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; }); delete S.debris[k]; gc++; });
+        if (gw || gc) notes.push('破廟姊妹們下田：澆了 ' + gw + ' 株、清了 ' + gc + ' 處雜物（「老闆娘早！」）');
+      } else if (sj === 'weave') { S.bag.cloth = (S.bag.cloth || 0) + gmul; S.mat.grass += 2 * gmul; notes.push('破廟姊妹們織布、編草蓆：萬能布料 +' + gmul + '、草料 +' + 2 * gmul); }
+      else if (sj === 'cook') { var dish = ['m_zongzi', 'm_popcorn', 'm_eggtart'][S.day % 3]; S.bag[dish] = (S.bag[dish] || 0) + 2 * gmul; S.stamina += 20; notes.push('破廟姊妹們煮了早飯，還多做了 ' + 2 * gmul + ' 份' + GOODS[dish].name + '（體力 +20）'); }
+      else if (sj === 'shop') notes.push('破廟姊妹們在妳的店裡幫忙招呼客人（所有店客人 +' + 15 * gmul + '%）');
+      else if (sj === 'gather') { var hb = 2 * gmul; S.bag.herb = (S.bag.herb || 0) + hb; S.mat.wood += 3 * gmul; notes.push('破廟姊妹們上山採集：草藥 +' + hb + '、木料 +' + 3 * gmul); }
     }
     if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
     return notes;
@@ -3046,8 +3073,8 @@
     showPanel('<h2>' + houseOf(S.houseLv).name + '（' + S.houseLv + '／' + HOUSE_MAX + ' 級）</h2><p>' + houseOf(S.houseLv).desc + '</p>' + houseUpgradeHtml() + '<p class="pr">也可以到桃源鎮的公輸木匠鋪找公輸妍。木料石料在田裡和樹林清雜物取得，礦石在大石頭裡。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
-    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
+    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
