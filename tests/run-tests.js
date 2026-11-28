@@ -242,12 +242,12 @@ function fakeSpreadsheetApp() {
 }
 function fakeCache() {
   const m = {};
-  return { getScriptCache: () => ({ get: k => (k in m ? m[k] : null), put(k, v) { m[k] = String(v); }, getAll(ks) { const o = {}; ks.forEach(k => { if (k in m) o[k] = m[k]; }); return o; } }) };
+  return { getScriptCache: () => ({ get: k => (k in m ? m[k] : null), put(k, v) { m[k] = String(v); }, remove(k) { delete m[k]; }, getAll(ks) { const o = {}; ks.forEach(k => { if (k in m) o[k] = m[k]; }); return o; } }) };
 }
 const farmStubs = () => {
   const store = {};
   return {
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => store[k] || null, setProperty(k, v) { store[k] = v; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => store[k] || null, setProperty(k, v) { store[k] = v; }, deleteProperty(k) { delete store[k]; } }) },
     SpreadsheetApp: fakeSpreadsheetApp(),
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     CacheService: fakeCache(),
@@ -323,6 +323,20 @@ test('farm：拜訪名冊列出所有玩家、新的在前；地點可以用中�
   assert.strictEqual(c.farmPresence('阿明', 'farm:小紅', 0, 0, 'up', false).others.length, 0);
 });
 
+test('farm：幫忙先記成待處理，主人在自己農場時會收到通知，取走後清空', () => {
+  const c = load(farmStubs());
+  c.farmHelp('小藍', '小紅', 'water', 4, 10);
+  c.farmHelp('阿明', '小紅', 'weed', 5.7, 11);
+  assert.strictEqual(c.farmPresence('小紅', 'farm:小紅', 1, 1, 'up', false).help, true);
+  assert.strictEqual(c.farmPresence('小藍', 'farm:小紅', 1, 1, 'up', false).help, false);
+  const got = c.farmTakeHelp('小紅');
+  assert.strictEqual(got.length, 2); assert.strictEqual(got[0].f, '小藍'); assert.strictEqual(got[1].x, 5);
+  assert.strictEqual(c.farmTakeHelp('小紅').length, 0);
+  assert.strictEqual(c.farmPresence('小紅', 'farm:小紅', 1, 1, 'up', false).help, false);
+  assert.throws(() => c.farmHelp('小紅', '小紅', 'water', 1, 1), /自己/);
+  assert.throws(() => c.farmHelp('小藍', '小紅', 'harvest', 1, 1), /不支援/);
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
@@ -334,7 +348,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');

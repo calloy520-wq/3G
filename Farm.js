@@ -111,6 +111,7 @@ function farmPresence(name, place, x, y, dir, act) {
     t: now
   };
   cache.put('pr:' + loc + ':' + nm, JSON.stringify(me), FARM_PRES_TTL_);
+  const help = loc === 'farm:' + nm && !!cache.get('hp:' + nm);   /* 主人在自己農場：順便告訴他有沒有人幫忙 */
 
   let list = [];
   try { list = JSON.parse(cache.get('pl:' + loc) || '[]'); } catch (e) { list = []; }
@@ -127,7 +128,47 @@ function farmPresence(name, place, x, y, dir, act) {
       if (o.n !== nm && now - o.t < FARM_PRES_STALE_MS_) others.push(o);
     } catch (e) { /* 壞掉的資料略過 */ }
   });
-  return { others: others, t: now };
+  return { others: others, t: now, help: help };
+}
+
+// ---------- 幫忙：訪客的動作先記成「待處理」，主人在線上時馬上套用、不在時下次登入套用（不直接改主人存檔，避免互相覆蓋） ----------
+const FARM_HELP_ACTS_ = ['water', 'weed'];
+const FARM_HELP_MAX_ = 200;
+
+function farmHelp(from, owner, act, x, y) {
+  const f = farmCleanName_(from), o = farmCleanName_(owner);
+  if (f === o) throw new Error('不能幫自己');
+  if (FARM_HELP_ACTS_.indexOf(act) < 0) throw new Error('不支援的幫忙');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let list = [];
+    try { list = JSON.parse(props.getProperty('help:' + o) || '[]'); } catch (e) { list = []; }
+    list.push({ f: f, a: act, x: Math.floor(Number(x)) || 0, y: Math.floor(Number(y)) || 0, t: Date.now() });
+    props.setProperty('help:' + o, JSON.stringify(list.slice(-FARM_HELP_MAX_)));
+    CacheService.getScriptCache().put('hp:' + o, '1', 21600);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 主人取走所有待處理的幫忙（取走後就清空）
+function farmTakeHelp(owner) {
+  const o = farmCleanName_(owner);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return [];
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let list = [];
+    try { list = JSON.parse(props.getProperty('help:' + o) || '[]'); } catch (e) { list = []; }
+    if (list.length) props.deleteProperty('help:' + o);
+    CacheService.getScriptCache().remove('hp:' + o);
+    return list;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）

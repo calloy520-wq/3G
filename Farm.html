@@ -422,8 +422,8 @@
     if (M.warps[idx(f.x, f.y)]) return tryWarp(f.x, f.y);
     if (t === 'V') return openVisitList();
     if (VISIT && M === VISIT.map && t !== 'n') {
-      if (t === 's' || debrisAt(f.x, f.y)) return toast('這是' + VISIT.owner + '的田，只能參觀');
-      if (t === 'S' || t === 'X' || t === 'L') return toast('這是' + VISIT.owner + '家的東西');
+      if (t === 's' || debrisAt(f.x, f.y)) return helpAct(f.x, f.y);
+      if (t === 'S' || t === 'X' || (t === 'L' && S.tool !== 'can' && !P.job)) return toast('這是' + VISIT.owner + '家的東西');
     }
     if (debrisAt(f.x, f.y)) return clearDebris(f.x, f.y);
     if (t === 's') return fieldAction(f.x, f.y);
@@ -498,8 +498,13 @@
 
   /* ---------- 一鍵自動 ---------- */
   var AUTO_LABEL = { hoe: '全部開墾', can: '全部澆水', seed: '全部播種' };
+  var HELP_LABEL = { hoe: '幫忙拔草', can: '幫忙澆水', seed: '不能播種' };
   function jobTargets(tool) {
     var out = [];
+    if (VISIT) {
+      for (var vy = FIELD.y0; vy <= FIELD.y1; vy++) for (var vx = FIELD.x0; vx <= FIELD.x1; vx++) if (canHelp(vx, vy, tool)) out.push({ x: vx, y: vy, c: 1 });
+      return out;
+    }
     for (var y = FIELD.y0; y <= FIELD.y1; y++) for (var x = FIELD.x0; x <= FIELD.x1; x++) {
       var k = fidx(x, y), pl = S.plots[k], d = S.debris[k];
       if (plotReady(pl)) { out.push({ x: x, y: y, c: 0 }); continue; }
@@ -512,12 +517,13 @@
   }
   function startAuto() {
     if (P.job) return cancelAuto(true);
-    if (M.id !== 'farm' || VISIT) return toast('到自己的田裡才能用');
+    if (M.id !== 'farm') return toast('到田裡才能用');
+    if (VISIT && S.tool === 'seed') return toast('不能在別人的田裡播種，可以幫忙澆水、拔雜草');
     var tool = S.tool;
     if (tool === 'seed' && S.seeds[S.cropSel] <= 0) return toast(CROPS[S.cropSel].name + '種子用完了');
     if (!jobTargets(tool).length) return toast(tool === 'can' ? '沒有需要澆水的作物' : tool === 'seed' ? '沒有翻好的空地可以播種' : '田地都開墾好了');
     P.job = { tool: tool, done: 0, harvested: 0, skip: {} }; P.path = []; P.after = null; keys = {};
-    toast('開始' + AUTO_LABEL[tool] + '，點地面或按方向鍵可以中斷'); refreshHud();
+    toast('開始' + (VISIT ? HELP_LABEL[tool] : AUTO_LABEL[tool]) + '，點地面或按方向鍵可以中斷'); refreshHud();
   }
   function cancelAuto(manual) {
     if (!P.job) return;
@@ -537,6 +543,7 @@
   }
   function jobAct(x, y) {
     var j = P.job, k = fidx(x, y);
+    if (VISIT) { if (helpAct(x, y)) j.done++; else j.skip[k] = true; return; }
     if (S.debris[k]) { if (clearDebris(x, y)) j.done++; else j.skip[k] = true; return; }
     var wasReady = plotReady(S.plots[k]);
     if (fieldAction(x, y)) { if (wasReady) j.harvested++; else j.done++; } else j.skip[k] = true;
@@ -564,7 +571,7 @@
     var income = S.shipped; S.money += income; S.shipped = 0;
     S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : 100;
     var hm = MAPS.house; enterMap('house', hm.entry.x, hm.entry.y - 1, 'down'); fade = 0;
-    refreshHud(); cloudSave('sleep');
+    refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200);
     var d = dateParts();
     showPanel('<h2>' + d.year + '　' + d.season + '　第 ' + d.day + ' 日</h2>' +
       (built ? '<p><b>工匠連夜趕工，茅草屋擴建成瓦房了！</b>屋子變大，多了儲物箱。</p>' : '') +
@@ -685,7 +692,7 @@
       CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = '';
       lockPanel = false; veil.hidden = true;
       boot(d || freshState());
-      if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); }
+      if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); }
       else { cloudSave('force'); toast('歡迎，' + res.name + '！新的農場準備好了'); }
     }).withFailureHandler(function (err) { showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
   }
@@ -710,6 +717,7 @@
         else { cur.x = o.x; cur.y = o.y; cur.d = o.d; cur.a = o.a; }
       });
       Object.keys(PRES.others).forEach(function (n) { if (!seen[n]) delete PRES.others[n]; });
+      if (res && res.help && !VISIT) takeHelp();
       refreshHud();
     }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0);
   }
@@ -733,14 +741,57 @@
       var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
       if (!d) return showPanel('<h2>找不到這座農場</h2><div class="btns"><button type="button" data-close>關閉</button></div>');
       var map = buildFarm(d.houseLv); map.name = owner + '的農場';
-      VISIT = { owner: owner, data: d, map: map, lastFetch: now, busy: false };
+      VISIT = { owner: owner, data: d, map: map, lastFetch: now, busy: false, helped: {} };
       veil.hidden = true;
       if (P.job) cancelAuto(true);
       M = map; PRES.others = {}; PRES.lastSend = 0; P.path = []; P.after = null; keys = {};
       placePlayer(14, 1, 'down'); fade = 1;
       S.map = 'village'; S.pos = { x: 12, y: MAPS.village.h - 2 };
-      refreshHud(); toast('來到' + owner + '的農場，只能參觀，北邊牌坊回村口廣場');
+      refreshHud(); toast('來到' + owner + '的農場：可以幫忙澆水、拔雜草，北邊牌坊回村口廣場');
     }).withFailureHandler(function () { showPanel('<h2>連線失敗</h2><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmLoad(owner);
+  }
+  /* 幫忙：訪客用自己的體力和水，畫面立刻變化；動作送到伺服器記成待處理，由主人那邊套用 */
+  function canHelp(x, y, tool) {
+    var d = VISIT.data, k = fidx(x, y), pl = d.plots[k], deb = d.debris[k];
+    if (deb) return deb.k === 'weed' && tool !== 'seed';
+    return tool === 'can' && pl && pl.till && pl.crop && !pl.wet && !plotReady(pl);
+  }
+  function helpAct(x, y) {
+    var d = VISIT.data, k = fidx(x, y), pl = d.plots[k], deb = d.debris[k], tool = P.job ? P.job.tool : S.tool, quiet = !!P.job;
+    if (deb) {
+      if (deb.k !== 'weed') { if (!quiet) toast('石頭、樹枝是' + VISIT.owner + '的材料，留給主人'); return false; }
+      if (!spend(1)) return false;
+      delete d.debris[k]; VISIT.helped[k] = 'weed'; S.mat.grass += 1; anim('hoe'); burst(x, y, '#5e8f3a', 8);
+      sendHelp('weed', x, y); if (!quiet) toast('幫' + VISIT.owner + '拔掉雜草　草料+1'); refreshHud(); return true;
+    }
+    if (tool === 'can' && canHelp(x, y, 'can')) {
+      if (S.water <= 0) { if (!quiet) toast('水用完了，去井邊裝水'); return false; }
+      if (!spend(1)) return false;
+      pl.wet = true; VISIT.helped[k] = 'water'; S.water -= 1; anim('water'); burst(x, y, '#8ec9e8', 8);
+      sendHelp('water', x, y); if (!quiet) toast('幫' + VISIT.owner + '澆水'); refreshHud(); return true;
+    }
+    if (!quiet) toast(plotReady(pl) ? '這是' + VISIT.owner + '的收成，留給主人收' : tool === 'can' ? (pl && pl.wet ? '這株今天澆過了' : '這裡沒有要澆水的作物') : '拿澆水壺可以幫忙澆水，雜草可以直接拔');
+    return false;
+  }
+  function sendHelp(a, x, y) {
+    google.script.run.withFailureHandler(function () { toast('幫忙沒送出，連線不穩'); }).farmHelp(CLOUD.name, VISIT.owner, a, x, y);
+  }
+  /* 主人：取走別人幫的忙，套用到自己的田 */
+  var helpBusy = false;
+  function takeHelp() {
+    if (!HAS_GAS || !CLOUD.name || helpBusy) return;
+    helpBusy = true;
+    google.script.run.withSuccessHandler(function (list) {
+      helpBusy = false;
+      if (!list || !list.length) return;
+      var w = 0, g = 0, who = {};
+      list.forEach(function (h) {
+        var k = fidx(h.x, h.y), pl = S.plots[k], deb = S.debris[k];
+        if (h.a === 'water' && pl && pl.till && pl.crop && !pl.wet) { pl.wet = true; w++; who[h.f] = 1; }
+        if (h.a === 'weed' && deb && deb.k === 'weed') { delete S.debris[k]; g++; who[h.f] = 1; }
+      });
+      if (w || g) { toast(Object.keys(who).join('、') + '幫你' + (w ? '澆了 ' + w + ' 株' : '') + (w && g ? '、' : '') + (g ? '拔了 ' + g + ' 根雜草' : '') + '！'); cloudSave('force'); }
+    }).withFailureHandler(function () { helpBusy = false; }).farmTakeHelp(CLOUD.name);
   }
   function refreshVisit() {
     VISIT.busy = true; VISIT.lastFetch = now;
@@ -751,6 +802,11 @@
       var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
       if (!d) return;
       if (d.houseLv !== v.data.houseLv) { var map = buildFarm(d.houseLv); map.name = v.map.name; v.map = map; M = map; }
+      Object.keys(v.helped).forEach(function (k) {
+        var pl = d.plots[k];
+        if (v.helped[k] === 'water' && pl && pl.till && pl.crop) pl.wet = true;
+        if (v.helped[k] === 'weed' && d.debris[k] && d.debris[k].k === 'weed') delete d.debris[k];
+      });
       v.data = d;
     }).withFailureHandler(function () { v.busy = false; }).farmLoad(v.owner);
   }
@@ -775,7 +831,7 @@
     document.getElementById('tSeedLb').textContent = CROPS[S.cropSel].name + ' ' + S.seeds[S.cropSel];
     ['hoe', 'can', 'seed'].forEach(function (t) { document.querySelector('[data-tool="' + t + '"]').classList.toggle('on', S.tool === t); });
     document.getElementById('autoBtn').classList.toggle('busy', !!P.job);
-    document.getElementById('autoLb').textContent = P.job ? '停止' : AUTO_LABEL[S.tool];
+    document.getElementById('autoLb').textContent = P.job ? '停止' : (VISIT && M === VISIT.map ? HELP_LABEL[S.tool] : AUTO_LABEL[S.tool]);
   }
   function clockText() { var m = Math.floor(S.minutes); return pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60); }
   function bestSeed() { if (S.seeds[S.cropSel] > 0) return S.cropSel; for (var i = 0; i < CROP_KEYS.length; i++) if (S.seeds[CROP_KEYS[i]] > 0) return CROP_KEYS[i]; return S.cropSel; }
@@ -1150,9 +1206,9 @@
   }
   function cursorValid(f) {
     if (M.warps[idx(f.x, f.y)]) return 'info';
+    if (VISIT && M === VISIT.map && (getT(f.x, f.y) === 's' || debrisAt(f.x, f.y))) return canHelp(f.x, f.y, S.tool) ? 'ok' : 'bad';
     if (debrisAt(f.x, f.y)) return 'ok';
     var t = getT(f.x, f.y);
-    if (VISIT && M === VISIT.map && t === 's') return null;
     if (t !== 's') return ('SXnEBUkCTNRZQV'.indexOf(t) >= 0 || ((t === 'L' || t === 'w') && S.tool === 'can')) ? 'info' : null;
     var pl = world().plots[fidx(f.x, f.y)];
     if (plotReady(pl)) return 'ok';
