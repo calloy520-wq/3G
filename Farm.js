@@ -99,7 +99,7 @@ function farmSave(name, json, baseRev) {
 // 回報自己的位置，同時拿回同一地點其他玩家的位置（前端約每秒呼叫一次）
 function farmPresence(name, place, x, y, dir, act) {
   const nm = farmCleanName_(name);
-  const loc = String(place || '').replace(/[^a-z0-9_:-]/gi, '').slice(0, 40) || 'village';
+  const loc = String(place || '').replace(/[\u0000-\u001f\s<>"'`\\]/g, '').slice(0, 40) || 'village';
   const cache = CacheService.getScriptCache();
   const now = Date.now();
   const me = {
@@ -128,6 +128,19 @@ function farmPresence(name, place, x, y, dir, act) {
     } catch (e) { /* 壞掉的資料略過 */ }
   });
   return { others: others, t: now };
+}
+
+// 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）
+function farmList() {
+  const sh = farmSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const rows = sh.getRange(2, 1, last - 1, 4).getValues();
+  return rows
+    .filter(function (r) { return String(r[0]); })
+    .map(function (r) { return { name: String(r[0]), updated: r[3] instanceof Date ? r[3].getTime() : (Number(new Date(r[3])) || 0) }; })
+    .sort(function (a, b) { return b.updated - a.updated; })
+    .slice(0, 50);
 }
 
 // 在 GAS 編輯器手動執行一次：建立存檔試算表並授權，回傳試算表網址

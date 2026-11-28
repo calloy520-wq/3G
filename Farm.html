@@ -158,6 +158,7 @@
   var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '' };
   var PRES = { busy: false, others: {}, lastSend: 0 };
   var lockPanel = false, loopStarted = false;
+  var VISIT = null;   /* 拜訪別人農場時：{ owner, data, map, lastFetch } */
 
   /* ---------- 農場大地圖 40×30 ---------- */
   var FW = 40, FH = 30;
@@ -242,6 +243,7 @@
     halls.forEach(function (h) { for (y = 2; y <= 4; y++) for (x = h[0]; x < h[0] + 4; x++) { set(x, y, 'Q'); signs[y * W + x] = h[1]; } });
     set(12, 9, 'L');
     set(9, 13, 'n'); signs[13 * W + 9] = '村口廣場：其他玩家也會在這裡出現';
+    set(15, 13, 'V');
     [[2, 8], [2, 11], [23, 8], [23, 11], [8, 14], [17, 14], [4, 14], [21, 14], [9, 1], [17, 1]].forEach(function (p) { set(p[0], p[1], 't'); });
     return { id: 'village', name: '村口廣場', w: W, h: H, tiles: t, signs: signs, warps: warps, outdoor: true, shared: true, entry: { x: 12, y: H - 2 } };
   }
@@ -273,7 +275,8 @@
   var M;
   function idx(x, y) { return y * M.w + x; }
   function getT(x, y) { return (x < 0 || y < 0 || x >= M.w || y >= M.h) ? (M.outdoor ? 't' : 'W') : M.tiles[idx(x, y)]; }
-  function debrisAt(x, y) { return M.id === 'farm' ? S.debris[fidx(x, y)] : null; }
+  function world() { return VISIT ? VISIT.data : S; }
+  function debrisAt(x, y) { return M.id === 'farm' ? world().debris[fidx(x, y)] : null; }
   function walkable(x, y) {
     var t = getT(x, y);
     if (!(t === 'g' || t === 'p' || t === 's' || t === 'b' || t === 'G' || t === 'F')) return false;
@@ -335,7 +338,7 @@
   var keys = {};
   var fade = 0;
   function facing() { var d = DIRS[P.dir]; return { x: P.x + d[0], y: P.y + d[1] }; }
-  function placePlayer(x, y, dir) { P.x = P.px = P.tx = P.fx = x; P.y = P.py = P.ty = P.fy = y; P.moving = false; if (dir) P.dir = dir; S.pos = { x: x, y: y }; }
+  function placePlayer(x, y, dir) { P.x = P.px = P.tx = P.fx = x; P.y = P.py = P.ty = P.fy = y; P.moving = false; if (dir) P.dir = dir; if (!VISIT) S.pos = { x: x, y: y }; }
   function enterMap(id, x, y, dir) {
     if (P.job) cancelAuto(true);
     PRES.others = {}; PRES.lastSend = 0;
@@ -345,6 +348,10 @@
   function tryWarp(x, y) {
     var w = M.warps[idx(x, y)];
     if (!w) return false;
+    if (VISIT && M === VISIT.map) {
+      if (w.to !== 'village') { toast(VISIT.owner + '家的門鎖著，只能在外面參觀'); return true; }
+      VISIT = null;
+    }
     if (w.to === 'farm') enterMap('farm', w.x, w.y, 'down');
     else { var dst = MAPS[w.to]; enterMap(w.to, dst.entry.x, dst.entry.y, 'up'); }
     return true;
@@ -403,7 +410,7 @@
       return;
     }
     var hasDebris = !!debrisAt(tx, ty);
-    var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQ'.indexOf(t) >= 0;
+    var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQV'.indexOf(t) >= 0;
     if (actable) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     if (walkable(tx, ty)) { var p2 = bfs(P.x, P.y, function (x, y) { return x === tx && y === ty; }); if (p2) { P.path = p2; P.after = null; } }
   }
@@ -413,6 +420,11 @@
   function doAction() {
     var f = facing(), t = getT(f.x, f.y);
     if (M.warps[idx(f.x, f.y)]) return tryWarp(f.x, f.y);
+    if (t === 'V') return openVisitList();
+    if (VISIT && M === VISIT.map && t !== 'n') {
+      if (t === 's' || debrisAt(f.x, f.y)) return toast('這是' + VISIT.owner + '的田，只能參觀');
+      if (t === 'S' || t === 'X' || t === 'L') return toast('這是' + VISIT.owner + '家的東西');
+    }
     if (debrisAt(f.x, f.y)) return clearDebris(f.x, f.y);
     if (t === 's') return fieldAction(f.x, f.y);
     if (t === 'S') return openShop();
@@ -500,7 +512,7 @@
   }
   function startAuto() {
     if (P.job) return cancelAuto(true);
-    if (M.id !== 'farm') return toast('到田裡才能用');
+    if (M.id !== 'farm' || VISIT) return toast('到自己的田裡才能用');
     var tool = S.tool;
     if (tool === 'seed' && S.seeds[S.cropSel] <= 0) return toast(CROPS[S.cropSel].name + '種子用完了');
     if (!jobTargets(tool).length) return toast(tool === 'can' ? '沒有需要澆水的作物' : tool === 'seed' ? '沒有翻好的空地可以播種' : '田地都開墾好了');
@@ -591,6 +603,7 @@
     if (b.dataset.login) return doLogin();
     if (b.dataset.logout) { cloudSave(); lockPanel = true; return showLogin(); }
     if (b.dataset.reload) return reloadCloud();
+    if (b.dataset.visit) return visitFarm(b.dataset.visit);
   });
   function openShop() {
     var rows = CROP_KEYS.map(function (k) {
@@ -676,12 +689,19 @@
       else { cloudSave('force'); toast('歡迎，' + res.name + '！新的農場準備好了'); }
     }).withFailureHandler(function (err) { showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
   }
+  /* 同步地點：村口廣場、或某人的農場（自己在家時也回報，讓訪客看得到你） */
+  function presLoc() {
+    if (M.shared) return M.id;
+    if (M.id === 'farm') return 'farm:' + (VISIT ? VISIT.owner : CLOUD.name);
+    return '';
+  }
+  function presEvery() { return (M.shared || VISIT || Object.keys(PRES.others).length) ? 1.0 : 3.0; }
   function sendPresence() {
     PRES.busy = true; PRES.lastSend = now;
-    var at = M.id;
+    var at = presLoc();
     google.script.run.withSuccessHandler(function (res) {
       PRES.busy = false;
-      if (!M.shared || M.id !== at) return;
+      if (presLoc() !== at) return;
       var seen = {};
       (res && res.others || []).forEach(function (o) {
         seen[o.n] = 1;
@@ -692,6 +712,47 @@
       Object.keys(PRES.others).forEach(function (n) { if (!seen[n]) delete PRES.others[n]; });
       refreshHud();
     }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0);
+  }
+
+  /* ---------- 拜訪別人的農場 ---------- */
+  function openVisitList() {
+    if (!HAS_GAS || !CLOUD.name) return toast('上線後才能拜訪其他玩家的農場');
+    showPanel('<h2>拜訪名冊</h2><p>讀取中…</p>');
+    google.script.run.withSuccessHandler(function (list) {
+      var rows = (list || []).filter(function (r) { return r.name !== CLOUD.name; }).map(function (r) {
+        var ago = r.updated ? Math.max(0, Math.round((Date.now() - r.updated) / 60000)) : null;
+        var when = ago === null ? '' : ago < 60 ? ago + ' 分鐘前' : ago < 1440 ? Math.round(ago / 60) + ' 小時前' : Math.round(ago / 1440) + ' 天前';
+        return '<div class="row"><span class="nm">' + esc(r.name) + '<br><span class="pr">' + (when ? '上次存檔 ' + when : '') + '</span></span><button type="button" data-visit="' + esc(r.name) + '">拜訪</button></div>';
+      }).join('');
+      showPanel('<h2>拜訪名冊</h2><p>去別人的農場參觀。主人在家的話，你們會看到彼此。</p>' + (rows || '<p>還沒有其他玩家。</p>') + '<div class="btns"><button type="button" data-close>關閉</button></div>');
+    }).withFailureHandler(function () { showPanel('<h2>拜訪名冊</h2><p>讀取失敗，稍後再試。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmList();
+  }
+  function visitFarm(owner) {
+    showPanel('<h2>前往' + esc(owner) + '的農場</h2><p>讀取中…</p>');
+    google.script.run.withSuccessHandler(function (res) {
+      var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
+      if (!d) return showPanel('<h2>找不到這座農場</h2><div class="btns"><button type="button" data-close>關閉</button></div>');
+      var map = buildFarm(d.houseLv); map.name = owner + '的農場';
+      VISIT = { owner: owner, data: d, map: map, lastFetch: now, busy: false };
+      veil.hidden = true;
+      if (P.job) cancelAuto(true);
+      M = map; PRES.others = {}; PRES.lastSend = 0; P.path = []; P.after = null; keys = {};
+      placePlayer(14, 1, 'down'); fade = 1;
+      S.map = 'village'; S.pos = { x: 12, y: MAPS.village.h - 2 };
+      refreshHud(); toast('來到' + owner + '的農場，只能參觀，北邊牌坊回村口廣場');
+    }).withFailureHandler(function () { showPanel('<h2>連線失敗</h2><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmLoad(owner);
+  }
+  function refreshVisit() {
+    VISIT.busy = true; VISIT.lastFetch = now;
+    var v = VISIT;
+    google.script.run.withSuccessHandler(function (res) {
+      v.busy = false;
+      if (VISIT !== v) return;
+      var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
+      if (!d) return;
+      if (d.houseLv !== v.data.houseLv) { var map = buildFarm(d.houseLv); map.name = v.map.name; v.map = map; M = map; }
+      v.data = d;
+    }).withFailureHandler(function () { v.busy = false; }).farmLoad(v.owner);
   }
 
   /* ---------- HUD ---------- */
@@ -708,7 +769,8 @@
     document.getElementById('hMat').textContent = '木 ' + S.mat.wood + '　石 ' + S.mat.stone + '　草 ' + S.mat.grass;
     var bag = CROP_KEYS.filter(function (k) { return S.bag[k]; }).map(function (k) { return CROPS[k].name + '×' + S.bag[k]; });
     document.getElementById('hBag').textContent = '背簍 ' + (bag.length ? bag.join(' ') : '空') + (S.shipped ? '　待入帳 ' + S.shipped : '');
-    document.getElementById('hPlace').textContent = M ? M.name + (M.shared ? '・' + (1 + Object.keys(PRES.others).length) + ' 人' : '') : '';
+    var crowd = Object.keys(PRES.others).length;
+    document.getElementById('hPlace').textContent = M ? M.name + ((M.shared || crowd) ? '・' + (1 + crowd) + ' 人' : '') : '';
     document.getElementById('tCanLb').textContent = '水 ' + S.water;
     document.getElementById('tSeedLb').textContent = CROPS[S.cropSel].name + ' ' + S.seeds[S.cropSel];
     ['hoe', 'can', 'seed'].forEach(function (t) { document.querySelector('[data-tool="' + t + '"]').classList.toggle('on', S.tool === t); });
@@ -789,7 +851,8 @@
   function inPasture(x, y) { return M.id === 'farm' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1; }
   function drawFarmTile(x, y) {
     var t = getT(x, y), px = x * TS, py = y * TS;
-    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S' || t === 'Q') drawGrass(x, y, false);
+    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S' || t === 'Q' || t === 'V') drawGrass(x, y, false);
+    if (t === 'V') drawBoard(px, py);
     if (t === 'G' || t === 'K') drawGrass(x, y, true);
     if (t === 'D') drawGrass(x, y, inPasture(x, y));
     if (t === 'f') drawGrass(x, y, inPasture(x, y));
@@ -819,7 +882,7 @@
     if (d && t !== 's') drawDebris(px, py, d);
   }
   function drawSoil(x, y) {
-    var px = x * TS, py = y * TS, k = fidx(x, y), pl = S.plots[k], d = S.debris[k];
+    var px = x * TS, py = y * TS, k = fidx(x, y), pl = world().plots[k], d = world().debris[k];
     ctx.fillStyle = pl.till ? (pl.wet ? '#3f2a1a' : '#7a5433') : '#a78558'; ctx.fillRect(px, py, TS, TS);
     ctx.strokeStyle = 'rgba(70,46,26,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1);
     if (pl.till) {
@@ -908,6 +971,12 @@
     ctx.fillStyle = '#2f2418'; ctx.fillRect(px + 14, py + 12, 20, 2); ctx.fillRect(px + 14, py + 18, 13, 2);
     ctx.fillStyle = '#a8342a'; ctx.fillRect(px + 31, py + 17, 4, 4);
   }
+  function drawBoard(px, py) {
+    ctx.fillStyle = '#5c3e24'; ctx.fillRect(px + 6, py + 14, 4, 32); ctx.fillRect(px + 38, py + 14, 4, 32);
+    ctx.fillStyle = '#a8342a'; ctx.fillRect(px + 2, py + 2, 44, 8);
+    ctx.fillStyle = '#e9dcbc'; ctx.fillRect(px + 4, py + 10, 40, 26); ctx.strokeStyle = '#5c3e24'; ctx.lineWidth = 2; ctx.strokeRect(px + 4, py + 10, 40, 26);
+    ctx.fillStyle = '#2f2418'; ctx.font = 'bold 10px serif'; ctx.textAlign = 'center'; ctx.fillText('拜訪', px + 24, py + 22); ctx.fillText('名冊', px + 24, py + 33);
+  }
   function drawBox(px, py) {
     ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(px + 6, py + 38, 38, 6);
     ctx.fillStyle = '#8c5d34'; ctx.fillRect(px + 5, py + 14, 38, 28);
@@ -938,7 +1007,7 @@
     ctx.fillStyle = '#e8b54a'; ctx.fillRect(x + s - 4, y, 8, 2); ctx.fillRect(x + s - 4, y + 15, 8, 2);
   }
   function drawHouse() {
-    var lv = S.houseLv, x = 2 * TS, y = 2 * TS, w = (lv >= 2 ? 4 : 3) * TS, h = 3 * TS, dx = HOUSE_DOOR.x * TS;
+    var lv = world().houseLv, x = 2 * TS, y = 2 * TS, w = (lv >= 2 ? 4 : 3) * TS, h = 3 * TS, dx = HOUSE_DOOR.x * TS;
     ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + 6, y + h - 6, w - 4, 10);
     if (lv >= 2) {
       ctx.fillStyle = '#8c8578'; ctx.fillRect(x + 4, y + h - 10, w - 8, 10);
@@ -1083,8 +1152,9 @@
     if (M.warps[idx(f.x, f.y)]) return 'info';
     if (debrisAt(f.x, f.y)) return 'ok';
     var t = getT(f.x, f.y);
-    if (t !== 's') return ('SXnEBUkCTNRZQ'.indexOf(t) >= 0 || ((t === 'L' || t === 'w') && S.tool === 'can')) ? 'info' : null;
-    var pl = S.plots[fidx(f.x, f.y)];
+    if (VISIT && M === VISIT.map && t === 's') return null;
+    if (t !== 's') return ('SXnEBUkCTNRZQV'.indexOf(t) >= 0 || ((t === 'L' || t === 'w') && S.tool === 'can')) ? 'info' : null;
+    var pl = world().plots[fidx(f.x, f.y)];
     if (plotReady(pl)) return 'ok';
     if (S.tool === 'hoe') return pl.till ? 'bad' : 'ok';
     if (S.tool === 'can') return pl.till && !pl.wet && S.water > 0 ? 'ok' : 'bad';
@@ -1155,7 +1225,7 @@
       P.t += dt * SPEED; P.walkT += dt;
       var k = Math.min(1, P.t);
       P.px = P.fx + (P.tx - P.fx) * k; P.py = P.fy + (P.ty - P.fy) * k;
-      if (P.t >= 1) { P.moving = false; P.x = P.tx; P.y = P.ty; P.px = P.x; P.py = P.y; S.pos = { x: P.x, y: P.y }; }
+      if (P.t >= 1) { P.moving = false; P.x = P.tx; P.y = P.ty; P.px = P.x; P.py = P.y; if (!VISIT) S.pos = { x: P.x, y: P.y }; }
     }
     if (!P.moving && veil.hidden && P.act <= 0) {
       if (P.path.length) {
@@ -1173,7 +1243,8 @@
       }
     }
     Object.keys(PRES.others).forEach(function (n) { var o = PRES.others[n], q = Math.min(1, dt * 6); o.dx += (o.x - o.dx) * q; o.dy += (o.y - o.dy) * q; });
-    if (HAS_GAS && M.shared && CLOUD.name && !PRES.busy && now - PRES.lastSend > 1.0) sendPresence();
+    if (HAS_GAS && CLOUD.name && !PRES.busy && presLoc() && now - PRES.lastSend > presEvery()) sendPresence();
+    if (VISIT && M === VISIT.map && !VISIT.busy && now - VISIT.lastFetch > 20) refreshVisit();
     for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.l -= dt; if (p.l <= 0) parts.splice(i, 1); }
     var ct = clockText(); if (ct !== clockShown) { clockShown = ct; document.getElementById('hClock').textContent = ct; }
   }
@@ -1183,7 +1254,7 @@
     requestAnimationFrame(loop);
   }
   function boot(state) {
-    S = state; buildAll();
+    VISIT = null; S = state; buildAll();
     M = MAPS[S.map] || MAPS.house; P.job = null; P.path = []; P.after = null; PRES.others = {};
     placePlayer(S.pos.x, S.pos.y, 'up');
     if (!walkable(P.x, P.y)) placePlayer(M.entry ? M.entry.x : 8, M.entry ? M.entry.y : 7, 'up');

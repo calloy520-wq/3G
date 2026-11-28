@@ -311,6 +311,18 @@ test('farm：同步位置，看得到同地點的其他人、看不到自己與�
   assert.strictEqual(r.others[0].x, 5); assert.strictEqual(r.others[0].d, 'up');
 });
 
+test('farm：拜訪名冊列出所有玩家、新的在前；地點可以用中文名字', () => {
+  const c = load(farmStubs());
+  c.farmSave('老王', JSON.stringify({ v: 3, plots: {} }), 0);
+  c.farmSave('小紅', JSON.stringify({ v: 3, plots: {} }), 0);
+  const names = c.farmList().map(r => r.name);
+  assert.strictEqual(names.length, 2); assert.ok(names.includes('老王') && names.includes('小紅'));
+  c.farmPresence('小紅', 'farm:老王', 1, 1, 'up', false);
+  const r = c.farmPresence('老王', 'farm:老王', 2, 2, 'down', false);
+  assert.strictEqual(r.others.length, 1); assert.strictEqual(r.others[0].n, '小紅');
+  assert.strictEqual(c.farmPresence('阿明', 'farm:小紅', 0, 0, 'up', false).others.length, 0);
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
@@ -322,7 +334,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');
