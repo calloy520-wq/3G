@@ -2286,8 +2286,8 @@
   var FISHING = null;
   function startFishing(tx, ty) {
     if (!spend(skillLv('fish') >= 5 ? 1 : 2)) return;
-    FISHING = { phase: 'wait', t: 1.2 + Math.random() * 2.3, bx: tx, by: ty, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, vel: 0, prog: 0.3, hold: false };
-    anim('walk'); refreshHud(); toast('拋竿……等魚上鉤（方向鍵收竿）');
+    FISHING = { phase: 'wait', t: 1.2 + Math.random() * 2.3, bx: tx, by: ty, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, vel: 0, prog: 0.4, hold: false };
+    anim('walk'); refreshHud(); toast('拋竿……等魚上鉤。上鉤後按住「動作」或螢幕，綠框往右；放開往左');
   }
   function pickFish() {
     var s = seasonIdx(), lv = skillLv('fish'), pool = FISH.filter(function (f) { return f.seasons.indexOf(s) >= 0 && (!f.lv || lv >= f.lv); }), tot = 0;
@@ -2301,17 +2301,16 @@
   }
   function stepFishing(dt) {
     var F = FISHING;
-    if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = 0.8; F.fish = pickFish(); } return; }
+    if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = 0.8; F.fish = pickFish(); toast('魚上鉤了！'); } return; }
     if (F.phase === 'bite') { F.t -= dt; if (F.t <= 0) F.phase = 'reel'; return; }
-    var d = F.fish.diff;
-    F.tt -= dt; if (F.tt <= 0) { F.target = Math.random(); F.tt = (0.5 + Math.random() * 0.9) / d; }
-    F.pos += (F.target - F.pos) * Math.min(1, dt * 1.6 * d);
-    F.vel += (F.hold ? 2.6 : -2.6) * dt; F.vel = Math.max(-1.2, Math.min(1.2, F.vel));
-    F.zone += F.vel * dt;
-    if (F.zone < 0) { F.zone = 0; F.vel = Math.abs(F.vel) * 0.3; }
-    if (F.zone > 1) { F.zone = 1; F.vel = -Math.abs(F.vel) * 0.3; }
+    var d = Math.pow(F.fish.diff, 1.3);
+    /* 魚：走走停停；普通魚很好釣，金鯉、錦鯉、龍鬚鯉才需要技巧 */
+    F.tt -= dt; if (F.tt <= 0) { F.target = 0.08 + Math.random() * 0.84; F.tt = (0.7 + Math.random() * 1.1) / d; }
+    F.pos += (F.target - F.pos) * Math.min(1, dt * 1.3 * d);
+    /* 綠框：按住往右、放開往左，等速移動沒有慣性，比較好停在魚身上 */
+    F.zone += (F.hold ? 0.85 : -0.7) * dt; F.zone = Math.max(0, Math.min(1, F.zone));
     var flv = skillLv('fish');
-    if (Math.abs(F.zone - F.pos) < (spouseIs('lengyue') ? 0.18 : 0.12) + flv * 0.008 + (Math.max(1, toolLv('rod')) - 1) * 0.02) F.prog += dt * 0.32 * (1 + flv * 0.04); else F.prog -= dt * (0.16 + 0.06 * d);
+    if (Math.abs(F.zone - F.pos) < fishZone()) F.prog += dt * 0.42 * (1 + flv * 0.04); else F.prog -= dt * (0.08 + 0.07 * F.fish.diff);
     if (F.prog >= 1) {
       var g = GOODS[F.fish.k]; S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1; addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14);
       gainXp('fish', 3 + Math.round(d * 4));
@@ -2330,14 +2329,15 @@
     ctx.fillStyle = '#c23b2e'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
     if (F.phase === 'bite') drawBubble(x, y - 10, '❗');
   }
+  function fishZone() { var df = FISHING && FISHING.fish ? FISHING.fish.diff : 1; return Math.max(0.09, 0.21 - 0.055 * df) + (spouseIs('lengyue') ? 0.05 : 0) + skillLv('fish') * 0.006 + (Math.max(1, toolLv('rod')) - 1) * 0.02; }
   function drawFishingUi() {
     if (!FISHING || FISHING.phase !== 'reel') return;
     var F = FISHING, w = Math.min(320, vw - 40), h = 34, x = (vw - w) / 2, y = vh - 190;
     ctx.fillStyle = 'rgba(246,238,219,0.95)'; ctx.fillRect(x - 10, y - 34, w + 20, h + 62);
     ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 2; ctx.strokeRect(x - 10, y - 34, w + 20, h + 62);
-    ctx.fillStyle = '#2f2418'; ctx.font = 'bold 14px serif'; ctx.textAlign = 'center'; ctx.fillText('按住拉竿，讓綠框跟住魚！', vw / 2, y - 14);
+    ctx.fillStyle = '#2f2418'; ctx.font = 'bold 14px serif'; ctx.textAlign = 'center'; ctx.fillText(F.hold ? '按住：綠框往右 →' : '放開：綠框往左 ←（綠框蓋住魚就會累積）', vw / 2, y - 14);
     ctx.fillStyle = '#5a93a8'; ctx.fillRect(x, y, w, h);
-    var zw = spouseIs('lengyue') ? 0.18 : 0.12; ctx.fillStyle = 'rgba(120,200,110,0.75)'; ctx.fillRect(x + (F.zone - zw) * w, y, zw * 2 * w, h);
+    var zw = fishZone(), zl = Math.max(0, F.zone - zw), zr = Math.min(1, F.zone + zw); ctx.fillStyle = 'rgba(120,200,110,0.75)'; ctx.fillRect(x + zl * w, y, (zr - zl) * w, h);
     ctx.font = '24px sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText('🐟', x + F.pos * w, y + h / 2); ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#e4d6b8'; ctx.fillRect(x, y + h + 8, w, 8);
     ctx.fillStyle = F.prog > 0.66 ? '#4f9a3e' : F.prog > 0.33 ? '#c9973b' : '#a8342a'; ctx.fillRect(x, y + h + 8, w * Math.max(0, Math.min(1, F.prog)), 8);
