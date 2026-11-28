@@ -99,3 +99,8 @@ node --check Api.js && node tests/run-tests.js
 - 存 `assets/chibi/<id>/<動作>.webp`，縮到 512px 內，每張約 40～70KB。
 - 古風場景注意道具：飯糰偏日式，改用 `steamed bun`（包子）。
 - 2026-11-28 第一組：general01 的 hoe／water／fish／feed／carry／rest，長相一致，可直接用。
+
+## 鎮上居民立繪與動物（2026-11-28）
+- 居民立繪：`assets/npc/<id>.webp`（半身、透明、縮到 560×820 內）。負面詞要加 `frame, oval frame, border, flowers, floral background`，不然常畫出相框和花叢。
+- 角色設定是成熟女性時，提示詞加 `mature female, tall, sharp elegant features`，負面詞加 `round face, childish, blunt bangs`；畫出來偏稚氣就重畫，登場人物一律成年。
+- 動物 Q 版：`--style flat`（預設 sweet 畫風含「精細背景」會畫出花叢），提示詞 `no humans, solo, single animal, chibi, ...`，負面詞擋 `flowers, plants, bush, multiple animals, group`。存 `assets/animal/<id>.webp`。
