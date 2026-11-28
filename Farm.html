@@ -128,6 +128,7 @@
   .bagtop .debtbox { background: #f7ddd6; }
   .bagl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
   .bagi { background: #f6edd6; border: 1px solid #d4bf94; border-radius: 4px; padding: 2px 8px; font-size: 14px; }
+  button.bagi.eat { background: #fff3d6; border-color: #c98a3a; color: var(--ink); cursor: pointer; font-family: inherit; min-height: 30px; }
   .leave { text-align: center; padding: 6px 4px 2px; }
   .leave-ic { font-size: 54px; line-height: 1.1; animation: sway 2.4s ease-in-out infinite; transform-origin: top center; }
   @keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
@@ -410,6 +411,18 @@
   GOODS.cloth = { name: '萬能布料', sell: 300, kind: 'craft' };
   GOODS.herb = { name: '草藥', sell: 60, kind: 'herb' };
   GOODS.m_zongzi = { name: '粽子', sell: 120, kind: 'dish' };
+  GOODS.meat_chicken = { name: '雞肉', sell: 160, kind: 'animal' };
+  /* 家常菜：灶台隨時能做，可以吃（體力）也可以賣 */
+  var HOME_DISHES = {
+    fegg:   { name: '荷包蛋', need: { egg: 1 }, sell: 80, stam: 20 },
+    eggrice: { name: '蛋炒飯', need: { egg: 1, rice: 1 }, sell: 190, stam: 40 },
+    eggpl:  { name: '茄子炒蛋', need: { egg: 1, eggplant: 1 }, sell: 200, stam: 35 },
+    drum:   { name: '烤雞腿', need: { meat_chicken: 1 }, sell: 230, stam: 40 },
+    corncb: { name: '玉米雞丁', need: { meat_chicken: 1, corn: 1 }, sell: 320, stam: 50 },
+    congee: { name: '雞肉粥', need: { meat_chicken: 1, rice: 1 }, sell: 330, stam: 55 },
+    csoup:  { name: '蘿蔔雞湯', need: { meat_chicken: 1, radish: 1 }, sell: 340, stam: 60 }
+  };
+  Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; GOODS['h_' + k] = { name: r.name, sell: r.sell, kind: 'dish', stam: r.stam }; });
   GOODS.m_mooncake = { name: '月餅', sell: 150, kind: 'dish' };
   var TAILOR_COST = { wood: 40, stone: 15, money: 15000 };
   function clothPrice() { return Math.round(400 * (spouseIs('ranch') ? 0.5 : 1) * (1 - dealRate('ranch'))); }
@@ -529,7 +542,15 @@
     cow:     { name: '牛', price: 1500, home: 'barn', product: 'milk', every: 1, size: 72 },
     sheep:   { name: '羊', price: 1100, home: 'barn', product: 'wool', every: 3, size: 62 }
   };
-  var HOME_CAP = { coop: 4, barn: 4 };
+  var HOME_CAP = { coop: 8, barn: 4 };
+  /* 雞：吃飽的大雞每天自己在雞窩下 1 顆蛋（沒餵也有三成機會），雞窩最多放 NEST_MAX 顆，滿了就不再累積。
+     孵蛋：至少兩隻大雞才孵得出來，孵蛋箱一次放 HATCH_SLOTS 顆、HATCH_DAYS 天出小雞，小雞每天吃飽長一天、CHICK_DAYS 天變大雞。 */
+  var NEST_MAX = 12, HATCH_SLOTS = 2, HATCH_DAYS = 3, CHICK_DAYS = 5;
+  var ANIMAL_SELL = { chicken: 380, chick: 200, cow: 900, sheep: 650 };
+  function isChick(a) { return a.kind === 'chicken' && a.baby > 0; }
+  function adultHens() { return S.animals.filter(function (a) { return a.kind === 'chicken' && !(a.baby > 0); }).length; }
+  function homeCount(home) { return S.animals.filter(function (x) { return ANIMALS[x.kind].home === home; }).length + (home === 'coop' ? S.hatch.length : 0); }
+  function animalPrice(a) { return Math.round((isChick(a) ? ANIMAL_SELL.chick : ANIMAL_SELL[a.kind]) * (1 + (a.love || 0) / 200)); }
   var PRODUCT_EMOJI = { egg: '🥚', milk: '🥛', wool: '🧶' };
   var DEBRIS = {
     weed:   { name: '雜草', tool: '鐮刀', hp: 1, cost: 1, give: { grass: 1 }, block: false, color: '#5e8f3a' },
@@ -562,7 +583,7 @@
     return '';
   }
   function openTools(msg) {
-    var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return '<span class="bagi">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
+    var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return GOODS[k].stam ? '<button type="button" class="bagi eat" data-eat="' + k + '">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b> 🍴吃</button>' : '<span class="bagi">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
     var seeds = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0; }).map(function (k) { return '<span class="bagi">' + CROPS[k].name + '種子 <b>' + S.seeds[k] + '</b></span>'; }).join('');
     var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠里長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
       '<h3>材料</h3><div class="bagl"><span class="bagi">木料 <b>' + S.mat.wood + '</b></span><span class="bagi">石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
@@ -946,7 +967,10 @@
     }).join('');
     showPanel('<h2>灶台・穿越者筆記</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">前世的記憶……把現代的東西做出來，放進自己的店裡賣（新奇貨客人更多）。巧藝 ' + lv + ' 級。</p>' +
       '<div class="btns"><button type="button" data-cook="1">煮一頓飯（青菜 1 → 體力 +30）</button></div>' +
-      '<div class="scroll"><h3>配方</h3>' + rows + '<h3>發明</h3>' + techs + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
+      '<div class="scroll"><h3>家常菜（隨時能做，背包裡點它就能吃）</h3>' + Object.keys(HOME_DISHES).map(function (k) {
+        var r = HOME_DISHES[k], need = Object.keys(r.need).map(function (n) { return GOODS[n].name + ' ' + (S.bag[n] || 0) + '／' + r.need[n]; }).join('、'), ok = canMake(r);
+        return '<div class="row"><span class="nm">' + r.name + '<br><span class="pr">' + need + '・體力 +' + r.stam + '・賣 ' + r.sell + ' 文</span></span><button type="button" data-hcook="' + k + ':1"' + (ok ? '' : ' disabled') + '>做</button><button type="button" data-hcook="' + k + ':all"' + (ok ? '' : ' disabled') + '>做到沒材料</button></div>';
+      }).join('') + '<h3>配方</h3>' + rows + '<h3>發明</h3>' + techs + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
   }
   function learnRecipe(k) {
     var r = RECIPES[k];
@@ -1520,7 +1544,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 }, smith: false, smithQ: 0, decor: [], decorBag: {},
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], nest: 0, hatch: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 }, smith: false, smithQ: 0, decor: [], decorBag: {},
       avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -1544,6 +1568,9 @@
     d.bag = d.bag || {}; GOOD_KEYS.forEach(function (k) { if (typeof d.bag[k] !== 'number') d.bag[k] = 0; });
     if (!Array.isArray(d.animals)) d.animals = [];
     d.animals = d.animals.filter(function (a) { return a && ANIMALS[a.kind]; });
+    if (typeof d.nest !== 'number') d.nest = 0;
+    if (!Array.isArray(d.hatch)) d.hatch = [];
+    d.animals.forEach(function (a) { if (typeof a.baby !== 'number') a.baby = 0; if (a.kind === 'chicken' && a.ready) { a.ready = false; d.nest = Math.min(NEST_MAX, d.nest + 1); } });
     if (typeof d.rep !== 'number') d.rep = 0;
     if (typeof d.spaDay !== 'number') d.spaDay = 0;
     if (!d.gen || typeof d.gen !== 'object') d.gen = {};
@@ -1730,7 +1757,7 @@
     if (t === 'k') return openKitchen();
     if (t === 'C') return toast('儲物箱：之後可以存放東西');
     if (t === 'T') return toast('桌上有一壺熱茶');
-    if (t === 'N') return toast('雞窩：雞會在這裡下蛋');
+    if (t === 'N') return openNest();
     if (t === 'R') return feedHome(M.id);
     if (t === 'Z') return toast('乾草堆：在飼料槽放草料就能餵動物');
     if (t === 'M') return toast('窗外是自家的田地');
@@ -1874,15 +1901,30 @@
     if (S.upgradePending) { S.houseLv = Math.min(HOUSE_MAX, S.houseLv + 1); S.upgradePending = false; built = true; if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10; buildAll(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
     var shopNotes = shopsMorning(), rentNote = rentMorning(); if (rentNote) shopNotes.push(rentNote);
-    var products = 0;
+    var products = 0, laid = 0, grown = [], hatched = 0, nestFull = false;
     S.animals.forEach(function (a) {
       var def = ANIMALS[a.kind];
+      if (a.kind === 'chicken') {
+        if (a.baby > 0) { if (a.fed) { a.baby--; if (!a.baby) { a.name = a.name.replace('小雞', '雞'); grown.push(a.name); } } }
+        else if (a.fed || Math.random() < 0.3) laid++;
+        a.love = a.fed ? Math.min(100, (a.love || 0) + 1) : Math.max(0, (a.love || 0) - 3);
+        if (a.petted) a.love = Math.min(100, a.love + 2);
+        a.fed = false; a.petted = false; return;
+      }
       if (a.fed) { a.days = (a.days || 0) + 1; if (a.days >= def.every && !a.ready) { a.ready = true; a.days = 0; } a.love = Math.min(100, (a.love || 0) + 1); }
       else a.love = Math.max(0, (a.love || 0) - 3);
       if (a.petted) a.love = Math.min(100, a.love + 2);
       a.fed = false; a.petted = false;
       if (a.ready) products++;
     });
+    if (S.nest + laid > NEST_MAX) nestFull = true;
+    S.nest = Math.min(NEST_MAX, S.nest + laid);
+    S.hatch = S.hatch.map(function (d) { return d - 1; });
+    S.hatch.filter(function (d) { return d <= 0; }).forEach(function () {
+      var nth = S.animals.filter(function (x) { return x.kind === 'chicken'; }).length + 1;
+      S.animals.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 100000), kind: 'chicken', name: '小雞' + nth, love: 10, fed: false, petted: false, ready: false, days: 0, baby: CHICK_DAYS }); hatched++;
+    });
+    S.hatch = S.hatch.filter(function (d) { return d > 0; });
     var oldSeason = seasonIdx();
     S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : stamMax();
     var faintFee = 0;
@@ -1900,7 +1942,10 @@
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') +
       '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。田裡又冒出一些雜草。</p>' +
       '<p>出貨收入 <b class="num">' + fmtMoney(income) + '</b>。</p>' +
-      (products ? '<p>牧場有 <b class="num">' + products + '</b> 份產物可以收（蛋、奶、毛）。</p>' : '') +
+      (products ? '<p>牛棚有 <b class="num">' + products + '</b> 份產物可以收（奶、毛）。</p>' : '') +
+      (S.nest ? '<p>🥚 雞窩有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋' + (nestFull ? '<b style="color:var(--cinnabar)">（滿了，快去收！）</b>' : '') + '。</p>' : '') +
+      (hatched ? '<p>🐣 <b>孵出了 ' + hatched + ' 隻小雞！</b>記得餵牠們長大。</p>' : '') +
+      (grown.length ? '<p>🐔 ' + grown.join('、') + ' 長成大雞了，開始會下蛋！</p>' : '') +
       shopNotes.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       helpNotes.map(function (t) { return '<p>🤝 ' + esc(t) + '</p>'; }).join('') +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
@@ -1915,7 +1960,7 @@
   function dayName(n) { var D = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']; return n <= 10 ? '初' + D[n] : n < 20 ? '十' + D[n - 10] : n === 20 ? '二十' : n < 30 ? '廿' + D[n - 20] : '三十'; }
   function dateParts(dayNum) {
     var d = (dayNum || S.day) - 1, season = Math.floor(d / 30) % 4, year = Math.floor(d / 120), day = (d % 30) + 1;
-    return { year: '第' + (NUMS[year] || (year + 1)) + '年', yearIdx: year, season: SEASONS[season], si: season, month: MONTHS[season], day: day, dayTxt: dayName(day), full: MONTHS[season] + dayName(day) };
+    return { year: '第' + (['一'].concat(NUMS.slice(1))[year] || (year + 1)) + '年', yearIdx: year, season: SEASONS[season], si: season, month: MONTHS[season], day: day, dayTxt: dayName(day), full: MONTHS[season] + dayName(day) };
   }
 
   /* ---------- 面板 ---------- */
@@ -1944,6 +1989,13 @@
       refreshHud(); return openNpc(CROPS[k].rare ? 'black' : 'seed', '收好了，' + CROPS[k].name + '種子 ' + n + ' 份。');
     }
     if (b.dataset.animal) return buyAnimal(b.dataset.animal);
+    if (b.dataset.sellan) return animalAsk(b.dataset.sellan, false);
+    if (b.dataset.meat) return animalAsk(b.dataset.meat, true);
+    if (b.dataset.sellok) return animalDo(b.dataset.sellok, false);
+    if (b.dataset.meatok) return animalDo(b.dataset.meatok, true);
+    if (b.dataset.nest) return nestAct(b.dataset.nest);
+    if (b.dataset.eat) return eatDish(b.dataset.eat);
+    if (b.dataset.hcook) return cookHome(b.dataset.hcook);
     if (b.dataset.fodder) { var fc = Math.round(80 * (1 - dealRate('ranch'))); if (S.money < fc) return toast('錢不夠'); S.money -= fc; S.mat.grass += 10; refreshHud(); return openNpc('ranch', '草料 10 份，拿去餵牠們吧！'); }
     if (b.dataset.quest) return deliverQuest(Number(b.dataset.quest));
     if (b.dataset.chip) { DICE.bet = Number(b.dataset.chip); return openDice(); }
@@ -2096,7 +2148,8 @@
     if (b.dataset.reset === 'ask') return showPanel('<h2>重新開始？</h2><p><b style="color:var(--cinnabar)">所有進度都會刪掉、無法復原</b>：田地、房子、金錢、外貌、衣服、同伴、伴侶、劇情。</p><p>刪掉後從序章重新開始，' + (HAS_GAS ? '也可以換一個新名字。' : '重新選外貌。') + '</p><div class="btns"><button type="button" data-close>取消</button><button class="danger" type="button" data-reset="yes">全部刪掉，重新開始</button></div>');
     if (b.dataset.reset === 'yes') return resetAll();
     if (b.dataset.login) return doLogin();
-    if (b.dataset.logout) { cloudSave(); lockPanel = true; return showLogin(); }
+    if (b.dataset.logout) { cloudSave(); try { localStorage.setItem('farm_auto', '0'); } catch (e) { /* 略過 */ } lockPanel = true; return showLogin(); }
+    if (b.dataset.relogin) { AUTO_CANCEL = true; try { localStorage.setItem('farm_auto', '0'); } catch (e) { /* 略過 */ } return showLogin(); }
     if (b.dataset.reload) return reloadCloud();
     if (b.dataset.visit) return visitFarm(b.dataset.visit);
     if (b.dataset.gift) return sendGift(b.dataset.gift);
@@ -2142,9 +2195,9 @@
       body = money + (list.length ? list.map(seedRow).join('') : '<p>冬天什麼都種不了，好好休息、釣魚吧。</p>') + decorShopRows('seed');
     } else if (id === 'ranch') {
       body = money + Object.keys(ANIMALS).map(function (k) {
-        var a = ANIMALS[k], have = S.animals.filter(function (x) { return ANIMALS[x.kind].home === a.home; }).length;
+        var a = ANIMALS[k], have = homeCount(a.home);
         return '<div class="row"><span class="nm">' + a.name + '<br><span class="pr">' + a.price + ' 文・住' + (a.home === 'coop' ? '雞舍' : '牛棚') + '（' + have + '／' + HOME_CAP[a.home] + '）・產' + GOODS[a.product].name + '</span></span><button type="button" data-animal="' + k + '">買</button></div>';
-      }).join('') + '<div class="row"><span class="nm">草料 10 份<br><span class="pr">80 文・放進飼料槽餵動物（有 ' + S.mat.grass + '）</span></span><button type="button" data-fodder="1">買</button></div>' +
+      }).join('') + sellAnimalRows() + '<div class="row"><span class="nm">草料 10 份<br><span class="pr">80 文・放進飼料槽餵動物（有 ' + S.mat.grass + '）</span></span><button type="button" data-fodder="1">買</button></div>' +
         '<h3>布莊（用牧場的羊毛和蠶絲織的）</h3>' + '<div class="row"><span class="nm">萬能布料<br><span class="pr">' + clothPrice() + ' 文・裁縫台自訂衣服用（有 ' + (S.bag.cloth || 0) + '）</span></span><button type="button" data-buycloth="1">買</button></div>' + Object.keys(OUTFITS).filter(function (k) { return OUTFITS[k].where === 'ranch'; }).map(function (k) {
           var o = OUTFITS[k], own = S.avatar.wardrobe.indexOf(k) >= 0;
           return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + fmtMoney(o.price) + '</span></span><button type="button" data-buyout="' + k + '"' + (own ? ' disabled' : '') + '>' + (own ? '已有' : '買') + '</button></div>';
@@ -2208,15 +2261,68 @@
       '<button type="button" data-buy="' + k + '" data-n="1">買 1</button>' + (c.rare ? '' : '<button type="button" data-buy="' + k + '" data-n="5">買 5</button>') + '</div>';
   }
   function buyAnimal(kind) {
-    var a = ANIMALS[kind], have = S.animals.filter(function (x) { return ANIMALS[x.kind].home === a.home; }).length;
+    var a = ANIMALS[kind], have = homeCount(a.home);
     if (have >= HOME_CAP[a.home]) return toast((a.home === 'coop' ? '雞舍' : '牛棚') + '住滿了');
     var ap = Math.round(a.price * (1 - dealRate('ranch')));
     if (S.money < ap) return toast('錢不夠');
     S.money -= ap;
     var same = S.animals.filter(function (x) { return x.kind === kind; }).length;
-    S.animals.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000), kind: kind, name: a.name + (same + 1), love: 0, fed: false, petted: false, ready: false, days: 0 });
+    S.animals.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000), kind: kind, name: a.name + (same + 1), love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 });
     refreshHud(); cloudSave('force');
     openNpc('ranch', '好好照顧牠喔！已經送到妳家的' + (a.home === 'coop' ? '雞舍' : '牛棚') + '了。');
+  }
+  function sellAnimalRows() {
+    if (!S.animals.length) return '';
+    return '<h3>賣動物・處理雞肉</h3><p class="pr">越親的動物賣越好（好感每 20 點 +10%）。大雞可以請秦牧歌處理成 2 份雞肉，拿回灶台做菜。</p>' + S.animals.map(function (a) {
+      var adultHen = a.kind === 'chicken' && !isChick(a);
+      return '<div class="row"><span class="nm">' + esc(a.name) + (isChick(a) ? '（小雞，還要 ' + a.baby + ' 天長大）' : '') + '<br><span class="pr">好感 ' + (a.love || 0) + '・賣 ' + animalPrice(a) + ' 文</span></span><button type="button" data-sellan="' + a.id + '">賣</button>' + (adultHen ? '<button type="button" data-meat="' + a.id + '">做成雞肉</button>' : '') + '</div>';
+    }).join('');
+  }
+  function animalAsk(id, meat) {
+    var a = S.animals.filter(function (x) { return x.id === id; })[0]; if (!a) return openNpc('ranch');
+    showPanel('<h2>' + (meat ? '做成雞肉' : '賣掉') + '「' + esc(a.name) + '」？</h2><p>' + (meat ? '秦牧歌會幫妳處理好，拿到 <b>雞肉 ×2</b>。' : '秦牧歌用 <b class="num">' + animalPrice(a) + ' 文</b> 收購，會替妳找個好人家。') + '</p><p class="pr">這個決定不能反悔喔。</p>' +
+      '<div class="btns"><button type="button" data-npc="ranch">再想想</button><button class="main" type="button" data-' + (meat ? 'meatok' : 'sellok') + '="' + a.id + '">確定</button></div>');
+  }
+  function animalDo(id, meat) {
+    var a = S.animals.filter(function (x) { return x.id === id; })[0]; if (!a) return openNpc('ranch');
+    if (meat && (a.kind !== 'chicken' || isChick(a))) return openNpc('ranch');
+    S.animals = S.animals.filter(function (x) { return x.id !== id; }); delete APOS[id];
+    if (meat) { S.bag.meat_chicken = (S.bag.meat_chicken || 0) + 2; } else { var pr = animalPrice(a); S.money += pr; }
+    refreshHud(); cloudSave('force');
+    openNpc('ranch', meat ? '處理好了，2 份雞肉放進妳的背簍。' : '收下了，' + fmtMoney(animalPrice(a)) + '給妳。牠會過得很好的。');
+  }
+  /* 雞窩與孵蛋箱 */
+  function openNest(msg) {
+    var hens = adultHens(), room = HOME_CAP.coop - homeCount('coop');
+    var why = hens < 2 ? '至少要兩隻大雞才孵得出小雞' : !(S.bag.egg > 0) ? '背簍裡沒有雞蛋' : S.hatch.length >= HATCH_SLOTS ? '孵蛋箱滿了（一次 ' + HATCH_SLOTS + ' 顆）' : room <= 0 ? '雞舍住滿了（' + HOME_CAP.coop + ' 隻，孵蛋中的也算）' : '';
+    showPanel('<h2>🪺 雞窩</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
+      '<p>雞窩裡有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋。' + (S.nest >= NEST_MAX ? '<b style="color:var(--cinnabar)">滿了，雞不會再多下了！</b>' : '') + '</p>' +
+      '<p class="pr">吃飽的大雞每天自己下 1 顆蛋（沒餵也有三成機會），放著也會累積，滿 ' + NEST_MAX + ' 顆就停。</p>' +
+      '<div class="btns"><button class="main" type="button" data-nest="take"' + (S.nest ? '' : ' disabled') + '>全部收走</button></div>' +
+      '<h3>🐣 孵蛋箱</h3><p class="pr">放 1 顆雞蛋，' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞開始下蛋。</p>' +
+      (S.hatch.length ? '<div class="bagl">' + S.hatch.map(function (d) { return '<span class="bagi">🥚 還要 <b>' + d + '</b> 天</span>'; }).join('') + '</div>' : '<p class="pr">孵蛋箱是空的。</p>') +
+      '<div class="btns"><button type="button" data-nest="hatch"' + (why ? ' disabled' : '') + '>放一顆蛋孵化</button></div>' + (why ? '<p class="pr">（' + why + '）</p>' : '') +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>');
+  }
+  function nestAct(k) {
+    if (k === 'take') { var n = S.nest; if (!n) return openNest(); S.bag.egg = (S.bag.egg || 0) + n; S.nest = 0; anim('walk'); refreshHud(); save(); return openNest('收了 ' + n + ' 顆雞蛋！'); }
+    if (k === 'hatch') {
+      if (adultHens() < 2 || !(S.bag.egg > 0) || S.hatch.length >= HATCH_SLOTS || homeCount('coop') >= HOME_CAP.coop) return openNest();
+      S.bag.egg--; S.hatch.push(HATCH_DAYS); refreshHud(); save(); return openNest('把蛋放進溫暖的稻草裡……' + HATCH_DAYS + ' 天後見！');
+    }
+  }
+  function eatDish(k) {
+    var g = GOODS[k]; if (!g || !g.stam || !(S.bag[k] > 0)) return openTools();
+    S.bag[k]--; S.stamina = Math.min(Math.max(stamMax(), S.stamina), S.stamina + g.stam); refreshHud(); save();
+    openTools('吃了' + g.name + '，體力 +' + g.stam + '（現在 ' + Math.round(S.stamina) + '）');
+  }
+  function cookHome(arg) {
+    var a = arg.split(':'), r = HOME_DISHES[a[0]], times = 0;
+    if (!r) return;
+    while (canMake(r) && (a[1] === 'all' || times < 1) && times < 50) { Object.keys(r.need).forEach(function (k) { S.bag[k] -= r.need[k]; }); times++; }
+    if (!times) return openKitchen('材料不夠。');
+    S.bag['h_' + a[0]] = (S.bag['h_' + a[0]] || 0) + times; gainXp('craft', times); refreshHud(); save();
+    openKitchen('做好了 ' + r.name + ' ×' + times + '，放進背簍了（背包裡點它就能吃）。');
   }
   function ensureQuests() {
     if (S.quests && S.quests.day === S.day) return;
@@ -2314,9 +2420,18 @@
     var list = animalsHere().slice().sort(function (a, b) { return (APOS[a.id] ? APOS[a.id].y : 0) - (APOS[b.id] ? APOS[b.id].y : 0); });
     var fed = S.animals.some(function (a) { return a.fed && ANIMALS[a.kind].home === M.id; });
     if (fed) for (var y = 0; y < M.h; y++) for (var x = 0; x < M.w; x++) if (getT(x, y) === 'R') { ctx.fillStyle = '#d6b36b'; ctx.fillRect(x * TS + 8, y * TS + 18, TS - 16, 8); }
+    if (M.id === 'coop' && (S.nest || S.hatch.length)) {
+      var nests = []; for (var ny = 0; ny < M.h; ny++) for (var nx = 0; nx < M.w; nx++) if (getT(nx, ny) === 'N') nests.push([nx, ny]);
+      var left = Math.min(S.nest, nests.length * 4);
+      nests.forEach(function (n, ni) {
+        var c = Math.min(4, left); left -= c;
+        for (var e = 0; e < c; e++) { var ex = n[0] * TS + 13 + (e % 2) * 13 + (e > 1 ? 6 : 0), ey = n[1] * TS + 28 - (e > 1 ? 7 : 0); ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = '#c9b48a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(ex, ey, 5, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        if (ni === nests.length - 1 && S.hatch.length) drawBubble(n[0] * TS + TS / 2, n[1] * TS - 2, '🐣');
+      });
+    }
     list.forEach(function (a) {
       var q = APOS[a.id]; if (!q) return;
-      var def = ANIMALS[a.kind], im = IMG['an_' + a.kind], sz = def.size, bx = q.x * TS + TS / 2, by = q.y * TS + TS - 4;
+      var def = ANIMALS[a.kind], im = IMG['an_' + a.kind], sz = isChick(a) ? Math.round(def.size * 0.55) : def.size, bx = q.x * TS + TS / 2, by = q.y * TS + TS - 4;
       var bob = (Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) > 0.02) ? Math.abs(Math.sin(now * 10)) * 3 : 0;
       ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(bx, by, sz * 0.35, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.save(); ctx.translate(bx, by - bob); if (q.dir > 0) ctx.scale(-1, 1);
@@ -3148,7 +3263,7 @@
       if (t === 'harvest') list = Object.keys(S.plots).filter(function (k) { return plotReady(S.plots[k]); });
       if (t === 'water') list = Object.keys(S.plots).filter(function (k) { var pl = S.plots[k]; return pl.till && pl.crop && !pl.wet && !plotReady(pl); });
       if (t === 'feed') list = S.animals.filter(function (a) { return !a.fed; });
-      if (t === 'collect') list = S.animals.filter(function (a) { return a.ready; });
+      if (t === 'collect') list = S.animals.filter(function (a) { return a.ready; }).concat(S.nest > 0 ? ['nest'] : []);
       if (t === 'clear') list = Object.keys(S.debris).filter(inFieldK);
       if (t === 'fish' || t === 'mine') list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
       for (var i = 0; i < list.length; i++) {
@@ -3159,7 +3274,8 @@
         if (t === 'harvest') { var pl = S.plots[it]; S.bag[pl.crop] = (S.bag[pl.crop] || 0) + 1; addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false; }
         if (t === 'water') S.plots[it].wet = true;
         if (t === 'feed') { it.fed = true; S.mat.grass--; }
-        if (t === 'collect') { it.ready = false; var prod = ANIMALS[it.kind].product; S.bag[prod] = (S.bag[prod] || 0) + 1; }
+        if (t === 'collect' && it === 'nest') { S.bag.egg = (S.bag.egg || 0) + S.nest; S.nest = 0; }
+        else if (t === 'collect') { it.ready = false; var prod = ANIMALS[it.kind].product; S.bag[prod] = (S.bag[prod] || 0) + 1; }
         if (t === 'fish') { var fk = pickFish().k; S.bag[fk] = (S.bag[fk] || 0) + 1; addStat('fish'); (done.items = done.items || []).push(GOODS[fk].name); }
         if (t === 'mine') { var o = rollOre(); if (o) { S.bag[o] = (S.bag[o] || 0) + 1; (done.items = done.items || []).push(GOODS[o].name); } else S.mat.stone += 2; }
         if (t === 'clear') { var def = DEBRIS[S.debris[it].k]; Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; }); delete S.debris[it]; }
@@ -3300,21 +3416,30 @@
     var inp = document.getElementById('loginName'); inp.focus();
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
   }
-  function doLogin() {
-    var inp = document.getElementById('loginName'), nm = (inp && inp.value || '').trim();
+  /* 這台裝置登入過：直接讀上次的名字，不用再打 */
+  var AUTO_CANCEL = false;
+  function autoLogin(nm) {
+    AUTO_CANCEL = false;
+    showPanel('<h2>三國小農場</h2><p class="loading-name">🏮 正在讀取「<b>' + esc(nm) + '</b>」的農場……</p><div class="btns"><button type="button" data-relogin="1">不是我，換名字</button></div>');
+    doLogin(nm);
+  }
+  function doLogin(auto) {
+    var inp = document.getElementById('loginName'), nm = auto || (inp && inp.value || '').trim();
     if (!nm) return showLogin('請輸入名字');
-    var btn = panel.querySelector('[data-login]'); btn.disabled = true; btn.textContent = '讀取中…';
+    var btn = panel.querySelector('[data-login]'); if (btn) { btn.disabled = true; btn.textContent = '讀取中…'; }
+    AUTO_CANCEL = false;
     google.script.run.withSuccessHandler(function (res) {
+      if (AUTO_CANCEL) return;
       var d = null;
       if (res.exists) { try { d = migrate(JSON.parse(res.save)); } catch (e) { d = null; } if (!d) return showLogin('存檔讀取失敗（存檔沒有被覆蓋），請聯絡管理員'); }
-      try { localStorage.setItem('farm_name', res.name); } catch (e) { /* 略過 */ }
+      try { localStorage.setItem('farm_name', res.name); localStorage.setItem('farm_auto', '1'); } catch (e) { /* 略過 */ }
       CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = '';
       lockPanel = false; veil.hidden = true;
       boot(d || freshState());
       if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
       else { cloudSave('force'); }
       if (!S.intro) startIntro();
-    }).withFailureHandler(function (err) { showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
+    }).withFailureHandler(function (err) { if (!AUTO_CANCEL) showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
   }
   /* 同步地點：村口廣場、或某人的農場（自己在家時也回報，讓訪客看得到妳） */
   function presLoc() {
@@ -4258,7 +4383,9 @@
     resize();
     if (HAS_GAS) {
       boot(freshState()); startLoop(); setCloud('未登入');
-      lockPanel = true; showLogin(); return;
+      lockPanel = true;
+      var auto = ''; try { if (localStorage.getItem('farm_auto') !== '0') auto = localStorage.getItem('farm_name') || ''; } catch (e) { /* 略過 */ }
+      if (auto) autoLogin(auto); else showLogin(); return;
     }
     var old = (data && migrate(data)) || load();
     boot(old || freshState());
