@@ -17,6 +17,7 @@
 - **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。
 - API Key 只放 GAS「指令碼屬性」：`OAPIKEY`（OpenRouter）、`NAI_API_KEY`（NovelAI），程式只用名稱讀取。
 - OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
+- 生圖的成人模式（`adultMode`）：**關閉＝性感但不露點**（可以有浴巾、乳溝、濕髮、泳裝等性感畫面，負面詞擋住裸露），開啟＝不加排除裸露的負面詞。兩種模式都固定排除馬賽克（`censored, mosaic censoring, bar censor`）。不要為了保守把關閉模式改成更多限制。
 - NovelAI 只能在免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制套用，不要放寬）。生圖用 LockService 排隊。
 - `Index.html` 的 JS 裡不能出現雙斜線字串（GAS 會當註解刪掉），網址寫成 `'https:' + '/' + '/...'`。
 - 推送前：`node --check` 所有根目錄 `.js`，並跑 `node tests/run-tests.js`。
