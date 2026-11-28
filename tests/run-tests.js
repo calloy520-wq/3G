@@ -426,6 +426,17 @@ test('farm：每回合生圖用角色固定長相＋畫面，成人模式關閉�
   assert.throws(() => c.farmChatImage('甲', 'nobody', 'smile', ''), /沒有這個人/);
 });
 
+test('金鑰名稱和 FATE 一樣：NAI_API_KEY／NAIKEY／NOVELAI_API_KEY／NAPIKEY 任一都行', () => {
+  for (const n of ['NAI_API_KEY', 'NAIKEY', 'NOVELAI_API_KEY', 'NAPIKEY']) {
+    const c = load({ PropertiesService: props({ [n]: 'k1' }), Utilities: util });
+    assert.strictEqual(c.getNovelAIKey_(), 'k1', n);
+  }
+  const c2 = load({ PropertiesService: props({ OPENROUTER_API_KEY: 'o1' }), Utilities: util });
+  assert.strictEqual(c2.getOpenRouterKey_(), 'o1');
+  const c3 = load({ PropertiesService: props({}), Utilities: util });
+  assert.throws(() => c3.getNovelAIKey_(), /NAPIKEY/);
+});
+
 test('NovelAI 畫面文字：Text: 放最後、負面詞不擋 text', () => {
   const c = load({ PropertiesService: props({}), Utilities: util });
   const p = c.buildNaiPayload_({ prompt: 'shop', text: '青禾種子鋪', adultMode: false });
