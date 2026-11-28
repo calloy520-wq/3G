@@ -2205,6 +2205,7 @@
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
     if (b.dataset.general) return openGeneral(b.dataset.general);
     if (b.dataset.album) return openAlbum(b.dataset.album);
+    if (b.dataset.view) { try { localStorage.setItem('farm_view', b.dataset.view); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
     if (b.dataset.pin) { var pp = b.dataset.pin.split(':'); pinSet(pp[0], pp[1]); ALBUM_PIN = {}; loadPins(); var hitA = ALBUM.filter(function (x) { return String(x.t) === pp[1]; })[0]; if (hitA) ALBUM_PIN[pp[0]] = hitA.d; return openAlbum(pp[0]); }
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
@@ -2873,13 +2874,14 @@
         else pic.querySelector('img').src = res.base64;
       }
     }).withFailureHandler(function (err) { var w = document.getElementById('imgWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; })
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })() });
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id) });
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
   var IMG_MAX = 60;
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
+  function viewMode() { try { return localStorage.getItem('farm_view') === 'third' ? 'third' : 'pov'; } catch (e) { return 'pov'; } }
   function imgOn() { try { return localStorage.getItem('farm_chat_img') !== '0'; } catch (e) { return true; } }
   function setImgOn(v) { try { localStorage.setItem('farm_chat_img', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
   function idb(fn) {
@@ -3150,12 +3152,20 @@
   function openImgSettings() {
     showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
+      '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。溫泉第一人稱時只畫妳的背影。</p>' +
+      '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
       '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><p class="pr">關閉（預設）：性感但不露點。開啟：生圖不再排除裸露。只存在這台裝置。</p>' +
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div><div class="btns"><button type="button" data-close>關閉</button></div>');
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
   }
 
   /* 事件圖：有開生圖就畫一張，沒開或試玩版就用立繪 */
+  /* 事件圖給導演的資料：最近一回合對話、地點時間、視角、同框的人 */
+  function evCtx(id, ev) {
+    var st = gstate(id), t = st.mem && st.mem.turns.length ? st.mem.turns[st.mem.turns.length - 1] : null, d = dateParts();
+    var place = ev === 'bed' ? '玩家家裡的臥房，夜裡兩人同床' : ev === 'spring' ? '玩家家樹林裡的露天溫泉，兩人一起泡湯' : chatPlace(id);
+    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), msg: t ? t.u : '', reply: t ? t.a : '', others: ev === 'spring' ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : [] };
+  }
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = CHAT_IMG[id] || genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
     var draw = imgOn() && HAS_GAS;
@@ -3166,7 +3176,7 @@
       if (!res || !res.base64) return;
       CHAT_IMG[id] = res.base64; imgStore(id, res.base64);
       var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
-    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), avatarTags());
+    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), avatarTags(), evCtx(id, ev));
   }
   function giftPicker(id) {
     var g = CAST[id], own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; });
@@ -3369,7 +3379,7 @@
       var g = CAST[id], st = gstate(id);
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
-      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18) && spa < (S.spring >= 2 ? 4 : 2)) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
+      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18) && spa < 2) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
       if (slot < 2 && st.met && r2 > (g.kind === 'general' ? 0.72 : 0.88)) return out.push({ id: id, where: 'hill', spot: 'hill' });
       var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
       if (r < p && town < 8) { town++; out.push({ id: id, where: 'village', spot: TOWN_SPOTS[Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
@@ -3436,6 +3446,8 @@
   /* 現在在妳家溫泉泡著的人（傍晚時段） */
   function spaNow() { return walkPlan().filter(function (w) { return w.spot === 'spa'; }).map(function (w) { return w.id; }); }
   /* 聊天時告訴 AI 她現在在哪、在做什麼（溫泉、後山、街上偶遇） */
+  /* 同框的人：她在溫泉時，另一位一起泡的（最多 1 位，加上她和妳共 3 人） */
+  function sameShot(id) { return walkPlan().some(function (w) { return w.id === id && w.spot === 'spa'; }) || (S.spring && WALK[id] && WALK[id].w.spot === 'spa') ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : []; }
   function chatPlace(id) {
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id];
     if (w && w.spot === 'spa') { var o = spaNow().filter(function (x) { return x !== id; }).map(function (x) { return CAST[x].name; }); return '正在玩家家樹林裡的露天溫泉泡澡（傍晚、熱氣氤氳，身上只有浴巾，頭上放著小毛巾）' + (o.length ? '，一起泡的還有：' + o.join('、') : '，只有她一個人') + '。她知道自己正在泡澡'; }

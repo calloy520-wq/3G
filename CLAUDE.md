@@ -50,7 +50,7 @@
 - 雞（v19）：吃飽的大雞每天自動在雞窩下 1 顆蛋（沒餵三成機會），存在 `S.nest`（上限 `NEST_MAX` 12，不收也會累積、滿了停）；雞舍點雞窩 `openNest` 收蛋／孵蛋。孵蛋要 ≥2 隻大雞，孵蛋箱 `S.hatch`（最多 2 顆、3 天），小雞 `a.baby` 天數，吃飽才長，5 天變大雞。雞舍上限 8（孵蛋中也算，`homeCount`）。牧歌商行可賣動物（`ANIMAL_SELL`×好感加成）或把大雞處理成雞肉 ×2（`meat_chicken`）。灶台家常菜 `HOME_DISHES`（產物 `h_<id>`，有 `stam`，背包點了就吃）。牛羊仍要自己擠奶剪毛。
 - 出門晃晃（v19）：`walkPlan()` 依日期＋時段（7–11、11–17、17–21 點）決定誰出門，同一時段固定、每天不同；去鎮上街道廣場（`TOWN_SPOTS`）、白天偶爾上後山、傍晚到妳挖好的溫泉泡（好感 15 以上）。前端 `WALK` 走動、`drawWalkers`（藍名牌），點她 `meetWalker` 聊天；香凝閣姑娘街上偶遇免點牌費（當天 `paidDay`）。出門的人不會出現在店裡「在場的人」（`isOut`）。同伴、妻子、掌櫃不出門。
 - 後山（v19，地圖 id `hill`，`buildHill()` 34×24）：農場樹林東邊 (39,21～22) 出去。北邊石壁 `c`、礦脈 `I`（十字鎬，每條每天 3 下，銅／鐵／玉或石料）、藥草叢 `Y`（每天採一次，草藥＋機率香菇 `mushroom`）、東南小潭（釣魚、裝水、小瀑布）。每日紀錄 `S.hill = { day, mine, herb }`。鎮上的人白天會上後山晃（武將比較常來）。
-- 泡湯 Q 版 `assets/chibi/bath/<id>.webp`（NAI 畫，頭上毛巾、只露肩膀）；溫泉上方顯示「♨ 泡湯中 N 人」（`spaNow()`，露天最多 2、竹籬最多 4 人）。聊天時 `chatPlace(id)` 把地點與情境（泡澡中、一起泡的人、後山、街上偶遇）送進 `farmChat` 與生圖的 `place`。
+- 泡湯 Q 版 `assets/chibi/bath/<id>.webp`（NAI 畫，頭上毛巾、只露肩膀）；溫泉上方顯示「♨ 泡湯中 N 人」（`spaNow()`，最多 2 位鎮民，加上主角共 3 人）。聊天時 `chatPlace(id)` 把地點與情境（泡澡中、一起泡的人、後山、街上偶遇）送進 `farmChat` 與生圖的 `place`。
 - 溫泉要自己挖：`S.spring` 0 冒熱氣的石縫 → 1 露天溫泉（十字鎬＋石 15、木 10，不用錢）→ 2 竹籬溫泉（石 30、木 40，燈籠櫻花、訪客變多、泡一次 +80）。圖是 NovelAI 畫的整張 `assets/props/sp0~2.webp`（`drawSpringBig`）。`SPRING_COST`、`openSpringBuild`。舊存檔 migrate 成 1（本來就有，不收回）。
 - 登入：裝置記得上次名字（`farm_name`）就自動讀取（`autoLogin`，可按「不是我」換）；選單「換玩家」會關掉自動登入（`farm_auto = 0`）。
 - 衣服自訂：創角一次免費；之後要木匠鋪的「私人裁縫台」`S.tailor`（瓦房後）＋每次 1 匹萬能布料 `bag.cloth`（布莊買或羊毛 3 織 1）。
@@ -69,6 +69,7 @@
 - **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。
 - API Key 只放 GAS「指令碼屬性」，名稱和 FATE 一樣都接受：OpenRouter `OAPIKEY`／`OPENROUTER_API_KEY`，NovelAI `NAI_API_KEY`／`NAIKEY`／`NOVELAI_API_KEY`／`NAPIKEY`（`KEY_NAMES_`，照順序取第一個有值的），程式只用名稱讀取。
 - OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
+- 導演也接事件圖（v19）：`farmEventImage(name, id, ev, adult, look, ctx)`，`ctx` 由前端 `evCtx()` 給最近一回合對話、地點、視角、同框的人；導演在事件場景裡重新決定構圖，失敗退回固定畫面。多人：同框最多 3 人（她＋`others` 1 位＋主角），3 人用橫圖。視角 `localStorage farm_view`（`pov` 預設／`third`），生圖設定可切換：第一人稱只畫她（溫泉主角只畫背影），第三人稱主角照外形與衣服入鏡、可露臉（導演寫 `player_action`）。
 - 裸露寫法照隔壁 FATE：劇情要裸（洗澡、溫泉、同床、導演判斷）就寫 nude；成人模式**關閉**時 `farmNudeOutfit_` 換成 `convenient censoring`（不指定浴巾或衣服，讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住），負面詞擋 nsfw／nude／nipples；**開啟**時照原樣，主提示詞最前面補 `nsfw`。
 - 生圖的成人模式（`adultMode`）：**關閉＝性感但不露點**（可以有浴巾、乳溝、濕髮、泳裝等性感畫面，負面詞擋住裸露），開啟＝不加排除裸露的負面詞。關閉時 `stripNudeTags_` 先從正面提示詞拿掉裸露標籤，負面詞再擋一次。兩種模式都固定排除馬賽克（`censored, mosaic censoring, bar censor`）。不要為了保守把關閉模式改成更多限制。
 - NovelAI 只能在免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制套用，不要放寬）。生圖用 LockService 排隊。

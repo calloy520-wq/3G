@@ -543,6 +543,27 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   for (const ev of ['duel', 'defend', 'feast', 'lantern', 'moon', 'qixi', 'newyear', 'heart60', 'heart80', 'bed']) { c.farmEventImage('甲', 'hongling', ev); assert.ok(sent.input.includes('adult woman'), ev); }
 });
 
+test('farm：溫泉最多 3 人（她＋另一位＋主角）、第三人稱主角入鏡', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { others: ['meier', 'xue'] });
+  const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps.length === 3 && sent.input.includes('3girls') && sent.parameters.width === 1216, '三人、橫圖');
+  assert.ok(caps[1].includes('girl, adult woman') && caps[2].includes('long pink hair') && caps[2].includes('face not visible'), '另一位＋主角背影');
+  assert.ok(caps.every(x => !/\bnude\b/.test(x)), '成人關閉不露');
+  c.farmEventImage('甲', 'xiangning', 'bed', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third' });
+  const caps2 = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps2.length === 2 && caps2[1].includes('long pink hair') && !caps2[1].includes('face not visible'), '第三人稱：主角入鏡、可以露臉');
+  c.farmChatImage('甲', 'xiangning', 'smile', 'tavern', false, { view: 'third', look: { base: 'a', body: 'long pink hair', outfit: 'sweater' } });
+  const caps3 = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps3.length === 2 && caps3[1].includes('sweater'), '聊天第三人稱：主角照外形和衣服入鏡');
+  c.farmChatImage('甲', 'xiangning', 'smile', 'tavern', false, {});
+  assert.ok(!sent.parameters.v4_prompt || !sent.parameters.v4_prompt.caption.char_captions.length, '第一人稱只畫她');
+});
+
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ NAI_API_KEY: 'n' });
