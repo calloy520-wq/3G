@@ -5,10 +5,14 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
+const ROOT = path.join(__dirname, '..');
+// 和 GAS 一樣：所有 .js 共用同一個全域空間
 function load(stubs) {
   const ctx = Object.assign({ console: console }, stubs || {});
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Api.js'), 'utf8'), ctx, { filename: 'Api.js' });
+  for (const f of ['Api.js', 'Code.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  }
   return ctx;
 }
 
@@ -107,6 +111,67 @@ test('generateNaiImage_ 400 不重試、直接丟錯', () => {
   });
   assert.throws(() => c.generateNaiImage_({ prompt: 'cat' }), /400/);
   assert.strictEqual(calls, 1);
+});
+
+// ---------- Code.js ----------
+
+test('Index.html 不可出現雙斜線（GAS 會當註解刪掉）', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Index.html'), 'utf8');
+  const lines = html.split('\n');
+  const bad = lines.map((l, i) => [i + 1, l]).filter(([, l]) => l.includes('//'));
+  assert.deepStrictEqual(bad, []);
+});
+
+test('Index.html 前端呼叫的後端函式都存在', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Index.html'), 'utf8');
+  const c = load();
+  const called = [...html.matchAll(/\.(\w+)\([^)]*\);?\s*$/gm)].map(m => m[1])
+    .filter(n => ['getLeaderboard', 'submitScore', 'getAiComment'].includes(n));
+  assert.ok(called.length >= 3);
+  for (const n of called) assert.strictEqual(typeof c[n], 'function', n);
+});
+
+function memProps() {
+  const m = {};
+  return { getScriptProperties: () => ({ getProperty: (k) => m[k] || null, setProperty: (k, v) => { m[k] = v; } }) };
+}
+const gasStubs = () => ({
+  PropertiesService: memProps(),
+  LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+  Utilities: Object.assign({}, util, { formatDate: () => '2026-11-28' })
+});
+
+test('submitScore 排序、只留前 10 名、回傳名次', () => {
+  const c = load(gasStubs());
+  for (let i = 1; i <= 12; i++) c.submitScore('p' + i, i * 100);
+  const list = c.getLeaderboard();
+  assert.strictEqual(list.length, 10);
+  assert.strictEqual(list[0].score, 1200);
+  assert.strictEqual(list[9].score, 300);
+  assert.strictEqual(c.submitScore('low', 50).rank, 0);
+  assert.strictEqual(c.submitScore('mid', 650).rank, 7);
+});
+
+test('submitScore 清理名字與分數', () => {
+  const c = load(gasStubs());
+  const r = c.submitScore('<script>超級長的名字一二三四五六七八', '123.9');
+  assert.strictEqual(r.list[0].name.includes('<'), false);
+  assert.ok(r.list[0].name.length <= 12);
+  assert.strictEqual(r.list[0].score, 123);
+  assert.strictEqual(c.submitScore('', 99999999).list[0].score, 1000000);
+  assert.strictEqual(c.submitScore('neg', -5).rank, 0);
+  assert.strictEqual(c.getLeaderboard().find(x => x.score === 1000000).name, '無名旅人');
+});
+
+test('getAiComment 正常回傳、失敗時用內建講評', () => {
+  const ok = load({
+    PropertiesService: props({ OAPIKEY: 'k' }), Utilities: util,
+    UrlFetchApp: { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: '{"title":"流星王","comment":"好快！"}' } }] })) }
+  });
+  assert.strictEqual(ok.getAiComment(100).title, '流星王');
+  const bad = load({ PropertiesService: props({}), Utilities: util, UrlFetchApp: { fetch: () => resp(500, 'x') } });
+  const fb = bad.getAiComment(2000);
+  assert.ok(fb.title && fb.comment);
 });
 
 console.log(pass + ' passed');

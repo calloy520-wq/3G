@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  /* 注意：本檔的 JS 不能出現雙斜線（GAS 會當註解刪掉），註解一律用 斜線星號 */
+  :root {
+    --bg: #070a1f;
+    --panel: rgba(16, 22, 56, 0.92);
+    --ink: #eef1ff;
+    --muted: #9aa3d6;
+    --accent: #ffd34d;
+    --danger: #ff6b6b;
+    --line: rgba(154, 163, 214, 0.25);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; overflow: hidden; }
+  #wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  #game { display: block; background: #0b1030; border-radius: 14px; box-shadow: 0 0 40px rgba(90, 110, 255, 0.25);
+    touch-action: none; }
+  #hud { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+    padding: 10px 14px; font-weight: 700; pointer-events: none; font-size: 15px; }
+  #hud .combo { color: var(--accent); }
+  .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .hidden { display: none !important; }
+  .card { width: 100%; max-width: 340px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px; text-align: center; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 2px; }
+  h2 { margin: 0 0 8px; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; line-height: 1.6; }
+  input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #0b1030; color: var(--ink); font-size: 16px; text-align: center; margin-bottom: 12px; }
+  button { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: #1a1400;
+    font-size: 17px; font-weight: 800; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); margin-top: 8px; font-weight: 600; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .board { margin-top: 14px; text-align: left; font-size: 14px; max-height: 190px; overflow-y: auto; }
+  .board h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); text-align: center; font-weight: 600; }
+  .row { display: flex; gap: 8px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .row .r { width: 22px; color: var(--muted); }
+  .row .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .s { font-variant-numeric: tabular-nums; color: var(--accent); }
+  .row.me { background: rgba(255, 211, 77, 0.12); border-radius: 6px; }
+  .big { font-size: 44px; font-weight: 900; color: var(--accent); margin: 4px 0; }
+  .ai { min-height: 54px; margin: 10px 0 14px; padding: 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+  .ai b { color: var(--accent); }
+  .legend { display: flex; justify-content: center; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 14px; flex-wrap: wrap; }
+  #err { position: fixed; top: 0; left: 0; right: 0; background: var(--danger); color: #fff; padding: 6px 10px;
+    font-size: 13px; z-index: 99; display: none; }
+</style>
+</head>
+<body>
+<div id="err"></div>
+<script>
+  /* 獨立的錯誤顯示器：主程式壞掉時頂端會出現紅條 */
+  window.onerror = function (msg, src, line) {
+    var el = document.getElementById('err');
+    el.style.display = 'block';
+    el.textContent = '程式錯誤：' + msg + '（第 ' + line + ' 行）';
+  };
+</script>
+
+<div id="wrap">
+  <canvas id="game" width="360" height="560"></canvas>
+  <div id="hud" class="hidden">
+    <span id="hudScore">0</span>
+    <span class="combo" id="hudCombo"></span>
+    <span id="hudLives"></span>
+  </div>
+
+  <div id="startScreen" class="screen">
+    <div class="card">
+      <h1>★ 星塵接接樂</h1>
+      <p class="sub">左右移動飛船接住星星，躲開隕石！<br>連續接星可以疊連擊倍率。</p>
+      <div class="legend"><span>⭐ +10</span><span>🌟 +50</span><span>💖 +1 命</span><span>☄️ 扣命</span></div>
+      <input id="nameInput" maxlength="12" placeholder="輸入你的名字">
+      <button id="startBtn">開始遊戲</button>
+      <p class="sub" style="margin:10px 0 0">電腦：← → 或 A D　手機：手指左右拖曳</p>
+      <div class="board" id="startBoard"><h3>🏆 排行榜</h3><div class="sub">載入中…</div></div>
+    </div>
+  </div>
+
+  <div id="overScreen" class="screen hidden">
+    <div class="card">
+      <h2>遊戲結束</h2>
+      <div class="big" id="finalScore">0</div>
+      <div class="sub" id="rankText">登錄成績中…</div>
+      <div class="ai" id="aiBox">AI 講評中…</div>
+      <button id="againBtn">再玩一次</button>
+      <button id="homeBtn" class="ghost">回到首頁</button>
+      <div class="board" id="overBoard"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var W = 360, H = 560;
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var $ = function (id) { return document.getElementById(id); };
+  var hasGas = typeof google !== 'undefined' && google.script && google.script.run;
+
+  /* ---------- 版面縮放 ---------- */
+  function fit() {
+    var scale = Math.min(window.innerWidth / W, window.innerHeight / H, 1.6);
+    var dpr = window.devicePixelRatio || 1;
+    canvas.style.width = Math.floor(W * scale) + 'px';
+    canvas.style.height = Math.floor(H * scale) + 'px';
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var hud = $('hud');
+    hud.style.width = canvas.style.width;
+    hud.style.left = ((window.innerWidth - W * scale) / 2) + 'px';
+    hud.style.top = ((window.innerHeight - H * scale) / 2) + 'px';
+    hud.style.right = 'auto';
+  }
+  window.addEventListener('resize', fit);
+
+  /* ---------- 背景星空 ---------- */
+  var bgStars = [];
+  for (var i = 0; i < 70; i++) {
+    bgStars.push({ x: Math.random() * W, y: Math.random() * H, z: Math.random() * 0.8 + 0.2 });
+  }
+  function drawBackground(dt, speed) {
+    ctx.fillStyle = '#0b1030';
+    ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < bgStars.length; i++) {
+      var s = bgStars[i];
+      s.y += s.z * speed * dt * 0.25;
+      if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+      ctx.globalAlpha = s.z;
+      ctx.fillStyle = '#c9d2ff';
+      ctx.fillRect(s.x, s.y, s.z * 2, s.z * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- 遊戲狀態 ---------- */
+  var KINDS = {
+    star:   { emoji: '⭐', r: 14, points: 10 },
+    gold:   { emoji: '🌟', r: 16, points: 50 },
+    heart:  { emoji: '💖', r: 14, points: 0 },
+    meteor: { emoji: '☄️', r: 17, points: 0 }
+  };
+  var state = null;
+  var keys = {};
+  var pointerX = null;
+  var running = false;
+  var lastTime = 0;
+
+  function newGame() {
+    state = {
+      ship: { x: W / 2, y: H - 50, w: 46 },
+      items: [],
+      particles: [],
+      score: 0,
+      lives: 3,
+      combo: 0,
+      time: 0,
+      spawnTimer: 0,
+      invincible: 0,
+      shake: 0
+    };
+  }
+
+  function difficulty() {
+    var t = state.time;
+    return {
+      fall: 140 + Math.min(t * 6, 260),
+      interval: Math.max(0.28, 0.85 - t * 0.012),
+      meteorRate: Math.min(0.18 + t * 0.006, 0.45)
+    };
+  }
+
+  function multiplier() { return Math.min(1 + Math.floor(state.combo / 5), 5); }
+
+  function spawn() {
+    var d = difficulty();
+    var roll = Math.random();
+    var kind;
+    if (roll < d.meteorRate) kind = 'meteor';
+    else if (roll < d.meteorRate + 0.06) kind = 'gold';
+    else if (roll < d.meteorRate + 0.08 && state.lives < 5) kind = 'heart';
+    else kind = 'star';
+    var k = KINDS[kind];
+    state.items.push({
+      kind: kind,
+      x: k.r + Math.random() * (W - k.r * 2),
+      y: -20,
+      vy: d.fall * (0.8 + Math.random() * 0.5) * (kind === 'meteor' ? 1.15 : 1),
+      vx: kind === 'meteor' ? (Math.random() - 0.5) * 60 : 0,
+      spin: Math.random() * 6
+    });
+  }
+
+  function burst(x, y, color, n) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
+      state.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.6, color: color });
+    }
+  }
+
+  function update(dt) {
+    var s = state, ship = s.ship;
+    s.time += dt;
+
+    /* 移動飛船 */
+    var speed = 360;
+    if (keys.left) ship.x -= speed * dt;
+    if (keys.right) ship.x += speed * dt;
+    if (pointerX !== null) ship.x += (pointerX - ship.x) * Math.min(1, dt * 14);
+    ship.x = Math.max(ship.w / 2, Math.min(W - ship.w / 2, ship.x));
+
+    /* 產生物件 */
+    s.spawnTimer -= dt;
+    if (s.spawnTimer <= 0) { spawn(); s.spawnTimer = difficulty().interval; }
+
+    if (s.invincible > 0) s.invincible -= dt;
+    if (s.shake > 0) s.shake -= dt;
+
+    /* 物件移動與碰撞 */
+    for (var i = s.items.length - 1; i >= 0; i--) {
+      var it = s.items[i], k = KINDS[it.kind];
+      it.y += it.vy * dt;
+      it.x += it.vx * dt;
+      it.spin += dt * 3;
+      if (it.x < k.r || it.x > W - k.r) it.vx = -it.vx;
+
+      var dx = Math.abs(it.x - ship.x), dy = Math.abs(it.y - ship.y);
+      if (dx < ship.w / 2 + k.r * 0.6 && dy < 18 + k.r * 0.6) {
+        s.items.splice(i, 1);
+        if (it.kind === 'meteor') {
+          if (s.invincible <= 0) {
+            s.lives -= 1; s.combo = 0; s.invincible = 1.2; s.shake = 0.3;
+            burst(it.x, it.y, '#ff6b6b', 18);
+            if (s.lives <= 0) { gameOver(); return; }
+          }
+        } else if (it.kind === 'heart') {
+          s.lives = Math.min(5, s.lives + 1);
+          burst(it.x, it.y, '#ff8fc7', 12);
+        } else {
+          s.combo += 1;
+          s.score += k.points * multiplier();
+          burst(it.x, it.y, it.kind === 'gold' ? '#ffd34d' : '#fff3b0', 10);
+        }
+        continue;
+      }
+      if (it.y > H + 30) {
+        s.items.splice(i, 1);
+        if (it.kind === 'star' || it.kind === 'gold') s.combo = 0;
+      }
+    }
+
+    for (var j = s.particles.length - 1; j >= 0; j--) {
+      var p = s.particles[j];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; p.life -= dt;
+      if (p.life <= 0) s.particles.splice(j, 1);
+    }
+  }
+
+  function drawShip() {
+    var ship = state.ship;
+    if (state.invincible > 0 && Math.floor(state.invincible * 10) % 2 === 0) return;
+    ctx.save();
+    ctx.translate(ship.x, ship.y);
+    ctx.fillStyle = 'rgba(120, 200, 255, 0.35)';
+    ctx.beginPath(); ctx.ellipse(0, 18, 12, 6 + Math.random() * 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7fd1ff';
+    ctx.beginPath();
+    ctx.moveTo(0, -20); ctx.lineTo(23, 14); ctx.lineTo(0, 8); ctx.lineTo(-23, 14); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(0, -3, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.save();
+    if (state.shake > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var i = 0; i < state.items.length; i++) {
+      var it = state.items[i], k = KINDS[it.kind];
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      if (it.kind !== 'heart') ctx.rotate(Math.sin(it.spin) * 0.3);
+      ctx.font = (k.r * 2) + 'px serif';
+      ctx.fillText(k.emoji, 0, 0);
+      ctx.restore();
+    }
+    for (var j = 0; j < state.particles.length; j++) {
+      var p = state.particles[j];
+      ctx.globalAlpha = Math.max(0, p.life / 0.6);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+    drawShip();
+    ctx.restore();
+
+    $('hudScore').textContent = state.score + ' 分';
+    var m = multiplier();
+    $('hudCombo').textContent = state.combo >= 3 ? ('連擊 ' + state.combo + (m > 1 ? '  ×' + m : '')) : '';
+    $('hudLives').textContent = new Array(state.lives + 1).join('❤️');
+  }
+
+  function loop(now) {
+    if (!running) return;
+    var dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    var speed = difficulty().fall;
+    drawBackground(dt, speed);
+    update(dt);
+    if (!running) return;
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function idleLoop(now) {
+    if (running) return;
+    var dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    drawBackground(dt, 120);
+    requestAnimationFrame(idleLoop);
+  }
+
+  /* ---------- 畫面切換 ---------- */
+  function show(id) {
+    ['startScreen', 'overScreen'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
+    $('hud').classList.toggle('hidden', id !== null);
+  }
+
+  function startGame() {
+    var name = $('nameInput').value.trim();
+    try { localStorage.setItem('3g_name', name); } catch (e) {}
+    newGame();
+    show(null);
+    running = true;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function gameOver() {
+    running = false;
+    var score = state.score;
+    show('overScreen');
+    $('finalScore').textContent = score;
+    $('rankText').textContent = '登錄成績中…';
+    $('aiBox').textContent = 'AI 講評中…';
+    $('overBoard').innerHTML = '';
+    lastTime = performance.now();
+    requestAnimationFrame(idleLoop);
+
+    var name = $('nameInput').value.trim();
+    if (!hasGas) {
+      $('rankText').textContent = '（本機預覽：不連線排行榜）';
+      $('aiBox').innerHTML = '<b>本機預覽</b><br>部署到 GAS 後會有 AI 講評。';
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function (res) {
+        $('rankText').textContent = res.rank > 0 ? ('🎉 登上排行榜第 ' + res.rank + ' 名！') : '這次沒進前十名，再接再厲！';
+        renderBoard($('overBoard'), res.list, res.rank);
+      })
+      .withFailureHandler(function (err) { $('rankText').textContent = '成績登錄失敗：' + (err && err.message || err); })
+      .submitScore(name, score);
+    google.script.run
+      .withSuccessHandler(function (c) {
+        $('aiBox').innerHTML = '';
+        var b = document.createElement('b'); b.textContent = '「' + c.title + '」';
+        var d = document.createElement('div'); d.textContent = c.comment;
+        $('aiBox').appendChild(b); $('aiBox').appendChild(d);
+      })
+      .withFailureHandler(function () { $('aiBox').textContent = '講評員去追流星了，下次再說。'; })
+      .getAiComment(score);
+  }
+
+  function renderBoard(el, list, myRank) {
+    el.innerHTML = '';
+    var h = document.createElement('h3'); h.textContent = '🏆 排行榜'; el.appendChild(h);
+    if (!list || !list.length) {
+      var e = document.createElement('div'); e.className = 'sub'; e.textContent = '還沒有人上榜，搶頭香吧！';
+      el.appendChild(e); return;
+    }
+    list.forEach(function (row, i) {
+      var r = document.createElement('div'); r.className = 'row' + (i + 1 === myRank ? ' me' : '');
+      var a = document.createElement('span'); a.className = 'r'; a.textContent = (i + 1);
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = row.name;
+      var s = document.createElement('span'); s.className = 's'; s.textContent = row.score;
+      r.appendChild(a); r.appendChild(n); r.appendChild(s); el.appendChild(r);
+    });
+  }
+
+  function loadBoard() {
+    if (!hasGas) { renderBoard($('startBoard'), [], 0); return; }
+    google.script.run
+      .withSuccessHandler(function (list) { renderBoard($('startBoard'), list, 0); })
+      .withFailureHandler(function () { $('startBoard').innerHTML = '<h3>🏆 排行榜</h3><div class="sub">排行榜暫時無法載入</div>'; })
+      .getLeaderboard();
+  }
+
+  /* ---------- 操作 ---------- */
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; pointerX = null; }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; pointerX = null; }
+    if (e.key === 'Enter' && !running && !$('startScreen').classList.contains('hidden')) startGame();
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+  function toGameX(clientX) {
+    var rect = canvas.getBoundingClientRect();
+    return (clientX - rect.left) / rect.width * W;
+  }
+  canvas.addEventListener('pointerdown', function (e) { pointerX = toGameX(e.clientX); });
+  canvas.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) pointerX = toGameX(e.clientX);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && running) { keys = {}; }
+    lastTime = performance.now();
+  });
+
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+  $('homeBtn').addEventListener('click', function () { show('startScreen'); loadBoard(); });
+
+  try { $('nameInput').value = localStorage.getItem('3g_name') || ''; } catch (e) {}
+  fit();
+  show('startScreen');
+  loadBoard();
+  lastTime = performance.now();
+  requestAnimationFrame(idleLoop);
+})();
+</script>
+</body>
+</html>
