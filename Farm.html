@@ -20,20 +20,20 @@
 
   .hud { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; display: flex; gap: 6px; align-items: stretch;
     padding: 8px max(10px, env(safe-area-inset-left, 0px)) 0 max(10px, env(safe-area-inset-right, 0px)); pointer-events: none; flex-wrap: wrap; }
-  .chip { background: var(--paper); border: 1.5px solid var(--paper-edge); border-radius: 4px; padding: 3px 10px;
+  .chip { background: var(--paper); border: 1.5px solid var(--paper-edge); border-radius: 4px; padding: 3px 9px;
     box-shadow: 0 2px 0 rgba(47, 36, 24, 0.22); font-size: 14px; line-height: 1.45; display: flex; align-items: center; gap: 6px; }
   .date { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.05em; }
   .date .season { color: #fff; background: var(--cinnabar); border-radius: 3px; padding: 0 5px; }
   .num { font-variant-numeric: tabular-nums; font-weight: 700; }
-  .stam { width: 84px; height: 9px; border-radius: 2px; background: #e4d6b8; overflow: hidden; border: 1px solid var(--paper-edge); }
+  .stam { width: 80px; height: 9px; border-radius: 2px; background: #e4d6b8; overflow: hidden; border: 1px solid var(--paper-edge); }
   .stam i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #b8862f, #d9b25a); transition: width 0.2s; }
   .menu-btn { margin-left: auto; pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); }
+  .place { font-family: var(--font-display); font-weight: 700; color: var(--jade); }
 
   .tools { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    display: flex; gap: 5px; background: #6b4a2b; border: 2px solid #3f2a17; border-radius: 8px; padding: 5px;
-    box-shadow: 0 3px 0 rgba(0,0,0,0.25); }
+    display: flex; gap: 5px; background: #6b4a2b; border: 2px solid #3f2a17; border-radius: 8px; padding: 5px; box-shadow: 0 3px 0 rgba(0,0,0,0.25); }
   .tool { width: 60px; height: 60px; border-radius: 5px; border: 2px solid transparent; background: var(--paper); cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; color: var(--ink); padding: 0; position: relative; }
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; color: var(--ink); padding: 0; }
   .tool .ic { font-size: 22px; line-height: 1; }
   .tool .lb { font-size: 11px; margin-top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tool.on { border-color: var(--cinnabar); box-shadow: inset 0 0 0 2px rgba(168, 52, 42, 0.25); }
@@ -52,8 +52,7 @@
 
   .pad { position: fixed; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); left: max(10px, env(safe-area-inset-left, 0px));
     display: none; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 3px; opacity: 0.8; }
-  .pad button, .act { border: 1.5px solid var(--paper-edge); background: rgba(246, 238, 219, 0.85); border-radius: 8px; font-size: 16px;
-    color: var(--ink); touch-action: none; }
+  .pad button, .act { border: 1.5px solid var(--paper-edge); background: rgba(246, 238, 219, 0.85); border-radius: 8px; font-size: 16px; color: var(--ink); touch-action: none; }
   .pad .u { grid-area: 1 / 2; } .pad .l { grid-area: 2 / 1; } .pad .r { grid-area: 2 / 3; } .pad .d { grid-area: 3 / 2; }
   .act { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     width: 72px; height: 72px; border-radius: 50%; font-family: var(--font-display); font-size: 20px; font-weight: 700; display: none;
@@ -61,7 +60,7 @@
   @media (pointer: coarse) { .pad { display: grid; } .act { display: block; } .keys { display: none; } }
 
   .keys { position: fixed; left: 12px; bottom: 12px; font-size: 12px; line-height: 1.6; color: var(--paper); text-shadow: 0 1px 2px rgba(0,0,0,0.7); max-width: 230px; }
-  .toast { position: fixed; left: 50%; top: calc(76px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: rgba(47, 36, 24, 0.9);
+  .toast { position: fixed; left: 50%; top: calc(84px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: rgba(47, 36, 24, 0.9);
     color: var(--paper); padding: 7px 14px; border-radius: 4px; font-size: 14px; pointer-events: none; opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
   .toast.show { opacity: 1; }
 
@@ -73,11 +72,15 @@
   .panel p { margin: 6px 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
   .row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #d4bf94; }
   .row .nm { flex: 1; min-width: 0; font-weight: 700; }
-  .row .pr { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .pr { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
   .btns { display: flex; gap: 8px; margin-top: 12px; }
   .panel button { flex: 1; font: inherit; font-weight: 700; padding: 10px; border-radius: 5px; border: 1.5px solid var(--paper-edge); background: #efe3c6; color: var(--ink); cursor: pointer; }
   .panel button.main { background: var(--cinnabar); border-color: #6e1f17; color: #fff; }
+  .panel button:disabled { opacity: 0.5; cursor: default; }
   .panel .row button { flex: 0 0 auto; padding: 6px 10px; }
+  .cost { display: flex; gap: 10px; flex-wrap: wrap; font-size: 14px; margin: 8px 0; }
+  .cost span { padding: 2px 8px; border-radius: 3px; background: #efe3c6; font-variant-numeric: tabular-nums; }
+  .cost .lack { background: #f1d3cc; color: var(--cinnabar); }
   @media (prefers-reduced-motion: reduce) { .toast, .stam i { transition: none; } }
 </style>
 
@@ -88,7 +91,9 @@
   <div class="chip"><span class="num" id="hClock">06:00</span></div>
   <div class="chip"><span class="num" id="hMoney">300</span>文</div>
   <div class="chip">體力<span class="stam"><i id="hStam"></i></span></div>
+  <div class="chip" id="hMat">木 0　石 0　草 0</div>
   <div class="chip" id="hBag">背簍 空</div>
+  <div class="chip place" id="hPlace">家</div>
   <button class="chip menu-btn" id="menuBtn" type="button">選單</button>
 </div>
 
@@ -97,7 +102,7 @@
   <button class="tool on" data-tool="hoe" type="button"><span class="ic">⛏</span><span class="lb">鋤頭</span></button>
   <button class="tool" data-tool="can" type="button"><span class="ic">💧</span><span class="lb" id="tCanLb">水 30</span></button>
   <button class="tool" data-tool="seed" type="button"><span class="ic">🌱</span><span class="lb" id="tSeedLb">青菜 6</span></button>
-  <button class="tool auto" id="autoBtn" type="button"><span class="ic">⟳</span><span class="lb" id="autoLb">全部翻土</span></button>
+  <button class="tool auto" id="autoBtn" type="button"><span class="ic">⟳</span><span class="lb" id="autoLb">全部開墾</span></button>
 </div>
 
 <div class="pad" id="pad">
@@ -107,7 +112,7 @@
   <button class="d" data-dir="down" type="button" aria-label="下">▼</button>
 </div>
 <button class="act" id="actBtn" type="button">動作</button>
-<div class="keys">點地面就能走過去做事　方向鍵／WASD 走路（輕按只轉身）　空白鍵 動作　1・2・3 換工具　Q 選種子　F 一鍵自動</div>
+<div class="keys">點地面就能走過去做事　方向鍵／WASD 走路（輕按只轉身）　空白鍵 動作　1・2・3 換工具　Q 選種子　F 一鍵自動　雜草石頭樹枝會自動換對的工具</div>
 <div class="toast" id="toast"></div>
 <div class="veil" id="veil" hidden><div class="panel" id="panel"></div></div>
 
@@ -122,7 +127,7 @@
   Object.keys(SRC).forEach(function (k) { var im = new Image(); im.src = SRC[k]; IMG[k] = im; });
 
   /* ---------- 常數 ---------- */
-  var W = 28, H = 20, TS = 48;
+  var TS = 48;
   var SEASONS = ['春', '夏', '秋', '冬'];
   var NUMS = ['元', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   var CROPS = {
@@ -131,85 +136,179 @@
     rice:    { name: '稻米', seed: 15, sell: 70, days: 6 }
   };
   var CROP_KEYS = ['cabbage', 'radish', 'rice'];
+  var DEBRIS = {
+    weed:   { name: '雜草', tool: '鐮刀', hp: 1, cost: 1, give: { grass: 1 }, block: false, color: '#5e8f3a' },
+    branch: { name: '樹枝', tool: '斧頭', hp: 1, cost: 1, give: { wood: 1 }, block: true, color: '#7a5230' },
+    stone:  { name: '石頭', tool: '錘子', hp: 1, cost: 2, give: { stone: 1 }, block: true, color: '#8d9196' },
+    stump:  { name: '樹樁', tool: '斧頭', hp: 3, cost: 3, give: { wood: 4 }, block: true, color: '#6b4a2e' },
+    rock:   { name: '大石', tool: '錘子', hp: 3, cost: 3, give: { stone: 4 }, block: true, color: '#7b8085' }
+  };
+  var MAT_NAME = { wood: '木料', stone: '石料', grass: '草料' };
   var CAN_MAX = 30;
   var COST = { hoe: 2, can: 1, seed: 1 };
-  var SAVE_KEY = 'sanguo-farm-v2';
+  var SAVE_KEY = 'sanguo-farm-v3';
   var TURN_DELAY = 0.14;
+  var UPGRADE = { wood: 30, stone: 20, money: 800 };
 
-  /* ---------- 地圖 ---------- */
-  /* g 草地 p 石板路 t 松樹 y 柳樹 w 河 b 橋 f 竹籬 s 田地 H 屋 D 門 S 雜貨攤 X 出貨箱 L 井 P 牧場預定地 n 告示牌 E 往村子的牌坊 */
-  var map = [], signs = {};
-  var FIELD = { x0: 3, y0: 9, x1: 12, y1: 14 };
-  var PEN = { x0: 16, y0: 7, x1: 26, y1: 15 };
-  var HOUSE = { x: 2, y: 2, w: 4, h: 3, door: { x: 3, y: 4 } };
-  var SHOP = { x: 8, y: 3, w: 2, h: 2 };
-  var START = { x: 7, y: 6 }, BED = { x: 3, y: 5 };
-  function idx(x, y) { return y * W + x; }
-  function setT(x, y, t) { map[idx(x, y)] = t; }
-  function getT(x, y) { return (x < 0 || y < 0 || x >= W || y >= H) ? 't' : map[idx(x, y)]; }
+  /* ---------- 農場大地圖 40×30 ---------- */
+  var FW = 40, FH = 30;
+  var FIELD = { x0: 3, y0: 9, x1: 18, y1: 20 };
+  var CLEAN = { x0: 3, y0: 9, x1: 8, y1: 13 };
+  var PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
+  var FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
+  var SHOP = { x: 9, y: 3, w: 2, h: 2 };
+  var COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
+  var BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
+  var HOUSE_DOOR = { x: 3, y: 4 };
+  var MAPS = {};
+  function fidx(x, y) { return y * FW + x; }
+  function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-  function buildMap() {
-    var x, y;
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) setT(x, y, 'g');
-    for (x = 0; x < W; x++) { setT(x, 0, 't'); setT(x, H - 1, 't'); setT(x, H - 3, 'w'); setT(x, H - 2, 'w'); }
-    for (y = 0; y < H - 3; y++) { setT(0, y, 't'); setT(W - 1, y, 't'); }
-    setT(14, H - 3, 'b'); setT(15, H - 3, 'b'); setT(14, H - 2, 'b'); setT(15, H - 2, 'b');
-    for (y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) for (x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) setT(x, y, 'H');
-    setT(HOUSE.door.x, HOUSE.door.y, 'D');
-    for (y = SHOP.y; y < SHOP.y + SHOP.h; y++) for (x = SHOP.x; x < SHOP.x + SHOP.w; x++) setT(x, y, 'S');
-    for (x = 2; x <= 25; x++) setT(x, 5, 'p');
-    for (y = 1; y <= 4; y++) { setT(12, y, 'p'); setT(13, y, 'p'); }
-    setT(12, 0, 'E'); setT(13, 0, 'E');
-    for (y = 6; y <= 8; y++) { setT(7, y, 'p'); setT(8, y, 'p'); }
-    for (y = 6; y <= H - 4; y++) setT(14, y, 'p');
-    for (x = 2; x <= 13; x++) { setT(x, 8, 'f'); setT(x, 15, 'f'); }
-    for (y = 8; y <= 15; y++) { setT(2, y, 'f'); setT(13, y, 'f'); }
-    setT(7, 8, 'p'); setT(8, 8, 'p');
-    for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) setT(x, y, 's');
-    setT(10, 7, 'X'); setT(5, 7, 'L');
-    for (y = PEN.y0; y <= PEN.y1; y++) for (x = PEN.x0; x <= PEN.x1; x++) {
-      var edge = x === PEN.x0 || x === PEN.x1 || y === PEN.y0 || y === PEN.y1;
-      setT(x, y, edge ? 'f' : 'P');
+  function buildFarm(houseLv) {
+    var W = FW, H = FH, t = [], signs = {}, warps = {}, x, y;
+    function set(x, y, v) { t[y * W + x] = v; }
+    function get(x, y) { return t[y * W + x]; }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) set(x, y, 'g');
+    for (x = 0; x < W; x++) { set(x, 0, 't'); set(x, H - 1, 't'); set(x, H - 3, 'w'); set(x, H - 2, 'w'); }
+    for (y = 0; y < H - 3; y++) { set(0, y, 't'); set(W - 1, y, 't'); }
+    set(21, H - 3, 'b'); set(22, H - 3, 'b'); set(21, H - 2, 'b'); set(22, H - 2, 'b');
+    var hw = houseLv >= 2 ? 4 : 3;
+    for (y = 2; y <= 4; y++) for (x = 2; x < 2 + hw; x++) set(x, y, 'H');
+    set(HOUSE_DOOR.x, HOUSE_DOOR.y, 'D');
+    warps[fidx(HOUSE_DOOR.x, HOUSE_DOOR.y)] = { to: 'house', name: '家' };
+    for (y = SHOP.y; y < SHOP.y + SHOP.h; y++) for (x = SHOP.x; x < SHOP.x + SHOP.w; x++) set(x, y, 'S');
+    for (x = 2; x <= 23; x++) set(x, 6, 'p');
+    for (y = 1; y <= 5; y++) { set(14, y, 'p'); set(15, y, 'p'); }
+    set(14, 0, 'E'); set(15, 0, 'E');
+    for (y = 7; y <= 8; y++) { set(8, y, 'p'); set(9, y, 'p'); }
+    for (y = 7; y <= H - 4; y++) set(21, y, 'p');
+    for (x = 2; x <= 19; x++) { set(x, 8, 'f'); set(x, 21, 'f'); }
+    for (y = 8; y <= 21; y++) { set(2, y, 'f'); set(19, y, 'f'); }
+    set(8, 8, 'p'); set(9, 8, 'p');
+    for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) set(x, y, 's');
+    set(13, 7, 'X'); set(5, 7, 'L');
+    for (y = PASTURE.y0; y <= PASTURE.y1; y++) for (x = PASTURE.x0; x <= PASTURE.x1; x++) {
+      var edge = x === PASTURE.x0 || x === PASTURE.x1 || y === PASTURE.y0 || y === PASTURE.y1;
+      set(x, y, edge ? 'f' : 'G');
     }
-    setT(21, 6, 'n'); signs[idx(21, 6)] = '牧場預定地（建設中）：之後可以養雞、羊、牛';
-    setT(16, 16, 'n'); signs[idx(16, 16)] = '釣魚（即將開放）';
-    setT(6, 7, 'n'); signs[idx(6, 7)] = '田地：翻土、播種、每天澆水';
-    setT(11, 1, 'n'); signs[idx(11, 1)] = '往村子（即將開放）';
-    [[3, 6], [16, 2], [19, 3], [22, 2], [25, 3], [24, 1], [17, 4], [10, 1], [6, 1]].forEach(function (p) { setT(p[0], p[1], 't'); });
-    [[4, 16], [9, 16], [20, 16], [24, 16], [11, 16]].forEach(function (p) { setT(p[0], p[1], 'y'); });
+    set(PASTURE.x0, 6, 'p'); set(PASTURE.x0, 7, 'p'); set(23, 7, 'p');
+    for (y = COOP.y; y < COOP.y + COOP.h; y++) for (x = COOP.x; x < COOP.x + COOP.w; x++) set(x, y, 'K');
+    set(COOP.door.x, COOP.door.y, 'D'); warps[fidx(COOP.door.x, COOP.door.y)] = { to: 'coop', name: '雞舍' };
+    for (y = BARN.y; y < BARN.y + BARN.h; y++) for (x = BARN.x; x < BARN.x + BARN.w; x++) set(x, y, 'K');
+    set(BARN.door.x, BARN.door.y, 'D'); warps[fidx(BARN.door.x, BARN.door.y)] = { to: 'barn', name: '牛棚' };
+    set(7, 7, 'n'); signs[fidx(7, 7)] = '田地：先清掉雜草、石頭、樹枝，再翻土播種';
+    set(13, 1, 'n'); signs[fidx(13, 1)] = '往村子（即將開放）';
+    set(23, 5, 'n'); signs[fidx(23, 5)] = '牧場：雞舍、牛棚（動物之後開放）';
+    set(20, 25, 'n'); signs[fidx(20, 25)] = '釣魚（即將開放）';
+    set(23, 14, 'n'); signs[fidx(23, 14)] = '樹林：撿樹枝、敲石頭，取得木料石料';
+    [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]].forEach(function (p) { if (get(p[0], p[1]) === 'g') set(p[0], p[1], 't'); });
+    [[4, 24], [9, 24], [14, 24], [17, 24], [26, 24], [31, 24], [36, 24]].forEach(function (p) { set(p[0], p[1], 'y'); });
+    var r = rng(77);
+    for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
+    return { id: 'farm', name: '自家農場', w: W, h: H, tiles: t, signs: signs, warps: warps, outdoor: true };
   }
-  function walkable(x, y) { var t = getT(x, y); return t === 'g' || t === 'p' || t === 's' || t === 'b'; }
+
+  function buildInterior(id, rows, entry, exitTo, name) {
+    var h = rows.length, w = rows[0].length, t = [], warps = {}, signs = {};
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var c = rows[y][x]; t[y * w + x] = c;
+      if (c === 'O') warps[y * w + x] = { to: 'farm', x: exitTo.x, y: exitTo.y, dir: 'down', name: '農場' };
+    }
+    return { id: id, name: name, w: w, h: h, tiles: t, warps: warps, signs: signs, entry: entry, outdoor: false };
+  }
+  var HOUSE_ROWS = {
+    1: ['WWUWMWW',
+        'WBFFFkW',
+        'WBFFTFW',
+        'WFFFFFW',
+        'WFFFFFW',
+        'WWWOWWW'],
+    2: ['WWUWMWMWWW',
+        'WBFFFFCFkW',
+        'WBFFFFFFFW',
+        'WFFFTTFFFW',
+        'WFFFFFFFFW',
+        'WFFFFFFFFW',
+        'WWWWWOWWWW']
+  };
+  function buildAll() {
+    var lv = S.houseLv || 1, hr = HOUSE_ROWS[lv];
+    MAPS.farm = buildFarm(lv);
+    MAPS.house = buildInterior('house', hr, { x: hr[hr.length - 1].indexOf('O'), y: hr.length - 2 }, { x: HOUSE_DOOR.x, y: HOUSE_DOOR.y + 1 }, lv >= 2 ? '瓦房' : '茅草屋');
+    MAPS.coop = buildInterior('coop', ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: 4, y: 4 }, { x: COOP.door.x, y: COOP.door.y + 1 }, '雞舍');
+    MAPS.barn = buildInterior('barn', ['WWMWWWWMWW', 'WZZFFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'], { x: 5, y: 5 }, { x: BARN.door.x, y: BARN.door.y + 1 }, '牛棚');
+  }
+
+  /* ---------- 目前地圖 ---------- */
+  var M;
+  function idx(x, y) { return y * M.w + x; }
+  function getT(x, y) { return (x < 0 || y < 0 || x >= M.w || y >= M.h) ? (M.outdoor ? 't' : 'W') : M.tiles[idx(x, y)]; }
+  function debrisAt(x, y) { return M.id === 'farm' ? S.debris[fidx(x, y)] : null; }
+  function walkable(x, y) {
+    var t = getT(x, y);
+    if (!(t === 'g' || t === 'p' || t === 's' || t === 'b' || t === 'G' || t === 'F')) return false;
+    var d = debrisAt(x, y);
+    return !(d && DEBRIS[d.k].block);
+  }
 
   /* ---------- 存檔狀態 ---------- */
   var S;
   function freshState() {
-    var plots = {};
-    for (var y = FIELD.y0; y <= FIELD.y1; y++) for (var x = FIELD.x0; x <= FIELD.x1; x++) plots[idx(x, y)] = { till: false, wet: false, crop: null, age: 0 };
-    return { day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: { cabbage: 6, radish: 2, rice: 2 }, bag: { cabbage: 0, radish: 0, rice: 0 }, shipped: 0, plots: plots, pos: { x: START.x, y: START.y } };
+    var plots = {}, debris = {}, x, y, r = rng(2026);
+    for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) {
+      plots[fidx(x, y)] = { till: false, wet: false, crop: null, age: 0 };
+      if (x >= CLEAN.x0 && x <= CLEAN.x1 && y >= CLEAN.y0 && y <= CLEAN.y1) continue;
+      var v = r();
+      var k = v < 0.34 ? 'weed' : v < 0.5 ? 'stone' : v < 0.66 ? 'branch' : v < 0.72 ? 'stump' : v < 0.78 ? 'rock' : null;
+      if (k) debris[fidx(x, y)] = { k: k, hp: DEBRIS[k].hp };
+    }
+    var farm = buildFarm(1);
+    for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) {
+      if (farm.tiles[fidx(x, y)] !== 'g') continue;
+      var u = r();
+      var k2 = u < 0.12 ? 'branch' : u < 0.2 ? 'stone' : u < 0.24 ? 'stump' : u < 0.27 ? 'rock' : u < 0.35 ? 'weed' : null;
+      if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
+    }
+    return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
+      seeds: { cabbage: 6, radish: 2, rice: 2 }, bag: { cabbage: 0, radish: 0, rice: 0 }, mat: { wood: 0, stone: 0, grass: 0 },
+      shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 無痕或封鎖儲存時略過 */ } }
   function load() {
-    try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { var d = JSON.parse(raw); if (d && d.plots) return d; } } catch (e) { /* 讀不到就重新開始 */ }
+    try { var raw = localStorage.getItem(SAVE_KEY); if (raw) { var d = JSON.parse(raw); if (d && d.v === 3) return d; } } catch (e) { /* 讀不到就重新開始 */ }
     return null;
   }
 
   /* ---------- 玩家 ---------- */
-  var P = { x: 7, y: 6, px: 7, py: 6, dir: 'down', moving: false, fx: 7, fy: 6, tx: 7, ty: 6, t: 0, path: [], after: null,
+  var P = { x: 3, y: 4, px: 3, py: 4, dir: 'up', moving: false, fx: 3, fy: 4, tx: 3, ty: 4, t: 0, path: [], after: null,
     act: 0, actDur: 0.38, actSprite: 'walk', walkT: 0, hold: 0, job: null };
   var SPEED = 5;
   var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   var keys = {};
+  var fade = 0;
   function facing() { var d = DIRS[P.dir]; return { x: P.x + d[0], y: P.y + d[1] }; }
+  function placePlayer(x, y, dir) { P.x = P.px = P.tx = P.fx = x; P.y = P.py = P.ty = P.fy = y; P.moving = false; if (dir) P.dir = dir; S.pos = { x: x, y: y }; }
+  function enterMap(id, x, y, dir) {
+    if (P.job) cancelAuto(true);
+    S.map = id; M = MAPS[id]; P.path = []; P.after = null; keys = {};
+    placePlayer(x, y, dir); fade = 1; refreshHud();
+  }
+  function tryWarp(x, y) {
+    var w = M.warps[idx(x, y)];
+    if (!w) return false;
+    if (w.to === 'farm') enterMap('farm', w.x, w.y, 'down');
+    else { var dst = MAPS[w.to]; enterMap(w.to, dst.entry.x, dst.entry.y, 'up'); }
+    return true;
+  }
   function startMove(dir) {
     P.dir = dir;
     var d = DIRS[dir], nx = P.x + d[0], ny = P.y + d[1];
+    if (M.warps[idx(nx, ny)] && !P.job) { tryWarp(nx, ny); return false; }
     if (!walkable(nx, ny)) return false;
     P.fx = P.x; P.fy = P.y; P.tx = nx; P.ty = ny; P.t = 0; P.moving = true;
     return true;
   }
   function heldDir() { if (keys.up) return 'up'; if (keys.down) return 'down'; if (keys.left) return 'left'; if (keys.right) return 'right'; return null; }
-  /* 輕按方向鍵：先轉身，按住超過一下下才走 */
   function pressDir(dir) {
     cancelAuto(true); P.path = []; P.after = null;
     keys = {}; keys[dir] = true;
@@ -222,7 +321,7 @@
       var c = q.shift();
       if (goalFn(c[0], c[1])) {
         var path = [], k = idx(c[0], c[1]);
-        while (k !== idx(sx, sy)) { path.unshift([k % W, Math.floor(k / W)]); k = prev[k]; }
+        while (k !== idx(sx, sy)) { path.unshift([k % M.w, Math.floor(k / M.w)]); k = prev[k]; }
         return path;
       }
       for (var d in DIRS) {
@@ -242,23 +341,31 @@
     return true;
   }
   function tapTile(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= W || ty >= H) return;
+    if (tx < 0 || ty < 0 || tx >= M.w || ty >= M.h) return;
     cancelAuto(true);
     var t = getT(tx, ty);
-    var interactive = t === 's' || t === 'D' || t === 'S' || t === 'X' || t === 'L' || t === 'n' || t === 'w' || t === 'E' || t === 'H';
-    if (t === 'H') { tx = HOUSE.door.x; ty = HOUSE.door.y; }
-    if (interactive) { if (!goDo(tx, ty)) toast('走不過去'); }
-    else if (t === 'P' || (t === 'f' && inPen(tx, ty))) toast('牧場預定地還在建設中');
-    else if (walkable(tx, ty)) { var p2 = bfs(P.x, P.y, function (x, y) { return x === tx && y === ty; }); if (p2) { P.path = p2; P.after = null; } }
+    if (M.id === 'farm' && t === 'H') { tx = HOUSE_DOOR.x; ty = HOUSE_DOOR.y; }
+    if (M.id === 'farm' && t === 'K') { var b = tx >= BARN.x ? BARN.door : COOP.door; tx = b.x; ty = b.y; }
+    t = getT(tx, ty);
+    if (M.warps[idx(tx, ty)]) {
+      if (adjTo(tx, ty)(P.x, P.y)) { tryWarp(tx, ty); return; }
+      var pw = bfs(P.x, P.y, adjTo(tx, ty));
+      if (pw) { P.path = pw; P.after = { x: tx, y: ty, warp: true }; } else toast('走不過去');
+      return;
+    }
+    var hasDebris = !!debrisAt(tx, ty);
+    var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZM'.indexOf(t) >= 0;
+    if (actable) { if (!goDo(tx, ty)) toast('走不過去'); return; }
+    if (walkable(tx, ty)) { var p2 = bfs(P.x, P.y, function (x, y) { return x === tx && y === ty; }); if (p2) { P.path = p2; P.after = null; } }
   }
-  function inPen(x, y) { return x >= PEN.x0 && x <= PEN.x1 && y >= PEN.y0 && y <= PEN.y1; }
 
   /* ---------- 動作 ---------- */
-  function spend(n) { if (S.stamina < n) { toast('太累了，回家睡覺吧'); return false; } S.stamina -= n; return true; }
+  function spend(n) { if (S.stamina < n) { if (!P.job) toast('太累了，回家睡覺吧'); return false; } S.stamina -= n; return true; }
   function doAction() {
     var f = facing(), t = getT(f.x, f.y);
+    if (M.warps[idx(f.x, f.y)]) return tryWarp(f.x, f.y);
+    if (debrisAt(f.x, f.y)) return clearDebris(f.x, f.y);
     if (t === 's') return fieldAction(f.x, f.y);
-    if (t === 'D' || t === 'H') return openSleep();
     if (t === 'S') return openShop();
     if (t === 'X') return ship();
     if (t === 'L' || t === 'w') {
@@ -266,14 +373,33 @@
       else toast(t === 'w' ? '河水清澈，釣魚即將開放' : '井水：拿澆水壺來裝水');
       return;
     }
-    if (t === 'n') return toast(signs[idx(f.x, f.y)] || '告示牌');
+    if (t === 'n') return toast(M.signs[idx(f.x, f.y)] || '告示牌');
     if (t === 'E') return toast('往村子的路，即將開放');
-    if (t === 'P' || (t === 'f' && inPen(f.x, f.y))) return toast('牧場預定地還在建設中');
-    if (S.tool === 'hoe') toast('這裡不是田地');
+    if (t === 'B') return openSleep();
+    if (t === 'U') return openUpgrade();
+    if (t === 'k') return toast('灶台：之後可以煮飯補體力');
+    if (t === 'C') return toast('儲物箱：之後可以存放東西');
+    if (t === 'T') return toast('桌上有一壺熱茶');
+    if (t === 'N') return toast('雞窩：之後買了雞會在這裡下蛋');
+    if (t === 'R') return toast('飼料槽：之後放草料餵動物');
+    if (t === 'Z') return toast('乾草堆：牛羊之後開放');
+    if (t === 'M') return toast('窗外是自家的田地');
+    if (S.tool === 'hoe' && M.outdoor) toast('這裡不是田地');
   }
-  function plotReady(pl) { return pl.crop && pl.age >= CROPS[pl.crop].days; }
+  function plotReady(pl) { return pl && pl.crop && pl.age >= CROPS[pl.crop].days; }
+  function clearDebris(x, y) {
+    var k = fidx(x, y), d = S.debris[k], def = DEBRIS[d.k];
+    if (!spend(def.cost)) return false;
+    d.hp -= 1; anim('hoe'); burst(x, y, def.color, 8);
+    if (d.hp > 0) { if (!P.job) toast(def.tool + '敲' + def.name + '……還要 ' + d.hp + ' 下'); refreshHud(); return true; }
+    delete S.debris[k];
+    var got = [];
+    Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; got.push(MAT_NAME[m] + '+' + def.give[m]); });
+    if (!P.job) toast('用' + def.tool + '清掉' + def.name + '　' + got.join(' '));
+    refreshHud(); return true;
+  }
   function fieldAction(x, y) {
-    var pl = S.plots[idx(x, y)];
+    var pl = S.plots[fidx(x, y)];
     if (plotReady(pl)) {
       var c = CROPS[pl.crop];
       S.bag[pl.crop] += 1; pl.crop = null; pl.age = 0; pl.wet = false;
@@ -305,72 +431,86 @@
     var total = 0, n = 0;
     CROP_KEYS.forEach(function (k) { total += S.bag[k] * CROPS[k].sell; n += S.bag[k]; S.bag[k] = 0; });
     if (!n) return toast('背簍是空的');
-    S.shipped += total; burst(10, 7, '#ffe27a', 12);
+    S.shipped += total; burst(13, 7, '#ffe27a', 12);
     toast('出貨 ' + n + ' 件，明早入帳 ' + total + ' 文'); refreshHud();
   }
 
-  /* ---------- 一鍵自動：小人自己跑來跑去做完整片田 ---------- */
-  var AUTO_LABEL = { hoe: '全部翻土', can: '全部澆水', seed: '全部播種' };
+  /* ---------- 一鍵自動 ---------- */
+  var AUTO_LABEL = { hoe: '全部開墾', can: '全部澆水', seed: '全部播種' };
   function jobTargets(tool) {
     var out = [];
-    Object.keys(S.plots).forEach(function (k) {
-      var pl = S.plots[k], x = k % W, y = Math.floor(k / W);
-      if (plotReady(pl)) { out.push({ x: x, y: y }); return; }
-      if (tool === 'hoe' && !pl.till) out.push({ x: x, y: y });
-      if (tool === 'can' && pl.till && pl.crop && !pl.wet) out.push({ x: x, y: y });
-      if (tool === 'seed' && pl.till && !pl.crop && S.seeds[S.cropSel] > 0) out.push({ x: x, y: y });
-    });
+    for (var y = FIELD.y0; y <= FIELD.y1; y++) for (var x = FIELD.x0; x <= FIELD.x1; x++) {
+      var k = fidx(x, y), pl = S.plots[k], d = S.debris[k];
+      if (plotReady(pl)) { out.push({ x: x, y: y, c: 0 }); continue; }
+      if (tool === 'hoe') { if (d) out.push({ x: x, y: y, c: DEBRIS[d.k].cost }); else if (!pl.till) out.push({ x: x, y: y, c: COST.hoe }); }
+      if (d) continue;
+      if (tool === 'can' && pl.till && pl.crop && !pl.wet) out.push({ x: x, y: y, c: 1 });
+      if (tool === 'seed' && pl.till && !pl.crop && S.seeds[S.cropSel] > 0) out.push({ x: x, y: y, c: 1 });
+    }
     return out;
   }
   function startAuto() {
     if (P.job) return cancelAuto(true);
+    if (M.id !== 'farm') return toast('到田裡才能用');
     var tool = S.tool;
     if (tool === 'seed' && S.seeds[S.cropSel] <= 0) return toast(CROPS[S.cropSel].name + '種子用完了');
-    if (!jobTargets(tool).length) return toast(tool === 'can' ? '沒有需要澆水的作物' : tool === 'seed' ? '沒有翻好的空地可以播種' : '田地都翻好了');
+    if (!jobTargets(tool).length) return toast(tool === 'can' ? '沒有需要澆水的作物' : tool === 'seed' ? '沒有翻好的空地可以播種' : '田地都開墾好了');
     P.job = { tool: tool, done: 0, harvested: 0, skip: {} }; P.path = []; P.after = null; keys = {};
     toast('開始' + AUTO_LABEL[tool] + '，點地面或按方向鍵可以中斷'); refreshHud();
   }
   function cancelAuto(manual) {
     if (!P.job) return;
     var j = P.job; P.job = null; P.path = []; P.after = null;
-    toast((manual ? '停下來了' : '做完了') + '：處理 ' + j.done + ' 格' + (j.harvested ? '，收成 ' + j.harvested + ' 株' : ''));
+    toast((manual ? '停下來了' : '做完了') + '：處理 ' + j.done + ' 次' + (j.harvested ? '，收成 ' + j.harvested + ' 株' : ''));
     refreshHud();
   }
   function nextJobStep() {
     var j = P.job;
-    if (j.tool === 'can' && S.water <= 0) {
-      if (!goDo(5, 7)) return cancelAuto(false);
-      P.after.refill = true; return;
-    }
-    var need = j.tool === 'hoe' ? COST.hoe : 1;
-    var list = jobTargets(j.tool).filter(function (t) { return !j.skip[idx(t.x, t.y)]; });
-    if (!list.length) return cancelAuto(false);
-    if (S.stamina < need && !list.some(function (t) { return plotReady(S.plots[idx(t.x, t.y)]); })) { toast('體力不夠了'); return cancelAuto(false); }
+    if (j.tool === 'can' && S.water <= 0) { if (!goDo(5, 7)) return cancelAuto(false); P.after.refill = true; return; }
+    var list = jobTargets(j.tool).filter(function (t) { return !j.skip[fidx(t.x, t.y)] && t.c <= S.stamina; });
+    if (!list.length) { if (jobTargets(j.tool).some(function (t) { return t.c > S.stamina; })) toast('體力不夠了'); return cancelAuto(false); }
     list.sort(function (a, b) { return (Math.abs(a.x - P.x) + Math.abs(a.y - P.y)) - (Math.abs(b.x - P.x) + Math.abs(b.y - P.y)); });
     var tgt = list[0];
-    if (!goDo(tgt.x, tgt.y)) { j.skip[idx(tgt.x, tgt.y)] = true; return; }
+    if (!goDo(tgt.x, tgt.y)) { j.skip[fidx(tgt.x, tgt.y)] = true; return; }
     P.after.job = true;
+  }
+  function jobAct(x, y) {
+    var j = P.job, k = fidx(x, y);
+    if (S.debris[k]) { if (clearDebris(x, y)) j.done++; else j.skip[k] = true; return; }
+    var wasReady = plotReady(S.plots[k]);
+    if (fieldAction(x, y)) { if (wasReady) j.harvested++; else j.done++; } else j.skip[k] = true;
   }
 
   /* ---------- 換日 ---------- */
   function newDay(fainted) {
-    if (P.job) { P.job = null; }
-    var grew = 0;
+    P.job = null;
+    var grew = 0, built = false;
     Object.keys(S.plots).forEach(function (k) {
       var pl = S.plots[k];
       if (pl.crop && pl.wet && pl.age < CROPS[pl.crop].days) { pl.age += 1; grew += 1; }
       pl.wet = false;
     });
+    var r = Math.random, sprout = 0;
+    for (var i = 0; i < 40 && sprout < 4; i++) {
+      var x = FIELD.x0 + Math.floor(r() * (FIELD.x1 - FIELD.x0 + 1)), y = FIELD.y0 + Math.floor(r() * (FIELD.y1 - FIELD.y0 + 1)), k = fidx(x, y);
+      if (!S.debris[k] && !S.plots[k].till && !S.plots[k].crop) { S.debris[k] = { k: 'weed', hp: 1 }; sprout++; }
+    }
+    for (var j = 0; j < 30; j++) {
+      var fx = FOREST.x0 + Math.floor(r() * (FOREST.x1 - FOREST.x0 + 1)), fy = FOREST.y0 + Math.floor(r() * (FOREST.y1 - FOREST.y0 + 1)), fk = fidx(fx, fy);
+      if (MAPS.farm.tiles[fk] === 'g' && !S.debris[fk] && r() < 0.15) S.debris[fk] = { k: r() < 0.6 ? 'branch' : 'stone', hp: 1 };
+    }
+    if (S.upgradePending) { S.houseLv = 2; S.upgradePending = false; built = true; buildAll(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
     S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : 100;
-    S.pos = { x: BED.x, y: BED.y }; P.x = P.px = P.tx = BED.x; P.y = P.py = P.ty = BED.y; P.moving = false; P.path = []; P.after = null; P.dir = 'down';
+    var hm = MAPS.house; enterMap('house', hm.entry.x, hm.entry.y - 1, 'down'); fade = 0;
     save(); refreshHud();
     var d = dateParts();
     showPanel('<h2>' + d.year + '　' + d.season + '　第 ' + d.day + ' 日</h2>' +
+      (built ? '<p><b>工匠連夜趕工，茅草屋擴建成瓦房了！</b>屋子變大，多了儲物箱。</p>' : '') +
       (fainted ? '<p>熬夜太晚，昏倒了……今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿。</p>') +
-      '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' +
+      '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。田裡又冒出一些雜草。</p>' +
       '<p>出貨收入 <b class="num">' + income + '</b> 文。</p>' +
-      '<div class="btns"><button class="main" type="button" data-close>出門</button></div>');
+      '<div class="btns"><button class="main" type="button" data-close>起床</button></div>');
   }
   function dateParts() {
     var d = S.day - 1, season = Math.floor(d / 30) % 4, year = Math.floor(d / 120);
@@ -379,21 +519,25 @@
 
   /* ---------- 面板 ---------- */
   var veil = document.getElementById('veil'), panel = document.getElementById('panel'), picker = document.getElementById('picker');
-  function showPanel(html) { picker.hidden = true; panel.innerHTML = html; veil.hidden = false; keys = {}; var b = panel.querySelector('button'); if (b) b.focus(); }
+  function showPanel(html) { picker.hidden = true; panel.innerHTML = html; veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus(); }
   function closePanel() { veil.hidden = true; save(); }
   panel.addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.hasAttribute('data-close')) return closePanel();
     if (b.dataset.sleep) { closePanel(); return newDay(false); }
+    if (b.dataset.upgrade) {
+      S.mat.wood -= UPGRADE.wood; S.mat.stone -= UPGRADE.stone; S.money -= UPGRADE.money; S.upgradePending = true;
+      refreshHud(); save();
+      return showPanel('<h2>已經找好工匠</h2><p>今晚睡覺時開工，明天早上就會變成瓦房。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
+    }
     if (b.dataset.buy) {
       var k = b.dataset.buy, n = Number(b.dataset.n), cost = CROPS[k].seed * n;
       if (S.money < cost) return toast('錢不夠');
-      S.money -= cost; S.seeds[k] += n;
-      if (S.seeds[S.cropSel] <= 0 || S.cropSel !== k) S.cropSel = k;
+      S.money -= cost; S.seeds[k] += n; S.cropSel = k;
       refreshHud(); openShop(); return;
     }
-    if (b.dataset.reset === 'ask') return showPanel('<h2>重新開始？</h2><p>田地、金錢和日期都會回到第一天。</p><div class="btns"><button type="button" data-close>取消</button><button class="main" type="button" data-reset="yes">重新開始</button></div>');
-    if (b.dataset.reset === 'yes') { S = freshState(); P.x = P.px = P.tx = S.pos.x; P.y = P.py = P.ty = S.pos.y; P.path = []; P.job = null; closePanel(); refreshHud(); }
+    if (b.dataset.reset === 'ask') return showPanel('<h2>重新開始？</h2><p>田地、房子、材料、金錢和日期都會回到第一天。</p><div class="btns"><button type="button" data-close>取消</button><button class="main" type="button" data-reset="yes">重新開始</button></div>');
+    if (b.dataset.reset === 'yes') { S = freshState(); buildAll(); enterMap(S.map, S.pos.x, S.pos.y, 'up'); closePanel(); }
   });
   function openShop() {
     var rows = CROP_KEYS.map(function (k) {
@@ -404,14 +548,21 @@
     showPanel('<h2>雜貨攤</h2><p>身上有 <b class="num">' + S.money + '</b> 文。買了的種子會自動換到手上。</p>' + rows + '<div class="btns"><button type="button" data-close>離開</button></div>');
   }
   function openSleep() {
-    showPanel('<h2>回家歇息？</h2><p>睡覺會進入隔天。澆過水的作物會長大，出貨箱的收入早上入帳。</p>' +
+    showPanel('<h2>上床歇息？</h2><p>睡覺會進入隔天。澆過水的作物會長大，出貨箱的收入早上入帳。</p>' +
       '<div class="btns"><button type="button" data-close>還不要</button><button class="main" type="button" data-sleep="1">睡覺</button></div>');
+  }
+  function openUpgrade() {
+    if (S.houseLv >= 2) return showPanel('<h2>瓦房</h2><p>青瓦白牆，屋內寬敞。下一階段「三合院」之後開放，可以讓收服的武將住進來。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
+    if (S.upgradePending) return showPanel('<h2>擴建中</h2><p>工匠今晚開工，明天早上完成。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
+    var lackW = S.mat.wood < UPGRADE.wood, lackS = S.mat.stone < UPGRADE.stone, lackM = S.money < UPGRADE.money, ok = !lackW && !lackS && !lackM;
+    showPanel('<h2>擴建成瓦房</h2><p>茅草屋太小了。擴建後外觀換成青瓦白牆，屋內變大，還會多一個儲物箱。</p>' +
+      '<div class="cost"><span class="' + (lackW ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + UPGRADE.wood + '</span><span class="' + (lackS ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + UPGRADE.stone + '</span><span class="' + (lackM ? 'lack' : '') + '">' + S.money + '／' + UPGRADE.money + ' 文</span></div>' +
+      '<p>' + (ok ? '材料夠了，可以請工匠動工。' : '木料石料可以在田裡和樹林清雜物取得。') + '</p>' +
+      '<div class="btns"><button type="button" data-close>再說</button><button class="main" type="button" data-upgrade="1"' + (ok ? '' : ' disabled') + '>請工匠動工</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
     showPanel('<h2>選單</h2><p>進度會自動存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
-
-  /* 種子選單 */
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
       return '<button type="button" data-crop="' + k + '" class="' + (S.cropSel === k ? 'on' : '') + '"' + (S.seeds[k] > 0 ? '' : ' disabled') + '><b>' + CROPS[k].name + '</b><small>剩 ' + S.seeds[k] + '</small></button>';
@@ -434,13 +585,14 @@
     document.getElementById('hDay').textContent = '第 ' + d.day + ' 日';
     document.getElementById('hMoney').textContent = S.money;
     document.getElementById('hStam').style.width = Math.max(0, S.stamina) + '%';
+    document.getElementById('hMat').textContent = '木 ' + S.mat.wood + '　石 ' + S.mat.stone + '　草 ' + S.mat.grass;
     var bag = CROP_KEYS.filter(function (k) { return S.bag[k]; }).map(function (k) { return CROPS[k].name + '×' + S.bag[k]; });
     document.getElementById('hBag').textContent = '背簍 ' + (bag.length ? bag.join(' ') : '空') + (S.shipped ? '　待入帳 ' + S.shipped : '');
+    document.getElementById('hPlace').textContent = M ? M.name : '';
     document.getElementById('tCanLb').textContent = '水 ' + S.water;
     document.getElementById('tSeedLb').textContent = CROPS[S.cropSel].name + ' ' + S.seeds[S.cropSel];
     ['hoe', 'can', 'seed'].forEach(function (t) { document.querySelector('[data-tool="' + t + '"]').classList.toggle('on', S.tool === t); });
-    var ab = document.getElementById('autoBtn');
-    ab.classList.toggle('busy', !!P.job);
+    document.getElementById('autoBtn').classList.toggle('busy', !!P.job);
     document.getElementById('autoLb').textContent = P.job ? '停止' : AUTO_LABEL[S.tool];
   }
   function clockText() { var m = Math.floor(S.minutes); return pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60); }
@@ -466,7 +618,7 @@
     else if (e.code === 'Digit1') setTool('hoe');
     else if (e.code === 'Digit2') setTool('can');
     else if (e.code === 'Digit3') setTool('seed');
-    else if (e.code === 'KeyQ') { S.tool = 'seed'; picker.hidden ? openPicker() : (picker.hidden = true); refreshHud(); }
+    else if (e.code === 'KeyQ') { S.tool = 'seed'; if (picker.hidden) openPicker(); else picker.hidden = true; refreshHud(); }
     else if (e.code === 'KeyF') startAuto();
     else if (e.code === 'Escape') picker.hidden = true;
   });
@@ -498,7 +650,7 @@
 
   function drawGrass(x, y, light) {
     var px = x * TS, py = y * TS, v = hash(x, y);
-    ctx.fillStyle = light ? '#a9bf7f' : (v > 0.5 ? '#8fac69' : '#8aa664'); ctx.fillRect(px, py, TS, TS);
+    ctx.fillStyle = light ? (v > 0.5 ? '#a6bf7c' : '#a2bb78') : (v > 0.5 ? '#8fac69' : '#8aa664'); ctx.fillRect(px, py, TS, TS);
     ctx.strokeStyle = light ? 'rgba(90,110,60,0.35)' : 'rgba(70,95,45,0.45)'; ctx.lineWidth = 1.5;
     for (var i = 0; i < 3; i++) {
       var gx = px + 6 + hash(x * 7 + i, y * 13 - i) * 34, gy = py + 10 + hash(y * 5 + i, x * 3 + i) * 30;
@@ -513,13 +665,14 @@
       ctx.fillStyle = hash(x * 2 + (i % 2), y * 2 + (i >> 1)) > 0.5 ? '#d3c8ae' : '#cbbfa3';
       ctx.fillRect(px + 2 + (i % 2) * 24, py + 2 + (i >> 1) * 24, 20, 20);
     }
-    ctx.fillStyle = 'rgba(120,108,85,0.25)'; ctx.fillRect(px + 8, py + 8, 6, 2);
   }
-  function drawTile(x, y) {
+  function inPasture(x, y) { return x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1; }
+  function drawFarmTile(x, y) {
     var t = getT(x, y), px = x * TS, py = y * TS;
-    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'D' || t === 'S') drawGrass(x, y, false);
-    if (t === 'f') { if (inPen(x, y)) drawGrass(x, y, true); else drawGrass(x, y, false); }
-    if (t === 'P') drawGrass(x, y, true);
+    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S') drawGrass(x, y, false);
+    if (t === 'G' || t === 'K') drawGrass(x, y, true);
+    if (t === 'D') drawGrass(x, y, inPasture(x, y));
+    if (t === 'f') drawGrass(x, y, inPasture(x, y));
     if (t === 'p' || t === 'E') drawPath(x, y);
     if (t === 'w') {
       var g = ctx.createLinearGradient(px, py, px, py + TS); g.addColorStop(0, '#6ea6b8'); g.addColorStop(1, '#5a93a8');
@@ -531,10 +684,9 @@
       if (getT(x, y - 1) !== 'w' && getT(x, y - 1) !== 'b') { ctx.fillStyle = '#7d8f60'; ctx.fillRect(px, py, TS, 4); }
     }
     if (t === 'b') {
-      ctx.fillStyle = '#5a93a8'; ctx.fillRect(px, py, TS, TS);
       ctx.fillStyle = '#9b7046'; ctx.fillRect(px, py, TS, TS);
       ctx.fillStyle = '#7c5432'; for (var j = 0; j < 5; j++) ctx.fillRect(px, py + j * 10, TS, 2);
-      ctx.fillStyle = '#a8342a'; ctx.fillRect(px + (x === 14 ? 0 : TS - 5), py, 5, TS);
+      ctx.fillStyle = '#a8342a'; ctx.fillRect(px + (x === 21 ? 0 : TS - 5), py, 5, TS);
     }
     if (t === 's') drawSoil(x, y);
     if (t === 't') drawPine(px, py);
@@ -543,19 +695,46 @@
     if (t === 'n') drawSign(px, py);
     if (t === 'X') drawBox(px, py);
     if (t === 'L') drawWell(px, py);
+    var d = S.debris[fidx(x, y)];
+    if (d && t !== 's') drawDebris(px, py, d);
   }
   function drawSoil(x, y) {
-    var px = x * TS, py = y * TS, pl = S.plots[idx(x, y)];
+    var px = x * TS, py = y * TS, k = fidx(x, y), pl = S.plots[k], d = S.debris[k];
     ctx.fillStyle = pl.till ? (pl.wet ? '#3f2a1a' : '#7a5433') : '#a78558'; ctx.fillRect(px, py, TS, TS);
     ctx.strokeStyle = 'rgba(70,46,26,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1);
     if (pl.till) {
-      ctx.fillStyle = pl.wet ? '#3c2616' : '#553820';
+      ctx.fillStyle = pl.wet ? '#30200f' : '#553820';
       for (var i = 0; i < 3; i++) ctx.fillRect(px + 6, py + 10 + i * 13, TS - 12, 3);
       if (pl.wet) { ctx.fillStyle = 'rgba(150,200,230,0.55)'; ctx.fillRect(px + 9, py + 7, 8, 2); ctx.fillRect(px + 28, py + 20, 10, 2); ctx.fillRect(px + 14, py + 33, 7, 2); }
     } else {
-      ctx.fillStyle = '#957449'; for (var k = 0; k < 3; k++) ctx.fillRect(px + 6 + hash(x, y + k) * 34, py + 6 + hash(y, x + k) * 34, 4, 3);
+      ctx.fillStyle = '#957449'; for (var q = 0; q < 3; q++) ctx.fillRect(px + 6 + hash(x, y + q) * 34, py + 6 + hash(y, x + q) * 34, 4, 3);
     }
     if (pl.crop) drawCrop(px, py, pl);
+    if (d) drawDebris(px, py, d);
+  }
+  function drawDebris(px, py, d) {
+    var cx = px + TS / 2, cy = py + TS / 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(cx, py + TS - 9, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
+    if (d.k === 'weed') {
+      ctx.strokeStyle = '#4f7d2f'; ctx.lineWidth = 2.5;
+      for (var i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(cx + i * 4, py + TS - 10); ctx.quadraticCurveTo(cx + i * 6, cy + 2, cx + i * 9, cy - 8 + Math.abs(i) * 3); ctx.stroke(); }
+      ctx.fillStyle = '#6a9a3e'; ctx.beginPath(); ctx.ellipse(cx, py + TS - 12, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (d.k === 'branch') {
+      ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 14, cy + 10); ctx.lineTo(cx + 14, cy + 2); ctx.moveTo(cx - 2, cy + 6); ctx.lineTo(cx + 4, cy - 6); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.arc(cx + 5, cy - 7, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (d.k === 'stone') {
+      ctx.fillStyle = '#8d9196'; ctx.beginPath(); ctx.ellipse(cx, cy + 6, 12, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a7abaf'; ctx.beginPath(); ctx.ellipse(cx - 3, cy + 3, 6, 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (d.k === 'stump') {
+      ctx.fillStyle = '#6b4a2e'; ctx.fillRect(cx - 13, cy - 4, 26, 18);
+      ctx.fillStyle = '#c7a06c'; ctx.beginPath(); ctx.ellipse(cx, cy - 4, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#8c6a42'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy - 4, 7, 3, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (d.k === 'rock') {
+      ctx.fillStyle = '#6f7479'; ctx.beginPath(); ctx.moveTo(cx - 18, cy + 14); ctx.lineTo(cx - 14, cy - 6); ctx.lineTo(cx - 2, cy - 14); ctx.lineTo(cx + 14, cy - 8); ctx.lineTo(cx + 18, cy + 14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#8f9499'; ctx.beginPath(); ctx.moveTo(cx - 10, cy - 4); ctx.lineTo(cx - 2, cy - 10); ctx.lineTo(cx + 6, cy - 6); ctx.lineTo(cx - 2, cy); ctx.closePath(); ctx.fill();
+    }
+    if (DEBRIS[d.k].hp > 1 && d.hp < DEBRIS[d.k].hp) { ctx.fillStyle = '#f6eedb'; ctx.fillRect(cx - 12, py + 3, 24, 4); ctx.fillStyle = '#a8342a'; ctx.fillRect(cx - 12, py + 3, 24 * d.hp / DEBRIS[d.k].hp, 4); }
   }
   function drawCrop(px, py, pl) {
     var c = CROPS[pl.crop], ripe = pl.age >= c.days, stage = ripe ? 3 : Math.min(2, Math.floor(pl.age / c.days * 3));
@@ -581,8 +760,7 @@
   function drawPine(px, py) {
     ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(px + 24, py + 43, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6b4a2e'; ctx.fillRect(px + 21, py + 28, 6, 15);
-    ctx.fillStyle = '#2f5a39';
-    ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2f5a39'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#3b6d44'; ctx.beginPath(); ctx.ellipse(px + 24, py + 20, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#4a7f50'; ctx.beginPath(); ctx.ellipse(px + 24, py + 11, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
   }
@@ -633,27 +811,36 @@
     ctx.beginPath(); ctx.moveTo(x + w - 6, y - 6); ctx.quadraticCurveTo(x + w - 10, y + 2, x + w - 16, y + 3); ctx.lineTo(x + w - 16, y + 7); ctx.lineTo(x + w - 8, y + 7); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; for (var i = 0; i < Math.floor((w - 28) / 10); i++) ctx.fillRect(x + 16 + i * 10, y + 9, 2, depth - 12);
   }
-  function drawHouse() {
-    var x = HOUSE.x * TS, y = HOUSE.y * TS, w = HOUSE.w * TS, h = HOUSE.h * TS;
-    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + 6, y + h - 6, w - 4, 10);
-    ctx.fillStyle = '#8c8578'; ctx.fillRect(x + 4, y + h - 10, w - 8, 10);
-    ctx.fillStyle = '#f2ead6'; ctx.fillRect(x + 12, y + 52, w - 24, h - 62);
-    ctx.fillStyle = '#5a3b22'; ctx.fillRect(x + 12, y + 52, w - 24, 5); ctx.fillRect(x + 12, y + 52, 5, h - 62); ctx.fillRect(x + w - 17, y + 52, 5, h - 62);
-    ctx.fillStyle = '#a8342a'; ctx.fillRect(x + 22, y + 56, 6, h - 66); ctx.fillRect(x + w - 28, y + 56, 6, h - 66);
-    var dx = HOUSE.door.x * TS;
-    ctx.fillStyle = '#6e3a22'; ctx.fillRect(dx + 10, y + h - 52, TS - 20, 42);
-    ctx.fillStyle = '#c9973b'; ctx.fillRect(dx + 22, y + h - 34, 4, 4);
-    ctx.fillStyle = '#d9c9a2'; ctx.fillRect(x + w - 78, y + 72, 38, 30);
-    ctx.strokeStyle = '#6e4a2d'; ctx.lineWidth = 2; ctx.strokeRect(x + w - 78, y + 72, 38, 30);
-    ctx.beginPath(); for (var i = 1; i < 4; i++) { ctx.moveTo(x + w - 78 + i * 9.5, y + 72); ctx.lineTo(x + w - 78 + i * 9.5, y + 102); } ctx.moveTo(x + w - 78, y + 87); ctx.lineTo(x + w - 40, y + 87); ctx.stroke();
-    drawRoof(x, y + 6, w, 50, '#4a5966', '#33404b');
-    drawLantern(x + 34, y + 62); drawLantern(x + w - 34, y + 62);
-  }
   function drawLantern(x, y) {
     var s = Math.sin(now * 2 + x) * 1.5;
     ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + s, y); ctx.stroke();
     ctx.fillStyle = '#c23b2e'; ctx.beginPath(); ctx.ellipse(x + s, y + 8, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#e8b54a'; ctx.fillRect(x + s - 4, y, 8, 2); ctx.fillRect(x + s - 4, y + 15, 8, 2);
+  }
+  function drawHouse() {
+    var lv = S.houseLv, x = 2 * TS, y = 2 * TS, w = (lv >= 2 ? 4 : 3) * TS, h = 3 * TS, dx = HOUSE_DOOR.x * TS;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + 6, y + h - 6, w - 4, 10);
+    if (lv >= 2) {
+      ctx.fillStyle = '#8c8578'; ctx.fillRect(x + 4, y + h - 10, w - 8, 10);
+      ctx.fillStyle = '#f2ead6'; ctx.fillRect(x + 12, y + 52, w - 24, h - 62);
+      ctx.fillStyle = '#5a3b22'; ctx.fillRect(x + 12, y + 52, w - 24, 5); ctx.fillRect(x + 12, y + 52, 5, h - 62); ctx.fillRect(x + w - 17, y + 52, 5, h - 62);
+      ctx.fillStyle = '#a8342a'; ctx.fillRect(x + 22, y + 56, 6, h - 66); ctx.fillRect(x + w - 28, y + 56, 6, h - 66);
+      ctx.fillStyle = '#6e3a22'; ctx.fillRect(dx + 10, y + h - 52, TS - 20, 42);
+      ctx.fillStyle = '#c9973b'; ctx.fillRect(dx + 22, y + h - 34, 4, 4);
+      ctx.fillStyle = '#d9c9a2'; ctx.fillRect(x + w - 78, y + 72, 38, 30);
+      ctx.strokeStyle = '#6e4a2d'; ctx.lineWidth = 2; ctx.strokeRect(x + w - 78, y + 72, 38, 30);
+      drawRoof(x, y + 6, w, 50, '#4a5966', '#33404b');
+      drawLantern(x + 34, y + 62); drawLantern(x + w - 34, y + 62);
+    } else {
+      ctx.fillStyle = '#b89a6e'; ctx.fillRect(x + 10, y + 50, w - 20, h - 58);
+      ctx.fillStyle = 'rgba(120,90,55,0.35)'; for (var i = 0; i < 6; i++) ctx.fillRect(x + 14 + hash(i, 3) * (w - 40), y + 60 + hash(3, i) * 60, 10, 3);
+      ctx.fillStyle = '#5a3b22'; ctx.fillRect(dx + 10, y + h - 50, TS - 20, 42);
+      ctx.fillStyle = '#d9c9a2'; ctx.fillRect(x + w - 50, y + 74, 24, 20); ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 2; ctx.strokeRect(x + w - 50, y + 74, 24, 20);
+      ctx.fillStyle = '#c9a85a'; ctx.beginPath(); ctx.moveTo(x - 6, y + 56); ctx.lineTo(x + w / 2, y + 2); ctx.lineTo(x + w + 6, y + 56); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,105,45,0.6)'; ctx.lineWidth = 1.5;
+      for (var j = 0; j < 14; j++) { var sx = x + 2 + j * (w + 4) / 14; ctx.beginPath(); ctx.moveTo(sx, y + 55); ctx.lineTo(sx + (x + w / 2 - sx) * 0.25, y + 40); ctx.stroke(); }
+      ctx.fillStyle = '#a88a45'; ctx.fillRect(x - 6, y + 52, w + 12, 5);
+    }
   }
   function drawShop() {
     var x = SHOP.x * TS, y = SHOP.y * TS, w = SHOP.w * TS, h = SHOP.h * TS;
@@ -669,26 +856,67 @@
     ctx.fillStyle = '#efe3c6'; ctx.fillRect(x + w - 22, y + 26, 16, 34); ctx.fillStyle = '#a8342a'; ctx.fillRect(x + w - 22, y + 26, 16, 3);
     ctx.fillStyle = '#2f2418'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText('雜', x + w - 14, y + 42); ctx.fillText('貨', x + w - 14, y + 56);
   }
+  function drawBarnLike(b, label, roof) {
+    var x = b.x * TS, y = b.y * TS, w = b.w * TS, h = b.h * TS, dx = b.door.x * TS;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + 6, y + h - 6, w - 4, 10);
+    ctx.fillStyle = '#9a6a3c'; ctx.fillRect(x + 8, y + 46, w - 16, h - 52);
+    ctx.fillStyle = 'rgba(70,45,22,0.35)'; for (var i = 0; i < w / 12; i++) ctx.fillRect(x + 10 + i * 12, y + 46, 2, h - 52);
+    ctx.fillStyle = '#4a2e18'; ctx.fillRect(dx + 6, y + h - 48, TS - 12, 42);
+    ctx.strokeStyle = '#c9a66b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(dx + 6, y + h - 48); ctx.lineTo(dx + TS - 6, y + h - 6); ctx.moveTo(dx + TS - 6, y + h - 48); ctx.lineTo(dx + 6, y + h - 6); ctx.stroke();
+    drawRoof(x, y + 4, w, 46, roof, '#3a2a1a');
+    ctx.fillStyle = '#e9dcbc'; ctx.fillRect(x + w / 2 - 22, y + 50, 44, 16); ctx.fillStyle = '#2f2418'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + 62);
+  }
   function drawGate() {
-    var x = 12 * TS, y = 0, w = 2 * TS;
+    var x = 14 * TS, y = 0, w = 2 * TS;
     ctx.fillStyle = '#a8342a'; ctx.fillRect(x + 4, y + 10, 7, 38); ctx.fillRect(x + w - 11, y + 10, 7, 38);
     ctx.fillStyle = '#7c2219'; ctx.fillRect(x - 2, y + 14, w + 4, 6);
     drawRoof(x - 4, y - 4, w + 8, 18, '#4a5966', '#33404b');
     ctx.fillStyle = '#e9dcbc'; ctx.fillRect(x + 30, y + 21, 36, 12); ctx.fillStyle = '#2f2418'; ctx.font = 'bold 10px serif'; ctx.textAlign = 'center'; ctx.fillText('往村子', x + 48, y + 30);
   }
-  function drawPenInfo() {
-    var x = (PEN.x0 + 1) * TS, y = (PEN.y0 + 1) * TS, w = (PEN.x1 - PEN.x0 - 1) * TS, h = (PEN.y1 - PEN.y0 - 1) * TS;
-    ctx.fillStyle = '#c8a95f'; ctx.beginPath(); ctx.ellipse(x + 50, y + h - 34, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#b4954f'; ctx.beginPath(); ctx.ellipse(x + 84, y + h - 26, 20, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8c5d34'; ctx.fillRect(x + w - 120, y + 30, 90, 60); ctx.fillStyle = '#4a5966'; ctx.beginPath(); ctx.moveTo(x + w - 130, y + 34); ctx.lineTo(x + w - 75, y + 6); ctx.lineTo(x + w - 20, y + 34); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(47,36,24,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(x + w - 120, y + 30, 90, 60); ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(47,36,24,0.72)'; ctx.font = 'bold 18px serif'; ctx.textAlign = 'center';
-    ctx.fillText('牧場預定地', x + w / 2 - 40, y + h / 2); ctx.font = '13px serif'; ctx.fillText('雞・羊・牛　建設中', x + w / 2 - 40, y + h / 2 + 20);
+  function drawLabel(text, tx, ty) {
+    var x = tx * TS + 4, y = ty * TS + 14;
+    ctx.font = 'bold 13px serif'; var w = ctx.measureText(text).width + 14;
+    ctx.fillStyle = '#e9dcbc'; ctx.fillRect(x, y, w, 20); ctx.strokeStyle = '#5c3e24'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, 20);
+    ctx.fillStyle = '#2f2418'; ctx.textAlign = 'left'; ctx.fillText(text, x + 7, y + 15);
   }
-  function drawFieldLabel() {
-    var x = FIELD.x0 * TS + 4, y = FIELD.y0 * TS - TS + 14;
-    ctx.fillStyle = '#e9dcbc'; ctx.fillRect(x, y, 40, 20); ctx.strokeStyle = '#5c3e24'; ctx.lineWidth = 2; ctx.strokeRect(x, y, 40, 20);
-    ctx.fillStyle = '#2f2418'; ctx.font = 'bold 13px serif'; ctx.textAlign = 'center'; ctx.fillText('田地', x + 20, y + 15);
+
+  /* 室內 */
+  function drawInteriorTile(x, y) {
+    var t = getT(x, y), px = x * TS, py = y * TS, lv = S.houseLv, plaster = M.id === 'house' && lv >= 2;
+    if (t === 'W' || t === 'U' || t === 'M') {
+      var bottom = y === M.h - 1;
+      ctx.fillStyle = bottom ? '#5a3b22' : (plaster ? '#e9dfc6' : '#c9ad84'); ctx.fillRect(px, py, TS, TS);
+      if (!bottom) { ctx.fillStyle = '#6e4a2d'; ctx.fillRect(px, py + TS - 8, TS, 8); ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(px, py, TS, 6); }
+      if (t === 'M') { ctx.fillStyle = '#9cc4d8'; ctx.fillRect(px + 10, py + 8, 28, 26); ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 3; ctx.strokeRect(px + 10, py + 8, 28, 26); ctx.beginPath(); ctx.moveTo(px + 24, py + 8); ctx.lineTo(px + 24, py + 34); ctx.moveTo(px + 10, py + 21); ctx.lineTo(px + 38, py + 21); ctx.stroke(); }
+      if (t === 'U') { ctx.fillStyle = '#c99a5c'; ctx.fillRect(px + 6, py + 6, 36, 28); ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 2; ctx.strokeRect(px + 6, py + 6, 36, 28); ctx.fillStyle = '#f6eedb'; ctx.fillRect(px + 11, py + 11, 12, 16); ctx.fillRect(px + 26, py + 11, 11, 10); ctx.fillStyle = '#a8342a'; ctx.fillRect(px + 30, py + 24, 5, 5); }
+      return;
+    }
+    if (M.id === 'house' && lv < 2) { ctx.fillStyle = (x + y) % 2 ? '#b59a72' : '#b0956d'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(90,65,40,0.18)'; ctx.fillRect(px + hash(x, y) * 36, py + hash(y, x) * 36, 6, 3); }
+    else if (M.id === 'house') { ctx.fillStyle = '#c69a62'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = '#b3884f'; for (var i = 0; i < 4; i++) ctx.fillRect(px, py + i * 12, TS, 1.5); ctx.fillRect(px + (y % 2 ? 16 : 34), py, 1.5, TS); }
+    else { ctx.fillStyle = '#b39467'; ctx.fillRect(px, py, TS, TS); ctx.strokeStyle = 'rgba(201,168,90,0.7)'; ctx.lineWidth = 1.5; for (var j = 0; j < 3; j++) { ctx.beginPath(); var sx = px + hash(x + j, y) * 40; ctx.moveTo(sx, py + 10 + j * 12); ctx.lineTo(sx + 8, py + 6 + j * 12); ctx.stroke(); } }
+    if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); ctx.fillRect(px + 10, py + 38, TS - 20, 2); }
+    if (t === 'B' && getT(x, y - 1) !== 'B') {
+      ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(px + 4, py + 6, 42, 88);
+      ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 2, py + 2, 44, 90);
+      ctx.fillStyle = lv >= 2 ? '#a8342a' : '#8f6f4a'; ctx.fillRect(px + 6, py + 30, 36, 56);
+      ctx.fillStyle = '#f6eedb'; ctx.fillRect(px + 8, py + 8, 32, 18);
+      if (lv >= 2) { ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 6, py + 44, 36, 3); }
+    }
+    if (t === 'k') {
+      ctx.fillStyle = '#8b5a3c'; ctx.fillRect(px + 4, py + 6, 40, 38); ctx.fillStyle = '#6e4430'; for (var r = 0; r < 4; r++) ctx.fillRect(px + 4, py + 14 + r * 9, 40, 1.5);
+      ctx.fillStyle = '#2f2418'; ctx.beginPath(); ctx.ellipse(px + 24, py + 10, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e98a3a'; ctx.fillRect(px + 16, py + 34, 16, 8);
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + Math.sin(now * 3) * 0.15) + ')'; ctx.beginPath(); ctx.arc(px + 24 + Math.sin(now * 2) * 3, py + 1 - (now * 10 % 8), 4, 0, Math.PI * 2); ctx.fill();
+    }
+    if (t === 'C') { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 6, py + 12, 36, 28); ctx.fillStyle = '#5a3b22'; ctx.fillRect(px + 6, py + 12, 36, 8); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 21, py + 20, 6, 6); }
+    if (t === 'T') {
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(px + 6, py + 36, 38, 6);
+      ctx.fillStyle = '#8c5d34'; ctx.fillRect(px + 4, py + 14, 40, 22); ctx.fillStyle = '#6a4222'; ctx.fillRect(px + 8, py + 36, 4, 8); ctx.fillRect(px + 36, py + 36, 4, 8);
+      if (getT(x - 1, y) !== 'T') { ctx.fillStyle = '#e9e2d0'; ctx.beginPath(); ctx.ellipse(px + 20, py + 20, 6, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4f7f5a'; ctx.fillRect(px + 30, py + 18, 6, 5); }
+    }
+    if (t === 'N') { ctx.fillStyle = '#c9a85a'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 18, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#a88a45'; ctx.beginPath(); ctx.ellipse(px + 24, py + 28, 11, 5, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (t === 'R') { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 2, py + 16, TS - 4, 20); ctx.fillStyle = '#5a3b22'; ctx.fillRect(px + 6, py + 20, TS - 12, 10); }
+    if (t === 'Z') { ctx.fillStyle = '#d6b36b'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 20, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#b4954f'; ctx.lineWidth = 1.5; for (var s = 0; s < 5; s++) { ctx.beginPath(); ctx.moveTo(px + 10 + s * 7, py + 36); ctx.lineTo(px + 14 + s * 7, py + 22); ctx.stroke(); } }
   }
 
   var parts = [];
@@ -699,9 +927,11 @@
     }
   }
   function cursorValid(f) {
+    if (M.warps[idx(f.x, f.y)]) return 'info';
+    if (debrisAt(f.x, f.y)) return 'ok';
     var t = getT(f.x, f.y);
-    if (t !== 's') return (t === 'D' || t === 'S' || t === 'X' || t === 'n' || t === 'E' || ((t === 'L' || t === 'w') && S.tool === 'can')) ? 'info' : null;
-    var pl = S.plots[idx(f.x, f.y)];
+    if (t !== 's') return ('SXnEBUkCTNRZ'.indexOf(t) >= 0 || ((t === 'L' || t === 'w') && S.tool === 'can')) ? 'info' : null;
+    var pl = S.plots[fidx(f.x, f.y)];
     if (plotReady(pl)) return 'ok';
     if (S.tool === 'hoe') return pl.till ? 'bad' : 'ok';
     if (S.tool === 'can') return pl.till && !pl.wet && S.water > 0 ? 'ok' : 'bad';
@@ -721,22 +951,28 @@
     if (im) { var wd = hgt * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -wd / 2, -hgt, wd, hgt); }
     else { ctx.fillStyle = '#d0503f'; ctx.beginPath(); ctx.arc(0, -40, 16, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#efb7c2'; ctx.fillRect(-14, -26, 28, 26); }
     ctx.restore();
-    var arrow = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[P.dir];
-    if (!P.moving) { ctx.fillStyle = 'rgba(255,248,220,0.9)'; ctx.beginPath(); var ax = bx + arrow[0] * 20, ay = by - 2 + arrow[1] * 10; ctx.arc(ax, ay, 3, 0, Math.PI * 2); ctx.fill(); }
-    if (P.job) { ctx.fillStyle = '#4f7f5a'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText('忙碌中…', bx, by - hgt - 6 - bob); }
+    var arrow = DIRS[P.dir];
+    if (!P.moving) { ctx.fillStyle = 'rgba(255,248,220,0.9)'; ctx.beginPath(); ctx.arc(bx + arrow[0] * 20, by - 2 + arrow[1] * 10, 3, 0, Math.PI * 2); ctx.fill(); }
+    if (P.job) { ctx.fillStyle = '#2f4f36'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText('忙碌中…', bx, by - hgt - 6 - bob); }
   }
 
   function render() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#6f8a52'; ctx.fillRect(0, 0, vw, vh);
-    var viewW = vw / zoom, viewH = vh / zoom, mapW = W * TS, mapH = H * TS;
+    ctx.fillStyle = M.outdoor ? '#6f8a52' : '#2a1d12'; ctx.fillRect(0, 0, vw, vh);
+    var viewW = vw / zoom, viewH = vh / zoom, mapW = M.w * TS, mapH = M.h * TS;
     camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.max(0, Math.min(mapW - viewW, P.px * TS + TS / 2 - viewW / 2));
     camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.max(0, Math.min(mapH - viewH, P.py * TS + TS / 2 - viewH / 2));
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
     var x0 = Math.max(0, Math.floor(camX / TS)), y0 = Math.max(0, Math.floor(camY / TS));
-    var x1 = Math.min(W - 1, Math.ceil((camX + viewW) / TS)), y1 = Math.min(H - 1, Math.ceil((camY + viewH) / TS));
-    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) drawTile(x, y);
-    drawHouse(); drawShop(); drawGate(); drawPenInfo(); drawFieldLabel();
+    var x1 = Math.min(M.w - 1, Math.ceil((camX + viewW) / TS)), y1 = Math.min(M.h - 1, Math.ceil((camY + viewH) / TS));
+    var x, y;
+    if (M.outdoor) {
+      for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawFarmTile(x, y);
+      drawHouse(); drawShop(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate();
+      drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
+    } else {
+      for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawInteriorTile(x, y);
+    }
     if (!P.moving && !P.job && veil.hidden) {
       var f = facing(), v = cursorValid(f);
       if (v) { ctx.strokeStyle = v === 'ok' ? '#fff0a0' : v === 'bad' ? 'rgba(200,70,55,0.9)' : 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.strokeRect(f.x * TS + 3, f.y * TS + 3, TS - 6, TS - 6); ctx.setLineDash([]); }
@@ -744,14 +980,18 @@
     drawPlayer();
     for (var i = 0; i < parts.length; i++) { var p = parts[i]; ctx.globalAlpha = Math.max(0, p.l / 0.6); ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
     ctx.globalAlpha = 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var m = S.minutes, dark = m > 1020 ? Math.min(0.42, (m - 1020) / 360 * 0.42) : 0;
-    if (dark > 0) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = m < 1200 ? 'rgba(230,130,60,' + dark * 0.55 + ')' : 'rgba(25,35,80,' + dark + ')'; ctx.fillRect(0, 0, vw, vh); }
+    if (dark > 0 && M.outdoor) { ctx.fillStyle = m < 1200 ? 'rgba(230,130,60,' + dark * 0.55 + ')' : 'rgba(25,35,80,' + dark + ')'; ctx.fillRect(0, 0, vw, vh); }
+    if (dark > 0 && !M.outdoor) { ctx.fillStyle = 'rgba(40,25,10,' + dark * 0.5 + ')'; ctx.fillRect(0, 0, vw, vh); }
+    if (fade > 0) { ctx.fillStyle = 'rgba(20,14,8,' + fade + ')'; ctx.fillRect(0, 0, vw, vh); }
   }
 
   /* ---------- 主迴圈 ---------- */
   var last = 0, clockShown = '';
   function step(dt) {
     now += dt;
+    if (fade > 0) fade = Math.max(0, fade - dt * 3.5);
     if (veil.hidden) { S.minutes += dt; if (S.minutes >= 1440) { newDay(true); return; } }
     if (P.act > 0) P.act = Math.max(0, P.act - dt);
     if (P.hold > 0) P.hold -= dt;
@@ -764,10 +1004,11 @@
     if (!P.moving && veil.hidden && P.act <= 0) {
       if (P.path.length) {
         var n = P.path.shift();
-        if (!startMove(dirTo(P.x, P.y, n[0], n[1]))) { P.path = []; if (P.job) P.after = null; }
+        if (!startMove(dirTo(P.x, P.y, n[0], n[1]))) P.path = [];
       } else if (P.after) {
         var a = P.after; P.after = null; P.dir = dirTo(P.x, P.y, a.x, a.y);
-        if (a.job) { if (P.job) { var wasReady = plotReady(S.plots[idx(a.x, a.y)]); if (fieldAction(a.x, a.y)) { if (wasReady) P.job.harvested++; else P.job.done++; } else P.job.skip[idx(a.x, a.y)] = true; } }
+        if (a.warp) tryWarp(a.x, a.y);
+        else if (a.job && P.job) jobAct(a.x, a.y);
         else doAction();
       } else if (P.job) {
         nextJobStep();
@@ -784,11 +1025,11 @@
     requestAnimationFrame(loop);
   }
   function start(data) {
-    buildMap();
-    S = (data && data.plots && data.v === 2) ? data : (load() || freshState());
-    S.v = 2;
-    P.x = P.px = P.tx = S.pos.x; P.y = P.py = P.ty = S.pos.y;
-    if (!walkable(P.x, P.y)) { P.x = P.px = P.tx = START.x; P.y = P.py = P.ty = START.y; }
+    S = (data && data.v === 3) ? data : (load() || freshState());
+    buildAll();
+    M = MAPS[S.map] || MAPS.house;
+    placePlayer(S.pos.x, S.pos.y, 'up');
+    if (!walkable(P.x, P.y)) placePlayer(M.entry ? M.entry.x : 8, M.entry ? M.entry.y : 7, 'up');
     resize(); refreshHud();
     setInterval(save, 10000);
     document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
