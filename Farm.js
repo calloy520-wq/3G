@@ -398,7 +398,7 @@ const FARM_DIRECTOR_RULES_ = [
   '4. CURRENT MOMENT: depict what is happening at the END of her reply. If the player\'s line is an intimate gesture (holding hands, headpat, hug, feeding, leaning on shoulder, kiss) and she accepts it, depict that gesture with her reaction.',
   '5. CAMERA = THE PLAYER (first-person POV): never draw the player\'s face or body. She is looking at viewer unless the moment says otherwise. Add "pov hands" only if the player\'s hand directly touches her (holding hands, headpat, cheek touch), small at the frame edge.',
   '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
-  '7. Setting is ancient China (Three Kingdoms era): no modern objects.',
+  '7. Setting is ancient China (Three Kingdoms era): no modern objects. WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
   '8. Do NOT write character names, count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
   'Output strictly JSON: {"orientation":"portrait or landscape (landscape only for wide scenery)","scene":"framing + location + time + lighting tags","outfit":"final clothing tags","action":"pose, gesture, gaze, props","expression":"facial expression tags"}'
 ].join('\n');

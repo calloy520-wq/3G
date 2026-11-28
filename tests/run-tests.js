@@ -466,7 +466,7 @@ test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提
   const c = load(st);
   const r = c.farmChatImage('甲', 'xiaotao', 'shy', '', false, { msg: '可以牽妳的手嗎', reply: '是、是的……', place: '香凝閣', time: '夜' });
   const dir = calls.find(x => /openrouter/.test(x.u)).body.messages;
-  assert.ok(dir[0].content.includes('NATURAL, ALIVE POSE') && dir[0].content.includes('towel'));
+  assert.ok(dir[0].content.includes('NATURAL, ALIVE POSE') && dir[0].content.includes('towel') && dir[0].content.includes('WEATHER'));
   assert.ok(dir[1].content.includes('可以牽妳的手嗎') && dir[1].content.includes('白') === false);
   assert.ok(r.prompt.includes('peach colored hair') && r.prompt.includes('sleepwear') && r.prompt.includes('holding hands') && r.prompt.includes('warm ambient light'));
   assert.ok(!r.prompt.includes('servant hanfu'), '導演換了服裝就不用預設服裝');
