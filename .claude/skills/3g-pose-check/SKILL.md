@@ -65,15 +65,15 @@ description: 3G 專案的肢體與畫風檢查：用單人高難度姿勢、手�
 
 ```bash
 node tools/nai-gen.js --out <scratchpad>/C2.png --size portrait \
-  --uc "ugly face, bad face, old, wrinkles, extra arms, extra fingers, fused fingers" \
-  --prompt "2girls, adult women, beautiful face, detailed eyes, long eyelashes, hug, embrace, face to face, upper body, blush, smile, chinese clothes, hanfu, garden, cherry blossoms"
+  --uc "ugly face, bad face, old, wrinkles, extra arms, extra fingers, fused fingers, realistic, photorealistic, semi-realistic, 3d, lips" \
+  --prompt "2girls, adult women, anime, cute, beautiful face, detailed eyes, long eyelashes, hug, embrace, face to face, upper body, blush, smile, chinese clothes, hanfu, garden, cherry blossoms"
 ```
 
 ## 實測紀錄（2026-11-28，成人模式關閉，全部沒有意外裸露）
 
 | 項目 | 結果 | 備註 |
 |---|---|---|
-| A2 跳躍揮劍 | 通過 | 雙手握劍、腿部動態正確；單人動作畫風偏寫實，加 `blush, cute` 可拉回甜美 |
+| A2 跳躍揮劍 | 通過 | 第一次偏寫實；加 `anime, cute` 並在負面詞加 `realistic, photorealistic, semi-realistic, 3d, lips` 後變成日系動漫，**之後都要這樣加** |
 | 雙人溫泉聊天 | 通過 | 浴巾完整、兩人分開清楚，畫風最穩 |
 | 誤闖浴室 | 通過 | 一人浴巾一人穿衣最好分辨，手抓浴巾、摀嘴都正確 |
 | 互相刷背 | 大致通過 | 毛巾泡泡像黏在背上 |

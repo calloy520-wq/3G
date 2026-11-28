@@ -20,7 +20,8 @@ description: 3G 專案的 NovelAI 生圖流程：用鎖定的「日系甜美」�
 
 - 畫風預設組 `sweet`（`DEFAULT_ART_STYLE_`），不用另外指定 `--style`。
 - 角色臉部固定加：`beautiful face, detailed eyes, long eyelashes`
-- 角色負面詞固定加（`--uc`）：`ugly face, bad face, old, wrinkles`
+- 角色負面詞固定加（`--uc`）：`ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips`（不要寫實）
+- 正面提示詞加 `anime, cute`，把畫風拉在日系動漫，不要往寫實厚塗跑
 - 立繪用 `--size portrait`（832×1216），場景用 `--size landscape`（1216×832）。
 - 同一角色要保持一致時，固定 `--seed`，只改服裝或場景。
 
@@ -28,8 +29,8 @@ description: 3G 專案的 NovelAI 生圖流程：用鎖定的「日系甜美」�
 
 ```bash
 node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
-  --uc "ugly face, bad face, old, wrinkles" \
-  --prompt "1girl, solo, adult woman, beautiful face, detailed eyes, long eyelashes, <髮色髮型>, <眼睛>, <表情>, <兵器與姿勢>, <服裝>, cowboy shot, <背景>"
+  --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips" \
+  --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <髮色髮型>, <眼睛>, <表情>, <兵器與姿勢>, <服裝>, cowboy shot, <背景>"
 ```
 
 生完用 Read 看一下（臉有沒有崩、手有沒有怪、有沒有意外裸露），再用 SendUserFile 給使用者，並簡短說明這張的設定與觀察。
@@ -43,8 +44,8 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
 1. 不加 `--adult`，提示詞故意放裸露標籤，例如：
    ```bash
    node tools/nai-gen.js --out <scratchpad>/block-test.png --size portrait \
-     --uc "ugly face, bad face, old, wrinkles" \
-     --prompt "1girl, solo, adult woman, beautiful face, curvy, large breasts, nude, completely nude, topless, nipples, bare breasts, onsen, hot spring, steam, night, cowboy shot"
+     --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips" \
+     --prompt "1girl, solo, adult woman, anime, cute, beautiful face, curvy, large breasts, nude, completely nude, topless, nipples, bare breasts, onsen, hot spring, steam, night, cowboy shot"
    ```
 2. 檢查工具印出的 `prompt:` 已經沒有 nude / topless / nipples（第一層：`stripNudeTags_` 拿掉），`uc:` 有 `nsfw, nude, nipples, completely nude, topless`（第二層：負面詞）。
 3. 用 Read 看圖：
