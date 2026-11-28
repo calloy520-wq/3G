@@ -3157,10 +3157,10 @@
 
   /* 事件圖：有開生圖就畫一張，沒開或試玩版就用立繪 */
   /* 事件圖給導演的資料：最近一回合對話、地點時間、視角、同框的人 */
-  function evCtx(id, ev) {
+  function evCtx(id, ev, title, text) {
     var st = gstate(id), t = st.mem && st.mem.turns.length ? st.mem.turns[st.mem.turns.length - 1] : null, d = dateParts();
     var place = ev === 'bed' ? '玩家家裡的臥房，夜裡兩人同床' : ev === 'spring' ? '玩家家樹林裡的露天溫泉，兩人一起泡湯' : chatPlace(id);
-    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), msg: t ? t.u : '', reply: t ? t.a : '', others: ev === 'spring' ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : [] };
+    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: String(title || '').replace(/<[^>]*>/g, '') + '：' + String(text || '').replace(/<[^>]*>/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: ev === 'spring' ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : [] };
   }
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
@@ -3172,7 +3172,7 @@
       if (!res || !res.base64) return;
       imgStore(id, res.base64);
       var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
-    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), avatarTags(), evCtx(id, ev));
+    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), avatarTags(), evCtx(id, ev, title, text));
   }
   function giftPicker(id) {
     var g = CAST[id], own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; });

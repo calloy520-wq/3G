@@ -521,9 +521,9 @@ function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third' || !!ctx.withPlayer;
   const others = (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, 1);
   const pov = '5. CAMERA = THE PLAYER (first-person POV): never draw the player\'s face or body. She is looking at viewer unless the moment says otherwise. Add "pov hands" only if the player\'s hand directly touches her (holding hands, headpat, cheek touch), small at the frame edge.';
-  const tp = '5. THIRD-PERSON CAMERA: the player (an adult woman; her looks are added automatically) is IN the shot with the heroine, interacting as the moment says (side by side, holding hands, hugging, leaning on each other, sharing the bath). Describe the player ONLY in "player_action": her pose, gesture, gaze, expression' + (ctx.playerBack ? ', seen from behind or the side so her face is not visible' : '') + '. Never give the player hair or eye colors.';
+  const tp = '5. THIRD-PERSON CAMERA: the player (an adult woman; her looks are added automatically) is IN the shot with the heroine, interacting as the moment says (side by side, holding hands, hugging, leaning on each other, sharing the bath). Describe the player ONLY in "player_action" (pose, gesture, gaze, expression) and "player_outfit"' + (ctx.playerBack ? ', seen from behind or the side so her face is not visible' : '') + '. Never give the player hair or eye colors.';
   let extra = '';
-  if (third) extra += ',"player_action":"the player\'s pose, gesture, expression"';
+  if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player is wearing in this moment (same outfit rules)"';
   if (others.length) extra += ',"others":[{"id":"' + others[0] + '","outfit":"...","action":"...","expression":"..."}]';
   const sys = FARM_DIRECTOR_RULES_
     .replace('ADULT_RULE', 'outfit MUST be "nude, completely nude" when she is bathing, in a hot spring, undressed or naked under the blanket (add "wet skin, steam" when bathing)')
@@ -535,13 +535,15 @@ function farmDirect_(g, ctx, adult) {
     'default_outfit: ' + g.outfit,
     'default_expression: ' + g.expr,
     others.length ? 'Also in the shot (describe in "others", same outfit rules): ' + others.map(function (id) { return id + ' ' + FARM_CAST_[id].name + ' — ' + FARM_CAST_[id].persona.slice(0, 60) + '; default_outfit: ' + FARM_CAST_[id].outfit; }).join(' / ') : '',
-    ev ? 'SPECIAL EVENT picture (keep this setting; build the shot around THIS pose idea and vary the camera angle and framing — full body, from above, from the side, cowboy shot — instead of always a close-up): scene ' + ev.scene + '; pose idea ' + ev.action + '; outfit idea ' + ev.outfit : '',
+    ev ? 'SPECIAL EVENT picture. What is happening (read it and decide everything yourself — pose, outfit, framing, angle — from the story, the relationship and the recent conversation): ' + String(ctx.story || '').slice(0, 300) : '',
+    ctx.summary ? 'What she remembers about the player: ' + String(ctx.summary).slice(0, 300) : '',
+    Array.isArray(ctx.turns) && ctx.turns.length ? 'Recent conversation: ' + ctx.turns.slice(-2).map(function (t) { return 'Player: ' + String(t && t.u || '').slice(0, 120) + ' / Her: ' + String(t && t.a || '').slice(0, 120); }).join(' ; ') : '',
     'Location: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
     'Mood hint: ' + String(ctx.mood || 'smile'),
     ctx.msg ? 'Player says: ' + String(ctx.msg).slice(0, 200) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(0, 240) : ''
   ].filter(Boolean).join('\n');
-  try { return callOpenRouterJson_(sys, user, { temperature: ev ? 0.75 : 0.35, maxTokens: 500 }); } catch (e) { return null; }
+  try { return callOpenRouterJson_(sys, user, { temperature: ev ? 0.6 : 0.35, maxTokens: 500 }); } catch (e) { return null; }
 }
 
 // 畫角色：固定長相（look）＋服裝＋表情＋動作＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；
@@ -559,8 +561,7 @@ const FARM_PLAYER_LOOKS_ = {
   f: 'long black hair, elegant hair bun, hairpin'
 };
 const FARM_EVENT_SCENES_ = {
-  spring: { poses: ['leaning her head on the player\'s shoulder, eyes closed', 'splashing water playfully, laughing', 'sitting on a rock at the edge, legs in the water, wringing out her wet hair', 'back turned, looking back over her shoulder, wet hair over one shoulder', 'pouring hot water over her shoulder with a wooden bucket', 'stretching her arms above her head, relaxed sigh', 'resting her arms on the rocks, chin on her arms, smiling at viewer'],
-    outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning head on another girl\'s shoulder, partially submerged', scene: 'upper body, sitting side by side in hot spring, shoulder to shoulder, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
+  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning head on another girl\'s shoulder, partially submerged', scene: 'upper body, sitting side by side in hot spring, shoulder to shoulder, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
     player: 'from behind, back view, face not visible, bare shoulders, towel on head, partially submerged' },
   wedding: { outfit: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments', expr: 'blush, happy tears, smile', action: 'holding red silk, looking at viewer, slight head tilt', scene: 'upper body, wedding chamber, red candles, warm lighting, bokeh' },
   fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
@@ -573,8 +574,7 @@ const FARM_EVENT_SCENES_ = {
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'tying a red string around viewer\'s wrist, pov hands', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
   heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer, pov hands', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
-  bed: { outfit: 'thin white silk sleepwear, loose collar, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching to touch viewer\'s cheek, pov hands', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, completely nude, hair down',
-    poses: ['lying face to face on the pillow, foreheads almost touching, holding hands between them', 'lying on her stomach, propped on elbows, chin in hands, legs kicking up behind her, teasing smile', 'sitting on the edge of the bed, letting her hair down, glancing back over shoulder', 'kneeling on the bed, leaning in close to viewer, about to kiss', 'lying on her back, hair spread across the pillow, one arm stretched toward viewer, inviting smile', 'morning, waking up in bed, stretching arms above head, sleepy smile, soft sunlight through the curtains', 'curled up against the player, head on the player\'s chest, eyes closed, peaceful'] },
+  bed: { outfit: 'thin white silk sleepwear, loose collar, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching to touch viewer\'s cheek, pov hands', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, completely nude, hair down', },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
 };
 function farmImgQuota_(nm) {
@@ -680,21 +680,18 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   const nudeOutfit = ev.nudeOk ? (ev.nudeOutfit || 'nude, completely nude') : '';
   let parts = { outfit: nudeOutfit || ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, look: look };
   /* 導演：讀最近的對話與地點，在事件的場景裡重新決定構圖與姿勢（失敗就用固定畫面） */
-  /* 每次抽一個不同的姿勢給導演當靈感，不會每張都一樣 */
-  const pose = Array.isArray(ev.poses) && ev.poses.length ? ev.poses[Math.floor(Math.random() * ev.poses.length)] : ev.action;
-  const evx = Object.assign({}, ev, { action: pose });
-  parts.action = pose;
-  const d = farmDirect_(g, Object.assign({}, c, { event: evx, mood: 'shy', withPlayer: withPlayer, playerBack: playerBack, hot: true }), adult);
+  /* 導演自己讀劇情（事件台詞、最近對話、記憶）決定姿勢、服裝、構圖；ev 的固定畫面只在導演失敗時用 */
+  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', withPlayer: withPlayer, playerBack: playerBack }), adult);
   if (d && (d.scene || d.action)) {
-    parts = { orientation: d.orientation, outfit: nudeOutfit || d.outfit || ev.outfit, expression: d.expression || ev.expr, action: d.action || ev.action, scene: d.scene || ev.scene, look: look };
-    if (Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; }).map(function (o) { return Object.assign({}, o, nudeOutfit ? { outfit: nudeOutfit } : {}); });
+    parts = { orientation: d.orientation, outfit: d.outfit || nudeOutfit || ev.outfit, expression: d.expression || ev.expr, action: d.action || ev.action, scene: d.scene || ev.scene, look: look };
+    if (Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });
   } else if ((c.others || []).length) {
     parts.others = c.others.slice(0, 1).map(function (id) { return { id: id, outfit: nudeOutfit || (FARM_CAST_[id] && FARM_CAST_[id].outfit), action: ev.action, expression: ev.expr }; });
   }
   if (withPlayer) {
     const pa = farmTags_(d && d.player_action, 160) || (ev.player ? '' : 'beside her, smiling');
-    parts.player = [playerBack ? 'from behind, back view, face not visible' : '', ev.player && playerBack ? ev.player : '', pa].filter(Boolean).join(', ');
-    if (ev.nudeOk) parts.playerOutfit = 'nude, towel on head';
+    parts.player = [playerBack ? 'from behind, back view, face not visible' : '', ev.player && playerBack && !d ? ev.player : '', pa].filter(Boolean).join(', ');
+    if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; else if (ev.nudeOk && !d) parts.playerOutfit = 'nude';
   }
   return farmDrawCast_(name, charId, parts, adult);
 }
