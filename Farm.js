@@ -469,7 +469,11 @@ const FARM_EVENT_SCENES_ = {
   mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' },
   duel: { outfit: '', expr: 'fierce, confident smile', action: 'swinging spear, dynamic pose, hair flowing in wind, from below', scene: 'cowboy shot, ancient town street, dust, dramatic lighting, motion lines, daytime' },
   defend: { outfit: '', expr: 'serious, glaring', action: 'holding weapon, battle stance, dynamic pose, hair flowing', scene: 'cowboy shot, night, moonlight, lanterns, ancient town street, dramatic lighting' },
-  feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, red lanterns, crowd in background, daytime, bokeh' }
+  feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, red lanterns, crowd in background, daytime, bokeh' },
+  lantern: { outfit: 'festive red hanfu, hair ornaments', expr: 'gentle smile, blush', action: 'holding a rabbit-shaped paper lantern, looking back at viewer', scene: 'upper body, lantern festival, night, many glowing paper lanterns, crowd bokeh, warm light' },
+  moon: { outfit: '', expr: 'soft smile, blush', action: 'sitting, holding half a mooncake toward viewer', scene: 'upper body, night, huge full moon, courtyard, osmanthus tree, moonlight, warm lantern light' },
+  qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'tying a red string around viewer\'s wrist, pov hands', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
+  newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
 };
 function farmImgQuota_(nm) {
   const cache = CacheService.getScriptCache();
