@@ -68,7 +68,7 @@
     background: var(--cinnabar); color: #fff; border-color: #6e1f17; }
   @media (pointer: coarse) { .pad { display: grid; } .act { display: block; } .keys { display: none; } }
 
-  .keys { position: fixed; left: 12px; bottom: 12px; font-size: 12px; line-height: 1.6; color: var(--paper); text-shadow: 0 1px 2px rgba(0,0,0,0.7); max-width: 230px; }
+  .keys { position: fixed; left: 12px; bottom: 12px; font-size: 12px; line-height: 1.6; color: var(--paper); text-shadow: 0 1px 2px rgba(0,0,0,0.7); max-width: 230px; pointer-events: none; }
   .toast { position: fixed; left: 50%; top: calc(84px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: rgba(47, 36, 24, 0.9);
     color: var(--paper); padding: 7px 14px; border-radius: 4px; font-size: 14px; pointer-events: none; opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
   .toast.show { opacity: 1; }
@@ -121,6 +121,19 @@
   .menu-grid .mi { font-size: 24px; line-height: 1.2; }
   .menu-grid b { font-size: 15px; }
   .menu-grid small { font-size: 11px; color: var(--muted); line-height: 1.3; text-align: center; }
+  .bagtop { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .bagtop div { flex: 1 1 30%; background: #fff3c4; border: 1.5px solid #d4bf94; border-radius: 8px; padding: 6px 10px; }
+  .bagtop small { display: block; font-size: 12px; color: var(--muted); }
+  .bagtop b { font-size: 18px; }
+  .bagtop .debtbox { background: #f7ddd6; }
+  .bagl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .bagi { background: #f6edd6; border: 1px solid #d4bf94; border-radius: 4px; padding: 2px 8px; font-size: 14px; }
+  .leave { text-align: center; padding: 6px 4px 2px; }
+  .leave-ic { font-size: 54px; line-height: 1.1; animation: sway 2.4s ease-in-out infinite; transform-origin: top center; }
+  @keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+  .leave h2 { margin: 6px 0 4px; letter-spacing: 0.1em; }
+  .leave p { color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .leave-ic { animation: none; } }
   .chip.quest { color: #6b3d0a; background: #fff3c4; cursor: pointer; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .npc .emo { flex: 0 0 auto; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 56px; background: #efe3c8; border-radius: 8px; }
   .intro.chap h2 { font-size: 26px; letter-spacing: 4px; color: #8a3324; }
@@ -177,7 +190,6 @@
 
 <div class="hud" id="hud">
   <button class="chip date tog" id="hudTog" type="button" aria-label="展開狀態"><span id="hEra">正月</span><span class="season" id="hSeason">春</span><span id="hDay">初一</span><span class="num" id="hClock">06:00</span><span class="more-ic" id="hMoreIc">▾</span></button>
-  <div class="chip"><span class="num" id="hMoney">300 文</span></div>
   <div class="chip"><span class="stam"><i id="hStam"></i></span></div>
   <button class="chip menu-btn" id="menuBtn" type="button">選單</button>
   <div class="hud-more" id="hudMore">
@@ -201,7 +213,7 @@
 <div class="tools" id="tools">
   <button class="tool" data-tool="seed" type="button"><span class="ic">🌱</span><span class="lb" id="tSeedLb">青菜 6</span></button>
   <button class="tool" data-tool="can" type="button"><span class="ic">💧</span><span class="lb" id="tCanLb">水 30</span></button>
-  <button class="tool" data-tool="bag" type="button"><span class="ic">🎒</span><span class="lb">工具</span></button>
+  <button class="tool" data-tool="bag" type="button"><span class="ic">🎒</span><span class="lb">背包</span></button>
   <button class="tool auto" id="autoBtn" type="button"><span class="ic">⟳</span><span class="lb" id="autoLb">一鍵農事</span></button>
 </div>
 
@@ -550,7 +562,13 @@
     return '';
   }
   function openTools(msg) {
-    showPanel('<h2>🎒 工具</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
+    var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return '<span class="bagi">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
+    var seeds = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0; }).map(function (k) { return '<span class="bagi">' + CROPS[k].name + '種子 <b>' + S.seeds[k] + '</b></span>'; }).join('');
+    var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠里長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
+      '<h3>材料</h3><div class="bagl"><span class="bagi">木料 <b>' + S.mat.wood + '</b></span><span class="bagi">石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
+      '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
+      (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '');
+    showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
       var lv = toolLv(k), B = TOOL_BASIC[k], mk = '';
       if (!lv && B) { var ok = S.mat.wood >= B.wood && S.mat.stone >= B.stone; mk = '<button type="button" data-tmake="' + k + '"' + (ok ? '' : ' disabled') + '>自己做（木 ' + B.wood + (B.stone ? '、石 ' + B.stone : '') + '）</button>'; }
       return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + (lv ? TOOLS[k].name : '・' + TOOLS[k].name) + '<br><span class="pr">' + toolEffect(k, lv) + '</span></span>' + mk + '</div>';
@@ -1417,29 +1435,29 @@
   }
   var HOUSE_ROWS = {
     1: ['WWUWMWW',
-        'WBFFFkW',
-        'WBFFTFW',
+        'WBBFFkW',
+        'WBBFTFW',
         'WFFFFFW',
         'WFFFFFW',
         'WWWOWWW'],
     2: ['WWUWMWMWWW',
-        'WBFFFFCFkW',
-        'WBFFFFFFFW',
+        'WBBFFFCFkW',
+        'WBBFFFFFFW',
         'WFFFTTFFFW',
         'WFFFFFFFFW',
         'WFFFFFFFFW',
         'WWWWWOWWWW'],
     3: ['WWWUWWMWWMWW',
-        'WBFFFFFFCFkW',
-        'WBFFFFFFFFFW',
+        'WBBFFFFFCFkW',
+        'WBBFFFFFFFFW',
         'WFFFFTTFFFFW',
         'WFFFFTTFFFFW',
         'WFFFFFFFFFFW',
         'WFFFFFFFFFFW',
         'WWWWWOWWWWWW'],
     4: ['WWWMWWUWWWMWWW',
-        'WBFFFFFFFFCCkW',
-        'WBFFFFFFFFFFFW',
+        'WBBFFFFFFFCCkW',
+        'WBBFFFFFFFFFFW',
         'WFFFFFTTFFFFFW',
         'WFFFFFTTFFFFFW',
         'WFFFFFFFFFFFFW',
@@ -1985,6 +2003,8 @@
     if (b.dataset.storyact === 'c5') return storyC5Win();
     if (b.dataset.storylog) return openStoryLog();
     if (b.dataset.deed) return buyDeed(b.dataset.deed);
+    if (b.dataset.leave === 'stay') return closePanel();
+    if (b.dataset.leave === 'go') return doLeave();
     if (b.dataset.festopen) return openFestival();
     if (b.dataset.me) return openMe();
     if (b.dataset.mepose && ME_POSES[b.dataset.mepose]) return drawMePose(b.dataset.mepose);
@@ -3517,7 +3537,6 @@
     document.getElementById('hEra').textContent = d.month;
     document.getElementById('hSeason').textContent = d.season;
     document.getElementById('hDay').textContent = d.dayTxt + (fz ? '・' + fz.name : '');
-    document.getElementById('hMoney').textContent = fmtMoney(S.money);
     document.getElementById('hDebtChip').hidden = !(S.debt > 0);
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
     var qg = S.intro ? storyGoal() : '', qe = document.getElementById('hQuest'); qe.hidden = !qg; if (qg) qe.textContent = '📜 ' + qg;
@@ -4194,9 +4213,39 @@
     refreshHud();
     if (S.map === 'village' && S.intro) setTimeout(function () { if (veil.hidden) storyCheck('village'); }, 900);
   }
+  /* ---------- 防止手機誤按「上一頁」：先放一層歷史紀錄，按返回時問要不要離開 ---------- */
+  var LEAVING = false, guardArmed = false;
+  function armBackGuard() {
+    try {
+      if (HAS_GAS && google.script.history) { google.script.history.push({ farm: Date.now() }, {}, ''); }
+      else { window.history.pushState({ farm: Date.now() }, ''); }
+      guardArmed = true;
+    } catch (e) { guardArmed = false; }
+  }
+  function onBackPressed() {
+    if (LEAVING) return;
+    armBackGuard();
+    if (lockPanel) return;   /* 登入、序章、劇情中：只擋下返回，不打斷 */
+    showPanel('<div class="leave"><div class="leave-ic">🏮</div><h2>要離開桃源鎮嗎？</h2><p>' + (HAS_GAS ? '離開前會先幫妳存檔。' : '進度存在這台裝置。') + '田裡的作物會等妳回來。</p>' +
+      '<div class="btns"><button type="button" data-leave="go">' + (HAS_GAS ? '存檔後離開' : '離開') + '</button><button class="main" type="button" data-leave="stay">留下來繼續玩</button></div></div>');
+  }
+  function doLeave() {
+    LEAVING = true; save();
+    var go = function () { try { window.history.go(-2); } catch (e) { /* 略過 */ } };
+    if (HAS_GAS && CLOUD.name) { panel.querySelector('[data-leave="go"]').textContent = '存檔中……'; cloudSave('force'); setTimeout(go, 1200); } else go();
+  }
+  function setupBackGuard() {
+    try {
+      if (HAS_GAS && google.script.history) google.script.history.setChangeHandler(function () { onBackPressed(); });
+      else window.addEventListener('popstate', onBackPressed);
+      armBackGuard();
+    } catch (e) { /* 不支援就算了 */ }
+    window.addEventListener('beforeunload', function (e) { if (LEAVING) return; save(); if (HAS_GAS && CLOUD.name) { e.preventDefault(); e.returnValue = ''; } });
+  }
   function startLoop() {
     if (loopStarted) return; loopStarted = true;
     imgLoadLatest();
+    setupBackGuard();
     document.getElementById('zoom').addEventListener('click', function () { this.hidden = true; });
     document.getElementById('hQuest').addEventListener('click', openStoryLog);
     document.getElementById('hudTog').addEventListener('click', function () { var h = document.getElementById('hud'); h.classList.toggle('open'); try { localStorage.setItem('farm_hud_open', h.classList.contains('open') ? '1' : '0'); } catch (e) { /* 略過 */ } refreshHud(); });
