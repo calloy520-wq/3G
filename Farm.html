@@ -412,6 +412,7 @@
   GOODS.herb = { name: '草藥', sell: 60, kind: 'herb' };
   GOODS.m_zongzi = { name: '粽子', sell: 120, kind: 'dish' };
   GOODS.meat_chicken = { name: '雞肉', sell: 160, kind: 'animal' };
+  GOODS.mushroom = { name: '香菇', sell: 70, kind: 'herb' };
   /* 家常菜：灶台隨時能做，可以吃（體力）也可以賣 */
   var HOME_DISHES = {
     fegg:   { name: '荷包蛋', need: { egg: 1 }, sell: 80, stam: 20 },
@@ -420,7 +421,8 @@
     drum:   { name: '烤雞腿', need: { meat_chicken: 1 }, sell: 230, stam: 40 },
     corncb: { name: '玉米雞丁', need: { meat_chicken: 1, corn: 1 }, sell: 320, stam: 50 },
     congee: { name: '雞肉粥', need: { meat_chicken: 1, rice: 1 }, sell: 330, stam: 55 },
-    csoup:  { name: '蘿蔔雞湯', need: { meat_chicken: 1, radish: 1 }, sell: 340, stam: 60 }
+    csoup:  { name: '蘿蔔雞湯', need: { meat_chicken: 1, radish: 1 }, sell: 340, stam: 60 },
+    mush:   { name: '香菇雞湯', need: { meat_chicken: 1, mushroom: 2 }, sell: 420, stam: 70 }
   };
   Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; GOODS['h_' + k] = { name: r.name, sell: r.sell, kind: 'dish', stam: r.stam }; });
   GOODS.m_mooncake = { name: '月餅', sell: 150, kind: 'dish' };
@@ -841,10 +843,58 @@
     var r = rng(77);
     for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
     for (y = SPRING.y0 - 1; y <= SPRING.y1 + 1; y++) for (x = SPRING.x0 - 1; x <= SPRING.x1 + 1; x++) set(x, y, (x >= SPRING.x0 && x <= SPRING.x1 && y >= SPRING.y0 && y <= SPRING.y1) ? 'h' : 'g');
+    for (x = 36; x <= 38; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
+    set(39, 21, 'E'); set(39, 22, 'E');
+    warps[fidx(39, 21)] = { to: 'hill', name: '後山' }; warps[fidx(39, 22)] = { to: 'hill', name: '後山' };
+    set(37, 20, 'n'); signs[fidx(37, 20)] = '往後山：礦脈、藥草、山中小潭';
     set(SPRING.x0 - 1, SPRING.y1 + 2, 'n'); signs[fidx(SPRING.x0 - 1, SPRING.y1 + 2)] = '樹林深處冒著熱氣……挖開就是溫泉。挖好後一天能泡一次，傍晚鎮上的人也會來泡';
     return { id: 'farm', name: '自家農場', w: W, h: H, tiles: t, signs: signs, warps: warps, outdoor: true };
   }
 
+  /* 後山（從農場樹林東邊出去）：礦脈 I（十字鎬，每條每天 3 下）、藥草叢 Y（每天採一次）、山中小潭（釣魚、裝水） */
+  var HW = 34, HH = 24;
+  function buildHill() {
+    var W = HW, H = HH, t = [], signs = {}, warps = {}, x, y, r = rng(4242);
+    function set(x, y, v) { t[y * W + x] = v; }
+    function get(x, y) { return t[y * W + x]; }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) set(x, y, (x === 0 || y === 0 || x === W - 1 || y === H - 1) ? 't' : 'g');
+    for (x = 1; x < W - 1; x++) { set(x, 1, 'c'); if (x > 20 && x < 31) set(x, 13, 'c'); }
+    set(31, 2, 'c'); set(32, 2, 'c'); set(32, 3, 'c');
+    for (y = 14; y <= 19; y++) for (x = 21; x <= 29; x++) if (!((x === 21 || x === 29) && (y === 14 || y === 19))) set(x, y, 'w');
+    for (x = 1; x <= 17; x++) { set(x, 12, 'p'); set(x, 13, 'p'); }
+    for (y = 4; y <= 12; y++) set(16, y, 'p');
+    for (x = 17; x <= 20; x++) set(x, 16, 'p');
+    for (y = 13; y <= 16; y++) set(17, y, 'p');
+    for (x = 8; x <= 25; x++) set(x, 4, 'p');
+    set(0, 12, 'E'); set(0, 13, 'E');
+    warps[12 * W] = { to: 'farm', x: 38, y: 21, name: '自家農場' }; warps[13 * W] = { to: 'farm', x: 38, y: 22, name: '自家農場' };
+    [[6, 2], [10, 2], [14, 2], [19, 2], [24, 2], [28, 3], [31, 6]].forEach(function (p) { set(p[0], p[1], 'I'); });
+    [[4, 8], [9, 7], [12, 16], [5, 18], [9, 20], [20, 9], [26, 8], [31, 12], [14, 21], [24, 21]].forEach(function (p) { set(p[0], p[1], 'Y'); });
+    set(3, 11, 'n'); signs[11 * W + 3] = '後山：北邊石壁有礦脈（十字鎬），林子裡有藥草，東南的小潭可以釣魚。每天都會長回來';
+    for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (get(x, y) === 'g' && r() < 0.17 && !(x < 4 && y > 9 && y < 16)) set(x, y, r() < 0.2 ? 'y' : 't');
+    return { id: 'hill', name: '後山', w: W, h: H, tiles: t, signs: signs, warps: warps, outdoor: true, entry: { x: 1, y: 12 } };
+  }
+  function hillDay() { if (!S.hill || S.hill.day !== S.day) S.hill = { day: S.day, mine: {}, herb: {} }; return S.hill; }
+  function mineVein(x, y) {
+    var hd = hillDay(), k = y * HW + x, n = hd.mine[k] || 0;
+    if (!toolLv('pick')) return toast('石壁裡閃著礦石的光……要有十字鎬才挖得動（木匠鋪買，或背包裡用材料做）');
+    if (n >= 3) return toast('這條礦脈今天挖空了，明天再來');
+    if (!spend(3)) return;
+    hd.mine[k] = n + 1; anim('hoe');
+    var r = Math.random() + toolLv('pick') * 0.03, got = r > 0.93 ? 'ore_jade' : r > 0.72 ? 'ore_iron' : r > 0.35 ? 'ore_copper' : '';
+    if (got) S.bag[got] = (S.bag[got] || 0) + 1; else S.mat.stone += 2;
+    burst(x, y, got ? '#f4d77a' : '#b9b2a2', 12); refreshHud();
+    toast((got ? '挖到' + GOODS[got].name + '！' : '敲下 2 塊石料') + '（這條今天還能挖 ' + (2 - n) + ' 下）');
+  }
+  function pickHerb(x, y) {
+    var hd = hillDay(), k = y * HW + x;
+    if (hd.herb[k]) return toast('今天採過了，明天會再長出來');
+    if (!spend(1)) return;
+    hd.herb[k] = 1; anim('walk');
+    var mush = Math.random() < 0.45;
+    S.bag.herb = (S.bag.herb || 0) + 1; if (mush) S.bag.mushroom = (S.bag.mushroom || 0) + 1;
+    burst(x, y, '#9ad07a', 10); refreshHud(); toast('採到草藥' + (mush ? '，還有一朵香菇！' : '！'));
+  }
   function buildInterior(id, rows, entry, exitTo, name) {
     var h = rows.length, w = rows[0].length, t = [], warps = {}, signs = {};
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
@@ -1503,6 +1553,7 @@
     var lv = S.houseLv || 1, hr = HOUSE_ROWS[lv];
     MAPS.farm = buildFarm(lv);
     MAPS.village = buildVillage();
+    MAPS.hill = buildHill();
     MAPS.house = buildInterior('house', hr, { x: hr[hr.length - 1].indexOf('O'), y: hr.length - 2 }, { x: houseDoor(lv).x, y: houseDoor(lv).y + 1 }, houseOf(lv).name);
     MAPS.coop = buildInterior('coop', ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: 4, y: 4 }, { x: COOP.door.x, y: COOP.door.y + 1 }, '雞舍');
     MAPS.barn = buildInterior('barn', ['WWMWWWWMWW', 'WZZFFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'], { x: 5, y: 5 }, { x: BARN.door.x, y: BARN.door.y + 1 }, '牛棚');
@@ -1633,7 +1684,7 @@
     Object.keys(f.plots).forEach(function (k) { if (!d.plots[k]) d.plots[k] = f.plots[k]; });
     d.houseLv = Math.max(1, Math.min(HOUSE_MAX, Math.floor(Number(d.houseLv) || 1))); d.upgradePending = !!d.upgradePending && d.houseLv < HOUSE_MAX;
     if (!Array.isArray(d.inbox)) d.inbox = [];
-    if (['farm', 'house', 'coop', 'barn', 'village'].indexOf(d.map) < 0) d.map = 'house';
+    if (['farm', 'house', 'coop', 'barn', 'village', 'hill'].indexOf(d.map) < 0) d.map = 'house';
     if (!d.pos || typeof d.pos.x !== 'number' || typeof d.pos.y !== 'number') { d.map = 'house'; d.pos = { x: 3, y: 4 }; }
     d.v = CUR_VER;
     return d;
@@ -1721,7 +1772,7 @@
       return;
     }
     var hasDebris = !!debrisAt(tx, ty);
-    var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQVJh'.indexOf(t) >= 0;
+    var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQVJhIY'.indexOf(t) >= 0;
     if (actable) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     if (walkable(tx, ty)) { var p2 = bfs(P.x, P.y, function (x, y) { return x === tx && y === ty; }); if (p2) { P.path = p2; P.after = null; } }
   }
@@ -1746,6 +1797,8 @@
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
     if (t === 'J') return openNpc('mayor');
     if (t === 'h') return S.spring >= 2 ? soak(undefined) : openSpringBuild();
+    if (t === 'I') return mineVein(f.x, f.y);
+    if (t === 'Y') return pickHerb(f.x, f.y);
     if (t === 'w' && toolLv('rod')) return startFishing(f.x, f.y);
     if (t === 'X') return ship();
     if (t === 'L' || t === 'w') {
@@ -2711,7 +2764,7 @@
     var outs = list.filter(isOut); list = list.filter(function (id) { return !isOut(id); });
     var owner = CAST[where] && CAST[where].kind === 'town' ? where : null;
     var html = owner ? '<h3>老闆</h3><div class="row"><span class="nm">' + CAST[owner].name + '<br><span class="pr">' + (gstate(owner).met ? hearts(gstate(owner).aff) : '還不太熟') + '</span></span><button type="button" data-general="' + owner + '">聊聊</button></div>' : '';
-    if (outs.length) html += '<p class="pr">' + outs.map(function (id) { return gstate(id).met ? CAST[id].name : '有位姑娘'; }).join('、') + '出門了，' + (walkPlan().filter(function (w) { return outs.indexOf(w.id) >= 0 && w.where === 'farm'; }).length ? '好像往妳家那邊去了。' : '在鎮上街頭說不定碰得到。') + '</p>';
+    if (outs.length) html += '<p class="pr">' + outs.map(function (id) { return gstate(id).met ? CAST[id].name : '有位姑娘'; }).join('、') + '出門了，' + (walkPlan().filter(function (w) { return outs.indexOf(w.id) >= 0 && w.where !== 'village'; }).length ? '好像往妳家或後山那邊去了。' : '在鎮上街頭說不定碰得到。') + '</p>';
     if (!list.length) return html;
     return html + '<h3>' + (where === 'courtesan' ? '閣中的姑娘' : '在場的人') + '</h3>' + list.map(function (id) {
       var g = CAST[id], st = gstate(id), paid = !g.visit || st.paidDay === S.day;
@@ -3272,7 +3325,7 @@
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
       if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18)) return out.push({ id: id, where: 'farm', spot: 'spa' });
-      if (slot === 1 && st.met && r2 > 0.9) return out.push({ id: id, where: 'farm', spot: 'hill' });
+      if (slot < 2 && st.met && r2 > (g.kind === 'general' ? 0.72 : 0.88)) return out.push({ id: id, where: 'hill', spot: 'hill' });
       var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
       if (r < p && town < 8) { town++; out.push({ id: id, where: 'village', spot: TOWN_SPOTS[Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
     });
@@ -3281,7 +3334,7 @@
   function isOut(id) { return walkPlan().some(function (w) { return w.id === id; }); }
   function walkSpotXY(w) {
     if (w.spot === 'spa') return { x: (SPRING.x0 + SPRING.x1) / 2, y: (SPRING.y0 + SPRING.y1) / 2, r: 1 };
-    if (w.spot === 'hill') return { x: (FOREST.x0 + FOREST.x1) / 2, y: (FOREST.y0 + FOREST.y1) / 2, r: 4 };
+    if (w.spot === 'hill') return { x: 12, y: 10, r: 6 };
     return w.spot;
   }
   function walkOk(x, y, w) {
@@ -3289,7 +3342,7 @@
     var t = getT(x, y); return w.where === 'village' ? (t === 'p' || t === 'g') : (t === 'g' || t === 'p');
   }
   function stepWalkers(dt) {
-    if (!M || VISIT || (M.id !== 'village' && M.id !== 'farm')) { WALK = {}; WALK_KEY = ''; return; }
+    if (!M || VISIT || (M.id !== 'village' && M.id !== 'farm' && M.id !== 'hill')) { WALK = {}; WALK_KEY = ''; return; }
     var key = M.id + ':' + S.day + ':' + walkSlot();
     if (key !== WALK_KEY) {
       WALK_KEY = key; var old = WALK; WALK = {};
@@ -3907,7 +3960,7 @@
   function inPasture(x, y) { return M.id === 'farm' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1; }
   function drawFarmTile(x, y) {
     var t = getT(x, y), px = x * TS, py = y * TS;
-    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S' || t === 'Q' || t === 'V' || t === 'J' || t === 'h') drawGrass(x, y, false);
+    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S' || t === 'Q' || t === 'V' || t === 'J' || t === 'h' || t === 'I' || t === 'Y') drawGrass(x, y, false);
     if (t === 'A') { ctx.fillStyle = (x + y) % 2 ? '#a79a9e' : '#9e9196'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(60,40,60,0.15)'; ctx.fillRect(px, py + TS - 3, TS, 3); }
     if (t === 'J') drawQuestBoard(px, py);
     if (t === 'h') drawSpring(x, y);
@@ -3936,9 +3989,35 @@
     if (t === 'f') drawBamboo(x, y);
     if (t === 'n') drawSign(px, py);
     if (t === 'X') drawBox(px, py);
+    if (t === 'c') drawCliff(x, y);
+    if (t === 'I') drawVein(x, y);
+    if (t === 'Y') drawHerb(x, y);
     if (t === 'L') drawWell(px, py);
     var d = debrisAt(x, y);
     if (d && t !== 's') drawDebris(px, py, d);
+  }
+  function drawCliff(x, y) {
+    var px = x * TS, py = y * TS;
+    ctx.fillStyle = '#8a7f6e'; ctx.fillRect(px, py, TS, TS);
+    ctx.fillStyle = '#9c917e'; ctx.fillRect(px + 3 + (x % 3) * 4, py + 6, 18, 12); ctx.fillRect(px + 20 - (x % 2) * 6, py + 24, 22, 13);
+    ctx.fillStyle = '#6b6152'; ctx.fillRect(px, py + TS - 6, TS, 6); ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(px, py + TS, TS, 5);
+    ctx.fillStyle = '#5f8a3e'; if (hash(x, y) > 0.5) { ctx.beginPath(); ctx.ellipse(px + 10 + hash(y, x) * 26, py + 4, 7, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (y === 13 && (x === 25 || x === 26)) {
+      ctx.fillStyle = 'rgba(200,232,245,0.9)'; ctx.fillRect(px + 4, py, TS - 8, TS);
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; for (var i = 0; i < 3; i++) { var o = (now * 60 + i * 16) % TS; ctx.beginPath(); ctx.moveTo(px + 10 + i * 12, py + o); ctx.lineTo(px + 10 + i * 12, py + o + 10); ctx.stroke(); }
+    }
+  }
+  function drawVein(x, y) {
+    var px = x * TS, py = y * TS, used = S.hill && S.hill.day === S.day ? (S.hill.mine[y * HW + x] || 0) : 0;
+    if (!drawProp('rock', px, py, 1.15, true)) { ctx.fillStyle = '#7d7a72'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 22, 16, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (used < 3) for (var i = 0; i < 3 - used; i++) { var a = now * 2 + i * 2.1 + x; ctx.fillStyle = 'rgba(255,230,140,' + (0.55 + Math.sin(a) * 0.35) + ')'; ctx.beginPath(); ctx.arc(px + 14 + i * 10, py + 22 + (i % 2) * 8, 2.6, 0, Math.PI * 2); ctx.fill(); }
+  }
+  function drawHerb(x, y) {
+    var px = x * TS, py = y * TS, done = S.hill && S.hill.day === S.day && S.hill.herb[y * HW + x];
+    ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.beginPath(); ctx.ellipse(px + 24, py + 40, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = done ? '#7f9a5a' : '#4f8f3c';
+    for (var i = 0; i < 6; i++) { var a = -Math.PI / 2 + (i - 2.5) * 0.45; ctx.beginPath(); ctx.ellipse(px + 24 + Math.cos(a) * 9, py + 32 + Math.sin(a) * 9, 4, 9, a + Math.PI / 2, 0, Math.PI * 2); ctx.fill(); }
+    if (!done) { ctx.fillStyle = '#f2f0f8'; [[16, 22], [30, 20], [24, 16]].forEach(function (q) { ctx.beginPath(); ctx.arc(px + q[0], py + q[1], 3, 0, Math.PI * 2); ctx.fill(); }); ctx.fillStyle = '#b56a3a'; ctx.beginPath(); ctx.ellipse(px + 34, py + 38, 5, 3, 0, Math.PI, 0); ctx.fill(); }
   }
   function drawSoil(x, y) {
     var px = x * TS, py = y * TS, k = fidx(x, y), pl = world().plots[k], d = world().debris[k];
@@ -4363,7 +4442,7 @@
     var t = getT(f.x, f.y);
     if (t === 'w') return toolLv('rod') ? 'ok' : 'info';
     if (toolLv('net') && M.outdoor && bugNear(f.x + 0.5, f.y + 0.5, netR())) return 'ok';
-    if (t !== 's') return 'SXnEBUkCTNRZQVJhL'.indexOf(t) >= 0 ? 'info' : null;
+    if (t !== 's') return 'SXnEBUkCTNRZQVJhLIY'.indexOf(t) >= 0 ? 'info' : null;
     var pl = world().plots[fidx(f.x, f.y)];
     if (plotReady(pl) || !pl.till) return 'ok';
     if (!pl.crop) return S.seeds[S.cropSel] > 0 ? 'ok' : 'bad';
@@ -4406,6 +4485,7 @@
         drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
       } else if (M.id === 'village') { drawVillage(); drawWalkers(); }
+      else if (M.id === 'hill') drawWalkers();
     } else {
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawInteriorTile(x, y);
       drawFurniture();
