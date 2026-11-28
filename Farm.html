@@ -115,6 +115,12 @@
   .wpic img { cursor: zoom-in; }
   .btns button.danger { background: #b23a2b; color: #fff; border-color: #7e2216; }
   .btns button.danger:disabled { opacity: 0.6; }
+  .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
+  .menu-grid button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; background: #f6edd6; border: 1.5px solid #d4bf94; border-radius: 8px; font: inherit; color: var(--ink); cursor: pointer; writing-mode: horizontal-tb; }
+  .menu-grid button:active { background: #eadcb8; }
+  .menu-grid .mi { font-size: 24px; line-height: 1.2; }
+  .menu-grid b { font-size: 15px; }
+  .menu-grid small { font-size: 11px; color: var(--muted); line-height: 1.3; text-align: center; }
   .chip.quest { color: #6b3d0a; background: #fff3c4; cursor: pointer; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .npc .emo { flex: 0 0 auto; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 56px; background: #efe3c8; border-radius: 8px; }
   .intro.chap h2 { font-size: 26px; letter-spacing: 4px; color: #8a3324; }
@@ -1028,7 +1034,7 @@
     if (!story().guards) return showPanel('<h2>破廟姊妹們</h2><p>還沒有認識她們。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
     var cur = SIS_JOBS[S.sisJob] ? S.sisJob : 'farm';
     showPanel('<div class="vn">' + sayHead('scar', msg || '姊妹們都是苦出身，什麼活都肯幹。老闆娘，今天要我們做什麼？') + '</div>' +
-      '<p class="pr">十幾個逃難來的姑娘，現在住在妳農場旁的工寮，管吃管住、工錢照付。' + (spouseIs('scar') ? '三娘是妳的妻子，大家幹活特別起勁（效果加倍）。' : '') + '</p>' +
+      '<h3>破廟姊妹</h3><p class="pr">刀疤三娘照顧的十幾個逃難姑娘（都是成年人）。主線第四章後住進妳農場旁的工寮，管吃管住、工錢照付，每天替妳做一樣工作。' + (spouseIs('scar') ? '三娘是妳的妻子，大家幹活特別起勁（效果加倍）。' : '') + '</p>' +
       Object.keys(SIS_JOBS).map(function (k) { var J = SIS_JOBS[k]; return '<div class="row"><span class="nm">' + J.name + '<br><span class="pr">' + J.desc + '</span></span><button type="button" data-sisjob="' + k + '"' + (cur === k ? ' disabled' : '') + '>' + (cur === k ? '正在做' : '改做這個') + '</button></div>'; }).join('') +
       '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
@@ -3101,7 +3107,7 @@
   }
   function openRoster() {
     var met = GEN_IDS.filter(function (id) { return gstate(id).met; });
-    showPanel('<h2>鎮上的人</h2>' + ((S.spouses || []).length ? '<h3>家裡的妻子</h3>' + S.spouses.map(function (x, i) { var gs = gstate(x.id), away = S.day - (gs.lastTalk || x.day); return '<p style="margin:4px 0">' + (i + 1) + '. <b>' + CAST[x.id].name + '</b>（第 ' + x.day + ' 天成親・' + hearts(gs.aff) + (away >= 3 ? '・<span style="color:var(--cinnabar)">' + away + ' 天沒找她了</span>' : '') + '）<br><span class="pr">' + esc(CAST[x.id].bonus) + '</span></p>'; }).join('') : '') + '<div class="scroll">' + (met.length ? met.map(function (id) {
+    showPanel('<h2>人物</h2><p class="pr">在鎮上認識的人。好感 40 以上可以邀請加入幫忙，條件達成可以結婚。</p>' + ((S.spouses || []).length ? '<h3>家裡的妻子</h3>' + S.spouses.map(function (x, i) { var gs = gstate(x.id), away = S.day - (gs.lastTalk || x.day); return '<p style="margin:4px 0">' + (i + 1) + '. <b>' + CAST[x.id].name + '</b>（第 ' + x.day + ' 天成親・' + hearts(gs.aff) + (away >= 3 ? '・<span style="color:var(--cinnabar)">' + away + ' 天沒找她了</span>' : '') + '）<br><span class="pr">' + esc(CAST[x.id].bonus) + '</span></p>'; }).join('') : '') + '<div class="scroll">' + (met.length ? met.map(function (id) {
       var g = CAST[id], st = gstate(id), away = g.visit && st.paidDay !== S.day && !st.married;
       return '<div class="row"><span class="nm">' + g.name + '<br><span class="pr">' + hearts(st.aff) + '・' + esc(st.married ? '伴侶' : st.joined ? '同伴' : g.title) + '</span></span>' + (away ? '<span class="pr">去香凝閣點牌</span>' : '<button type="button" data-general="' + id + '">聊天</button>') + '</div>';
     }).join('') : '<p>還沒認識任何人。到鎮上的店家逛逛、跟老闆聊聊吧。</p>') + '</div><div class="btns"><button type="button" data-close>關閉</button></div>', true);
@@ -3198,10 +3204,28 @@
   function openUpgrade() {
     showPanel('<h2>' + houseOf(S.houseLv).name + '（' + S.houseLv + '／' + HOUSE_MAX + ' 級）</h2><p>' + houseOf(S.houseLv).desc + '</p>' + houseUpgradeHtml() + '<p class="pr">也可以到桃源鎮的公輸木匠鋪找公輸妍。木料石料在田裡和樹林清雜物取得，礦石在大石頭裡。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
   }
-  document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button class="danger" type="button" data-reset="ask">重新開始</button></div>');
-    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button class="danger" type="button" data-reset="ask">重新開始</button></div>');
-  });
+  /* 選單：圖示＋名稱＋一行說明的格子，還沒解鎖的不出現 */
+  function openMenu() {
+    var items = [
+      ['me', '👤', '我', '立繪、資料'],
+      ['roster', '💞', '人物', '認識的人、好感、聊天'],
+      ['ward', '👘', '衣櫃', '換衣服、外形'],
+      ['skills', '📈', '技能', '五種技能等級'],
+      ['storylog', '📜', '主線', '現在要做什麼'],
+      ['decor', '🏮', '布置', '擺家具花木'],
+      ['festopen', '🎊', '節慶', '今年的節日'],
+      story().guards ? ['sisters', '🧺', '破廟姊妹', '指派她們的工作'] : null,
+      ['imgset', '🖼', '生圖設定', '聊天生圖、成人模式']
+    ].filter(Boolean);
+    var grid = '<div class="menu-grid">' + items.map(function (it) {
+      var attr = it[0] === 'ward' ? 'data-ward="open"' : 'data-' + it[0] + '="1"';
+      return '<button type="button" ' + attr + '><span class="mi">' + it[1] + '</span><b>' + it[2] + '</b><small>' + it[3] + '</small></button>';
+    }).join('') + '</div>';
+    var info = HAS_GAS ? '<p class="pr">玩家：<b>' + esc(CLOUD.name) + '</b>・桃源鎮人口 ' + townPop() + ' 人。睡覺時存進雲端，平常每幾分鐘自動備份。</p>' : '<p class="pr">試玩版：進度存在這台裝置的瀏覽器裡。桃源鎮人口 ' + townPop() + ' 人。</p>';
+    var inbox = HAS_GAS && S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '';
+    showPanel('<h2>選單</h2>' + grid + inbox + info + '<div class="btns"><button type="button" data-close>關閉</button>' + (HAS_GAS ? '<button type="button" data-logout="1">換玩家</button>' : '') + '<button class="danger" type="button" data-reset="ask">重新開始</button></div>', true);
+  }
+  document.getElementById('menuBtn').addEventListener('click', openMenu);
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
       return '<button type="button" data-crop="' + k + '" class="' + (S.cropSel === k ? 'on' : '') + '"' + (S.seeds[k] > 0 ? '' : ' disabled') + '><b>' + CROPS[k].name + '</b><small>剩 ' + S.seeds[k] + '</small></button>';
