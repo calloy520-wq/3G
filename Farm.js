@@ -97,7 +97,7 @@ function farmSave(name, json, baseRev) {
 }
 
 // 回報自己的位置，同時拿回同一地點其他玩家的位置（前端約每秒呼叫一次）
-function farmPresence(name, place, x, y, dir, act, emote, look) {
+function farmPresence(name, place, x, y, dir, act, emote, look, chibiVer) {
   const nm = farmCleanName_(name);
   const loc = String(place || '').replace(/[\u0000-\u001f\s<>"'`\\]/g, '').slice(0, 40) || 'village';
   const cache = CacheService.getScriptCache();
@@ -109,7 +109,8 @@ function farmPresence(name, place, x, y, dir, act, emote, look) {
     d: ['up', 'down', 'left', 'right'].indexOf(dir) >= 0 ? dir : 'down',
     a: act ? 1 : 0,
     e: FARM_EMOTES_.indexOf(emote) >= 0 ? emote : '',
-    l: FARM_PLAYER_LOOKS_[look] ? look : 'a',   /* 主角造型，別人畫你時用 */
+    l: FARM_PLAYER_LOOKS_[look] ? look : 'a',   /* 主角預設造型（沒有自訂 Q 版時用） */
+    c: Math.max(0, Math.floor(Number(chibiVer) || 0)),   /* 自訂 Q 版的版本，別人看到新版本就來拿 */
     t: now
   };
   cache.put('pr:' + loc + ':' + nm, JSON.stringify(me), FARM_PRES_TTL_);
@@ -562,4 +563,64 @@ function farmPlayerImage(name, look, adult) {
   const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', 'smile, looking at viewer, standing, hand on own chest, cowboy shot, village, soft lighting', 'ancient chinese setting'].join(', ');
   const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, multiple girls, modern clothes, hat', adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
+}
+
+/* ---------- 自訂 Q 版：照玩家的外形＋衣服當場畫一張走路圖 ---------- */
+// 畫好的大圖只回傳前端；前端縮成小圖（約 20KB）再用 farmSetChibi 存進「Farm_Chibi」分頁，別人用 farmGetChibi 拿
+const FARM_CHIBI_SHEET_ = 'Farm_Chibi';
+const FARM_CHIBI_MAX_ = 45000;
+function farmChibiSheet_() {
+  const ss = farmSheet_().getParent();
+  let sh = ss.getSheetByName(FARM_CHIBI_SHEET_);
+  if (!sh) {
+    sh = ss.insertSheet(FARM_CHIBI_SHEET_);
+    sh.getRange(1, 1, 1, 4).setValues([['玩家名稱', 'Q版版本', 'Q版圖', '更新時間']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function farmMakeChibi(name, look, adult) {
+  const nm = farmCleanName_(name);
+  farmImgQuota_(nm);
+  const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
+  const prompt = ['1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
+  const img = generateNaiImage_({ prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
+    uc: 'ugly face, bad face, realistic, photorealistic, 3d, scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands, hat, modern clothes' });
+  return { base64: img.base64, seed: img.seed, prompt: prompt };
+}
+function farmSetChibi(name, dataUrl) {
+  const nm = farmCleanName_(name);
+  const d = String(dataUrl || '');
+  if (d && !/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
+  if (d.length > FARM_CHIBI_MAX_) throw new Error('圖片太大');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  try {
+    const sh = farmChibiSheet_();
+    const row = farmFindRow_(sh, nm);
+    let ver = 1;
+    if (row) { ver = (Number(sh.getRange(row, 2, 1, 1).getValues()[0][0]) || 0) + 1; sh.getRange(row, 2, 1, 3).setValues([[ver, farmText_(d), new Date()]]); }
+    else sh.appendRow([farmText_(nm), ver, farmText_(d), new Date()]);
+    CacheService.getScriptCache().put('cb:' + nm, JSON.stringify({ v: ver, d: d }), 21600);
+    return { ver: d ? ver : 0 };
+  } finally { lock.releaseLock(); }
+}
+// names：最多 10 個玩家；回傳 { 名字: { v 版本, d 圖 } }，沒有自訂的不回傳
+function farmGetChibi(names) {
+  const list = (Array.isArray(names) ? names : []).slice(0, 10).map(function (n) { try { return farmCleanName_(n); } catch (e) { return ''; } }).filter(Boolean);
+  const cache = CacheService.getScriptCache(), out = {};
+  let sh = null;
+  list.forEach(function (nm) {
+    let rec = null;
+    try { rec = JSON.parse(cache.get('cb:' + nm) || 'null'); } catch (e) { rec = null; }
+    if (!rec) {
+      sh = sh || farmChibiSheet_();
+      const row = farmFindRow_(sh, nm);
+      if (row) { const v = sh.getRange(row, 2, 1, 2).getValues()[0]; rec = { v: Number(v[0]) || 0, d: String(v[1] || '') }; }
+      else rec = { v: 0, d: '' };
+      cache.put('cb:' + nm, JSON.stringify(rec), 21600);
+    }
+    if (rec.d) out[nm] = rec;
+  });
+  return out;
 }

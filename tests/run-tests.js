@@ -426,6 +426,26 @@ test('farm：每回合生圖用角色固定長相＋畫面，成人模式關閉�
   assert.throws(() => c.farmChatImage('甲', 'nobody', 'smile', ''), /沒有這個人/);
 });
 
+test('farm：自訂 Q 版——畫圖用外形＋衣服、小圖存進 Farm_Chibi、別人拿得到、同步位置帶版本', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = memProps(); st.PropertiesService.getScriptProperties().setProperty('NAI_API_KEY', 'n');
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  const r = c.farmMakeChibi('甲', { base: 'a', body: 'long platinum blonde hair, red eyes', outfit: 'moon white dress' }, false);
+  assert.ok(r.prompt.includes('chibi') && r.prompt.includes('platinum blonde') && r.prompt.includes('moon white dress') && r.prompt.includes('transparent background') && r.prompt.includes('adult woman'));
+  assert.ok(sent.parameters.width * sent.parameters.height <= 1024 * 1024, '免費範圍');
+  const img = 'data:image/webp;base64,' + 'A'.repeat(1000);
+  assert.strictEqual(c.farmSetChibi('甲', img).ver, 1);
+  assert.strictEqual(c.farmSetChibi('甲', img).ver, 2);
+  assert.throws(() => c.farmSetChibi('甲', 'javascript:alert(1)'), /格式/);
+  assert.throws(() => c.farmSetChibi('甲', 'data:image/png;base64,' + 'A'.repeat(50000)), /太大/);
+  const got = c.farmGetChibi(['甲', '乙']);
+  assert.strictEqual(got['甲'].v, 2); assert.strictEqual(got['甲'].d, img); assert.strictEqual(got['乙'], undefined);
+  c.farmPresence('甲', 'village', 1, 1, 'up', false, '', 'a', 2);
+  assert.strictEqual(c.farmPresence('乙', 'village', 2, 2, 'up', false).others[0].c, 2);
+});
+
 test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；立繪照外形＋衣服畫；事件圖背影吃自訂外形', () => {
   const st = farmStubs(); let sent = null, orBody = null;
   st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
@@ -531,7 +551,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');

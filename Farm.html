@@ -80,6 +80,13 @@
   .intro { padding: 18px 8px; text-align: center; }
   .intro p { font-size: 17px; line-height: 1.9; }
   .chip.debt { color: #8a3324; }
+  .looks button.mk { justify-content: center; border-style: dashed; }
+  .looks button.mk b { font-size: 34px; line-height: 1.6; }
+  .looks button.mk small { font-size: 11px; color: #7a6a52; }
+  .wcb { display: flex; align-items: center; gap: 10px; }
+  .wcb img { height: 72px; width: auto; }
+  .cbprev { text-align: center; background: #e3efd9; border-radius: 8px; padding: 10px; }
+  .cbprev img { height: 200px; width: auto; }
   .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
   .looks button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: #f6edd6; border: 2px solid #d4bf94; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; color: #2f2418; }
   .looks button.on { border-color: #4f7f5a; background: #e3efd9; }
@@ -221,6 +228,82 @@
   }
   function avatarSig() { var t = avatarTags(), s = t.body + '|' + t.outfit, h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return 'me_' + h.toString(36); }
   function fmtMoney(n) { n = Math.max(0, Math.floor(n || 0)); var g = Math.floor(n / 1000), w = n % 1000; return g ? g + ' 貫' + (w ? ' ' + w + ' 文' : '') : w + ' 文'; }
+  /* ---------- 自訂 Q 版：當場畫 → 去背縮小（約 20KB）→ 存本機＋雲端，別人也看得到 ---------- */
+  function cbKey(sig) { return 'farm_cb:' + (CLOUD.name || '') + ':' + sig; }
+  function cbLoad(sig) { try { return localStorage.getItem(cbKey(sig)) || ''; } catch (e) { return ''; } }
+  function cbSave(sig, d) { try { localStorage.setItem(cbKey(sig), d); } catch (e) { /* 空間不夠就只放雲端 */ } }
+  var MYCB = { sig: '', img: null, pending: false };
+  function chibiVer() { return S.avatar.cv && S.avatar.chibiSig === avatarSig() ? S.avatar.cv : 0; }
+  function myChibiImg() {
+    if (!chibiVer()) return null;
+    var sig = avatarSig();
+    if (MYCB.sig !== sig) {
+      MYCB.sig = sig; MYCB.img = null;
+      var d = cbLoad(sig);
+      if (d) { MYCB.img = new Image(); MYCB.img.src = d; }
+      else if (HAS_GAS && !MYCB.pending) {
+        MYCB.pending = true;
+        google.script.run.withSuccessHandler(function (res) { MYCB.pending = false; var r = res && res[CLOUD.name]; if (r && r.d) { cbSave(sig, r.d); MYCB.sig = ''; } })
+          .withFailureHandler(function () { MYCB.pending = false; }).farmGetChibi([CLOUD.name]);
+      }
+    }
+    return MYCB.img && MYCB.img.complete && MYCB.img.naturalWidth ? MYCB.img : null;
+  }
+  function mySpriteSrc() { var d = chibiVer() ? cbLoad(avatarSig()) : ''; return d || lookSrc(S.avatar.base, 'walk'); }
+  /* 換衣服、換外形後：這身打扮以前做過 Q 版就直接拿出來用（重新上傳給別人看），沒做過就先用預設造型 */
+  function syncChibi() {
+    var sig = avatarSig(), d = cbLoad(sig);
+    if (!d || !HAS_GAS || (S.avatar.chibiSig === sig && S.avatar.cv)) return;
+    google.script.run.withSuccessHandler(function (res) { S.avatar.cv = res.ver; S.avatar.chibiSig = sig; MYCB.sig = ''; save(); cloudSave(); }).farmSetChibi(CLOUD.name, d);
+  }
+  function clearBg(d, W, H) {
+    var r0 = d[0], g0 = d[1], b0 = d[2], seen = new Uint8Array(W * H), st = [0, W - 1, (H - 1) * W, H * W - 1];
+    while (st.length) {
+      var i = st.pop(); if (seen[i]) continue; seen[i] = 1;
+      var j = i * 4; if (Math.abs(d[j] - r0) + Math.abs(d[j + 1] - g0) + Math.abs(d[j + 2] - b0) > 60) continue;
+      d[j + 3] = 0; var x = i % W;
+      if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (i >= W) st.push(i - W); if (i < W * (H - 1)) st.push(i + W);
+    }
+  }
+  function shrinkChibi(src, cb) {
+    var im = new Image();
+    im.onload = function () {
+      var W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      var px = g.getImageData(0, 0, W, H), d = px.data, x, y;
+      if (d[3] > 250 && d[(W - 1) * 4 + 3] > 250) { clearBg(d, W, H); g.putImageData(px, 0, 0); }
+      var x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (y = 0; y < H; y += 2) for (x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return cb(null);
+      var bw = Math.min(W - x0, x1 - x0 + 2), bh = Math.min(H - y0, y1 - y0 + 2), sz = 220, q = 0.86, out = '';
+      do {
+        var k = Math.min(sz / bw, sz / bh), o = document.createElement('canvas');
+        o.width = Math.max(1, Math.round(bw * k)); o.height = Math.max(1, Math.round(bh * k));
+        var og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, x0, y0, bw, bh, 0, 0, o.width, o.height);
+        out = o.toDataURL('image/webp', q);
+        if (out.indexOf('data:image/webp') !== 0) out = o.toDataURL('image/png');
+        sz -= 30; q -= 0.08;
+      } while (out.length > 44000 && sz > 90);
+      cb(out.length <= 44000 ? out : null);
+    };
+    im.onerror = function () { cb(null); };
+    im.src = src;
+  }
+  var OTHER_CB = {}, cbFetchAt = -9;
+  function needOtherChibi() {
+    if (!HAS_GAS || now - cbFetchAt < 3) return;
+    var want = Object.keys(PRES.others).filter(function (n) { var o = PRES.others[n], c = OTHER_CB[n]; return o.c > 0 && !(c && (c.v === o.c || c.pending)); }).slice(0, 10);
+    if (!want.length) return;
+    cbFetchAt = now;
+    want.forEach(function (n) { OTHER_CB[n] = { v: OTHER_CB[n] ? OTHER_CB[n].v : 0, img: OTHER_CB[n] ? OTHER_CB[n].img : null, pending: true }; });
+    google.script.run.withSuccessHandler(function (res) {
+      want.forEach(function (n) {
+        var r = res && res[n], im = null, o = PRES.others[n];
+        if (r && r.d) { im = new Image(); im.src = r.d; }
+        OTHER_CB[n] = { v: o ? o.c : 0, img: im };
+      });
+    }).withFailureHandler(function () { want.forEach(function (n) { if (OTHER_CB[n]) OTHER_CB[n].pending = false; }); }).farmGetChibi(want);
+  }
   function lookImg(look, act) {
     var k = lookKey(look, act);
     if (!IMG[k]) { var im = new Image(); im.src = lookSrc(look, act); IMG[k] = im; }
@@ -457,7 +540,7 @@
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
       seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [],
-      avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [] }, debt: 10000, intro: 0,
+      avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
   function localKey() { return SAVE_KEY + (CLOUD.name ? ':' + CLOUD.name : ''); }
@@ -493,6 +576,7 @@
     A.wardrobe = A.wardrobe.filter(function (id) { return OUTFITS[id] || A.custom.some(function (c) { return c.id === id; }); });
     if (A.wardrobe.indexOf('farm') < 0) A.wardrobe.unshift('farm');
     if (A.wardrobe.indexOf(A.outfit) < 0) A.outfit = 'farm';
+    A.cv = Math.max(0, Math.floor(Number(A.cv) || 0)); A.chibiSig = typeof A.chibiSig === 'string' ? A.chibiSig : '';
     /* 安家債務與開頭劇情：舊存檔沒有債、也不重看劇情 */
     if (typeof d.debt !== 'number' || !isFinite(d.debt) || d.debt < 0) d.debt = 0;
     if (typeof d.intro !== 'number') d.intro = 1;
@@ -791,6 +875,7 @@
       helpNotes.map(function (t) { return '<p>🤝 ' + esc(t) + '</p>'; }).join('') +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
+      (S.money < 20 && CROP_KEYS.every(function (k) { return !S.seeds[k]; }) ? '<p>💡 沒錢也沒種子？拿釣竿去河邊釣魚、用網子抓蟲，放進出貨箱就能換錢；鎮上的委託也有報酬。</p>' : '') +
       (S.debt > 0 && S.day % 7 === 0 ? '<p>📜 里長程婉託人帶話：「還欠 ' + fmtMoney(S.debt) + '，不急，身子要緊。」</p>' : '') +
       (HAS_GAS ? '<p>進度已存進雲端，部署更新也不會遺失。</p>' : '') +
       '<div class="btns"><button class="main" type="button" data-close>起床</button></div>');
@@ -830,10 +915,17 @@
     if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); return openGeneral(wi[0], { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]); }
     if (b.dataset.imgset) return openImgSettings();
     if (b.dataset.look === 'pick') return openLookPicker(false);
+    if (b.dataset.look === 'first') return openLookPicker(true);
+    if (b.dataset.look === 'custom') return openCreate();
+    if (b.dataset.create) return doCreate();
+    if (b.dataset.cb === 'ok') return chibiAccept();
+    if (b.dataset.cb === 'again') return makeChibi(CB_BACK);
+    if (b.dataset.cb === 'cancel') { CB_DRAFT = ''; return chibiDone(); }
+    if (b.dataset.ward === 'chibi') return makeChibi('ward');
     if (b.dataset.look && LOOKS[b.dataset.look]) {
       S.avatar.base = b.dataset.look; S.avatar.bodyText = ''; S.avatar.bodyTags = ''; save();
       if (introAt >= 0) { introAt++; return showIntro(); }
-      cloudSave(); return openWardrobe('換好外形了：' + LOOKS[S.avatar.base]);
+      cloudSave(); syncChibi(); return openWardrobe('換好外形了：' + LOOKS[S.avatar.base]);
     }
     if (b.dataset.intro) { introAt++; return showIntro(); }
     if (b.dataset.ward === 'open') return openWardrobe();
@@ -841,13 +933,13 @@
     if (b.dataset.ward === 'body' || b.dataset.ward === 'outfit') return openDescribe(b.dataset.ward);
     if (b.dataset.ward === 'savebody') return saveDescribe('body');
     if (b.dataset.ward === 'saveoutfit') return saveDescribe('outfit');
-    if (b.dataset.wear && S.avatar.wardrobe.indexOf(b.dataset.wear) >= 0) { S.avatar.outfit = b.dataset.wear; save(); cloudSave(); return openWardrobe('換上了「' + outfitOf(S.avatar.outfit).name + '」。'); }
+    if (b.dataset.wear && S.avatar.wardrobe.indexOf(b.dataset.wear) >= 0) { S.avatar.outfit = b.dataset.wear; save(); cloudSave(); syncChibi(); return openWardrobe('換上了「' + outfitOf(S.avatar.outfit).name + '」。'); }
     if (b.dataset.drop) {
       var dropId = b.dataset.drop;
       S.avatar.custom = S.avatar.custom.filter(function (x) { return x.id !== dropId; });
       S.avatar.wardrobe = S.avatar.wardrobe.filter(function (x) { return x !== dropId; });
       if (S.avatar.outfit === dropId) S.avatar.outfit = 'farm';
-      save(); cloudSave(); return openWardrobe('丟掉了。');
+      save(); cloudSave(); syncChibi(); return openWardrobe('丟掉了。');
     }
     if (b.dataset.repay) return repay(b.dataset.repay);
     if (b.dataset.buyout && OUTFITS[b.dataset.buyout]) {
@@ -1424,6 +1516,7 @@
     LOOK_IDS.forEach(function (l) {
       h += '<button type="button" data-look="' + l + '" class="' + (S.avatar.base === l ? 'on' : '') + '"><img src="' + lookSrc(l, 'walk') + '" alt=""><span>' + LOOKS[l] + '</span></button>';
     });
+    h += '<button type="button" data-look="custom" class="mk"><b>✏️</b><span>自己設計</span><small>' + (HAS_GAS ? '用文字寫外形和衣服，AI 畫出妳的 Q 版' : '上線版才能用') + '</small></button>';
     showPanel(h + '</div>' + (first ? '' : '<div class="btns"><button type="button" data-ward="open">返回衣櫃</button></div>'), true);
   }
   /* ---------- 衣櫃：外形（預設或自訂）＋衣服（買的、送的、自訂的）＋立繪 ---------- */
@@ -1432,6 +1525,8 @@
     var h = '<h2>衣櫃</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
       '<div class="ward"><div class="wpic">' + (pic ? '<img src="' + pic + '" alt="">' : '<div class="wnone">還沒有這身打扮的立繪</div>') +
       (HAS_GAS ? '<button type="button" data-ward="draw">畫一張現在的我</button>' : '') + '</div><div class="wside">' +
+      '<h3>Q 版</h3><div class="wcb"><img src="' + mySpriteSrc() + '" alt=""><span class="pr">' + (chibiVer() ? '這身打扮的自訂 Q 版' : (a.bodyTags || a.outfit !== 'farm' ? '這身打扮還沒有 Q 版，先用預設造型' : '預設造型')) + '</span></div>' +
+      (HAS_GAS ? '<div class="btns"><button type="button" data-ward="chibi">照現在的打扮做 Q 版</button></div>' : '') +
       '<h3>外形</h3><p class="pr">' + (a.bodyText ? '自訂：' + esc(a.bodyText) + '（Q 版用「' + LOOKS[a.base] + '」）' : LOOKS[a.base]) + '</p>' +
       '<div class="btns"><button type="button" data-look="pick">換外形</button>' + (HAS_GAS ? '<button type="button" data-ward="body">自訂外形</button>' : '') + '</div>' +
       '<h3>衣服</h3>' + a.wardrobe.map(function (id) {
@@ -1440,7 +1535,7 @@
           (o.custom ? '<button type="button" data-drop="' + id + '">丟掉</button>' : '') + '<button type="button" data-wear="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? '穿著' : '換上') + '</button></div>';
       }).join('') +
       (HAS_GAS ? '<div class="btns"><button type="button" data-ward="outfit">自訂衣服</button></div>' : '<p class="pr">試玩版不能自訂（要連 AI）。</p>') +
-      '<p class="pr">事件圖、立繪會照妳的打扮畫，聊天時大家也看得到；地圖上的 Q 版暫時照外形的預設樣子。新衣服可以在牧歌商行的布莊買。</p></div></div>' +
+      '<p class="pr">事件圖、立繪會照妳的打扮畫，聊天時大家也看得到。每身打扮做過一次 Q 版，之後換回來就會自動用。新衣服可以在牧歌商行的布莊買。</p></div></div>' +
       '<div class="btns"><button type="button" data-close>關閉</button></div>';
     showPanel(h, true);
   }
@@ -1459,11 +1554,10 @@
     if (kind === 'outfit' && !nm) nm = t.slice(0, 8);
     m.textContent = '請裁縫看看……';
     google.script.run.withSuccessHandler(function (res) {
-      if (kind === 'body') { S.avatar.bodyText = t; S.avatar.bodyTags = res.tags; openWardrobe('外形改好了，畫一張看看吧。'); }
+      if (kind === 'body') { S.avatar.bodyText = t; S.avatar.bodyTags = res.tags; syncChibi(); openWardrobe('外形改好了，記得做這身的 Q 版。'); }
       else {
-        var id = 'c' + Date.now().toString(36);
-        S.avatar.custom.push({ id: id, name: nm, zh: t, tags: res.tags }); S.avatar.wardrobe.push(id); S.avatar.outfit = id;
-        openWardrobe('做好了「' + nm + '」，已經換上。');
+        addCustomOutfit(nm, t, res.tags);
+        openWardrobe('做好了「' + nm + '」，已經換上。要的話做一張這身的 Q 版。');
       }
       save(); cloudSave();
     }).withFailureHandler(function (err) { m.textContent = '沒做成：' + (err && err.message ? err.message : '連線不穩'); }).farmDescribe(CLOUD.name, kind, t);
@@ -1475,6 +1569,65 @@
       CHAT_IMG[sig] = res.base64; imgStore(sig, res.base64);
       if (!veil.hidden && panel.querySelector('.ward')) openWardrobe();
     }).withFailureHandler(function (err) { if (!veil.hidden && panel.querySelector('.ward')) openWardrobe('沒畫出來：' + (err && err.message ? err.message : '連線不穩')); }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn());
+  }
+  /* ---------- 自己設計：文字寫外形和衣服 → 轉標籤 → 畫 Q 版 ---------- */
+  function txtVal(id) { var el = document.getElementById(id); return (el && el.value || '').trim(); }
+  function addCustomOutfit(name, zh, tags) {
+    var A = S.avatar, id = 'c' + Date.now().toString(36);
+    while (A.custom.length >= CUSTOM_MAX) {
+      var old = A.custom.filter(function (c) { return c.id !== A.outfit; })[0] || A.custom[0];
+      A.custom = A.custom.filter(function (c) { return c !== old; }); A.wardrobe = A.wardrobe.filter(function (x) { return x !== old.id; });
+    }
+    A.custom.push({ id: id, name: name, zh: zh, tags: tags }); A.wardrobe.push(id); A.outfit = id;
+  }
+  function openCreate() {
+    if (!HAS_GAS) return toast('試玩版不能自己設計，上線版才能用');
+    showPanel('<h2>自己設計</h2><p>用中文寫妳的樣子和穿著，AI 會照著畫出妳的 Q 版、立繪和事件圖。只寫一項也可以。</p>' +
+      '<h3>外形</h3><textarea class="txt" id="crBody" maxlength="80" rows="2" placeholder="例如：及腰的淡金色長髮、紅色眼睛、溫柔">' + esc(S.avatar.bodyText) + '</textarea>' +
+      '<h3>衣服</h3><textarea class="txt" id="crOutfit" maxlength="80" rows="2" placeholder="例如：月白色長裙，繡著藍色蝴蝶，腰間繫著玉珮"></textarea>' +
+      '<p id="crMsg" class="pr"></p><div class="btns"><button type="button" data-look="' + (introAt >= 0 ? 'first' : 'pick') + '">返回</button><button class="main" type="button" data-create="go">開始設計</button></div>', true);
+  }
+  function doCreate() {
+    var bt = txtVal('crBody'), ot = txtVal('crOutfit'), m = document.getElementById('crMsg'), back = introAt >= 0 ? 'intro' : 'ward';
+    if (!bt && !ot) { m.textContent = '至少寫一項吧'; return; }
+    var btn = panel.querySelector('[data-create]'); if (btn) btn.disabled = true;
+    m.textContent = '請裁縫看看……';
+    var fail = function (err) { m.textContent = '沒做成：' + (err && err.message ? err.message : '連線不穩'); if (btn) btn.disabled = false; };
+    var step2 = function () {
+      if (!ot) return makeChibi(back);
+      google.script.run.withSuccessHandler(function (res) { addCustomOutfit('我的衣裳', ot, res.tags); save(); makeChibi(back); }).withFailureHandler(fail).farmDescribe(CLOUD.name, 'outfit', ot);
+    };
+    if (!bt) return step2();
+    google.script.run.withSuccessHandler(function (res) { S.avatar.bodyText = bt; S.avatar.bodyTags = res.tags; save(); step2(); }).withFailureHandler(fail).farmDescribe(CLOUD.name, 'body', bt);
+  }
+  var CB_BACK = 'ward', CB_DRAFT = '';
+  function makeChibi(back) {
+    CB_BACK = back || 'ward';
+    showPanel('<h2>做 Q 版</h2><div class="wnone">照妳現在的打扮畫畫中……約 10～20 秒</div>', true);
+    google.script.run.withSuccessHandler(function (res) {
+      shrinkChibi(res.base64, function (small) {
+        if (!small) return chibiAsk('這張去背沒成功，再畫一次吧。');
+        CB_DRAFT = small;
+        chibiAsk('');
+      });
+    }).withFailureHandler(function (err) { CB_DRAFT = ''; chibiAsk('沒畫出來：' + (err && err.message ? err.message : '連線不穩')); }).farmMakeChibi(CLOUD.name, avatarTags(), adultOn());
+  }
+  function chibiAsk(msg) {
+    var ok = !msg && CB_DRAFT;
+    showPanel('<h2>' + (ok ? '這樣可以嗎？' : '做 Q 版') + '</h2>' + (ok ? '<div class="cbprev"><img src="' + CB_DRAFT + '" alt=""></div><p class="pr">地圖上的小人會用這張，鋤地、澆水也是它在動。鎮上的人和來拜訪的朋友都看得到。</p>' : '<p>' + esc(msg) + '</p>') +
+      '<div class="btns"><button type="button" data-cb="cancel">' + (CB_BACK === 'intro' ? '先用預設造型' : '不要了') + '</button><button type="button" data-cb="again">重畫（扣 1 張）</button>' + (ok ? '<button class="main" type="button" data-cb="ok">就用這個</button>' : '') + '</div>', true);
+  }
+  function chibiDone(msg) {
+    if (CB_BACK === 'intro') { introAt++; return showIntro(); }
+    openWardrobe(msg);
+  }
+  function chibiAccept() {
+    var sig = avatarSig(), d = CB_DRAFT, b = panel.querySelector('[data-cb="ok"]');
+    if (b) { b.disabled = true; b.textContent = '存起來……'; }
+    google.script.run.withSuccessHandler(function (res) {
+      cbSave(sig, d); S.avatar.cv = res.ver; S.avatar.chibiSig = sig; MYCB.sig = ''; CB_DRAFT = ''; save(); cloudSave();
+      chibiDone('Q 版做好了！');
+    }).withFailureHandler(function (err) { chibiAsk('存不進去：' + (err && err.message ? err.message : '連線不穩')); }).farmSetChibi(CLOUD.name, d);
   }
   /* ---------- 開頭劇情：穿越到桃源鎮，里長程婉安置妳，欠下安家錢一萬文 ---------- */
   var INTRO = [
@@ -1798,14 +1951,15 @@
       (res && res.others || []).forEach(function (o) {
         seen[o.n] = 1;
         var cur = PRES.others[o.n];
-        if (!cur) PRES.others[o.n] = { dx: o.x, dy: o.y, x: o.x, y: o.y, d: o.d, a: o.a, e: o.e, l: o.l };
-        else { cur.x = o.x; cur.y = o.y; cur.d = o.d; cur.a = o.a; cur.e = o.e; cur.l = o.l; }
+        if (!cur) PRES.others[o.n] = { dx: o.x, dy: o.y, x: o.x, y: o.y, d: o.d, a: o.a, e: o.e, l: o.l, c: o.c || 0 };
+        else { cur.x = o.x; cur.y = o.y; cur.d = o.d; cur.a = o.a; cur.e = o.e; cur.l = o.l; cur.c = o.c || 0; }
       });
       Object.keys(PRES.others).forEach(function (n) { if (!seen[n]) delete PRES.others[n]; });
+      needOtherChibi();
       if (res && res.help && !VISIT) takeHelp();
       if (res && res.mail) takeMail();
       refreshHud();
-    }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0, now < myEmote.until ? myEmote.e : '', S.avatar.base);
+    }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0, now < myEmote.until ? myEmote.e : '', S.avatar.base, chibiVer());
   }
 
   /* ---------- 拜訪別人的農場 ---------- */
@@ -2389,7 +2543,8 @@
       var o = PRES.others[n], bx = o.dx * TS + TS / 2, by = o.dy * TS + TS - 4;
       var moving = Math.abs(o.x - o.dx) + Math.abs(o.y - o.dy) > 0.05, bob = moving ? Math.abs(Math.sin(now * 12)) * 4 : 0;
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-      var im = (o.a && lookImg(o.l, 'hoe')) || lookImg(o.l, 'walk') || (IMG.walk && IMG.walk.naturalWidth ? IMG.walk : null);
+      var oc = OTHER_CB[n], cim = oc && oc.img && oc.v === o.c && oc.img.complete && oc.img.naturalWidth ? oc.img : null;
+      var im = cim || (o.a && lookImg(o.l, 'hoe')) || lookImg(o.l, 'walk') || (IMG.walk && IMG.walk.naturalWidth ? IMG.walk : null);
       ctx.save(); ctx.translate(bx, by - bob); if (o.d === 'left') ctx.scale(-1, 1);
       if (im) { var hg = 78, wd = hg * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -wd / 2, -hg, wd, hg); }
       ctx.restore();
@@ -2470,7 +2625,7 @@
     var bx = P.px * TS + TS / 2, by = P.py * TS + TS - 4;
     var bob = P.moving ? Math.abs(Math.sin(P.walkT * 12)) * 4 : 0;
     ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-    var key = P.act > 0 ? P.actSprite : 'walk', im = lookImg(S.avatar.base, key) || lookImg(S.avatar.base, 'walk');
+    var key = P.act > 0 ? P.actSprite : 'walk', im = myChibiImg() || lookImg(S.avatar.base, key) || lookImg(S.avatar.base, 'walk');
     if (!im && IMG.walk && IMG.walk.complete && IMG.walk.naturalWidth) im = IMG.walk;
     var hgt = 78, rot = 0;
     if (P.act > 0) { var k2 = 1 - P.act / P.actDur; rot = Math.sin(k2 * Math.PI) * (key === 'hoe' ? 0.35 : 0.15); }
