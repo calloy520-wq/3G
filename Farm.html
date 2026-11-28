@@ -196,7 +196,7 @@
 
   /* ---------- 素材 ---------- */
   var ROOT = 'https:' + '/' + '/cdn.jsdelivr.net/gh/calloy520-wq/3G@main/assets/';
-  var NPC_IDS = ['seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'xiaotao'];
+  var NPC_IDS = ['seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'xiaotao', 'smith'];
   var SRC = window.FARM_ASSETS || (function () {
     var o = { walk: 'chibi/player/walk.webp', hoe: 'chibi/player/hoe.webp', water: 'chibi/player/water.webp', hl_walk: 'chibi/general01/walk.webp' };
     NPC_IDS.forEach(function (k) { o['npc_' + k] = 'npc/' + k + '.webp'; });
@@ -529,6 +529,53 @@
     banner(TOOLS[k].ic + ' 做好了' + TOOLS[k].name + '！', toolEffect(k, 1));
     openTools();
   }
+  /* ---------- 劉嫂鐵匠鋪：三個委託讓爐子重新開火，之後升級工具 ---------- */
+  var SMITH_Q = [
+    { mat: 'stone', n: 10, ask: '爐子冷了好幾年，裂了好幾道縫……能幫我找 10 塊石料補爐子嗎？', done: '好石頭！爐子補好了！' },
+    { mat: 'wood', n: 15, ask: '爐子補好了，可是沒柴燒呀。15 塊木料，拜託啦！', done: '柴火夠了！今晚就生火！' },
+    { ore: 'ore_copper', n: 3, ask: '最後一步！給我 3 塊銅礦，我試打一把，看看手藝生疏了沒。', done: '' }
+  ];
+  function smithCost(lv) { var u = TOOL_UP[lv], m = spouseIs('smith') ? 0.7 : 1; return { ore: u.ore, n: Math.max(1, u.n - (spouseIs('smith') ? 1 : 0)), money: Math.round(u.money * m * (1 - dealRate('smith'))) }; }
+  function smithBody() {
+    if (!S.smith) {
+      var q = SMITH_Q[S.smithQ || 0], have = q.mat ? S.mat[q.mat] : (S.bag[q.ore] || 0), nm = q.mat ? MAT_NAME[q.mat] : GOODS[q.ore].name;
+      return '<h3>劉嫂的委託（' + ((S.smithQ || 0) + 1) + '／3）</h3><p>「' + q.ask + '」</p><div class="btns"><button class="main" type="button" data-smithq="1"' + (have >= q.n ? '' : ' disabled') + '>交給劉嫂（' + nm + ' ' + have + '／' + q.n + '）</button></div>';
+    }
+    return '<h3>升級工具</h3>' + TOOL_KEYS.map(function (k) {
+      var lv = toolLv(k);
+      if (!lv) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOLS[k].name + '<br><span class="pr">先要有基本款（木匠鋪）</span></span></div>';
+      if (lv >= 4) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' 玉' + TOOLS[k].name + '<br><span class="pr">已經是最好的了！' + toolEffect(k, 4) + '</span></span></div>';
+      var c = smithCost(lv + 1), ok = (S.bag[c.ore] || 0) >= c.n && S.money >= c.money;
+      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + ' → ' + TOOL_TIER[lv + 1] + TOOLS[k].name + '<br><span class="pr">' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, lv + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok ? '' : ' disabled') + '>打造</button></div>';
+    }).join('');
+  }
+  function smithTurnIn() {
+    if (S.smith) return;
+    var i = S.smithQ || 0, q = SMITH_Q[i], have = q.mat ? S.mat[q.mat] : (S.bag[q.ore] || 0);
+    if (have < q.n) return openNpc('smith');
+    if (q.mat) S.mat[q.mat] -= q.n; else S.bag[q.ore] -= q.n;
+    addAff('smith', 5); gstate('smith').met = true;
+    if (i < SMITH_Q.length - 1) { S.smithQ = i + 1; refreshHud(); save(); return openNpc('smith', q.done); }
+    cutscene([
+      { who: 'narr', t: '叮——噹——叮——噹——沉寂多年的打鐵聲，又在桃源鎮響了起來。' },
+      { who: 'smith', t: '（舉起一把亮閃閃的銅鎬）……看！手藝還在！哈哈哈！' },
+      { who: 'crowd', t: '劉嫂的爐子又開了！以後菜刀不用跑到縣城磨啦！' },
+      { who: 'smith', t: '多虧了妳！以後妳的工具，我全包了——銅、鐵、玉，帶礦石來，我給妳打最好的！' }
+    ], function () {
+      S.smith = true; S.smithQ = 3; S.rep = (S.rep || 0) + 3; addAff('smith', 10);
+      if (!toolLv('pick')) { S.tools.pick = 1; banner('🔨 劉嫂鐵匠鋪重新開張！', '送妳一把十字鎬・可以升級工具了'); }
+      else banner('🔨 劉嫂鐵匠鋪重新開張！', '可以用銅、鐵、玉升級工具了');
+      openNpc('smith', '來來來，看看要打什麼！');
+    });
+  }
+  function smithUpgrade(k) {
+    var lv = toolLv(k); if (!S.smith || !lv || lv >= 4) return openNpc('smith');
+    var c = smithCost(lv + 1);
+    if ((S.bag[c.ore] || 0) < c.n || S.money < c.money) return openNpc('smith', '材料還不夠喔！');
+    S.bag[c.ore] -= c.n; S.money -= c.money; S.tools[k] = lv + 1; gainXp('craft', 6 * lv); addAff('smith', 1); refreshHud(); cloudSave('force');
+    banner('🔨 ' + TOOL_TIER[lv + 1] + TOOLS[k].name + '！', toolEffect(k, lv + 1));
+    openNpc('smith', ['叮噹叮噹——好了！拿去試試！', '這把可是我的得意之作！', '用壞了再來找我！哈哈！'][lv - 1]);
+  }
   function toolRows(where) {
     if (where === 'carpenter') return '<h3>基本工具</h3>' + Object.keys(TOOL_BASIC).map(function (k) {
       var pr = Math.round(TOOL_BASIC[k].price * (1 - dealRate('carpenter'))), own = toolLv(k);
@@ -651,6 +698,7 @@
     { id: 'casino', x: 9, y: 14, w: 4, label: '金骰坊', wall: '#e8d5a8', gold: true },
     { id: 'courtesan', x: 19, y: 14, w: 4, label: '香凝閣', wall: '#f4dfe0', lantern: true, pink: true },
     { id: 'black', x: 26, y: 15, w: 3, label: '黑街', wall: '#5a4a5e', dark: true },
+    { id: 'smith', x: 23, y: 2, w: 2, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
     { id: 'lotA', x: 12, y: 2, w: 3, label: '空鋪', wall: '#e3d9c4', lot: true },
     { id: 'lotB', x: 17, y: 2, w: 2, label: '空攤', wall: '#e3d9c4', lot: true },
     { id: 'lotC', x: 13, y: 14, w: 2, label: '空鋪', wall: '#e3d9c4', lot: true },
@@ -672,7 +720,7 @@
   };
   var SHOP_PRICE = { cheap: { name: '薄利多銷', m: 1.25, c: 1.5 }, fair: { name: '公道價', m: 1.5, c: 1 }, high: { name: '高檔路線', m: 2, c: 0.6 } };
   /* 掌櫃擅長的店：顧擅長的店客人 ×1.6，其他 ×1.3 */
-  var SHOP_FAN = { tavern: ['snack', 'tea'], ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'],
+  var SHOP_FAN = { smith: ['curio', 'fish'], tavern: ['snack', 'tea'], ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'],
     xiaotao: ['snack', 'tea'], carpenter: ['curio', 'cloth'], mayor: ['snack', 'tea', 'fish', 'cloth', 'curio'], cuiwei: ['fish'], lengyue: ['fish', 'curio'], xue: ['tea', 'curio'], hongling: ['snack'] };
   function shopOf(id) { return S.shops && S.shops[id]; }
   function shopName(id) { var sh = shopOf(id); return sh ? (sh.name || SHOP_TYPES[sh.type].name) : ''; }
@@ -1131,7 +1179,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 },
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 }, smith: false, smithQ: 0,
       avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -1186,6 +1234,7 @@
     if (!d.story || typeof d.story !== 'object') d.story = {};
     if (!d.deeds || typeof d.deeds !== 'object') d.deeds = {};
     d.tailor = !!d.tailor;
+    d.smith = !!d.smith; d.smithQ = Math.max(0, Math.min(3, Math.floor(Number(d.smithQ) || 0)));
     Object.keys(d.deeds).forEach(function (k) { if (!DEEDS[k]) delete d.deeds[k]; });
     /* 店鋪 */
     if (!d.shops || typeof d.shops !== 'object') d.shops = {};
@@ -1583,6 +1632,8 @@
     if (b.dataset.storylog) return openStoryLog();
     if (b.dataset.deed) return buyDeed(b.dataset.deed);
     if (b.dataset.tmake) return makeTool(b.dataset.tmake);
+    if (b.dataset.smithq) return smithTurnIn();
+    if (b.dataset.smithup) return smithUpgrade(b.dataset.smithup);
     if (b.dataset.tbuy) {
       var tk = b.dataset.tbuy, tpr = Math.round(TOOL_BASIC[tk].price * (1 - dealRate('carpenter')));
       if (toolLv(tk)) return; if (S.money < tpr) return toast('錢不夠');
@@ -1672,6 +1723,7 @@
     tavern: { name: '柳如煙', title: '醉月酒館', lines: ['坐，喝一杯暖暖身子。', '聽說最近有幾位身手不凡的女子在附近出沒……', '累了就來吃點東西。'] },
     casino: { name: '金六娘', title: '金骰坊', lines: ['買定離手～押大還是押小？', '小賭怡情嘛。', '今天手氣如何呀？'] },
     courtesan: { name: '小桃', title: '香凝閣', img: 'xiaotao', lines: ['客、客官請進！今晚想找哪位姑娘？', '姑娘們的牌都在這裡了。', '先喝杯茶歇歇吧。'] },
+    smith: { name: '劉鐵英', title: '劉嫂鐵匠鋪', lines: ['叮——噹！要打什麼？', '好工具配好姑娘，哈哈！', '銅、鐵、玉，帶來我就給妳打。'] },
     black: { name: '影娘', title: '黑街', lines: ['……妳要的東西，這裡都有。', '蟲子、魚，好貨我高價收。', '別問來路。'] }
   };
   var RUMORS = ['聽說河裡偶爾有金鯉，很難釣，一條值五百文。', '金瓜種子只有黑街買得到，春夏秋都能種。', '雞每天放草料就會下蛋，摸摸牠們會更親人。', '夏天晚上田邊會有螢火蟲，黑街收得很高。', '換季時不合季節的作物會枯掉，記得先收成。', '農場樹林裡的溫泉，一天能泡一次，很解乏。', '酒館最近來了幾位身手不凡的女子……'];
@@ -1712,6 +1764,8 @@
           '<div class="btns"><button class="main" type="button" data-tailor="1"' + (tw || ts || tm ? ' disabled' : '') + '>訂做裁縫台</button></div>';
       } else if (S.tailor) body += '<p class="pr">妳家已經有私人裁縫台了。</p>';
       body += toolRows('carpenter');
+    } else if (id === 'smith') {
+      body = money + smithBody();
     } else if (id === 'mayor') {
       ensureQuests();
       body = (S.debt > 0 ? '<h3>安家債務</h3><p>還欠 <b class="num">' + fmtMoney(S.debt) + '</b>，身上有 ' + fmtMoney(S.money) + '。不收利息、不限期限。</p>' +
@@ -1736,7 +1790,7 @@
         return '<div class="row"><span class="nm">' + GOODS[k].name + ' ×' + S.bag[k] + '<br><span class="pr">一隻 ' + Math.round(GOODS[k].sell * blackRate()) + ' 文</span></span><button type="button" data-bsell="' + k + '">全賣</button></div>';
       }).join('') : '<p>沒帶蟲子或魚來？</p>') + '<h3>稀有貨</h3>' + seedRow('melon');
     }
-    if (['seed', 'ranch', 'carpenter', 'tavern'].indexOf(id) >= 0) body = haggleBtn(id, false) + body;
+    if (['seed', 'ranch', 'carpenter', 'tavern'].indexOf(id) >= 0 || (id === 'smith' && S.smith)) body = haggleBtn(id, false) + body;
     var stp = story().step;
     if (id === 'tavern' && stp === 'c1_food') body = '<div class="btns"><button class="main" type="button" data-storyact="c1"' + (fishCount() >= 3 && (S.bag.cabbage || 0) >= 2 ? '' : ' disabled') + '>把吃的交給紅衣女子（魚 ' + fishCount() + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）</button></div>' + body;
     if (id === 'mayor' && stp === 'c3_tasting') body = '<div class="btns"><button class="main" type="button" data-storyact="c3"' + (modernFood() >= 5 ? '' : ' disabled') + '>舉辦試吃會（現代料理／飲品 ' + modernFood() + '／5）</button></div>' + body;
@@ -2070,6 +2124,9 @@
     lengyue: { name: '冷月', title: '香凝閣紅牌・劍舞', kind: 'courtesan', where: 'courtesan', at: '劍舞，高冷不愛說話', moods: ['smile'], visit: 1200, likes: ['fish_mandarin', 'fish_gold', 'taro'], hates: ['bug_butterfly'],
       wed: { need: function () { return st_('fish') >= 20; }, text: '釣過 20 條魚、贖身費 25000 文', fee: 25000 }, bonus: '石頭樹樁一劍就碎（雜物一下清掉）；釣魚變簡單',
       lines: ['……有事？', '劍，不是用來取悅人的。'], yes: '……嗯。（她別過臉，耳根紅了）' },
+    smith: { name: '劉鐵英', title: '鐵匠（劉嫂）', kind: 'town', where: 'smith', moods: ['smile'], likes: ['ore_iron', 'ore_jade', 'm_hotpot', 'fish_carp'], hates: ['bug_butterfly'],
+      wed: { need: function () { return S.smith && S.rep >= 10; }, text: '鐵匠鋪重新開張、聲望 10', fee: 0 }, bonus: '工具升級費用 -30%、礦石少要 1 塊',
+      lines: ['哈哈！來啦？爐子正旺著呢！', '我叫劉鐵英！大家叫我劉嫂……我還沒嫁人啦！'], yes: '……哈、哈哈！這、這回可真成了「劉嫂」了！好！這輩子，我替妳打一輩子的鐵！' },
     xiaotao: { name: '小桃', title: '香凝閣侍女', kind: 'maid', where: 'courtesan', at: '端茶送水的侍女', moods: ['smile'], likes: ['egg', 'cucumber', 'cabbage'], hates: ['fish_gold'],
       wed: { need: function () { return true; }, text: '贖身費 3000 文', fee: 3000 }, bonus: '每天早上澆 6 株、餵飽動物，還會做早餐（體力 120）',
       lines: ['是、是的！客官要喝茶嗎？', '小桃什麼都會做的！'], yes: '小、小桃真的可以嗎……我會好好照顧妳的家！' }
@@ -3237,7 +3294,8 @@
         ctx.fillStyle = '#c9a0e8'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText(b.label, x + w / 2, y + 44);
         return;
       }
-      drawHall(b.x, b.y, b.w, b.lot ? lotLabel(b) : b.label, b.lot && shopOf(b.id) ? '#f3e2c0' : b.wall);
+      drawHall(b.x, b.y, b.w, b.lot ? lotLabel(b) : b.smith ? (S.smith ? '鐵匠鋪' : '劉嫂家') : b.label, b.lot && shopOf(b.id) ? '#f3e2c0' : b.wall);
+      if (b.smith && S.smith) { var gl2 = 0.5 + Math.sin(now * 5) * 0.25; ctx.fillStyle = 'rgba(255,140,40,' + gl2 + ')'; ctx.beginPath(); ctx.arc(b.x * TS + 18, b.y * TS + 108, 7, 0, Math.PI * 2); ctx.fill(); }
       if (S.deeds && S.deeds[b.id]) { var fx = (b.x + b.w) * TS - 14, fy = b.y * TS - 6; ctx.fillStyle = '#5c3e24'; ctx.fillRect(fx, fy, 3, 34); ctx.fillStyle = '#c0392b'; ctx.fillRect(fx + 3, fy, 18, 12); ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 9px serif'; ctx.textAlign = 'center'; ctx.fillText('東', fx + 12, fy + 10); }
       if (b.lot && shopOf(b.id)) { ctx.fillStyle = '#c0392b'; ctx.fillRect(b.x * TS + 8, b.y * TS + 84, 10, 40); ctx.fillRect((b.x + b.w) * TS - 18, b.y * TS + 84, 10, 40); }
       if (b.lantern) { drawLantern(b.x * TS + 26, b.y * TS + 60); drawLantern((b.x + b.w) * TS - 26, b.y * TS + 60); }
