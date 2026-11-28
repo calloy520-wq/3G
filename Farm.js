@@ -491,6 +491,8 @@ const FARM_EVENT_SCENES_ = {
   lantern: { outfit: 'festive red hanfu, hair ornaments', expr: 'gentle smile, blush', action: 'holding a rabbit-shaped paper lantern, looking back at viewer', scene: 'upper body, lantern festival, night, many glowing paper lanterns, crowd bokeh, warm light' },
   moon: { outfit: '', expr: 'soft smile, blush', action: 'sitting, holding half a mooncake toward viewer', scene: 'upper body, night, huge full moon, courtyard, osmanthus tree, moonlight, warm lantern light' },
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'tying a red string around viewer\'s wrist, pov hands', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
+  heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
+  heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer, pov hands', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
 };
 function farmImgQuota_(nm) {
