@@ -2534,21 +2534,103 @@
   }
 
   /* ---------- 同伴、伴侶：農場上的身影與早上的幫忙 ---------- */
-  var COMPANION_SPOT = { hongling: { x: 11, y: 6 } };
+  /* ---------- 同伴在農場上：白天走去澆水、收成、清雜物（真的會做），晚上沒做完的早上結算 ---------- */
+  var CREW = {};
+  var CREW_QUIPS = { hongling: ['哼！', '這點小事！', '交給本將！'], xiaotao: ['澆好了～', '嘿嘿～', '姑娘妳看！'], lengyue: ['……好了。', '嗯。'], meier: ['人家好累喔～', '嘻嘻♪'], smith: ['哈哈！輕鬆！', '嘿咻！'], mayor: ['公務之餘……', '好了。'], xue: ['如此甚好。', '……算是活動筋骨。'], cuiwei: ['交給我！', '這片我包了！'], black: ['……', '別多問。'], casino: ['這把穩贏～', '嘿！'], tavern: ['做完喝一杯？', '好了喲～'], xiangning: ['……手會粗的。', '好了。'] };
+  var CREW_LOVE = ['♥', '今天也加油喔', '早點回來吃飯～', '……想妳了。'];
+  var WATER_SPOT = null;
+  function crewImg(id) {
+    if (id === 'hongling') return IMG.hl_walk && IMG.hl_walk.naturalWidth ? IMG.hl_walk : null;
+    var k = 'crew_' + id;
+    if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = SRC[k] || ROOT + 'chibi/cast/' + id + '.webp'; }
+    return IMG[k].complete && IMG[k].naturalWidth ? IMG[k] : null;
+  }
+  function crewIds() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && (st.joined || st.married) && !isMgr(id); }); }
+  function crewPts(id) { var g = CAST[id], st = gstate(id); return g.join ? g.join.pts * (st.married ? 1.5 : 1) : 0; }
+  function crewCanWork(id) { var st = gstate(id); return st.joined && CAST[id].join && (st.work || 'auto') !== 'rest' && (st.used || 0) < crewPts(id); }
+  function crewSpot(id, i) {
+    var mode = gstate(id).work || 'auto';
+    if (mode === 'fish') {
+      if (!WATER_SPOT) { var bd = 1e9; for (var k = 0; k < MAPS.farm.tiles.length; k++) if (MAPS.farm.tiles[k] === 'w') { var wx = k % MAPS.farm.w, wy = Math.floor(k / MAPS.farm.w), dd = Math.abs(wx - 11) + Math.abs(wy - 14); if (dd < bd && walkableOn(wx, wy - 1)) { bd = dd; WATER_SPOT = { x: wx, y: wy - 1 }; } } }
+      if (WATER_SPOT) return { x: WATER_SPOT.x + (i % 3) - 1, y: WATER_SPOT.y, icon: '🎣' };
+    }
+    if (mode === 'mine') return { x: (FOREST.x0 + FOREST.x1) / 2, y: (FOREST.y0 + FOREST.y1) / 2 - 3, icon: '⛏' };
+    if (mode === 'animal') return { x: (PASTURE.x0 + PASTURE.x1) / 2, y: PASTURE.y1 - 2, icon: '🐔' };
+    return { x: HOUSE_DOOR.x + 2 + (i % 4), y: HOUSE_DOOR.y + 2, icon: mode === 'rest' ? '💤' : '' };
+  }
+  function walkableOn(x, y) { var t = MAPS.farm.tiles[y * MAPS.farm.w + x]; return t === 'g' || t === 'p' || t === 's'; }
+  function crewFindTask(id, c) {
+    var mode = gstate(id).work || 'auto', want = { auto: ['harvest', 'water', 'clear'], field: ['harvest', 'water'], clear: ['clear'] }[mode];
+    if (!want) return null;
+    var claimed = {}; Object.keys(CREW).forEach(function (o) { var t = CREW[o].task; if (o !== id && t && t.kind) claimed[fidx(t.x, t.y)] = 1; });
+    var best = null, bd = 1e9, skill = CAST[id].join.skill;
+    for (var y = FIELD.y0; y <= FIELD.y1; y++) for (var x = FIELD.x0; x <= FIELD.x1; x++) {
+      var k = fidx(x, y), pl = S.plots[k], d = S.debris[k], kind = '';
+      if (claimed[k]) continue;
+      if (d) { if (want.indexOf('clear') >= 0 && (!DEBRIS_TOOL[d.k] || skill.indexOf('clear') >= 0)) kind = 'clear'; }
+      else if (plotReady(pl)) { if (want.indexOf('harvest') >= 0) kind = 'harvest'; }
+      else if (pl.till && pl.crop && !pl.wet && want.indexOf('water') >= 0) kind = 'water';
+      if (!kind) continue;
+      var dist = Math.abs(x - c.x) + Math.abs(y - c.y) + (kind === 'clear' ? 4 : 0);
+      if (dist < bd) { bd = dist; best = { x: x, y: y, kind: kind }; }
+    }
+    return best;
+  }
+  function crewSay(id, c, text) { c.say = text; c.sayT = 2.2; }
+  function stepCrew(dt) {
+    if (!M || M.id !== 'farm' || VISIT) return;
+    var ids = crewIds(), day = S.minutes >= 360 && S.minutes < 1260;
+    Object.keys(CREW).forEach(function (id) { if (ids.indexOf(id) < 0) delete CREW[id]; });
+    ids.forEach(function (id, i) {
+      var c = CREW[id];
+      if (!c) { var sp0 = crewSpot(id, i); c = CREW[id] = { x: sp0.x, y: sp0.y, task: null, act: 0, say: '', sayT: 0, wait: Math.random() * 2, dir: 1, icon: sp0.icon }; }
+      c.sayT -= dt;
+      if (c.act > 0) { c.act -= dt; if (c.act <= 0) crewDo(id, c); return; }
+      if (c.task) {
+        var dx = c.task.x - c.x, dy = c.task.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 0.08) { c.act = c.task.kind ? 0.6 : 0.01; return; }
+        var stp = Math.min(dist, (c.task.kind ? 2.4 : 1.2) * dt); c.x += dx / dist * stp; c.y += dy / dist * stp; if (Math.abs(dx) > 0.05) c.dir = dx > 0 ? 1 : -1;
+        return;
+      }
+      c.wait -= dt; if (c.wait > 0) return;
+      if (day && crewCanWork(id)) c.task = crewFindTask(id, c);
+      if (!c.task) { var sp = crewSpot(id, i); c.icon = sp.icon; c.task = { x: sp.x + (Math.random() * 2 - 1), y: sp.y + (Math.random() * 1.4 - 0.7) }; }
+      c.wait = c.task.kind ? 0.2 : 1.5 + Math.random() * 3;
+    });
+  }
+  function crewDo(id, c) {
+    var t = c.task, st = gstate(id); c.task = null;
+    if (!t || !t.kind) { if (Math.random() < 0.12) crewSay(id, c, st.married ? CREW_LOVE[Math.floor(Math.random() * CREW_LOVE.length)] : (CREW_QUIPS[id] || ['♪'])[0]); return; }
+    var k = fidx(t.x, t.y), pl = S.plots[k], ok = false;
+    if (t.kind === 'water' && pl && pl.till && pl.crop && !pl.wet && !plotReady(pl)) { pl.wet = true; burst(t.x, t.y, '#8ec9e8', 8); ok = true; }
+    if (t.kind === 'harvest' && plotReady(pl)) { S.bag[pl.crop] = (S.bag[pl.crop] || 0) + 1; addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false; burst(t.x, t.y, '#ffe27a', 12); ok = true; }
+    if (t.kind === 'clear' && S.debris[k]) { var def = DEBRIS[S.debris[k].k]; Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; }); delete S.debris[k]; burst(t.x, t.y, def.color, 10); ok = true; }
+    if (!ok) return;
+    st.used = (st.used || 0) + (CAST[id].join.skill.indexOf(t.kind) >= 0 ? 0.5 : 1); st.doneDay = (st.doneDay || 0) + 1;
+    var q = CREW_QUIPS[id] || ['嘿咻！', '好了！', '♪'];
+    if (Math.random() < 0.45) crewSay(id, c, q[Math.floor(Math.random() * q.length)]);
+    refreshHud();
+  }
   function companionAt(tx, ty) {
-    if (M.id !== 'farm' || VISIT) return null;
-    for (var id in COMPANION_SPOT) { var c = COMPANION_SPOT[id]; if (c.x === tx && c.y === ty && (gstate(id).joined || gstate(id).married)) return id; }
+    if (!M || M.id !== 'farm' || VISIT) return null;
+    for (var id in CREW) { var c = CREW[id]; if (Math.round(c.x) === tx && Math.round(c.y) === ty) return id; }
     return null;
   }
   function drawFarmCompanions() {
-    if (VISIT) return;
-    Object.keys(COMPANION_SPOT).forEach(function (id) {
-      if (!gstate(id).joined && !gstate(id).married) return;
-      var c = COMPANION_SPOT[id], im = IMG.hl_walk, bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4, bob = Math.abs(Math.sin(now * 2)) * 2;
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-      if (im && im.naturalWidth) { var h = 74, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, bx - w / 2, by - h - bob, w, h); }
-      ctx.font = 'bold 12px serif'; var tw = ctx.measureText(CAST[id].name).width + 12;
-      ctx.fillStyle = 'rgba(168,52,42,0.9)'; ctx.fillRect(bx - tw / 2, by - 94, tw, 17); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(CAST[id].name, bx, by - 81);
+    if (VISIT || !M || M.id !== 'farm') return;
+    Object.keys(CREW).sort(function (a, b) { return CREW[a].y - CREW[b].y; }).forEach(function (id) {
+      var c = CREW[id], im = crewImg(id), bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4;
+      var moving = !!(c.task && c.act <= 0), bob = moving ? Math.abs(Math.sin(now * 10 + bx)) * 3 : Math.abs(Math.sin(now * 2 + bx)) * 1.5, rot = c.act > 0 ? Math.sin(c.act * 16) * 0.3 : 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+      var h = 62;
+      if (im) { var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob); if (c.dir < 0) ctx.scale(-1, 1); ctx.rotate(rot); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
+      ctx.font = 'bold 11px serif'; var nm = CAST[id].name, tw = ctx.measureText(nm).width + 10;
+      ctx.fillStyle = gstate(id).married ? 'rgba(200,70,110,0.9)' : 'rgba(168,52,42,0.9)'; ctx.fillRect(bx - tw / 2, by - h - 18 - bob, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, by - h - 7 - bob);
+      if (c.sayT > 0 && c.say) {
+        ctx.font = 'bold 12px serif'; var sw = ctx.measureText(c.say).width + 14, sy = by - h - 42 - bob;
+        ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5; ctx.fillRect(bx - sw / 2, sy, sw, 20); ctx.strokeRect(bx - sw / 2, sy, sw, 20);
+        ctx.fillStyle = '#2f2418'; ctx.fillText(c.say, bx, sy + 14);
+      } else if (!c.task && c.icon) { ctx.font = '16px sans-serif'; ctx.fillText(c.icon, bx + 18, by - h + 4 - bob); }
     });
   }
   function openRoster() {
@@ -2567,7 +2649,7 @@
   function inFieldK(k) { var x = k % FW, y = Math.floor(k / FW); return x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1; }
   function helperWork(id) {
     var g = CAST[id], st = gstate(id), mode = WORK_MODES[st.work] ? st.work : 'auto';
-    var pts = g.join.pts * (st.married ? 1.5 : 1), done = {};
+    var pts = Math.max(0, g.join.pts * (st.married ? 1.5 : 1) - (st.used || 0)), done = {}; st.used = 0;
     var cost = function (t, extra) { return (g.join.skill.indexOf(t) >= 0 ? 0.5 : 1) * (extra || 1); };
     WORK_ORDER[mode].forEach(function (t) {
       var list = [];
@@ -2599,7 +2681,12 @@
   }
   function generalsMorning() {
     var notes = [];
-    GEN_IDS.forEach(function (id) { var g = CAST[id]; if (g.join && gstate(id).joined && !isMgr(id)) notes.push(helperWork(id)); });
+    GEN_IDS.forEach(function (id) {
+      var g = CAST[id], st0 = S.gen[id]; if (!st0) return;
+      var dayDone = st0.doneDay || 0; st0.doneDay = 0;
+      if (g.join && st0.joined && !isMgr(id)) notes.push(helperWork(id) + (dayDone ? '（昨天白天在田裡已經做了 ' + dayDone + ' 件）' : ''));
+      else st0.used = 0;
+    });
     var n2;
     spouseIds().forEach(function (sp) {
       var name = CAST[sp].name, st = gstate(sp);
@@ -3463,7 +3550,7 @@
     if (veil.hidden) { S.minutes += dt; if (S.minutes >= 1440) { newDay(true); return; } }
     if (P.act > 0) P.act = Math.max(0, P.act - dt);
     if (P.hold > 0) P.hold -= dt;
-    stepBugs(dt); stepAnimals(dt);
+    stepBugs(dt); stepAnimals(dt); stepCrew(dt);
     if (FISHING) { stepFishing(dt); }
     if (P.moving) {
       P.t += dt * SPEED; P.walkT += dt;
