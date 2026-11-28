@@ -241,6 +241,66 @@ function farmTakeMail(name) {
   }
 }
 
+// ---------- 武將對話（OpenRouter）：人設放在伺服器端；記憶＝長期摘要＋最近 2 回合完整對話，由前端存在玩家存檔 ----------
+const FARM_GENERALS_ = {
+  hongling: {
+    name: '燕紅綾',
+    persona: '赤髮的槍將，二十多歲的成年女性。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮的醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，偶爾自稱「本將」。',
+    moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh']
+  },
+  xue: {
+    name: '司徒雪',
+    persona: '白衣軍師，二十多歲的成年女性。出身書香世家，為避戰禍隱居桃源鎮，常在香凝閣聽曲。冷靜聰慧、說話文雅、愛用典故，表面冷淡其實很在意別人；不擅長體力活，怕熱。',
+    moods: ['smile', 'shy', 'laugh']
+  },
+  cuiwei: {
+    name: '林翠微',
+    persona: '獵戶出身的弓手，二十出頭的成年女性。箭術百步穿楊，熟悉山林與動物，在牧歌商行幫忙照顧牲畜。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
+    moods: ['smile', 'shy', 'angry']
+  }
+};
+const FARM_CHAT_DAILY_MAX_ = 80;
+
+function farmChat(name, genId, message, ctx) {
+  const nm = farmCleanName_(name);
+  const g = FARM_GENERALS_[genId];
+  if (!g) throw new Error('沒有這個人');
+  const msg = String(message || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+  if (!msg) throw new Error('說點什麼吧');
+  const c = ctx || {};
+  const cache = CacheService.getScriptCache();
+  const key = 'chat:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
+  const used = Number(cache.get(key) || 0);
+  if (used >= FARM_CHAT_DAILY_MAX_) throw new Error('今天聊太多了，明天再來吧');
+  cache.put(key, String(used + 1), 86400);
+
+  const summary = String(c.summary || '').slice(0, 400);
+  const turns = (Array.isArray(c.turns) ? c.turns : []).slice(-2).map(function (t) { return { u: String(t && t.u || '').slice(0, 200), a: String(t && t.a || '').slice(0, 240) }; });
+  const aff = Math.max(0, Math.min(100, Number(c.aff) || 0));
+  const status = c.married ? '已經和玩家成婚' : c.joined ? '已加入玩家的農場當同伴' : '還沒加入，在鎮上';
+  const system = [
+    '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
+    '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
+    '好感度越高越親近；可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
+    '只輸出 JSON：{"reply":"角色的回覆","mood":"' + g.moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展"}'
+  ].join('\n');
+  const user = [
+    '現在：' + String(c.date || '').slice(0, 30) + '。好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
+    '長期記憶：' + (summary || '（還沒有）'),
+    '最近對話：' + (turns.length ? turns.map(function (t) { return '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('；') : '（沒有）'),
+    '玩家剛說：' + msg
+  ].join('\n');
+
+  const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 500 });
+  const reply = String(out && out.reply || '').trim().slice(0, 200) || '……';
+  const mood = g.moods.indexOf(out && out.mood) >= 0 ? out.mood : 'smile';
+  let delta = Math.round(Number(out && out.affinity));
+  if (!isFinite(delta)) delta = 1;
+  delta = Math.max(-3, Math.min(5, delta));
+  const newSummary = String(out && out.summary || summary).trim().slice(0, 400);
+  return { reply: reply, mood: mood, affinity: delta, summary: newSummary };
+}
+
 // 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）
 function farmList() {
   const sh = farmSheet_();

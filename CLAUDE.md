@@ -24,6 +24,11 @@
 - **改版時絕對不能換存檔 key 或讓玩家重來**。新增欄位時在 `Farm.html` 的 `migrate()` 補預設值，舊存檔自動升級、原本進度全部保留。改了地圖格子座標（田地、雜物位置用 `fidx`）也要在 `migrate()` 處理舊座標。
 - 多人同步：在共用地點（目前是「村口廣場」，`shared: true`）每秒呼叫 `farmPresence` 回報位置、拿回其他人位置（CacheService，約 1 秒延遲，前端補間）。每個人的農場是自己的；也能從村口廣場的「拜訪名冊」去別人農場參觀（同步地點 `farm:<主人名字>`，主人在家時每 1～3 秒回報位置）。訪客不能改主人的存檔：幫忙（澆水、拔雜草）透過 `farmHelp` 記成待處理（指令碼屬性 `help:<主人>`），主人用 `farmTakeHelp` 取走後在自己的存檔套用。送禮、交易也一樣走信箱（`mail:<收件人>`、`farmSendGift`／`farmOffer`／`farmAnswerOffer`／`farmTakeMail`），由收件人套用；交易提議的東西先從提議者扣掉，婉拒會以 `returned` 信件退回。
 
+## 武將與 AI 對話
+- 武將資料：前端 `GENERALS`（名字、出沒地點、喜好、加入條件、幫忙內容）＋伺服器 `FARM_GENERALS_`（人設、可用表情）。新增武將兩邊都要加，立繪放 `assets/portraits/<id>/<表情>.webp`。
+- 名稱一律原創（不用三國真實人物名），所有角色成年。對話可以曖昧戀愛，不寫露骨性內容。
+- 記憶：`gen.<id>.mem = { summary, turns }`，summary 由 AI 每次整合（200 字內），turns 只留最近 2 回合；每位玩家每天最多 80 次對話（CacheService 計數）。
+
 ## 規則
 - **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。
 - API Key 只放 GAS「指令碼屬性」：`OAPIKEY`（OpenRouter）、`NAI_API_KEY`（NovelAI），程式只用名稱讀取。

@@ -251,7 +251,8 @@ const farmStubs = () => {
     SpreadsheetApp: fakeSpreadsheetApp(),
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     CacheService: fakeCache(),
-    Logger: { log() {} }
+    Logger: { log() {} },
+    Utilities: Object.assign({}, util, { formatDate: () => '20261128' })
   };
 };
 
@@ -361,6 +362,28 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
 });
 
+test('farm：武將對話把人設、記憶、最近 2 回合送給 AI，並驗證回傳', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '```json\n{"reply":"哼，算你有眼光。","mood":"shy","affinity":9,"summary":"玩家請本將喝酒"}\n```' } }] })); } };
+  const c = load(st);
+  const r = c.farmChat('小紅', 'hongling', '一起喝一杯吧', { summary: '初次見面', turns: [{ u: 'a', a: 'b' }, { u: 'c', a: 'd' }, { u: 'e', a: 'f' }], aff: 30, date: '建安元年 春 第 3 日' });
+  assert.strictEqual(r.reply, '哼，算你有眼光。'); assert.strictEqual(r.mood, 'shy'); assert.strictEqual(r.affinity, 5); assert.strictEqual(r.summary, '玩家請本將喝酒');
+  const sys = sent.messages[0].content, user = sent.messages[1].content;
+  assert.ok(sys.includes('燕紅綾') && sys.includes('成年'));
+  assert.ok(user.includes('初次見面') && user.includes('一起喝一杯吧') && user.includes('玩家：e') && !user.includes('玩家：a'));
+  assert.throws(() => c.farmChat('小紅', 'nobody', 'hi', {}), /沒有這個人/);
+  assert.throws(() => c.farmChat('小紅', 'xue', '   ', {}), /說點什麼/);
+});
+
+test('farm：武將對話 AI 回傳怪怪的時候有安全預設值', () => {
+  const st = farmStubs();
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"","mood":"evil","affinity":"x"}' } }] })) };
+  const r = load(st).farmChat('甲', 'xue', '你好', {});
+  assert.strictEqual(r.reply, '……'); assert.strictEqual(r.mood, 'smile'); assert.strictEqual(r.affinity, 1);
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
@@ -372,7 +395,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');
