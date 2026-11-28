@@ -70,6 +70,15 @@ test('buildNaiPayload_ 強制免費範圍：1 張、steps≤28、無底圖', () 
   assert.strictEqual(p.parameters.image, undefined);
 });
 
+test('buildNaiPayload_ 一定排除未成年外觀', () => {
+  const c = load();
+  for (const uc of [undefined, 'custom']) {
+    const p = c.buildNaiPayload_({ prompt: 'woman', uc: uc });
+    assert.ok(/loli/.test(p.parameters.negative_prompt));
+    assert.ok(/underage/.test(p.parameters.v4_negative_prompt.caption.base_caption));
+  }
+});
+
 test('缺金鑰時給明確錯誤', () => {
   const c = load({ PropertiesService: props({}) });
   assert.throws(() => c.getOpenRouterKey_(), /OAPIKEY/);

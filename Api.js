@@ -14,6 +14,8 @@ const NAI_MAX_STEPS_ = 28;
 const NAI_DEFAULT_WIDTH_ = 832;
 const NAI_DEFAULT_HEIGHT_ = 1216;
 const NAI_LOCK_WAIT_MS_ = 25000;
+// 登場人物全部是成年人：負面提示詞固定排除未成年外觀，呼叫端傳什麼都會加上
+const NAI_ADULT_UC_ = 'child, loli, underage, young girl, petite child body';
 
 // ---------- 金鑰 ----------
 
@@ -166,7 +168,7 @@ function buildNaiPayload_(params) {
   params = params || {};
   const size = clampNaiSize_(params.width, params.height);
   const prompt = String(params.prompt || '').trim();
-  const uc = String(params.uc || 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, censored, mosaic censoring').trim();
+  const uc = [String(params.uc || 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, censored, mosaic censoring').trim(), NAI_ADULT_UC_].join(', ');
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
   const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || NAI_MAX_STEPS_)), NAI_MAX_STEPS_);
 
