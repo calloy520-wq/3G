@@ -619,7 +619,12 @@ function farmDrawCast_(name, charId, parts, adult) {
     const base = n === 2 && parts.player ? FARM_COUPLE_BASE_ : (n === 2 ? '2girls' : '3girls') + ', adult women, anime, beautiful face, detailed eyes, long eyelashes';
     prompt = [nudeOn ? 'nsfw' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     chars = [{ prompt: 'girl, adult woman, ' + her }].concat(others.map(function (o) { return { prompt: o }; }));
-    if (parts.player) chars.push({ prompt: 'girl, adult woman, ' + farmPlayerBody_(parts.look) + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
+    if (parts.player) {
+      /* 主角專用負面詞：擋住她的招牌特徵（眼影、美人痣、髮飾）跑到主角身上；主角自己有的就不擋 */
+      const pb = farmPlayerBody_(parts.look);
+      const pUc = ['red eyeshadow', 'eyeshadow', 'mole', 'beauty mark', 'mole under eye', 'hairpin', 'hair ornament', 'tiara', 'armor'].filter(function (t) { return pb.indexOf(t) < 0 && playerOutfit.indexOf(t) < 0; }).join(', ');
+      chars.push({ prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160), uc: pUc });
+    }
   } else {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
