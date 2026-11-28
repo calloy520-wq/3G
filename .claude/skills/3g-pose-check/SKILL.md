@@ -68,3 +68,20 @@ node tools/nai-gen.js --out <scratchpad>/C2.png --size portrait \
   --uc "ugly face, bad face, old, wrinkles, extra arms, extra fingers, fused fingers" \
   --prompt "2girls, adult women, beautiful face, detailed eyes, long eyelashes, hug, embrace, face to face, upper body, blush, smile, chinese clothes, hanfu, garden, cherry blossoms"
 ```
+
+## 實測紀錄（2026-11-28，成人模式關閉，全部沒有意外裸露）
+
+| 項目 | 結果 | 備註 |
+|---|---|---|
+| A2 跳躍揮劍 | 通過 | 雙手握劍、腿部動態正確；單人動作畫風偏寫實，加 `blush, cute` 可拉回甜美 |
+| 雙人溫泉聊天 | 通過 | 浴巾完整、兩人分開清楚，畫風最穩 |
+| 誤闖浴室 | 通過 | 一人浴巾一人穿衣最好分辨，手抓浴巾、摀嘴都正確 |
+| 互相刷背 | 大致通過 | 毛巾泡泡像黏在背上 |
+| C2 擁抱 | 大致通過 | 袖子偶爾半透明疊到對方身上 |
+| C5 公主抱 | 有問題 | 被抱者下半身與裙子糊在一起；改穿短一點的衣服或用 `upper body` |
+| C6 坐腿上 | 大致通過 | 兩人裙子疊在一起，分不清誰坐誰；兩人衣服顏色對比要大 |
+| C7 並躺床上 | 通過 | 俯視角很穩；牽手的手指略糊 |
+| 浴室滑倒被接住 | 有問題 | 動態＋近距離交纏時手臂歸屬錯亂、腿只畫一組 |
+
+**規律**：兩人身體分開、靜態姿勢最穩；**身體大面積交纏＋動態**最容易崩。
+改善方法：兩人髮色與衣服顏色對比拉大、鏡頭拉遠（`full body` 或 `from side`）、減少動作詞、必要時改成 `upper body`。
