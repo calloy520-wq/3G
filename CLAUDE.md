@@ -27,6 +27,14 @@
 ## 開頭劇情與債務
 - 新玩家（`S.intro = 0`）先看序章：穿越到桃源鎮，里長程婉安置在鎮南茅草屋，中途選外形；欠安家錢 `S.debt = 10000` 文（1 貫 = 1000 文，`fmtMoney` 顯示），到里長府還，不收利息不限期，還清送「紅妝襦裙」。舊存檔 migrate 成 `intro = 1`、`debt = 0`。主角是女生，介面稱呼一律用「妳」。
 
+## 成長、經商與主線（v14）
+- 技能 `S.skills`（農耕 farm／釣魚 fish／口才 talk／經商 trade／巧藝 craft，經驗表 `XP_NEED`、效果 `SKILL_PERKS`、`gainXp` 升級跳金色橫幅 `banner`）。釣魚等級解鎖鰣魚、河豚、錦鯉、傳說龍鬚鯉。
+- 殺價：`startHaggle`（三回合、口才＋好感＋運氣），結果存 `S.deals[店] = { day, rate }`，`dealRate()` 套在種子、動物、草料、衣服、擴建、飯菜、黑街收購。
+- 開店：鎮上四塊鋪面 `LOTS`（地圖上 lotA～D）、店種 `SHOP_TYPES`、定價 `SHOP_PRICE`、`S.shops[鋪] = { type, price, stock, mgr }`；早上 `shopsMorning()` 結算；同伴當掌櫃（`SHOP_FAN` 擅長加成），當掌櫃就不下田。要先還清安家錢才能買。
+- 穿越者筆記（家裡灶台 `openKitchen`）：配方 `RECIPES`（產物 `m_<id>`，modern 新奇貨讓店裡客人 +30%）、發明 `TECHS`（堆肥、複式記帳、水車、招牌），`S.recipes`／`S.tech`。
+- 主線 `S.story.step`：c1 惡霸上門（刀疤劉、燕紅綾出手）→ c2 還債開店 → c3 試吃會打臉錢萬貫 → c4 夜襲（同伴守店、刀疤劉變夥計 `guards`）→ c5 縣令新商稅（里長寫信）→ c6 收購地契 `DEEDS`（每天收租）→ end 桃源鎮主。過場用 `cutscene(lines, done)`，目標顯示在上方 📜（`storyGoal()`）。事件圖新增 duel／defend／feast。
+- 衣服自訂：創角一次免費；之後要木匠鋪的「私人裁縫台」`S.tailor`（瓦房後）＋每次 1 匹萬能布料 `bag.cloth`（布莊買或羊毛 3 織 1）。
+
 ## 武將與 AI 對話
 - 角色資料（全鎮 14 位，見 `docs/cast.md`）：前端 `CAST`（出沒地點、喜好、加入／結婚條件、婚後加成）＋伺服器 `FARM_CAST_`（人設、長相提示詞、seed）。新增角色兩邊都要加；立繪放 `assets/npc/<id>.webp` 或 `assets/portraits/<id>/<表情>.webp`。
 - 每回合生圖：`farmChatImage`／`farmEventImage` 用 `FARM_CAST_` 的長相＋畫面標籤，成人模式照玩家的開關（`localStorage farm_adult`，預設關閉、開啟需確認滿 18 歲，伺服器只認 `adult === true`），**不要擅自寫死成關閉**；免費範圍，每人每天 60 張；圖片只回傳前端、存本機 IndexedDB（最多 30 張，選單→生圖設定可關閉或清除），不存雲端。

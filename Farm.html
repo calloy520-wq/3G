@@ -368,6 +368,9 @@
     sushi:   { name: '壽司拼盤', kind: 'dish', sell: 1200, out: 2, need: { rice: 2, fish_mandarin: 1 }, lv: 5, cost: 6000, say: '生魚配米飯？……咦，好吃！' }
   };
   Object.keys(RECIPES).forEach(function (k) { var r = RECIPES[k]; GOODS['m_' + k] = { name: r.name, sell: r.sell, kind: r.kind, modern: true }; });
+  GOODS.cloth = { name: '萬能布料', sell: 300, kind: 'craft' };
+  var TAILOR_COST = { wood: 40, stone: 15, money: 15000 };
+  function clothPrice() { return Math.round(400 * (spouseIs('ranch') ? 0.5 : 1) * (1 - dealRate('ranch'))); }
   var TECHS = {
     compost:   { name: '堆肥法', lv: 3, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
     abacus:    { name: '複式記帳', lv: 4, cost: 6000, desc: '所有店鋪收入 +10%、出貨價 +5%' },
@@ -1124,6 +1127,7 @@
     Object.keys(d.tech).forEach(function (k) { if (!TECHS[k]) delete d.tech[k]; });
     if (!d.story || typeof d.story !== 'object') d.story = {};
     if (!d.deeds || typeof d.deeds !== 'object') d.deeds = {};
+    d.tailor = !!d.tailor;
     Object.keys(d.deeds).forEach(function (k) { if (!DEEDS[k]) delete d.deeds[k]; });
     /* 店鋪 */
     if (!d.shops || typeof d.shops !== 'object') d.shops = {};
@@ -1518,6 +1522,14 @@
     if (b.dataset.storyact === 'c5') return storyC5Win();
     if (b.dataset.storylog) return openStoryLog();
     if (b.dataset.deed) return buyDeed(b.dataset.deed);
+    if (b.dataset.tailor) {
+      if (S.tailor || S.houseLv < 2 || S.mat.wood < TAILOR_COST.wood || S.mat.stone < TAILOR_COST.stone || S.money < TAILOR_COST.money) return openNpc('carpenter');
+      S.mat.wood -= TAILOR_COST.wood; S.mat.stone -= TAILOR_COST.stone; S.money -= TAILOR_COST.money; S.tailor = true; S.bag.cloth = (S.bag.cloth || 0) + 2; refreshHud(); cloudSave('force');
+      banner('🧵 私人裁縫台！', '在家就能自己設計衣服了（送 2 匹布料）');
+      return openNpc('carpenter', '裁縫台送到妳家了，還附了兩匹布料。好好設計吧！');
+    }
+    if (b.dataset.buycloth) { var cp = clothPrice(); if (S.money < cp) return toast('錢不夠'); S.money -= cp; S.bag.cloth = (S.bag.cloth || 0) + 1; refreshHud(); save(); return openNpc('ranch', '萬能布料一匹，拿去吧！'); }
+    if (b.dataset.weave) { if ((S.bag.wool || 0) < 3) return openWardrobe('羊毛不夠（要 3 份）。'); S.bag.wool -= 3; S.bag.cloth = (S.bag.cloth || 0) + 1; gainXp('craft', 4); refreshHud(); save(); return openWardrobe('織好一匹萬能布料。'); }
     if (b.dataset.lot) return openLot(b.dataset.lot);
     if (b.dataset.learn) return learnRecipe(b.dataset.learn);
     if (b.dataset.make) return makeRecipe(b.dataset.make);
@@ -1615,7 +1627,7 @@
         var a = ANIMALS[k], have = S.animals.filter(function (x) { return ANIMALS[x.kind].home === a.home; }).length;
         return '<div class="row"><span class="nm">' + a.name + '<br><span class="pr">' + a.price + ' 文・住' + (a.home === 'coop' ? '雞舍' : '牛棚') + '（' + have + '／' + HOME_CAP[a.home] + '）・產' + GOODS[a.product].name + '</span></span><button type="button" data-animal="' + k + '">買</button></div>';
       }).join('') + '<div class="row"><span class="nm">草料 10 份<br><span class="pr">80 文・放進飼料槽餵動物（有 ' + S.mat.grass + '）</span></span><button type="button" data-fodder="1">買</button></div>' +
-        '<h3>布莊（用牧場的羊毛和蠶絲織的）</h3>' + Object.keys(OUTFITS).filter(function (k) { return OUTFITS[k].where === 'ranch'; }).map(function (k) {
+        '<h3>布莊（用牧場的羊毛和蠶絲織的）</h3>' + '<div class="row"><span class="nm">萬能布料<br><span class="pr">' + clothPrice() + ' 文・裁縫台自訂衣服用（有 ' + (S.bag.cloth || 0) + '）</span></span><button type="button" data-buycloth="1">買</button></div>' + Object.keys(OUTFITS).filter(function (k) { return OUTFITS[k].where === 'ranch'; }).map(function (k) {
           var o = OUTFITS[k], own = S.avatar.wardrobe.indexOf(k) >= 0;
           return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + fmtMoney(o.price) + '</span></span><button type="button" data-buyout="' + k + '"' + (own ? ' disabled' : '') + '>' + (own ? '已有' : '買') + '</button></div>';
         }).join('');
@@ -1624,9 +1636,14 @@
       else if (S.upgradePending) body = '<p>今晚就動工，明早變瓦房。</p>';
       else {
         var lackW = S.mat.wood < upCost().wood, lackS = S.mat.stone < upCost().stone, lackM = S.money < upCost().money, ok = !lackW && !lackS && !lackM;
-        body = '<h3>擴建成瓦房</h3><p>外觀換成青瓦白牆，屋內變大，還有儲物箱。</p><div class="cost"><span class="' + (lackW ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + upCost().wood + '</span><span class="' + (lackS ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + upCost().stone + '</span><span class="' + (lackM ? 'lack' : '') + '">' + S.money + '／' + upCost().money + ' 文</span></div>' +
+        body = '<h3>擴建成瓦房</h3><p>外觀換成青瓦白牆，屋內變大，還有儲物箱。</p><div class="cost"><span class="' + (lackW ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + upCost().wood + '</span><span class="' + (lackS ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + upCost().stone + '</span><span class="' + (lackM ? 'lack' : '') + '">' + fmtMoney(S.money) + '／' + fmtMoney(upCost().money) + '</span></div>' +
           '<div class="btns"><button class="main" type="button" data-upgrade="1"' + (ok ? '' : ' disabled') + '>請工匠動工</button></div>';
       }
+      if (S.houseLv >= 2 && !S.tailor) {
+        var tw = S.mat.wood < TAILOR_COST.wood, ts = S.mat.stone < TAILOR_COST.stone, tm = S.money < TAILOR_COST.money;
+        body += '<h3>私人裁縫台</h3><p>放在家裡，用萬能布料就能自己設計衣服、改外形。</p><div class="cost"><span class="' + (tw ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + TAILOR_COST.wood + '</span><span class="' + (ts ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + TAILOR_COST.stone + '</span><span class="' + (tm ? 'lack' : '') + '">' + fmtMoney(S.money) + '／' + fmtMoney(TAILOR_COST.money) + '</span></div>' +
+          '<div class="btns"><button class="main" type="button" data-tailor="1"' + (tw || ts || tm ? ' disabled' : '') + '>訂做裁縫台</button></div>';
+      } else if (S.tailor) body += '<p class="pr">妳家已經有私人裁縫台了。</p>';
     } else if (id === 'mayor') {
       ensureQuests();
       body = (S.debt > 0 ? '<h3>安家債務</h3><p>還欠 <b class="num">' + fmtMoney(S.debt) + '</b>，身上有 ' + fmtMoney(S.money) + '。不收利息、不限期限。</p>' +
@@ -2148,13 +2165,15 @@
       '<h3>Q 版</h3><div class="wcb"><img src="' + mySpriteSrc() + '" alt=""><span class="pr">' + (chibiVer() ? '這身打扮的自訂 Q 版' : (a.bodyTags || a.outfit !== 'farm' ? '這身打扮還沒有 Q 版，先用預設造型' : '預設造型')) + '</span></div>' +
       (HAS_GAS ? '<div class="btns"><button type="button" data-ward="chibi">照現在的打扮做 Q 版</button></div>' : '') +
       '<h3>外形</h3><p class="pr">' + (a.bodyText ? '自訂：' + esc(a.bodyText) + '（Q 版用「' + LOOKS[a.base] + '」）' : LOOKS[a.base]) + '</p>' +
-      '<div class="btns"><button type="button" data-look="pick">換外形</button>' + (HAS_GAS ? '<button type="button" data-ward="body">自訂外形</button>' : '') + '</div>' +
+      '<div class="btns"><button type="button" data-look="pick">換外形</button>' + (HAS_GAS && S.tailor ? '<button type="button" data-ward="body"' + (S.bag.cloth > 0 ? '' : ' disabled') + '>自訂外形（布料 1）</button>' : '') + '</div>' +
       '<h3>衣服</h3>' + a.wardrobe.map(function (id) {
         var o = outfitOf(id), on = a.outfit === id;
         return '<div class="row"><span class="nm">' + esc(o.name) + (o.custom ? '<br><span class="pr">' + esc(o.zh) + '</span>' : '') + '</span>' +
           (o.custom ? '<button type="button" data-drop="' + id + '">丟掉</button>' : '') + '<button type="button" data-wear="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? '穿著' : '換上') + '</button></div>';
       }).join('') +
-      (HAS_GAS ? '<div class="btns"><button type="button" data-ward="outfit">自訂衣服</button></div>' : '<p class="pr">試玩版不能自訂（要連 AI）。</p>') +
+      (S.tailor ? '<h3>私人裁縫台</h3><p class="pr">萬能布料 ' + (S.bag.cloth || 0) + ' 匹・自訂衣服或改外形，每次用 1 匹</p><div class="btns">' + (HAS_GAS ? '<button type="button" data-ward="outfit"' + (S.bag.cloth > 0 ? '' : ' disabled') + '>自訂衣服</button>' : '') + '<button type="button" data-weave="1"' + ((S.bag.wool || 0) >= 3 ? '' : ' disabled') + '>織布（羊毛 3 → 布料 1）</button></div>'
+        : '<p class="pr">想在家自己設計衣服？到公輸木匠鋪訂做「私人裁縫台」（要先擴建成瓦房）。</p>') +
+      (HAS_GAS ? '' : '<p class="pr">試玩版不能自訂（要連 AI）。</p>') +
       '<p class="pr">事件圖、立繪會照妳的打扮畫，聊天時大家也看得到。每身打扮做過一次 Q 版，之後換回來就會自動用。新衣服可以在牧歌商行的布莊買。</p></div></div>' +
       '<div class="btns"><button type="button" data-close>關閉</button></div>';
     showPanel(h, true);
@@ -2172,8 +2191,10 @@
     if (!t) { m.textContent = '先寫一點描述吧'; return; }
     if (kind === 'outfit' && S.avatar.custom.length >= CUSTOM_MAX) { m.textContent = '自訂衣服最多 ' + CUSTOM_MAX + ' 套，先丟掉一套吧'; return; }
     if (kind === 'outfit' && !nm) nm = t.slice(0, 8);
+    if (!S.tailor || !(S.bag.cloth > 0)) { m.textContent = '要私人裁縫台和 1 匹萬能布料'; return; }
     m.textContent = '請裁縫看看……';
     google.script.run.withSuccessHandler(function (res) {
+      S.bag.cloth = Math.max(0, (S.bag.cloth || 0) - 1); gainXp('craft', 5);
       if (kind === 'body') { S.avatar.bodyText = t; S.avatar.bodyTags = res.tags; syncChibi(); openWardrobe('外形改好了，記得做這身的 Q 版。'); }
       else {
         addCustomOutfit(nm, t, res.tags);
@@ -2202,6 +2223,7 @@
   }
   function openCreate() {
     if (!HAS_GAS) return toast('試玩版不能自己設計，上線版才能用');
+    if (introAt < 0 && (!S.tailor || !(S.bag.cloth > 0))) return openWardrobe('自己設計要有私人裁縫台和 1 匹萬能布料（創角那一次免費）。');
     showPanel('<h2>自己設計</h2><p>用中文寫妳的樣子和穿著，AI 會照著畫出妳的 Q 版、立繪和事件圖。只寫一項也可以。</p>' +
       '<h3>外形</h3><textarea class="txt" id="crBody" maxlength="80" rows="2" placeholder="例如：及腰的淡金色長髮、紅色眼睛、溫柔">' + esc(S.avatar.bodyText) + '</textarea>' +
       '<h3>衣服</h3><textarea class="txt" id="crOutfit" maxlength="80" rows="2" placeholder="例如：月白色長裙，繡著藍色蝴蝶，腰間繫著玉珮"></textarea>' +
@@ -2210,6 +2232,7 @@
   function doCreate() {
     var bt = txtVal('crBody'), ot = txtVal('crOutfit'), m = document.getElementById('crMsg'), back = introAt >= 0 ? 'intro' : 'ward';
     if (!bt && !ot) { m.textContent = '至少寫一項吧'; return; }
+    if (back === 'ward') { if (!S.tailor || !(S.bag.cloth > 0)) { m.textContent = '要私人裁縫台和 1 匹萬能布料'; return; } S.bag.cloth--; }
     var btn = panel.querySelector('[data-create]'); if (btn) btn.disabled = true;
     m.textContent = '請裁縫看看……';
     var fail = function (err) { m.textContent = '沒做成：' + (err && err.message ? err.message : '連線不穩'); if (btn) btn.disabled = false; };
@@ -2457,7 +2480,7 @@
       if (sp === 'ranch') { S.mat.grass += 5; notes.push(name + '送來 5 份草料'); }
       if (sp === 'cuiwei') { S.mat.grass += 6; S.animals.forEach(function (a) { a.love = Math.min(100, (a.love || 0) + 1); }); notes.push(name + '割了 6 份草料，動物們更親人了'); }
       if (sp === 'carpenter') { S.mat.wood += 3; S.mat.stone += 2; notes.push(name + '送來木料 3、石料 2'); }
-      if (sp === 'xiangning') { S.stamina = Math.max(S.stamina, 150); notes.push(name + '昨晚為妳彈了一夜琵琶，今天體力 150'); }
+      if (sp === 'xiangning') { S.stamina = Math.max(S.stamina, 150); notes.push(name + '昨晚為妳彈了一夜琵琶，今天體力 150'); if (S.day % 7 === 0) { S.bag.cloth = (S.bag.cloth || 0) + 1; notes.push(name + '送妳一匹親手挑的布料'); } }
       if (sp === 'xiaotao') { n2 = plotsToWater(6); var f2 = feedAll(); S.stamina = Math.max(S.stamina, 120); notes.push(name + '澆了 ' + n2 + ' 株、餵了 ' + f2 + ' 隻動物，還做了早餐'); }
       var away = S.day - (st.lastTalk || S.day);
       if (away >= (sp === 'hongling' ? 6 : 4)) notes.push('💭 ' + name + '好像有點想妳（' + away + ' 天沒好好說話了）');
