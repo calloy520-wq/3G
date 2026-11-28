@@ -246,45 +246,59 @@ function farmTakeMail(name) {
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, anime, beautiful face, detailed eyes, long eyelashes';
 const FARM_CAST_ = {
   hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'], seed: 5201314,
+    harem: '嘴上吃醋會發脾氣，但重情義最後會接受；最怕被冷落',
     persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，自稱「本將」。',
     look: 'long red hair, high ponytail, swept bangs, gold tiara hair ornament, orange eyes, pink hanfu, crossed collar, red sash, gold shoulder armor on both shoulders' },
   xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'], seed: 31313,
+    harem: '理性接受，會說「家和萬事興」之類的話，但會淡淡地酸一句',
     persona: '白衣軍師，二十多歲。書香世家出身，為避戰禍隱居，常在香凝閣聽曲。冷靜聰慧、說話文雅愛用典故，表面冷淡其實很在意人；不擅體力活、怕熱。',
     look: 'long straight silver hair, half updo, white jade hairpin, ice blue eyes, calm elegant face, white and pale blue hanfu, silver embroidery, feather fan tucked in sash' },
-  cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'], seed: 41414,
+  cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'], seed: 41419,
+    harem: '單純，覺得家裡人多很熱鬧，偶爾會羨慕別人被疼',
     persona: '獵戶出身的弓手，二十出頭。百步穿楊，熟悉山林動物，在牧歌商行幫忙。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
-    look: 'long brown hair, high ponytail, green ribbon, bright green eyes, freckles, tanned skin, green and brown short hanfu, leather bracer, quiver strap across chest' },
+    look: 'long brown hair, high ponytail, green ribbon, bright green eyes, fair skin, green and white hanfu, short sleeves, leather bracer, quiver strap across chest' },
   seed: { name: '蘇青禾', moods: ['smile'], seed: 11101,
+    harem: '有點落寞但溫柔包容，會默默關心其他姊妹',
     persona: '青禾種子鋪老闆娘，二十多歲。溫柔細心、愛花草，說話慢慢的帶點鄉音，最開心的事是聽客人說作物豐收；有點怕蟲。',
     look: 'long brown hair, low ponytail, green eyes, gentle expression, straw hat on back, green hanfu, apron, flower hair ornament' },
   ranch: { name: '秦牧歌', moods: ['smile'], seed: 22203,
+    harem: '覺得多了家人很好，常把大家當成一窩小雞來照顧',
     persona: '牧歌商行的年輕老闆，二十出頭。元氣十足、大嗓門、把每隻動物都當家人，會幫動物取名字；不太會算帳。',
     look: 'short orange hair, side braid, amber eyes, energetic grin, blue bandana, brown vest over white hanfu, rolled up sleeves' },
   carpenter: { name: '公輸妍', moods: ['smile'], seed: 33303,
+    harem: '毒舌吐槽「房子又要蓋大了」，其實不討厭',
     persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、有點毒舌，對做工粗糙的東西很挑剔；其實偷偷收集可愛的木雕。',
     look: 'black hair in high bun, wooden hairpin, sharp dark eyes, confident smirk, white headband, dark blue short work hanfu, tool belt' },
   mayor: { name: '程婉', moods: ['smile'], seed: 88808,
+    harem: '在意名聲與公平，要求主角一視同仁、別讓鎮上說閒話',
     persona: '桃源鎮里長，二十多歲。沉穩可靠、處事公正、關心鎮民，說話得體；私下很愛吃甜食，工作太多時會小小抱怨。',
     look: 'neat dark green hair in elegant bun, jade hairpin, calm wise amber eyes, scholarly smile, dark teal official robe' },
   tavern: { name: '柳如煙', moods: ['smile'], seed: 44404,
+    harem: '看得很開，笑主角風流，偶爾故意試探',
     persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
     look: 'long wavy black hair, loose updo, purple eyes, alluring smile, mole under eye, red and black hanfu, off shoulder' },
   casino: { name: '金六娘', moods: ['smile'], seed: 55505,
+    harem: '把後宮當成一場賭局，自信自己會贏得最多寵愛',
     persona: '金骰坊莊家，二十多歲。精明狡黠、愛財、賭技高超但講規矩，說話帶著笑意和試探；欣賞有膽識的人。',
     look: 'silver hair, twin buns, golden eyes, sly playful smile, black and gold hanfu with chinese knot buttons, folding fan' },
   black: { name: '影娘', moods: ['smile'], seed: 77707,
+    harem: '不太說話，但會不動聲色地打聽其他人的事',
     persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
     look: 'dark hooded cloak, black face mask covering lower face, long dark purple hair, glowing violet eyes, dark clothes' },
   xiangning: { name: '沈香凝', moods: ['smile'], seed: 70101,
+    harem: '溫柔大度、從不抱怨，但會在曲子裡流露淡淡的寂寞',
     persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
     look: 'long flowing black hair, half updo, gold phoenix hairpin with tassels, red eyes, red eyeshadow, beauty mark, crimson and white layered silk hanfu, off shoulder' },
   meier: { name: '蘇媚兒', moods: ['smile'], seed: 70202,
+    harem: '超會吃醋、愛撒嬌爭寵，會問「她跟我誰比較好嘛」',
     persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的常帶「嘛～」；舞跳得最好，其實很怕寂寞。',
     look: 'long wavy pink hair, side ponytail, gold bell hair ornaments, golden eyes, playful smile, pink and gold dancer outfit, bare shoulders, bare midriff, sheer veil sleeves, gold bracelets' },
   lengyue: { name: '冷月', moods: ['smile'], seed: 70303,
+    harem: '嘴上說不在乎，其實獨占欲很強，被冷落會變得更冷',
     persona: '香凝閣紅牌，以劍舞聞名，二十出頭。高冷寡言、驕傲，說話簡短冷淡；據說曾是劍客，只對真正認可的人展露笑容。',
     look: 'very long straight black hair, silver crescent moon hairpin, cold violet eyes, aloof expression, black and silver hanfu with side slit, sheer black shawl' },
   xiaotao: { name: '小桃', moods: ['smile'], seed: 70404,
+    harem: '覺得自己身分低不敢爭，難過時只會偷偷掉眼淚',
     persona: '香凝閣的侍女，剛滿二十的成年女子。單純善良、害羞、做事勤快，說話客氣常說「是、是的」；偷偷憧憬鎮外的世界。',
     look: 'peach colored hair, low side braid, pink ribbon, warm brown eyes, gentle smile, simple pale pink servant hanfu, white apron' }
 };
@@ -309,6 +323,17 @@ function farmChat(name, genId, message, ctx) {
   const turns = (Array.isArray(c.turns) ? c.turns : []).slice(-2).map(function (t) { return { u: String(t && t.u || '').slice(0, 200), a: String(t && t.a || '').slice(0, 240) }; });
   const aff = Math.max(0, Math.min(100, Number(c.aff) || 0));
   const status = c.married ? '已經和玩家成婚，住在玩家家裡' : c.joined ? '已加入玩家的農場當同伴' : '在鎮上，和玩家是' + (aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識的人');
+  // 主角的感情狀況：每個角色的對話各自獨立，但都知道主角娶了誰、自己排第幾、有沒有被冷落
+  const spouses = (Array.isArray(c.spouses) ? c.spouses : []).slice(0, 14).map(function (x) {
+    const id = String(x && x.id || ''); return { id: id, name: FARM_CAST_[id] ? FARM_CAST_[id].name : '', day: Math.floor(Number(x && x.day) || 0) };
+  }).filter(function (x) { return x.name; });
+  const others = spouses.filter(function (x) { return x.id !== genId; });
+  const order = spouses.map(function (x) { return x.id; }).indexOf(genId);
+  let love = '玩家' + (spouses.length ? '已婚，妻子共 ' + spouses.length + ' 位：' + spouses.map(function (x, i) { return '第' + (i + 1) + '位 ' + x.name + '（第 ' + x.day + ' 天成親）'; }).join('、') : '目前單身') + '。';
+  if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在，依你的個性反應：' + g.harem + '。' : '');
+  else if (others.length) love += '你知道玩家已經有家室，依你的個性看待：' + g.harem + '。';
+  const neglect = Math.floor(Number(c.neglect) || 0);
+  if (neglect >= 3) love += '玩家已經 ' + neglect + ' 天沒來找你了，你有點在意。';
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
     '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
@@ -317,6 +342,7 @@ function farmChat(name, genId, message, ctx) {
   ].join('\n');
   const user = [
     '現在：' + String(c.date || '').slice(0, 30) + '。好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
+    '感情狀況：' + love,
     '長期記憶：' + (summary || '（還沒有）'),
     '最近對話：' + (turns.length ? turns.map(function (t) { return '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('；') : '（沒有）'),
     '玩家剛說：' + msg
