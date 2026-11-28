@@ -3976,12 +3976,35 @@
   }
 
   /* 室內 */
+  /* 屋內家具（AI 畫，assets/props/i_*.webp）：圖片縮放進格子範圍，底部對齊 */
+  function drawFit(k, bx, by, bw, bh) {
+    var im = propImg(k); if (!im) return false;
+    var sc = Math.min(bw / im.naturalWidth, bh / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+    ctx.drawImage(im, bx + (bw - w) / 2, by + bh - h, w, h); return true;
+  }
+  var FURN_IMG = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
+  /* 家具常跨好幾格：等地板全部畫完，再以「整塊」為單位畫上去 */
+  function drawFurniture() {
+    var done = {};
+    for (var y = 0; y < M.h; y++) for (var x = 0; x < M.w; x++) {
+      var t = getT(x, y), k = FURN_IMG[t]; if (!k || done[y * M.w + x] || !propImg(k)) continue;
+      var w = 1, h = 1; while (getT(x + w, y) === t) w++; while (getT(x, y + h) === t) h++;
+      if (t === 'N' || t === 'Z') { w = 1; h = 1; }
+      for (var yy = y; yy < y + h; yy++) for (var xx = x; xx < x + w; xx++) done[yy * M.w + xx] = 1;
+      var px = x * TS, py = y * TS, bw = w * TS, bh = h * TS;
+      if (t === 'B') drawFit(k, px - 6, py - 10, bw + 12, bh + 10);
+      else if (t === 'k') drawFit(k, px - 4, py - 12, bw + 8, bh + 10);
+      else drawFit(k, px + 2, py + 2, bw - 4, bh - 4);
+    }
+  }
   function drawInteriorTile(x, y) {
     var t = getT(x, y), px = x * TS, py = y * TS, lv = S.houseLv, plaster = M.id === 'house' && lv >= 2;
     if (t === 'W' || t === 'U' || t === 'M') {
       var bottom = y === M.h - 1;
       ctx.fillStyle = bottom ? '#5a3b22' : (plaster ? '#e9dfc6' : '#c9ad84'); ctx.fillRect(px, py, TS, TS);
       if (!bottom) { ctx.fillStyle = '#6e4a2d'; ctx.fillRect(px, py + TS - 8, TS, 8); ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(px, py, TS, 6); }
+      if (t === 'M' && drawFit('i_window', px + 4, py + 2, TS - 8, TS - 8)) return;
+      if (t === 'U' && drawFit('i_plaque', px + 8, py + 1, TS - 16, TS - 6)) return;
       if (t === 'M') { ctx.fillStyle = '#9cc4d8'; ctx.fillRect(px + 10, py + 8, 28, 26); ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 3; ctx.strokeRect(px + 10, py + 8, 28, 26); ctx.beginPath(); ctx.moveTo(px + 24, py + 8); ctx.lineTo(px + 24, py + 34); ctx.moveTo(px + 10, py + 21); ctx.lineTo(px + 38, py + 21); ctx.stroke(); }
       if (t === 'U') { ctx.fillStyle = '#c99a5c'; ctx.fillRect(px + 6, py + 6, 36, 28); ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 2; ctx.strokeRect(px + 6, py + 6, 36, 28); ctx.fillStyle = '#f6eedb'; ctx.fillRect(px + 11, py + 11, 12, 16); ctx.fillRect(px + 26, py + 11, 11, 10); ctx.fillStyle = '#a8342a'; ctx.fillRect(px + 30, py + 24, 5, 5); }
       return;
@@ -3989,6 +4012,7 @@
     if (M.id === 'house' && lv < 2) { ctx.fillStyle = (x + y) % 2 ? '#b59a72' : '#b0956d'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(90,65,40,0.18)'; ctx.fillRect(px + hash(x, y) * 36, py + hash(y, x) * 36, 6, 3); }
     else if (M.id === 'house') { ctx.fillStyle = '#c69a62'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = '#b3884f'; for (var i = 0; i < 4; i++) ctx.fillRect(px, py + i * 12, TS, 1.5); ctx.fillRect(px + (y % 2 ? 16 : 34), py, 1.5, TS); }
     else { ctx.fillStyle = '#b39467'; ctx.fillRect(px, py, TS, TS); ctx.strokeStyle = 'rgba(201,168,90,0.7)'; ctx.lineWidth = 1.5; for (var j = 0; j < 3; j++) { ctx.beginPath(); var sx = px + hash(x + j, y) * 40; ctx.moveTo(sx, py + 10 + j * 12); ctx.lineTo(sx + 8, py + 6 + j * 12); ctx.stroke(); } }
+    if (FURN_IMG[t] && propImg(FURN_IMG[t])) return;
     if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); ctx.fillRect(px + 10, py + 38, TS - 20, 2); }
     if (t === 'B' && getT(x, y - 1) !== 'B') {
       ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(px + 4, py + 6, 42, 88);
@@ -4074,6 +4098,7 @@
       } else if (M.id === 'village') drawVillage();
     } else {
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawInteriorTile(x, y);
+      drawFurniture();
       drawDecor(true); drawDecor(false);
       drawAnimals();
     }
