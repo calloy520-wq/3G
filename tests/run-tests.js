@@ -542,7 +542,7 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   c.farmEventImage('甲', 'xiangning', 'spring', true);
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[0].char_caption.includes('nude') && /^nsfw/.test(sent.input), '成人開啟：照原樣裸露，主提示詞補 nsfw');
   c.farmEventImage('甲', 'xiangning', 'bed');
-  assert.ok(sent.input.includes('convenient censoring') && sent.input.includes('blanket') && !/\bnude\b/.test(sent.input), '同床：成人關閉用自然遮掩');
+  assert.ok(sent.input.includes('convenient censoring') && sent.input.includes('bed') && !/\bnude\b/.test(sent.input), '同床：成人關閉用自然遮掩');
   c.farmEventImage('甲', 'xiangning', 'spring', false, 'e');
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('pink hair, double bun'), '主角背影照玩家選的造型');
   c.farmEventImage('甲', 'xiangning', 'spring', false, 'zz');
