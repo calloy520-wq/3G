@@ -420,6 +420,7 @@ function farmChat(name, genId, message, ctx) {
     '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}'
   ].join('\n');
   const user = [
+    c.place ? '你現在的地點與情境：' + String(c.place).slice(0, 120) + '（回覆要符合這個情境）' : '',
     '現在：' + String(c.date || '').slice(0, 30) + '。好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
     '感情狀況：' + love,
     '長期記憶：' + (summary || '（還沒有）'),
@@ -475,7 +476,7 @@ function farmDirect_(g, ctx, adult) {
     'Heroine: ' + g.name + '. Personality: ' + g.persona,
     'default_outfit: ' + g.outfit,
     'default_expression: ' + g.expr,
-    'Location: ' + String(ctx.place || '桃源鎮').slice(0, 30) + '　Time: ' + String(ctx.time || '').slice(0, 40),
+    'Location: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
     'Mood hint: ' + String(ctx.mood || 'smile'),
     'Player says: ' + String(ctx.msg || '').slice(0, 200),
     'She replies: ' + String(ctx.reply || '').slice(0, 240)
