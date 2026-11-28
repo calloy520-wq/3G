@@ -1022,7 +1022,7 @@
     cutscene([
       { title: '終章　桃源鎮主', t: '最後一張地契，蓋上了紅印。' },
       { who: 'mayor', t: '……全鎮的地契，都在妳手上了。還記得妳倒在溪邊那天嗎？身上一文錢都沒有。' },
-      { who: 'scar', t: '鎮主大人！孩子們，快給鎮主磕頭——不是，是道謝！' },
+      { who: 'scar', t: '鎮主大人！姊妹們，快給鎮主行禮——不是，是道謝！' },
       { who: 'crowd', t: '鎮主！鎮主！鎮主！' },
       sp ? { who: sp, t: '……妳做到了。我一直都知道，妳會的。' } : { who: 'hongling', mood: 'laugh', t: '哈！本將果然沒看錯人。' },
       { who: 'me', t: '（加班到深夜的那個我，大概永遠想不到吧——）' },
@@ -1218,17 +1218,17 @@
       { who: 'scar', t: '喲，今天怎麼大家都在？正好，平安錢一起交——' },
       { who: 'hongling', mood: 'angry', t: '平安錢？好啊。本將這桿槍，就是妳的「平安」。' },
       { who: 'narr', t: '紅光一閃——三招之內，三娘的木棍飛上了屋頂，人單膝跪在青禾的攤子前。' },
-      { who: 'scar', t: '……我認輸。要打要罰隨便妳們——別去找廟裡那些孩子的麻煩就好。' },
-      { who: 'me', t: '孩子？' },
-      { who: 'scar', t: '城外破廟裡，十幾個沒爹沒娘的小鬼。我不收錢，他們這個冬天就要餓死。……就這樣。' },
+      { who: 'scar', t: '……我認輸。要打要罰隨便妳們——別去找廟裡那些姊妹的麻煩就好。' },
+      { who: 'me', t: '姊妹？' },
+      { who: 'scar', t: '城外破廟裡，十幾個逃難來的姑娘，家鄉打仗、沒地方去。沒人肯僱我們，我不收錢，大家這個冬天就要餓死。……就這樣。' },
       { who: 'seed', t: '……三娘，妳怎麼不早說呢。' },
-      { who: 'me', t: '以後別收平安錢了。我田裡的菜吃不完，分一些給孩子們吧。' },
+      { who: 'me', t: '以後別收平安錢了。我田裡的菜吃不完，先分一些給姊妹們吧。' },
       { who: 'scar', t: '……妳、妳這個傻姑娘。（她別過臉，扛起木棍走了，耳朵有點紅）' },
       { who: 'crowd', t: '好！！！（全鎮歡聲雷動）' },
       { who: 'hongling', mood: 'smile', t: '要謝，就謝這位姑娘的那頓飯吧。' }
     ], function () {
       st.step = 'c2_debt'; S.rep = (S.rep || 0) + 10; addAff('hongling', 20); addAff('seed', 10);
-      storyDone('第一章　惡霸上門：燕紅綾打贏刀疤三娘，原來她在養破廟的孤兒'); gstate('scar').met = true;
+      storyDone('第一章　惡霸上門：燕紅綾打贏刀疤三娘，原來她在照顧破廟裡逃難的姊妹'); gstate('scar').met = true;
       banner('📜 第一章完成', '鎮上聲望 +10・燕紅綾好感 +20');
       eventPanel('hongling', 'duel', '赤焰槍將', '一桿長槍，震住了整條街。鎮上的人都在傳——那位種田的姑娘，請得動女將軍。<br><br>（燕紅綾現在可以邀請加入了。下一步：還清安家錢。）');
     });
@@ -1283,18 +1283,18 @@
     var nm = CAST[pal].name;
     cutscene([
       { who: 'narr', t: '店門口，三娘帶著二十幾個外地來的打手，卻遲遲沒有動手。' },
-      { who: 'scar', t: '……老闆娘，對不住。錢夫人說，只要嚇嚇妳、砸幾張桌子，就給十貫。廟裡的阿福病了，要錢買藥。' },
+      { who: 'scar', t: '……老闆娘，對不住。錢夫人說，只要嚇嚇妳、砸幾張桌子，就給十貫。廟裡的阿秀病了，要錢買藥。' },
       { who: pal, mood: 'angry', t: '原來如此。那這些打手，就讓我陪他們活動活動筋骨。' },
       { who: 'narr', t: '月光下，' + nm + '的身影快得看不清。一盞茶的功夫，打手們全躺在地上哀嚎。' },
       { who: 'scar', t: '（撲通跪下）……是我對不起妳。錢夫人給的訂金還在我身上，我願意作證。' },
-      { who: 'me', t: '阿福的藥錢我出。以後來我農場做工，孩子們也一起來——管吃管住。' },
+      { who: 'me', t: '阿秀的藥錢我出。以後妳們來我農場做工——管吃管住，工錢照付。' },
       { who: 'scar', t: '……老娘這輩子沒哭過……妳、妳別看！' },
       { who: 'mayor', t: '有三娘作證、有訂金當物證。天一亮，我就去縣衙告錢家。……這回，看縣衙還能不能裝作沒聽見。' }
     ], function () {
       st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
-      storyDone('第四章　夜襲：' + nm + '一人擊退二十個打手，刀疤三娘帶孩子們來農場做工');
-      banner('📜 第四章完成', '三娘和孩子們來農場做工：每天幫忙澆水、清雜物');
-      eventPanel(pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（三娘和破廟的孩子們每天早上會來幫妳澆水、清雜物。可以和三娘聊天、邀請、甚至結婚了。）');
+      storyDone('第四章　夜襲：' + nm + '一人擊退二十個打手，刀疤三娘帶廟裡的姊妹們來農場做工');
+      banner('📜 第四章完成', '三娘和姊妹們來農場做工：每天幫忙澆水、清雜物');
+      eventPanel(pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（三娘和破廟的姊妹們每天早上會來幫妳澆水、清雜物。可以和三娘聊天、邀請、甚至結婚了。）');
     });
   }
   function storyC5() {
@@ -2424,8 +2424,8 @@
       lines: ['……妳又來了。坐下，伸手。', '身子是自己的，要好好疼惜。'], yes: '……往後，妳的身子就交給我照顧了。不准再熬夜，聽到沒有？' },
     scar: { name: '狄三娘', title: '刀疤三娘', kind: 'guest', where: 'black', at: '在黑街口啃饅頭', moods: ['smile'], likes: ['m_zongzi', 'egg', 'cabbage', 'fish_carp'], hates: ['bug_cricket'],
       avail: function () { return !!story().step && story().step.indexOf('c1') !== 0; },
-      wed: { need: function () { return !!story().guards; }, text: '主線第四章後（孩子們有了著落）', fee: 0 }, bonus: '孩子們上工加倍：每天多澆 12 株、多清 4 處雜物',
-      lines: ['……幹嘛？老娘沒錢給妳。', '孩子們今天吃飽了，謝啦。'], yes: '……老娘這輩子，沒想過會有人要我。……好。以後孩子們也有娘、也有……妳了。' },
+      wed: { need: function () { return !!story().guards; }, text: '主線第四章後（姊妹們有了著落）', fee: 0 }, bonus: '姊妹們上工加倍：每天多澆 12 株、多清 4 處雜物',
+      lines: ['……幹嘛？老娘沒錢給妳。', '姊妹們今天吃飽了，謝啦。'], yes: '……老娘這輩子，沒想過會有人要我。……好。以後廟裡的姊妹們也有家、也有……妳了。' },
     qianmom: { name: '錢萬金', title: '錢夫人', kind: 'guest', where: 'tavern', at: '在酒館櫃檯幫忙記帳', moods: ['smile'], likes: ['ore_jade', 'm_milktea', 'm_eggtart', 'melon'], hates: ['fish_crucian'],
       avail: function () { return !!story().qianFell; },
       wed: { need: function () { return S.rep >= 40; }, text: '收留錢家之後、聲望 40', fee: 0 }, bonus: '所有店鋪收入 +20%（二十年的生意經）',
@@ -2855,7 +2855,7 @@
   /* ---------- 同伴、伴侶：農場上的身影與早上的幫忙 ---------- */
   /* ---------- 同伴在農場上：白天走去澆水、收成、清雜物（真的會做），晚上沒做完的早上結算 ---------- */
   var CREW = {};
-  var CREW_QUIPS = { scar: ['小鬼們，動作快！', '老娘來！'], qianmom: ['……真是的。', '這點小事。'], qiandau: ['本小姐才不是在幫妳！', '好、好累……'], doctor: ['要按時吃飯喔。', '……又熬夜了？', '曬點草藥。'], hongling: ['哼！', '這點小事！', '交給本將！'], xiaotao: ['澆好了～', '嘿嘿～', '姑娘妳看！'], lengyue: ['……好了。', '嗯。'], meier: ['人家好累喔～', '嘻嘻♪'], smith: ['哈哈！輕鬆！', '嘿咻！'], mayor: ['公務之餘……', '好了。'], xue: ['如此甚好。', '……算是活動筋骨。'], cuiwei: ['交給我！', '這片我包了！'], black: ['……', '別多問。'], casino: ['這把穩贏～', '嘿！'], tavern: ['做完喝一杯？', '好了喲～'], xiangning: ['……手會粗的。', '好了。'] };
+  var CREW_QUIPS = { scar: ['姊妹們，動作快！', '老娘來！'], qianmom: ['……真是的。', '這點小事。'], qiandau: ['本小姐才不是在幫妳！', '好、好累……'], doctor: ['要按時吃飯喔。', '……又熬夜了？', '曬點草藥。'], hongling: ['哼！', '這點小事！', '交給本將！'], xiaotao: ['澆好了～', '嘿嘿～', '姑娘妳看！'], lengyue: ['……好了。', '嗯。'], meier: ['人家好累喔～', '嘻嘻♪'], smith: ['哈哈！輕鬆！', '嘿咻！'], mayor: ['公務之餘……', '好了。'], xue: ['如此甚好。', '……算是活動筋骨。'], cuiwei: ['交給我！', '這片我包了！'], black: ['……', '別多問。'], casino: ['這把穩贏～', '嘿！'], tavern: ['做完喝一杯？', '好了喲～'], xiangning: ['……手會粗的。', '好了。'] };
   var CREW_LOVE = ['♥', '今天也加油喔', '早點回來吃飯～', '……想妳了。'];
   var WATER_SPOT = null;
   function crewImg(id) {
@@ -3021,7 +3021,7 @@
     if (story().guards) {
       var gmul = spouseIs('scar') ? 2 : 1, gw = plotsToWater(12 * gmul), gc = 0;
       Object.keys(S.debris).slice(0, 4 * gmul).forEach(function (k) { var def = DEBRIS[S.debris[k].k]; Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; }); delete S.debris[k]; gc++; });
-      if (gw || gc) notes.push('三娘帶著破廟的孩子們來上工：澆了 ' + gw + ' 株、清了 ' + gc + ' 處雜物（「老闆娘早！」）');
+      if (gw || gc) notes.push('三娘帶著破廟的姊妹們來上工：澆了 ' + gw + ' 株、清了 ' + gc + ' 處雜物（「老闆娘早！」）');
     }
     if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
     return notes;
