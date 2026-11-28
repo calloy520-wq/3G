@@ -1,0 +1,7 @@
+# 白名單：先全部排除，只放行要上 GAS 的檔案。
+# tests/、tools/ 等工具腳本絕對不能推（GAS 所有 .js 共用全域，會函式衝突）。
+# 新增要上 GAS 的 .js / .html 時，記得在這裡加一行 !檔名
+**/**
+!Code.js
+!Index.html
+!appsscript.json

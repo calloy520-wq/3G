@@ -1,0 +1,32 @@
+name: Deploy to Google Apps Script
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check & tests (fail = no deploy)
+        run: |
+          shopt -s nullglob
+          files=(*.js)
+          # 防呆：repo 沒有程式碼時不要推，否則 clasp push --force 會清空 GAS 專案
+          if [ ${#files[@]} -eq 0 ]; then echo "No .js files to deploy"; exit 1; fi
+          for f in "${files[@]}"; do node --check "$f"; done
+          if [ -f tests/run-tests.js ]; then node tests/run-tests.js; fi
+      - run: npm install -g @google/clasp
+      - name: Write clasp credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+      - run: clasp push --force
+      - name: Update web app deployment (same URL)
+        run: clasp deploy -i AKfycbyg6laXP-NaCoj6LK_b1k10ZgXRuOyTyh_hveVWWBprUZVAGI0R9wwjNIekCvM9Ks3x -d "GitHub ${{ github.sha }}"
