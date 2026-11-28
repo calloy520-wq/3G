@@ -63,7 +63,10 @@ node --check Api.js && node tests/run-tests.js
 ## 背景與去背
 
 - **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**不要使用**，除非使用者明確同意花 Anlas。
-- 免費做法：
+- **首選（免費、最乾淨）：提示詞加 `transparent background`**。NovelAI V5（`nai-diffusion-5-full`）會直接輸出**真正有透明通道的 RGBA PNG**，背景 alpha=0，邊緣有半透明過渡，不用任何去背處理。負面詞加 `scenery, detailed background`。
+  - 2026-11-28 實測：紅髮女將 + `transparent background` → 背景完全透明（約 43 萬像素 alpha=0），合成到戰場上邊緣乾淨。
+  - 轉 WebP 時要保留透明：`Image.open(png).save(out.webp, 'WEBP', quality=88, method=6)`（不要 `.convert('RGB')`）。
+- 備用做法（`transparent background` 偶爾失敗、背景沒透明時）：
   1. 角色用 `simple background, white background` 生白底圖（負面詞加 `scenery, detailed background`）。
   2. `python3 tools/cutout-white.py 輸入.png 輸出.webp [容差=28]`：從四邊把相連的白色變透明、柔化邊緣、自動裁切。衣服裡的白色只要沒碰到畫面邊緣的白底就不會被挖掉。
   3. 背景另外生（`no humans, scenery`，負面詞加 `people, person, character`），轉 WebP 放 `assets/bg/`。
