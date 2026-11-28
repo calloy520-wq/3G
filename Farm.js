@@ -97,7 +97,7 @@ function farmSave(name, json, baseRev) {
 }
 
 // 回報自己的位置，同時拿回同一地點其他玩家的位置（前端約每秒呼叫一次）
-function farmPresence(name, place, x, y, dir, act, emote) {
+function farmPresence(name, place, x, y, dir, act, emote, look) {
   const nm = farmCleanName_(name);
   const loc = String(place || '').replace(/[\u0000-\u001f\s<>"'`\\]/g, '').slice(0, 40) || 'village';
   const cache = CacheService.getScriptCache();
@@ -109,6 +109,7 @@ function farmPresence(name, place, x, y, dir, act, emote) {
     d: ['up', 'down', 'left', 'right'].indexOf(dir) >= 0 ? dir : 'down',
     a: act ? 1 : 0,
     e: FARM_EMOTES_.indexOf(emote) >= 0 ? emote : '',
+    l: FARM_PLAYER_LOOKS_[look] ? look : 'a',   /* 主角造型，別人畫你時用 */
     t: now
   };
   cache.put('pr:' + loc + ':' + nm, JSON.stringify(me), FARM_PRES_TTL_);
@@ -435,7 +436,16 @@ function farmDirect_(g, ctx, adult) {
 // 免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
 const FARM_IMG_DAILY_MAX_ = 60;
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
-const FARM_PLAYER_LOOK_ = 'short black hair, bob cut';   /* 主角（玩家）是成年女子：和農場 Q 版一樣黑短髮，事件圖只畫背影 */
+/* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
+   事件圖只畫背影，所以只記髮型髮色 */
+const FARM_PLAYER_LOOKS_ = {
+  a: 'short black hair, bob cut',
+  b: 'long brown hair, low twin braids',
+  c: 'long straight silver hair, hair ribbon',
+  d: 'auburn hair, high ponytail',
+  e: 'long pink hair, double bun',
+  f: 'long black hair, elegant hair bun, hairpin'
+};
 const FARM_EVENT_SCENES_ = {
   spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning head on another girl\'s shoulder, partially submerged', scene: 'upper body, sitting side by side in hot spring, shoulder to shoulder, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
     player: 'from behind, back view, face not visible, bare shoulders, towel on head, partially submerged' },
@@ -460,7 +470,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (parts.player) {
     /* 雙人畫面：主角背對鏡頭、看不到臉（玩家自己代入），用 NovelAI V5 角色提示詞分開描述兩人 */
     prompt = [FARM_COUPLE_BASE_, scene, 'ancient chinese setting'].join(', ');
-    chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'girl, adult woman, ' + FARM_PLAYER_LOOK_ + ', ' + farmTags_(parts.player, 160) }];
+    chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'girl, adult woman, ' + (FARM_PLAYER_LOOKS_[parts.look] || FARM_PLAYER_LOOKS_.a) + ', ' + farmTags_(parts.player, 160) }];
   } else {
     prompt = [FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].join(', ');
   }
@@ -479,10 +489,10 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
 }
 
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……
-function farmEventImage(name, charId, eventId, adult) {
+function farmEventImage(name, charId, eventId, adult, look) {
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
-  const parts = { outfit: ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, player: ev.player };
+  const parts = { outfit: ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, player: ev.player, look: look };
   if (ev.nudeOk && adult === true) parts.outfit = 'nude, completely nude';
   return farmDrawCast_(name, charId, parts, adult);
 }

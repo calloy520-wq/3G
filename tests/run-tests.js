@@ -305,11 +305,14 @@ test('farm：試算表只建立一次，ID 記在指令碼屬性', () => {
 test('farm：同步位置，看得到同地點的其他人、看不到自己與別的地點', () => {
   const c = load(farmStubs());
   c.farmPresence('甲', 'village', 3, 4, 'left', true);
-  c.farmPresence('乙', 'village', 5, 6, 'up', false);
+  c.farmPresence('乙', 'village', 5, 6, 'up', false, '', 'd');
   c.farmPresence('丙', 'elsewhere', 1, 1, 'down', false);
   const r = c.farmPresence('甲', 'village', 3.5, 4, 'right', false);
   assert.strictEqual(JSON.stringify(r.others.map(o => o.n)), '["乙"]');
   assert.strictEqual(r.others[0].x, 5); assert.strictEqual(r.others[0].d, 'up');
+  assert.strictEqual(r.others[0].l, 'd', '別人看得到我選的造型');
+  c.farmPresence('丁', 'village', 1, 1, 'up', false, '', '<script>');
+  assert.strictEqual(c.farmPresence('甲', 'village', 3, 4, 'up', false).others.find(o => o.n === '丁').l, 'a', '亂傳的造型變回預設');
 });
 
 test('farm：拜訪名冊列出所有玩家、新的在前；地點可以用中文名字', () => {
@@ -436,6 +439,10 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
   c.farmEventImage('甲', 'xiangning', 'spring', true);
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[0].char_caption.includes('nude'), '成人開啟才換掉浴巾');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, 'e');
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('pink hair, double bun'), '主角背影照玩家選的造型');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, 'zz');
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('short black hair'), '不認得的造型用預設');
   const pl = c.buildNaiPayload_({ prompt: 'onsen', characters: [{ prompt: 'girl, nude, towel' }], adultMode: false });
   assert.ok(!/\bnude\b/.test(pl.parameters.v4_prompt.caption.char_captions[0].char_caption), '成人關閉：角色提示詞也拿掉裸露');
   c.farmEventImage('甲', 'xiaotao', 'wedding');

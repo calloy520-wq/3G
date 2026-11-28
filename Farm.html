@@ -69,6 +69,10 @@
   .veil[hidden] { display: none; }
   .veil { position: fixed; inset: 0; background: rgba(30, 22, 12, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .panel.wide { max-width: 460px; }
+  .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .looks button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: #f6edd6; border: 2px solid #d4bf94; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; color: #2f2418; }
+  .looks button.on { border-color: #4f7f5a; background: #e3efd9; }
+  .looks img { height: 92px; width: auto; max-width: 100%; object-fit: contain; }
   .npc { display: flex; gap: 12px; align-items: flex-end; margin: -4px 0 6px; }
   .npc img { width: 118px; height: auto; flex: 0 0 auto; filter: drop-shadow(0 3px 0 rgba(47,36,24,0.18)); }
   .npc .say { flex: 1; min-width: 0; background: #fffaf0; border: 1.5px solid #d4bf94; border-radius: 6px; padding: 8px 10px; font-size: 14px; line-height: 1.6; }
@@ -168,6 +172,16 @@
   })();
   var IMG = {};
   Object.keys(SRC).forEach(function (k) { var im = new Image(); im.src = SRC[k]; IMG[k] = im; });
+  /* 主角造型（主角是成年女子）：a 是原本的草帽女孩，其他放在 chibi/look_<代號>/；用到才下載。事件圖的主角背影也照這個畫 */
+  var LOOKS = { a: '黑短髮・草帽', b: '棕髮雙辮', c: '銀白長髮', d: '紅棕馬尾', e: '粉色丸子頭', f: '黑髮盤髮' };
+  var LOOK_IDS = Object.keys(LOOKS);
+  function lookKey(look, act) { var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
+  function lookSrc(look, act) { var l = LOOKS[look] ? look : 'a', k = lookKey(l, act); return SRC[k] || ROOT + (l === 'a' ? 'chibi/player/' : 'chibi/look_' + l + '/') + act + '.webp'; }
+  function lookImg(look, act) {
+    var k = lookKey(look, act);
+    if (!IMG[k]) { var im = new Image(); im.src = lookSrc(look, act); IMG[k] = im; }
+    return IMG[k].complete && IMG[k].naturalWidth ? IMG[k] : null;
+  }
 
   /* ---------- 常數 ---------- */
   var TS = 48;
@@ -398,7 +412,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [],
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], look: 'a',
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
   function localKey() { return SAVE_KEY + (CLOUD.name ? ':' + CLOUD.name : ''); }
@@ -421,6 +435,7 @@
     if (typeof d.rep !== 'number') d.rep = 0;
     if (typeof d.spaDay !== 'number') d.spaDay = 0;
     if (!d.gen || typeof d.gen !== 'object') d.gen = {};
+    if (!LOOKS[d.look]) d.look = 'a';   /* 舊存檔：維持原本的草帽女孩 */
     if (typeof d.ring !== 'number') d.ring = 0;
     if (!d.stats || typeof d.stats !== 'object') d.stats = {};
     if (!Array.isArray(d.spouses)) d.spouses = (d.spouse && GENERALS[d.spouse]) ? [{ id: d.spouse, day: d.day }] : [];
@@ -753,6 +768,8 @@
     if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '-' ? null : b.dataset.spa); }
     if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); return openGeneral(wi[0], { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]); }
     if (b.dataset.imgset) return openImgSettings();
+    if (b.dataset.look === 'pick') return openLookPicker(false);
+    if (b.dataset.look && LOOKS[b.dataset.look]) { S.look = b.dataset.look; lockPanel = false; save(); cloudSave(); closePanel(); toast('換好造型了：' + LOOKS[S.look]); return; }
     if (b.dataset.imgtoggle) { setImgOn(!imgOn()); return openImgSettings(); }
     if (b.dataset.adult === 'ask') return showPanel('<h2>開啟成人模式？</h2><p>開啟後，聊天與事件生圖不再排除裸露內容。請確認你已年滿 18 歲，並且在私人場合遊玩。</p><div class="btns"><button type="button" data-imgset="1">取消</button><button class="main" type="button" data-adult="on">我已滿 18 歲，開啟</button></div>');
     if (b.dataset.adult === 'on') { setAdult(true); toast('成人模式已開啟'); return openImgSettings(); }
@@ -771,7 +788,7 @@
     if (b.dataset.ring) { if (S.money < RING_PRICE) return toast('錢不夠'); S.money -= RING_PRICE; S.ring = (S.ring || 0) + 1; refreshHud(); cloudSave('force'); return openNpc('courtesan', '同心結……祝你心想事成。'); }
     if (b.dataset.roster) return openRoster();
     if (b.dataset.reset === 'ask') return showPanel('<h2>重新開始？</h2><p>田地、房子、材料、金錢和日期都會回到第一天。</p><div class="btns"><button type="button" data-close>取消</button><button class="main" type="button" data-reset="yes">重新開始</button></div>');
-    if (b.dataset.reset === 'yes') { S = freshState(); buildAll(); enterMap(S.map, S.pos.x, S.pos.y, 'up'); closePanel(); cloudSave('force'); }
+    if (b.dataset.reset === 'yes') { var keepLook = S.look; S = freshState(); S.look = keepLook; buildAll(); enterMap(S.map, S.pos.x, S.pos.y, 'up'); closePanel(); cloudSave('force'); }
     if (b.dataset.login) return doLogin();
     if (b.dataset.logout) { cloudSave(); lockPanel = true; return showLogin(); }
     if (b.dataset.reload) return reloadCloud();
@@ -1308,6 +1325,14 @@
   function imgLoadLatest() {
     idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { CHAT_IMG[x.c] = x.d; }); }; });
   }
+  /* 選主角造型：新玩家第一次進來、重新開始、或選單→換造型 */
+  function openLookPicker(first) {
+    var h = '<h2>' + (first ? '妳是怎樣的姑娘？' : '換造型') + '</h2><p>' + (first ? '挑一個樣子開始農場生活，之後也能在選單換。' : '鎮上的人和來拜訪的朋友都會看到新樣子。') + '</p><div class="looks">';
+    LOOK_IDS.forEach(function (l) {
+      h += '<button type="button" data-look="' + l + '" class="' + (S.look === l ? 'on' : '') + '"><img src="' + lookSrc(l, 'walk') + '" alt=""><span>' + LOOKS[l] + '</span></button>';
+    });
+    showPanel(h + '</div>' + (first ? '' : '<div class="btns"><button type="button" data-close>關閉</button></div>'), true);
+  }
   function openImgSettings() {
     showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
@@ -1327,7 +1352,7 @@
       if (!res || !res.base64) return;
       CHAT_IMG[id] = res.base64; imgStore(id, res.base64);
       var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
-    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn());
+    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), S.look);
   }
   function giftPicker(id) {
     var g = CAST[id], own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; });
@@ -1510,8 +1535,8 @@
       '<div class="btns"><button type="button" data-close>再說</button><button class="main" type="button" data-upgrade="1"' + (ok ? '' : ' disabled') + '>請工匠動工</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button></div><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
-    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-look="pick">換造型</button></div><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
+    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-look="pick">換造型</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
@@ -1569,7 +1594,7 @@
       lockPanel = false; veil.hidden = true;
       boot(d || freshState());
       if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
-      else { cloudSave('force'); toast('歡迎，' + res.name + '！新的農場準備好了'); }
+      else { cloudSave('force'); toast('歡迎，' + res.name + '！新的農場準備好了'); lockPanel = true; openLookPicker(true); }
     }).withFailureHandler(function (err) { showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
   }
   /* 同步地點：村口廣場、或某人的農場（自己在家時也回報，讓訪客看得到你） */
@@ -1589,14 +1614,14 @@
       (res && res.others || []).forEach(function (o) {
         seen[o.n] = 1;
         var cur = PRES.others[o.n];
-        if (!cur) PRES.others[o.n] = { dx: o.x, dy: o.y, x: o.x, y: o.y, d: o.d, a: o.a, e: o.e };
-        else { cur.x = o.x; cur.y = o.y; cur.d = o.d; cur.a = o.a; cur.e = o.e; }
+        if (!cur) PRES.others[o.n] = { dx: o.x, dy: o.y, x: o.x, y: o.y, d: o.d, a: o.a, e: o.e, l: o.l };
+        else { cur.x = o.x; cur.y = o.y; cur.d = o.d; cur.a = o.a; cur.e = o.e; cur.l = o.l; }
       });
       Object.keys(PRES.others).forEach(function (n) { if (!seen[n]) delete PRES.others[n]; });
       if (res && res.help && !VISIT) takeHelp();
       if (res && res.mail) takeMail();
       refreshHud();
-    }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0, now < myEmote.until ? myEmote.e : '');
+    }).withFailureHandler(function () { PRES.busy = false; }).farmPresence(CLOUD.name, at, P.px, P.py, P.dir, P.act > 0, now < myEmote.until ? myEmote.e : '', S.look);
   }
 
   /* ---------- 拜訪別人的農場 ---------- */
@@ -2178,7 +2203,7 @@
       var o = PRES.others[n], bx = o.dx * TS + TS / 2, by = o.dy * TS + TS - 4;
       var moving = Math.abs(o.x - o.dx) + Math.abs(o.y - o.dy) > 0.05, bob = moving ? Math.abs(Math.sin(now * 12)) * 4 : 0;
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-      var im = (o.a && IMG.hoe && IMG.hoe.naturalWidth) ? IMG.hoe : (IMG.walk && IMG.walk.naturalWidth ? IMG.walk : null);
+      var im = (o.a && lookImg(o.l, 'hoe')) || lookImg(o.l, 'walk') || (IMG.walk && IMG.walk.naturalWidth ? IMG.walk : null);
       ctx.save(); ctx.translate(bx, by - bob); if (o.d === 'left') ctx.scale(-1, 1);
       if (im) { var hg = 78, wd = hg * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -wd / 2, -hg, wd, hg); }
       ctx.restore();
@@ -2259,7 +2284,7 @@
     var bx = P.px * TS + TS / 2, by = P.py * TS + TS - 4;
     var bob = P.moving ? Math.abs(Math.sin(P.walkT * 12)) * 4 : 0;
     ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-    var key = P.act > 0 ? P.actSprite : 'walk', im = IMG[key] && IMG[key].complete && IMG[key].naturalWidth ? IMG[key] : null;
+    var key = P.act > 0 ? P.actSprite : 'walk', im = lookImg(S.look, key) || lookImg(S.look, 'walk');
     if (!im && IMG.walk && IMG.walk.complete && IMG.walk.naturalWidth) im = IMG.walk;
     var hgt = 78, rot = 0;
     if (P.act > 0) { var k2 = 1 - P.act / P.actDur; rot = Math.sin(k2 * Math.PI) * (key === 'hoe' ? 0.35 : 0.15); }
@@ -2377,9 +2402,11 @@
       boot(freshState()); startLoop(); setCloud('未登入');
       lockPanel = true; showLogin(); return;
     }
-    boot((data && migrate(data)) || load() || freshState());
+    var old = (data && migrate(data)) || load();
+    boot(old || freshState());
     setCloud('試玩版・本機');
     startLoop();
+    if (!old) { lockPanel = true; openLookPicker(true); }
   }
   var hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(function () { return S; });
