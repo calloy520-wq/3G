@@ -431,8 +431,8 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   const c = load(st);
   c.farmEventImage('甲', 'xiangning', 'spring');
   const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(sent.input.includes('onsen') && sent.input.includes('1boy') && caps.length === 2, '溫泉事件畫主角一起（兩人）');
-  assert.ok(caps[0].includes('towel') && caps[0].includes('black hair') && caps[1].includes('face not visible'), '她的長相＋浴巾，主角背影看不到臉');
+  assert.ok(sent.input.includes('onsen') && sent.input.includes('2girls') && !/boy/.test(sent.input) && caps.length === 2, '溫泉事件畫主角一起（兩個女生）');
+  assert.ok(caps[0].includes('towel') && caps[0].includes('black hair') && caps[1].includes('face not visible') && caps[1].includes('adult woman'), '她的長相＋浴巾，主角（女）背影看不到臉');
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
   c.farmEventImage('甲', 'xiangning', 'spring', true);
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[0].char_caption.includes('nude'), '成人開啟才換掉浴巾');

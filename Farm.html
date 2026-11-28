@@ -1155,7 +1155,7 @@
       lines: ['……你要的東西，這裡都有。', '別問來路。'], yes: '……（她第一次摘下了面巾）只為你。' },
     xiangning: { name: '沈香凝', title: '香凝閣頭牌・琵琶', kind: 'courtesan', where: 'courtesan', at: '頭牌，琵琶冠絕一方', moods: ['smile'], visit: 1500, likes: ['melon', 'bug_firefly', 'wool', 'ore_jade'], hates: ['fish_crucian'],
       wed: { need: function () { return S.rep >= 10; }, text: '聲望 10、贖身費 30000 文', fee: 30000 }, bonus: '每晚彈琴，早上體力 150；溫泉一天可泡兩次',
-      lines: ['公子……今晚想聽哪一曲？', '一曲琵琶，解千般愁。'], yes: '這一生的曲子……從今往後，只彈給你一個人聽。' },
+      lines: ['姑娘……今晚想聽哪一曲？', '一曲琵琶，解千般愁。'], yes: '這一生的曲子……從今往後，只彈給你一個人聽。' },
     meier: { name: '蘇媚兒', title: '香凝閣紅牌・舞姬', kind: 'courtesan', where: 'courtesan', at: '舞姬，最會逗人開心', moods: ['smile'], visit: 1000, likes: ['egg', 'melon', 'bug_butterfly'], hates: ['fish_carp'],
       wed: { need: function () { return st_('shipped') >= 10000; }, text: '出貨總額 1 萬文、贖身費 20000 文', fee: 20000 }, bonus: '出貨收入 +15%（她到處幫你宣傳）',
       lines: ['嘛～你終於來看人家了！', '今晚要看我跳哪支舞呀？'], yes: '嗚……人家以後只跳給你一個人看嘛！' },
@@ -1216,7 +1216,7 @@
     if (S.money < g.visit) return toast('錢不夠，' + g.name + '可不便宜');
     S.money -= g.visit; st.paidDay = S.day; S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 30);
     addAff(id, 3, false); refreshHud(); cloudSave('force');
-    openGeneral(id, { xiangning: '（她輕撥琴弦）公子來了……今晚，香凝只為你彈。', meier: '嘻嘻，點了人家呀？今晚可不放你走嘛～', lengyue: '……坐吧。看完這支劍舞，你就明白了。' }[id] || '');
+    openGeneral(id, { xiangning: '（她輕撥琴弦）姑娘來了……今晚，香凝只為妳彈。', meier: '嘻嘻，點了人家呀？今晚可不放你走嘛～', lengyue: '……坐吧。看完這支劍舞，你就明白了。' }[id] || '');
   }
 
   /* ---------- 對話視窗：立繪（或這一回合畫的圖）＋台詞＋輸入框 ---------- */

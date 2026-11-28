@@ -364,6 +364,7 @@ function farmChat(name, genId, message, ctx) {
   if (neglect >= 3) love += '玩家已經 ' + neglect + ' 天沒來找你了，你有點在意。';
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
+    '玩家（主角）是一位成年女子，稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。',
     '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
     '好感度越高越親近；可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}'
@@ -433,10 +434,10 @@ function farmDirect_(g, ctx, adult) {
 // 畫角色：固定長相（look）＋服裝＋表情＋動作＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；
 // 免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
 const FARM_IMG_DAILY_MAX_ = 60;
-const FARM_COUPLE_BASE_ = '1girl, 1boy, adult woman, adult man, hetero, couple, anime, beautiful face, detailed eyes, long eyelashes';
-const FARM_PLAYER_LOOK_ = 'short black hair';   /* 主角（玩家）：和農場 Q 版一樣黑短髮，事件圖只畫背影 */
+const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
+const FARM_PLAYER_LOOK_ = 'short black hair, bob cut';   /* 主角（玩家）是成年女子：和農場 Q 版一樣黑短髮，事件圖只畫背影 */
 const FARM_EVENT_SCENES_ = {
-  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning head on his shoulder, partially submerged', scene: 'upper body, sitting side by side in hot spring, shoulder to shoulder, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
+  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning head on another girl\'s shoulder, partially submerged', scene: 'upper body, sitting side by side in hot spring, shoulder to shoulder, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
     player: 'from behind, back view, face not visible, bare shoulders, towel on head, partially submerged' },
   wedding: { outfit: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments', expr: 'blush, happy tears, smile', action: 'holding red silk, looking at viewer, slight head tilt', scene: 'upper body, wedding chamber, red candles, warm lighting, bokeh' },
   fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
@@ -459,11 +460,11 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (parts.player) {
     /* 雙人畫面：主角背對鏡頭、看不到臉（玩家自己代入），用 NovelAI V5 角色提示詞分開描述兩人 */
     prompt = [FARM_COUPLE_BASE_, scene, 'ancient chinese setting'].join(', ');
-    chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'boy, adult man, ' + FARM_PLAYER_LOOK_ + ', ' + farmTags_(parts.player, 160) }];
+    chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'girl, adult woman, ' + FARM_PLAYER_LOOK_ + ', ' + farmTags_(parts.player, 160) }];
   } else {
     prompt = [FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].join(', ');
   }
-  const img = generateNaiImage_({ prompt: prompt, characters: chars, uc: uc + (chars ? ', extra girls' : ', multiple girls'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ prompt: prompt, characters: chars, uc: uc + (chars ? ', 3girls, boy, male' : ', multiple girls'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
