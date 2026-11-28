@@ -631,7 +631,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   const her = [g.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160)].filter(Boolean).join(', ');
   const n = 1 + others.length + (parts.player ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, modern clothes';
+  /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, modern clothes' + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（第一人稱的溫泉只畫背影看不到臉） */
