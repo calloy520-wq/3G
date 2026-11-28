@@ -70,6 +70,24 @@ test('buildNaiPayload_ 強制免費範圍：1 張、steps≤28、無底圖', () 
   assert.strictEqual(p.parameters.image, undefined);
 });
 
+test('buildNaiPayload_ 照 FATE：畫風＋品質詞、角色分開描述、角色專用負面詞', () => {
+  const c = load();
+  const p = c.buildNaiPayload_({ prompt: '2girls, castle', artStyle: 'painterly',
+    characters: [{ prompt: '1girl, long black hair', uc: 'short hair' }, { prompt: '1girl, red hair' }] });
+  assert.ok(/castle, painterly.*masterpiece/.test(p.input));
+  assert.strictEqual(p.parameters.characterPrompts.length, 2);
+  assert.strictEqual(p.parameters.characterPrompts[0].uc, 'short hair');
+  assert.strictEqual(p.parameters.v4_negative_prompt.caption.char_captions[0].char_caption, 'short hair');
+  assert.ok(!/clone|nsfw/.test(p.parameters.negative_prompt));
+});
+test('buildNaiPayload_ 成人模式關閉才排除裸露、3 人以上加 clone', () => {
+  const c = load();
+  const three = [{ prompt: 'a' }, { prompt: 'b' }, { prompt: 'c' }];
+  assert.ok(/nsfw/.test(c.buildNaiPayload_({ prompt: 'x', adultMode: false }).parameters.negative_prompt));
+  assert.ok(/clone/.test(c.buildNaiPayload_({ prompt: 'x', characters: three }).parameters.negative_prompt));
+  assert.strictEqual(c.buildNaiPayload_({ prompt: 'x', noStyle: true, autoQuality: false }).input, 'x');
+});
+
 test('缺金鑰時給明確錯誤', () => {
   const c = load({ PropertiesService: props({}) });
   assert.throws(() => c.getOpenRouterKey_(), /OAPIKEY/);

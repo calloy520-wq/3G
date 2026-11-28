@@ -161,14 +161,39 @@ function clampNaiSize_(width, height) {
   return { width: w, height: h };
 }
 
+// 畫風預設組（同 FATE 的做法；之後可依 3G 的風格調整）
+const ART_STYLE_PRESETS_ = {
+  'official': 'official art, game cg, detailed shading',
+  'anime': 'anime screencap, cinematic lighting, depth of field, soft glow',
+  'painterly': 'painterly, impasto, rich colors, high contrast, dramatic lighting',
+  'flat': 'anime coloring, clean lineart, vibrant colors, cel shading',
+  'manga': 'monochrome, greyscale, manga style, screentones, high contrast'
+};
+// V5 品質已經很穩，共用負面詞保持精簡（舊式一長串會讓畫面變灰、變保守）
+const NAI_DEFAULT_UC_ = 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, speech bubble, censored, mosaic censoring, bar censor';
+const NAI_QUALITY_TAGS_ = 'very aesthetic, masterpiece, high complexity, no text';
+
 // 組出 NovelAI 請求內容。免費範圍的限制在這裡強制套用，呼叫端傳什麼都不會超過
+// params: { prompt, characters: [{prompt, uc}], uc, artStyle, noStyle, autoQuality, adultMode, width, height, steps, seed, scale }
+//   characters[].uc：角色專用負面詞（保持外觀一致，例如防止髮型、膚色跑掉），寫在角色資料裡
 function buildNaiPayload_(params) {
   params = params || {};
   const size = clampNaiSize_(params.width, params.height);
-  const prompt = String(params.prompt || '').trim();
-  const uc = String(params.uc || 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, censored, mosaic censoring').trim();
+  const chars = (Array.isArray(params.characters) ? params.characters : [])
+    .filter(function (c) { return c && String(c.prompt || '').trim(); });
+
+  let prompt = String(params.prompt || '').trim();
+  const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_.official);
+  if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
+  if (params.autoQuality !== false) prompt = prompt ? prompt + ', ' + NAI_QUALITY_TAGS_ : NAI_QUALITY_TAGS_;
+
+  const cloneUc = chars.length >= 3 ? 'clone' : '';   /* 3 人以上偶爾會把同一角色畫兩次 */
+  const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless' : '';
+  const uc = [NAI_DEFAULT_UC_, cloneUc, sfwUc, params.uc].filter(Boolean).join(', ');
+
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
   const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || NAI_MAX_STEPS_)), NAI_MAX_STEPS_);
+  const center = { x: 0.5, y: 0.5 };
 
   return {
     input: prompt,
@@ -195,14 +220,16 @@ function buildNaiPayload_(params) {
       skip_cfg_above_sigma: null,
       use_coords: false,
       seed: seed,
-      characterPrompts: [],
+      characterPrompts: chars.map(function (c) {
+        return { prompt: c.prompt, uc: c.uc || '', center: center, enabled: true };
+      }),
       v4_prompt: {
-        caption: { base_caption: prompt, char_captions: [] },
+        caption: { base_caption: prompt, char_captions: chars.map(function (c) { return { char_caption: c.prompt, centers: [center] }; }) },
         use_coords: false,
         use_order: true
       },
       v4_negative_prompt: {
-        caption: { base_caption: uc, char_captions: [] },
+        caption: { base_caption: uc, char_captions: chars.map(function (c) { return { char_caption: c.uc || '', centers: [center] }; }) },
         legacy_uc: false
       },
       negative_prompt: uc
