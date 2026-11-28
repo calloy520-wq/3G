@@ -43,12 +43,13 @@
 - 裝飾 `DECOR`（木匠鋪家具、種子鋪花木，圖在 `assets/decor/`）：`S.decorBag` 收著、`S.decor = [{ m: 'house'|'farm', x, y, k }]` 擺著；選單→布置，點地面放下或收回；非 flat 的擋路；雅致度 `elegance()` 每 10 點早上體力 +5（最多 +30）。
 - 個人劇情 `HEART[id][60|80]`：好感到 60、80 時打開聊天自動播放（`heartCheck`，記在 `gen.<id>.h60/h80`），事件圖 heart60／heart80。第四章夜襲由玩家挑同伴（`c4Choose`，各人打法 `C4_STYLE`）。
 - 曆法與節慶：不用年號，一季一個月（`MONTHS` 春＝正月、夏＝五月、秋＝八月、冬＝臘月，各 30 天，`dateParts()` 回 `full` 如「正月十五」）。節慶 `FESTS`（新春 正月初一、元宵燈會 正月十五、端午 五月初五、七夕 五月二十、中秋 八月十五、臘八 臘月初八、除夕 臘月三十）：當天鎮上掛燈籠、起床畫面與選單「節慶」可參加，一年一次記在 `S.fest[key] = 年`；邀約事件圖 lantern／moon／qixi／newyear。
+- 後山圖：`h_cliff`（石壁一排）、`h_pond`（小潭＋瀑布，整張蓋在水格上，`drawHillBig`）、`h_vein`、`h_herb`。**美術盡量找 NovelAI 畫，程式畫只當沒圖時的備案。**
 - 田地小物（v18）：`assets/props/<k>.webp`（pine／willow／well／sign／box／quest／visit／weed／stone／rock／stump），`drawProp()` 有圖用圖；籬笆、樹枝仍程式畫。
 - 醫館（`doctor`，女大夫白芷）：鎮上 (7,14)；昏倒送醫（付診金、第一次有初遇劇情）、針灸、人參雞湯、強身散（`S.vigor`，體力上限 `stamMax()`）、收購草藥（`bag.herb`，拔雜草掉落）。
 - 雞（v19）：吃飽的大雞每天自動在雞窩下 1 顆蛋（沒餵三成機會），存在 `S.nest`（上限 `NEST_MAX` 12，不收也會累積、滿了停）；雞舍點雞窩 `openNest` 收蛋／孵蛋。孵蛋要 ≥2 隻大雞，孵蛋箱 `S.hatch`（最多 2 顆、3 天），小雞 `a.baby` 天數，吃飽才長，5 天變大雞。雞舍上限 8（孵蛋中也算，`homeCount`）。牧歌商行可賣動物（`ANIMAL_SELL`×好感加成）或把大雞處理成雞肉 ×2（`meat_chicken`）。灶台家常菜 `HOME_DISHES`（產物 `h_<id>`，有 `stam`，背包點了就吃）。牛羊仍要自己擠奶剪毛。
 - 出門晃晃（v19）：`walkPlan()` 依日期＋時段（7–11、11–17、17–21 點）決定誰出門，同一時段固定、每天不同；去鎮上街道廣場（`TOWN_SPOTS`）、白天偶爾上後山、傍晚到妳挖好的溫泉泡（好感 15 以上）。前端 `WALK` 走動、`drawWalkers`（藍名牌），點她 `meetWalker` 聊天；香凝閣姑娘街上偶遇免點牌費（當天 `paidDay`）。出門的人不會出現在店裡「在場的人」（`isOut`）。同伴、妻子、掌櫃不出門。
 - 後山（v19，地圖 id `hill`，`buildHill()` 34×24）：農場樹林東邊 (39,21～22) 出去。北邊石壁 `c`、礦脈 `I`（十字鎬，每條每天 3 下，銅／鐵／玉或石料）、藥草叢 `Y`（每天採一次，草藥＋機率香菇 `mushroom`）、東南小潭（釣魚、裝水、小瀑布）。每日紀錄 `S.hill = { day, mine, herb }`。鎮上的人白天會上後山晃（武將比較常來）。
-- 溫泉要自己挖：`S.spring` 0 冒熱氣的石縫 → 1 露天溫泉（十字鎬＋石 15、木 10、500 文）→ 2 竹籬溫泉（石 30、木 40、3000 文，燈籠、訪客變多、泡一次 +80）。`SPRING_COST`、`openSpringBuild`。舊存檔 migrate 成 1（本來就有，不收回）。
+- 溫泉要自己挖：`S.spring` 0 冒熱氣的石縫 → 1 露天溫泉（十字鎬＋石 15、木 10，不用錢）→ 2 竹籬溫泉（石 30、木 40，燈籠櫻花、訪客變多、泡一次 +80）。圖是 NovelAI 畫的整張 `assets/props/sp0~2.webp`（`drawSpringBig`）。`SPRING_COST`、`openSpringBuild`。舊存檔 migrate 成 1（本來就有，不收回）。
 - 登入：裝置記得上次名字（`farm_name`）就自動讀取（`autoLogin`，可按「不是我」換）；選單「換玩家」會關掉自動登入（`farm_auto = 0`）。
 - 衣服自訂：創角一次免費；之後要木匠鋪的「私人裁縫台」`S.tailor`（瓦房後）＋每次 1 匹萬能布料 `bag.cloth`（布莊買或羊毛 3 織 1）。
 
