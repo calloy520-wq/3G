@@ -72,3 +72,14 @@ node --check Api.js && node tests/run-tests.js
   3. 背景另外生（`no humans, scenery`，負面詞加 `people, person, character`），轉 WebP 放 `assets/bg/`。
 - 2026-11-28 實測：紅髮女將（白底）去背後合成在 `assets/bg/battlefield_sunset.webp` 上，邊緣乾淨，可用。
 - 圖檔放 `assets/`（不在 `.claspignore` 白名單，不會推上 GAS），遊戲用 jsDelivr 載入。
+
+## 聽話指數（`--scale`，NovelAI 的 Prompt Guidance）
+
+- 預設 5。調高**不影響免費範圍**（Opus 免費只看尺寸、steps、張數）。
+- 2026-11-28 實測：同一角色同一 seed 換表情，scale 5 時哭泣圖瀏海變齊瀏海、髮飾變形；**scale 7** 時瀏海和髮飾回到跟基準圖一致、構圖更穩。做「同一角色多表情」時用 7。
+- 太高（9 以上）容易顏色過飽和、畫面變硬，沒必要不要超過 8。
+
+## 玩家生成的圖存哪裡
+
+- 一般圖（成人模式關閉）：可存 Drive 或預先畫好放 `assets/`。
+- **成人模式的圖不可放 git（公開 repo）也不建議放 Drive**：網頁以部署者身分執行，圖會進部署者帳號，透過 Drive 傳給玩家等於散布露骨內容，有帳號被停用的風險。改存玩家瀏覽器（IndexedDB），存檔只記生圖參數（提示詞、seed、尺寸、scale）以便重畫。

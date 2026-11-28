@@ -5,7 +5,8 @@
 //
 // 用法：
 //   node tools/nai-gen.js --out 路徑.png --prompt "1girl, ..." [--uc "..."] [--style sweet]
-//        [--size portrait|landscape|square] [--seed 123] [--adult] [--dry]
+//        [--size portrait|landscape|square] [--seed 123] [--scale 5] [--adult] [--dry]
+//   --scale 聽話指數（NovelAI 的 Prompt Guidance），預設 5，越高越照提示詞畫
 //   --adult 不加就是成人模式關閉（性感不露點）
 //   --dry   只印出請求內容，不呼叫 NovelAI
 const fs = require('fs');
@@ -42,11 +43,12 @@ const payload = ctx.buildNaiPayload_({
   adultMode: Boolean(opt.adult),
   width: size[0],
   height: size[1],
-  seed: opt.seed ? Number(opt.seed) : undefined
+  seed: opt.seed ? Number(opt.seed) : undefined,
+  scale: opt.scale ? Number(opt.scale) : undefined
 });
 
 const p = payload.parameters;
-console.log('size', p.width + 'x' + p.height, 'steps', p.steps, 'n', p.n_samples, 'seed', p.seed, 'adult', Boolean(opt.adult));
+console.log('size', p.width + 'x' + p.height, 'steps', p.steps, 'scale', p.scale, 'n', p.n_samples, 'seed', p.seed, 'adult', Boolean(opt.adult));
 console.log('prompt:', payload.input);
 console.log('uc:', p.negative_prompt);
 if (opt.dry) process.exit(0);
