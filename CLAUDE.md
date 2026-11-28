@@ -32,7 +32,7 @@
 - 殺價：`startHaggle`（三回合、口才＋好感＋運氣），結果存 `S.deals[店] = { day, rate }`，`dealRate()` 套在種子、動物、草料、衣服、擴建、飯菜、黑街收購。
 - 開店：鎮上四塊鋪面 `LOTS`（地圖上 lotA～D）、店種 `SHOP_TYPES`、定價 `SHOP_PRICE`、`S.shops[鋪] = { type, price, stock, mgr }`；早上 `shopsMorning()` 結算；同伴當掌櫃（`SHOP_FAN` 擅長加成），當掌櫃就不下田。要先還清安家錢才能買。
 - 穿越者筆記（家裡灶台 `openKitchen`）：配方 `RECIPES`（產物 `m_<id>`，modern 新奇貨讓店裡客人 +30%）、發明 `TECHS`（堆肥、複式記帳、水車、招牌），`S.recipes`／`S.tech`。
-- 主線 `S.story.step`：c1 惡霸上門（刀疤劉、燕紅綾出手）→ c2 還債開店 → c3 試吃會打臉錢萬貫 → c4 夜襲（同伴守店、刀疤劉變夥計 `guards`）→ c5 縣令新商稅（里長寫信）→ c6 收購地契 `DEEDS`（每天收租）→ end 桃源鎮主。過場用 `cutscene(lines, done)`（大立繪對話框 `.vn`，「妳」用自己的立繪），目標顯示在上方 📜（`storyGoal()`）。事件圖新增 duel／defend／feast。
+- 主線 `S.story.step`：c1 惡霸上門（刀疤劉、燕紅綾出手）→ c2 還債開店 → c3 試吃會打臉錢寶兒 → c4 夜襲（錢夫人收買三娘、同伴打退打手、三娘帶孩子們來做工 `guards`）→ c5 縣令新商稅（里長寫信）→ c6 收購地契（支線 `qianFell`：錢家母女落難到酒館） `DEEDS`（每天收租）→ end 桃源鎮主。過場用 `cutscene(lines, done)`（大立繪對話框 `.vn`，「妳」用自己的立繪），目標顯示在上方 📜（`storyGoal()`）。事件圖新增 duel／defend／feast。
 - 工具（v15）：不放工具欄，點什麼自動用對的工具（`fieldAction` 依田地狀態選鋤／種／澆；`DEBRIS_TOOL` 樹樁要斧頭、大石要十字鎬；河邊有釣竿就釣魚，井邊裝水）。`S.tools[k]` 0 沒有／1 基本／2 銅／3 鐵／4 玉；斧頭、十字鎬、釣竿、捕蟲網要木匠鋪買或「工具」面板用材料做。鋤頭水壺升級一次處理 3／6／9 格（`areaTiles`）。一鍵農事（job 'farm'）＝收成＋澆水＋播種，翻土自己來。
 - 鐵匠劉嫂（`smith`，劉鐵英）：鐵匠鋪在鎮上 (23,2)；三個委託 `SMITH_Q`（石料 10、木料 15、銅礦 3）後 `S.smith = true`，用 `TOOL_UP`（銅礦／鐵礦／玉石＋錢）升級。
 - 同伴：每個人好感 40 以上都能邀請加入（三位武將另有條件，其他人用預設 `JOIN_SKILL`，店照常開）。農場上的同伴 `CREW`（Q 版在 `assets/chibi/cast/<id>.webp`，燕紅綾用 general01）白天真的去澆水、收成、清雜物（`stepCrew`／`crewDo`，記在 `gen.<id>.used`），早上 `helperWork` 只算剩下的；妻子沒加入的在家附近散步冒愛心台詞。
@@ -46,7 +46,7 @@
 - 衣服自訂：創角一次免費；之後要木匠鋪的「私人裁縫台」`S.tailor`（瓦房後）＋每次 1 匹萬能布料 `bag.cloth`（布莊買或羊毛 3 織 1）。
 
 ## 武將與 AI 對話
-- 角色資料（全鎮 14 位，見 `docs/cast.md`）：前端 `CAST`（出沒地點、喜好、加入／結婚條件、婚後加成）＋伺服器 `FARM_CAST_`（人設、長相提示詞、seed）。新增角色兩邊都要加；立繪放 `assets/npc/<id>.webp` 或 `assets/portraits/<id>/<表情>.webp`。
+- 角色資料（全鎮 19 位，見 `docs/cast.md`；反派全是女性且不太壞，由敵轉友：刀疤三娘、錢夫人、錢寶兒，`avail()` 控制劇情到了才出現）：前端 `CAST`（出沒地點、喜好、加入／結婚條件、婚後加成）＋伺服器 `FARM_CAST_`（人設、長相提示詞、seed）。新增角色兩邊都要加；立繪放 `assets/npc/<id>.webp` 或 `assets/portraits/<id>/<表情>.webp`。
 - 每回合生圖：`farmChatImage`／`farmEventImage` 用 `FARM_CAST_` 的長相＋畫面標籤，成人模式照玩家的開關（`localStorage farm_adult`，預設關閉、開啟需確認滿 18 歲，伺服器只認 `adult === true`），**不要擅自寫死成關閉**；免費範圍，每人每天 60 張；圖片只回傳前端、存本機 IndexedDB（最多 30 張，選單→生圖設定可關閉或清除），不存雲端。
 - 名稱一律原創（不用三國真實人物名），所有角色成年。對話可以曖昧戀愛，不寫露骨性內容。
 - 生圖導演（參考 FATE `translateSceneToNaiV5_`）：`farmChatImage` 先呼叫 `farmDirect_` 讓 AI 讀「玩家的話＋角色回覆＋地點時間」，回傳構圖／姿勢／服裝／表情／直橫；規則：人物優先、姿勢要活（不要證件照）、浪漫場面近景、畫現在這一刻且玩家的親密動作優先、第一人稱（玩家是鏡頭，碰到她才加 pov hands）、服裝跟劇情走、不寫名字與髮色。角色長相拆成 `look`（固定）＋`outfit`（預設服裝）＋`expr`（預設表情）。導演失敗就退回聊天 AI 的表情與畫面。夜景用 `farmNightLight_` 補暖光；對話提到天氣（下雨、下雪）一定要畫出來。**主角（玩家）是成年女子**（聊天提示詞要求稱呼姑娘、不叫公子夫君）。主角外形與衣櫃：`S.avatar = { base 造型代號（Q 版用，6 套 `LOOKS`）, bodyText/bodyTags 自訂外形, outfit 穿著, wardrobe 擁有的衣服, custom 自訂衣服 }`；衣服清單在前端 `OUTFITS`（加衣服＝加一行），玩家的中文描述用 `farmDescribe` 轉英文標籤一次存進存檔（擋幼化標籤），`farmPlayerImage` 畫「現在的我」，`avatarTags()` 送給事件圖／聊天（`wear`）。**完全自由**：創角可「自己設計」（文字寫外形＋衣服），預設 6 套只是最低選項。自訂 Q 版：`farmMakeChibi` 照外形＋衣服畫走路圖 → 前端 `shrinkChibi` 去背縮成約 20KB → `farmSetChibi` 存「Farm_Chibi」分頁（`S.avatar.cv` 版本、`chibiSig` 對應哪身打扮），本機也存一份；`farmPresence` 帶版本，別人用 `farmGetChibi` 拿。每身打扮做過一次，換回來自動用（`syncChibi`）；鋤地澆水用同一張加動畫。溫泉事件畫雙人：主角照外形只畫背影、看不到臉，兩人用 NovelAI 角色提示詞分開描述；成人關閉時角色提示詞也會拿掉裸露標籤。
