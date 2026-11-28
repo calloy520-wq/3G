@@ -14,7 +14,7 @@
 - 憑證在 GitHub Secrets（`CLASPRC_JSON`、`SCRIPT_ID`），不需要看。`.clasp.json`、`.clasprc.json` 不可進 repo。
 
 ## 規則
-- **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現；生圖提示詞要寫成年外觀，`buildNaiPayload_` 固定在負面提示詞排除未成年外觀（不要拿掉）。
+- **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。
 - API Key 只放 GAS「指令碼屬性」：`OAPIKEY`（OpenRouter）、`NAI_API_KEY`（NovelAI），程式只用名稱讀取。
 - OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
 - NovelAI 只能在免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制套用，不要放寬）。生圖用 LockService 排隊。
