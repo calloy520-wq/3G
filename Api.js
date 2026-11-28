@@ -1,7 +1,7 @@
 // ==================== 外部 API 共用層（OpenRouter 文字、NovelAI 繪圖） ====================
 // API Key 只放在 GAS「專案設定 -> 指令碼屬性」，程式只用名稱讀取，絕不寫進程式或 repo：
 //   OAPIKEY      ：OpenRouter
-//   NAI_API_KEY  ：NovelAI
+//   NAI_API_KEY  ：NovelAI（也接受 NAIKEY、NOVELAI_API_KEY、NAPIKEY；OpenRouter 也接受 OPENROUTER_API_KEY，和 FATE 相同）
 
 const OPENROUTER_URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODEL_ = 'google/gemini-3.1-flash-lite';
@@ -17,24 +17,31 @@ const NAI_LOCK_WAIT_MS_ = 25000;
 
 // ---------- 金鑰 ----------
 
-function getScriptKey_(name) {
-  const key = PropertiesService.getScriptProperties().getProperty(name);
-  if (!key || !String(key).trim()) {
-    throw new Error('找不到 ' + name + '，請至 GAS「專案設定 -> 指令碼屬性」新增 ' + name + '。');
+/* 和 FATE 一樣接受多個名稱：照順序找，第一個有值的就用 */
+const KEY_NAMES_ = {
+  openrouter: ['OAPIKEY', 'OPENROUTER_API_KEY'],
+  novelai: ['NAI_API_KEY', 'NAIKEY', 'NOVELAI_API_KEY', 'NAPIKEY']
+};
+function getScriptKey_(names) {
+  const list = Array.isArray(names) ? names : [names];
+  const props = PropertiesService.getScriptProperties();
+  for (let i = 0; i < list.length; i++) {
+    const key = props.getProperty(list[i]);
+    if (key && String(key).trim()) return String(key).trim();
   }
-  return String(key).trim();
+  throw new Error('找不到 ' + list.join(' 或 ') + '，請至 GAS「專案設定 -> 指令碼屬性」新增其中一個。');
 }
 
-function getOpenRouterKey_() { return getScriptKey_('OAPIKEY'); }
-function getNovelAIKey_() { return getScriptKey_('NAI_API_KEY'); }
+function getOpenRouterKey_() { return getScriptKey_(KEY_NAMES_.openrouter); }
+function getNovelAIKey_() { return getScriptKey_(KEY_NAMES_.novelai); }
 
-// 在 GAS 編輯器手動執行：只檢查兩把金鑰有沒有設定，不呼叫任何 API、不花錢
+// 在 GAS 編輯器手動執行：只檢查兩把金鑰有沒有設定（顯示找到的是哪個名稱），不呼叫任何 API、不花錢
 function checkScriptProperties() {
   const props = PropertiesService.getScriptProperties();
   const result = {};
-  ['OAPIKEY', 'NAI_API_KEY'].forEach(function (name) {
-    const v = props.getProperty(name);
-    result[name] = v && String(v).trim() ? '已設定' : '缺少';
+  Object.keys(KEY_NAMES_).forEach(function (k) {
+    const found = KEY_NAMES_[k].filter(function (n) { const v = props.getProperty(n); return v && String(v).trim(); })[0];
+    result[k] = found ? '已設定（' + found + '）' : '缺少（' + KEY_NAMES_[k].join(' / ') + ' 擇一）';
   });
   Logger.log(JSON.stringify(result));
   return result;
