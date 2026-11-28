@@ -1933,7 +1933,15 @@
       cloudSave(); syncChibi(); return openWardrobe('換好外形了：' + LOOKS[S.avatar.base]);
     }
     if (b.dataset.intro) { introAt++; return showIntro(); }
-    if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) { if (S.avatar.wardrobe.indexOf(b.dataset.starter) < 0) S.avatar.wardrobe.push(b.dataset.starter); S.avatar.outfit = 'farm'; save(); toast('「' + OUTFITS[b.dataset.starter].name + '」放進衣櫃了'); introAt++; return showIntro(); }
+    if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) {
+      var stk = b.dataset.starter; if (S.avatar.wardrobe.indexOf(stk) < 0) S.avatar.wardrobe.push(stk); S.avatar.outfit = stk; save();
+      if (HAS_GAS && (S.avatar.bodyTags || stk !== 'farm')) return introPortrait();
+      introAt++; return showIntro();
+    }
+    if (b.dataset.ip === 'again') return introPortrait();
+    if (b.dataset.ip === 'ok') return makeChibi('intro');
+    if (b.dataset.ip === 'skip') { introAt++; return showIntro(); }
+    if (b.dataset.ip === 'back') { introAt = INTRO.findIndex(function (x) { return x.look; }); return openLookPicker(true); }
     if (b.dataset.ward === 'open') return openWardrobe();
     if (b.dataset.ward === 'draw') return drawMe();
     if (b.dataset.ward === 'body' || b.dataset.ward === 'outfit') return openDescribe(b.dataset.ward);
@@ -2738,7 +2746,7 @@
       '<div class="ward"><div class="wpic">' + (pic ? '<img src="' + pic + '" alt="" data-zoom="1" title="點一下放大">' : '<div class="wnone">還沒有這身打扮的立繪<br>' + (HAS_GAS ? '在下面選個姿勢畫一張吧' : '（上線版可以畫）') + '</div>') + '<p class="pr" style="text-align:center">點立繪可以放大</p></div>' +
       '<div class="wside"><p>' + (S.avatar.bodyText ? esc(S.avatar.bodyText) : LOOKS[S.avatar.base]) + '<br>穿著：' + esc(o.name) + '</p>' +
       '<p class="pr">' + d.full + '（' + d.year + '）・' + fmtMoney(S.money) + '<br>' + houseOf(S.houseLv).name + '・聲望 ' + (S.rep || 0) + '<br>' + sk + (sp ? '<br>伴侶：' + esc(sp) : '') + '</p>' +
-      (HAS_GAS ? '<h3>畫一張新的（扣 1 張生圖額度）</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(ME_POSES).map(function (k) { return '<button type="button" data-mepose="' + k + '">' + ME_POSES[k] + '</button>'; }).join('') + '</div>' : '') +
+      (HAS_GAS ? '<h3>畫一張新的</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(ME_POSES).map(function (k) { return '<button type="button" data-mepose="' + k + '">' + ME_POSES[k] + '</button>'; }).join('') + '</div>' : '') +
       '<div class="btns"><button type="button" data-ward="open">衣櫃</button><button type="button" data-close>關閉</button></div></div></div>', true);
   }
   function drawMePose(pose) {
@@ -2787,6 +2795,7 @@
     m.textContent = '請裁縫看看……';
     var fail = function (err) { m.textContent = '沒做成：' + (err && err.message ? err.message : '連線不穩'); if (btn) btn.disabled = false; };
     var step2 = function () {
+      if (back === 'intro') { introAt++; return showIntro(); }   /* 創角：先選衣服、畫大立繪，確定後才畫 Q 版 */
       if (!ot) return makeChibi(back);
       google.script.run.withSuccessHandler(function (res) { addCustomOutfit('我的衣裳', ot, res.tags); save(); makeChibi(back); }).withFailureHandler(fail).farmDescribe(CLOUD.name, 'outfit', ot);
     };
@@ -2808,7 +2817,7 @@
   function chibiAsk(msg) {
     var ok = !msg && CB_DRAFT;
     showPanel('<h2>' + (ok ? '這樣可以嗎？' : '做 Q 版') + '</h2>' + (ok ? '<div class="cbprev"><img src="' + CB_DRAFT + '" alt=""></div><p class="pr">地圖上的小人會用這張，鋤地、澆水也是它在動。鎮上的人和來拜訪的朋友都看得到。</p>' : '<p>' + esc(msg) + '</p>') +
-      '<div class="btns"><button type="button" data-cb="cancel">' + (CB_BACK === 'intro' ? '先用預設造型' : '不要了') + '</button><button type="button" data-cb="again">重畫（扣 1 張）</button>' + (ok ? '<button class="main" type="button" data-cb="ok">就用這個</button>' : '') + '</div>', true);
+      '<div class="btns"><button type="button" data-cb="cancel">' + (CB_BACK === 'intro' ? '先用預設造型' : '不要了') + '</button><button type="button" data-cb="again">重畫</button>' + (ok ? '<button class="main" type="button" data-cb="ok">就用這個</button>' : '') + '</div>', true);
   }
   function chibiDone(msg) {
     if (CB_BACK === 'intro') { introAt++; return showIntro(); }
@@ -2838,11 +2847,25 @@
   ];
   var introAt = -1;
   /* 創角：先穿農家衣，再從三件挑一件放進衣櫃（其他之後在布莊買得到） */
-  var STARTERS = ['knight', 'summer', 'modern'];
+  var STARTERS = ['farm', 'knight', 'summer', 'modern'];
+  var STARTER_DESC = { farm: '鎮上姑娘最常穿的樸素農家衣，下田最方便', knight: '俐落的黑色勁裝，配紅腰帶和護腕', summer: '輕薄的淡色紗裙，夏天穿最涼快', modern: '妳穿越那天穿的毛衣和牛仔褲' };
   function openStarter() {
-    showPanel('<div class="vn">' + npcHead('mayor', '這身農家衣先將就著穿吧。另外鎮上的布莊送一件新衣裳給妳——挑一件喜歡的？') + '</div>' +
-      STARTERS.map(function (k) { var o = OUTFITS[k]; return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + { knight: '俐落的黑色勁裝，配紅腰帶和護腕', summer: '輕薄的淡色紗裙，夏天穿最涼快', modern: '妳穿越那天穿的毛衣和牛仔褲' }[k] + '</span></span><button type="button" data-starter="' + k + '">選這件</button></div>'; }).join('') +
-      '<p class="pr">現在先穿農家衣，選的這件放進衣櫃，隨時可以換上。沒選的之後在牧歌商行的布莊買得到。</p>', true);
+    showPanel('<div class="vn">' + npcHead('mayor', '換身衣裳吧。鎮上的布莊送妳一套——挑一件喜歡的？') + '</div>' +
+      STARTERS.map(function (k) { var o = OUTFITS[k]; return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + STARTER_DESC[k] + '</span></span><button type="button" data-starter="' + k + '">穿這件</button></div>'; }).join('') +
+      '<p class="pr">農家衣一定會有；另外選的那件會穿在身上。沒選的之後在牧歌商行的布莊買得到。</p>', true);
+  }
+  /* 創角：自訂外形或換了衣服 → 先畫大立繪給妳看，確定後才畫 Q 版 */
+  var IP_DRAFT = '';
+  function introPortrait(msg) {
+    showPanel('<h2>這是妳嗎？</h2><div class="wnone">照妳的樣子畫畫中……約 10～20 秒</div>', true);
+    google.script.run.withSuccessHandler(function (res) {
+      IP_DRAFT = res.base64; CHAT_IMG[avatarSig()] = res.base64; imgStore(avatarSig(), res.base64);
+      showPanel('<h2>這是妳嗎？</h2><div class="cbprev" style="background:none"><img src="' + IP_DRAFT + '" alt="" data-zoom="1" style="height:auto;max-height:52vh;max-width:100%"></div>' +
+        '<p class="pr">滿意的話，接著照這個樣子畫地圖上走路的 Q 版。</p>' +
+        '<div class="btns" style="flex-wrap:wrap"><button type="button" data-ip="again">重畫（換一張）</button><button type="button" data-ip="back">改外形或衣服</button><button class="main" type="button" data-ip="ok">就是我！</button></div>', true);
+    }).withFailureHandler(function (err) {
+      showPanel('<h2>畫不出來</h2><p>' + esc(err && err.message ? err.message : '連線不穩') + '</p><div class="btns"><button type="button" data-ip="skip">先用預設樣子</button><button class="main" type="button" data-ip="again">再試一次</button></div>', true);
+    }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), 'stand');
   }
   function startIntro() { introAt = 0; lockPanel = true; showIntro(); }
   function showIntro() {
