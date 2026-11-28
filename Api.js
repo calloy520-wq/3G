@@ -167,7 +167,8 @@ const ART_STYLE_PRESETS_ = {
   'anime': 'anime screencap, cinematic lighting, depth of field, soft glow',
   'painterly': 'painterly, impasto, rich colors, high contrast, dramatic lighting',
   'flat': 'anime coloring, clean lineart, vibrant colors, cel shading',
-  'manga': 'monochrome, greyscale, manga style, screentones, high contrast'
+  'manga': 'monochrome, greyscale, manga style, screentones, high contrast',
+  'ink': 'ink wash painting, sumi-e, traditional chinese painting, brush strokes, muted colors, red accents, paper texture'
 };
 // V5 品質已經很穩，共用負面詞保持精簡（舊式一長串會讓畫面變灰、變保守）
 const NAI_DEFAULT_UC_ = 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, speech bubble, censored, mosaic censoring, bar censor';
