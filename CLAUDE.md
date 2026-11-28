@@ -62,7 +62,8 @@
 - 生圖導演（參考 FATE `translateSceneToNaiV5_`）：`farmChatImage` 先呼叫 `farmDirect_` 讓 AI 讀「玩家的話＋角色回覆＋地點時間」，回傳構圖／姿勢／服裝／表情／直橫；規則：人物優先、姿勢要活（不要證件照）、浪漫場面近景、畫現在這一刻且玩家的親密動作優先、第一人稱（玩家是鏡頭，碰到她才加 pov hands）、服裝跟劇情走、不寫名字與髮色。角色長相拆成 `look`（固定）＋`outfit`（預設服裝）＋`expr`（預設表情）。導演失敗就退回聊天 AI 的表情與畫面。夜景用 `farmNightLight_` 補暖光；對話提到天氣（下雨、下雪）一定要畫出來。**主角（玩家）是成年女子**（聊天提示詞要求稱呼姑娘、不叫公子夫君）。主角外形與衣櫃：`S.avatar = { base 造型代號（Q 版用，6 套 `LOOKS`）, bodyText/bodyTags 自訂外形, outfit 穿著, wardrobe 擁有的衣服, custom 自訂衣服 }`；衣服清單在前端 `OUTFITS`（加衣服＝加一行），玩家的中文描述用 `farmDescribe` 轉英文標籤一次存進存檔（擋幼化標籤；照玩家原文翻，現代服裝保持現代、不強制古風，次數不限），`farmPlayerImage(name, look, adult, pose)` 畫「現在的我」（選單「我」頁面 `openMe`，姿勢 `FARM_ME_POSES_`：站姿、扛鋤頭、簷下坐著、捧花、提燈夜景；立繪點一下放大 `#zoom`），`avatarTags()` 送給事件圖／聊天（`wear`）。**完全自由**：創角可「自己設計」（文字寫外形＋衣服），預設 6 套只是最低選項。自訂 Q 版：`farmMakeChibi` 照外形＋衣服畫走路圖 → 前端 `shrinkChibi` 去背縮成約 20KB → `farmSetChibi` 存「Farm_Chibi」分頁（`S.avatar.cv` 版本、`chibiSig` 對應哪身打扮），本機也存一份；`farmPresence` 帶版本，別人用 `farmGetChibi` 拿。每身打扮做過一次，換回來自動用（`syncChibi`）；鋤地澆水用同一張加動畫。溫泉事件畫雙人：主角照外形只畫背影、看不到臉，兩人用 NovelAI 角色提示詞分開描述；成人關閉時角色提示詞也會拿掉裸露標籤。
 - 後宮：`S.spouses = [{ id, day }]`（可多位）；`farmChat` 的 ctx 帶 `spouses`、`neglect`，伺服器把妻子名單與該角色的 `harem` 態度寫進提示詞。武將幫忙在 `helperWork()`（工作力、擅長、`gen.<id>.work` 工作模式）。
 - 聊天視窗顯示地點狀態（`placeShort(id)`：溫泉泡湯中／後山／街上偶遇／妳家／店裡）。同床共枕：上床時可選一位妻子（`data-bedwith`），事件圖 `bed`（睡衣、燭光床帳；成人模式開啟時 `nudeOutfit` 蓋被裸肩，不畫性行為），好感 +3、隔天體力 +20（`S.bedWith`）。
-- 相簿：聊天視窗「🖼 相簿」看這位角色畫過的圖（本機 IndexedDB，全部最多 `IMG_MAX` 60 張），可放大、選一張當聊天立繪或回到原本立繪（`localStorage farm_pin_<id>`：`default`／圖的時間戳／空＝最新）。
+- 立繪固定不變：每回合生的圖只在這段對話顯示（`CHAT_NOW`，關掉視窗就回到原本立繪），事件圖也一樣；圖收進相簿（聊天視窗「🖼 相簿」，本機 IndexedDB，全部最多 `IMG_MAX` 60 張，只能看、放大）。主角自己的立繪（「我」頁面）照舊用最新畫的。
+- 溫泉群聊：溫泉有 2 位以上在泡時可「♨ 大家一起聊」（`openGroupChat`／`farmGroupChat(name, ids, msg, ctxs, ctx)`），一次 AI 呼叫讓每人各回一句、可互相接話；每人的好感、記憶照常累積（turns 記成「（溫泉群聊）…」）。一對一聊天保留。
 - 記憶：`gen.<id>.mem = { summary, turns }`，summary 由 AI 每次整合（200 字內），turns 只留最近 2 回合；對話次數不限（`FARM_CHAT_DAILY_MAX_ = 0`，CacheService 仍記數）。
 
 ## 規則

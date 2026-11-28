@@ -441,6 +441,55 @@ function farmChat(name, genId, message, ctx) {
   return { reply: reply, mood: mood, affinity: delta, summary: newSummary, scene: scene };
 }
 
+// ---------- 溫泉群聊：同一個頻道，一次和泡湯中的 2～3 人說話（一對一的 farmChat 保留） ----------
+// ctxs: { <id>: { summary, turns, aff, joined, married } }，ctx: { place, date, wear, spouses, adult }
+function farmGroupChat(name, ids, message, ctxs, ctx) {
+  const nm = farmCleanName_(name);
+  const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, 3);
+  if (list.length < 2) throw new Error('要兩個人以上才能一起聊');
+  const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
+  const msg = String(message || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+  if (!msg) throw new Error('說點什麼吧');
+  const c = ctx || {}, cs = ctxs || {};
+  const cache = CacheService.getScriptCache();
+  const key = 'chat:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
+  const used = Number(cache.get(key) || 0);
+  if (FARM_CHAT_DAILY_MAX_ > 0 && used >= FARM_CHAT_DAILY_MAX_) throw new Error('今天聊太多了，明天再來吧');
+  cache.put(key, String(used + 1), 86400);
+  const spouses = (Array.isArray(c.spouses) ? c.spouses : []).map(function (x) { return FARM_CAST_[x && x.id] ? FARM_CAST_[x.id].name : ''; }).filter(Boolean).slice(0, 14);
+  const people = list.map(function (id) {
+    const g = FARM_CAST_[id], x = cs[id] || {}, aff = Math.max(0, Math.min(100, Number(x.aff) || 0));
+    const turns = (Array.isArray(x.turns) ? x.turns : []).slice(-2).map(function (t) { return '玩家：' + String(t && t.u || '').slice(0, 120) + '／' + g.name + '：' + String(t && t.a || '').slice(0, 120); }).join('；');
+    return '【' + id + '】' + g.name + '：' + g.persona + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + g.harem + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 300) + (turns ? '。最近一對一：' + turns : '');
+  });
+  const system = [
+    '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
+    '玩家（主角）是一位成年女子，穿越來到桃源鎮。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。所有登場人物都是成年人。',
+    '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、吐槽、吃醋或幫腔，讓氣氛熱鬧自然；每人 1～2 句、不超過 60 字。可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
+    '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，200 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（hot spring, steam, night...），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
+  ].join('\n');
+  const user = [
+    '地點與情境：' + String(c.place || '玩家家的露天溫泉，大家一起泡湯').slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。玩家名字：' + nm + '。',
+    '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
+    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（現在在泡湯）' : '',
+    '在場的角色：', people.join('\n'),
+    '玩家剛說：' + msg
+  ].filter(Boolean).join('\n');
+  const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 900 });
+  const got = {};
+  (Array.isArray(out && out.lines) ? out.lines : []).forEach(function (l) {
+    const id = String(l && l.id || '');
+    if (list.indexOf(id) < 0 || got[id]) return;
+    let delta = Math.round(Number(l.affinity)); if (!isFinite(delta)) delta = 1;
+    got[id] = { id: id, reply: String(l.reply || '').trim().slice(0, 160) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
+  });
+  const lines = list.map(function (id) { return got[id] || { id: id, reply: '（笑著往妳身邊靠了靠）', mood: 'smile', affinity: 1, summary: String(cs[id] && cs[id].summary || '').slice(0, 400) }; });
+  const order = (Array.isArray(out && out.lines) ? out.lines : []).map(function (l) { return String(l && l.id || ''); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
+  lines.sort(function (a, b) { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
+  const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  return { lines: lines, scene: scene };
+}
+
 // ---------- 生圖導演（參考 FATE）：先請 AI 讀這一刻，決定構圖、姿勢、服裝、表情，再交給 NovelAI ----------
 const FARM_DIRECTOR_RULES_ = [
   'You are an elite visual director and NovelAI Diffusion V5 prompt writer for an ancient-China farming romance game.',

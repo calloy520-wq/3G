@@ -392,6 +392,18 @@ test('farm：武將對話把人設、記憶、最近 2 回合送給 AI，並驗�
   assert.throws(() => c.farmChat('小紅', 'xue', '   ', {}), /說點什麼/);
 });
 
+test('farm：溫泉群聊——一次多人回覆、只認在場的人、缺的人有預設', () => {
+  const st = farmStubs(); let body = null;
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { body = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"lines":[{"id":"meier","reply":"嘻嘻～","mood":"laugh","affinity":3,"summary":"m"},{"id":"evil","reply":"x"},{"id":"xue","reply":"……熱。","mood":"shy","affinity":9}],"scene":"hot spring, <b>steam"}' } }] })); } };
+  const c = load(st);
+  const r = c.farmGroupChat('甲', ['xue', 'meier', 'nobody'], '水溫剛好嗎', { xue: { aff: 30, summary: '愛讀書' }, meier: { aff: 60 } }, { place: '溫泉', date: '春' });
+  assert.strictEqual(r.lines.length, 2); assert.strictEqual(r.lines[0].id, 'meier'); assert.strictEqual(r.lines[1].affinity, 5);
+  assert.ok(!/[<>]/.test(r.scene));
+  assert.ok(body.messages[1].content.includes('愛讀書') && body.messages[1].content.includes('水溫剛好嗎') && body.messages[0].content.includes('成年'));
+  assert.throws(() => c.farmGroupChat('甲', ['xue'], 'hi', {}, {}), /兩個人以上/);
+});
+
 test('farm：武將對話 AI 回傳怪怪的時候有安全預設值', () => {
   const st = farmStubs();
   st.PropertiesService = props({ OAPIKEY: 'k' });

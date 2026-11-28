@@ -127,6 +127,11 @@
   .bagtop b { font-size: 18px; }
   .bagtop .debtbox { background: #f7ddd6; }
   .bagl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .gfaces { display: flex; gap: 8px; justify-content: center; margin: 4px 0 6px; }
+  .gface { text-align: center; width: 30%; }
+  .gface img { width: 100%; max-width: 110px; }
+  .gface b { display: block; font-size: 14px; } .gface small { font-size: 10px; }
+  .gl { margin: 3px 0; font-size: 14px; } .gl.me { color: #6a4b2a; }
   .chatwhere { margin: 2px 0; font-size: 13px; color: #6a4b2a; background: #f6edd6; border: 1px solid #d4bf94; border-radius: 12px; padding: 2px 10px; display: inline-block; }
   .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .albumbtn { padding: 0; border: none; background: none; width: 100%; display: block; }
@@ -2027,7 +2032,7 @@
   /* 手機：按「動作」是 pointerdown 就開視窗，手指放開時的 click 會落在新視窗的按鈕上；剛打開的 0.45 秒內不接受點擊 */
   var panelOpenedAt = 0;
   function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.innerHTML = html; veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus(); }
-  function closePanel() { if (lockPanel) return; veil.hidden = true; save(); }
+  function closePanel() { if (lockPanel) return; veil.hidden = true; CHAT_NOW = null; GROUP.img = ''; save(); }
   panel.addEventListener('click', function (e) {
     var zi = e.target.closest('img'); if (zi && (zi.dataset.zoom || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -2205,9 +2210,10 @@
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
     if (b.dataset.general) return openGeneral(b.dataset.general);
     if (b.dataset.album) return openAlbum(b.dataset.album);
+    if (b.dataset.group) return openGroupChat();
+    if (b.dataset.gchat) return groupChat();
     if (b.dataset.view) { try { localStorage.setItem('farm_view', b.dataset.view); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
-    if (b.dataset.pin) { var pp = b.dataset.pin.split(':'); pinSet(pp[0], pp[1]); ALBUM_PIN = {}; loadPins(); var hitA = ALBUM.filter(function (x) { return String(x.t) === pp[1]; })[0]; if (hitA) ALBUM_PIN[pp[0]] = hitA.d; return openAlbum(pp[0]); }
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
     if (b.dataset.ggift) return giftPicker(b.dataset.ggift);
     if (b.dataset.givegen) return giveGeneral(b.dataset.givegen);
@@ -2251,7 +2257,7 @@
   var RUMORS = ['聽說河裡偶爾有金鯉，很難釣，一條值五百文。', '金瓜種子只有黑街買得到，春夏秋都能種。', '雞每天放草料就會下蛋，摸摸牠們會更親人。', '夏天晚上田邊會有螢火蟲，黑街收得很高。', '換季時不合季節的作物會枯掉，記得先收成。', '妳家樹林那條冒熱氣的石縫，聽說挖開就是溫泉。', '酒館最近來了幾位身手不凡的女子……'];
   var QUEST_WHO = ['王大娘', '李掌櫃', '張家姑娘', '趙阿婆', '陳書生', '鐵匠劉嫂'];
   function npcHead(id, say) {
-    var n = NPC[id], src = CHAT_IMG[n.img || id] || SRC['npc_' + (n.img || id)];
+    var n = NPC[id], src = SRC['npc_' + (n.img || id)];
     return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + n.name + '<small>' + n.title + '</small></div>' + esc(say || n.lines[Math.floor(Math.random() * n.lines.length)]) + '</div></div>';
   }
   function openNpc(id, say) {
@@ -2823,7 +2829,7 @@
     var log = st.mem.turns.slice(-2).map(function (t) { return '<p style="margin:2px 0;font-size:13px"><b>妳：</b>' + esc(t.u) + '</p><p style="margin:2px 0 6px;font-size:13px"><b>' + g.name + '：</b>' + esc(t.a) + '</p>'; }).join('');
     var canJoin = g.join && !st.joined && st.aff >= 40 && g.join.need();
     var wedOk = !st.married && st.aff >= 100 && g.wed.need() && (S.ring || 0) > 0 && S.money >= g.wed.fee;
-    var pic = CHAT_IMG[id] ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '';
+    var pic = CHAT_NOW && CHAT_NOW.id === id ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '';
     var html = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || g.lines[Math.floor(Math.random() * g.lines.length)]) + '</span></div></div>' +
       '<p class="chatwhere">' + esc(placeShort(id)) + '　' + clockText() + '</p><p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
       '<div class="scroll">' + (log ? '<h3>剛才聊到</h3>' + log : '') +
@@ -2866,7 +2872,7 @@
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      CHAT_IMG[id] = res.base64; imgStore(id, res.base64);
+      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64);
       var w = document.getElementById('imgWait'); if (w) w.remove();
       var pic = document.getElementById('chatPic');
       if (pic && !veil.hidden && panel.querySelector('[data-chat="' + id + '"]')) {
@@ -2900,8 +2906,6 @@
     });
   }
   /* 相簿：這位角色畫過的圖（本機），可以放大、選一張當立繪，或回到原本立繪 */
-  function pinGet(id) { try { return localStorage.getItem('farm_pin_' + id) || ''; } catch (e) { return ''; } }
-  function pinSet(id, v) { try { if (v) localStorage.setItem('farm_pin_' + id, v); else localStorage.removeItem('farm_pin_' + id); } catch (e) { /* 略過 */ } }
   var ALBUM = [];
   function openAlbum(id) {
     var g = CAST[id];
@@ -2910,29 +2914,21 @@
       var r = db.transaction('img').objectStore('img').getAll();
       r.onsuccess = function () {
         ALBUM = (r.result || []).filter(function (x) { return x.c === id; }).reverse();
-        var pin = pinGet(id);
-        showPanel('<h2>🖼 ' + g.name + '的相簿</h2><p class="pr">聊天、事件畫過的圖都在這裡（只存在這台裝置，全部角色合計最多 ' + IMG_MAX + ' 張，舊的自動刪掉）。點圖放大；選一張當她聊天時的立繪。</p>' +
-          '<p>目前聊天立繪：<b>' + (pin === 'default' ? '原本的立繪' : pin ? '妳選的那張' : '最新畫的圖') + '</b></p>' +
-          '<div class="btns" style="flex-wrap:wrap"><button type="button" data-pin="' + id + ':default">用原本立繪</button><button type="button" data-pin="' + id + ':">每次用最新的圖</button></div>' +
-          '<div class="scroll">' + (ALBUM.length ? '<div class="album">' + ALBUM.map(function (x, i) { return '<div><button type="button" class="albumbtn" data-albumzoom="' + i + '"><img src="' + x.d + '" alt=""></button><div class="btns" style="margin:2px 0"><button type="button" data-pin="' + id + ':' + x.t + '"' + (String(x.t) === pin ? ' class="main"' : '') + '>' + (String(x.t) === pin ? '立繪中' : '當立繪') + '</button></div></div>'; }).join('') + '</div>' : '<p>還沒有圖。聊天時打開「每回合生圖」就會畫。</p>') + '</div>' +
+        showPanel('<h2>🖼 ' + g.name + '的相簿</h2><p class="pr">聊天、事件畫過的圖都在這裡（只存在這台裝置，全部角色合計最多 ' + IMG_MAX + ' 張，舊的自動刪掉）。點圖放大。立繪固定不變，這些圖只是回憶。</p>' +
+
+          '<div class="scroll">' + (ALBUM.length ? '<div class="album">' + ALBUM.map(function (x, i) { return '<div><button type="button" class="albumbtn" data-albumzoom="' + i + '"><img src="' + x.d + '" alt=""></button></div>'; }).join('') + '</div>' : '<p>還沒有圖。聊天時打開「每回合生圖」就會畫。</p>') + '</div>' +
           '<div class="btns"><button type="button" data-general="' + id + '">回去聊天</button></div>', true);
       };
     });
   }
-  function chatPortrait(id, mood) {
-    var pin = pinGet(id);
-    if (pin === 'default') return genImg(id, mood);
-    if (pin) { var hit = ALBUM_PIN[id]; if (hit) return hit; }
-    return CHAT_IMG[id] || genImg(id, mood);
-  }
-  var ALBUM_PIN = {};
-  function loadPins() {
-    idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { var p = pinGet(x.c); if (p && p === String(x.t)) ALBUM_PIN[x.c] = x.d; }); }; });
-  }
+  /* 立繪固定不變；這次聊天畫的圖只在這段對話裡顯示，關掉視窗就回到原本立繪（圖仍收在相簿） */
+  var CHAT_NOW = null;
+  function chatPortrait(id, mood) { return CHAT_NOW && CHAT_NOW.id === id ? CHAT_NOW.img : genImg(id, mood); }
+  function loadPins() {}
   function imgCount(cb) { idb(function (db) { var r = db.transaction('img').objectStore('img').count(); r.onsuccess = function () { cb(r.result); }; }); }
   function imgClear() { CHAT_IMG = {}; idb(function (db) { db.transaction('img', 'readwrite').objectStore('img').clear(); }); }
   function imgLoadLatest() {
-    idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { CHAT_IMG[x.c] = x.d; }); }; });
+    idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { if (String(x.c).indexOf('me_') === 0) CHAT_IMG[x.c] = x.d; }); }; });
   }
   /* 選主角造型：新玩家第一次進來、重新開始、或選單→換造型 */
   function openLookPicker(first) {
@@ -3167,14 +3163,14 @@
     return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), msg: t ? t.u : '', reply: t ? t.a : '', others: ev === 'spring' ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : [] };
   }
   function eventPanel(id, ev, title, text, btns) {
-    var g = CAST[id], img = CHAT_IMG[id] || genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
+    var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
     var draw = imgOn() && HAS_GAS;
     showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
       (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
     if (!draw) return;
     google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      CHAT_IMG[id] = res.base64; imgStore(id, res.base64);
+      imgStore(id, res.base64);
       var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
     }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), avatarTags(), evCtx(id, ev));
   }
@@ -3431,7 +3427,7 @@
     if (c && c.w.spot === 'spa') {
       var others = spaNow().filter(function (x) { return x !== id; }).map(function (x) { return CAST[x].name; });
       return showPanel('<h2>♨ ' + (st.met ? g.name : '一位姑娘') + '在泡妳的溫泉</h2>' + (others.length ? '<p class="pr">現在一起泡的還有：' + others.join('、') + '（共 ' + (others.length + 1) + ' 人）</p>' : '') + '<p>「' + esc(WALK_SAY.spa[Math.floor(Math.random() * 3)]) + '」</p><p class="pr">鎮上的人聽說妳挖了溫泉，傍晚會來泡。一起泡會增加好感（一天一次）。</p>' +
-        '<div class="btns"><button type="button" data-general="' + id + '">聊天</button><button class="main" type="button" data-spa="' + id + '">一起泡</button><button type="button" data-close>不打擾了</button></div>');
+        '<div class="btns" style="flex-wrap:wrap"><button type="button" data-general="' + id + '">一對一聊</button>' + (others.length ? '<button type="button" data-group="1">♨ 大家一起聊</button>' : '') + '<button class="main" type="button" data-spa="' + id + '">一起泡</button><button type="button" data-close>不打擾了</button></div>');
     }
     var free = g.visit && st.paidDay !== S.day && !st.married;
     if (free) st.paidDay = S.day;
@@ -3464,6 +3460,59 @@
     if (st.married) return '🏠 妳家・' + (S.minutes >= 1200 ? '夜裡在家' : '在家');
     if (st.joined) return '🌾 妳的農場・幫忙中';
     return '📍 ' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
+  }
+  /* ---------- 溫泉群聊：同一個頻道，一次和泡湯中的人一起說話（一對一保留） ---------- */
+  var GROUP = { key: '', log: [], img: '' };
+  function openGroupChat(note) {
+    var ids = spaNow();
+    if (ids.length < 2) return toast('溫泉裡要有兩個人以上才能一起聊');
+    var key = S.day + ':' + ids.join(','); if (GROUP.key !== key) GROUP = { key: key, log: [], img: '' };
+    var faces = ids.map(function (id) { var src = SRC['bath_' + id] || ROOT + 'chibi/bath/' + id + '.webp'; return '<div class="gface"><img src="' + src + '" alt=""><b>' + CAST[id].name + '</b><small>' + hearts(gstate(id).aff) + '</small></div>'; }).join('');
+    var log = GROUP.log.slice(-10).map(function (l) { return '<p class="gl' + (l.who === 'me' ? ' me' : '') + '"><b>' + (l.who === 'me' ? '妳' : CAST[l.who].name) + '：</b>' + esc(l.t) + '</p>'; }).join('');
+    showPanel('<h2>♨ 溫泉群聊</h2><p class="chatwhere">♨ 妳家溫泉・泡湯中（' + ids.map(function (id) { return CAST[id].name; }).join('、') + '＋妳，共 ' + (ids.length + 1) + ' 人）　' + clockText() + '</p>' +
+      '<div id="groupPic">' + (GROUP.img ? '<div style="text-align:center;margin:4px 0"><img src="' + GROUP.img + '" alt="" style="max-width:100%;max-height:34vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '<div class="gfaces">' + faces + '</div>') + '</div>' +
+      '<div class="scroll">' + (log || '<p class="pr">說句話，大家都會回妳；她們也會互相接話。每個人的好感、記憶照常累積。</p>') + (note ? '<p class="pr">' + esc(note) + '</p>' : '') +
+      '<div class="login"><textarea id="groupIn" rows="2" maxlength="200" placeholder="對大家說……" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
+      '<div class="btns"><button class="main" type="button" data-gchat="1">說話</button></div>' +
+      '<p class="pr" style="margin:4px 0">想說悄悄話？一對一：</p><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-general="' + id + '">' + CAST[id].name + '</button>'; }).join('') + '</div>' +
+      '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
+    var gi = document.getElementById('groupIn');
+    if (gi) gi.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); groupChat(); } });
+    var sc = panel.querySelector('.scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
+  }
+  function groupChat() {
+    var inp = document.getElementById('groupIn'), msg = (inp && inp.value || '').trim(), ids = spaNow();
+    if (!msg) return toast('先打一句話');
+    if (ids.length < 2) return openGroupChat();
+    var btn = panel.querySelector('[data-gchat]'); if (btn) { btn.disabled = true; btn.textContent = '大家想了想……'; }
+    var done = function (lines, scene) {
+      GROUP.log.push({ who: 'me', t: msg });
+      var gotAff = [];
+      lines.forEach(function (l) {
+        var st = gstate(l.id); if (!CAST[l.id]) return;
+        GROUP.log.push({ who: l.id, t: l.reply });
+        st.mem.turns.push({ u: '（溫泉群聊）' + msg, a: l.reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day; st.met = true;
+        if (l.summary) st.mem.summary = l.summary;
+        var got = addAff(l.id, l.affinity, true); if (got > 0) gotAff.push(CAST[l.id].name + ' +' + got);
+      });
+      gainXp('talk', 2); cloudSave('force'); openGroupChat();
+      if (gotAff.length) toast('好感：' + gotAff.join('、'));
+      if (imgOn() && HAS_GAS && lines.length) {
+        var w = document.getElementById('groupPic'); if (w) w.insertAdjacentHTML('beforeend', '<p class="pr" id="gWait">（畫圖中，約 10～20 秒）</p>');
+        var d0 = dateParts();
+        google.script.run.withSuccessHandler(function (res) {
+          if (!res || !res.base64) return; GROUP.img = res.base64; imgStore(lines[0].id, res.base64);
+          if (!veil.hidden && panel.querySelector('[data-gchat]')) openGroupChat();
+        }).withFailureHandler(function () { var gw = document.getElementById('gWait'); if (gw) gw.textContent = '（圖沒畫出來）'; })
+          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || 'hot spring, steam', adultOn(), { msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: chatPlace(lines[0].id), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, 2).map(function (l) { return l.id; }) });
+      }
+    };
+    if (!HAS_GAS) { setTimeout(function () { done(ids.map(function (id) { var g = CAST[id]; return { id: id, reply: WALK_SAY.spa[Math.floor(Math.random() * WALK_SAY.spa.length)] + '（試玩版沒有連 AI）', mood: 'smile', affinity: 1, summary: gstate(id).mem.summary }; }), ''); }, 300); return; }
+    var ctxs = {}; ids.forEach(function (id) { var st = gstate(id); ctxs[id] = { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married }; });
+    var d = dateParts();
+    google.script.run.withSuccessHandler(function (res) { done(res && res.lines || [], res && res.scene); })
+      .withFailureHandler(function (err) { openGroupChat('（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
+      .farmGroupChat(CLOUD.name, ids, msg, ctxs, { place: chatPlace(ids[0]), date: d.season + '天 ' + d.full, wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn() });
   }
   function drawWalkers() {
     Object.keys(WALK).sort(function (a, b) { return WALK[a].y - WALK[b].y; }).forEach(function (id) {
