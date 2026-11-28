@@ -6,7 +6,7 @@
 - `Api.js`：外部 API 共用層（OpenRouter 文字、NovelAI 繪圖、JSON 容錯解析）。
 - `appsscript.json`：GAS 設定（以部署者身分執行、任何人可開）。
 - `tests/run-tests.js`：Node 單元測試（假的 GAS 物件，不呼叫真 API）。
-- `tools/nai-gen.js`：開發用生圖工具；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）。
+- `tools/nai-gen.js`：開發用生圖工具；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動，成人模式關閉，不生性行為姿勢）。
 - `.claspignore`：白名單，只推要上 GAS 的 `.js`／`.html`／`appsscript.json`。新增檔案要加 `!檔名`；**tests/、tools/ 絕對不能推**（GAS 所有 .js 共用全域，會函式衝突）。
 
 ## 部署
