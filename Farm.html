@@ -172,8 +172,8 @@
   })();
   var IMG = {};
   Object.keys(SRC).forEach(function (k) { var im = new Image(); im.src = SRC[k]; IMG[k] = im; });
-  /* 主角造型（主角是成年女子）：a 是原本的草帽女孩，其他放在 chibi/look_<代號>/；用到才下載。事件圖的主角背影也照這個畫 */
-  var LOOKS = { a: '黑短髮・草帽', b: '棕髮雙辮', c: '銀白長髮', d: '紅棕馬尾', e: '粉色丸子頭', f: '黑髮盤髮' };
+  /* 主角造型（主角是成年女子）：a 是黑色短髮，其他放在 chibi/look_<代號>/；用到才下載。事件圖的主角背影也照這個畫 */
+  var LOOKS = { a: '黑色短髮・褐眼', b: '棕色雙辮・綠眼', c: '銀白長髮・藍眼', d: '紅棕馬尾・琥珀眼', e: '粉色丸子頭・粉眼', f: '黑色盤髮・紫眼' };
   var LOOK_IDS = Object.keys(LOOKS);
   function lookKey(look, act) { var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
   function lookSrc(look, act) { var l = LOOKS[look] ? look : 'a', k = lookKey(l, act); return SRC[k] || ROOT + (l === 'a' ? 'chibi/player/' : 'chibi/look_' + l + '/') + act + '.webp'; }
@@ -435,7 +435,7 @@
     if (typeof d.rep !== 'number') d.rep = 0;
     if (typeof d.spaDay !== 'number') d.spaDay = 0;
     if (!d.gen || typeof d.gen !== 'object') d.gen = {};
-    if (!LOOKS[d.look]) d.look = 'a';   /* 舊存檔：維持原本的草帽女孩 */
+    if (!LOOKS[d.look]) d.look = 'a';   /* 舊存檔：用造型 a（黑色短髮） */
     if (typeof d.ring !== 'number') d.ring = 0;
     if (!d.stats || typeof d.stats !== 'object') d.stats = {};
     if (!Array.isArray(d.spouses)) d.spouses = (d.spouse && GENERALS[d.spouse]) ? [{ id: d.spouse, day: d.day }] : [];

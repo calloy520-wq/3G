@@ -439,7 +439,7 @@ const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful f
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
    事件圖只畫背影，所以只記髮型髮色 */
 const FARM_PLAYER_LOOKS_ = {
-  a: 'short black hair, bob cut',
+  a: 'short black hair, bob cut, blunt bangs',
   b: 'long brown hair, low twin braids',
   c: 'long straight silver hair, hair ribbon',
   d: 'auburn hair, high ponytail',
