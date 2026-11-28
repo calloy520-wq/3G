@@ -365,7 +365,7 @@ function farmChat(name, genId, message, ctx) {
   if (neglect >= 3) love += '玩家已經 ' + neglect + ' 天沒來找你了，你有點在意。';
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
-    '玩家（主角）是一位成年女子，稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。',
+    '玩家（主角）是一位成年女子，從很遠的地方來到桃源鎮（自己說是穿越來的），由里長程婉安置在鎮南的茅草屋開墾農地。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。',
     '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
     '好感度越高越親近；可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}'
@@ -375,8 +375,10 @@ function farmChat(name, genId, message, ctx) {
     '感情狀況：' + love,
     '長期記憶：' + (summary || '（還沒有）'),
     '最近對話：' + (turns.length ? turns.map(function (t) { return '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('；') : '（沒有）'),
+    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（可以自然地注意到）' : '',
+    genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
     '玩家剛說：' + msg
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 
   const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 500 });
   const reply = String(out && out.reply || '').trim().slice(0, 200) || '……';
@@ -453,15 +455,23 @@ const FARM_EVENT_SCENES_ = {
   fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
   mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' }
 };
-function farmDrawCast_(name, charId, parts, adult) {
-  const nm = farmCleanName_(name);
-  const g = FARM_CAST_[charId];
-  if (!g) throw new Error('沒有這個人');
+function farmImgQuota_(nm) {
   const cache = CacheService.getScriptCache();
   const key = 'img:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
   const used = Number(cache.get(key) || 0);
   if (used >= FARM_IMG_DAILY_MAX_) throw new Error('今天的圖畫太多了，明天再來吧');
   cache.put(key, String(used + 1), 86400);
+}
+/* 主角的長相：look 可以是造型代號（舊版），或 { base 造型代號, body 外形標籤, outfit 衣服標籤 } */
+function farmPlayerBody_(look) {
+  if (look && typeof look === 'object') return farmTags_(look.body, 160) || FARM_PLAYER_LOOKS_[look.base] || FARM_PLAYER_LOOKS_.a;
+  return FARM_PLAYER_LOOKS_[look] || FARM_PLAYER_LOOKS_.a;
+}
+function farmDrawCast_(name, charId, parts, adult) {
+  const nm = farmCleanName_(name);
+  const g = FARM_CAST_[charId];
+  if (!g) throw new Error('沒有這個人');
+  farmImgQuota_(nm);
   const scene = farmNightLight_(farmTags_(parts.scene, 220) || 'cowboy shot');
   const her = [g.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160)].filter(Boolean).join(', ');
   const land = parts.orientation === 'landscape';
@@ -470,7 +480,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (parts.player) {
     /* 雙人畫面：主角背對鏡頭、看不到臉（玩家自己代入），用 NovelAI V5 角色提示詞分開描述兩人 */
     prompt = [FARM_COUPLE_BASE_, scene, 'ancient chinese setting'].join(', ');
-    chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'girl, adult woman, ' + (FARM_PLAYER_LOOKS_[parts.look] || FARM_PLAYER_LOOKS_.a) + ', ' + farmTags_(parts.player, 160) }];
+    chars = [{ prompt: 'girl, adult woman, ' + her }, { prompt: 'girl, adult woman, ' + farmPlayerBody_(parts.look) + ', ' + farmTags_(parts.player, 160) }];
   } else {
     prompt = [FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].join(', ');
   }
@@ -516,4 +526,40 @@ function farmSetup() {
   const url = sh.getParent().getUrl();
   Logger.log('存檔試算表：' + url);
   return url;
+}
+
+/* ---------- 主角的外形與衣服（衣櫃） ---------- */
+// 玩家用中文描述自己的外形或衣服 → AI 轉成英文標籤（只轉一次，存進存檔）。成年女性，擋掉幼化標籤
+const FARM_CHILD_TAG_RE_ = /\b(loli|lolita|child|children|kid|kids|shota|toddler|young girl|little girl|underage|teen|teenager|elementary|kindergarten)\w*\b/gi;
+function farmDescribe(name, kind, text) {
+  const nm = farmCleanName_(name);
+  const t = String(text || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80);
+  if (!t) throw new Error('請先寫描述');
+  const isBody = kind === 'body';
+  const cache = CacheService.getScriptCache();
+  const key = 'ds:' + nm + ':' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd');
+  const used = Number(cache.get(key) || 0);
+  if (used >= 30) throw new Error('今天改太多次了，明天再來吧');
+  cache.put(key, String(used + 1), 86400);
+  const sys = [
+    'Convert the player\'s Traditional Chinese description of her own ' + (isBody ? 'appearance' : 'clothing') + ' in an ancient-China farming game into concise English Danbooru tags for NovelAI, comma separated, at most 12 tags.',
+    isBody ? 'Only hair style, hair color, eyes, face and vibe, body build. No clothing.' : 'Only clothing, colors, patterns and accessories. No hair or eye color, no body.',
+    'She is an adult woman: never output child or age-down tags. No names. Ancient Chinese style; no modern items.',
+    'Output strictly JSON: {"tags":"..."}'
+  ].join('\n');
+  let tags = '';
+  try { const out = callOpenRouterJson_(sys, t, { temperature: 0.2, maxTokens: 200 }); tags = out && out.tags; } catch (e) { tags = ''; }
+  tags = farmTags_(String(tags || '').replace(FARM_CHILD_TAG_RE_, ''), 200).replace(/(\s*,\s*)+/g, ', ').replace(/^, |, $/g, '');
+  if (!tags) throw new Error('裁縫看不太懂，換個說法試試');
+  return { tags: tags };
+}
+
+// 畫一張「現在的我」：外形＋衣服，免費範圍、算進每天 60 張；只回傳前端
+function farmPlayerImage(name, look, adult) {
+  const nm = farmCleanName_(name);
+  farmImgQuota_(nm);
+  const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
+  const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', 'smile, looking at viewer, standing, hand on own chest, cowboy shot, village, soft lighting', 'ancient chinese setting'].join(', ');
+  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, multiple girls, modern clothes, hat', adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  return { base64: img.base64, seed: img.seed, prompt: prompt };
 }

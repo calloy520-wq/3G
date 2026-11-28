@@ -24,11 +24,14 @@
 - **改版時絕對不能換存檔 key 或讓玩家重來**。新增欄位時在 `Farm.html` 的 `migrate()` 補預設值，舊存檔自動升級、原本進度全部保留。改了地圖格子座標（田地、雜物位置用 `fidx`）也要在 `migrate()` 處理舊座標。
 - 多人同步：在共用地點（目前是「村口廣場」，`shared: true`）每秒呼叫 `farmPresence` 回報位置、拿回其他人位置（CacheService，約 1 秒延遲，前端補間）。每個人的農場是自己的；也能從村口廣場的「拜訪名冊」去別人農場參觀（同步地點 `farm:<主人名字>`，主人在家時每 1～3 秒回報位置）。訪客不能改主人的存檔：幫忙（澆水、拔雜草）透過 `farmHelp` 記成待處理（指令碼屬性 `help:<主人>`），主人用 `farmTakeHelp` 取走後在自己的存檔套用。送禮、交易也一樣走信箱（`mail:<收件人>`、`farmSendGift`／`farmOffer`／`farmAnswerOffer`／`farmTakeMail`），由收件人套用；交易提議的東西先從提議者扣掉，婉拒會以 `returned` 信件退回。
 
+## 開頭劇情與債務
+- 新玩家（`S.intro = 0`）先看序章：穿越到桃源鎮，里長程婉安置在鎮南茅草屋，中途選外形；欠安家錢 `S.debt = 10000` 文（1 貫 = 1000 文，`fmtMoney` 顯示），到里長府還，不收利息不限期，還清送「紅妝襦裙」。舊存檔 migrate 成 `intro = 1`、`debt = 0`。主角是女生，介面稱呼一律用「妳」。
+
 ## 武將與 AI 對話
 - 角色資料（全鎮 14 位，見 `docs/cast.md`）：前端 `CAST`（出沒地點、喜好、加入／結婚條件、婚後加成）＋伺服器 `FARM_CAST_`（人設、長相提示詞、seed）。新增角色兩邊都要加；立繪放 `assets/npc/<id>.webp` 或 `assets/portraits/<id>/<表情>.webp`。
 - 每回合生圖：`farmChatImage`／`farmEventImage` 用 `FARM_CAST_` 的長相＋畫面標籤，成人模式照玩家的開關（`localStorage farm_adult`，預設關閉、開啟需確認滿 18 歲，伺服器只認 `adult === true`），**不要擅自寫死成關閉**；免費範圍，每人每天 60 張；圖片只回傳前端、存本機 IndexedDB（最多 30 張，選單→生圖設定可關閉或清除），不存雲端。
 - 名稱一律原創（不用三國真實人物名），所有角色成年。對話可以曖昧戀愛，不寫露骨性內容。
-- 生圖導演（參考 FATE `translateSceneToNaiV5_`）：`farmChatImage` 先呼叫 `farmDirect_` 讓 AI 讀「玩家的話＋角色回覆＋地點時間」，回傳構圖／姿勢／服裝／表情／直橫；規則：人物優先、姿勢要活（不要證件照）、浪漫場面近景、畫現在這一刻且玩家的親密動作優先、第一人稱（玩家是鏡頭，碰到她才加 pov hands）、服裝跟劇情走、不寫名字與髮色。角色長相拆成 `look`（固定）＋`outfit`（預設服裝）＋`expr`（預設表情）。導演失敗就退回聊天 AI 的表情與畫面。夜景用 `farmNightLight_` 補暖光；對話提到天氣（下雨、下雪）一定要畫出來。**主角（玩家）是成年女子**（聊天提示詞要求稱呼姑娘、不叫公子夫君）。主角造型 6 套（前端 `LOOKS`、`S.look`，新玩家第一次進來挑、選單可換、`farmPresence` 帶給別人看；伺服器 `FARM_PLAYER_LOOKS_` 記背影的髮型髮色）。溫泉事件畫雙人：主角照 `S.look` 只畫背影、看不到臉，兩人用 NovelAI 角色提示詞分開描述；成人關閉時角色提示詞也會拿掉裸露標籤。
+- 生圖導演（參考 FATE `translateSceneToNaiV5_`）：`farmChatImage` 先呼叫 `farmDirect_` 讓 AI 讀「玩家的話＋角色回覆＋地點時間」，回傳構圖／姿勢／服裝／表情／直橫；規則：人物優先、姿勢要活（不要證件照）、浪漫場面近景、畫現在這一刻且玩家的親密動作優先、第一人稱（玩家是鏡頭，碰到她才加 pov hands）、服裝跟劇情走、不寫名字與髮色。角色長相拆成 `look`（固定）＋`outfit`（預設服裝）＋`expr`（預設表情）。導演失敗就退回聊天 AI 的表情與畫面。夜景用 `farmNightLight_` 補暖光；對話提到天氣（下雨、下雪）一定要畫出來。**主角（玩家）是成年女子**（聊天提示詞要求稱呼姑娘、不叫公子夫君）。主角外形與衣櫃：`S.avatar = { base 造型代號（Q 版用，6 套 `LOOKS`）, bodyText/bodyTags 自訂外形, outfit 穿著, wardrobe 擁有的衣服, custom 自訂衣服 }`；衣服清單在前端 `OUTFITS`（加衣服＝加一行），玩家的中文描述用 `farmDescribe` 轉英文標籤一次存進存檔（擋幼化標籤），`farmPlayerImage` 畫「現在的我」，`avatarTags()` 送給事件圖／聊天（`wear`）。地圖 Q 版目前只照 base。溫泉事件畫雙人：主角照外形只畫背影、看不到臉，兩人用 NovelAI 角色提示詞分開描述；成人關閉時角色提示詞也會拿掉裸露標籤。
 - 後宮：`S.spouses = [{ id, day }]`（可多位）；`farmChat` 的 ctx 帶 `spouses`、`neglect`，伺服器把妻子名單與該角色的 `harem` 態度寫進提示詞。武將幫忙在 `helperWork()`（工作力、擅長、`gen.<id>.work` 工作模式）。
 - 記憶：`gen.<id>.mem = { summary, turns }`，summary 由 AI 每次整合（200 字內），turns 只留最近 2 回合；每位玩家每天最多 80 次對話（CacheService 計數）。
 

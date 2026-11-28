@@ -426,6 +426,41 @@ test('farm：每回合生圖用角色固定長相＋畫面，成人模式關閉�
   assert.throws(() => c.farmChatImage('甲', 'nobody', 'smile', ''), /沒有這個人/);
 });
 
+test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；立繪照外形＋衣服畫；事件圖背影吃自訂外形', () => {
+  const st = farmStubs(); let sent = null, orBody = null;
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => {
+    if (/openrouter/.test(u)) { orBody = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"tags":"long platinum blonde hair, red eyes, loli, gentle"}' } }] })); }
+    sent = JSON.parse(o.payload); return resp(200, '');
+  } };
+  const c = load(st);
+  const r = c.farmDescribe('甲', 'body', '及腰的淡金色長髮、紅色眼睛、溫柔');
+  assert.ok(r.tags.includes('platinum blonde') && !/loli/.test(r.tags), '幼化標籤被拿掉');
+  assert.ok(orBody.messages[0].content.includes('adult woman') && orBody.messages[1].content.includes('淡金色'));
+  assert.throws(() => c.farmDescribe('甲', 'outfit', '   '), /描述/);
+  const av = { base: 'c', body: r.tags, outfit: 'red ruqun hanfu, gold embroidery' };
+  const img = c.farmPlayerImage('甲', av, false);
+  assert.ok(img.prompt.includes('platinum blonde') && img.prompt.includes('red ruqun') && img.prompt.includes('adult woman'));
+  assert.ok(/nsfw/.test(sent.parameters.negative_prompt), '成人關閉');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, av);
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('platinum blonde'), '溫泉背影用自訂外形');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'd' });
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('auburn'), '沒自訂就用造型');
+});
+
+test('farm：聊天知道主角的打扮；里長知道安家債務', () => {
+  const st = farmStubs(); let body = null;
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { body = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯","mood":"smile","affinity":1,"summary":"s","scene":""}' } }] })); } };
+  const c = load(st);
+  c.farmChat('甲', 'mayor', '妳好', { wear: '紅妝襦裙', debt: 9700, aff: 10 });
+  assert.ok(body.messages[1].content.includes('紅妝襦裙') && body.messages[1].content.includes('9700'));
+  assert.ok(body.messages[0].content.includes('穿越'));
+  c.farmChat('甲', 'xue', '妳好', { wear: '農家衣', debt: 9700, aff: 10 });
+  assert.ok(!body.messages[1].content.includes('9700'), '債務只有里長知道');
+});
+
 test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫泉也維持不露點', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ NAI_API_KEY: 'n' });
@@ -496,7 +531,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');
