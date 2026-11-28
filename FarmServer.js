@@ -595,11 +595,19 @@ function farmDescribe(name, kind, text) {
 }
 
 // 畫一張「現在的我」：外形＋衣服，免費範圍、算進每天 60 張；只回傳前端
-function farmPlayerImage(name, look, adult) {
+/* 「我」頁面可選的姿勢 */
+const FARM_ME_POSES_ = {
+  stand: 'smile, looking at viewer, standing, hand on own chest, cowboy shot, village, soft lighting',
+  farm: 'happy, holding a hoe over shoulder, standing in a green field, sunny day, cowboy shot, wind',
+  sit: 'gentle smile, sitting on a wooden porch, hands on lap, looking at viewer, evening, warm light, cowboy shot',
+  flower: 'smiling, holding a bouquet of flowers near face, petals in the wind, peach blossom trees, upper body, spring',
+  night: 'soft smile, holding a paper lantern, looking back at viewer, night, lantern festival, bokeh, upper body'
+};
+function farmPlayerImage(name, look, adult, pose) {
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
-  const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', 'smile, looking at viewer, standing, hand on own chest, cowboy shot, village, soft lighting', 'ancient chinese setting'].join(', ');
+  const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand, 'ancient chinese setting'].join(', ');
   const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, multiple girls, modern clothes, hat', adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }

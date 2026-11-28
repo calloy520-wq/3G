@@ -483,6 +483,9 @@ test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；�
   const img = c.farmPlayerImage('甲', av, false);
   assert.ok(img.prompt.includes('platinum blonde') && img.prompt.includes('red ruqun') && img.prompt.includes('adult woman'));
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt), '成人關閉');
+  const img2 = c.farmPlayerImage('甲', av, false, 'flower');
+  assert.ok(img2.prompt.includes('bouquet'), '可以選姿勢');
+  assert.ok(c.farmPlayerImage('甲', av, false, '<evil>').prompt.includes('standing'), '不認得的姿勢用站姿');
   c.farmEventImage('甲', 'xiangning', 'spring', false, av);
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('platinum blonde'), '溫泉背影用自訂外形');
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'd' });

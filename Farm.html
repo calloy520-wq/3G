@@ -102,6 +102,10 @@
   .vn .npc .emo { width: 190px; height: 190px; font-size: 120px; border-radius: 50%; margin-bottom: 8px; }
   .vn .npc .say { width: 100%; box-sizing: border-box; font-size: 17px; line-height: 1.8; padding: 12px 16px; position: relative; z-index: 1; }
   .vn .npc .who { font-size: 19px; }
+  .zoom { position: fixed; inset: 0; z-index: 80; background: rgba(20,14,8,0.88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+  .zoom[hidden] { display: none; }
+  .zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+  .wpic img { cursor: zoom-in; }
   .chip.quest { color: #6b3d0a; background: #fff3c4; cursor: pointer; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .npc .emo { flex: 0 0 auto; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 56px; background: #efe3c8; border-radius: 8px; }
   .intro.chap h2 { font-size: 26px; letter-spacing: 4px; color: #8a3324; }
@@ -195,6 +199,7 @@
 <div class="keys">點地面就能走過去做事　方向鍵／WASD 走路（輕按只轉身）　空白鍵 動作（釣魚時按住拉竿）　點田、樹樁、石頭、河邊會自動用對的工具　T 工具　Q 選種子　F 一鍵農事</div>
 <div class="toast" id="toast"></div>
 <div class="banner" id="banner"></div>
+<div class="zoom" id="zoom" hidden></div>
 <div class="veil" id="veil" hidden><div class="panel" id="panel"></div></div>
 
 <script>
@@ -1885,6 +1890,7 @@
   function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.innerHTML = html; veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus(); }
   function closePanel() { if (lockPanel) return; veil.hidden = true; save(); }
   panel.addEventListener('click', function (e) {
+    var zi = e.target.closest('img'); if (zi && (zi.dataset.zoom || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
@@ -1954,6 +1960,8 @@
     if (b.dataset.storylog) return openStoryLog();
     if (b.dataset.deed) return buyDeed(b.dataset.deed);
     if (b.dataset.festopen) return openFestival();
+    if (b.dataset.me) return openMe();
+    if (b.dataset.mepose && ME_POSES[b.dataset.mepose]) return drawMePose(b.dataset.mepose);
     if (b.dataset.sisters) return openSisters();
     if (b.dataset.sisjob && SIS_JOBS[b.dataset.sisjob]) { S.sisJob = b.dataset.sisjob; save(); cloudSave(); return openSisters('好！明天開始，姊妹們去' + SIS_JOBS[S.sisJob].name + '。'); }
     if (b.dataset.fest) return festDo(b.dataset.fest);
@@ -2717,6 +2725,31 @@
       save(); cloudSave();
     }).withFailureHandler(function (err) { m.textContent = '沒做成：' + (err && err.message ? err.message : '連線不穩'); }).farmDescribe(CLOUD.name, kind, t);
   }
+  /* ---------- 「我」：主角的大立繪、基本資料，可以放大看、換姿勢重畫 ---------- */
+  var ME_POSES = { stand: '站姿', farm: '扛鋤頭', sit: '簷下坐著', flower: '捧花', night: '提燈夜景' };
+  function mePortrait() { return CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && S.avatar.outfit === 'farm' ? lookHero(S.avatar.base) : ''); }
+  function openMe(msg) {
+    var pic = mePortrait(), d = dateParts(), o = outfitOf(S.avatar.outfit);
+    var sk = SKILL_KEYS.map(function (k) { return SKILLS[k].name + ' ' + skillLv(k); }).join('・');
+    var sp = (S.spouses || []).map(function (x) { return CAST[x.id] ? CAST[x.id].name : ''; }).filter(Boolean).join('、');
+    showPanel('<h2>' + esc(CLOUD.name || '我') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
+      '<div class="ward"><div class="wpic">' + (pic ? '<img src="' + pic + '" alt="" data-zoom="1" title="點一下放大">' : '<div class="wnone">還沒有這身打扮的立繪<br>' + (HAS_GAS ? '在下面選個姿勢畫一張吧' : '（上線版可以畫）') + '</div>') + '<p class="pr" style="text-align:center">點立繪可以放大</p></div>' +
+      '<div class="wside"><p>' + (S.avatar.bodyText ? esc(S.avatar.bodyText) : LOOKS[S.avatar.base]) + '<br>穿著：' + esc(o.name) + '</p>' +
+      '<p class="pr">' + d.full + '（' + d.year + '）・' + fmtMoney(S.money) + '<br>' + houseOf(S.houseLv).name + '・聲望 ' + (S.rep || 0) + '<br>' + sk + (sp ? '<br>伴侶：' + esc(sp) : '') + '</p>' +
+      (HAS_GAS ? '<h3>畫一張新的（扣 1 張生圖額度）</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(ME_POSES).map(function (k) { return '<button type="button" data-mepose="' + k + '">' + ME_POSES[k] + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="btns"><button type="button" data-ward="open">衣櫃</button><button type="button" data-close>關閉</button></div></div></div>', true);
+  }
+  function drawMePose(pose) {
+    var el = panel.querySelector('.wpic'), sig = avatarSig();
+    if (el) el.innerHTML = '<div class="wnone">畫畫中……約 10～20 秒</div>';
+    google.script.run.withSuccessHandler(function (res) {
+      CHAT_IMG[sig] = res.base64; imgStore(sig, res.base64);
+      if (!veil.hidden && panel.querySelector('[data-mepose]')) openMe('畫好了！');
+    }).withFailureHandler(function (err) { if (!veil.hidden) openMe('沒畫出來：' + (err && err.message ? err.message : '連線不穩')); }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), pose);
+  }
+  function zoomImg(src) {
+    var z = document.getElementById('zoom'); z.innerHTML = '<img src="' + src + '" alt="">'; z.hidden = false;
+  }
   function drawMe() {
     var el = panel.querySelector('.wpic'), sig = avatarSig();
     if (el) el.innerHTML = '<div class="wnone">畫畫中……約 10 秒</div>';
@@ -3121,8 +3154,8 @@
     showPanel('<h2>' + houseOf(S.houseLv).name + '（' + S.houseLv + '／' + HOUSE_MAX + ' 級）</h2><p>' + houseOf(S.houseLv).desc + '</p>' + houseUpgradeHtml() + '<p class="pr">也可以到桃源鎮的公輸木匠鋪找公輸妍。木料石料在田裡和樹林清雜物取得，礦石在大石頭裡。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
-    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>桃源鎮人口 <b>' + townPop() + '</b> 人・玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
+    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-me="1">我</button><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button><button type="button" data-decor="1">布置</button><button type="button" data-festopen="1">節慶</button><button type="button" data-sisters="1">姊妹們</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
@@ -4033,6 +4066,7 @@
   function startLoop() {
     if (loopStarted) return; loopStarted = true;
     imgLoadLatest();
+    document.getElementById('zoom').addEventListener('click', function () { this.hidden = true; });
     document.getElementById('hQuest').addEventListener('click', openStoryLog);
     setInterval(save, 10000);
     setInterval(function () { cloudSave(); }, 180000);
