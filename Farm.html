@@ -338,6 +338,8 @@
     eggplant: { name: '茄子', seed: 35, sell: 90, days: 5, seasons: [1], fruit: '#6b3f8f' },
     rice:     { name: '稻米', seed: 15, sell: 70, days: 6, seasons: [2], fruit: '#e8c45a' },
     taro:     { name: '芋頭', seed: 35, sell: 95, days: 5, seasons: [2], fruit: '#9b7a5c' },
+    corn:     { name: '玉米', seed: 30, sell: 75, days: 5, seasons: [1], fruit: '#f2d34a' },
+    tea:      { name: '茶葉', seed: 40, sell: 85, days: 4, seasons: [0, 2], fruit: '#5f9e4a' },
     melon:    { name: '金瓜', seed: 250, sell: 650, days: 8, seasons: [0, 1, 2], fruit: '#f0b93a', rare: true }
   };
   var CROP_KEYS = Object.keys(CROPS);
@@ -350,6 +352,24 @@
    ['ore_copper', '銅礦', 60, 'ore'], ['ore_iron', '鐵礦', 110, 'ore'], ['ore_jade', '玉石', 450, 'ore'],
    ['bug_butterfly', '蝴蝶', 40, 'bug'], ['bug_dragonfly', '蜻蜓', 50, 'bug'], ['bug_cricket', '蟋蟀', 35, 'bug'], ['bug_firefly', '螢火蟲', 80, 'bug']
   ].forEach(function (g) { GOODS[g[0]] = { name: g[1], sell: g[2], kind: g[3] }; });
+  /* ---------- 穿越者筆記：現代知識配方（在家裡的灶台做）與發明 ---------- */
+  var RECIPES = {
+    popcorn: { name: '爆米花', kind: 'dish', sell: 260, out: 1, need: { corn: 2 }, lv: 1, cost: 500, say: '這、這玉米怎麼會開花？！' },
+    pickle:  { name: '韓式泡菜', kind: 'dish', sell: 280, out: 2, need: { cabbage: 3, radish: 1 }, lv: 2, cost: 1000, say: '酸酸辣辣的，配飯一絕！' },
+    milktea: { name: '珍珠奶茶', kind: 'drink', sell: 380, out: 2, need: { milk: 1, tea: 1 }, lv: 2, cost: 2000, say: '姑娘這是什麼神仙飲品！' },
+    eggtart: { name: '葡式蛋塔', kind: 'dish', sell: 260, out: 3, need: { egg: 2, milk: 1 }, lv: 3, cost: 2000, say: '外酥內嫩，入口即化……' },
+    hotpot:  { name: '麻辣火鍋', kind: 'dish', sell: 900, out: 1, need: { cabbage: 1, radish: 1, fish_carp: 1 }, lv: 3, cost: 3000, say: '大家圍著一鍋吃？好熱鬧！' },
+    soap:    { name: '香皂', kind: 'craft', sell: 300, out: 3, need: { egg: 2, wool: 1 }, lv: 3, cost: 3000, say: '洗完手香香的，貴婦人都搶著要。' },
+    sweater: { name: '毛衣', kind: 'craft', sell: 900, out: 1, need: { wool: 2 }, lv: 4, cost: 4000, say: '用兩根針就能織？太神奇了！' },
+    sushi:   { name: '壽司拼盤', kind: 'dish', sell: 1200, out: 2, need: { rice: 2, fish_mandarin: 1 }, lv: 5, cost: 6000, say: '生魚配米飯？……咦，好吃！' }
+  };
+  Object.keys(RECIPES).forEach(function (k) { var r = RECIPES[k]; GOODS['m_' + k] = { name: r.name, sell: r.sell, kind: r.kind, modern: true }; });
+  var TECHS = {
+    compost:   { name: '堆肥法', lv: 3, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
+    abacus:    { name: '複式記帳', lv: 4, cost: 6000, desc: '所有店鋪收入 +10%、出貨價 +5%' },
+    waterwheel:{ name: '水車', lv: 5, cost: 8000, mat: { wood: 30, stone: 20 }, desc: '每天早上自動澆好田裡所有作物' },
+    ad:        { name: '招牌與傳單', lv: 6, cost: 10000, desc: '所有店鋪客人 +25%' }
+  };
   var GOOD_KEYS = Object.keys(GOODS);
   var FISH = [
     { k: 'fish_crucian', seasons: [0, 1, 2, 3], w: 50, diff: 0.55 },
@@ -392,7 +412,7 @@
     setTimeout(function () { BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
   }
   function farmCost(tool) { var lv = skillLv('farm'); if (tool === 'seed') return lv >= 2 ? 0 : 1; if (tool === 'hoe') return lv >= 5 ? 1 : 2; if (tool === 'can') return lv >= 8 ? 0 : 1; return 1; }
-  function tradeRate() { return 1 + 0.03 * (skillLv('trade') - 1); }
+  function tradeRate() { return (1 + 0.03 * (skillLv('trade') - 1)) * (S.tech && S.tech.abacus ? 1.05 : 1); }
   function openSkills() {
     showPanel('<h2>技能</h2>' + SKILL_KEYS.map(function (k) {
       var lv = skillLv(k), xp = (S.skills && S.skills[k]) || 0, next = lv < 10 ? XP_NEED[lv + 1] : XP_NEED[10], prev = XP_NEED[lv], pct = lv >= 10 ? 100 : Math.round((xp - prev) / (next - prev) * 100);
@@ -652,17 +672,66 @@
     Object.keys(sh.stock).forEach(function (k) { S.bag[k] = (S.bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; });
     sh.stock = {}; refreshHud(); save(); openLot(id, n ? '取回 ' + n + ' 件，放回背簍了。' : '店裡本來就是空的。');
   }
+  function hasTech(k) { return !!(S.tech && S.tech[k]); }
+  function canMake(r, times) { return Object.keys(r.need).every(function (k) { return (S.bag[k] || 0) >= r.need[k] * (times || 1); }); }
+  function openKitchen(msg) {
+    var lv = skillLv('craft');
+    var rows = Object.keys(RECIPES).map(function (k) {
+      var r = RECIPES[k], have = S.recipes && S.recipes[k], need = Object.keys(r.need).map(function (n) { return GOODS[n].name + ' ' + (S.bag[n] || 0) + '／' + r.need[n]; }).join('、');
+      if (!have) return '<div class="row"><span class="nm">🔒 ' + r.name + '<br><span class="pr">巧藝 ' + r.lv + ' 級・研究費 ' + fmtMoney(r.cost) + '・一份賣 ' + r.sell + ' 文</span></span><button type="button" data-learn="' + k + '"' + (lv < r.lv || S.money < r.cost ? ' disabled' : '') + '>研究</button></div>';
+      return '<div class="row"><span class="nm">' + r.name + ' ×' + r.out + '<br><span class="pr">' + need + '・一份 ' + r.sell + ' 文</span></span><button type="button" data-make="' + k + ':1"' + (canMake(r) ? '' : ' disabled') + '>做</button><button type="button" data-make="' + k + ':all"' + (canMake(r) ? '' : ' disabled') + '>做到沒材料</button></div>';
+    }).join('');
+    var techs = Object.keys(TECHS).map(function (k) {
+      var t = TECHS[k], mat = t.mat ? '、木料 ' + t.mat.wood + '、石料 ' + t.mat.stone : '';
+      if (hasTech(k)) return '<div class="row"><span class="nm">✅ ' + t.name + '<br><span class="pr">' + t.desc + '</span></span></div>';
+      var ok = lv >= t.lv && S.money >= t.cost && (!t.mat || (S.mat.wood >= t.mat.wood && S.mat.stone >= t.mat.stone));
+      return '<div class="row"><span class="nm">🔒 ' + t.name + '<br><span class="pr">' + t.desc + '・巧藝 ' + t.lv + ' 級・' + fmtMoney(t.cost) + mat + '</span></span><button type="button" data-tech="' + k + '"' + (ok ? '' : ' disabled') + '>發明</button></div>';
+    }).join('');
+    showPanel('<h2>灶台・穿越者筆記</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">前世的記憶……把現代的東西做出來，放進自己的店裡賣（新奇貨客人更多）。巧藝 ' + lv + ' 級。</p>' +
+      '<div class="btns"><button type="button" data-cook="1">煮一頓飯（青菜 1 → 體力 +30）</button></div>' +
+      '<div class="scroll"><h3>配方</h3>' + rows + '<h3>發明</h3>' + techs + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
+  }
+  function learnRecipe(k) {
+    var r = RECIPES[k];
+    if (skillLv('craft') < r.lv || S.money < r.cost) return openKitchen();
+    S.money -= r.cost; S.recipes = S.recipes || {}; S.recipes[k] = true; gainXp('craft', 15); refreshHud(); cloudSave('force');
+    banner('💡 穿越者的知識！', '學會了「' + r.name + '」');
+    var who = ['seed', 'ranch', 'tavern', 'mayor', 'xiaotao'][Math.floor(Math.random() * 5)];
+    openKitchen(NPC[who] ? NPC[who].name + '聽說了：「' + r.say + '」' : r.say);
+  }
+  function makeRecipe(arg) {
+    var a = arg.split(':'), r = RECIPES[a[0]], times = 0, bonus = 0;
+    if (!r || !(S.recipes && S.recipes[a[0]])) return;
+    while (canMake(r) && (a[1] === 'all' || times < 1) && times < 50) {
+      Object.keys(r.need).forEach(function (k) { S.bag[k] -= r.need[k]; });
+      times++; if (skillLv('craft') >= 5 && Math.random() < 0.2) bonus++;
+    }
+    if (!times) return openKitchen('材料不夠。');
+    var got = times * r.out + bonus;
+    S.bag['m_' + a[0]] = (S.bag['m_' + a[0]] || 0) + got; addStat('crafted', got); gainXp('craft', 3 * times); refreshHud(); save();
+    openKitchen('做好了 ' + r.name + ' ×' + got + (bonus ? '（手巧多做了 ' + bonus + ' 份）' : '') + '，放進背簍了。');
+  }
+  function inventTech(k) {
+    var t = TECHS[k];
+    if (hasTech(k) || skillLv('craft') < t.lv || S.money < t.cost) return openKitchen();
+    if (t.mat && (S.mat.wood < t.mat.wood || S.mat.stone < t.mat.stone)) return openKitchen('材料不夠。');
+    S.money -= t.cost; if (t.mat) { S.mat.wood -= t.mat.wood; S.mat.stone -= t.mat.stone; }
+    S.tech = S.tech || {}; S.tech[k] = true; gainXp('craft', 30); refreshHud(); cloudSave('force');
+    banner('⚙️ 發明成功！', t.name + '：' + t.desc);
+    openKitchen('鎮上的人都跑來看：「這是什麼？！」');
+  }
   /* 早上結算：客人數 = 店種基本客人 × 鋪面大小 × 定價 × 聲望 × 經商等級 × 掌櫃 × 當天手氣 */
   function shopsMorning() {
     var notes = [], total = 0;
     Object.keys(S.shops || {}).forEach(function (id) {
       var sh = S.shops[id], T = SHOP_TYPES[sh.type], P2 = SHOP_PRICE[sh.price] || SHOP_PRICE.fair;
       if (sh.mgr && !canMgr(sh.mgr)) sh.mgr = '';
-      var cust = Math.round(T.base * LOTS[id].size * P2.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv('trade') - 1)) * mgrBonus(sh) * (0.8 + Math.random() * 0.4) * shopEventRate(id));
+      var novel = Object.keys(sh.stock).some(function (k) { return GOODS[k].modern && sh.stock[k] > 0; }) ? 1.3 : 1;
+      var cust = Math.round(T.base * LOTS[id].size * P2.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv('trade') - 1)) * mgrBonus(sh) * novel * (hasTech('ad') ? 1.25 : 1) * (0.8 + Math.random() * 0.4) * shopEventRate(id));
       var keys = Object.keys(sh.stock).filter(function (k) { return sh.stock[k] > 0; }), sold = 0, income = 0;
       while (cust > 0 && keys.length) {
         var k = keys[Math.floor(Math.random() * keys.length)];
-        sh.stock[k]--; sold++; cust--; income += Math.round(GOODS[k].sell * P2.m);
+        sh.stock[k]--; sold++; cust--; income += Math.round(GOODS[k].sell * P2.m * (hasTech('abacus') ? 1.1 : 1));
         if (!sh.stock[k]) { delete sh.stock[k]; keys = keys.filter(function (x) { return x !== k; }); }
       }
       sh.last = { sold: sold, income: income, day: S.day };
@@ -755,7 +824,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {},
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {},
       avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -800,6 +869,10 @@
     if (!d.skills || typeof d.skills !== 'object') d.skills = {};
     SKILL_KEYS.forEach(function (k) { d.skills[k] = Math.max(0, Math.floor(Number(d.skills[k]) || 0)); });
     if (!d.deals || typeof d.deals !== 'object') d.deals = {};
+    if (!d.recipes || typeof d.recipes !== 'object') d.recipes = {};
+    Object.keys(d.recipes).forEach(function (k) { if (!RECIPES[k]) delete d.recipes[k]; });
+    if (!d.tech || typeof d.tech !== 'object') d.tech = {};
+    Object.keys(d.tech).forEach(function (k) { if (!TECHS[k]) delete d.tech[k]; });
     /* 店鋪 */
     if (!d.shops || typeof d.shops !== 'object') d.shops = {};
     Object.keys(d.shops).forEach(function (l) {
@@ -943,7 +1016,7 @@
     if (t === 'n') return toast(M.signs[idx(f.x, f.y)] || '告示牌');
     if (t === 'B') return openSleep();
     if (t === 'U') return toast(S.houseLv >= 2 ? '瓦房住起來很舒服' : '想擴建房子，到桃源鎮的木匠鋪找公輸妍');
-    if (t === 'k') return toast('灶台：之後可以煮飯補體力');
+    if (t === 'k') return openKitchen();
     if (t === 'C') return toast('儲物箱：之後可以存放東西');
     if (t === 'T') return toast('桌上有一壺熱茶');
     if (t === 'N') return toast('雞窩：雞會在這裡下蛋');
@@ -1071,8 +1144,8 @@
     var grew = 0, built = false;
     Object.keys(S.plots).forEach(function (k) {
       var pl = S.plots[k];
-      if (pl.crop && pl.wet && pl.age < CROPS[pl.crop].days) { pl.age += 1; grew += 1; }
-      pl.wet = false;
+      if (pl.crop && pl.wet && pl.age < CROPS[pl.crop].days) { pl.age += (hasTech('compost') && Math.random() < 0.3) ? 2 : 1; pl.age = Math.min(pl.age, CROPS[pl.crop].days); grew += 1; }
+      pl.wet = hasTech('waterwheel') && pl.till && !!pl.crop;
     });
     var r = Math.random, sprout = 0;
     for (var i = 0; i < 40 && sprout < 4; i++) {
@@ -1185,6 +1258,10 @@
     if (b.dataset.npc) return openNpc(b.dataset.npc);
     if (b.dataset.skills) return openSkills();
     if (b.dataset.lot) return openLot(b.dataset.lot);
+    if (b.dataset.learn) return learnRecipe(b.dataset.learn);
+    if (b.dataset.make) return makeRecipe(b.dataset.make);
+    if (b.dataset.tech) return inventTech(b.dataset.tech);
+    if (b.dataset.cook) { if (!(S.bag.cabbage > 0)) return openKitchen('沒有青菜了。'); S.bag.cabbage--; S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 30); gainXp('craft', 1); refreshHud(); return openKitchen('熱騰騰的青菜粥，體力 +30。'); }
     if (b.dataset.lotbuy) return buyLot(b.dataset.lotbuy);
     if (b.dataset.stype) return pickShopType(b.dataset.stype);
     if (b.dataset.stypeset) {
