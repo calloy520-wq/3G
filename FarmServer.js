@@ -512,6 +512,7 @@ const FARM_EVENT_SCENES_ = {
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'tying a red string around viewer\'s wrist, pov hands', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
   heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer, pov hands', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
+  bed: { outfit: 'thin white silk sleepwear, loose collar, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching to touch viewer\'s cheek, pov hands', scene: 'close-up, under silk blanket, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, naked under blanket, bare shoulders, collarbone, hair down' },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
 };
 function farmImgQuota_(nm) {
@@ -562,7 +563,7 @@ function farmEventImage(name, charId, eventId, adult, look) {
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
   const parts = { outfit: ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, player: ev.player, look: look };
-  if (ev.nudeOk && adult === true) parts.outfit = 'nude, completely nude';
+  if (ev.nudeOk && adult === true) parts.outfit = ev.nudeOutfit || 'nude, completely nude';
   return farmDrawCast_(name, charId, parts, adult);
 }
 

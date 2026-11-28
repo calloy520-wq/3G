@@ -127,6 +127,10 @@
   .bagtop b { font-size: 18px; }
   .bagtop .debtbox { background: #f7ddd6; }
   .bagl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .chatwhere { margin: 2px 0; font-size: 13px; color: #6a4b2a; background: #f6edd6; border: 1px solid #d4bf94; border-radius: 12px; padding: 2px 10px; display: inline-block; }
+  .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .albumbtn { padding: 0; border: none; background: none; width: 100%; display: block; }
+  .album img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 5px; border: 1.5px solid #d4bf94; cursor: zoom-in; }
   .bagi { background: #f6edd6; border: 1px solid #d4bf94; border-radius: 4px; padding: 2px 8px; font-size: 14px; }
   button.bagi.eat { background: #fff3d6; border-color: #c98a3a; color: var(--ink); cursor: pointer; font-family: inherit; min-height: 30px; }
   .leave { text-align: center; padding: 6px 4px 2px; }
@@ -1983,6 +1987,7 @@
     S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : stamMax();
     var faintFee = 0;
     if (!fainted) S.stamina += Math.min(30, Math.floor(elegance() / 10) * 5);
+    var bedNote = ''; if (S.bedWith && CAST[S.bedWith] && !fainted) { S.stamina += 20; bedNote = '<p>🛏 ' + CAST[S.bedWith].name + '在妳身邊醒來，替妳理了理頭髮。（體力 +20）</p>'; } S.bedWith = '';
     if (fainted) { faintFee = spouseIs('doctor') ? 0 : Math.min(S.money, 300); S.money -= faintFee; if (!S.metDoctor) { S.metDoctor = true; S.faintMeet = true; } }
     var withered = 0;
     var helpNotes = generalsMorning();
@@ -1993,7 +1998,7 @@
     var fest = festToday();
     showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') +
       (built ? '<p><b>工匠連夜趕工，擴建成' + houseOf(S.houseLv).name + '了！</b>' + houseOf(S.houseLv).desc + '</p>' : '') +
-      (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') +
+      (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
       '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。田裡又冒出一些雜草。</p>' +
       '<p>出貨收入 <b class="num">' + fmtMoney(income) + '</b>。</p>' +
       (products ? '<p>牛棚有 <b class="num">' + products + '</b> 份產物可以收（奶、毛）。</p>' : '') +
@@ -2029,6 +2034,12 @@
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
     if (b.dataset.sleep) { closePanel(); return newDay(false); }
+    if (b.dataset.bedwith) {
+      var bw = b.dataset.bedwith, bg = CAST[bw], bst = gstate(bw); if (!bg || !bst.married) return;
+      addAff(bw, 3, false); bst.lastTalk = S.day; S.bedWith = bw;
+      var BED_LINE = ['（她把臉埋進妳的頸窩）……今天也辛苦了。', '（她輕輕撫著妳的臉）別動，讓我多看一會兒。', '（燭光下她紅著臉笑）……靠過來一點嘛。', '（她握住妳的手，十指相扣）晚安，我的人。'];
+      return eventPanel(bw, 'bed', '🛏 和' + bg.name + '同床共枕', bg.name + BED_LINE[Math.floor(Math.random() * BED_LINE.length)] + '（好感 +3）', '<button class="main" type="button" data-sleep="1">晚安</button>');
+    }
     if (b.dataset.upgrade) {
       if (S.upgradePending || S.houseLv >= HOUSE_MAX) return;
       var uc0 = upCost(); if (!upOk(uc0)) return toast('材料不夠');
@@ -2193,6 +2204,9 @@
     if (b.dataset.tea) return spendFor('courtesan', 40, 12, '一壺清茶，心也靜了下來。');
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
     if (b.dataset.general) return openGeneral(b.dataset.general);
+    if (b.dataset.album) return openAlbum(b.dataset.album);
+    if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
+    if (b.dataset.pin) { var pp = b.dataset.pin.split(':'); pinSet(pp[0], pp[1]); ALBUM_PIN = {}; loadPins(); var hitA = ALBUM.filter(function (x) { return String(x.t) === pp[1]; })[0]; if (hitA) ALBUM_PIN[pp[0]] = hitA.d; return openAlbum(pp[0]); }
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
     if (b.dataset.ggift) return giftPicker(b.dataset.ggift);
     if (b.dataset.givegen) return giveGeneral(b.dataset.givegen);
@@ -2804,16 +2818,16 @@
     var g = CAST[id], st = gstate(id), first = !st.met;
     if (g.visit && st.paidDay !== S.day && !st.married) return openNpc(g.where, g.name + '今晚的牌，要先點了才能見喔。');
     if (first) { st.met = true; say = say || g.lines[0]; }
-    var img = CHAT_IMG[id] || genImg(id, mood || (st.married ? 'laugh' : 'smile'));
+    var img = chatPortrait(id, mood || (st.married ? 'laugh' : 'smile'));
     var log = st.mem.turns.slice(-2).map(function (t) { return '<p style="margin:2px 0;font-size:13px"><b>妳：</b>' + esc(t.u) + '</p><p style="margin:2px 0 6px;font-size:13px"><b>' + g.name + '：</b>' + esc(t.a) + '</p>'; }).join('');
     var canJoin = g.join && !st.joined && st.aff >= 40 && g.join.need();
     var wedOk = !st.married && st.aff >= 100 && g.wed.need() && (S.ring || 0) > 0 && S.money >= g.wed.fee;
     var pic = CHAT_IMG[id] ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '';
     var html = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || g.lines[Math.floor(Math.random() * g.lines.length)]) + '</span></div></div>' +
-      '<p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
+      '<p class="chatwhere">' + esc(placeShort(id)) + '　' + clockText() + '</p><p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
       '<div class="scroll">' + (log ? '<h3>剛才聊到</h3>' + log : '') +
       '<div class="login"><textarea id="chatIn" rows="2" maxlength="200" placeholder="想對' + g.name + '說什麼？" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
-      '<div class="btns"><button class="main" type="button" data-chat="' + id + '">說話</button><button type="button" data-ggift="' + id + '">送禮</button></div>' +
+      '<div class="btns"><button class="main" type="button" data-chat="' + id + '">說話</button><button type="button" data-ggift="' + id + '">送禮</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>' +
       '<p class="pr" style="margin:6px 0">' + (imgOn() ? '🖼 每回合生圖：開（選單可以關、可以清除本機圖片）' : '🖼 每回合生圖：關（選單可以打開）') + '</p>' +
       (g.join && st.joined ? '<h3>工作安排</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(WORK_MODES).map(function (m) { return '<button type="button" data-work="' + id + ':' + m + '"' + ((st.work || 'auto') === m ? ' class="main"' : '') + '>' + WORK_MODES[m].split('（')[0] + '</button>'; }).join('') + '</div><p class="pr">目前：' + WORK_MODES[st.work || 'auto'] + '。每天早上做完會列在起床畫面。</p>' : '') +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
@@ -2863,7 +2877,7 @@
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
-  var IMG_MAX = 30;
+  var IMG_MAX = 60;
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
   function imgOn() { try { return localStorage.getItem('farm_chat_img') !== '0'; } catch (e) { return true; } }
@@ -2882,6 +2896,36 @@
       var keys = os.getAllKeys();
       keys.onsuccess = function () { var ks = keys.result; for (var i = 0; i < ks.length - IMG_MAX; i++) os.delete(ks[i]); };
     });
+  }
+  /* 相簿：這位角色畫過的圖（本機），可以放大、選一張當立繪，或回到原本立繪 */
+  function pinGet(id) { try { return localStorage.getItem('farm_pin_' + id) || ''; } catch (e) { return ''; } }
+  function pinSet(id, v) { try { if (v) localStorage.setItem('farm_pin_' + id, v); else localStorage.removeItem('farm_pin_' + id); } catch (e) { /* 略過 */ } }
+  var ALBUM = [];
+  function openAlbum(id) {
+    var g = CAST[id];
+    showPanel('<h2>🖼 ' + g.name + '的相簿</h2><p class="pr">讀取中……</p>', true);
+    idb(function (db) {
+      var r = db.transaction('img').objectStore('img').getAll();
+      r.onsuccess = function () {
+        ALBUM = (r.result || []).filter(function (x) { return x.c === id; }).reverse();
+        var pin = pinGet(id);
+        showPanel('<h2>🖼 ' + g.name + '的相簿</h2><p class="pr">聊天、事件畫過的圖都在這裡（只存在這台裝置，全部角色合計最多 ' + IMG_MAX + ' 張，舊的自動刪掉）。點圖放大；選一張當她聊天時的立繪。</p>' +
+          '<p>目前聊天立繪：<b>' + (pin === 'default' ? '原本的立繪' : pin ? '妳選的那張' : '最新畫的圖') + '</b></p>' +
+          '<div class="btns" style="flex-wrap:wrap"><button type="button" data-pin="' + id + ':default">用原本立繪</button><button type="button" data-pin="' + id + ':">每次用最新的圖</button></div>' +
+          '<div class="scroll">' + (ALBUM.length ? '<div class="album">' + ALBUM.map(function (x, i) { return '<div><button type="button" class="albumbtn" data-albumzoom="' + i + '"><img src="' + x.d + '" alt=""></button><div class="btns" style="margin:2px 0"><button type="button" data-pin="' + id + ':' + x.t + '"' + (String(x.t) === pin ? ' class="main"' : '') + '>' + (String(x.t) === pin ? '立繪中' : '當立繪') + '</button></div></div>'; }).join('') + '</div>' : '<p>還沒有圖。聊天時打開「每回合生圖」就會畫。</p>') + '</div>' +
+          '<div class="btns"><button type="button" data-general="' + id + '">回去聊天</button></div>', true);
+      };
+    });
+  }
+  function chatPortrait(id, mood) {
+    var pin = pinGet(id);
+    if (pin === 'default') return genImg(id, mood);
+    if (pin) { var hit = ALBUM_PIN[id]; if (hit) return hit; }
+    return CHAT_IMG[id] || genImg(id, mood);
+  }
+  var ALBUM_PIN = {};
+  function loadPins() {
+    idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { var p = pinGet(x.c); if (p && p === String(x.t)) ALBUM_PIN[x.c] = x.d; }); }; });
   }
   function imgCount(cb) { idb(function (db) { var r = db.transaction('img').objectStore('img').count(); r.onsuccess = function () { cb(r.result); }; }); }
   function imgClear() { CHAT_IMG = {}; idb(function (db) { db.transaction('img', 'readwrite').objectStore('img').clear(); }); }
@@ -3112,11 +3156,11 @@
   }
 
   /* 事件圖：有開生圖就畫一張，沒開或試玩版就用立繪 */
-  function eventPanel(id, ev, title, text) {
+  function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = CHAT_IMG[id] || genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
     var draw = imgOn() && HAS_GAS;
     showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
-      (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns"><button class="main" type="button" data-close>好</button></div>', true);
+      (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
     if (!draw) return;
     google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
@@ -3400,6 +3444,15 @@
     if (gstate(id).married || gstate(id).joined) return '在玩家的農場';
     return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
   }
+  function placeShort(id) {
+    var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id], st = gstate(id);
+    if (w && w.spot === 'spa') { var n = spaNow().length; return '♨ 妳家溫泉・泡湯中' + (n > 1 ? '（共 ' + n + ' 人）' : ''); }
+    if (w && w.spot === 'hill') return '🌲 後山林子・散步中';
+    if (w && w.where === 'village') return '🏮 桃源鎮街上・' + (w.spot.at || '偶遇');
+    if (st.married) return '🏠 妳家・' + (S.minutes >= 1200 ? '夜裡在家' : '在家');
+    if (st.joined) return '🌾 妳的農場・幫忙中';
+    return '📍 ' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
+  }
   function drawWalkers() {
     Object.keys(WALK).sort(function (a, b) { return WALK[a].y - WALK[b].y; }).forEach(function (id) {
       var c = WALK[id], im = crewImg(id), bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4, spa = c.w.spot === 'spa';
@@ -3537,8 +3590,10 @@
   function questRate() { return spouseIs('mayor') ? 1.5 : spouseIs('xue') ? 1.2 : 1; }
 
   function openSleep() {
+    var wives = (S.spouses || []).map(function (x) { return x.id; }).filter(function (id) { return CAST[id]; });
     showPanel('<h2>上床歇息？</h2><p>睡覺會進入隔天。澆過水的作物會長大，出貨箱的收入早上入帳。</p>' +
-      '<div class="btns"><button type="button" data-close>還不要</button><button class="main" type="button" data-sleep="1">睡覺</button></div>');
+      (wives.length ? '<h3>🛏 今晚和誰同床共枕？</h3><p class="pr">好感 +3，早上體力 +20；有開生圖會畫下那一刻（成人模式照妳的設定）。</p><div class="btns" style="flex-wrap:wrap">' + wives.map(function (id) { return '<button type="button" data-bedwith="' + id + '">' + CAST[id].name + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="btns"><button type="button" data-close>還不要</button><button class="main" type="button" data-sleep="1">' + (wives.length ? '一個人睡' : '睡覺') + '</button></div>');
   }
   function openUpgrade() {
     showPanel('<h2>' + houseOf(S.houseLv).name + '（' + S.houseLv + '／' + HOUSE_MAX + ' 級）</h2><p>' + houseOf(S.houseLv).desc + '</p>' + houseUpgradeHtml() + '<p class="pr">也可以到桃源鎮的公輸木匠鋪找公輸妍。木料石料在田裡和樹林清雜物取得，礦石在大石頭裡。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
@@ -4645,7 +4700,7 @@
   }
   function startLoop() {
     if (loopStarted) return; loopStarted = true;
-    imgLoadLatest();
+    imgLoadLatest(); loadPins();
     setupBackGuard();
     document.getElementById('zoom').addEventListener('click', function () { this.hidden = true; });
     document.getElementById('hQuest').addEventListener('click', openStoryLog);
