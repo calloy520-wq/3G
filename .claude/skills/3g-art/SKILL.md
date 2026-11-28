@@ -90,3 +90,12 @@ node --check Api.js && node tests/run-tests.js
 - 生同一位武將的新表情或新服裝：讀 `character.json`，提示詞 = `core, <表情>, outfit, framing`，用同一個 seed、scale 7、同一組 uc。
 - 讓一致性變好的關鍵（2026-11-28 實測）：scale 7；把容易跑的細節寫死（瀏海類型、髮飾、衣領、腰帶、兩邊肩甲）；`hands out of frame` 並在 uc 擋手；用正面 `upper body`。
 - 第一位：`general01` 紅髮女將，6 種表情（smile/angry/shy/cry/surprised/laugh）幾乎完全一致，只有耳環、額飾、髮簪偶爾出現或消失。
+
+## Q 版小人（村莊忙碌動畫用）
+
+- 提示詞：武將的 `core` 改成 `chibi, super deformed, cute` 版，加 `rolled up sleeves, <動作>, full body, simple background, transparent background`；同一 seed、scale 7、`--size square`。
+- 負面詞加 `scenery, detailed background, field, grass, sky, mountains, ground, circle, frame, multiple views`，否則會畫一圈小風景。動作附帶的道具以外的東西（花盆、竹叢、石頭）也要擋，例如 `pot, bamboo, rocks`。
+- NovelAI 畫不出連續動畫格，所以**每個動作一張圖，用程式做動畫**（彈跳、擺動、粒子、冒汗）。
+- 存 `assets/chibi/<id>/<動作>.webp`，縮到 512px 內，每張約 40～70KB。
+- 古風場景注意道具：飯糰偏日式，改用 `steamed bun`（包子）。
+- 2026-11-28 第一組：general01 的 hoe／water／fish／feed／carry／rest，長相一致，可直接用。
