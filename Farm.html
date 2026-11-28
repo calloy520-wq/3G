@@ -841,7 +841,7 @@
     var r = rng(77);
     for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
     for (y = SPRING.y0 - 1; y <= SPRING.y1 + 1; y++) for (x = SPRING.x0 - 1; x <= SPRING.x1 + 1; x++) set(x, y, (x >= SPRING.x0 && x <= SPRING.x1 && y >= SPRING.y0 && y <= SPRING.y1) ? 'h' : 'g');
-    set(SPRING.x0 - 1, SPRING.y1 + 2, 'n'); signs[fidx(SPRING.x0 - 1, SPRING.y1 + 2)] = '溫泉：一天可以泡一次，恢復體力';
+    set(SPRING.x0 - 1, SPRING.y1 + 2, 'n'); signs[fidx(SPRING.x0 - 1, SPRING.y1 + 2)] = '樹林深處冒著熱氣……挖開就是溫泉。挖好後一天能泡一次，傍晚鎮上的人也會來泡';
     return { id: 'farm', name: '自家農場', w: W, h: H, tiles: t, signs: signs, warps: warps, outdoor: true };
   }
 
@@ -1544,7 +1544,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], nest: 0, hatch: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 }, smith: false, smithQ: 0, decor: [], decorBag: {},
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], nest: 0, hatch: [], spring: 0, quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 }, smith: false, smithQ: 0, decor: [], decorBag: {},
       avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -1569,6 +1569,7 @@
     if (!Array.isArray(d.animals)) d.animals = [];
     d.animals = d.animals.filter(function (a) { return a && ANIMALS[a.kind]; });
     if (typeof d.nest !== 'number') d.nest = 0;
+    if (typeof d.spring !== 'number') d.spring = 1;   /* 舊存檔本來就有溫泉，不收回 */
     if (!Array.isArray(d.hatch)) d.hatch = [];
     d.animals.forEach(function (a) { if (typeof a.baby !== 'number') a.baby = 0; if (a.kind === 'chicken' && a.ready) { a.ready = false; d.nest = Math.min(NEST_MAX, d.nest + 1); } });
     if (typeof d.rep !== 'number') d.rep = 0;
@@ -1744,7 +1745,7 @@
     if (t === 's') return fieldAction(f.x, f.y);
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
     if (t === 'J') return openNpc('mayor');
-    if (t === 'h') return soak(undefined);
+    if (t === 'h') return S.spring >= 2 ? soak(undefined) : openSpringBuild();
     if (t === 'w' && toolLv('rod')) return startFishing(f.x, f.y);
     if (t === 'X') return ship();
     if (t === 'L' || t === 'w') {
@@ -2002,7 +2003,8 @@
     if (b.dataset.pick) { DICE.pick = b.dataset.pick; return openDice(); }
     if (b.dataset.roll) return rollDiceNow();
     if (b.dataset.pay) return payVisit(b.dataset.pay);
-    if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '-' ? null : b.dataset.spa); }
+    if (b.dataset.spring) return buildSpring();
+    if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '?' ? undefined : b.dataset.spa === '-' ? null : b.dataset.spa); }
     if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); return openGeneral(wi[0], { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]); }
     if (b.dataset.imgset) return openImgSettings();
     if (b.dataset.look === 'pick') return openLookPicker(false);
@@ -2178,7 +2180,7 @@
     smith: { name: '劉鐵英', title: '劉嫂鐵匠鋪', lines: ['叮——噹！要打什麼？', '好工具配好姑娘，哈哈！', '銅、鐵、玉，帶來我就給妳打。'] },
     black: { name: '影娘', title: '黑街', lines: ['……妳要的東西，這裡都有。', '蟲子、魚，好貨我高價收。', '別問來路。'] }
   };
-  var RUMORS = ['聽說河裡偶爾有金鯉，很難釣，一條值五百文。', '金瓜種子只有黑街買得到，春夏秋都能種。', '雞每天放草料就會下蛋，摸摸牠們會更親人。', '夏天晚上田邊會有螢火蟲，黑街收得很高。', '換季時不合季節的作物會枯掉，記得先收成。', '農場樹林裡的溫泉，一天能泡一次，很解乏。', '酒館最近來了幾位身手不凡的女子……'];
+  var RUMORS = ['聽說河裡偶爾有金鯉，很難釣，一條值五百文。', '金瓜種子只有黑街買得到，春夏秋都能種。', '雞每天放草料就會下蛋，摸摸牠們會更親人。', '夏天晚上田邊會有螢火蟲，黑街收得很高。', '換季時不合季節的作物會枯掉，記得先收成。', '妳家樹林那條冒熱氣的石縫，聽說挖開就是溫泉。', '酒館最近來了幾位身手不凡的女子……'];
   var QUEST_WHO = ['王大娘', '李掌櫃', '張家姑娘', '趙阿婆', '陳書生', '鐵匠劉嫂'];
   function npcHead(id, say) {
     var n = NPC[id], src = CHAT_IMG[n.img || id] || SRC['npc_' + (n.img || id)];
@@ -2586,10 +2588,10 @@
     }
     S.spaDay = S.day; S.spaN = (S.spaN || 0) + 1;
     if (withId && CAST[withId]) {
-      S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 60); S.minutes += 60;
+      S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + (S.spring >= 2 ? 80 : 60)); S.minutes += 60; if (WALK[withId]) WALK[withId].wait = 30;
       var st2 = gstate(withId); addAff(withId, 4, false); st2.lastTalk = S.day; refreshHud(); cloudSave('force');
       return eventPanel(withId, 'spring', '♨ 和' + CAST[withId].name + '一起泡溫泉', '熱氣氤氳，' + CAST[withId].name + '臉頰紅紅的。體力恢復了，好感 +4。');
-    } S.stamina = Math.max(S.stamina, Math.min(stamMax(), S.stamina + 60)); S.minutes += 60; fade = 0.7;
+    } S.stamina = Math.max(S.stamina, Math.min(stamMax(), S.stamina + (S.spring >= 2 ? 80 : 60))); S.minutes += 60; fade = 0.7;
     refreshHud(); toast('泡了一小時溫泉，全身暖呼呼，體力恢復了！');
   }
 
@@ -2706,8 +2708,10 @@
   /* 店家選單裡「在場的人」：武將、香凝閣的姑娘 */
   function genRows(where) {
     var list = GEN_IDS.filter(function (id) { var g = CAST[id]; return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && !gstate(id).joined && !gstate(id).married; });
+    var outs = list.filter(isOut); list = list.filter(function (id) { return !isOut(id); });
     var owner = CAST[where] && CAST[where].kind === 'town' ? where : null;
     var html = owner ? '<h3>老闆</h3><div class="row"><span class="nm">' + CAST[owner].name + '<br><span class="pr">' + (gstate(owner).met ? hearts(gstate(owner).aff) : '還不太熟') + '</span></span><button type="button" data-general="' + owner + '">聊聊</button></div>' : '';
+    if (outs.length) html += '<p class="pr">' + outs.map(function (id) { return gstate(id).met ? CAST[id].name : '有位姑娘'; }).join('、') + '出門了，' + (walkPlan().filter(function (w) { return outs.indexOf(w.id) >= 0 && w.where === 'farm'; }).length ? '好像往妳家那邊去了。' : '在鎮上街頭說不定碰得到。') + '</p>';
     if (!list.length) return html;
     return html + '<h3>' + (where === 'courtesan' ? '閣中的姑娘' : '在場的人') + '</h3>' + list.map(function (id) {
       var g = CAST[id], st = gstate(id), paid = !g.visit || st.paidDay === S.day;
@@ -3240,6 +3244,132 @@
       } else if (!c.task && c.icon) { ctx.font = '16px sans-serif'; ctx.fillText(c.icon, bx + 18, by - h + 4 - bob); }
     });
   }
+
+  /* ---------- 鎮上的人出門晃晃：依日期與時段決定誰出門、去哪（每天不一樣，同一時段固定）。
+     鎮上街道、廣場；白天有人去妳家後山（樹林）；傍晚有人來泡妳挖好的溫泉。點她就能聊天，香凝閣的姑娘在外面偶遇不用點牌費。 ---------- */
+  var WALK = {}, WALK_KEY = '';
+  var TOWN_SPOTS = [
+    { x: 24, y: 11, r: 4, at: '在廣場上閒逛' }, { x: 16, y: 13, r: 3, at: '在廣場邊歇腳' }, { x: 32, y: 12, r: 3, at: '在廣場東邊看熱鬧' },
+    { x: 8, y: 7, r: 4, at: '在西街散步' }, { x: 38, y: 7, r: 4, at: '在東街買東西' }, { x: 10, y: 16, r: 4, at: '在南街溜達' }, { x: 36, y: 16, r: 4, at: '在南街看攤子' }, { x: 23, y: 21, r: 2, at: '在往農場的路上' }
+  ];
+  var WALK_SAY = {
+    town: ['今天不忙，出來透透氣～', '店裡交給夥計了，偷個懶！', '咦，是妳呀！'],
+    general: ['巡一巡，鎮上太平無事。', '閒著也是閒著，走走。', '……妳也出來散步？'],
+    courtesan: ['偶爾也想看看外面的太陽呢。', '在這裡遇到，就不用點牌了喔～', '噓，別說我溜出來了。'],
+    guest: ['……出來喘口氣。', '別看我，我只是路過。', '今天天氣不錯。'],
+    maid: ['姑、姑娘！我在幫閣裡買東西！', '偷偷出來一下下……'],
+    hill: ['後山的空氣真好～', '來採點東西，順便看看妳的地。', '這片林子好安靜。'],
+    spa: ['（泡在熱水裡）啊……好舒服～', '妳家的溫泉真棒，常來可以嗎？', '……要一起泡嗎？']
+  };
+  function walkSlot() { var m = S.minutes; return m >= 420 && m < 660 ? 0 : m >= 660 && m < 1020 ? 1 : m >= 1020 && m < 1260 ? 2 : -1; }
+  function walkRand(id, k) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return hash(S.day * 7 + k, h); }
+  /* 這個時段出門的人：[{ id, where: 'village'|'farm', spot }] */
+  function walkPlan() {
+    var slot = walkSlot(); if (slot < 0) return [];
+    var out = [], town = 0;
+    GEN_IDS.forEach(function (id) {
+      var g = CAST[id], st = gstate(id);
+      if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
+      var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
+      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18)) return out.push({ id: id, where: 'farm', spot: 'spa' });
+      if (slot === 1 && st.met && r2 > 0.9) return out.push({ id: id, where: 'farm', spot: 'hill' });
+      var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
+      if (r < p && town < 8) { town++; out.push({ id: id, where: 'village', spot: TOWN_SPOTS[Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
+    });
+    return out;
+  }
+  function isOut(id) { return walkPlan().some(function (w) { return w.id === id; }); }
+  function walkSpotXY(w) {
+    if (w.spot === 'spa') return { x: (SPRING.x0 + SPRING.x1) / 2, y: (SPRING.y0 + SPRING.y1) / 2, r: 1 };
+    if (w.spot === 'hill') return { x: (FOREST.x0 + FOREST.x1) / 2, y: (FOREST.y0 + FOREST.y1) / 2, r: 4 };
+    return w.spot;
+  }
+  function walkOk(x, y, w) {
+    if (w.spot === 'spa') return getT(x, y) === 'h';
+    var t = getT(x, y); return w.where === 'village' ? (t === 'p' || t === 'g') : (t === 'g' || t === 'p');
+  }
+  function stepWalkers(dt) {
+    if (!M || VISIT || (M.id !== 'village' && M.id !== 'farm')) { WALK = {}; WALK_KEY = ''; return; }
+    var key = M.id + ':' + S.day + ':' + walkSlot();
+    if (key !== WALK_KEY) {
+      WALK_KEY = key; var old = WALK; WALK = {};
+      walkPlan().forEach(function (w) {
+        if (w.where !== M.id) return;
+        var c = walkSpotXY(w), tries = 0, x, y;
+        do { x = Math.round(c.x + (Math.random() * 2 - 1) * c.r); y = Math.round(c.y + (Math.random() * 2 - 1) * c.r); tries++; } while (!walkOk(x, y, w) && tries < 30);
+        if (!walkOk(x, y, w)) return;
+        WALK[w.id] = old[w.id] && old[w.id].w.spot === w.spot ? old[w.id] : { x: x, y: y, tx: x, ty: y, wait: Math.random() * 3, dir: 1, w: w, say: '', sayT: 0 };
+      });
+    }
+    Object.keys(WALK).forEach(function (id) {
+      var c = WALK[id]; c.sayT -= dt;
+      var dx = c.tx - c.x, dy = c.ty - c.y, dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > 0.05) { var sp = Math.min(dist, 1.1 * dt); c.x += dx / dist * sp; c.y += dy / dist * sp; if (Math.abs(dx) > 0.05) c.dir = dx > 0 ? 1 : -1; return; }
+      c.wait -= dt; if (c.wait > 0) return;
+      c.wait = (c.w.spot === 'spa' ? 4 : 2) + Math.random() * 4;
+      var o = walkSpotXY(c.w), nx = Math.round(c.x + (Math.random() * 4 - 2)), ny = Math.round(c.y + (Math.random() * 4 - 2));
+      if (Math.abs(nx - o.x) <= o.r + 0.5 && Math.abs(ny - o.y) <= o.r + 0.5 && walkOk(nx, ny, c.w)) { c.tx = nx; c.ty = ny; }
+      if (Math.random() < 0.15) { var L = WALK_SAY[c.w.spot === 'spa' || c.w.spot === 'hill' ? c.w.spot : CAST[id].kind] || WALK_SAY.town; c.say = L[Math.floor(Math.random() * L.length)]; c.sayT = 2.5; }
+    });
+  }
+  function walkerAtPx(wx, wy) {
+    var hit = null;
+    Object.keys(WALK).forEach(function (id) { var c = WALK[id], bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4; if (Math.abs(wx - bx) < 22 && wy < by + 6 && wy > by - (c.w.spot === 'spa' ? 40 : 64)) hit = id; });
+    return hit;
+  }
+  function meetWalker(id) {
+    var g = CAST[id], st = gstate(id), c = WALK[id];
+    if (c) c.wait = 6;
+    if (c && c.w.spot === 'spa') {
+      return showPanel('<h2>♨ ' + (st.met ? g.name : '一位姑娘') + '在泡妳的溫泉</h2><p>「' + esc(WALK_SAY.spa[Math.floor(Math.random() * 3)]) + '」</p><p class="pr">鎮上的人聽說妳挖了溫泉，傍晚會來泡。一起泡會增加好感（一天一次）。</p>' +
+        '<div class="btns"><button type="button" data-general="' + id + '">聊天</button><button class="main" type="button" data-spa="' + id + '">一起泡</button><button type="button" data-close>不打擾了</button></div>');
+    }
+    var free = g.visit && st.paidDay !== S.day && !st.married;
+    if (free) st.paidDay = S.day;
+    var L = WALK_SAY[c && c.w.spot === 'hill' ? 'hill' : g.kind] || WALK_SAY.town;
+    openGeneral(id, (free ? '（在街上偶遇，不用點牌費）' : '') + L[Math.floor(Math.random() * L.length)]);
+  }
+  function drawWalkers() {
+    Object.keys(WALK).sort(function (a, b) { return WALK[a].y - WALK[b].y; }).forEach(function (id) {
+      var c = WALK[id], im = crewImg(id), bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4, spa = c.w.spot === 'spa';
+      var moving = Math.abs(c.tx - c.x) + Math.abs(c.ty - c.y) > 0.05, bob = moving ? Math.abs(Math.sin(now * 9 + bx)) * 3 : Math.abs(Math.sin(now * 2 + bx)) * 1.2, h = 62;
+      if (!spa) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (im) {
+        var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob + (spa ? 26 : 0)); if (c.dir < 0) ctx.scale(-1, 1);
+        if (spa) { ctx.beginPath(); ctx.rect(-w, -h - 10, w * 2, h + 10 - 26); ctx.clip(); }
+        ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+        if (spa) { ctx.fillStyle = 'rgba(127,193,196,0.75)'; ctx.beginPath(); ctx.ellipse(bx, by - 2, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); }
+      }
+      var top = by - h - bob + (spa ? 26 : 0);
+      ctx.font = 'bold 11px serif'; var nm = gstate(id).met ? CAST[id].name : '？', tw = ctx.measureText(nm).width + 10;
+      ctx.fillStyle = 'rgba(70,95,140,0.9)'; ctx.fillRect(bx - tw / 2, top - 18, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, top - 7);
+      if (c.sayT > 0 && c.say) {
+        ctx.font = 'bold 12px serif'; var sw = ctx.measureText(c.say).width + 14, sy = top - 42;
+        ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5; ctx.fillRect(bx - sw / 2, sy, sw, 20); ctx.strokeRect(bx - sw / 2, sy, sw, 20);
+        ctx.fillStyle = '#2f2418'; ctx.fillText(c.say, bx, sy + 14);
+      }
+    });
+  }
+  /* ---------- 溫泉要自己挖：0 冒熱氣的石縫 → 1 露天溫泉 → 2 竹籬溫泉（燈籠，鎮上的人更常來、多回體力） ---------- */
+  var SPRING_COST = { 1: { stone: 15, wood: 10, money: 500, pick: 1 }, 2: { stone: 30, wood: 40, money: 3000, pick: 1 } };
+  function openSpringBuild(msg) {
+    var lv = S.spring || 0, nx = lv + 1, c = SPRING_COST[nx];
+    if (!c) return soak(undefined);
+    var lp = toolLv('pick') < c.pick, ls = S.mat.stone < c.stone, lw = S.mat.wood < c.wood, lm = S.money < c.money;
+    showPanel('<h2>' + (lv ? '♨ 露天溫泉' : '冒著熱氣的石縫') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
+      (lv ? '<p>想圍上竹籬、掛幾盞燈籠嗎？蓋好以後，鎮上的人傍晚更常來泡，泡一次多回體力。</p>' : '<p>樹林深處的石縫一直冒著白煙，摸一摸，石頭是溫的……底下好像有溫泉！</p><p class="pr">用十字鎬挖開、砌上石頭，就是妳自己的露天溫泉。傍晚鎮上的人也會來泡。</p>') +
+      '<div class="cost"><span class="' + (lp ? 'lack' : '') + '">十字鎬' + (lp ? '（還沒有）' : ' ✓') + '</span><span class="' + (ls ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + c.stone + '</span><span class="' + (lw ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + c.wood + '</span><span class="' + (lm ? 'lack' : '') + '">' + fmtMoney(S.money) + '／' + fmtMoney(c.money) + '</span></div>' +
+      '<div class="btns">' + (lv ? '<button type="button" data-spa="?">先泡一下</button>' : '') + '<button class="main" type="button" data-spring="1"' + (lp || ls || lw || lm ? ' disabled' : '') + '>' + (lv ? '蓋竹籬溫泉' : '動手挖溫泉') + '</button><button type="button" data-close>之後再說</button></div>');
+  }
+  function buildSpring() {
+    var nx = (S.spring || 0) + 1, c = SPRING_COST[nx]; if (!c) return;
+    if (toolLv('pick') < c.pick || S.mat.stone < c.stone || S.mat.wood < c.wood || S.money < c.money) return openSpringBuild();
+    S.mat.stone -= c.stone; S.mat.wood -= c.wood; S.money -= c.money; S.spring = nx; S.minutes += 120; anim('hoe');
+    for (var y = SPRING.y0; y <= SPRING.y1; y++) for (var x = SPRING.x0; x <= SPRING.x1; x++) burst(x, y, '#ffffff', 10);
+    gainXp('craft', 20); WALK_KEY = ''; refreshHud(); cloudSave('force');
+    closePanel();
+    banner(nx === 1 ? '♨ 溫泉挖好了！' : '🏮 竹籬溫泉落成！', nx === 1 ? '熱水咕嘟咕嘟冒出來——一天能泡一次，傍晚鎮上的人也會來' : '鎮上的人會更常來泡，泡一次體力 +80');
+  }
   function openRoster() {
     var met = GEN_IDS.filter(function (id) { return gstate(id).met; });
     showPanel('<h2>人物</h2><p class="pr">在鎮上認識的人。好感 40 以上可以邀請加入幫忙，條件達成可以結婚。</p>' + ((S.spouses || []).length ? '<h3>家裡的妻子</h3>' + S.spouses.map(function (x, i) { var gs = gstate(x.id), away = S.day - (gs.lastTalk || x.day); return '<p style="margin:4px 0">' + (i + 1) + '. <b>' + CAST[x.id].name + '</b>（第 ' + x.day + ' 天成親・' + hearts(gs.aff) + (away >= 3 ? '・<span style="color:var(--cinnabar)">' + away + ' 天沒找她了</span>' : '') + '）<br><span class="pr">' + esc(CAST[x.id].bonus) + '</span></p>'; }).join('') : '') + '<div class="scroll">' + (met.length ? met.map(function (id) {
@@ -3734,6 +3864,7 @@
     var an = animalsHere().filter(function (a) { var q = APOS[a.id]; if (!q) return false; var sz = ANIMALS[a.kind].size; return Math.abs(wx - (q.x * TS + TS / 2)) < sz * 0.5 && wy < q.y * TS + TS && wy > q.y * TS + TS - sz; })[0];
     var ctile = companionAt(Math.floor(wx / TS), Math.floor(wy / TS)) || companionAt(Math.floor(wx / TS), Math.floor(wy / TS) + 1);
     if (ctile) return openGeneral(ctile);
+    var wk = walkerAtPx(wx, wy); if (wk) { cancelAuto(true); return meetWalker(wk); }
     if (an) { var q0 = APOS[an.id]; q0.freeze = 4; cancelAuto(true); if (!goDo(Math.round(q0.x), Math.round(q0.y))) toast('走不過去'); return; }
     if (toolLv('net') && M.outdoor) {
       var bug = bugNear(wx / TS, wy / TS, 0.9);
@@ -3932,9 +4063,20 @@
   }
   function drawSpring(x, y) {
     var px = x * TS, py = y * TS;
+    if (!S.spring) {
+      ctx.fillStyle = '#8f8a7c'; ctx.fillRect(px + 2, py + 2, TS - 4, TS - 4); ctx.fillStyle = '#a7a292'; ctx.beginPath(); ctx.ellipse(px + 16, py + 18, 10, 7, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(px + 34, py + 32, 9, 6, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5f5a4e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 8, py + 40); ctx.lineTo(px + 22, py + 26); ctx.lineTo(px + 30, py + 30); ctx.lineTo(px + 42, py + 12); ctx.stroke();
+      var k0 = (now * 0.4 + hash(x, y)) % 1; ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * (1 - k0)) + ')'; ctx.beginPath(); ctx.arc(px + 24 + Math.sin(now + x) * 3, py + 28 - k0 * 30, 4 + k0 * 5, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
     ctx.fillStyle = '#8a8f93'; ctx.fillRect(px, py, TS, TS);
     ctx.fillStyle = '#7fc1c4'; ctx.fillRect(px + (getT(x - 1, y) === 'h' ? 0 : 6), py + (getT(x, y - 1) === 'h' ? 0 : 6), TS - (getT(x - 1, y) === 'h' ? 0 : 6) - (getT(x + 1, y) === 'h' ? 0 : 6), TS - (getT(x, y - 1) === 'h' ? 0 : 6) - (getT(x, y + 1) === 'h' ? 0 : 6));
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 10, py + 18 + Math.sin(now * 2 + x) * 2, 14, 2);
+    if (S.spring >= 2 && (x === SPRING.x0 || x === SPRING.x1) && (y === SPRING.y0 || y === SPRING.y1)) {
+      var lx = px + (x === SPRING.x0 ? 2 : TS - 10), ly = py + (y === SPRING.y0 ? 2 : TS - 22);
+      ctx.fillStyle = '#4a6b3a'; for (var bb = 0; bb < 3; bb++) ctx.fillRect(lx + (x === SPRING.x0 ? bb * 3 : -bb * 3), ly - 6, 2, 26);
+      ctx.fillStyle = '#d9412b'; ctx.beginPath(); ctx.ellipse(lx + 4, ly - 8, 5, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,210,120,' + (0.35 + Math.sin(now * 3 + x) * 0.15) + ')'; ctx.beginPath(); ctx.arc(lx + 4, ly - 8, 10, 0, Math.PI * 2); ctx.fill();
+    }
     for (var i = 0; i < 2; i++) { var k = (now * 0.5 + hash(x, y + i)) % 1; ctx.fillStyle = 'rgba(255,255,255,' + (0.45 * (1 - k)) + ')'; ctx.beginPath(); ctx.arc(px + 14 + i * 18 + Math.sin(now + i) * 3, py + 30 - k * 34, 5 + k * 6, 0, Math.PI * 2); ctx.fill(); }
   }
   function drawBoard(px, py) {
@@ -4261,9 +4403,9 @@
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawFarmTile(x, y);
       if (M.id === 'farm') {
         drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate(); drawDecor(false);
-        drawFarmCompanions();
+        drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
-      } else if (M.id === 'village') drawVillage();
+      } else if (M.id === 'village') { drawVillage(); drawWalkers(); }
     } else {
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawInteriorTile(x, y);
       drawFurniture();
@@ -4296,7 +4438,7 @@
     if (veil.hidden) { S.minutes += dt; if (S.minutes >= 1440) { newDay(true); return; } }
     if (P.act > 0) P.act = Math.max(0, P.act - dt);
     if (P.hold > 0) P.hold -= dt;
-    stepBugs(dt); stepAnimals(dt); stepCrew(dt);
+    stepBugs(dt); stepAnimals(dt); stepCrew(dt); stepWalkers(dt);
     if (FISHING) { stepFishing(dt); }
     if (P.moving) {
       P.t += dt * SPEED; P.walkT += dt;
