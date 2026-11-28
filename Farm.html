@@ -67,6 +67,7 @@
   .toast.show { opacity: 1; }
 
   .veil[hidden] { display: none; }
+  .chip[hidden] { display: none; }
   .veil { position: fixed; inset: 0; background: rgba(30, 22, 12, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .panel.wide { max-width: 460px; }
   .ward { display: flex; gap: 12px; align-items: flex-start; }
@@ -567,8 +568,112 @@
     { id: 'tavern', x: 3, y: 14, w: 4, label: '醉月酒館', wall: '#efe0c8', lantern: true },
     { id: 'casino', x: 9, y: 14, w: 4, label: '金骰坊', wall: '#e8d5a8', gold: true },
     { id: 'courtesan', x: 19, y: 14, w: 4, label: '香凝閣', wall: '#f4dfe0', lantern: true, pink: true },
-    { id: 'black', x: 26, y: 15, w: 3, label: '黑街', wall: '#5a4a5e', dark: true }
+    { id: 'black', x: 26, y: 15, w: 3, label: '黑街', wall: '#5a4a5e', dark: true },
+    { id: 'lotA', x: 12, y: 2, w: 3, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'lotB', x: 17, y: 2, w: 2, label: '空攤', wall: '#e3d9c4', lot: true },
+    { id: 'lotC', x: 13, y: 14, w: 2, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'lotD', x: 23, y: 14, w: 2, label: '空鋪', wall: '#e3d9c4', lot: true }
   ];
+  /* ---------- 開店：買下鋪面、選店種、上架自己的貨，每天早上結算；可以請同伴當掌櫃 ---------- */
+  var LOTS = {
+    lotB: { name: '北街攤位', price: 12000, size: 0.8 },
+    lotA: { name: '北街小鋪', price: 20000, size: 1 },
+    lotC: { name: '南街鋪面', price: 30000, size: 1.2 },
+    lotD: { name: '南街大鋪', price: 50000, size: 1.5 }
+  };
+  var SHOP_TYPES = {
+    snack: { name: '小吃攤', ic: '🥟', kinds: ['crop', 'animal', 'dish'], base: 10 },
+    tea:   { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], base: 8 },
+    fish:  { name: '魚鋪', ic: '🐟', kinds: ['fish'], base: 9 },
+    cloth: { name: '布莊', ic: '🧵', kinds: ['animal', 'craft'], base: 6 },
+    curio: { name: '珍寶閣', ic: '💎', kinds: ['ore', 'bug', 'craft'], base: 5 }
+  };
+  var SHOP_PRICE = { cheap: { name: '薄利多銷', m: 1.25, c: 1.5 }, fair: { name: '公道價', m: 1.5, c: 1 }, high: { name: '高檔路線', m: 2, c: 0.6 } };
+  /* 掌櫃擅長的店：顧擅長的店客人 ×1.6，其他 ×1.3 */
+  var SHOP_FAN = { tavern: ['snack', 'tea'], ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'],
+    xiaotao: ['snack', 'tea'], carpenter: ['curio', 'cloth'], mayor: ['snack', 'tea', 'fish', 'cloth', 'curio'], cuiwei: ['fish'], lengyue: ['fish', 'curio'], xue: ['tea', 'curio'], hongling: ['snack'] };
+  function shopOf(id) { return S.shops && S.shops[id]; }
+  function shopName(id) { var sh = shopOf(id); return sh ? (sh.name || SHOP_TYPES[sh.type].name) : ''; }
+  function lotLabel(b) { var sh = shopOf(b.id); return sh ? SHOP_TYPES[sh.type].ic + ' ' + shopName(b.id) : (b.w >= 3 ? '空鋪・待售' : '待售'); }
+  function shopCap(id) { return Math.round(60 * LOTS[id].size); }
+  function stockCount(sh) { var n = 0; Object.keys(sh.stock).forEach(function (k) { n += sh.stock[k] || 0; }); return n; }
+  function isMgr(gid) { return Object.keys(S.shops || {}).some(function (l) { return S.shops[l].mgr === gid; }); }
+  function mgrBonus(sh) { if (!sh.mgr || !CAST[sh.mgr]) return 1; return (SHOP_FAN[sh.mgr] || []).indexOf(sh.type) >= 0 ? 1.6 : 1.3; }
+  function canMgr(gid) { var st = gstate(gid); return st.joined || st.married; }
+  function openLot(id, msg) {
+    var L = LOTS[id], sh = shopOf(id);
+    if (!sh) {
+      var lock = S.debt > 0;
+      return showPanel('<h2>' + L.name + '（待售）</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>鋪面大小 ' + Math.round(L.size * 100) + '%・最多放 ' + shopCap(id) + ' 件貨。買下來就能開店，每天早上自動結算收入。</p>' +
+        '<p>售價 <b class="num">' + fmtMoney(L.price) + '</b>，身上有 ' + fmtMoney(S.money) + '。</p>' +
+        (lock ? '<p class="pr">牙人：「姑娘還欠著里長府的安家錢吧？先把債還清，再來談生意。」</p>' : '') +
+        '<div class="btns"><button type="button" data-close>離開</button><button class="main" type="button" data-lotbuy="' + id + '"' + (lock || S.money < L.price ? ' disabled' : '') + '>買下鋪面</button></div>', true);
+    }
+    var T = SHOP_TYPES[sh.type], n = stockCount(sh), last = sh.last;
+    var stock = Object.keys(sh.stock).filter(function (k) { return sh.stock[k] > 0; }).map(function (k) { return GOODS[k].name + '×' + sh.stock[k]; }).join('、') || '空的';
+    var mgrs = GEN_IDS.filter(canMgr);
+    showPanel('<h2>' + T.ic + ' ' + esc(shopName(id)) + '<small>（' + L.name + '）</small></h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
+      (last ? '<p>昨天賣出 <b class="num">' + last.sold + '</b> 件，進帳 <b class="num">' + fmtMoney(last.income) + '</b>。</p>' : '<p>明天早上開始營業。</p>') +
+      '<h3>庫存 ' + n + '／' + shopCap(id) + '</h3><p class="pr">' + stock + '</p><p class="pr">這家店收：' + T.kinds.map(function (k) { return KIND_NAME[k]; }).join('、') + '</p>' +
+      '<div class="btns"><button class="main" type="button" data-stock="' + id + '">把背簍裡能賣的上架</button><button type="button" data-unstock="' + id + '">取回庫存</button></div>' +
+      '<h3>定價</h3><div class="btns">' + Object.keys(SHOP_PRICE).map(function (k) { return '<button type="button" data-sprice="' + id + ':' + k + '"' + (sh.price === k ? ' disabled' : '') + '>' + SHOP_PRICE[k].name + '</button>'; }).join('') + '</div>' +
+      '<p class="pr">薄利多銷：客人多、利潤薄。高檔路線：客人少、一件賺很多。</p>' +
+      '<h3>掌櫃</h3><p class="pr">' + (sh.mgr ? CAST[sh.mgr].name + '在顧店（客人 ×' + mgrBonus(sh) + '）' : '沒人顧店（請同伴當掌櫃，客人變多）') + '</p>' +
+      (mgrs.length ? '<div class="btns" style="flex-wrap:wrap">' + mgrs.map(function (g) { return '<button type="button" data-smgr="' + id + ':' + g + '"' + (sh.mgr === g ? ' disabled' : '') + '>' + CAST[g].name + ((SHOP_FAN[g] || []).indexOf(sh.type) >= 0 ? '★' : '') + '</button>'; }).join('') + (sh.mgr ? '<button type="button" data-smgr="' + id + ':">不用掌櫃</button>' : '') + '</div>' : '<p class="pr">還沒有同伴，先去結交鎮上的人吧。</p>') +
+      '<div class="btns"><button type="button" data-close>離開</button><button type="button" data-stype="' + id + '">改店種</button></div>', true);
+  }
+  var KIND_NAME = { crop: '作物', animal: '蛋奶毛', fish: '魚', ore: '礦石', bug: '蟲', dish: '料理', drink: '飲品', craft: '手工品' };
+  function pickShopType(id) {
+    showPanel('<h2>要開什麼店？</h2>' + Object.keys(SHOP_TYPES).map(function (k) {
+      var T = SHOP_TYPES[k];
+      return '<div class="row"><span class="nm">' + T.ic + ' ' + T.name + '<br><span class="pr">收' + T.kinds.map(function (x) { return KIND_NAME[x]; }).join('、') + '・每天約 ' + T.base + ' 位客人起跳</span></span><button type="button" data-stypeset="' + id + ':' + k + '">開這個</button></div>';
+    }).join('') + '<div class="btns"><button type="button" data-lot="' + id + '">返回</button></div>', true);
+  }
+  function buyLot(id) {
+    var L = LOTS[id];
+    if (S.debt > 0 || S.money < L.price || shopOf(id)) return openLot(id);
+    S.money -= L.price; S.shops = S.shops || {};
+    S.shops[id] = { type: 'snack', price: 'fair', stock: {}, mgr: '', name: '', opened: S.day, last: null };
+    refreshHud(); cloudSave('force'); gainXp('trade', 20);
+    pickShopType(id);
+  }
+  function stockShop(id) {
+    var sh = shopOf(id), T = SHOP_TYPES[sh.type], room = shopCap(id) - stockCount(sh), moved = 0;
+    Object.keys(S.bag).forEach(function (k) {
+      if (room <= 0 || !GOODS[k] || T.kinds.indexOf(GOODS[k].kind) < 0) return;
+      var q = Math.min(S.bag[k] || 0, room); if (q <= 0) return;
+      S.bag[k] -= q; sh.stock[k] = (sh.stock[k] || 0) + q; room -= q; moved += q;
+    });
+    refreshHud(); save();
+    openLot(id, moved ? '上架了 ' + moved + ' 件。' : (room <= 0 ? '店裡放滿了。' : '背簍裡沒有這家店收的東西。'));
+  }
+  function unstockShop(id) {
+    var sh = shopOf(id), n = 0;
+    Object.keys(sh.stock).forEach(function (k) { S.bag[k] = (S.bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; });
+    sh.stock = {}; refreshHud(); save(); openLot(id, n ? '取回 ' + n + ' 件，放回背簍了。' : '店裡本來就是空的。');
+  }
+  /* 早上結算：客人數 = 店種基本客人 × 鋪面大小 × 定價 × 聲望 × 經商等級 × 掌櫃 × 當天手氣 */
+  function shopsMorning() {
+    var notes = [], total = 0;
+    Object.keys(S.shops || {}).forEach(function (id) {
+      var sh = S.shops[id], T = SHOP_TYPES[sh.type], P2 = SHOP_PRICE[sh.price] || SHOP_PRICE.fair;
+      if (sh.mgr && !canMgr(sh.mgr)) sh.mgr = '';
+      var cust = Math.round(T.base * LOTS[id].size * P2.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv('trade') - 1)) * mgrBonus(sh) * (0.8 + Math.random() * 0.4) * shopEventRate(id));
+      var keys = Object.keys(sh.stock).filter(function (k) { return sh.stock[k] > 0; }), sold = 0, income = 0;
+      while (cust > 0 && keys.length) {
+        var k = keys[Math.floor(Math.random() * keys.length)];
+        sh.stock[k]--; sold++; cust--; income += Math.round(GOODS[k].sell * P2.m);
+        if (!sh.stock[k]) { delete sh.stock[k]; keys = keys.filter(function (x) { return x !== k; }); }
+      }
+      sh.last = { sold: sold, income: income, day: S.day };
+      total += income;
+      notes.push(T.ic + ' ' + shopName(id) + (sold ? '：賣出 ' + sold + ' 件，進帳 ' + fmtMoney(income) : '：沒貨可賣，記得上架') + (sh.mgr ? '（掌櫃 ' + CAST[sh.mgr].name + '）' : ''));
+    });
+    if (total) { S.money += total; addStat('shopIncome', total); gainXp('trade', Math.max(1, Math.floor(total / 120))); }
+    return notes;
+  }
+  function shopEventRate(id) { return 1; }
+  function storyHook(ev) { }
   function buildVillage() {
     var W = 32, H = 22, t = [], signs = {}, warps = {}, bld = {}, x, y;
     function set(x, y, v) { t[y * W + x] = v; }
@@ -589,7 +694,7 @@
     set(20, 8, 'V');
     set(13, 12, 'n'); signs[12 * W + 13] = '桃源鎮：種子、動物、委託都在這裡，也能碰到其他玩家';
     set(24, 9, 'n'); signs[9 * W + 24] = '黑街：小心荷包';
-    [[2, 9], [2, 11], [29, 3], [6, 9], [6, 11], [12, 18], [20, 18], [7, 19], [24, 19], [13, 3], [18, 3]].forEach(function (p) { set(p[0], p[1], 't'); });
+    [[2, 9], [2, 11], [29, 3], [6, 9], [6, 11], [12, 18], [20, 18], [7, 19], [24, 19]].forEach(function (p) { set(p[0], p[1], 't'); });
     return { id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs: signs, warps: warps, bld: bld, outdoor: true, shared: true, entry: { x: 15, y: H - 2 } };
   }
   var HOUSE_ROWS = {
@@ -650,7 +755,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {},
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {},
       avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -695,6 +800,16 @@
     if (!d.skills || typeof d.skills !== 'object') d.skills = {};
     SKILL_KEYS.forEach(function (k) { d.skills[k] = Math.max(0, Math.floor(Number(d.skills[k]) || 0)); });
     if (!d.deals || typeof d.deals !== 'object') d.deals = {};
+    /* 店鋪 */
+    if (!d.shops || typeof d.shops !== 'object') d.shops = {};
+    Object.keys(d.shops).forEach(function (l) {
+      var sh = d.shops[l];
+      if (!LOTS[l] || !sh || !SHOP_TYPES[sh.type]) { delete d.shops[l]; return; }
+      if (!SHOP_PRICE[sh.price]) sh.price = 'fair';
+      if (!sh.stock || typeof sh.stock !== 'object') sh.stock = {};
+      Object.keys(sh.stock).forEach(function (k) { if (!GOODS[k] || !(sh.stock[k] > 0)) delete sh.stock[k]; });
+      if (typeof sh.mgr !== 'string' || (sh.mgr && !CAST[sh.mgr])) sh.mgr = '';
+    });
     if (typeof d.ring !== 'number') d.ring = 0;
     if (!d.stats || typeof d.stats !== 'object') d.stats = {};
     if (!Array.isArray(d.spouses)) d.spouses = (d.spouse && GENERALS[d.spouse]) ? [{ id: d.spouse, day: d.day }] : [];
@@ -970,6 +1085,7 @@
     }
     if (S.upgradePending) { S.houseLv = 2; S.upgradePending = false; built = true; buildAll(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
+    var shopNotes = shopsMorning();
     var products = 0;
     S.animals.forEach(function (a) {
       var def = ANIMALS[a.kind];
@@ -991,8 +1107,9 @@
       (built ? '<p><b>工匠連夜趕工，茅草屋擴建成瓦房了！</b>屋子變大，多了儲物箱。</p>' : '') +
       (fainted ? '<p>熬夜太晚，昏倒了……今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿。</p>') +
       '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。田裡又冒出一些雜草。</p>' +
-      '<p>出貨收入 <b class="num">' + income + '</b> 文。</p>' +
+      '<p>出貨收入 <b class="num">' + fmtMoney(income) + '</b>。</p>' +
       (products ? '<p>牧場有 <b class="num">' + products + '</b> 份產物可以收（蛋、奶、毛）。</p>' : '') +
+      shopNotes.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       helpNotes.map(function (t) { return '<p>🤝 ' + esc(t) + '</p>'; }).join('') +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
@@ -1067,6 +1184,24 @@
     if (b.dataset.hmove) return haggleMove(b.dataset.hmove);
     if (b.dataset.npc) return openNpc(b.dataset.npc);
     if (b.dataset.skills) return openSkills();
+    if (b.dataset.lot) return openLot(b.dataset.lot);
+    if (b.dataset.lotbuy) return buyLot(b.dataset.lotbuy);
+    if (b.dataset.stype) return pickShopType(b.dataset.stype);
+    if (b.dataset.stypeset) {
+      var tp = b.dataset.stypeset.split(':'), first = !shopOf(tp[0]).named;
+      shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true; save(); cloudSave();
+      if (first) { banner('🏪 開張大吉！', LOTS[tp[0]].name + '的' + SHOP_TYPES[tp[1]].name + '開張了'); storyHook('shop'); }
+      return openLot(tp[0], first ? '開張了！把貨上架，明天早上就有收入。' : '改成' + SHOP_TYPES[tp[1]].name + '了。');
+    }
+    if (b.dataset.stock) return stockShop(b.dataset.stock);
+    if (b.dataset.unstock) return unstockShop(b.dataset.unstock);
+    if (b.dataset.sprice) { var sp = b.dataset.sprice.split(':'); shopOf(sp[0]).price = sp[1]; save(); return openLot(sp[0], '改成「' + SHOP_PRICE[sp[1]].name + '」。'); }
+    if (b.dataset.smgr !== undefined && b.dataset.smgr) {
+      var sm = b.dataset.smgr.split(':'), gid = sm[1];
+      if (gid) Object.keys(S.shops).forEach(function (l) { if (S.shops[l].mgr === gid) S.shops[l].mgr = ''; });
+      shopOf(sm[0]).mgr = gid; save(); cloudSave();
+      return openLot(sm[0], gid ? CAST[gid].name + '：「店交給我，妳放心。」' : '不用掌櫃了。');
+    }
     if (b.dataset.buyout && OUTFITS[b.dataset.buyout]) {
       var ob = OUTFITS[b.dataset.buyout];
       if (S.avatar.wardrobe.indexOf(b.dataset.buyout) >= 0) return;
@@ -1129,6 +1264,7 @@
     return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + n.name + '<small>' + n.title + '</small></div>' + esc(say || n.lines[Math.floor(Math.random() * n.lines.length)]) + '</div></div>';
   }
   function openNpc(id, say) {
+    if (LOTS[id]) return openLot(id);
     if (!NPC[id]) return;
     if (id === 'casino') return openDice(say);
     var body = '', money = '<p>身上有 <b class="num">' + fmtMoney(S.money) + '</b>。</p>';
@@ -1968,7 +2104,7 @@
   }
   function generalsMorning() {
     var notes = [];
-    GEN_IDS.forEach(function (id) { var g = CAST[id]; if (g.join && gstate(id).joined) notes.push(helperWork(id)); });
+    GEN_IDS.forEach(function (id) { var g = CAST[id]; if (g.join && gstate(id).joined && !isMgr(id)) notes.push(helperWork(id)); });
     var n2;
     spouseIds().forEach(function (sp) {
       var name = CAST[sp].name, st = gstate(sp);
@@ -2661,7 +2797,8 @@
         ctx.fillStyle = '#c9a0e8'; ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.fillText(b.label, x + w / 2, y + 44);
         return;
       }
-      drawHall(b.x, b.y, b.w, b.label, b.wall);
+      drawHall(b.x, b.y, b.w, b.lot ? lotLabel(b) : b.label, b.lot && shopOf(b.id) ? '#f3e2c0' : b.wall);
+      if (b.lot && shopOf(b.id)) { ctx.fillStyle = '#c0392b'; ctx.fillRect(b.x * TS + 8, b.y * TS + 84, 10, 40); ctx.fillRect((b.x + b.w) * TS - 18, b.y * TS + 84, 10, 40); }
       if (b.lantern) { drawLantern(b.x * TS + 26, b.y * TS + 60); drawLantern((b.x + b.w) * TS - 26, b.y * TS + 60); }
       if (b.pink) { ctx.fillStyle = 'rgba(232,150,170,0.35)'; ctx.fillRect(b.x * TS + 12, b.y * TS + 90, b.w * TS - 24, 6); }
       if (b.gold) { ctx.fillStyle = '#e8c45a'; ctx.font = '18px serif'; ctx.textAlign = 'center'; ctx.fillText('⚅', b.x * TS + 22, b.y * TS + 110); ctx.fillText('⚃', (b.x + b.w) * TS - 22, b.y * TS + 110); }
