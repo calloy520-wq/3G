@@ -1,0 +1,139 @@
+// ==================== 三國小農場：伺服器端（存檔、多人同步） ====================
+// 前端 Farm.html 透過 google.script.run 呼叫：farmLoad、farmSave、farmPresence
+//
+// 存檔：試算表「三國小農場 玩家存檔」的 Farm_Save 分頁，一個玩家一列。
+//   程式部署更新不會動到試算表，所以玩家進度永遠保留。
+//   第一次呼叫時自動在部署者的雲端硬碟建立試算表，ID 記在指令碼屬性 FARM_SHEET_ID。
+// 同步：CacheService（共用、快速、自動過期），只放位置，不放存檔。
+
+const FARM_SHEET_PROP_ = 'FARM_SHEET_ID';
+const FARM_SHEET_NAME_ = 'Farm_Save';
+const FARM_HEADERS_ = ['玩家名稱', '存檔版本', '存檔次數', '最後存檔', '建立時間', '存檔1', '存檔2', '存檔3', '存檔4'];
+const FARM_CHUNK_ = 45000;          // 單一儲存格上限約 5 萬字，留餘裕
+const FARM_CHUNKS_ = 4;
+const FARM_PRES_TTL_ = 20;          // 位置資料保留秒數
+const FARM_PRES_STALE_MS_ = 8000;   // 超過這麼久沒回報就當作離開
+
+function farmSheet_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty(FARM_SHEET_PROP_);
+  let ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('三國小農場 玩家存檔');
+    props.setProperty(FARM_SHEET_PROP_, ss.getId());
+  }
+  let sh = ss.getSheetByName(FARM_SHEET_NAME_);
+  if (!sh) {
+    sh = ss.insertSheet(FARM_SHEET_NAME_);
+    sh.getRange(1, 1, 1, FARM_HEADERS_.length).setValues([FARM_HEADERS_]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function farmCleanName_(name) {
+  const s = String(name || '').replace(/[\u0000-\u001f<>"'`\\]/g, '').trim().slice(0, 12);
+  if (!s) throw new Error('請輸入名字');
+  return s;
+}
+
+// 前面加單引號：讓試算表一律當文字存（否則像 "123" 會被轉成數字、"=..." 會被當公式），讀回來時單引號會自動消失
+function farmText_(s) { return s ? "'" + s : ''; }
+
+function farmFindRow_(sh, name) {
+  const last = sh.getLastRow();
+  if (last < 2) return 0;
+  const names = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < names.length; i++) if (String(names[i][0]) === name) return i + 2;
+  return 0;
+}
+
+function farmReadRow_(sh, row) {
+  const v = sh.getRange(row, 1, 1, FARM_HEADERS_.length).getValues()[0];
+  return { name: String(v[0]), ver: Number(v[1]) || 0, rev: Number(v[2]) || 0, json: v.slice(5).map(function (c) { return String(c || ''); }).join('') };
+}
+
+function farmLoad(name) {
+  const nm = farmCleanName_(name);
+  const sh = farmSheet_();
+  const row = farmFindRow_(sh, nm);
+  if (!row) return { exists: false, name: nm, rev: 0 };
+  const r = farmReadRow_(sh, row);
+  return { exists: true, name: nm, rev: r.rev, save: r.json };
+}
+
+// baseRev：前端上次讀到／存成功時的存檔次數。不一致代表別的裝置存過，回傳最新存檔讓前端處理，避免互相覆蓋
+function farmSave(name, json, baseRev) {
+  const nm = farmCleanName_(name);
+  const s = String(json || '');
+  if (!s) throw new Error('存檔是空的');
+  if (s.length > FARM_CHUNK_ * FARM_CHUNKS_) throw new Error('存檔太大');
+  let ver;
+  try { ver = Number(JSON.parse(s).v) || 0; } catch (e) { throw new Error('存檔格式錯誤'); }
+  const base = Number(baseRev) || 0;
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後自動重試');
+  try {
+    const sh = farmSheet_();
+    const row = farmFindRow_(sh, nm);
+    const now = new Date();
+    const chunks = [];
+    for (let i = 0; i < FARM_CHUNKS_; i++) chunks.push(farmText_(s.slice(i * FARM_CHUNK_, (i + 1) * FARM_CHUNK_)));
+    if (!row) {
+      if (base > 0) return { ok: false, conflict: true, rev: 0 };
+      sh.appendRow([farmText_(nm), ver, 1, now, now].concat(chunks));
+      return { ok: true, rev: 1 };
+    }
+    const cur = farmReadRow_(sh, row);
+    if (base !== cur.rev) return { ok: false, conflict: true, rev: cur.rev, save: cur.json };
+    sh.getRange(row, 2, 1, 3).setValues([[ver, cur.rev + 1, now]]);
+    sh.getRange(row, 6, 1, FARM_CHUNKS_).setValues([chunks]);
+    return { ok: true, rev: cur.rev + 1 };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 回報自己的位置，同時拿回同一地點其他玩家的位置（前端約每秒呼叫一次）
+function farmPresence(name, place, x, y, dir, act) {
+  const nm = farmCleanName_(name);
+  const loc = String(place || '').replace(/[^a-z0-9_:-]/gi, '').slice(0, 40) || 'village';
+  const cache = CacheService.getScriptCache();
+  const now = Date.now();
+  const me = {
+    n: nm,
+    x: Math.round((Number(x) || 0) * 10) / 10,
+    y: Math.round((Number(y) || 0) * 10) / 10,
+    d: ['up', 'down', 'left', 'right'].indexOf(dir) >= 0 ? dir : 'down',
+    a: act ? 1 : 0,
+    t: now
+  };
+  cache.put('pr:' + loc + ':' + nm, JSON.stringify(me), FARM_PRES_TTL_);
+
+  let list = [];
+  try { list = JSON.parse(cache.get('pl:' + loc) || '[]'); } catch (e) { list = []; }
+  if (list.indexOf(nm) < 0) {
+    list.push(nm);
+    list = list.slice(-30);
+    cache.put('pl:' + loc, JSON.stringify(list), 900);
+  }
+  const got = cache.getAll(list.map(function (n) { return 'pr:' + loc + ':' + n; }));
+  const others = [];
+  Object.keys(got).forEach(function (k) {
+    try {
+      const o = JSON.parse(got[k]);
+      if (o.n !== nm && now - o.t < FARM_PRES_STALE_MS_) others.push(o);
+    } catch (e) { /* 壞掉的資料略過 */ }
+  });
+  return { others: others, t: now };
+}
+
+// 在 GAS 編輯器手動執行一次：建立存檔試算表並授權，回傳試算表網址
+function farmSetup() {
+  const sh = farmSheet_();
+  const url = sh.getParent().getUrl();
+  Logger.log('存檔試算表：' + url);
+  return url;
+}

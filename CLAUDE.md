@@ -6,6 +6,8 @@
 - `Api.js`：外部 API 共用層（OpenRouter 文字、NovelAI 繪圖、JSON 容錯解析）。
 - `appsscript.json`：GAS 設定（以部署者身分執行、任何人可開）。
 - `tests/run-tests.js`：Node 單元測試（假的 GAS 物件，不呼叫真 API）。
+- `Farm.html`／`Farm.js`：三國小農場（首頁）。前端全部在瀏覽器算（零延遲），`Farm.js` 只負責雲端存檔與多人同步。接接樂改用 `?game=catch` 開。
+- `docs/farm-roadmap.md`：農場路線圖。
 - `tools/nai-gen.js`：開發用生圖工具；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動，成人模式關閉，不生性行為姿勢）。
 - `.claspignore`：白名單，只推要上 GAS 的 `.js`／`.html`／`appsscript.json`。新增檔案要加 `!檔名`；**tests/、tools/ 絕對不能推**（GAS 所有 .js 共用全域，會函式衝突）。
 
@@ -13,6 +15,13 @@
 - push 到 `main` 才會部署（GitHub Actions：語法檢查＋測試 → `clasp push --force` → `clasp deploy -i <部署ID>`，網址不變）。
 - 每次部署產生一個 GAS 版本，上限 200。**平常在工作分支累積，使用者說「上線」才合併 main。**
 - 憑證在 GitHub Secrets（`CLASPRC_JSON`、`SCRIPT_ID`），不需要看。`.clasp.json`、`.clasprc.json` 不可進 repo。
+
+## 農場存檔（玩家進度絕對不能被部署洗掉）
+- 存檔在試算表「三國小農場 玩家存檔」的 `Farm_Save` 分頁，一個玩家一列（名字登入、不用密碼）。第一次呼叫自動建立，ID 在指令碼屬性 `FARM_SHEET_ID`。部署只換程式，不動試算表。
+- 存檔時機：上床睡覺（主要）、每 3 分鐘有變動時、關掉或切走網頁時。都在背景，不卡畫面。
+- 防覆蓋：存檔帶「存檔次數」（rev），不一致代表別的裝置存過，伺服器拒絕並要求載入最新。
+- **改版時絕對不能換存檔 key 或讓玩家重來**。新增欄位時在 `Farm.html` 的 `migrate()` 補預設值，舊存檔自動升級、原本進度全部保留。改了地圖格子座標（田地、雜物位置用 `fidx`）也要在 `migrate()` 處理舊座標。
+- 多人同步：在共用地點（目前是「村口廣場」，`shared: true`）每秒呼叫 `farmPresence` 回報位置、拿回其他人位置（CacheService，約 1 秒延遲，前端補間）。每個人的農場是自己的。
 
 ## 規則
 - **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。

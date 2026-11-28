@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..');
 function load(stubs) {
   const ctx = Object.assign({ console: console }, stubs || {});
   vm.createContext(ctx);
-  for (const f of ['Api.js', 'Code.js']) {
+  for (const f of ['Api.js', 'Code.js', 'Farm.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   }
   return ctx;
@@ -205,6 +205,124 @@ test('getAiComment 正常回傳、失敗時用內建講評', () => {
   const bad = load({ PropertiesService: props({}), Utilities: util, UrlFetchApp: { fetch: () => resp(500, 'x') } });
   const fb = bad.getAiComment(2000);
   assert.ok(fb.title && fb.comment);
+});
+
+// ---------- Farm.js（存檔、多人同步） ----------
+
+// 假試算表：模擬 getRange/getValues/setValues/appendRow，以及「單引號開頭會被當成文字、讀回來時去掉單引號」
+function fakeSpreadsheetApp() {
+  const books = {};
+  let n = 0;
+  function makeSheet() {
+    const rows = [];
+    const norm = v => (typeof v === 'string' && v.startsWith("'")) ? v.slice(1) : v;
+    return {
+      rows,
+      getLastRow: () => rows.length,
+      setFrozenRows() {},
+      appendRow(r) { rows.push(r.map(norm)); },
+      getRange(r, c, nr, nc) {
+        return {
+          getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] === undefined ? '' : row[c - 1 + j]); out.push(o); } return out; },
+          setValues(v) { for (let i = 0; i < nr; i++) { rows[r - 1 + i] = rows[r - 1 + i] || []; for (let j = 0; j < nc; j++) rows[r - 1 + i][c - 1 + j] = norm(v[i][j]); } }
+        };
+      }
+    };
+  }
+  function makeBook(id) {
+    const sheets = {};
+    const book = { getId: () => id, getUrl: () => 'url:' + id, getSheetByName: nm => sheets[nm] || null, insertSheet(nm) { sheets[nm] = makeSheet(); sheets[nm].getParent = () => book; return sheets[nm]; } };
+    return book;
+  }
+  return {
+    books,
+    create() { const id = 'ss' + (++n); books[id] = makeBook(id); return books[id]; },
+    openById(id) { if (!books[id]) throw new Error('not found'); return books[id]; }
+  };
+}
+function fakeCache() {
+  const m = {};
+  return { getScriptCache: () => ({ get: k => (k in m ? m[k] : null), put(k, v) { m[k] = String(v); }, getAll(ks) { const o = {}; ks.forEach(k => { if (k in m) o[k] = m[k]; }); return o; } }) };
+}
+const farmStubs = () => {
+  const store = {};
+  return {
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => store[k] || null, setProperty(k, v) { store[k] = v; } }) },
+    SpreadsheetApp: fakeSpreadsheetApp(),
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    CacheService: fakeCache(),
+    Logger: { log() {} }
+  };
+};
+
+test('farm：新玩家讀取 → 不存在；第一次存檔建立；再讀取拿回同一份', () => {
+  const c = load(farmStubs());
+  const r0 = c.farmLoad('  小紅 ');
+  assert.strictEqual(r0.exists, false); assert.strictEqual(r0.name, '小紅');
+  const save = JSON.stringify({ v: 3, day: 5, money: 999, plots: { a: 1 } });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.farmSave('小紅', save, 0))), { ok: true, rev: 1 });
+  const r1 = c.farmLoad('小紅');
+  assert.strictEqual(r1.exists, true); assert.strictEqual(r1.rev, 1); assert.strictEqual(r1.save, save);
+});
+
+test('farm：存檔次數不一致時拒絕覆蓋並回傳最新存檔', () => {
+  const c = load(farmStubs());
+  c.farmSave('甲', JSON.stringify({ v: 3, day: 1, plots: {} }), 0);
+  assert.strictEqual(c.farmSave('甲', JSON.stringify({ v: 3, day: 2, plots: {} }), 1).rev, 2);
+  const stale = c.farmSave('甲', JSON.stringify({ v: 3, day: 9, plots: {} }), 1);
+  assert.strictEqual(stale.ok, false); assert.strictEqual(stale.conflict, true); assert.strictEqual(stale.rev, 2);
+  assert.strictEqual(JSON.parse(stale.save).day, 2);
+  assert.strictEqual(JSON.parse(c.farmLoad('甲').save).day, 2);
+});
+
+test('farm：大存檔會切成多格並完整讀回，數字開頭的片段不會被轉成數字', () => {
+  const c = load(farmStubs());
+  const big = { v: 3, plots: {}, pad: '1234567890'.repeat(9500) };
+  const json = JSON.stringify(big);
+  assert.ok(json.length > 90000);
+  c.farmSave('乙', json, 0);
+  assert.strictEqual(c.farmLoad('乙').save, json);
+});
+
+test('farm：不同玩家各自一列、互不影響；名字清理與錯誤', () => {
+  const c = load(farmStubs());
+  c.farmSave('A', JSON.stringify({ v: 3, money: 1, plots: {} }), 0);
+  c.farmSave('B', JSON.stringify({ v: 3, money: 2, plots: {} }), 0);
+  assert.strictEqual(JSON.parse(c.farmLoad('A').save).money, 1);
+  assert.strictEqual(JSON.parse(c.farmLoad('B').save).money, 2);
+  assert.strictEqual(c.farmLoad('<b>很長的名字一二三四五六七八九</b>').name.includes('<'), false);
+  assert.throws(() => c.farmLoad('   '), /名字/);
+  assert.throws(() => c.farmSave('A', 'not json', 1), /格式/);
+});
+
+test('farm：試算表只建立一次，ID 記在指令碼屬性', () => {
+  const st = farmStubs(); const c = load(st);
+  c.farmLoad('x'); c.farmLoad('y');
+  assert.strictEqual(Object.keys(st.SpreadsheetApp.books).length, 1);
+});
+
+test('farm：同步位置，看得到同地點的其他人、看不到自己與別的地點', () => {
+  const c = load(farmStubs());
+  c.farmPresence('甲', 'village', 3, 4, 'left', true);
+  c.farmPresence('乙', 'village', 5, 6, 'up', false);
+  c.farmPresence('丙', 'elsewhere', 1, 1, 'down', false);
+  const r = c.farmPresence('甲', 'village', 3.5, 4, 'right', false);
+  assert.strictEqual(JSON.stringify(r.others.map(o => o.n)), '["乙"]');
+  assert.strictEqual(r.others[0].x, 5); assert.strictEqual(r.others[0].d, 'up');
+});
+
+test('doGet：首頁是農場，?game=catch 是接接樂', () => {
+  const served = [];
+  const html = { setTitle() { return html; }, addMetaTag() { return html; } };
+  const c = load({ HtmlService: { createHtmlOutputFromFile: f => { served.push(f); return html; } } });
+  c.doGet({ parameter: {} }); c.doGet({ parameter: { game: 'catch' } }); c.doGet();
+  assert.deepStrictEqual(served, ['Farm', 'Index', 'Farm']);
+});
+
+test('Farm.html 前端呼叫的後端函式都存在', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const c = load();
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');

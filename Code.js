@@ -6,10 +6,12 @@ const LEADERBOARD_KEY_ = 'LEADERBOARD_V1';
 const LEADERBOARD_SIZE_ = 10;
 const MAX_SCORE_ = 1000000;
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('星塵接接樂')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
+// 首頁是三國小農場；舊的接接樂用 ?game=catch 開
+function doGet(e) {
+  const catchGame = e && e.parameter && e.parameter.game === 'catch';
+  return HtmlService.createHtmlOutputFromFile(catchGame ? 'Index' : 'Farm')
+    .setTitle(catchGame ? '星塵接接樂' : '三國小農場')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
 }
 
 // ---------- 排行榜（存在指令碼屬性，只放名字、分數、日期） ----------
