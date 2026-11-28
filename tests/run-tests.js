@@ -88,6 +88,20 @@ test('buildNaiPayload_ 成人模式關閉才排除裸露、3 人以上加 clone'
   assert.strictEqual(c.buildNaiPayload_({ prompt: 'x', noStyle: true, autoQuality: false }).input, 'x');
 });
 
+test('成人模式關閉：正面提示詞的裸露標籤會被拿掉、性感詞保留', () => {
+  const c = load();
+  const off = c.buildNaiPayload_({ prompt: '1girl, Nude, topless, nipples, cleavage, towel, bare shoulders', adultMode: false });
+  assert.ok(!/nude|topless|nipples/i.test(off.input));
+  assert.ok(/cleavage, towel, bare shoulders/.test(off.input));
+  assert.ok(/nude/.test(off.parameters.negative_prompt));
+  const on = c.buildNaiPayload_({ prompt: '1girl, nude', adultMode: true });
+  assert.ok(/nude/.test(on.input));
+});
+test('預設畫風是 sweet', () => {
+  const c = load();
+  assert.ok(c.buildNaiPayload_({ prompt: 'x' }).input.startsWith('x, soft lighting, pastel colors'));
+});
+
 test('缺金鑰時給明確錯誤', () => {
   const c = load({ PropertiesService: props({}) });
   assert.throws(() => c.getOpenRouterKey_(), /OAPIKEY/);

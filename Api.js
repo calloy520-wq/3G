@@ -163,6 +163,7 @@ function clampNaiSize_(width, height) {
 
 // 畫風預設組（同 FATE 的做法；之後可依 3G 的風格調整）
 const ART_STYLE_PRESETS_ = {
+  'sweet': 'soft lighting, pastel colors, detailed background, anime painting, illustration, clean lineart',
   'official': 'official art, game cg, detailed shading',
   'anime': 'anime screencap, cinematic lighting, depth of field, soft glow',
   'painterly': 'painterly, impasto, rich colors, high contrast, dramatic lighting',
@@ -174,6 +175,19 @@ const ART_STYLE_PRESETS_ = {
 const NAI_DEFAULT_UC_ = 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, speech bubble, censored, mosaic censoring, bar censor';
 const NAI_QUALITY_TAGS_ = 'very aesthetic, masterpiece, high complexity, no text';
 
+// 3G 預設畫風：日系甜美（使用者 2026-11-28 選定）
+const DEFAULT_ART_STYLE_ = 'sweet';
+
+// 成人模式關閉時要從正面提示詞拿掉的標籤（和 FATE 一樣，負面詞擋不住「正面明寫」的情況）
+const NUDE_TAG_RE_ = /^(nsfw|explicit|uncensored|nude|naked|completely nude|topless|bottomless|no clothes|no bra|no panties|nipples?|areolae?|bare breasts|breasts out|exposed breasts|nude female|pussy|vaginal?|genitals?|sex|cum|undressing|clothes removed|wardrobe malfunction|see-through nipples)$/i;
+
+function stripNudeTags_(prompt) {
+  return String(prompt || '').split(',')
+    .map(function (t) { return t.trim(); })
+    .filter(function (t) { return t && !NUDE_TAG_RE_.test(t); })
+    .join(', ');
+}
+
 // 組出 NovelAI 請求內容。免費範圍的限制在這裡強制套用，呼叫端傳什麼都不會超過
 // params: { prompt, characters: [{prompt, uc}], uc, artStyle, noStyle, autoQuality, adultMode, width, height, steps, seed, scale }
 //   characters[].uc：角色專用負面詞（保持外觀一致，例如防止髮型、膚色跑掉），寫在角色資料裡
@@ -184,7 +198,8 @@ function buildNaiPayload_(params) {
     .filter(function (c) { return c && String(c.prompt || '').trim(); });
 
   let prompt = String(params.prompt || '').trim();
-  const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_.official);
+  if (params.adultMode === false) prompt = stripNudeTags_(prompt);   /* 成人模式關閉：先把裸露標籤從正面提示詞拿掉，負面詞再擋一次 */
+  const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_[DEFAULT_ART_STYLE_]);
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
   if (params.autoQuality !== false) prompt = prompt ? prompt + ', ' + NAI_QUALITY_TAGS_ : NAI_QUALITY_TAGS_;
 

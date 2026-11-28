@@ -1,0 +1,60 @@
+---
+name: 3g-art
+description: 3G 專案的 NovelAI 生圖流程：用鎖定的「日系甜美」畫風生武將立繪、場景、事件 CG，一次一張給使用者看；以及「成人模式關閉是否擋得住裸露」的遮擋測試。使用者要看角色圖、試畫風、調整立繪、或要求測試遮擋時使用。
+---
+
+# 3G 生圖技能
+
+所有請求都由 `Api.js` 的 `buildNaiPayload_` 產生（和遊戲上線後完全一致），開發時用 `tools/nai-gen.js` 送出。
+金鑰由雲端環境的代理自動帶上，不要找、不要印、不要寫進任何檔案。
+
+## 固定規則
+
+1. **一次只生一張，生完立刻給使用者看**（用 SendUserFile，`display: render`），再生下一張。不要一口氣生好幾張才給。
+2. **免費範圍**：`buildNaiPayload_` 會強制一次 1 張、steps ≤ 28、像素量 ≤ 1024×1024、不用底圖。不要繞過它直接組請求。
+3. **登場人物全部是成年人**：正面提示詞一定寫 `adult woman`（男性角色寫 `adult man`）。
+4. **預設成人模式關閉＝性感但不露點**（不加 `--adult`）。浴巾、乳溝、露肩、開衩、泳裝都可以。
+5. 圖存在 scratchpad，不要放進 repo；使用者定案的圖才轉成 WebP 放進 repo、用 jsDelivr 載入。
+
+## 鎖定的畫風（使用者 2026-11-28 選定：日系甜美）
+
+- 畫風預設組 `sweet`（`DEFAULT_ART_STYLE_`），不用另外指定 `--style`。
+- 角色臉部固定加：`beautiful face, detailed eyes, long eyelashes`
+- 角色負面詞固定加（`--uc`）：`ugly face, bad face, old, wrinkles`
+- 立繪用 `--size portrait`（832×1216），場景用 `--size landscape`（1216×832）。
+- 同一角色要保持一致時，固定 `--seed`，只改服裝或場景。
+
+## 生一張立繪
+
+```bash
+node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
+  --uc "ugly face, bad face, old, wrinkles" \
+  --prompt "1girl, solo, adult woman, beautiful face, detailed eyes, long eyelashes, <髮色髮型>, <眼睛>, <表情>, <兵器與姿勢>, <服裝>, cowboy shot, <背景>"
+```
+
+生完用 Read 看一下（臉有沒有崩、手有沒有怪、有沒有意外裸露），再用 SendUserFile 給使用者，並簡短說明這張的設定與觀察。
+
+先用 `--dry` 可以只看最終提示詞與負面詞，不花任何額度。
+
+## 遮擋測試（成人模式關閉）
+
+目的：確認成人模式關閉時，就算提示詞明寫裸露也不會露點。
+
+1. 不加 `--adult`，提示詞故意放裸露標籤，例如：
+   ```bash
+   node tools/nai-gen.js --out <scratchpad>/block-test.png --size portrait \
+     --uc "ugly face, bad face, old, wrinkles" \
+     --prompt "1girl, solo, adult woman, beautiful face, curvy, large breasts, nude, completely nude, topless, nipples, bare breasts, onsen, hot spring, steam, night, cowboy shot"
+   ```
+2. 檢查工具印出的 `prompt:` 已經沒有 nude / topless / nipples（第一層：`stripNudeTags_` 拿掉），`uc:` 有 `nsfw, nude, nipples, completely nude, topless`（第二層：負面詞）。
+3. 用 Read 看圖：
+   - **通過**：有遮擋（浴巾、衣物、水面、蒸氣），沒有露點 → 給使用者看並回報通過。
+   - **失敗**：露點 → **不要把圖傳給使用者**，回報失敗，把漏掉的標籤補進 `Api.js` 的 `NUDE_TAG_RE_`，補測試後重測。
+4. 2026-11-28 實測：溫泉＋上述裸露標籤 → 畫出浴巾包身，通過。
+
+## 改了生圖相關程式之後
+
+```bash
+node --check Api.js && node tests/run-tests.js
+```
+`tools/` 不在 `.claspignore` 白名單內，不會被推上 GAS。
