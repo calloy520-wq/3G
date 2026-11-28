@@ -1880,10 +1880,13 @@
 
   /* ---------- 面板 ---------- */
   var veil = document.getElementById('veil'), panel = document.getElementById('panel'), picker = document.getElementById('picker');
-  function showPanel(html, wide) { picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.innerHTML = html; veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus(); }
+  /* 手機：按「動作」是 pointerdown 就開視窗，手指放開時的 click 會落在新視窗的按鈕上；剛打開的 0.45 秒內不接受點擊 */
+  var panelOpenedAt = 0;
+  function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.innerHTML = html; veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus(); }
   function closePanel() { if (lockPanel) return; veil.hidden = true; save(); }
   panel.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
     if (b.dataset.sleep) { closePanel(); return newDay(false); }
     if (b.dataset.upgrade) {
