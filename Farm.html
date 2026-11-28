@@ -97,6 +97,11 @@
   .deal { color: #c0392b; font-weight: bold; margin-left: 4px; }
   .festnote { background: #fff3c4; border-radius: 6px; padding: 6px 10px; }
   .riddle { font-size: 17px; line-height: 1.9; }
+  .vn .npc { flex-direction: column; align-items: center; gap: 0; margin: 0; }
+  .vn .npc img { width: auto; max-width: 86%; max-height: 52vh; object-fit: contain; margin-bottom: -10px; filter: drop-shadow(0 6px 10px rgba(47,36,24,0.25)); }
+  .vn .npc .emo { width: 190px; height: 190px; font-size: 120px; border-radius: 50%; margin-bottom: 8px; }
+  .vn .npc .say { width: 100%; box-sizing: border-box; font-size: 17px; line-height: 1.8; padding: 12px 16px; position: relative; z-index: 1; }
+  .vn .npc .who { font-size: 19px; }
   .chip.quest { color: #6b3d0a; background: #fff3c4; cursor: pointer; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .npc .emo { flex: 0 0 auto; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 56px; background: #efe3c8; border-radius: 8px; }
   .intro.chap h2 { font-size: 26px; letter-spacing: 4px; color: #8a3324; }
@@ -1095,7 +1100,7 @@
   function sayHead(who, text, mood) {
     if (NPC[who]) return npcHead(who, text);
     if (CAST[who]) { var src = genImg(who, mood || 'smile'); return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + CAST[who].name + '<small>' + CAST[who].title + '</small></div>' + esc(text) + '</div></div>'; }
-    if (who === 'me') return '<div class="npc"><img src="' + mySpriteSrc() + '" alt="" style="object-fit:contain"><div class="say"><div class="who">妳</div>' + esc(text) + '</div></div>';
+    if (who === 'me') { var meSrc = CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && S.avatar.outfit === 'farm' ? lookHero(S.avatar.base) : mySpriteSrc()); return '<div class="npc"><img src="' + meSrc + '" alt=""><div class="say"><div class="who">妳</div>' + esc(text) + '</div></div>'; }
     var w = SAYERS[who] || SAYERS.narr;
     if (!w[1]) return '<div class="intro"><p>' + esc(text) + '</p></div>';
     return '<div class="npc"><div class="emo">' + w[0] + '</div><div class="say"><div class="who">' + w[1] + '<small>' + w[2] + '</small></div>' + esc(text) + '</div></div>';
@@ -1106,7 +1111,7 @@
     if (!L) { var d = CUT.done; CUT = null; lockPanel = false; closePanel(); if (d) d(); refreshHud(); save(); cloudSave('force'); return; }
     var btn = '<div class="btns"><button class="main" type="button" data-cut="1">' + (L.btn || '繼續') + '</button></div>';
     if (L.title) return showPanel('<div class="intro chap"><h2>' + L.title + '</h2>' + (L.t ? '<p>' + esc(L.t) + '</p>' : '') + '</div>' + btn, true);
-    showPanel(sayHead(L.who, L.t, L.mood) + btn, true);
+    showPanel('<div class="vn">' + sayHead(L.who, L.t, L.mood) + '</div>' + btn, true);
   }
   function story() { S.story = S.story || {}; return S.story; }
   function fishCount() { var n = 0; GOOD_KEYS.forEach(function (k) { if (GOODS[k].kind === 'fish') n += S.bag[k] || 0; }); return n; }
@@ -1154,7 +1159,7 @@
       ], function () { gstate('doctor').met = true; toast('認識了醫館大夫白芷'); });
       return true;
     }
-    if (st.step === 'c1_wait' && where === 'village' && S.day >= 2) { storyC1(); return true; }
+    if (st.step === 'c1_wait' && (where === 'village' || where === 'morning') && S.day >= 6) { storyC1(); return true; }
     if (st.step === 'c1_find' && where === 'npc:tavern') { storyC1b(); return true; }
     if (st.step === 'c2_debt' && S.debt <= 0 && (where === 'debt' || where === 'morning' || where === 'village')) { storyC2(); return true; }
     if (st.step === 'c3_wait' && where === 'morning' && S.day >= st.at && Object.keys(S.shops || {}).length) { storyC3(); return true; }
@@ -2701,7 +2706,7 @@
     }
     if (p.look) return openLookPicker(true);
     var btn = '<div class="btns"><button class="main" type="button" data-intro="next">' + (introAt === INTRO.length - 1 ? '開始新生活' : '繼續') + '</button></div>';
-    if (p.m) return showPanel(npcHead('mayor', p.m) + btn, true);
+    if (p.m) return showPanel('<div class="vn">' + npcHead('mayor', p.m) + '</div>' + btn, true);
     showPanel('<div class="intro">' + (p.t ? '<h2>' + p.t + '</h2>' : '') + '<p>' + p.n + '</p></div>' + btn, true);
   }
   /* ---------- 還債 ---------- */
