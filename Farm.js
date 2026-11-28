@@ -359,9 +359,15 @@ function farmChat(name, genId, message, ctx) {
   return { reply: reply, mood: mood, affinity: delta, summary: newSummary, scene: scene };
 }
 
-// 每回合生圖：角色固定長相＋這一刻的表情與畫面；成人模式關閉（性感不露點）、免費範圍。圖片只回傳給前端，不存伺服器
+// 畫角色：固定長相＋表情＋畫面；成人模式關閉（性感不露點）、免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
 const FARM_IMG_DAILY_MAX_ = 60;
-function farmChatImage(name, charId, mood, scene) {
+const FARM_EVENT_SCENES_ = {
+  spring: { mood: 'blush, gentle smile', scene: 'onsen, hot spring, wrapped in towel, wet hair, steam, night, lanterns, rocks, upper body' },
+  wedding: { mood: 'blush, happy tears, smile', scene: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments, red candles, wedding chamber, upper body' },
+  fishing: { mood: 'smile', scene: 'fishing, holding fishing rod, riverbank, sitting, willow, sunset' },
+  mining: { mood: 'determined, sweat', scene: 'mountain cave, holding pickaxe, lantern light, rocks, crystals' }
+};
+function farmDrawCast_(name, charId, moodTags, scene) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
@@ -370,10 +376,22 @@ function farmChatImage(name, charId, mood, scene) {
   const used = Number(cache.get(key) || 0);
   if (used >= FARM_IMG_DAILY_MAX_) throw new Error('今天的圖畫太多了，明天再來吧');
   cache.put(key, String(used + 1), 86400);
-  const sc = String(scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-  const prompt = [FARM_LOOK_BASE_, g.look, FARM_MOOD_TAGS_[mood] || 'smile', sc || 'looking at viewer', 'cowboy shot, ancient chinese setting'].join(', ');
+  const sc = String(scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const prompt = [FARM_LOOK_BASE_, g.look, moodTags || 'smile', sc || 'looking at viewer', 'cowboy shot, ancient chinese setting'].join(', ');
   const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face', adultMode: false, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed };
+}
+
+// 每回合生圖：聊天時 AI 回傳的表情與畫面
+function farmChatImage(name, charId, mood, scene) {
+  return farmDrawCast_(name, charId, FARM_MOOD_TAGS_[mood] || 'smile', scene);
+}
+
+// 事件圖：一起泡溫泉、成親、派去釣魚挖礦……
+function farmEventImage(name, charId, eventId) {
+  const ev = FARM_EVENT_SCENES_[eventId];
+  if (!ev) throw new Error('沒有這個場景');
+  return farmDrawCast_(name, charId, ev.mood, ev.scene);
 }
 
 // 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）

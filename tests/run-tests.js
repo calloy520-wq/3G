@@ -423,6 +423,20 @@ test('farm：每回合生圖用角色固定長相＋畫面，成人模式關閉�
   assert.throws(() => c.farmChatImage('甲', 'nobody', 'smile', ''), /沒有這個人/);
 });
 
+test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫泉也維持不露點', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmEventImage('甲', 'xiangning', 'spring');
+  assert.ok(sent.input.includes('onsen') && sent.input.includes('towel') && sent.input.includes('black hair'));
+  assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
+  c.farmEventImage('甲', 'xiaotao', 'wedding');
+  assert.ok(sent.input.includes('wedding') && sent.input.includes('peach colored hair'));
+  assert.throws(() => c.farmEventImage('甲', 'xiaotao', 'evil'), /沒有這個場景/);
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
@@ -434,7 +448,7 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 console.log(pass + ' passed');

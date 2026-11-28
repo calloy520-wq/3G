@@ -189,6 +189,7 @@
   CROP_KEYS.forEach(function (k) { GOODS[k] = { name: CROPS[k].name, sell: CROPS[k].sell, kind: 'crop' }; });
   [['egg', '雞蛋', 50, 'animal'], ['milk', '牛奶', 120, 'animal'], ['wool', '羊毛', 220, 'animal'],
    ['fish_crucian', '鯽魚', 30, 'fish'], ['fish_carp', '鯉魚', 80, 'fish'], ['fish_grass', '草魚', 70, 'fish'], ['fish_mandarin', '鱖魚', 160, 'fish'], ['fish_gold', '金鯉', 500, 'fish'],
+   ['ore_copper', '銅礦', 60, 'ore'], ['ore_iron', '鐵礦', 110, 'ore'], ['ore_jade', '玉石', 450, 'ore'],
    ['bug_butterfly', '蝴蝶', 40, 'bug'], ['bug_dragonfly', '蜻蜓', 50, 'bug'], ['bug_cricket', '蟋蟀', 35, 'bug'], ['bug_firefly', '螢火蟲', 80, 'bug']
   ].forEach(function (g) { GOODS[g[0]] = { name: g[1], sell: g[2], kind: g[3] }; });
   var GOOD_KEYS = Object.keys(GOODS);
@@ -542,7 +543,7 @@
     if (t === 's') return fieldAction(f.x, f.y);
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
     if (t === 'J') return openNpc('mayor');
-    if (t === 'h') return soak();
+    if (t === 'h') return soak(undefined);
     if (t === 'w' && S.tool === 'rod') return startFishing(f.x, f.y);
     if (t === 'X') return ship();
     if (t === 'L' || t === 'w') {
@@ -571,6 +572,7 @@
     delete S.debris[k];
     var got = [];
     Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; got.push(MAT_NAME[m] + '+' + def.give[m]); });
+    if (d.k === 'rock' || (d.k === 'stone' && Math.random() < 0.25)) { var ore = rollOre(); if (ore) { S.bag[ore] = (S.bag[ore] || 0) + 1; got.push(GOODS[ore].name + '+1'); } }
     if (!P.job) toast('用' + def.tool + '清掉' + def.name + '　' + got.join(' '));
     refreshHud(); return true;
   }
@@ -603,6 +605,7 @@
     }
     refreshHud(); return true;
   }
+  function rollOre() { var r = Math.random(); return r < 0.05 ? 'ore_jade' : r < 0.2 ? 'ore_iron' : r < 0.55 ? 'ore_copper' : null; }
   function anim(sprite) { P.actDur = P.job ? 0.26 : 0.38; P.act = P.actDur; P.actSprite = sprite; }
   function ship() {
     var total = 0, n = 0;
@@ -747,7 +750,8 @@
     if (b.dataset.pick) { DICE.pick = b.dataset.pick; return openDice(); }
     if (b.dataset.roll) return rollDiceNow();
     if (b.dataset.pay) return payVisit(b.dataset.pay);
-    if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); return openGeneral(wi[0], { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', rest: '那我今天就偷個懶囉。' }[wi[1]]); }
+    if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '-' ? null : b.dataset.spa); }
+    if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); return openGeneral(wi[0], { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]); }
     if (b.dataset.imgset) return openImgSettings();
     if (b.dataset.imgtoggle) { setImgOn(!imgOn()); return openImgSettings(); }
     if (b.dataset.imgclear) { imgClear(); toast('本機圖片已清除'); return openImgSettings(); }
@@ -796,7 +800,7 @@
   var RUMORS = ['聽說河裡偶爾有金鯉，很難釣，一條值五百文。', '金瓜種子只有黑街買得到，春夏秋都能種。', '雞每天放草料就會下蛋，摸摸牠們會更親人。', '夏天晚上田邊會有螢火蟲，黑街收得很高。', '換季時不合季節的作物會枯掉，記得先收成。', '農場樹林裡的溫泉，一天能泡一次，很解乏。', '酒館最近來了幾位身手不凡的女子……'];
   var QUEST_WHO = ['王大娘', '李掌櫃', '張家姑娘', '趙阿婆', '陳書生', '鐵匠劉嫂'];
   function npcHead(id, say) {
-    var n = NPC[id], src = SRC['npc_' + (n.img || id)];
+    var n = NPC[id], src = CHAT_IMG[n.img || id] || SRC['npc_' + (n.img || id)];
     return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + n.name + '<small>' + n.title + '</small></div>' + esc(say || n.lines[Math.floor(Math.random() * n.lines.length)]) + '</div></div>';
   }
   function openNpc(id, say) {
@@ -1090,18 +1094,29 @@
   }
 
   /* ---------- 溫泉 ---------- */
-  function soak() {
+  function soak(withId) {
     if (S.spaDay !== S.day) S.spaN = 0;
     if ((S.spaN || 0) >= (spouseIs('xiangning') ? 2 : 1)) return toast('今天已經泡過了，明天再來');
-    S.spaDay = S.day; S.spaN = (S.spaN || 0) + 1; S.stamina = Math.min(100, S.stamina + 60); S.minutes += 60; fade = 0.7;
+    var mates = GEN_IDS.filter(function (id) { var st = gstate(id); return st.married || st.joined; });
+    if (withId === undefined && mates.length) {
+      return showPanel('<h2>泡溫泉</h2><p>要一個人泡，還是邀誰一起？一起泡會增加好感，有開生圖的話會畫下那一刻。</p><div class="scroll">' +
+        mates.map(function (id) { return '<div class="row"><span class="nm">' + CAST[id].name + '<br><span class="pr">' + hearts(gstate(id).aff) + '</span></span><button type="button" data-spa="' + id + '">邀她</button></div>'; }).join('') +
+        '</div><div class="btns"><button type="button" data-spa="-">一個人泡</button><button type="button" data-close>不泡了</button></div>', true);
+    }
+    S.spaDay = S.day; S.spaN = (S.spaN || 0) + 1;
+    if (withId && CAST[withId]) {
+      S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 60); S.minutes += 60;
+      var st2 = gstate(withId); addAff(withId, 4, false); st2.lastTalk = S.day; refreshHud(); cloudSave('force');
+      return eventPanel(withId, 'spring', '♨ 和' + CAST[withId].name + '一起泡溫泉', '熱氣氤氳，' + CAST[withId].name + '臉頰紅紅的。體力恢復了，好感 +4。');
+    } S.stamina = Math.min(100, S.stamina + 60); S.minutes += 60; fade = 0.7;
     refreshHud(); toast('泡了一小時溫泉，全身暖呼呼，體力恢復了！');
   }
 
   /* ---------- 角色（全鎮 14 位，都是成年女性）：遇見 → 聊天送禮 → 武將可邀請當同伴 → 每個人都能結婚，條件與加成各不相同 ---------- */
   var CAST = {
     hongling: { name: '燕紅綾', title: '赤焰槍將', kind: 'general', where: 'tavern', at: '在角落獨自喝酒', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'],
-      likes: ['fish_mandarin', 'fish_gold', 'milk', 'eggplant'], hates: ['bug_cricket'],
-      join: { need: function () { return S.rep >= 3; }, text: '鎮上聲望 3 以上', pts: 14, skill: ['clear'], helpText: '自己看有什麼做什麼，擅長開墾（力氣大）' },
+      likes: ['fish_mandarin', 'fish_gold', 'milk', 'eggplant', 'ore_iron'], hates: ['bug_cricket'],
+      join: { need: function () { return S.rep >= 3; }, text: '鎮上聲望 3 以上', pts: 14, skill: ['clear', 'mine'], helpText: '自己看有什麼做什麼，擅長開墾、挖礦（力氣大）' },
       wed: { need: function () { return gstate('hongling').joined; }, text: '先成為同伴', fee: 0 }, bonus: '工作力 1.5 倍；天天陪你，冷落也不太計較',
       lines: ['……本將的部隊散了，現在只是個酒客罷了。', '你的田種得還行嘛。', '哼，別以為請我喝酒我就會跟你走。'], yes: '……傻瓜，本將早就等你這句話了。以後，換我守著你。' },
     xue: { name: '司徒雪', title: '白衣軍師', kind: 'general', where: 'courtesan', at: '在閣中靜靜聽曲', moods: ['smile', 'shy', 'laugh'],
@@ -1111,7 +1126,7 @@
       lines: ['「采菊東籬下」……你的田，倒有幾分意思。', '天下紛亂，能在此聽一曲，已是福分。'], yes: '「執子之手，與子偕老」……我願意。' },
     cuiwei: { name: '林翠微', title: '翠羽弓手', kind: 'general', where: 'ranch', at: '在商行幫忙餵小雞', moods: ['smile', 'shy', 'angry'],
       likes: ['egg', 'cucumber', 'bug_dragonfly', 'bug_butterfly'], hates: ['wool'],
-      join: { need: function () { return S.animals.length >= 2; }, text: '自己養 2 隻以上動物', pts: 13, skill: ['feed', 'collect'], helpText: '自己看有什麼做什麼，擅長照顧動物' },
+      join: { need: function () { return S.animals.length >= 2; }, text: '自己養 2 隻以上動物', pts: 13, skill: ['feed', 'collect', 'fish'], helpText: '自己看有什麼做什麼，擅長照顧動物、釣魚' },
       wed: { need: function () { return gstate('cuiwei').joined && st_('bugs') >= 20; }, text: '先成為同伴、抓過 20 隻蟲', fee: 0 }, bonus: '每天自己割 6 份草料餵動物；動物好感成長加倍',
       lines: ['嘿！你也喜歡小動物嗎？', '我一箭可以射中百步外的蘋果喔！'], yes: '嗚哇……我、我願意！一輩子都願意！' },
     seed: { name: '蘇青禾', title: '青禾種子鋪', kind: 'town', where: 'seed', moods: ['smile'], likes: ['radish', 'melon', 'bug_butterfly'], hates: ['bug_cricket'],
@@ -1120,7 +1135,7 @@
     ranch: { name: '秦牧歌', title: '牧歌商行', kind: 'town', where: 'ranch', moods: ['smile'], likes: ['taro', 'cucumber', 'egg'], hates: ['fish_crucian'],
       wed: { need: function () { return S.animals.length >= 4; }, text: '養了 4 隻以上動物', fee: 0 }, bonus: '蛋奶毛出貨價 +30%；每天送 5 份草料',
       lines: ['要不要養隻雞？每天都會下蛋喔！', '動物每天要放草料，摸摸牠們會更親人！'], yes: '好耶！以後你家的動物，也是我家的動物了！' },
-    carpenter: { name: '公輸妍', title: '公輸木匠鋪', kind: 'town', where: 'carpenter', moods: ['smile'], likes: ['milk', 'fish_carp', 'melon'], hates: ['bug_butterfly'],
+    carpenter: { name: '公輸妍', title: '公輸木匠鋪', kind: 'town', where: 'carpenter', moods: ['smile'], likes: ['milk', 'fish_carp', 'melon', 'ore_iron', 'ore_copper'], hates: ['bug_butterfly'],
       wed: { need: function () { return S.houseLv >= 2; }, text: '房子擴建成瓦房', fee: 0 }, bonus: '擴建費用減半；每天早上送木料 3、石料 2',
       lines: ['木料石料帶來，什麼都能蓋。', '你家那間房子，是我蓋過最順手的。'], yes: '……我就勉強，替你蓋一輩子的房子吧。' },
     mayor: { name: '程婉', title: '里長府', kind: 'town', where: 'mayor', moods: ['smile'], likes: ['melon', 'milk', 'wool'], hates: ['fish_crucian'],
@@ -1129,13 +1144,13 @@
     tavern: { name: '柳如煙', title: '醉月酒館', kind: 'town', where: 'tavern', moods: ['smile'], likes: ['fish_mandarin', 'eggplant', 'taro'], hates: ['wool'],
       wed: { need: function () { return st_('shipped') >= 20000; }, text: '出貨總額 2 萬文', fee: 0 }, bonus: '出貨收入 +10%；酒館吃飯免費',
       lines: ['坐，喝一杯暖暖身子。', '你今天看起來挺累的，喝一杯？'], yes: '呵……原來是我先醉了。好，我嫁。' },
-    casino: { name: '金六娘', title: '金骰坊', kind: 'town', where: 'casino', moods: ['smile'], likes: ['fish_gold', 'melon', 'bug_firefly'], hates: ['taro'],
+    casino: { name: '金六娘', title: '金骰坊', kind: 'town', where: 'casino', moods: ['smile'], likes: ['fish_gold', 'melon', 'bug_firefly', 'ore_jade'], hates: ['taro'],
       wed: { need: function () { return st_('diceWins') >= 20; }, text: '在骰坊贏過 20 把', fee: 0 }, bonus: '骰寶贏錢多 25%',
       lines: ['買定離手～', '今天手氣如何呀？'], yes: '這一把，我押你。……輸了也認。' },
     black: { name: '影娘', title: '黑街', kind: 'town', where: 'black', moods: ['smile'], likes: ['fish_gold', 'bug_firefly', 'fish_mandarin'], hates: ['egg'],
       wed: { need: function () { return st_('blackSold') >= 30; }, text: '賣給黑街 30 件貨', fee: 0 }, bonus: '黑街收購價從 1.8 倍變 2.5 倍',
       lines: ['……你要的東西，這裡都有。', '別問來路。'], yes: '……（她第一次摘下了面巾）只為你。' },
-    xiangning: { name: '沈香凝', title: '香凝閣頭牌・琵琶', kind: 'courtesan', where: 'courtesan', at: '頭牌，琵琶冠絕一方', moods: ['smile'], visit: 1500, likes: ['melon', 'bug_firefly', 'wool'], hates: ['fish_crucian'],
+    xiangning: { name: '沈香凝', title: '香凝閣頭牌・琵琶', kind: 'courtesan', where: 'courtesan', at: '頭牌，琵琶冠絕一方', moods: ['smile'], visit: 1500, likes: ['melon', 'bug_firefly', 'wool', 'ore_jade'], hates: ['fish_crucian'],
       wed: { need: function () { return S.rep >= 10; }, text: '聲望 10、贖身費 30000 文', fee: 30000 }, bonus: '每晚彈琴，早上體力 150；溫泉一天可泡兩次',
       lines: ['公子……今晚想聽哪一曲？', '一曲琵琶，解千般愁。'], yes: '這一生的曲子……從今往後，只彈給你一個人聽。' },
     meier: { name: '蘇媚兒', title: '香凝閣紅牌・舞姬', kind: 'courtesan', where: 'courtesan', at: '舞姬，最會逗人開心', moods: ['smile'], visit: 1000, likes: ['egg', 'melon', 'bug_butterfly'], hates: ['fish_carp'],
@@ -1294,6 +1309,19 @@
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
   }
 
+  /* 事件圖：有開生圖就畫一張，沒開或試玩版就用立繪 */
+  function eventPanel(id, ev, title, text) {
+    var g = CAST[id], img = CHAT_IMG[id] || genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
+    var draw = imgOn() && HAS_GAS;
+    showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
+      (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns"><button class="main" type="button" data-close>好</button></div>', true);
+    if (!draw) return;
+    google.script.run.withSuccessHandler(function (res) {
+      if (!res || !res.base64) return;
+      CHAT_IMG[id] = res.base64; imgStore(id, res.base64);
+      var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
+    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev);
+  }
   function giftPicker(id) {
     var g = CAST[id], own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; });
     if (!own.length) return openGeneral(id, '你身上什麼都沒帶嘛。');
@@ -1323,8 +1351,7 @@
     var g = CAST[id], st = gstate(id);
     if (st.married || st.aff < 100 || !g.wed.need() || !(S.ring > 0) || S.money < g.wed.fee) return;
     S.ring -= 1; S.money -= g.wed.fee; st.married = true; st.lastTalk = S.day; S.spouses = (S.spouses || []).concat([{ id: id, day: S.day }]); refreshHud(); cloudSave('force');
-    showPanel('<h2>🎉 成親了！</h2>' + '<div class="npc"><img src="' + (CHAT_IMG[id] || genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'laugh')) + '" alt=""><div class="say"><div class="who">' + g.name + '</div>' + esc(g.yes) + '</div></div>' +
-      '<p>' + g.name + '搬進你家了。婚後加成：<b>' + esc(g.bonus) + '</b>。每天早上還會一起吃早餐。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>', true);
+    eventPanel(id, 'wedding', '🎉 成親了！', '<b>' + g.name + '：</b>' + esc(g.yes) + '<br><br>' + g.name + '搬進你家了。婚後加成：<b>' + esc(g.bonus) + '</b>。');
   }
 
   /* ---------- 骰寶：選籌碼、押注，搖骰盅開骰 ---------- */
@@ -1396,9 +1423,9 @@
   function plotsToWater(n) { var c = 0; Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (c < n && pl.till && pl.crop && !pl.wet && !plotReady(pl)) { pl.wet = true; c++; } }); return c; }
   function feedAll() { var c = 0; S.animals.forEach(function (a) { if (!a.fed && S.mat.grass > 0) { a.fed = true; S.mat.grass--; c++; } }); return c; }
   /* 同伴武將：每天早上依工作力「看有什麼做什麼」（收成→澆水→餵動物→收產物→開墾），各有擅長；可以指定工作或休息 */
-  var WORK_MODES = { auto: '自動（看有什麼做什麼）', field: '只顧田（收成、澆水）', animal: '只顧動物（餵食、收產物）', clear: '只開墾（清雜物）', rest: '今天休息' };
-  var WORK_ORDER = { auto: ['harvest', 'water', 'feed', 'collect', 'clear'], field: ['harvest', 'water'], animal: ['feed', 'collect'], clear: ['clear'], rest: [] };
-  var TASK_NAME = { harvest: '收成', water: '澆水', feed: '餵動物', collect: '收蛋奶毛', clear: '清雜物' };
+  var WORK_MODES = { auto: '自動（看有什麼做什麼）', field: '顧田（收成、澆水）', animal: '顧動物（餵食、收產物）', clear: '開墾（清雜物）', fish: '去釣魚（魚放進背簍）', mine: '去後山挖礦（石料、礦石）', rest: '今天休息' };
+  var WORK_ORDER = { auto: ['harvest', 'water', 'feed', 'collect', 'clear'], field: ['harvest', 'water'], animal: ['feed', 'collect'], clear: ['clear'], fish: ['fish'], mine: ['mine'], rest: [] };
+  var TASK_NAME = { harvest: '收成', water: '澆水', feed: '餵動物', collect: '收蛋奶毛', clear: '清雜物', fish: '釣到魚', mine: '挖礦' };
   function inFieldK(k) { var x = k % FW, y = Math.floor(k / FW); return x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1; }
   function helperWork(id) {
     var g = CAST[id], st = gstate(id), mode = WORK_MODES[st.work] ? st.work : 'auto';
@@ -1411,8 +1438,9 @@
       if (t === 'feed') list = S.animals.filter(function (a) { return !a.fed; });
       if (t === 'collect') list = S.animals.filter(function (a) { return a.ready; });
       if (t === 'clear') list = Object.keys(S.debris).filter(inFieldK);
+      if (t === 'fish' || t === 'mine') list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
       for (var i = 0; i < list.length; i++) {
-        var it = list[i], c = cost(t, t === 'clear' && DEBRIS[S.debris[it].k].hp > 1 ? 3 : 1);
+        var it = list[i], c = cost(t, t === 'clear' && DEBRIS[S.debris[it].k].hp > 1 ? 3 : (t === 'fish' || t === 'mine') ? 2 : 1);
         if (pts < c) break;
         if (t === 'feed' && S.mat.grass <= 0) break;
         pts -= c; done[t] = (done[t] || 0) + 1;
@@ -1420,10 +1448,14 @@
         if (t === 'water') S.plots[it].wet = true;
         if (t === 'feed') { it.fed = true; S.mat.grass--; }
         if (t === 'collect') { it.ready = false; var prod = ANIMALS[it.kind].product; S.bag[prod] = (S.bag[prod] || 0) + 1; }
+        if (t === 'fish') { var fk = pickFish().k; S.bag[fk] = (S.bag[fk] || 0) + 1; addStat('fish'); (done.items = done.items || []).push(GOODS[fk].name); }
+        if (t === 'mine') { var o = rollOre(); if (o) { S.bag[o] = (S.bag[o] || 0) + 1; (done.items = done.items || []).push(GOODS[o].name); } else S.mat.stone += 2; }
         if (t === 'clear') { var def = DEBRIS[S.debris[it].k]; Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; }); delete S.debris[it]; }
       }
     });
+    var items = done.items; delete done.items;
     var parts = Object.keys(done).map(function (t) { return TASK_NAME[t] + ' ' + done[t]; });
+    if (items && items.length) { var cnt = {}; items.forEach(function (n) { cnt[n] = (cnt[n] || 0) + 1; }); parts.push('（' + Object.keys(cnt).map(function (n) { return n + '×' + cnt[n]; }).join('、') + '）'); }
     if (mode === 'rest') return g.name + '今天休息';
     return parts.length ? g.name + '：' + parts.join('、') : g.name + '看了一圈，今天沒什麼要做的';
   }
@@ -1440,7 +1472,7 @@
       if (sp === 'xiangning') { S.stamina = Math.max(S.stamina, 150); notes.push(name + '昨晚為你彈了一夜琵琶，今天體力 150'); }
       if (sp === 'xiaotao') { n2 = plotsToWater(6); var f2 = feedAll(); S.stamina = Math.max(S.stamina, 120); notes.push(name + '澆了 ' + n2 + ' 株、餵了 ' + f2 + ' 隻動物，還做了早餐'); }
       var away = S.day - (st.lastTalk || S.day);
-      if (away >= (sp === 'hongling' ? 6 : 3)) { st.aff = Math.max(0, st.aff - 2); notes.push('💔 ' + name + '已經 ' + away + ' 天沒和你說話了，有點寂寞（好感 −2）'); }
+      if (away >= (sp === 'hongling' ? 6 : 4)) notes.push('💭 ' + name + '好像有點想你（' + away + ' 天沒好好說話了）');
     });
     if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
     return notes;
