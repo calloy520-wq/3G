@@ -95,6 +95,9 @@
   .hagb { flex-wrap: wrap; }
   .hagb button { flex: 1 1 30%; }
   .deal { color: #c0392b; font-weight: bold; margin-left: 4px; }
+  .chip.quest { color: #6b3d0a; background: #fff3c4; cursor: pointer; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .npc .emo { flex: 0 0 auto; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 56px; background: #efe3c8; border-radius: 8px; }
+  .intro.chap h2 { font-size: 26px; letter-spacing: 4px; color: #8a3324; }
   .looks button.mk { justify-content: center; border-style: dashed; }
   .looks button.mk b { font-size: 34px; line-height: 1.6; }
   .looks button.mk small { font-size: 11px; color: #7a6a52; }
@@ -151,6 +154,7 @@
   <div class="chip"><span class="num" id="hClock">06:00</span></div>
   <div class="chip"><span class="num" id="hMoney">300 文</span></div>
   <div class="chip debt" id="hDebtChip" hidden>欠<span class="num" id="hDebt"></span></div>
+  <div class="chip quest" id="hQuest" hidden></div>
   <div class="chip">體力<span class="stam"><i id="hStam"></i></span></div>
   <div class="chip" id="hMat">木 0　石 0　草 0</div>
   <div class="chip" id="hBag">背簍 空</div>
@@ -741,8 +745,253 @@
     if (total) { S.money += total; addStat('shopIncome', total); gainXp('trade', Math.max(1, Math.floor(total / 120))); }
     return notes;
   }
-  function shopEventRate(id) { return 1; }
-  function storyHook(ev) { }
+  function shopEventRate(id) { var st = story(); return (st.step === 'c3_tasting' ? 0.6 : 1) * (st.fame ? 1.2 : 1); }
+  /* ---------- 地契：第五章後在里長府收購，老闆照常營業、每天付租金；買下全部就是桃源鎮主 ---------- */
+  var DEEDS = {
+    seed:      { price: 30000, rent: 500 },
+    ranch:     { price: 45000, rent: 750 },
+    carpenter: { price: 40000, rent: 650 },
+    tavern:    { price: 60000, rent: 1000 },
+    black:     { price: 70000, rent: 1200 },
+    casino:    { price: 90000, rent: 1600 },
+    courtesan: { price: 110000, rent: 2000 }
+  };
+  var DEED_IDS = Object.keys(DEEDS);
+  var DEED_SAY = { seed: '以後也請多關照我的種子鋪喔！', ranch: '房東大人～動物們也要叫妳老闆了！', carpenter: '房子是妳的，手藝還是我的。', tavern: '那以後喝酒，房東大人可要常來。', black: '……有意思。從今天起，黑街聽妳的。', casino: '哎呀，連莊家都輸給妳了！', courtesan: '姑娘們都說，以後要好好服侍東家呢。' };
+  function deedCount() { return DEED_IDS.filter(function (k) { return S.deeds && S.deeds[k]; }).length; }
+  function deedRows() {
+    return '<h3>地契（' + deedCount() + '／' + DEED_IDS.length + '）</h3>' + DEED_IDS.map(function (k) {
+      var d = DEEDS[k], own = S.deeds && S.deeds[k], b = TOWN_BUILDINGS.filter(function (x) { return x.id === k; })[0];
+      return '<div class="row"><span class="nm">' + (own ? '🏮 ' : '') + b.label + '<br><span class="pr">' + (own ? '妳的・' : fmtMoney(d.price) + '・') + '每天收租 ' + fmtMoney(d.rent) + '</span></span>' +
+        (own ? '' : '<button type="button" data-deed="' + k + '"' + (S.money >= d.price ? '' : ' disabled') + '>收購</button>') + '</div>';
+    }).join('');
+  }
+  function buyDeed(k) {
+    var d = DEEDS[k];
+    if (!d || (S.deeds && S.deeds[k]) || S.money < d.price || story().step !== 'c6_deeds') return openNpc('mayor');
+    S.money -= d.price; S.deeds = S.deeds || {}; S.deeds[k] = S.day; S.rep = (S.rep || 0) + 3; gainXp('trade', 40); refreshHud(); cloudSave('force');
+    banner('🏮 收購地契！', NPC[k] ? NPC[k].title + ' 歸妳了' : '');
+    if (deedCount() >= DEED_IDS.length) return storyEnding();
+    openNpc(k, DEED_SAY[k] || '請多指教，東家。');
+  }
+  function rentMorning() {
+    var total = 0; DEED_IDS.forEach(function (k) { if (S.deeds && S.deeds[k]) total += DEEDS[k].rent; });
+    if (!total) return '';
+    S.money += total; addStat('rent', total);
+    return '🏮 收租：' + deedCount() + ' 間，' + fmtMoney(total);
+  }
+  function storyEnding() {
+    var st = story(), sp = spouseIds()[0];
+    cutscene([
+      { title: '終章　桃源鎮主', t: '最後一張地契，蓋上了紅印。' },
+      { who: 'mayor', t: '……全鎮的地契，都在妳手上了。還記得妳倒在溪邊那天嗎？身上一文錢都沒有。' },
+      { who: 'thug', t: '老闆娘！不，鎮主大人！兄弟們給您磕頭了！' },
+      { who: 'crowd', t: '鎮主！鎮主！鎮主！' },
+      sp ? { who: sp, t: '……妳做到了。我一直都知道，妳會的。' } : { who: 'hongling', mood: 'laugh', t: '哈！本將果然沒看錯人。' },
+      { who: 'me', t: '（加班到深夜的那個我，大概永遠想不到吧——）' },
+      { who: 'me', t: '從今天起，桃源鎮就是我的家。' }
+    ], function () {
+      st.step = 'end'; st.lord = 1; S.rep = (S.rep || 0) + 30;
+      storyDone('終章　桃源鎮主：買下了整個桃源鎮');
+      banner('👑 桃源鎮主', '恭喜！買下了整個桃源鎮');
+      eventPanel(sp || 'mayor', 'feast', '桃源鎮主', '全鎮張燈結綵，為妳辦了三天三夜的宴席。<br><br>（這是第一部的結局。之後還會有更多——鄰鎮、更大的天下……）');
+    });
+  }
+  /* ---------- 主線劇情：一章一個明顯節點（紅果短劇式：被欺負 → 找到幫手 → 當眾打臉） ---------- */
+  var CUT = null;
+  var SAYERS = { thug: ['😠', '刀疤劉', '鎮上的地痞'], minion: ['😬', '小嘍囉', '刀疤劉的手下'], rival: ['🤑', '錢萬貫', '黃金樓老闆'], crowd: ['👥', '鎮民們', ''], yamen: ['🏯', '縣衙差役', ''], narr: ['', '', ''] };
+  function sayHead(who, text, mood) {
+    if (NPC[who]) return npcHead(who, text);
+    if (CAST[who]) { var src = genImg(who, mood || 'smile'); return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + CAST[who].name + '<small>' + CAST[who].title + '</small></div>' + esc(text) + '</div></div>'; }
+    if (who === 'me') return '<div class="npc"><img src="' + mySpriteSrc() + '" alt="" style="object-fit:contain"><div class="say"><div class="who">妳</div>' + esc(text) + '</div></div>';
+    var w = SAYERS[who] || SAYERS.narr;
+    if (!w[1]) return '<div class="intro"><p>' + esc(text) + '</p></div>';
+    return '<div class="npc"><div class="emo">' + w[0] + '</div><div class="say"><div class="who">' + w[1] + '<small>' + w[2] + '</small></div>' + esc(text) + '</div></div>';
+  }
+  function cutscene(lines, done) { CUT = { lines: lines, i: 0, done: done }; lockPanel = true; cutStep(); }
+  function cutStep() {
+    var L = CUT.lines[CUT.i];
+    if (!L) { var d = CUT.done; CUT = null; lockPanel = false; closePanel(); if (d) d(); refreshHud(); save(); cloudSave('force'); return; }
+    var btn = '<div class="btns"><button class="main" type="button" data-cut="1">' + (L.btn || '繼續') + '</button></div>';
+    if (L.title) return showPanel('<div class="intro chap"><h2>' + L.title + '</h2>' + (L.t ? '<p>' + esc(L.t) + '</p>' : '') + '</div>' + btn, true);
+    showPanel(sayHead(L.who, L.t, L.mood) + btn, true);
+  }
+  function story() { S.story = S.story || {}; return S.story; }
+  function fishCount() { var n = 0; GOOD_KEYS.forEach(function (k) { if (GOODS[k].kind === 'fish') n += S.bag[k] || 0; }); return n; }
+  function modernFood() { var n = 0; GOOD_KEYS.forEach(function (k) { if (GOODS[k].modern && (GOODS[k].kind === 'dish' || GOODS[k].kind === 'drink')) n += S.bag[k] || 0; }); return n; }
+  function joinedIds() { return GEN_IDS.filter(function (g) { var st = gstate(g); return st.joined || st.married; }); }
+  /* 目前目標（顯示在畫面上方的「📜」） */
+  function storyGoal() {
+    var st = story();
+    switch (st.step) {
+      case 'c1_find': return '去醉月酒館打聽消息';
+      case 'c1_food': return '給紅衣女子帶吃的：魚 ' + Math.min(3, fishCount()) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到酒館）';
+      case 'c2_debt': return '還清安家錢（還欠 ' + fmtMoney(S.debt) + '）';
+      case 'c2_shop': return '買下鎮上的鋪面，開第一家店';
+      case 'c3_tasting': return '做 5 份現代料理或飲品，到里長府辦試吃會（' + Math.min(5, modernFood()) + '／5）';
+      case 'c4_fight': return joinedIds().length ? '到里長府，帶同伴去守店' : '找一位同伴加入（例如酒館的燕紅綾），再到里長府';
+      case 'c5_case': return '到里長府：繳 5 貫保證金，並讓里長好感 40 以上（' + gstate('mayor').aff + '／40）';
+      case 'c6_deeds': return '收購鎮上的地契（' + deedCount() + '／' + DEED_IDS.length + '）';
+      default: return '';
+    }
+  }
+  function openStoryLog() {
+    var st = story(), g = storyGoal(), log = (st.log || []).slice().reverse();
+    showPanel('<h2>📜 主線</h2>' + (g ? '<h3>現在要做</h3><p>' + esc(g) + '</p>' : '<p>目前沒有主線任務，好好過日子吧。</p>') +
+      (log.length ? '<h3>走過的路</h3>' + log.map(function (t) { return '<p class="pr">✔ ' + esc(t) + '</p>'; }).join('') : '') +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
+  }
+  function storyDone(text) { var st = story(); st.log = (st.log || []).concat([text]).slice(-20); }
+  function storyHook(ev) {
+    var st = story();
+    if (ev === 'shop' && st.step === 'c2_shop') { storyDone('第二章　第一桶金：開了第一家店'); st.step = 'c3_wait'; st.at = S.day + 2; banner('📜 第二章完成', '開了第一家店！'); }
+  }
+  /* 劇情觸發點：進鎮、開店家、早上起床、還清債 */
+  function storyCheck(where) {
+    var st = story();
+    if (CUT || introAt >= 0) return false;
+    if (!st.step) st.step = 'c1_wait';
+    if (st.step === 'c1_wait' && where === 'village' && S.day >= 2) { storyC1(); return true; }
+    if (st.step === 'c1_find' && where === 'npc:tavern') { storyC1b(); return true; }
+    if (st.step === 'c2_debt' && S.debt <= 0 && (where === 'debt' || where === 'morning' || where === 'village')) { storyC2(); return true; }
+    if (st.step === 'c3_wait' && where === 'morning' && S.day >= st.at && Object.keys(S.shops || {}).length) { storyC3(); return true; }
+    if (st.step === 'c4_wait' && where === 'morning' && S.day >= st.at) { storyC4(); return true; }
+    if (st.step === 'c5_wait' && where === 'morning' && S.day >= st.at && (S.rep || 0) >= 25) { storyC5(); return true; }
+    return false;
+  }
+  function storyC1() {
+    var st = story();
+    cutscene([
+      { title: '第一章　惡霸上門', t: '桃源鎮的廣場上，傳來一陣吵鬧……' },
+      { who: 'thug', t: '這個月的「平安錢」呢？交不出來，攤子就別擺了！' },
+      { who: 'seed', t: '劉、劉大哥，這個月種子賣得不好，能不能寬限幾天……' },
+      { who: 'narr', t: '「嘩啦」一聲，刀疤劉一腳踢翻了青禾的種子攤，種子撒了一地。' },
+      { who: 'crowd', t: '（竊竊私語）又是刀疤劉……官府遠在天邊，誰管得了他們……' },
+      { who: 'mayor', t: '……我寫過三次狀子了，縣衙一次也沒派人來。' },
+      { who: 'me', t: '（太過分了……可是我一個人也打不過他們。）' },
+      { who: 'tavern', t: '姑娘，借一步說話。我酒館裡這幾天來了個紅衣女子，一桿長槍從不離身……說不定她有辦法。' }
+    ], function () { st.step = 'c1_find'; toast('📜 去醉月酒館找那位紅衣女子'); });
+  }
+  function storyC1b() {
+    var st = story();
+    cutscene([
+      { who: 'tavern', t: '就是她，坐在角落那位。' },
+      { who: 'hongling', mood: 'angry', t: '……看什麼看？本將現在只是個酒客。' },
+      { who: 'me', t: '外面有地痞欺負鎮上的人，妳能不能幫幫忙？' },
+      { who: 'hongling', t: '想請本將出手？……先說好，本將三天沒吃一頓像樣的了。' },
+      { who: 'hongling', mood: 'laugh', t: '去弄點吃的來——魚三條、青菜兩把。吃飽了，什麼都好說。' }
+    ], function () { st.step = 'c1_food'; gstate('hongling').met = true; toast('📜 魚 3 條、青菜 2 把，交到酒館'); });
+  }
+  function storyC1Feed() {
+    var st = story(), need = 3;
+    GOOD_KEYS.forEach(function (k) { if (need > 0 && GOODS[k].kind === 'fish') { var q = Math.min(need, S.bag[k] || 0); S.bag[k] -= q; need -= q; } });
+    S.bag.cabbage -= 2;
+    cutscene([
+      { who: 'hongling', mood: 'laugh', t: '（狼吞虎嚥）……嗯！這魚烤得不錯！好，這頓飯本將記下了。' },
+      { who: 'narr', t: '隔天，刀疤劉又帶著小弟來到廣場。' },
+      { who: 'thug', t: '喲，今天怎麼大家都在？正好，平安錢一起交——' },
+      { who: 'hongling', mood: 'angry', t: '平安錢？好啊。本將這桿槍，就是妳們的「平安」。' },
+      { who: 'minion', t: '老、老大，她、她的槍……！' },
+      { who: 'narr', t: '紅光一閃——三招之內，刀疤劉的大刀飛上了屋頂，人跪在青禾的攤子前。' },
+      { who: 'thug', t: '女俠饒命！女俠饒命！我們再也不敢了！' },
+      { who: 'crowd', t: '好！！！（全鎮歡聲雷動）' },
+      { who: 'hongling', mood: 'smile', t: '要謝，就謝這位姑娘的那頓飯吧。' }
+    ], function () {
+      st.step = 'c2_debt'; S.rep = (S.rep || 0) + 10; addAff('hongling', 20); addAff('seed', 10);
+      storyDone('第一章　惡霸上門：燕紅綾趕走了刀疤劉');
+      banner('📜 第一章完成', '鎮上聲望 +10・燕紅綾好感 +20');
+      eventPanel('hongling', 'duel', '赤焰槍將', '一桿長槍，震住了整條街。鎮上的人都在傳——那位種田的姑娘，請得動女將軍。<br><br>（燕紅綾現在可以邀請加入了。下一步：還清安家錢。）');
+    });
+  }
+  function storyC2() {
+    var st = story();
+    cutscene([
+      { title: '第二章　第一桶金', t: '無債一身輕。' },
+      { who: 'mayor', t: '安家錢還清了，接下來有什麼打算？只種田的話，可惜了妳那些奇奇怪怪的點子。' },
+      { who: 'mayor', t: '北街和南街還有幾間空鋪面在找買主。開間店吧——我看好妳。' },
+      { who: 'me', t: '（開店……！前世學的那些東西，終於派上用場了。）' }
+    ], function () { st.step = 'c2_shop'; toast('📜 到鎮上的空鋪面，買下來開店'); });
+  }
+  function storyC3() {
+    var st = story();
+    cutscene([
+      { title: '第三章　同行相輕', t: '妳的店生意越來越好，有人坐不住了。' },
+      { who: 'rival', t: '各位街坊！那間新店的東西來路不明，吃了會鬧肚子！還是來我黃金樓，老字號，信得過！' },
+      { who: 'crowd', t: '真的假的……？那我們還是別去了吧……' },
+      { who: 'mayor', t: '錢萬貫在鎮上做了二十年買賣，大家都習慣聽他的。這下麻煩了……' },
+      { who: 'me', t: '謠言止於事實。我辦一場試吃會——讓大家親口嚐嚐，到底誰的東西好！' }
+    ], function () { st.step = 'c3_tasting'; toast('📜 做 5 份現代料理或飲品，到里長府辦試吃會（謠言期間店裡客人變少）'); });
+  }
+  function storyC3Feast() {
+    var st = story(), need = 5;
+    GOOD_KEYS.forEach(function (k) { if (need > 0 && GOODS[k].modern && (GOODS[k].kind === 'dish' || GOODS[k].kind === 'drink')) { var q = Math.min(need, S.bag[k] || 0); S.bag[k] -= q; need -= q; } });
+    cutscene([
+      { who: 'narr', t: '試吃會當天，里長府前擠滿了人。' },
+      { who: 'crowd', t: '這是什麼？香得不得了……！' },
+      { who: 'seed', t: '（咬一口）……天啊！我從來沒吃過這麼好吃的東西！' },
+      { who: 'rival', t: '哼，不過是些旁門左道——（嚐了一口）……！！' },
+      { who: 'crowd', t: '錢老闆，你說吃了會鬧肚子？我看是你的心鬧肚子吧！哈哈哈！' },
+      { who: 'rival', t: '妳、妳給我記住！（灰頭土臉地擠出人群）' },
+      { who: 'mayor', t: '恭喜。從今天起，鎮上沒人不知道妳的店了。' }
+    ], function () {
+      st.step = 'c4_wait'; st.at = S.day + 4; st.fame = 1; S.rep = (S.rep || 0) + 10; addAff('mayor', 10);
+      storyDone('第三章　同行相輕：試吃會打臉錢萬貫');
+      banner('📜 第三章完成', '店鋪名氣大增：客人永久 +20%・聲望 +10');
+      eventPanel('mayor', 'feast', '試吃會大成功', '人群裡不知道誰喊了一聲「老闆娘，明天還有嗎？」——全場大笑。<br><br>（店裡客人永久 +20%。）');
+    });
+  }
+  function storyC4() {
+    var st = story();
+    cutscene([
+      { title: '第四章　夜襲', t: '深夜，有人急急敲門。' },
+      { who: 'seed', t: '不、不好了！刀疤劉帶了二十幾個人回來，說要砸了妳的店！還說……是黃金樓出的錢！' },
+      { who: 'me', t: '錢萬貫……好，這次就把帳一起算清楚。' }
+    ], function () { st.step = 'c4_fight'; toast('📜 找同伴，到里長府集合'); });
+  }
+  function storyC4Fight() {
+    var st = story(), ids = joinedIds(), pal = ['hongling', 'lengyue', 'cuiwei', 'xue'].filter(function (g) { return ids.indexOf(g) >= 0; })[0] || ids[0];
+    var nm = CAST[pal].name;
+    cutscene([
+      { who: 'thug', t: '上次是老子大意！今天二十個兄弟，看誰還護得了妳！' },
+      { who: pal, mood: 'angry', t: '護她？用不著。……妳們二十個，一起上吧。' },
+      { who: 'narr', t: '月光下，' + nm + '的身影快得看不清。一盞茶的功夫，二十個人全躺在地上哀嚎。' },
+      { who: 'minion', t: '老大……我們……打不過啊……' },
+      { who: 'thug', t: '（撲通跪下）姑奶奶！是錢萬貫給了我們十貫錢叫我們來的！我們願意作證！' },
+      { who: 'me', t: '作證就好。以後別再收什麼平安錢了——來我這裡做工，我付妳們工錢。' },
+      { who: 'thug', t: '……真、真的？兄弟們！以後我們跟著老闆娘混了！' },
+      { who: 'yamen', t: '（遠處）錢萬貫！縣衙接到狀子，跟我們走一趟！' }
+    ], function () {
+      st.step = 'c5_wait'; st.at = S.day + 5; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
+      storyDone('第四章　夜襲：' + nm + '一人擊退二十人，刀疤劉成了妳的夥計');
+      banner('📜 第四章完成', '刀疤劉和小弟們成了妳的夥計：每天幫忙澆水、清雜物');
+      eventPanel(pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（刀疤劉一夥人每天早上會來幫妳澆水、清雜物。）');
+    });
+  }
+  function storyC5() {
+    var st = story();
+    cutscene([
+      { title: '第五章　縣令的算盤', t: '錢萬貫入獄後沒多久，縣衙來人了。' },
+      { who: 'yamen', t: '奉縣令大人之命：桃源鎮新開的店鋪，一律要繳「新商稅」，每間五十貫！繳不出來，就封店！' },
+      { who: 'mayor', t: '……五十貫？這根本是搶錢。錢萬貫跟縣令是姻親，這是在替他出氣。' },
+      { who: 'mayor', t: '我在州府有位舊識。妳先繳五貫保證金把差役穩住，我寫封信上去——但我得先確定，妳是值得我賭上烏紗帽的人。' }
+    ], function () { st.step = 'c5_case'; toast('📜 繳 5 貫保證金，讓里長好感 40 以上'); });
+  }
+  function storyC5Win() {
+    var st = story();
+    S.money -= 5000;
+    cutscene([
+      { who: 'mayor', t: '信送出去了。……我這輩子，第一次為一個外地來的姑娘這麼拚。' },
+      { who: 'narr', t: '十天後，州府的快馬進了桃源鎮。' },
+      { who: 'yamen', t: '州府令：縣令勾結奸商、濫收稅銀，即日革職查辦！桃源鎮新商稅……作廢！' },
+      { who: 'crowd', t: '好！！！老闆娘萬歲！里長萬歲！' },
+      { who: 'mayor', t: '州府還批了一件事——准許妳收購鎮上的地契。從今以後，這鎮子的未來，妳也有一份了。' }
+    ], function () {
+      st.step = 'c6_deeds'; S.rep = (S.rep || 0) + 15; addAff('mayor', 15);
+      storyDone('第五章　縣令的算盤：州府撤了縣令，准許收購地契');
+      banner('📜 第五章完成', '解鎖：收購地契（里長府）');
+      eventPanel('mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳拿命拚來的。」<br><br>（到里長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）');
+    });
+  }
   function buildVillage() {
     var W = 32, H = 22, t = [], signs = {}, warps = {}, bld = {}, x, y;
     function set(x, y, v) { t[y * W + x] = v; }
@@ -824,7 +1073,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {},
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {},
       avatar: { base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -873,6 +1122,9 @@
     Object.keys(d.recipes).forEach(function (k) { if (!RECIPES[k]) delete d.recipes[k]; });
     if (!d.tech || typeof d.tech !== 'object') d.tech = {};
     Object.keys(d.tech).forEach(function (k) { if (!TECHS[k]) delete d.tech[k]; });
+    if (!d.story || typeof d.story !== 'object') d.story = {};
+    if (!d.deeds || typeof d.deeds !== 'object') d.deeds = {};
+    Object.keys(d.deeds).forEach(function (k) { if (!DEEDS[k]) delete d.deeds[k]; });
     /* 店鋪 */
     if (!d.shops || typeof d.shops !== 'object') d.shops = {};
     Object.keys(d.shops).forEach(function (l) {
@@ -914,6 +1166,7 @@
     PRES.others = {}; PRES.lastSend = 0; BUGS = []; FISHING = null;
     S.map = id; M = MAPS[id]; P.path = []; P.after = null; keys = {};
     placePlayer(x, y, dir); fade = 1; refreshHud();
+    if (id === 'village' && !VISIT && S.intro) setTimeout(function () { if (veil.hidden) storyCheck('village'); }, 700);
   }
   function tryWarp(x, y) {
     var w = M.warps[idx(x, y)];
@@ -1158,7 +1411,7 @@
     }
     if (S.upgradePending) { S.houseLv = 2; S.upgradePending = false; built = true; buildAll(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
-    var shopNotes = shopsMorning();
+    var shopNotes = shopsMorning(), rentNote = rentMorning(); if (rentNote) shopNotes.push(rentNote);
     var products = 0;
     S.animals.forEach(function (a) {
       var def = ANIMALS[a.kind];
@@ -1189,7 +1442,7 @@
       (S.money < 20 && CROP_KEYS.every(function (k) { return !S.seeds[k]; }) ? '<p>💡 沒錢也沒種子？拿釣竿去河邊釣魚、用網子抓蟲，放進出貨箱就能換錢；鎮上的委託也有報酬。</p>' : '') +
       (S.debt > 0 && S.day % 7 === 0 ? '<p>📜 里長程婉託人帶話：「還欠 ' + fmtMoney(S.debt) + '，不急，身子要緊。」</p>' : '') +
       (HAS_GAS ? '<p>進度已存進雲端，部署更新也不會遺失。</p>' : '') +
-      '<div class="btns"><button class="main" type="button" data-close>起床</button></div>');
+      '<div class="btns"><button class="main" type="button" data-wake="1">起床</button></div>');
   }
   function dateParts() {
     var d = S.day - 1, season = Math.floor(d / 30) % 4, year = Math.floor(d / 120);
@@ -1257,6 +1510,14 @@
     if (b.dataset.hmove) return haggleMove(b.dataset.hmove);
     if (b.dataset.npc) return openNpc(b.dataset.npc);
     if (b.dataset.skills) return openSkills();
+    if (b.dataset.cut) { CUT.i++; return cutStep(); }
+    if (b.dataset.wake) { closePanel(); storyCheck('morning'); return; }
+    if (b.dataset.storyact === 'c1') return storyC1Feed();
+    if (b.dataset.storyact === 'c3') return storyC3Feast();
+    if (b.dataset.storyact === 'c4') return storyC4Fight();
+    if (b.dataset.storyact === 'c5') return storyC5Win();
+    if (b.dataset.storylog) return openStoryLog();
+    if (b.dataset.deed) return buyDeed(b.dataset.deed);
     if (b.dataset.lot) return openLot(b.dataset.lot);
     if (b.dataset.learn) return learnRecipe(b.dataset.learn);
     if (b.dataset.make) return makeRecipe(b.dataset.make);
@@ -1343,6 +1604,7 @@
   function openNpc(id, say) {
     if (LOTS[id]) return openLot(id);
     if (!NPC[id]) return;
+    if (!say && storyCheck('npc:' + id)) return;
     if (id === 'casino') return openDice(say);
     var body = '', money = '<p>身上有 <b class="num">' + fmtMoney(S.money) + '</b>。</p>';
     if (id === 'seed') {
@@ -1390,6 +1652,12 @@
       }).join('') : '<p>沒帶蟲子或魚來？</p>') + '<h3>稀有貨</h3>' + seedRow('melon');
     }
     if (['seed', 'ranch', 'carpenter', 'tavern'].indexOf(id) >= 0) body = haggleBtn(id, false) + body;
+    var stp = story().step;
+    if (id === 'tavern' && stp === 'c1_food') body = '<div class="btns"><button class="main" type="button" data-storyact="c1"' + (fishCount() >= 3 && (S.bag.cabbage || 0) >= 2 ? '' : ' disabled') + '>把吃的交給紅衣女子（魚 ' + fishCount() + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）</button></div>' + body;
+    if (id === 'mayor' && stp === 'c3_tasting') body = '<div class="btns"><button class="main" type="button" data-storyact="c3"' + (modernFood() >= 5 ? '' : ' disabled') + '>舉辦試吃會（現代料理／飲品 ' + modernFood() + '／5）</button></div>' + body;
+    if (id === 'mayor' && stp === 'c4_fight') body = '<div class="btns"><button class="main" type="button" data-storyact="c4"' + (joinedIds().length ? '' : ' disabled') + '>' + (joinedIds().length ? '帶同伴去守店！' : '還沒有同伴（先邀請一位加入）') + '</button></div>' + body;
+    if (id === 'mayor' && (stp === 'c6_deeds' || stp === 'end')) body = deedRows() + body;
+    if (id === 'mayor' && stp === 'c5_case') body = '<div class="btns"><button class="main" type="button" data-storyact="c5"' + (S.money >= 5000 && gstate('mayor').aff >= 40 ? '' : ' disabled') + '>繳 5 貫保證金，請里長寫信（好感 ' + gstate('mayor').aff + '／40）</button></div>' + body;
     if (id === 'black') body = haggleBtn(id, true) + body;
     body += genRows(id);
     showPanel(npcHead(id, say) + '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
@@ -2016,7 +2284,7 @@
       S.debt = 0; S.rep += 5; if (S.avatar.wardrobe.indexOf('red') < 0) S.avatar.wardrobe.push('red');
       cloudSave('force');
       return showPanel(npcHead('mayor', '……十貫，一文不少。妳真的做到了！從今天起，妳就是桃源鎮堂堂正正的一份子。這套紅妝是我的一點心意，收下吧。') +
-        '<p><b>安家債務還清了！</b>聲望 +5，衣櫃多了「紅妝襦裙」。</p><div class="btns"><button class="main" type="button" data-close>謝謝里長</button></div>', true);
+        '<p><b>安家債務還清了！</b>聲望 +5，衣櫃多了「紅妝襦裙」。</p><div class="btns"><button class="main" type="button" data-wake="1">謝謝里長</button></div>', true);
     }
     cloudSave('force');
     openNpc('mayor', '收到 ' + fmtMoney(amt) + '。還差 ' + fmtMoney(S.debt) + '，慢慢來，別累壞了。');
@@ -2194,6 +2462,11 @@
       var away = S.day - (st.lastTalk || S.day);
       if (away >= (sp === 'hongling' ? 6 : 4)) notes.push('💭 ' + name + '好像有點想妳（' + away + ' 天沒好好說話了）');
     });
+    if (story().guards) {
+      var gw = plotsToWater(12), gc = 0;
+      Object.keys(S.debris).slice(0, 4).forEach(function (k) { var def = DEBRIS[S.debris[k].k]; Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; }); delete S.debris[k]; gc++; });
+      if (gw || gc) notes.push('刀疤劉帶著小弟們來上工：澆了 ' + gw + ' 株、清了 ' + gc + ' 處雜物（「老闆娘早！」）');
+    }
     if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
     return notes;
   }
@@ -2223,8 +2496,8 @@
       '<div class="btns"><button type="button" data-close>再說</button><button class="main" type="button" data-upgrade="1"' + (ok ? '' : ' disabled') + '>請工匠動工</button></div>');
   }
   document.getElementById('menuBtn').addEventListener('click', function () {
-    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button></div><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
-    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
+    if (HAS_GAS) return showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button></div><p>玩家：<b>' + esc(CLOUD.name) + '</b>。上床睡覺時會存進雲端，平常也會每幾分鐘自動備份。</p>' + (S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '') + '<div class="btns"><button type="button" data-close>關閉</button><button type="button" data-logout="1">換玩家</button></div><div class="btns"><button type="button" data-reset="ask">重新開始</button></div>');
+    showPanel('<h2>選單</h2><div class="btns"><button type="button" data-roster="1">鎮上的人</button><button type="button" data-imgset="1">生圖設定</button><button type="button" data-ward="open">衣櫃</button><button type="button" data-skills="1">技能</button><button type="button" data-storylog="1">主線</button></div><p>試玩版：進度存在這台裝置的瀏覽器裡。</p><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-reset="ask">重新開始</button></div>');
   });
   function openPicker() {
     picker.innerHTML = CROP_KEYS.map(function (k) {
@@ -2509,6 +2782,7 @@
     document.getElementById('hMoney').textContent = fmtMoney(S.money);
     document.getElementById('hDebtChip').hidden = !(S.debt > 0);
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
+    var qg = S.intro ? storyGoal() : '', qe = document.getElementById('hQuest'); qe.hidden = !qg; if (qg) qe.textContent = '📜 ' + qg;
     document.getElementById('hStam').style.width = Math.max(0, Math.min(100, S.stamina)) + '%';
     document.getElementById('hMat').textContent = '木 ' + S.mat.wood + '　石 ' + S.mat.stone + '　草 ' + S.mat.grass;
     var cnt = 0; Object.keys(S.bag).forEach(function (k) { cnt += S.bag[k] || 0; });
@@ -2875,6 +3149,7 @@
         return;
       }
       drawHall(b.x, b.y, b.w, b.lot ? lotLabel(b) : b.label, b.lot && shopOf(b.id) ? '#f3e2c0' : b.wall);
+      if (S.deeds && S.deeds[b.id]) { var fx = (b.x + b.w) * TS - 14, fy = b.y * TS - 6; ctx.fillStyle = '#5c3e24'; ctx.fillRect(fx, fy, 3, 34); ctx.fillStyle = '#c0392b'; ctx.fillRect(fx + 3, fy, 18, 12); ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 9px serif'; ctx.textAlign = 'center'; ctx.fillText('東', fx + 12, fy + 10); }
       if (b.lot && shopOf(b.id)) { ctx.fillStyle = '#c0392b'; ctx.fillRect(b.x * TS + 8, b.y * TS + 84, 10, 40); ctx.fillRect((b.x + b.w) * TS - 18, b.y * TS + 84, 10, 40); }
       if (b.lantern) { drawLantern(b.x * TS + 26, b.y * TS + 60); drawLantern((b.x + b.w) * TS - 26, b.y * TS + 60); }
       if (b.pink) { ctx.fillStyle = 'rgba(232,150,170,0.35)'; ctx.fillRect(b.x * TS + 12, b.y * TS + 90, b.w * TS - 24, 6); }
@@ -3081,10 +3356,12 @@
     placePlayer(S.pos.x, S.pos.y, 'up');
     if (!walkable(P.x, P.y)) placePlayer(M.entry ? M.entry.x : 8, M.entry ? M.entry.y : 7, 'up');
     refreshHud();
+    if (S.map === 'village' && S.intro) setTimeout(function () { if (veil.hidden) storyCheck('village'); }, 900);
   }
   function startLoop() {
     if (loopStarted) return; loopStarted = true;
     imgLoadLatest();
+    document.getElementById('hQuest').addEventListener('click', openStoryLog);
     setInterval(save, 10000);
     setInterval(function () { cloudSave(); }, 180000);
     document.addEventListener('visibilitychange', function () { if (document.hidden) cloudSave(); });

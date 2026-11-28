@@ -454,7 +454,10 @@ const FARM_EVENT_SCENES_ = {
     player: 'from behind, back view, face not visible, bare shoulders, towel on head, partially submerged' },
   wedding: { outfit: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments', expr: 'blush, happy tears, smile', action: 'holding red silk, looking at viewer, slight head tilt', scene: 'upper body, wedding chamber, red candles, warm lighting, bokeh' },
   fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
-  mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' }
+  mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' },
+  duel: { outfit: '', expr: 'fierce, confident smile', action: 'swinging spear, dynamic pose, hair flowing in wind, from below', scene: 'cowboy shot, ancient town street, dust, dramatic lighting, motion lines, daytime' },
+  defend: { outfit: '', expr: 'serious, glaring', action: 'holding weapon, battle stance, dynamic pose, hair flowing', scene: 'cowboy shot, night, moonlight, lanterns, ancient town street, dramatic lighting' },
+  feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, red lanterns, crowd in background, daytime, bokeh' }
 };
 function farmImgQuota_(nm) {
   const cache = CacheService.getScriptCache();

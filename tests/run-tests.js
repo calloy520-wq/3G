@@ -503,6 +503,7 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   c.farmEventImage('甲', 'xiaotao', 'wedding');
   assert.ok(sent.input.includes('wedding') && sent.input.includes('peach colored hair'));
   assert.throws(() => c.farmEventImage('甲', 'xiaotao', 'evil'), /沒有這個場景/);
+  for (const ev of ['duel', 'defend', 'feast']) { c.farmEventImage('甲', 'hongling', ev); assert.ok(sent.input.includes('adult woman'), ev); }
 });
 
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
