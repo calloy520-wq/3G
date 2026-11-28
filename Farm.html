@@ -754,6 +754,9 @@
     if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); return openGeneral(wi[0], { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]); }
     if (b.dataset.imgset) return openImgSettings();
     if (b.dataset.imgtoggle) { setImgOn(!imgOn()); return openImgSettings(); }
+    if (b.dataset.adult === 'ask') return showPanel('<h2>開啟成人模式？</h2><p>開啟後，聊天與事件生圖不再排除裸露內容。請確認你已年滿 18 歲，並且在私人場合遊玩。</p><div class="btns"><button type="button" data-imgset="1">取消</button><button class="main" type="button" data-adult="on">我已滿 18 歲，開啟</button></div>');
+    if (b.dataset.adult === 'on') { setAdult(true); toast('成人模式已開啟'); return openImgSettings(); }
+    if (b.dataset.adult === 'off') { setAdult(false); toast('成人模式已關閉'); return openImgSettings(); }
     if (b.dataset.imgclear) { imgClear(); toast('本機圖片已清除'); return openImgSettings(); }
     if (b.dataset.meal) return spendFor('tavern', spouseIs('tavern') ? 0 : 80, 40, '熱騰騰的飯菜下肚，體力恢復了。');
     if (b.dataset.music) return spendFor('courtesan', 120, 30, RUMORS[Math.floor(Math.random() * RUMORS.length)]);
@@ -1261,7 +1264,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, spouses: S.spouses || [], neglect: st.married ? S.day - (st.lastTalk || S.day) : 0, date: d.year + ' ' + d.season + ' 第 ' + d.day + ' 日' });
+      .farmChat(CLOUD.name, id, msg, { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), spouses: S.spouses || [], neglect: st.married ? S.day - (st.lastTalk || S.day) : 0, date: d.year + ' ' + d.season + ' 第 ' + d.day + ' 日' });
   }
   function drawChatImage(id, mood, scene) {
     var say = document.getElementById('chatSay');
@@ -1276,11 +1279,13 @@
         else pic.querySelector('img').src = res.base64;
       }
     }).withFailureHandler(function (err) { var w = document.getElementById('imgWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; })
-      .farmChatImage(CLOUD.name, id, mood, scene || '');
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn());
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
   var IMG_MAX = 30;
+  function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
+  function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
   function imgOn() { try { return localStorage.getItem('farm_chat_img') !== '0'; } catch (e) { return true; } }
   function setImgOn(v) { try { localStorage.setItem('farm_chat_img', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
   function idb(fn) {
@@ -1304,8 +1309,10 @@
     idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { CHAT_IMG[x.c] = x.d; }); }; });
   }
   function openImgSettings() {
-    showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍、性感不露點）。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
-      '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div><div class="btns"><button type="button" data-close>關閉</button></div>');
+    showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
+      '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
+      '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><p class="pr">關閉（預設）：性感但不露點。開啟：生圖不再排除裸露。只存在這台裝置。</p>' +
+      '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div><div class="btns"><button type="button" data-close>關閉</button></div>');
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
   }
 
@@ -1320,7 +1327,7 @@
       if (!res || !res.base64) return;
       CHAT_IMG[id] = res.base64; imgStore(id, res.base64);
       var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
-    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev);
+    }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn());
   }
   function giftPicker(id) {
     var g = CAST[id], own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; });

@@ -437,6 +437,23 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   assert.throws(() => c.farmEventImage('甲', 'xiaotao', 'evil'), /沒有這個場景/);
 });
 
+test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmChatImage('甲', 'meier', 'shy', 'nude, bath');
+  assert.ok(!/\bnude\b/.test(sent.input) && /nsfw/.test(sent.parameters.negative_prompt));
+  c.farmChatImage('甲', 'meier', 'shy', 'nude, bath', 'true');
+  assert.ok(!/\bnude\b/.test(sent.input), '字串 true 不算打開');
+  c.farmChatImage('甲', 'meier', 'shy', 'nude, bath', true);
+  assert.ok(/\bnude\b/.test(sent.input) && !/nsfw/.test(sent.parameters.negative_prompt));
+  assert.ok(sent.input.includes('adult woman'));
+  c.farmEventImage('甲', 'xiangning', 'spring');
+  assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };

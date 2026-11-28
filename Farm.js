@@ -338,7 +338,7 @@ function farmChat(name, genId, message, ctx) {
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
     '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
     '好感度越高越親近；可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
-    '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色服裝，不要裸露"}'
+    '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}'
   ].join('\n');
   const user = [
     '現在：' + String(c.date || '').slice(0, 30) + '。好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
@@ -359,7 +359,7 @@ function farmChat(name, genId, message, ctx) {
   return { reply: reply, mood: mood, affinity: delta, summary: newSummary, scene: scene };
 }
 
-// 畫角色：固定長相＋表情＋畫面；成人模式關閉（性感不露點）、免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
+// 畫角色：固定長相＋表情＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
 const FARM_IMG_DAILY_MAX_ = 60;
 const FARM_EVENT_SCENES_ = {
   spring: { mood: 'blush, gentle smile', scene: 'onsen, hot spring, wrapped in towel, wet hair, steam, night, lanterns, rocks, upper body' },
@@ -367,7 +367,7 @@ const FARM_EVENT_SCENES_ = {
   fishing: { mood: 'smile', scene: 'fishing, holding fishing rod, riverbank, sitting, willow, sunset' },
   mining: { mood: 'determined, sweat', scene: 'mountain cave, holding pickaxe, lantern light, rocks, crystals' }
 };
-function farmDrawCast_(name, charId, moodTags, scene) {
+function farmDrawCast_(name, charId, moodTags, scene, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
@@ -378,20 +378,20 @@ function farmDrawCast_(name, charId, moodTags, scene) {
   cache.put(key, String(used + 1), 86400);
   const sc = String(scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
   const prompt = [FARM_LOOK_BASE_, g.look, moodTags || 'smile', sc || 'looking at viewer', 'cowboy shot, ancient chinese setting'].join(', ');
-  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face', adultMode: false, width: 832, height: 1216, scale: 6 });
+  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face', adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed };
 }
 
 // 每回合生圖：聊天時 AI 回傳的表情與畫面
-function farmChatImage(name, charId, mood, scene) {
-  return farmDrawCast_(name, charId, FARM_MOOD_TAGS_[mood] || 'smile', scene);
+function farmChatImage(name, charId, mood, scene, adult) {
+  return farmDrawCast_(name, charId, FARM_MOOD_TAGS_[mood] || 'smile', scene, adult);
 }
 
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……
-function farmEventImage(name, charId, eventId) {
+function farmEventImage(name, charId, eventId, adult) {
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
-  return farmDrawCast_(name, charId, ev.mood, ev.scene);
+  return farmDrawCast_(name, charId, ev.mood, ev.scene, adult);
 }
 
 // 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）
