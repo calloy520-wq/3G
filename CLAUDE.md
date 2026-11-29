@@ -55,6 +55,7 @@
 - 後山圖：`h_cliff`（石壁一排）、`h_pond`（小潭＋瀑布，整張蓋在水格上，`drawHillBig`）、`h_vein`、`h_herb`。**美術盡量找 NovelAI 畫，程式畫只當沒圖時的備案。**
 - 老梨樹：農場地圖格子 `P`（屋子右邊空一格 `2 + 房子寬 + 1, 3`，擴建跟著移；附近不種松樹），圖 `assets/props/pear.webp`（`drawPear`），點了顯示錢夫人在這裡撿到寶兒的故事。
 - 田地小物（v18）：`assets/props/<k>.webp`（pine／willow／well／sign／box／quest／visit／weed／stone／rock／stump），`drawProp()` 有圖用圖；籬笆、樹枝仍程式畫。
+- 體力上限 `stamMax()`＝100＋強身散（最多 +30）＋房子（三合院起最多 +30）＋娶白芷 +20＋`stamBonus()`：農耕 5、10 級各 +10；補品（`HOME_DISHES` 有 `tonic`：龍蝦養生湯、松露參湯、珊瑚養顏膏、龍鬚鯉補湯）每種第一次吃 +5（`S.tonic`）；每個節慶第一次參加 +5（`festMark` 記 `S.festUp`）。全部做滿 255。技能面板最下面列出每一項（`stamHtml`），醫館有白芷的補品提示。
 - 醫館（`doctor`，女大夫白芷）：鎮上 (7,14)；昏倒送醫（付診金、第一次有初遇劇情）、針灸、人參雞湯、強身散（`S.vigor`，體力上限 `stamMax()`）、收購草藥（`bag.herb`，拔雜草掉落）。
 - 動物放牧（v20）：白天 7～18 點雞、鴨、牛、羊都跑到農場牧場的草地（`G` 格）散步（`animalsHere`／`animalsOutside`／`animalFloor`），在牧場點牠就能摸、收產物；晚上回雞舍牛棚。餵草料還是在屋裡的飼料槽，雞蛋照舊下在雞窩。牧場門口告示牌 (23,5) 點了開 `openPastureSign`：「🔔 叫大家回家」（`S.animalsIn = S.day`，當天待在屋裡，隔天照常出門）／「🌤 放大家出去」。動物只走牧場籬笆內的草地，進不了溫泉。
 - 雞（v19）：吃飽的大雞每天自動在雞窩下 1 顆蛋（沒餵三成機會），存在 `S.nest`（上限 `NEST_MAX` 12，不收也會累積、滿了停）；雞舍點雞窩 `openNest` 收蛋／孵蛋。孵蛋要 ≥2 隻大雞，孵蛋箱 `S.hatch`（最多 2 顆、3 天），小雞 `a.baby` 天數，吃飽才長，5 天變大雞。雞舍上限 8（孵蛋中也算，`homeCount`）。牧歌商行可賣動物（`ANIMAL_SELL`×好感加成）或把大雞處理成雞肉 ×2（`meat_chicken`）。灶台家常菜 `HOME_DISHES`（產物 `h_<id>`，有 `stam`，背包點了就吃）。牛羊仍要自己擠奶剪毛。

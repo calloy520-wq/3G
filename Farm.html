@@ -509,9 +509,14 @@
     dongpo: { name: '東坡肉', need: { meat_pork: 3, tea: 1 }, sell: 620, stam: 85 },
     beefnoodle: { name: '牛肉湯麵', need: { meat_beef: 1, rice: 1, cabbage: 1 }, sell: 420, stam: 70 },
     mutpot: { name: '羊肉爐', need: { meat_mutton: 2, herb: 1, radish: 1 }, sell: 560, stam: 80 },
-    truffchick: { name: '松露燉雞', need: { meat_chicken: 1, truffle: 1 }, sell: 1100, stam: 95 }
+    truffchick: { name: '松露燉雞', need: { meat_chicken: 1, truffle: 1 }, sell: 1100, stam: 95 },
+    /* 補品：用稀有食材入藥，每一種第一次吃體力上限永久 +5（S.tonic 記吃過哪些） */
+    lobtonic: { name: '龍蝦養生湯', need: { lobster: 1, herb: 2 }, sell: 2200, stam: 100, tonic: 1 },
+    truftonic: { name: '松露參湯', need: { truffle: 2, herb: 2, mushroom: 1 }, sell: 1900, stam: 100, tonic: 1 },
+    coraltonic: { name: '珊瑚養顏膏', need: { coral: 2, honey: 1, herb: 1 }, sell: 1500, stam: 80, tonic: 1 },
+    dragontonic: { name: '龍鬚鯉補湯', need: { fish_dragon: 1, herb: 3 }, sell: 6500, stam: 150, tonic: 1 }
   };
-  Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; GOODS['h_' + k] = { name: r.name, sell: r.sell, kind: 'dish', stam: r.stam }; });
+  Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; GOODS['h_' + k] = { name: r.name, sell: r.sell, kind: 'dish', stam: r.stam, tonic: r.tonic }; });
   GOODS.m_mooncake = { name: '月餅', sell: 150, kind: 'dish' };
   var TAILOR_COST = { wood: 40, stone: 15, money: 15000 };
   function clothPrice() { return Math.round(400 * (spouseIs('ranch') ? 0.5 : 1) * (1 - dealRate('ranch'))); }
@@ -589,7 +594,7 @@
   var SKILL_KEYS = Object.keys(SKILLS);
   var XP_NEED = [0, 0, 30, 80, 160, 280, 450, 680, 1000, 1450, 2050];
   var SKILL_PERKS = {
-    farm: { 2: '播種不花體力', 3: '收成有機會豐收（多收一個）', 5: '鋤地只要 1 體力', 6: '有機會收到極品（多收兩個）', 8: '澆水不花體力', 10: '神農再世：豐收機率大增' },
+    farm: { 2: '播種不花體力', 3: '收成有機會豐收（多收一個）', 5: '鋤地只要 1 體力；體力上限 +10', 6: '有機會收到極品（多收兩個）', 8: '澆水不花體力', 10: '神農再世：豐收機率大增；體力上限 +10' },
     fish: { 2: '魚比較好釣', 3: '春夏釣得到鰣魚（320 文）', 5: '拋竿只要 1 體力', 6: '夏秋釣得到河豚（680 文）', 8: '釣得到錦鯉（1 貫 500 文）', 10: '傳說中的龍鬚鯉（5 貫）出沒！' },
     talk: { 2: '殺價成功率提升', 4: '解鎖殺價招式「現代話術」', 5: '聊天好感多 +1', 7: '殺價最多砍到四成', 10: '舌燦蓮花：殺價幾乎必成' },
     trade: { 2: '出貨價 +3%', 4: '出貨價 +9%', 6: '出貨價 +15%', 8: '出貨價 +21%', 10: '富甲一方：出貨價 +27%' },
@@ -613,7 +618,13 @@
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     setTimeout(function () { BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
   }
-  function stamMax() { return 100 + (S.vigor || 0) * 10 + (spouseIs('doctor') ? 20 : 0) + Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10; }
+  function stamMax() { return 100 + (S.vigor || 0) * 10 + (spouseIs('doctor') ? 20 : 0) + Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10 + stamBonus(); }
+  /* 其他提高體力上限的路：農耕 5、10 級各 +10；每種補品第一次吃 +5；每個節慶第一次參加 +5 */
+  function stamHtml() {
+    var lv = skillLv('farm'), hv = Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10, rows = [['基本', 100], ['強身散（醫館）' + (S.vigor || 0) + '／3', (S.vigor || 0) * 10], ['房子（三合院起）', hv], ['娶白芷', spouseIs('doctor') ? 20 : 0], ['農耕 5、10 級', (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0)], ['補品 ' + Object.keys(S.tonic || {}).length + '／4 種', Object.keys(S.tonic || {}).length * 5], ['節慶初體驗 ' + Object.keys(S.festUp || {}).length + '／' + FEST_KEYS.length, Object.keys(S.festUp || {}).length * 5]];
+    return '<h3>💪 體力上限 ' + stamMax() + '</h3><p class="pr">' + rows.map(function (r) { return r[0] + ' +' + r[1]; }).join('　') + '</p>';
+  }
+  function stamBonus() { var lv = skillLv('farm'); return (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Object.keys(S.tonic || {}).length * 5 + Object.keys(S.festUp || {}).length * 5; }
   function farmCost(tool) { var lv = skillLv('farm'); if (tool === 'seed') return lv >= 2 ? 0 : 1; if (tool === 'hoe') return lv >= 5 ? 1 : 2; if (tool === 'can') return lv >= 8 ? 0 : 1; return 1; }
   function tradeRate() { return (1 + 0.03 * (skillLv('trade') - 1)) * (S.tech && S.tech.abacus ? 1.05 : 1) * (spouseIs('qiandau') ? 1.1 : 1); }
   function openSkills() {
@@ -621,7 +632,7 @@
       var lv = skillLv(k), xp = (S.skills && S.skills[k]) || 0, next = lv < 10 ? XP_NEED[lv + 1] : XP_NEED[10], prev = XP_NEED[lv], pct = lv >= 10 ? 100 : Math.round((xp - prev) / (next - prev) * 100);
       var nextPerk = ''; for (var i = lv + 1; i <= 10; i++) if (SKILL_PERKS[k][i]) { nextPerk = i + ' 級：' + SKILL_PERKS[k][i]; break; }
       return '<div class="skill"><div class="sk1"><b>' + SKILLS[k].ic + ' ' + SKILLS[k].name + '</b><span class="num">Lv ' + lv + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><p class="pr">' + (lv >= 10 ? '已經滿級！' : '下一個：' + esc(nextPerk || '熟練度提升')) + '</p></div>';
-    }).join('') + '<p class="pr">農耕：種田收成　釣魚：釣魚　口才：殺價、聊天　經商：出貨、開店　巧藝：做東西</p><div class="btns"><button type="button" data-close>關閉</button></div>', true);
+    }).join('') + stamHtml() + '<p class="pr">農耕：種田收成　釣魚：釣魚　口才：殺價、聊天　經商：出貨、開店　巧藝：做東西</p><div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   /* ---------- 殺價：三回合，看口才、交情和運氣；每家店每天一次 ---------- */
   var HAGGLE_MOVES = [
@@ -1273,7 +1284,7 @@
     m_popcorn: '🍿', m_pickle: '🥗', m_milktea: '🧋', m_eggtart: '🥧', m_hotpot: '🍲', m_soap: '🧼', m_sweater: '🧥', m_sushi: '🍣',
     h_fegg: '🍳', h_eggrice: '🍛', h_eggpl: '🍆', h_drum: '🍗', h_corncb: '🌽', h_congee: '🥣', h_csoup: '🍲', h_mush: '🍄',
     bamboo: '🎋', clay: '🟫', coal: '⚫', flower: '🌼', pear: '🍐', honey: '🍯', silk: '🪡', resin: '🕯️', reed: '🌾', berry: '🫐', chestnut: '🌰',
-    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰', duck_fat: '🦆', meat_duck: '🍖', duck_egg: '🥚', h_salte: '🥚', salt: '🧂', shell: '🐚', coral: '🪸', seaweed: '🌿', starfish: '⭐', crab: '🦀', shrimp: '🦐', fish_croaker: '🐟', fish_hairtail: '🐟', fish_bream: '🐟', squid: '🦑', lobster: '🦞', h_saltchick: '🍗', h_pickle: '🥢', h_saltfish: '🐟', h_crab: '🦀', h_kelpsoup: '🥣', k_chime: '🎐', k_hairpin: '📍', meat_pork: '🥓', meat_beef: '🥩', meat_mutton: '🍖', truffle: '🍄‍🟫', h_hongshao: '🍖', h_dongpo: '🍲', h_beefnoodle: '🍜', h_mutpot: '🍲', h_truffchick: '🍲', h_rduck: '🍗', h_gduck: '🍲', h_dcong: '🥣',
+    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰', duck_fat: '🦆', meat_duck: '🍖', duck_egg: '🥚', h_salte: '🥚', salt: '🧂', shell: '🐚', coral: '🪸', seaweed: '🌿', starfish: '⭐', crab: '🦀', shrimp: '🦐', fish_croaker: '🐟', fish_hairtail: '🐟', fish_bream: '🐟', squid: '🦑', lobster: '🦞', h_saltchick: '🍗', h_pickle: '🥢', h_saltfish: '🐟', h_crab: '🦀', h_kelpsoup: '🥣', k_chime: '🎐', k_hairpin: '📍', meat_pork: '🥓', meat_beef: '🥩', meat_mutton: '🍖', truffle: '🍄‍🟫', h_hongshao: '🍖', h_dongpo: '🍲', h_beefnoodle: '🍜', h_mutpot: '🍲', h_truffchick: '🍲', h_dragontonic: '🐉', h_coraltonic: '🫙', h_truftonic: '🍵', h_lobtonic: '🦞', h_rduck: '🍗', h_gduck: '🍲', h_dcong: '🥣',
     k_basket: '🧺', k_flute: '🎍', k_bowl: '🥣', k_teapot: '🫖', k_candle: '🕯️', k_wreath: '💐', k_sachet: '👛', k_hanky: '🧣', k_sandal: '🩴', k_fan: '🪭', k_lantern: '🏮', k_rouge: '💄' };
   /* 🧺 手工：用採集材料做的小東西（可以賣、送禮、放店裡），第一次湊齊材料才揭曉 */
   var HANDCRAFTS = {
@@ -1347,7 +1358,7 @@
     im.onerror = function () { cb(null); };
     im.src = src;
   }
-  var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi', 'duck_fat', 'meat_duck', 'h_rduck', 'h_gduck', 'h_dcong', 'duck_egg', 'h_salte', 'meat_pork', 'meat_beef', 'meat_mutton', 'truffle', 'h_hongshao', 'h_dongpo', 'h_beefnoodle', 'h_mutpot', 'h_truffchick', 'salt', 'shell', 'coral', 'seaweed', 'starfish', 'crab', 'shrimp', 'fish_croaker', 'fish_hairtail', 'fish_bream', 'squid', 'lobster', 'h_saltchick', 'h_pickle', 'h_saltfish', 'h_crab', 'h_kelpsoup', 'k_chime', 'k_hairpin'].forEach(function (k) { ITEM_PIC[k] = 1; });
+  var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi', 'duck_fat', 'meat_duck', 'h_rduck', 'h_gduck', 'h_dcong', 'duck_egg', 'h_salte', 'meat_pork', 'meat_beef', 'meat_mutton', 'truffle', 'h_hongshao', 'h_dongpo', 'h_beefnoodle', 'h_mutpot', 'h_truffchick', 'salt', 'shell', 'coral', 'seaweed', 'starfish', 'crab', 'shrimp', 'fish_croaker', 'fish_hairtail', 'fish_bream', 'squid', 'lobster', 'h_saltchick', 'h_pickle', 'h_saltfish', 'h_crab', 'h_kelpsoup', 'k_chime', 'k_hairpin', 'h_lobtonic', 'h_truftonic', 'h_coraltonic', 'h_dragontonic'].forEach(function (k) { ITEM_PIC[k] = 1; });
   function itemPic(k, small) {
     var e = itemIc(k);
     if (INV_PIC[k]) return '<img' + (small ? ' class="ni"' : '') + ' src="' + INV_PIC[k] + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
@@ -1691,7 +1702,11 @@
   function festToday() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]]; if (f.si === d.si && f.day === d.day) return Object.assign({ key: FEST_KEYS[i] }, f); } return null; }
   function festSoon() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]], left = f.day - d.day; if (f.si === d.si && left > 0 && left <= 3) return '再過 ' + left + ' 天就是' + f.name + '（' + MONTHS[f.si] + dayName(f.day) + '）。'; } return ''; }
   function festDone(k) { var d = dateParts(); S.fest = S.fest || {}; return S.fest[k] === d.yearIdx; }
-  function festMark(k) { var d = dateParts(); S.fest = S.fest || {}; S.fest[k] = d.yearIdx; }
+  function festMark(k) {
+    var d = dateParts(); S.fest = S.fest || {}; S.fest[k] = d.yearIdx;
+    var f = festToday(); S.festUp = S.festUp || {};
+    if (f && !S.festUp[f.key]) { S.festUp[f.key] = 1; banner('🎊 第一次參加' + f.name + '！', '沾沾喜氣，體力上限永久 +5（現在 ' + stamMax() + '）'); cloudSave('force'); }
+  }
   var RIDDLES = [
     { q: '一點一橫長，口字在中央，大口不封口，小口裡面藏。（打一字）', a: ['高', '言', '回'], ok: 0 },
     { q: '有面無口，有腳無手，聽人講話，陪人吃酒。（打一物）', a: ['桌子', '酒壺', '扇子'], ok: 0 },
@@ -2155,7 +2170,9 @@
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (!d.known || typeof d.known !== 'object') d.known = {};
-    if (!d.saltpans || typeof d.saltpans !== 'object') d.saltpans = {};   /* 海邊曬鹽池 */
+    if (!d.saltpans || typeof d.saltpans !== 'object') d.saltpans = {};
+    if (!d.tonic || typeof d.tonic !== 'object') d.tonic = {};   /* 吃過的補品 */
+    if (!d.festUp || typeof d.festUp !== 'object') d.festUp = {};   /* 第一次參加過的節慶 */   /* 海邊曬鹽池 */
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
@@ -2901,6 +2918,7 @@
         '<div class="row"><span class="nm">針灸推拿<br><span class="pr">300 文・體力回滿</span></span><button type="button" data-clinic="acu"' + (S.stamina >= stamMax() ? ' disabled' : '') + '>治療</button></div>' +
         '<div class="row"><span class="nm">人參雞湯<br><span class="pr">900 文・體力 +80（今天可以超過上限）</span></span><button type="button" data-clinic="soup">喝一碗</button></div>' +
         '<div class="row"><span class="nm">強身散<br><span class="pr">5 貫・體力上限永久 +10（' + (S.vigor || 0) + '／3）</span></span><button type="button" data-clinic="vigor"' + ((S.vigor || 0) >= 3 ? ' disabled' : '') + '>服用</button></div>' +
+        '<p class="pr">白芷：「龍蝦、松露、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點（上限 +5）。食譜在家裡灶台試著湊材料就會想起來。」吃過 ' + Object.keys(S.tonic || {}).length + '／4 種。</p>' +
         '<div class="row"><span class="nm">收購草藥<br><span class="pr">一株 60 文・妳有 ' + herbs + '（拔雜草時偶爾會找到）</span></span><button type="button" data-clinic="herb"' + (herbs ? '' : ' disabled') + '>全賣</button></div>';
     } else if (id === 'mayor') {
       ensureQuests();
@@ -2998,8 +3016,10 @@
   }
   function eatDish(k) {
     var g = GOODS[k]; if (!g || !g.stam || !(S.bag[k] > 0)) return openTools();
-    S.bag[k]--; S.stamina = Math.min(Math.max(stamMax(), S.stamina), S.stamina + g.stam); refreshHud(); save();
-    openTools('吃了' + g.name + '，體力 +' + g.stam + '（現在 ' + Math.round(S.stamina) + '）');
+    S.bag[k]--; var up = g.tonic && !(S.tonic && S.tonic[k]);
+    if (up) { S.tonic = S.tonic || {}; S.tonic[k] = 1; banner('💪 ' + g.name + '！', '第一次吃，體力上限永久 +5（現在 ' + stamMax() + '）'); cloudSave('force'); }
+    S.stamina = Math.min(Math.max(stamMax(), S.stamina), S.stamina + g.stam); refreshHud(); save();
+    openTools('吃了' + g.name + '，體力 +' + g.stam + '（現在 ' + Math.round(S.stamina) + '）' + (g.tonic && !up ? '。補品吃過了，上限不會再加' : ''));
   }
   function cookHome(arg) {
     var a = arg.split(':'), r = HOME_DISHES[a[0]], times = 0;
