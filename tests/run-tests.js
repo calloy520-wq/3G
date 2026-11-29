@@ -831,4 +831,15 @@ test('farm：劇情與圖一致的硬檢查——玩家說的脫衣、睡衣、�
   assert.ok(H.outfit.includes('nude'), '泡湯照常裸露');
 });
 
+test('farm：生圖畫風可選甜美／華麗，亂給的值退回甜美', () => {
+  const c = load();
+  c.farmSetStyle_('glam'); assert.strictEqual(c.FARM_STYLE_, 'glam');
+  const g = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
+  assert.ok(/rim lighting/.test(g.input) && !/pastel colors/.test(g.input));
+  c.farmSetStyle_('xxx'); assert.strictEqual(c.FARM_STYLE_, 'sweet');
+  c.farmSetStyle_(undefined); assert.strictEqual(c.FARM_STYLE_, 'sweet');
+  const s = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
+  assert.ok(/pastel colors/.test(s.input));
+});
+
 console.log(pass + ' passed');

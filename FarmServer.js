@@ -704,6 +704,9 @@ const FARM_MALE_LOOKS_ = {
   m3: 'short dark hair, long bangs covering eyes, hair over eyes, short stature, slim, small build'
 };
 const FARM_MALE_EYES_UC_ = 'visible eyes, detailed eyes, eyelashes, eye focus';
+/* 玩家選的生圖畫風（生圖設定）：sweet 甜美（預設）／glam 華麗；每次呼叫各自設定 */
+var FARM_STYLE_ = 'sweet';
+function farmSetStyle_(s) { FARM_STYLE_ = s === 'glam' ? 'glam' : 'sweet'; }
 function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
 function farmPlayerBody_(look) {
   if (farmIsMale_(look)) { const b = farmFixColors_(farmTags_(look.body, 160)) || FARM_MALE_LOOKS_[look.base] || FARM_MALE_LOOKS_.m1; return b.replace(/\b(adult woman|girl|female)\b/gi, '').replace(/^[\s,]+/, '') + (/hair over eyes|covering eyes/.test(b) ? '' : ', hair over eyes, long bangs covering eyes'); }
@@ -823,7 +826,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   } else {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
-  const img = generateNaiImage_({ prompt: prompt, characters: chars, uc: uc + (n === 1 && hair.uc ? ', ' + hair.uc : '') + (n === 1 ? ', multiple girls' : male ? ', 2boys, multiple boys' : n === 2 ? ', 3girls, boy, male' : n === 3 ? ', 4girls, boy, male' : ', 5girls, 6+girls, boy, male'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: uc + (n === 1 && hair.uc ? ', ' + hair.uc : '') + (n === 1 ? ', multiple girls' : male ? ', 2boys, multiple boys' : n === 2 ? ', 3girls, boy, male' : n === 3 ? ', 4girls, boy, male' : ', 5girls, 6+girls, boy, male'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
@@ -846,6 +849,7 @@ function farmGuardShot_(d, reply, place, def) {
   return d;
 }
 function farmChatImage(name, charId, mood, scene, adult, ctx) {
+  farmSetStyle_(ctx && ctx.style);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   const c = Object.assign({}, ctx || {}, { mood: mood });
@@ -861,6 +865,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
 
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……
 function farmEventImage(name, charId, eventId, adult, look, ctx) {
+  farmSetStyle_(ctx && ctx.style);
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
   const g = FARM_CAST_[charId];
@@ -978,13 +983,14 @@ const FARM_ME_POSES_ = {
   flower: 'smiling, holding a bouquet of flowers near face, petals in the wind, peach blossom trees, upper body, spring',
   night: 'soft smile, holding a paper lantern, looking back at viewer, night, lantern festival, bokeh, upper body'
 };
-function farmPlayerImage(name, look, adult, pose) {
+function farmPlayerImage(name, look, adult, pose, style) {
+  farmSetStyle_(style);
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + ', hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateNaiImage_({ artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + ', hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 

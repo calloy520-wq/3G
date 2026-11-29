@@ -2864,6 +2864,7 @@
     if (b.dataset.album) return openAlbum(b.dataset.album);
     if (b.dataset.group) { GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
     if (b.dataset.gchat) return groupChat();
+    if (b.dataset.artstyle) { try { localStorage.setItem('farm_style', b.dataset.artstyle); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.view) { try { localStorage.setItem('farm_view', b.dataset.view); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
@@ -3828,7 +3829,7 @@
         else pic.querySelector('img').src = res.base64;
       }
     }).withFailureHandler(function (err) { var w = document.getElementById('imgWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; })
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, prev: CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null });
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, prev: CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null });
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
@@ -3919,6 +3920,8 @@
   }
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
+  /* 生圖畫風：甜美（預設）／華麗（glam 暗光），只存在這台裝置 */
+  function artStyleSel() { try { return localStorage.getItem('farm_style') === 'glam' ? 'glam' : 'sweet'; } catch (e) { return 'sweet'; } }
   function viewMode() { try { return localStorage.getItem('farm_view') === 'third' ? 'third' : 'pov'; } catch (e) { return 'pov'; } }
   function imgOn() { try { return localStorage.getItem('farm_chat_img') !== '0'; } catch (e) { return true; } }
   function setImgOn(v) { try { localStorage.setItem('farm_chat_img', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
@@ -4044,7 +4047,7 @@
     google.script.run.withSuccessHandler(function (res) {
       CHAT_IMG[sig] = res.base64; imgStore(sig, res.base64);
       if (!veil.hidden && panel.querySelector('[data-mepose]')) openMe('畫好了！');
-    }).withFailureHandler(function (err) { if (!veil.hidden) openMe('沒畫出來：' + (err && err.message ? err.message : '連線不穩')); }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), pose);
+    }).withFailureHandler(function (err) { if (!veil.hidden) openMe('沒畫出來：' + (err && err.message ? err.message : '連線不穩')); }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), pose, artStyleSel());
   }
   function zoomImg(src) {
     var z = document.getElementById('zoom'); z.innerHTML = '<img src="' + src + '" alt="">'; z.hidden = false;
@@ -4055,7 +4058,7 @@
     google.script.run.withSuccessHandler(function (res) {
       CHAT_IMG[sig] = res.base64; imgStore(sig, res.base64);
       if (!veil.hidden && panel.querySelector('.ward')) openWardrobe();
-    }).withFailureHandler(function (err) { if (!veil.hidden && panel.querySelector('.ward')) openWardrobe('沒畫出來：' + (err && err.message ? err.message : '連線不穩')); }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn());
+    }).withFailureHandler(function (err) { if (!veil.hidden && panel.querySelector('.ward')) openWardrobe('沒畫出來：' + (err && err.message ? err.message : '連線不穩')); }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), undefined, artStyleSel());
   }
   /* ---------- 自己設計：文字寫外形和衣服 → 轉標籤 → 畫 Q 版 ---------- */
   function txtVal(id) { var el = document.getElementById(id); return (el && el.value || '').trim(); }
@@ -4175,7 +4178,7 @@
         '<div class="btns" style="flex-wrap:wrap"><button type="button" data-ip="again">重畫（換一張）</button><button type="button" data-ip="back">改外形或衣服</button><button class="main" type="button" data-ip="ok">就是我！</button></div>', true);
     }).withFailureHandler(function (err) {
       showPanel('<h2>畫不出來</h2><p>' + esc(err && err.message ? err.message : '連線不穩') + '</p><div class="btns"><button type="button" data-ip="skip">先用預設樣子</button><button class="main" type="button" data-ip="again">再試一次</button></div>', true);
-    }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), 'stand');
+    }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), 'stand', artStyleSel());
   }
   function startIntro() { introAt = 0; lockPanel = true; showIntro(); }
   function showIntro() {
@@ -4209,6 +4212,7 @@
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
       '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
+      '<h3>畫風：' + (artStyleSel() === 'glam' ? '華麗' : '甜美') + '</h3><div class="btns"><button type="button" data-artstyle="sweet"' + (artStyleSel() === 'sweet' ? ' class="main"' : '') + '>🌸 甜美</button><button type="button" data-artstyle="glam"' + (artStyleSel() === 'glam' ? ' class="main"' : '') + '>✨ 華麗</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">甜美（預設）：柔光、粉嫩、日系。華麗：暗背景、逆光、光澤感，人物會畫得比較成熟。只影響之後新畫的聊天圖、事件圖和「現在的我」，地圖上的小人與原本立繪不變。</p></details>' +
       '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><p class="pr">關閉（預設）：性感但不露點。開啟：生圖不再排除裸露。只存在這台裝置。</p>' +
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div><div class="btns"><button type="button" data-close>關閉</button></div>');
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
@@ -4220,7 +4224,7 @@
     var st = gstate(id), t = st.mem && st.mem.turns.length ? st.mem.turns[st.mem.turns.length - 1] : null, d = dateParts();
     var place = ev === 'bed' ? (SPA_WITH.length ? '玩家家裡的臥房，夜裡幾個人擠在同一張大床上' : '玩家家裡的臥房，夜裡兩人同床') : ev === 'spring' ? '玩家家樹林裡的露天溫泉，兩人一起泡湯' : chatPlace(id);
     var cut = LAST_CUT && LAST_CUT.at && Date.now() - LAST_CUT.at < 30000 ? LAST_CUT.text + '\n' : ''; LAST_CUT = null;   /* 剛播完的過場整段給導演 */
-    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, 2) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, 2) : [] };
+    return { style: artStyleSel(), view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, 2) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, 2) : [] };
   }
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
@@ -4734,7 +4738,7 @@
           if (!res || !res.base64) return; GROUP.img = res.base64; imgStore(lines[0].id, res.base64);
           if (!veil.hidden && panel.querySelector('[data-gchat]')) openGroupChat();
         }).withFailureHandler(function () { var gw = document.getElementById('gWait'); if (gw) gw.textContent = '（圖沒畫出來）'; })
-          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, 3).map(function (l) { return l.id; }) });
+          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, 3).map(function (l) { return l.id; }) });
       }
     };
     if (!HAS_GAS) { setTimeout(function () { done(ids.map(function (id) { var g = CAST[id]; return { id: id, reply: WALK_SAY.spa[Math.floor(Math.random() * WALK_SAY.spa.length)] + '（試玩版沒有連 AI）', mood: 'smile', affinity: 1, summary: gstate(id).mem.summary }; }), ''); }, 300); return; }
