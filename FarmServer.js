@@ -1063,14 +1063,18 @@ function farmIconSheet_() {
   return sh;
 }
 // 畫一張道具圖示（大圖只回傳前端，前端縮小後用 farmSetInventIcon 存）
-function farmInventIcon(name, iconEn, adult) {
+function farmInventIcon(name, iconEn, adult, zhName) {
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
-  const what = String(iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'a handmade craft item';
+  let what = String(iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!what && zhName) {   /* 舊發明沒有英文外觀：請 AI 把中文名稱翻成一句外觀描述 */
+    try { const t = callOpenRouterJson_('把遊戲道具的中文名稱翻成給畫圖用的英文外觀描述，只輸出 JSON：{"icon":"15 字內的英文"}', String(zhName).replace(/[<>]/g, '').slice(0, 40), { temperature: 0.3, maxTokens: 100 }); what = String(t && t.icon || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').trim().slice(0, 80); } catch (e) { what = ''; }
+  }
+  what = what || 'a handmade craft item';
   const prompt = 'no humans, game item icon, painted rpg inventory item, single object, isolated, ' + what + ', vivid colors, cel shading, bold clean outline, centered, transparent background';
   const img = generateNaiImage_({ prompt: prompt, width: 1024, height: 1024, scale: 7, adultMode: adult === true,
     uc: 'scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded' });
-  return { base64: img.base64 };
+  return { base64: img.base64, icon: what };
 }
 function farmSetInventIcon(name, id, dataUrl) {
   const nm = farmCleanName_(name);

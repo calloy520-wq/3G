@@ -121,6 +121,7 @@
   .ctile .ce { font-size: 30px; line-height: 1.1; }
   .ctile .ce img { width: 38px; height: 38px; object-fit: contain; display: block; }
   img.ni { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; }
+  [data-rhead] img { width: 44px; height: 44px; object-fit: contain; vertical-align: middle; }
   .ctile b { font-size: 12px; font-weight: 600; }
   .ctile small { font-size: 10.5px; color: #8b6a43; letter-spacing: -0.3px; }
   .ctile.ok { border-color: #d29b2a; background: #fff6dc; box-shadow: 0 0 0 2px rgba(240,190,60,.35); }
@@ -1214,17 +1215,29 @@
     google.script.run.withSuccessHandler(function (m) { if (m && typeof m === 'object') { Object.keys(m).forEach(function (k) { if (m[k]) INV_PIC[k] = m[k]; }); saveInvPics(); } }).withFailureHandler(function () {}).farmGetInventIcons(CLOUD.name);
   }
   function saveInvPics() { try { localStorage.setItem(invPicKey(), JSON.stringify(INV_PIC)); } catch (e) { /* 存不下就只留雲端 */ } }
-  function drawInventIcon(x) {
-    if (!HAS_GAS || !x || !x.iconEn) return;
+  var ICON_BUSY = {};
+  function drawInventIcon(x, manual) {
+    if (!HAS_GAS || !x || (!x.iconEn && !manual) || ICON_BUSY[x.id]) return;
+    ICON_BUSY[x.id] = 1;
+    var fail = function (m) { delete ICON_BUSY[x.id]; if (manual) toast(m || '圖沒畫出來，稍後再試'); refreshRecipeHead(x.id); };
     google.script.run.withSuccessHandler(function (r) {
-      if (!r || !r.base64) return;
+      if (!r || !r.base64) return fail();
+      if (r.icon && !x.iconEn) { x.iconEn = r.icon; save(); }
       shrinkIcon(r.base64, function (d) {
-        if (!d) return;
-        INV_PIC[x.id] = d; saveInvPics();
+        delete ICON_BUSY[x.id];
+        if (!d) return fail();
+        INV_PIC[x.id] = d; saveInvPics(); refreshRecipeHead(x.id, d);
         google.script.run.withFailureHandler(function () {}).farmSetInventIcon(CLOUD.name, x.id, d);
         if (!veil.hidden) Array.prototype.forEach.call(panel.querySelectorAll('[data-craft="' + x.id + '"] .ce, [data-magicadd="' + x.id + '"] .ce'), function (el) { el.innerHTML = itemPic(x.id); });   /* 只換那一格，訊息留著 */
       });
-    }).withFailureHandler(function () {}).farmInventIcon(CLOUD.name, x.iconEn, adultOn());
+    }).withFailureHandler(function (e) { fail(e && e.message); }).farmInventIcon(CLOUD.name, x.iconEn || '', adultOn(), x.name);
+    refreshRecipeHead(x.id);
+  }
+  /* 配方畫面上方的圖示與「重畫」按鈕跟著更新 */
+  function refreshRecipeHead(id, d) {
+    var btn = panel.querySelector('[data-rdraw="' + id + '"]');
+    if (btn) { btn.disabled = !!ICON_BUSY[id]; btn.textContent = ICON_BUSY[id] ? '🎨 畫圖中…（約 15 秒）' : '🎨 重畫圖示'; }
+    var h = panel.querySelector('[data-rhead="' + id + '"]'); if (h && d) h.innerHTML = itemPic(id);
   }
   /* 縮成 96px 的透明小圖（約 5KB） */
   function shrinkIcon(src, cb) {
@@ -1368,9 +1381,10 @@
       return '<div class="row"><span class="nm">配方 ' + (i + 1) + (r.out > 1 ? '（做 ' + r.out + ' 份）' : '') + '<br><span class="pr">' + need + '</span></span>' +
         '<button type="button" class="main" data-rmake="' + id + ':' + i + '"' + (n > 0 ? '' : ' disabled') + '>做</button><button type="button" data-rdel="' + id + ':' + i + '">🗑</button></div>';
     }).join('');
-    showPanel('<h2>' + itemPic(id) + ' ' + esc(x.name) + '</h2><p class="pr">' + esc(x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・體力 +' + x.stam : '') + '・背包有 ' + (S.bag[id] || 0) + '）</p>' + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') +
+    showPanel('<h2><span data-rhead="' + id + '" style="display:inline-block;vertical-align:middle;width:44px">' + itemPic(id) + '</span> ' + esc(x.name) + '</h2><p class="pr">' + esc(x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・體力 +' + x.stam : '') + '・背包有 ' + (S.bag[id] || 0) + '）</p>' + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') +
       '<div class="scroll">' + (rows || '<p class="pr">沒有配方了。可以用智能合成再新增一個。</p>') + '</div>' +
-      '<div class="btns"><button type="button" data-radd="' + id + '">➕ 用智能合成新增配方</button><button type="button" data-ctab="magic">返回</button></div>', true);
+      '<div class="btns" style="flex-wrap:wrap"><button type="button" data-radd="' + id + '">➕ 用智能合成新增配方</button>' + (HAS_GAS ? '<button type="button" data-rdraw="' + id + '"' + (ICON_BUSY[id] ? ' disabled>🎨 畫圖中…（約 15 秒）' : '>🎨 重畫圖示') + '</button>' : '') + '<button type="button" data-ctab="magic">返回</button></div>' +
+      '<p class="pr">圖示只有妳看得到，重畫幾次都不影響配方、價格和交易；寄給別人時對方會自己畫一張。</p>', true);
   }
   function makeRecipe2(arg) {
     var id = arg.split(':')[0], i = +arg.split(':')[1], x = invById(id), r = x && x.recipes[i]; if (!r) return;
@@ -2687,6 +2701,7 @@
     if (b.dataset.magicnotgt) { magicKeepWish(); MAGIC_TARGET = ''; return openCraft(); }
     if (b.dataset.magicgo) return magicGo();
     if (b.dataset.rmake) return makeRecipe2(b.dataset.rmake);
+    if (b.dataset.rdraw) return drawInventIcon(invById(b.dataset.rdraw), true);
     if (b.dataset.rdel) { if (b.dataset.sure) return delRecipe(b.dataset.rdel); b.dataset.sure = '1'; b.textContent = '確定刪除？'; return; }
     if (b.dataset.radd) { var rx = invById(b.dataset.radd); MAGIC = {}; MAGIC_TARGET = b.dataset.radd; MAGIC_WISH = rx ? '做' + rx.name : ''; CRAFT_TAB = 'magic'; return openCraft('放材料進去，再按「🔮 合成看看」，做得出來就會變成「' + (rx ? rx.name : '') + '」的新配方。'); }
     if (b.dataset.propose2) return proposeCouple(b.dataset.propose2);
