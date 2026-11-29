@@ -126,6 +126,7 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
 ## 分工（2026-11-29 使用者定案）
 
 - **主視窗**（分支 `ccr-ce8ebffb-hhn6v7`）負責遊戲功能、合併、上線。**美術視窗只做美術**：不合併 main、不上線，只推自己的分支。
+- **以主視窗為主（2026-11-29 使用者定案）**：主視窗用 send_message 派來的美術工作優先做；做完一批直接 send_message 給主視窗審（使用者說「做完直接給主視窗，看她給不給過」），每張圖照樣傳給使用者看。
 - 主視窗在改的地方（創角與衣服：`openModernDesign`、`resetStarter`、`farmDescribe`、`farmPlayerImage` 附近）不要碰。
 - 改 `Farm.html` 只限：`ITEM_PIC` 加代號、顯示圖示必要的小改動，其他程式不動。
 - 每張圖確認透明背景（RGBA、原圖角落 alpha 接近 0），WebP 保留透明（`tools/icon-put.py` 會印出來檢查）。
