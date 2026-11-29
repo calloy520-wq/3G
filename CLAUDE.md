@@ -20,6 +20,7 @@
 - **新規定（使用者定案）**：
   1. **整個專案同一時間只能有一個 NovelAI 請求**：不同 thread、不同工具（nai-gen.js、real-ai.js、遊戲測試）都算；嚴格一張畫完才送下一張，不准用 `&`、迴圈平行或兩個 thread 同時畫。要生圖由大總管排隊放行。
   2. 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（已從 `tools/nai-gen.js` 拿掉）。
+  2b. **絕對不碰任何要錢的功能**（2026-11-29 23:29 使用者規定）：去背只能在 V5 用官方提示詞 `2.1::transparent background::`；NovelAI Director Tools 的 Remove Background、Upscale、Enhance、Inpaint、底圖改圖、Vibe Transfer 等扣點功能一律禁止，使用者同意也不用。程式只准呼叫 `ai/generate-image`（免費範圍參數）和 `user/data`（查額度）。2026-11-29 檢查過：程式、tools、技能都沒有呼叫扣點功能；遊戲 Q 版去背是瀏覽器本機處理（`shrinkChibi`），不花錢。
   3. 出現扣點或 402 立刻全部停工，等使用者親口說恢復。
   4. 2026-11-29 恢復後改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`），只由美術一組畫；Bug 修正組暫不生圖。
   5. 2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數），剩下的立繪改由「美術三」用 **V5 Full**（遊戲預設 `nai-diffusion-5-full`）畫；舊美術 thread 停止生圖。排隊照舊，一次只放行一組。

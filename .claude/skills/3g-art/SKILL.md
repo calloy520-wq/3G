@@ -14,6 +14,7 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 - **新規定（使用者定案）**：
   1. **整個專案同一時間只能有一個 NovelAI 請求**：不同 thread、不同工具（nai-gen.js、real-ai.js、遊戲測試）都算；嚴格一張畫完才送下一張，不准用 `&`、迴圈平行或兩個 thread 同時畫。要生圖由大總管排隊放行。
   2. 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（已從 `tools/nai-gen.js` 拿掉）。
+  2b. **絕對不碰任何要錢的功能**（2026-11-29 23:29 使用者規定）：去背只能在 V5 用官方提示詞 `2.1::transparent background::`；NovelAI Director Tools 的 Remove Background、Upscale、Enhance、Inpaint、底圖改圖、Vibe Transfer 等扣點功能一律禁止，使用者同意也不用。程式只准呼叫 `ai/generate-image`（免費範圍參數）和 `user/data`（查額度）。2026-11-29 檢查過：程式、tools、技能都沒有呼叫扣點功能；遊戲 Q 版去背是瀏覽器本機處理（`shrinkChibi`），不花錢。
   3. 出現扣點或 402 立刻全部停工，等使用者親口說恢復。
   4. 2026-11-29 恢復後改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`），只由美術一組畫；Bug 修正組暫不生圖。
   5. 2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數），剩下的立繪改由「美術三」用 **V5 Full**（遊戲預設 `nai-diffusion-5-full`）畫；舊美術 thread 停止生圖。排隊照舊，一次只放行一組。
@@ -172,7 +173,7 @@ node --check Api.js && node tests/run-tests.js
 **NovelAI 官方去背＝只用提示詞**（2026-11-29 使用者規定）：只在提示詞寫 `2.1::transparent background::`。**絕對不要**送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（網頁版的 Transparent BG 開關也不要開），`tools/nai-gen.js` 已拿掉這些參數。會扣 Anlas 的 Director Tools「Remove BG」同樣不用。去背小工具（`strip-backdrop.py`）只當提示詞沒去乾淨時的補救。另外：**整個專案同一時間只能有一個工作在生圖、一張畫完才送下一張**（同時送會被當付費扣 Anlas，2026-11-29 帳號 1 萬 Anlas 被扣光）。
 
 
-- **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**不要使用**，除非使用者明確同意花 Anlas。
+- **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**絕對禁止使用**（2026-11-29 使用者規定：任何要花錢的功能都不准碰，就算使用者同意花 Anlas 也不用這個去背）。
 - **首選（免費、最乾淨）：提示詞加 `2.1::transparent background::`**（NovelAI 官方建議加重到 2.1；2026-11-29 實測加重後物品後面比較不會多畫一塊底，不要再同時寫 `white background`）。NovelAI V5（`nai-diffusion-5-full`）會直接輸出**真正有透明通道的 RGBA PNG**，背景 alpha=0，邊緣有半透明過渡，不用任何去背處理。負面詞加 `scenery, detailed background`。
   - 2026-11-28 實測：紅髮女將 + `transparent background` → 背景完全透明（約 43 萬像素 alpha=0），合成到戰場上邊緣乾淨。
   - 轉 WebP 時要保留透明：`Image.open(png).save(out.webp, 'WEBP', quality=88, method=6)`（不要 `.convert('RGB')`）。
@@ -249,7 +250,7 @@ node --check Api.js && node tests/run-tests.js
 ## 立繪一律用官方免費去背（2026-11-29 使用者定案，不要再問）
 - 立繪、全身像、Q 版、圖示這類素材：提示詞寫 `2.1::transparent background::`，只用提示詞、不送任何去背參數（2026-11-29 使用者規定）。這是 NovelAI 官方免費做法，現有 `assets/npc/`、`assets/portraits/` 都是透明底。
 - 立繪不要用含 `detailed background` 的畫風組：`--style none`，把甜美的其他畫風詞（soft lighting, pastel colors, anime painting, illustration, clean lineart）自己寫進提示詞；負面詞加 `scenery, detailed background`。
-- Director Tools 的 Remove BG 要錢，不用。
+- Director Tools 的 Remove BG 和所有扣點工具（Upscale、Enhance、Inpaint、底圖改圖、Vibe Transfer 等）**一律禁止**；去背只能在 V5 用提示詞 `2.1::transparent background::`。
 - 交圖：透明 PNG＋灰底預覽 JPG＋同名 .txt（主提示詞、角色提示詞、負面詞、seed、設定）。
 
 ## 先查 NovelAI 標籤再寫（2026-11-29）
