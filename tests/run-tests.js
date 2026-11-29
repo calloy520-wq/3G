@@ -641,4 +641,13 @@ test('farmHairLook_：導演指定髮型才換掉固定髮型，原髮型進負�
   assert.ok(!/parted bangs/.test(c.farmHairLook_(h, 'hair down').look));
 });
 
+test('戀愛尺度：只有 adult === true 才放寬，關閉維持不寫露骨', () => {
+  const c = load();
+  assert.ok(c.FARM_ROMANCE_RULE_(false).includes('不寫露骨'));
+  assert.ok(c.FARM_ROMANCE_RULE_(undefined).includes('不寫露骨'));
+  assert.ok(c.FARM_ROMANCE_RULE_('true').includes('不寫露骨'));
+  const on = c.FARM_ROMANCE_RULE_(true);
+  assert.ok(on.includes('性愛') && on.includes('成年') && on.includes('雙方同意'));
+});
+
 console.log(pass + ' passed');
