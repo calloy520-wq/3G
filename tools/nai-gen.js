@@ -17,7 +17,7 @@
 //   --steps 步數（上限 28，免費範圍）
 //   --from  上一張圖旁邊的 .json：沿用它的所有參數（含 seed），命令列再寫的參數會覆蓋，方便「同一張改一點」
 //   --list-styles 列出畫風預設組
-//   --transparent  官方透明背景開關（tag_hint_transparent_background＋提示詞補 2.1::transparent background::）；提示詞本來就有 transparent background 時自動打開，--no-transparent 關掉
+//   --transparent  只在提示詞補 2.1::transparent background::（透明背景只用提示詞；絕不送 tag_hint_transparent_background／straight_alpha，2026-11-29 疑似讓每張變收費 30 Anlas，使用者規定）
 // 每張圖旁邊會存一份同名 .json（參數＋最終提示詞），之後可以用 --from 重畫或微調。
 const fs = require('fs');
 const path = require('path');
@@ -85,15 +85,10 @@ const payload = ctx.buildNaiPayload_({
 used.seed = String(payload.parameters.seed);   /* 隨機 seed 也記下來，才能重畫同一張 */
 
 const p = payload.parameters;
-/* NovelAI 官方的「Transparent BG」開關：提示詞有 transparent background（或加 --transparent）就同時打開官方欄位
-   tag_hint_transparent_background（image.novelai.net/docs/doc.json 的 image.RequestParameters，布林值，只是給模型的提示，不另外收費）。
-   網頁版的開關就是「提示詞加 transparent background＋這個欄位」兩件事一起做。--no-transparent 可關掉。 */
-if (!opt['no-transparent'] && (opt.transparent || /transparent background/i.test(payload.input))) {
-  p.tag_hint_transparent_background = true;
-  p.straight_alpha = true;   /* 官方文件 image.RequestParameters 的 straight_alpha：半透明邊緣用直通透明，邊緣顏色不會發黑 */
-  if (!/transparent background/i.test(payload.input)) payload.input += ', 2.1::transparent background::';
-}
-console.log('transparent_bg_hint', Boolean(p.tag_hint_transparent_background));
+/* 透明背景只用提示詞（2026-11-29 使用者規定）：不送 tag_hint_transparent_background、straight_alpha 或任何額外功能參數。 */
+if (opt.transparent && !/transparent background/i.test(payload.input)) payload.input += ', 2.1::transparent background::';
+delete p.tag_hint_transparent_background;
+delete p.straight_alpha;
 console.log('size', p.width + 'x' + p.height, 'steps', p.steps, 'scale', p.scale, 'n', p.n_samples, 'seed', p.seed, 'adult', Boolean(opt.adult));
 console.log('prompt:', payload.input);
 console.log('uc:', p.negative_prompt);

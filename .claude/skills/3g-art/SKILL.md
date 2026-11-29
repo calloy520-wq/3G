@@ -153,10 +153,10 @@ node --check Api.js && node tests/run-tests.js
 
 ## 背景與去背
 
-**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景（2.1 加重＋`tag_hint_transparent_background`）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
+**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景（2.1 加重）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
 
 
-**NovelAI 官方透明背景＝兩件事一起做**（2026-11-29 查 image.novelai.net/docs/doc.json 確認）：① 提示詞寫 `2.1::transparent background::`；② 請求參數 `parameters.tag_hint_transparent_background = true`（網頁版「Transparent BG」開關就是這兩件一起做，只是給模型的提示、不另外收費）。`tools/nai-gen.js` 已內建：提示詞有 transparent background 就自動打開，或加 `--transparent`。這跟會扣 Anlas 的 Director Tools「Remove BG」不同，Remove BG 仍然不用。去背小工具（`strip-backdrop.py`）只當官方做法沒去乾淨時的補救。
+**透明背景只用提示詞**（2026-11-29 使用者規定）：只寫 `2.1::transparent background::`，**絕不送** `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（當天疑似讓每張變收費約 30 Anlas，帳號 1 萬點被扣光）。NovelAI 回 402「Required: N」代表這個請求會收費，不可重試。
 
 
 - **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**不要使用**，除非使用者明確同意花 Anlas。
@@ -223,3 +223,35 @@ node --check Api.js && node tests/run-tests.js
 - **使用者看完說「好怪、不喜歡」**：堆暗光、光澤、金色這類畫風詞的做法不要再用。
 - 改試第二種方式：不堆畫風詞，照參考圖的構圖寫（`official art, game cg, absurdres, ultra detailed, detailed hair, hair strands, shiny skin, half-closed eyes, seductive smile, close-up, head tilt, hand on own chin, dutch angle, dark background, dim light`），負面詞擋 `bokeh, orange light, lens flare`。第一張用尹玲瓏（跟參考圖最像），等使用者回饋。
 - 2026-11-29 定案：遊戲選單不放華麗，改成 🌸 甜美（預設 `sweet`）／🎬 動畫（`anime` 動畫截圖風，`--style anime`）；舊玩家存的 glam 當成動畫。
+
+## 交圖前自我檢查清單（2026-11-29 使用者抓到漏看後補）
+每張都逐人看過再交，多人圖一個一個數：
+1. 人數對不對、有沒有重複的人。
+2. **裸身或半裸的人逐一數身體部位**：兩邊胸部、兩隻手臂、兩隻手（各 5 指）、兩條腿；被水、頭髮、別人擋住要說得出是被什麼擋住，說不出來就是畫壞了（例：09 溫泉柳如煙只畫了一邊胸部，我第一次沒看到）。
+3. 每個人的招牌特徵在不在原主身上：髮色、髮型、髮飾、**眼睛顏色**（多人時最常跑掉）、痣、疤。
+4. 臉是不是成年人、有沒有畫得太幼。
+5. 指定的動作、互動（source#／target#）有沒有畫到。
+有問題就照實寫，畫壞的那張重畫。
+
+## 立繪一律用官方免費去背（2026-11-29 使用者定案，不要再問）
+- 立繪、全身像、Q 版、圖示這類素材：提示詞寫 `2.1::transparent background::`（只用提示詞，不送任何額外參數），現有 `assets/npc/`、`assets/portraits/` 都是透明底。
+- 立繪不要用含 `detailed background` 的畫風組：`--style none`，把甜美的其他畫風詞（soft lighting, pastel colors, anime painting, illustration, clean lineart）自己寫進提示詞；負面詞加 `scenery, detailed background`。
+- Director Tools 的 Remove BG 要錢，不用。
+- 交圖：透明 PNG＋灰底預覽 JPG＋同名 .txt（主提示詞、角色提示詞、負面詞、seed、設定）。
+
+## 先查 NovelAI 標籤再寫（2026-11-29）
+- 飾品、服裝、髮型先用 NovelAI 自己的標籤自動完成查有沒有現成標籤（有圖片數量的才是真標籤），有就用標籤，查不到才用句子描述：
+  `curl -s -G https://image.novelai.net/ai/generate-image/suggest-tags --data-urlencode model=nai-diffusion-4-5-full --data-urlencode "prompt=<關鍵字>" -H "Authorization: Bearer dummy"`（金鑰由代理帶；Danbooru 網站在雲端環境連不上）
+- 例：`tiara` 是西式小皇冠；中式小金冠用 `crown hair ornament, mini crown, gold crown, chinese hairpin`＋負面詞 `tiara`（燕紅綾實測兩個 seed 都穩）；步搖沒有專屬標籤，用 `chinese hairpin, tassel hair ornament`。
+- 立繪負面詞（使用者 2026-11-29 選定）：遊戲固定的基本負面詞＋`loli, child, aged down, realistic, photorealistic, 3d`，不要再堆一長串。
+
+## 立繪重畫配方（2026-11-29 燕紅綾定案，後面 18 位照這樣做）
+目標：**盡可能像原本遊戲立繪**（`assets/npc/<id>.webp`、`assets/portraits/<id>/smile.webp`），每位出穿衣＋全裸兩張。
+1. 先查 NovelAI 標籤（上面「先查 NovelAI 標籤再寫」），髮型、飾品、衣服都用真標籤。
+2. 寫法：`--style none --scale 7 --size portrait`，取景照原本（`upper body, looking at viewer, hands out of frame`），畫風詞自己寫 `soft lighting, pastel colors, anime painting, illustration, clean lineart`，結尾 `2.1::transparent background::`（官方免費去背）。裸身開頭加 `nsfw`＋`completely nude`、加 `--adult`。
+3. 負面詞基底＝遊戲固定基本負面詞＋`loli, child, aged down, realistic, photorealistic, 3d`（約 17 詞），再依需要加：`hairclip`、會跑掉的飾品（例 `crown, tiara`）。
+4. 飾品不穩就改成素面（燕紅綾：皇冠一直變西式 → 使用者決定只留素面金髮簪 `simple gold hair stick, plain gold hairpin`）。
+5. 髮色：穿衣和裸身可以用不同的髮色負面詞，以「最像原本」為準（燕紅綾：穿衣擋 `pink hair, orange hair`、裸身只擋 `pink hair`）；紅髮加 bright 或高權重會太鮮豔。
+6. 髮型：裸身拿掉衣服後常冒出齊瀏海、側髻，要照原本補（司徒雪：`parted bangs, forehead`、負面詞 `blunt bangs, side bun, tassel`，加 `facing viewer`）。
+7. 3 個 seed（3333／4444／5555）各出穿衣＋裸身，跟原本並排（第一欄放原本），推薦一組；檔案放 `/mnt/project-files/qa/portraits-nude/NN-名字-*`，每張附 .txt。
+8. 交圖前逐張數身體部位、對照原本的髮色、髮型、飾品、眼睛、衣服細節。
