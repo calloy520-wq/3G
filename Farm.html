@@ -1701,7 +1701,31 @@
     S.money -= d.price; S.deeds = S.deeds || {}; S.deeds[k] = S.day; S.rep = (S.rep || 0) + 3; gainXp('trade', 40); refreshHud(); cloudSave('force');
     banner('🏮 收購地契！', NPC[k] ? NPC[k].title + ' 歸妳了' : '');
     if (deedCount() >= DEED_IDS.length) return storyEnding();
-    openNpc(k, DEED_SAY[k] || '請多指教，東家。');
+    var after = function () { openNpc(k, DEED_SAY[k] || '請多指教，東家。'); };
+    if (deedCount() === 3) return deedScene3(after);
+    if (deedCount() === DEED_IDS.length - 1) return deedSceneLast(after);
+    after();
+  }
+  /* 第六章的兩場短戲：第 3 張地契（街坊擔心漲租）、最後一張之前（姊妹們湊錢） */
+  function deedScene3(done) {
+    cutscene([
+      { title: '第六章　鎮上的地契', t: '第三張地契到手那天，幾個街坊把妳攔在路口。' },
+      { who: 'crowd', t: '姑娘，街上都在說妳要把整條街買下來。租子……會不會漲啊？' },
+      { who: 'me', t: '不漲。誰家手頭緊，晚幾天交也行。' },
+      { who: 'crowd', t: '真的？那我們回去跟大家說！（一夥人提著菜籃跑遠了）' },
+      { who: 'mayor', t: '妳這樣說，往後會有人賴帳的。' },
+      { who: 'me', t: '那就讓他們賴吧。' },
+      { who: 'mayor', t: '（嘆了口氣，嘴角卻是笑的）跟我當年一個樣。' }
+    ], done);
+  }
+  function deedSceneLast(done) {
+    cutscene([
+      { who: 'narr', t: '只剩最後一張地契了。那天晚上，三娘和姊妹們在工寮門口擺了一桌菜。' },
+      { who: 'scar', t: '姊妹們湊了點錢。不多，就當我們也替這鎮子買了一塊磚。' },
+      { who: 'narr', t: '桌上擺著一個縫得歪歪扭扭的布袋，裡頭是一串一串的銅錢。' },
+      { who: 'me', t: '這錢妳們留著。' },
+      { who: 'scar', t: '少囉嗦。老娘欠妳的這輩子都還不完，總得讓我還一點。' }
+    ], function () { S.money += 2000; addAff('scar', 5); refreshHud(); save(); toast('姊妹們湊的錢：2 貫・三娘好感 +5'); done(); });
   }
   function rentMorning() {
     var total = 0; DEED_IDS.forEach(function (k) { if (S.deeds && S.deeds[k]) total += Math.round(DEEDS[k].rent * (0.7 + townPop() / 500)); });
