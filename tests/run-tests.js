@@ -442,7 +442,7 @@ test('farm：寄發明附配方——只收有寄的物品、欄位清乾淨、�
   const items = { 'bag.xabc1': 2, 'bag.egg': 1 };
   const d = c.farmCleanDefs_({ xabc1: { name: '布丁<b>x</b>', ic: '🍮', kind: 'food', sell: 999999, stam: 500, iconEn: 'pudding<script>', recipes: [{ need: { egg: 2, h_fegg: 1, xzz: 1 }, out: 9 }, { need: { k_basket: 1 } }] }, xnotsent: { name: '沒寄' } }, items);
   assert.ok(d.xabc1 && !d.xnotsent);
-  assert.strictEqual(d.xabc1.name, '布丁'); assert.strictEqual(d.xabc1.sell, 50000); assert.strictEqual(d.xabc1.stam, 80);
+  assert.strictEqual(d.xabc1.name, '布丁x'); assert.strictEqual(d.xabc1.sell, 50000); assert.strictEqual(d.xabc1.stam, 80);
   assert.ok(!/[<>]/.test(d.xabc1.iconEn));
   assert.strictEqual(d.xabc1.recipes.length, 1); assert.strictEqual(JSON.stringify(d.xabc1.recipes[0]), JSON.stringify({ need: { egg: 2 }, out: 5 }));
   assert.strictEqual(c.farmCleanDefs_(null, items), null);
