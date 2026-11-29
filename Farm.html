@@ -53,6 +53,7 @@
   .picker { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px));
     background: var(--paper); border: 2px solid var(--paper-edge); border-radius: 6px; padding: 6px; display: flex; gap: 6px; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
   .picker[hidden] { display: none; }
+  .picker { z-index: 20; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 20px); box-sizing: border-box; }
   .picker button { width: 78px; padding: 6px 4px; border-radius: 5px; border: 2px solid #d8c59e; background: #fffaf0; font: inherit; color: var(--ink); cursor: pointer; }
   .picker button.on { border-color: var(--cinnabar); }
   .picker button:disabled { opacity: 0.45; cursor: default; }
@@ -89,6 +90,7 @@
   .intro { padding: 18px 8px; text-align: center; }
   .intro p { font-size: 17px; line-height: 1.9; }
   .chip.debt { color: #8a3324; }
+  .chip.money { color: #6b4a12; white-space: nowrap; }
   .banner { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none; z-index: 60;
     background: linear-gradient(135deg, #fff3c4, #f2c14e); border: 3px solid #8a5a12; border-radius: 14px; padding: 14px 26px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.35); min-width: 240px; }
   .banner b { display: block; font-size: 22px; color: #6b3d0a; letter-spacing: 1px; }
@@ -251,6 +253,7 @@
 
 <div class="hud" id="hud">
   <button class="chip date tog" id="hudTog" type="button" aria-label="展開狀態"><span id="hEra">正月</span><span class="season" id="hSeason">春</span><span id="hDay">初一</span><span class="num" id="hClock">06:00</span><span class="more-ic" id="hMoreIc">▾</span></button>
+  <div class="chip money" id="hMoneyChip"><span class="num" id="hMoney">0 文</span></div>
   <div class="chip"><span class="stam"><i id="hStam"></i></span></div>
   <button class="chip menu-btn" id="menuBtn" type="button">選單</button>
   <div class="hud-more" id="hudMore">
@@ -1909,12 +1912,13 @@
       case 'c4_fight': return joinedIds().length ? '到里長府，帶同伴去守店' : '找一位同伴加入（例如酒館的燕紅綾），再到里長府';
       case 'c5_case': return '到里長府：繳 5 貫保證金，並讓里長好感 40 以上（' + gstate('mayor').aff + '／40）';
       case 'c6_deeds': return '收購鎮上的地契（' + deedCount() + '／' + DEED_IDS.length + '）' + (!story().qianFell && S.day >= (story().c6at || 0) ? '・聽說酒館來了熟面孔' : '');
-      default: return '';
+      default: return S.debt > 0 ? '還清安家錢（還欠 ' + fmtMoney(S.debt) + '，到鎮上里長府還）' : '';
     }
   }
   function openStoryLog() {
     var st = story(), g = storyGoal(), log = (st.log || []).slice().reverse();
     showPanel('<h2>📜 主線</h2>' + (g ? '<h3>現在要做</h3><p>' + esc(g) + '</p>' : '<p>目前沒有主線任務，好好過日子吧。</p>') +
+      (S.debt > 0 && !/安家錢/.test(g) ? '<h3>一直要做</h3><p>還清安家錢（還欠 ' + fmtMoney(S.debt) + '，到鎮上里長府還）</p>' : '') +
       (log.length ? '<h3>走過的路</h3>' + log.map(function (t) { return '<p class="pr">✔ ' + esc(t) + '</p>'; }).join('') : '') +
       '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
@@ -1939,7 +1943,7 @@
       ], function () { gstate('doctor').met = true; toast('認識了醫館大夫白芷'); });
       return true;
     }
-    if (st.step === 'c1_wait' && (where === 'village' || where === 'morning') && S.day >= 6) { storyC1(); return true; }
+    if (st.step === 'c1_wait' && (where === 'village' || where === 'morning') && S.day >= 6) { storyC1(where); return true; }
     if (st.step === 'c1_find' && where === 'npc:tavern') { storyC1b(); return true; }
     if (st.step === 'c2_debt' && S.debt <= 0 && (where === 'debt' || where === 'morning' || where === 'village')) { storyC2(); return true; }
     if (st.step === 'c3_wait' && where === 'morning' && S.day >= st.at && Object.keys(S.shops || {}).length) { storyC3(); return true; }
@@ -1948,10 +1952,10 @@
     if ((st.step === 'c6_deeds' || st.step === 'end') && !st.qianFell && where === 'npc:tavern' && S.day >= (st.c6at || 0)) { storyQian(); return true; }
     return false;
   }
-  function storyC1() {
+  function storyC1(where) {
     var st = story();
     cutscene([
-      { title: '第一章　不速之客', t: '正月初六，來到桃源鎮的第六天。妳提著菜籃剛走進廣場，就被一道高大的身影擋住了去路。' },
+      { title: '第一章　不速之客', t: dateParts().full + '，來到桃源鎮的第 ' + S.day + ' 天。' + (where === 'morning' ? '妳一早剛推開院門，就被一道高大的身影擋住了去路。' : '妳提著菜籃剛走進廣場，就被一道高大的身影擋住了去路。') },
       { who: 'scar', t: '妳就是住鎮南茅草屋的外地人？我姓狄，道上都叫我刀疤三娘。今天替黃金樓的錢夫人跑一趟腿。' },
       { who: 'scar', t: '錢夫人想買下妳那塊地。五貫，現錢；妳另外挑個地方落腳，搬家的花費她全包。' },
       { who: 'me', t: '那是里長安置我的家，田我才剛翻好……錢夫人為什麼非要那塊地不可？' },
@@ -2006,7 +2010,7 @@
     cutscene([
       { title: '第二章　第一桶金', t: '債還清的那天，連風都是輕的。' },
       { who: 'mayor', t: '安家錢還清了，往後有什麼打算？光是種田，可就埋沒了妳那些稀奇古怪的點子。' },
-      { who: 'mayor', t: '北街跟南街還有幾間空鋪面在找買主。開間店吧——我看好妳。' },
+      { who: 'mayor', t: '西街、東街、南街和廣場還有幾間空鋪面在找買主。開間店吧——我看好妳。' },
       { who: 'me', t: '（開店……！上輩子學的那些東西，總算派得上用場了。）' }
     ], function () { st.step = 'c2_shop'; toast('📜 到鎮上的空鋪面，買下來開店'); });
   }
@@ -2410,11 +2414,11 @@
     return true;
   }
   function heldDir() { if (keys.up) return 'up'; if (keys.down) return 'down'; if (keys.left) return 'left'; if (keys.right) return 'right'; return null; }
-  function pressDir(dir) {
+  function pressDir(dir, pad) {
     if (FISHING) { if (FISHING.phase === 'reel') return; FISHING = null; toast('收竿了'); }
     cancelAuto(true); P.path = []; P.after = null;
     keys = {}; keys[dir] = true;
-    if (!P.moving && P.dir !== dir) { P.dir = dir; P.hold = TURN_DELAY; }
+    if (!P.moving && P.dir !== dir) { P.dir = dir; P.hold = pad ? 0 : TURN_DELAY; }   /* 手機方向鍵：輕點就走（前面擋住時自然只會轉身）；鍵盤保留輕點轉身 */
   }
 
   function bfs(sx, sy, goalFn) {
@@ -2448,6 +2452,10 @@
     var t = getT(tx, ty);
     if (M.id === 'farm' && t === 'H') { tx = houseDoor(world().houseLv).x; ty = houseDoor(world().houseLv).y; }
     if (M.id === 'farm' && t === 'K') { var b = tx >= BARN.x ? BARN.door : COOP.door; tx = b.x; ty = b.y; }
+    if (t === 'Q' && M.bld && M.id === 'village') {   /* 點到店的牆面（不是門口那排）：改成走到門口，不然四周都是牆會說走不過去 */
+      var qb = TOWN_BUILDINGS.filter(function (b) { return b.id === M.bld[idx(tx, ty)]; })[0];
+      if (qb) { tx = qb.x + Math.floor(qb.w / 2); ty = qb.y + bldH(qb) - 1; }
+    }
     t = getT(tx, ty);
     if (M.warps[idx(tx, ty)]) {
       if (adjTo(tx, ty)(P.x, P.y)) { tryWarp(tx, ty); return; }
@@ -2562,7 +2570,7 @@
       if (!pl.till) { if (!P.job) toast('先用鋤頭翻土'); return false; }
       if (pl.crop) { if (!P.job) toast('這裡已經種了'); return false; }
       var k = S.cropSel;
-      if (S.seeds[k] <= 0) { if (!P.job) toast(CROPS[k].name + '種子用完了，去鎮上種子鋪買'); return false; }
+      if (S.seeds[k] <= 0) { if (!P.job) { var os = otherSeeds(k); toast(CROPS[k].name + '種子用完了，' + (os.length ? '還有' + os.map(function (o) { return CROPS[o].name; }).join('、') + '，點下方 🌱 種子按鈕換' : '去鎮上種子鋪買')); } return false; }
       if (CROPS[k].seasons.indexOf(seasonIdx()) < 0) { if (!P.job) toast(SEASONS[seasonIdx()] + '天不能種' + CROPS[k].name); return false; }
       if (!spend(farmCost('seed'))) return false;
       S.seeds[k] -= 1; gainXp('farm', 1); pl.crop = k; pl.age = 0; anim('walk'); burst(x, y, '#9bd06a', 6);
@@ -2570,6 +2578,8 @@
     }
     refreshHud(); return true;
   }
+  /* 身上還有、這個季節能種的其他種子 */
+  function otherSeeds(k) { return CROP_KEYS.filter(function (o) { return o !== k && S.seeds[o] > 0 && CROPS[o].seasons.indexOf(seasonIdx()) >= 0; }); }
   function rollOre() { var r = Math.random(); return r < 0.05 ? 'ore_jade' : r < 0.2 ? 'ore_iron' : r < 0.55 ? 'ore_copper' : null; }
   function anim(sprite) { P.actDur = P.job ? 0.26 : 0.38; P.act = P.actDur; P.actSprite = sprite; }
   function ship() {
@@ -2616,7 +2626,13 @@
   function cancelAuto(manual) {
     if (!P.job) return;
     var j = P.job; P.job = null; P.path = []; P.after = null;
-    toast((manual ? '停下來了' : '做完了') + '：處理 ' + j.done + ' 次' + (j.harvested ? '，收成 ' + j.harvested + ' 株' : ''));
+    var hint = '';
+    if (!manual && !VISIT && M.id === 'farm') {   /* 一鍵農事只種手上這一種：田還有空、身上還有別的種子就提醒換 */
+      var empty = 0; for (var y = FIELD.y0; y <= FIELD.y1; y++) for (var x = FIELD.x0; x <= FIELD.x1; x++) { var pl = S.plots[fidx(x, y)]; if (pl.till && !pl.crop && !S.debris[fidx(x, y)]) empty++; }
+      var os = empty && !(S.seeds[S.cropSel] > 0 && CROPS[S.cropSel].seasons.indexOf(seasonIdx()) >= 0) ? otherSeeds(S.cropSel) : [];
+      if (os.length) hint = '。還有 ' + empty + ' 格空田，身上還有' + os.map(function (o) { return CROPS[o].name; }).join('、') + '，點 🌱 換了再按一次';
+    }
+    toast((manual ? '停下來了' : '做完了') + '：處理 ' + j.done + ' 次' + (j.harvested ? '，收成 ' + j.harvested + ' 株' : '') + hint);
     refreshHud();
   }
   function nextJobStep() {
@@ -4054,16 +4070,16 @@
   /* 選主角造型：新玩家第一次進來、重新開始、或選單→換造型 */
   function openLookPicker(first) {
     var male = isMale();
-    var h = '<h2>' + (first ? '換上鎮上的衣裳——妳是什麼樣子的？' : '換外形') + '</h2>' +
+    var h = '<h2>' + (first ? '妳是什麼樣子的？' : '換外形') + '</h2>' +
       (first ? '<div class="btns"><button type="button" data-gender="f"' + (male ? '' : ' class="main"') + '>👩 女主角</button><button type="button" data-gender="m"' + (male ? ' class="main"' : '') + '>👨 男主角</button></div>' : '') +
-      '<p>' + (first ? '先選女主角或男主角，再挑一個樣子；之後可以在選單的「衣櫃」換，也能用文字自訂。' : '鎮上的人和來拜訪的朋友都會看到新樣子。') + '</p><div class="looks">';
+      '<p>' + (first ? '先選女主角或男主角，再挑一個樣子（只選外形，衣服等一下換）；之後可以在選單的「衣櫃」換。' : '鎮上的人和來拜訪的朋友都會看到新樣子。') + '</p><div class="looks">';
     if (male) Object.keys(MALE_LOOKS).forEach(function (l) {
       h += '<button type="button" data-look="' + l + '" class="mk' + (S.avatar.base === l ? ' on' : '') + '"><b>' + MALE_ICON[l] + '</b><span>' + MALE_LOOKS[l] + '</span><small>瀏海蓋住眼睛' + (HAS_GAS ? '，AI 當場畫 Q 版' : '') + '</small></button>';
     });
     else LOOK_IDS.forEach(function (l) {
       h += '<button type="button" data-look="' + l + '" class="' + (S.avatar.base === l ? 'on' : '') + '"><img src="' + lookSrc(l, 'walk') + '" alt=""><span>' + LOOKS[l] + '</span></button>';
     });
-    h += '<button type="button" data-look="custom" class="mk"><b>✏️</b><span>自己設計</span><small>' + (HAS_GAS ? '用文字寫外形和衣服，AI 畫出妳的 Q 版' : '上線版才能用') + '</small></button>';
+    h += '<button type="button" data-look="custom" class="mk"><b>✏️</b><span>自己設計</span><small>' + (HAS_GAS ? (first ? '用文字寫外形，AI 畫出妳的樣子' : '用文字寫外形和衣服，AI 畫出妳的 Q 版') : '上線版才能用') + '</small></button>';
     showPanel(h + '</div>' + (first ? '' : '<div class="btns"><button type="button" data-ward="open">返回衣櫃</button></div>'), true);
   }
   /* ---------- 衣櫃：外形（預設或自訂）＋衣服（買的、送的、自訂的）＋立繪 ---------- */
@@ -4221,7 +4237,7 @@
     { m: '不過呀——房子、田地、鋤頭、水壺、種子，可都不是白來的。這些我先替妳墊著，一共一萬文，也就是十貫錢。' },
     { n: '（一千文串成一貫。作物放進出貨箱，隔天早上就會換成錢；存夠了，到鎮上的里長府找程婉還債。）' },
     { m: '不收利息，也不限期，只要妳肯踏實幹活，總有還清的一天。……可別想偷偷溜走喔？（她眨了眨眼，笑了）' },
-    { m: '好了，回屋裡歇著吧。明天一早，就是妳在桃源鎮的新日子。' }
+    { m: '好了，從今天起，妳就是桃源鎮的一份子了。先回農地看看吧。' }
   ];
   var introAt = -1;
   /* 創角：先穿農家衣，再從三件挑一件放進衣櫃（其他之後在布莊買得到） */
@@ -4271,7 +4287,7 @@
   function showIntro() {
     var p = INTRO[introAt];
     if (!p) {
-      introAt = -1; S.intro = 1; lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
+      introAt = -1; S.intro = 1; gstate('mayor').met = true; lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
       toast('先到門外的田裡鋤地、播種、澆水吧！'); return;
     }
     if (p.look) return openLookPicker(true);
@@ -4702,7 +4718,7 @@
   }
   function walkerAtPx(wx, wy) {
     var hit = null;
-    Object.keys(WALK).forEach(function (id) { var c = WALK[id], bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4; if (Math.abs(wx - bx) < 22 && wy < by + 6 && wy > by - (c.w.spot === 'spa' ? 40 : 64)) hit = id; });
+    Object.keys(WALK).forEach(function (id) { var c = WALK[id], bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4; if (Math.abs(wx - bx) < 15 && wy < by + 4 && wy > by - (c.w.spot === 'spa' ? 36 : 58)) hit = id;   /* 判定框收小一點，手機點路面比較不會誤點到路人 */ });
     return hit;
   }
   function meetWalker(id) {
@@ -4744,6 +4760,7 @@
   function chatPlace(id) {
     if (cameToMe(id)) return myPlace(true);
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id];
+    if (w && w.spot !== 'spa' && WALK[id] && M && M.id === 'village') return '在桃源鎮街上和玩家偶遇（正在路上走著）';   /* 人還在鎮上（要去後山、海邊的路上）就照實際所在 */
     if (w && w.spot === 'spa') { var o = spaNow().filter(function (x) { return x !== id; }).map(function (x) { return CAST[x].name; }); return '正在玩家家樹林裡的露天溫泉泡澡（傍晚、熱氣氤氳，身上只有浴巾，頭上放著小毛巾）' + (o.length ? '，一起泡的還有：' + o.join('、') : '，只有她一個人') + '。她知道自己正在泡澡'; }
     if (w && w.spot === 'hill') return '在玩家家後面的後山林子裡散步（有礦脈石壁、藥草、瀑布小潭）';
     if (w && w.spot === 'beach') return '在桃源鎮東邊的海邊散步（沙灘、海浪、椰子樹、曬鹽池，' + (S.minutes >= 1020 ? '夕陽西下' : '海風徐徐') + '）';
@@ -4754,6 +4771,7 @@
   function placeShort(id) {
     if (cameToMe(id)) return myPlace(false);
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id], st = gstate(id);
+    if (w && w.spot !== 'spa' && WALK[id] && M && M.id === 'village') return '🏮 桃源鎮街上・路過';
     if (w && w.spot === 'spa') { var n = spaNow().length; return '♨ 妳家溫泉・泡湯中' + (n > 1 ? '（共 ' + n + ' 人）' : ''); }
     if (w && w.spot === 'hill') return '🌲 後山林子・散步中';
     if (w && w.spot === 'beach') return '🏖 海邊・散步中';
@@ -4992,7 +5010,8 @@
   }
   document.getElementById('menuBtn').addEventListener('click', openMenu);
   function openPicker() {
-    picker.innerHTML = CROP_KEYS.map(function (k) {
+    var have = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0 || k === S.cropSel; });   /* 0 包的不列，畫面才不會擠 */
+    picker.innerHTML = (have.some(function (k) { return S.seeds[k] > 0; }) ? '' : '<small style="align-self:center;padding:0 6px">種子都用完了，到鎮上種子鋪買</small>') + have.map(function (k) {
       return '<button type="button" data-crop="' + k + '" class="' + (S.cropSel === k ? 'on' : '') + '"' + (S.seeds[k] > 0 ? '' : ' disabled') + '><b>' + CROPS[k].name + '</b><small>剩 ' + S.seeds[k] + '</small></button>';
     }).join('');
     picker.hidden = false;
@@ -5297,6 +5316,7 @@
     document.getElementById('hEra').textContent = d.month;
     document.getElementById('hSeason').textContent = d.season;
     document.getElementById('hDay').textContent = d.dayTxt + (fz ? '・' + fz.name : '');
+    document.getElementById('hMoney').textContent = '💰' + fmtMoney(S.money).replace(/ /g, '');
     document.getElementById('hDebtChip').hidden = !(S.debt > 0);
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
     var qg = S.intro ? storyGoal() : '', qe = document.getElementById('hQuest'); qe.hidden = !qg; if (qg) qe.textContent = '📜 ' + qg;
@@ -5343,7 +5363,7 @@
   window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; if (FISHING && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ')) FISHING.hold = false; });
   window.addEventListener('blur', function () { keys = {}; });
   var padEl = document.getElementById('pad');
-  padEl.addEventListener('pointerdown', function (e) { var b = e.target.closest('button'); if (!b) return; e.preventDefault(); pressDir(b.dataset.dir); });
+  padEl.addEventListener('pointerdown', function (e) { var b = e.target.closest('button'); if (!b) return; e.preventDefault(); pressDir(b.dataset.dir, true); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { padEl.addEventListener(ev, function () { keys = {}; }); });
   document.getElementById('actBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); if (FISHING) { FISHING.hold = true; return; } if (!P.moving && !P.job && veil.hidden) doAction(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { document.getElementById('actBtn').addEventListener(ev, function () { if (FISHING) FISHING.hold = false; }); });
@@ -5394,8 +5414,9 @@
   /* 說話泡泡：夾在畫面內，太靠上緣就改畫在腳下 */
   function drawSay(text, bx, sy, footY) {
     ctx.font = 'bold 12px serif'; var sw = ctx.measureText(text).width + 14, vwz = vw / zoom;
+    if (bx < camX - 8 || bx > camX + vwz + 8 || footY < camY || footY > camY + vh / zoom + 40) return;   /* 人在畫面外就不畫泡泡（不然會擠在畫面邊上看不出是誰） */
     if (sy < camY + 44 / zoom) sy = Math.max(camY + 44 / zoom, footY + 6);   /* 上緣有日期列，留空間 */
-    var tb = document.getElementById('tools'), bottom = camY + ((tb && tb.offsetParent ? tb.getBoundingClientRect().top : vh) - 6) / zoom;
+    var tb = document.getElementById('tools'), bottom = camY + ((tb && tb.getClientRects().length ? tb.getBoundingClientRect().top : vh) - 6) / zoom;
     if (sy + 20 > bottom) sy = bottom - 20;   /* 下緣有工具列：往上收 */
     var lx = Math.max(camX + 4, Math.min(camX + vwz - sw - 4, bx - sw / 2));
     ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5; ctx.fillRect(lx, sy, sw, 20); ctx.strokeRect(lx, sy, sw, 20);
@@ -6093,7 +6114,10 @@
     ctx.fillStyle = M.outdoor ? '#6f8a52' : '#2a1d12'; ctx.fillRect(0, 0, vw, vh);
     var viewW = vw / zoom, viewH = vh / zoom, mapW = M.w * TS, mapH = M.h * TS;
     camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.max(0, Math.min(mapW - viewW, P.px * TS + TS / 2 - viewW / 2));
-    camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.max(0, Math.min(mapH - viewH, P.py * TS + TS / 2 - viewH / 2));
+    /* 上面日期列、下面工具列會蓋住地圖邊緣（出口就在邊上）：鏡頭可以多捲出這兩塊，邊緣那排才看得到、點得到 */
+    var padT = 0, padB = 0;
+    if (mapH > viewH) { var hb = document.getElementById('hudTog'), tb = document.getElementById('tools'); padT = hb ? hb.getBoundingClientRect().bottom / zoom : 0; padB = tb && tb.getClientRects().length ? Math.max(0, vh - tb.getBoundingClientRect().top) / zoom : 0;   /* 工具列是 fixed，offsetParent 永遠是 null，不能拿來判斷 */ }
+    camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.max(-padT, Math.min(mapH - viewH + padB, P.py * TS + TS / 2 - viewH / 2));
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
     var x0 = Math.max(0, Math.floor(camX / TS)), y0 = Math.max(0, Math.floor(camY / TS));
     var x1 = Math.min(M.w - 1, Math.ceil((camX + viewW) / TS)), y1 = Math.min(M.h - 1, Math.ceil((camY + viewH) / TS));
