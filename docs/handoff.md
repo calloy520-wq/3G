@@ -49,13 +49,13 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 ### 4.1 畫風預設組（`Api.js` 的 `ART_STYLE_PRESETS_`）
 - `sweet`（**遊戲預設，使用者 2026-11-28 選定**）：`soft lighting, pastel colors, detailed background, anime painting, illustration, clean lineart`
 - `official`：`official art, game cg, detailed shading`
-- `anime`：`anime screencap, cinematic lighting, depth of field, soft glow`
+- `anime`（**玩家可選的第二畫風「🎬 動畫」**，2026-11-29 使用者比對後決定：甜美仍是預設、動畫當選項）：`anime screencap, cinematic lighting, depth of field, soft glow`
 - `painterly`：`painterly, impasto, rich colors, high contrast, dramatic lighting`
 - `flat`：`anime coloring, clean lineart, vibrant colors, cel shading`
 - `manga`、`ink`（水墨）也有。
-- `glam`（華麗暗光，照使用者參考圖，另一個視窗加的）：`sharp lineart, detailed lineart, dark atmosphere, deep shadows, glossy lips, dark background, dramatic lighting, rim lighting, cinematic lighting, high contrast, shiny skin, glossy, shiny hair, detailed shading, intricate details, gold accents, sparkle, light particles, bokeh, depth of field, sharp focus`。注意：使用者不喜歡一直堆畫風詞，偏好照參考圖的構圖去試。
+- `glam`（華麗暗光，已從遊戲選單拿掉；舊玩家存的 glam 會當成 anime。預設組還留在 `Api.js` 給開發工具用）：`sharp lineart, detailed lineart, dark atmosphere, deep shadows, glossy lips, dark background, dramatic lighting, rim lighting, cinematic lighting, high contrast, shiny skin, glossy, shiny hair, detailed shading, intricate details, gold accents, sparkle, light particles, bokeh, depth of field, sharp focus`。注意：使用者不喜歡一直堆畫風詞，偏好照參考圖的構圖去試。
 
-### 4.2 角色立繪（甜美，鎖定畫風）
+### 4.2 角色立繪（甜美，鎖定畫風；動畫風把 `--style` 換成 `anime` 即可）
 ```
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
@@ -73,7 +73,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 光澤畫風會把人畫得比較成熟；年輕感角色（蘇青禾、秦牧歌、小桃、錢寶兒）用甜美畫風比較像本人。
 - 胸部寫 large breasts 時這個畫風會誇張，要收一級（medium）。
 - 盤髮傾向：司徒雪的半披髮常被畫成髮髻。
-- 已做成玩家可選：生圖設定「畫風」🌸 甜美（預設）／✨ 華麗（用 `glam` 預設組），只影響新畫的聊天圖、事件圖、「現在的我」。
+- 曾做成玩家可選（✨ 華麗，`glam`）；2026-11-29 換成「🎬 動畫」（`anime`），選單現在是 🌸 甜美（預設）／🎬 動畫，只影響新畫的聊天圖、事件圖、「現在的我」。
 
 ### 4.4 多人同框
 - 2026-11-29 人數上限實測（成人模式關閉、溫泉、甜美）：**6 人穩**（同設定 3 個 seed：6006／7117／8228 每張 6 人都在、沒重複、沒少人、臉手正常），只有小特徵會漏或跳到隔壁（銀髮偏米色、橘髮偏棕、白芷那撮白變成髮帶、蘇媚兒的金鈴鐺跑到秦牧歌頭上）；**19 人不行**（只畫出約 16 人、綠髮重複、後排小人臉偏幼）。6 人寫法：主提示詞 `6girls, multiple girls, adult women, mature female, same height, group, ...`，負面詞 `7girls, extra person, size difference, petite`，每人 `--chars` 寫完整長相、uc 擋其他 5 人的髮色；挑髮色差最大的組合最穩。浴巾常畫成無肩帶連身裙。

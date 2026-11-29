@@ -502,6 +502,10 @@ test('farm：溫泉群聊——一次多人回覆、只認在場的人、缺的�
   assert.ok(!/[<>]/.test(r.scene));
   assert.ok(body.messages[1].content.includes('愛讀書') && body.messages[1].content.includes('水溫剛好嗎') && body.messages[0].content.includes('成年'));
   assert.throws(() => c.farmGroupChat('甲', ['xue'], 'hi', {}, {}), /兩個人以上/);
+  c.farmGroupChat('甲', ['xue', 'meier', 'cuiwei', 'seed', 'ranch', 'hongling'], '大家好', {}, {});
+  const u = body.messages[1].content;
+  assert.ok(['【xue】', '【meier】', '【cuiwei】', '【seed】', '【ranch】'].every(t => u.includes(t)) && !u.includes('【hongling】'), '群聊最多 5 位，第 6 位截掉');
+  assert.ok(body.max_tokens >= 3200 || body.maxTokens >= 3200 || JSON.stringify(body).includes('3200'), '人多時回覆長度放寬');
 });
 
 test('farm：武將對話 AI 回傳怪怪的時候有安全預設值', () => {
@@ -655,7 +659,7 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   for (const ev of ['duel', 'defend', 'feast', 'lantern', 'moon', 'qixi', 'newyear', 'heart60', 'heart80', 'bed']) { c.farmEventImage('甲', 'hongling', ev); assert.ok(sent.input.includes('adult woman'), ev); }
 });
 
-test('farm：溫泉第三人稱最多 4 人（她＋2 位＋主角）、第一人稱 3 人', () => {
+test('farm：溫泉多人同框（第三人稱主角入鏡、第一人稱不畫主角）', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ NAI_API_KEY: 'n' });
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
@@ -670,7 +674,7 @@ test('farm：溫泉第三人稱最多 4 人（她＋2 位＋主角）、第一�
   assert.ok(ucs.length === 4 && ucs[3].includes('beauty mark') && ucs[3].includes('golden eyes') && ucs[3].includes('silver hair') && !ucs[3].includes('pink hair') && !ucs[3].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: ['meier', 'xue', 'cuiwei'] });
   const capsPov = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(capsPov.length === 3 && sent.input.includes('3girls') && capsPov.every(x => !x.includes('long pink hair')), '第一人稱：她＋另 2 位（最多 3 人），完全沒有主角');
+  assert.ok(capsPov.length === 4 && sent.input.includes('4girls') && capsPov.every(x => !x.includes('long pink hair')), '第一人稱：她＋另 3 位，完全沒有主角');
   c.farmEventImage('甲', 'xiangning', 'bed', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third' });
   const caps2 = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(caps2.length === 2 && caps2[1].includes('long pink hair') && !caps2[1].includes('face not visible'), '第三人稱：主角入鏡、可以露臉');
@@ -679,6 +683,32 @@ test('farm：溫泉第三人稱最多 4 人（她＋2 位＋主角）、第一�
   assert.ok(caps3.length === 2 && caps3[1].includes('sweater'), '聊天第三人稱：主角照外形和衣服入鏡');
   c.farmChatImage('甲', 'xiangning', 'smile', 'tavern', false, {});
   assert.ok(!sent.parameters.v4_prompt || !sent.parameters.v4_prompt.caption.char_captions.length, '第一人稱只畫她');
+});
+
+test('farm：多人同框最多 5 位角色（第一人稱 5 人、第三人稱加主角 6 人），擋多一人', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  const six = ['meier', 'xue', 'cuiwei', 'seed', 'ranch', 'hongling'];
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: six });
+  let caps = sent.parameters.v4_prompt.caption.char_captions;
+  assert.ok(caps.length === 5 && /(^|, )5girls, adult women, anime/.test(sent.input) && sent.parameters.width === 1216, '第一人稱：她＋4 位＝5 人（多給的截掉）、橫圖');
+  assert.ok(caps.every(x => !x.char_caption.includes('long pink hair')), '第一人稱沒有主角');
+  let uc = sent.parameters.negative_prompt;
+  assert.ok(uc.includes('6+girls') && uc.includes('extra person') && uc.includes('realistic') && uc.includes('childish') && uc.includes('round face'), '5 人擋 6+girls、extra person，照原本寫法擋寫實、幼態');
+  assert.ok(!/\bcute\b/.test(sent.input) && !/semi-realistic|\blips\b/.test(uc), '不加 cute、不擋 semi-realistic／lips');
+  assert.ok(sent.parameters.v4_negative_prompt.caption.char_captions.length === 5, '每個人都有角色負面詞（farmCrossUc_）');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third', others: six });
+  caps = sent.parameters.v4_prompt.caption.char_captions;
+  assert.ok(caps.length === 6 && sent.input.includes('6+girls') && caps[5].char_caption.includes('long pink hair'), '第三人稱：5 位角色＋主角＝6 人');
+  assert.ok(sent.parameters.negative_prompt.includes('extra person'), '6 人也擋 extra person');
+  c.farmEventImage('甲', 'xiangning', 'bed', false, { base: 'a', body: 'long pink hair' }, { others: ['meier', 'xue', 'cuiwei'] });
+  uc = sent.parameters.negative_prompt;
+  assert.ok(sent.input.includes('4girls') && uc.includes('5girls') && uc.includes('extra person') && !uc.includes('4girls'), '4 人擋 5girls');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'm1', gender: 'm', body: 'tall man' }, { view: 'third', others: ['meier', 'xue', 'cuiwei', 'seed'] });
+  assert.ok(/1boy, 5girls, hetero/.test(sent.input) && sent.parameters.negative_prompt.includes('6+girls'), '男主角：1boy, 5girls, hetero，擋 6+girls');
 });
 
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
@@ -831,11 +861,12 @@ test('farm：劇情與圖一致的硬檢查——玩家說的脫衣、睡衣、�
   assert.ok(H.outfit.includes('nude'), '泡湯照常裸露');
 });
 
-test('farm：生圖畫風可選甜美／華麗，亂給的值退回甜美', () => {
+test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動畫，亂給的值退回甜美', () => {
   const c = load();
-  c.farmSetStyle_('glam'); assert.strictEqual(c.FARM_STYLE_, 'glam');
+  c.farmSetStyle_('anime'); assert.strictEqual(c.FARM_STYLE_, 'anime');
   const g = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
-  assert.ok(/rim lighting/.test(g.input) && !/pastel colors/.test(g.input));
+  assert.ok(/anime screencap/.test(g.input) && !/pastel colors/.test(g.input));
+  c.farmSetStyle_('glam'); assert.strictEqual(c.FARM_STYLE_, 'anime', '舊版的華麗當成動畫');
   c.farmSetStyle_('xxx'); assert.strictEqual(c.FARM_STYLE_, 'sweet');
   c.farmSetStyle_(undefined); assert.strictEqual(c.FARM_STYLE_, 'sweet');
   const s = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
