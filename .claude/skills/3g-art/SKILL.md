@@ -268,3 +268,20 @@ node --check Api.js && node tests/run-tests.js
 6. 髮型：裸身拿掉衣服後常冒出齊瀏海、側髻，要照原本補（司徒雪：`parted bangs, forehead`、負面詞 `blunt bangs, side bun, tassel`，加 `facing viewer`）。
 7. 3 個 seed（3333／4444／5555）各出穿衣＋裸身，跟原本並排（第一欄放原本），推薦一組；檔案放 `/mnt/project-files/qa/portraits-nude/NN-名字-*`，每張附 .txt。
 8. 交圖前逐張數身體部位、對照原本的髮色、髮型、飾品、眼睛、衣服細節。
+
+## 固定角色「Alsea」（使用者本人的形象，2026-11-29 定案）
+- 使用者 Alsea 要求把她的形象當固定角色，之後畫到她都照這份（成年女性）。定稿圖：`/mnt/project-files/qa/portraits-nude/20-alsea-v5-clothed.png`（V5 Full、seed 4444、scale 7、832×1216）。
+- 長相（固定）：`adult woman, beautiful face, fair skin, black hair, very long hair, absurdly long hair, straight hair, 1.2::gradient hair::, colored tips, purple hair tips, blue hair tips, swept bangs, sidelocks, silver hairpin, amber eyes, yellow eyes, large breasts`（黑色及腰長髮，中段開始藍紫漸層、琥珀金眼、胸部豐滿、銀髮簪）。
+- 預設服裝：`chinese clothes, navy blue hanfu, white inner robe, silver embroidery, light purple sash, wide sleeves, sheer shawl`；表情 `gentle smile, closed mouth`。
+- 負面詞：`hairclip, earrings, brown hair, short hair`；多人同框時她的角色負面詞擋對方的特徵（例：`white streak`），對方擋 `gradient hair, blue hair, purple hair`。
+- 多人接吻（V5 Full，`--chars` 每人寫 `mutual#kiss`）：要看到身體時主提示詞用 `cowboy shot, standing, bodies turned toward viewer, full torso visible, navel, thighs`，負面詞 `close-up, portrait, cropped torso, head out of frame`。只畫接吻、全員成年。
+
+## V4.5 統一立繪（2026-11-29，PR 待使用者決定）
+- 19 位立繪重畫成 V4.5 Full 統一畫風＋淡水彩桃花背景（`soft watercolor background, blurry background, pastel gradient background, faint peach blossoms, depth of field`），共用頭尾詞與負面詞見 `/mnt/project-files/qa/portraits-v45/v45-shared-style.txt`；成品 `qa/portraits-v45/bg/`（衣服＋全裸）。遊戲裡立繪外面加金褐圓角框（`.npc img` 白底＋3px `#b8894a` 邊框），立繪不用去背。
+- V4.5 胸部會自己放大：medium 角色全裸負面詞加 `1.3::large breasts::`；不要寫 `curvy`（會再放大）。大小詞 small／medium／large／huge／gigantic 分得很清楚，英文罩杯（F～L cup）幾乎沒差別，不要用。
+- V4.5 Q 版很弱，要 `1.5::chibi::, 1.4::super deformed::, big head, small body` 才像 Q 版；目前 Q 版維持 V5。
+
+## 隱藏角色：青樓老闆娘（2026-11-29 定案）
+- 外型與提示詞見 `docs/cast.md` 最後一節；定稿圖 `/mnt/project-files/qa/portraits-v45/madam/madam-final-*`。
+- 全裸版寫 `large breasts`、負面詞擋 `small breasts, medium breasts, 1.4::huge breasts::, gigantic breasts`；加 `soft shading, detailed skin`，負面詞 `overexposed, washed out, bright lighting`，胸口才不會被光洗淡。
+- 設計過但不用的：梅紫孔雀款（撞錢金鈴）、溫柔藍髮款、爽朗金辮款（檔案在同一資料夾）。
