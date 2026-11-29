@@ -191,6 +191,7 @@ node --check Api.js && node tests/run-tests.js
 - 2026-11-28 第一組：general01 的 hoe／water／fish／feed／carry／rest，長相一致，可直接用。
 
 ## 鎮上居民立繪與動物（2026-11-28）
+- **2026-11-29 重畫蘇青禾、秦牧歌、小桃、錢寶兒、狄三娘（待主視窗審）**：基本詞 `1girl, solo, adult woman, early twenties, beautiful face, gentle face, oval face, defined chin, 0.6::cute::, adult body, detailed eyes, long eyelashes, anime, soft lighting, <長相＋服裝＋表情＋動作>, medium breasts, cowboy shot, looking at viewer, soft warm lighting, 2.1::transparent background::`；負面詞 `ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips, child, loli, aged down, petite, chubby cheeks, baby face, round face, huge eyes, big head, bad hands, extra fingers, multiple girls, mole, mole under eye, beauty mark, scenery, detailed background`。`0.6::cute::` 是「年輕一點點」的旋鈕（沒有＝偏成熟、寫滿 cute＝跟舊版一樣幼）。三娘不要陽剛：基本詞換 `mid twenties, feminine, soft features, mature female`、拿掉 cute，負面詞加 `muscular, abs, broad shoulders, masculine, messy hair, thick scar`。
 - 居民立繪：`assets/npc/<id>.webp`（半身、透明、縮到 560×820 內）。負面詞要加 `frame, oval frame, border, flowers, floral background`，不然常畫出相框和花叢。
 - **年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，提示詞仍寫 `adult woman`、成年身形；比這四位更幼的不畫。
 - 角色設定是成熟女性時，提示詞加 `mature female, tall, sharp elegant features`，負面詞加 `round face, childish, blunt bangs`；畫出來偏稚氣就重畫，登場人物一律成年。
