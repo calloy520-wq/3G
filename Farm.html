@@ -133,6 +133,15 @@
   .ctile.pop { animation: cpop .35s; }
   @keyframes cpop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
   .ctabs { display: flex; gap: 4px; margin: 0 0 4px; }
+  /* 技能頁：點一下展開，平常保持乾淨 */
+  details.skill > summary, details.tip > summary { list-style: none; cursor: pointer; }
+  details.skill > summary::-webkit-details-marker, details.tip > summary::-webkit-details-marker { display: none; }
+  details .more { font-size: 12px; color: #a08060; display: inline-block; transition: transform .15s; }
+  details[open] .more { transform: rotate(180deg); }
+  details.tip { margin: 8px 0 2px; } details.tip > summary { color: #8b6a43; font-size: 13px; }
+  details.tip.stamx > summary { color: inherit; font-size: 15px; padding: 6px 0; }
+  ul.perks { list-style: none; margin: 2px 0 8px; padding: 6px 10px; background: rgba(255,255,255,.45); border-radius: 6px; font-size: 13px; color: #a8957a; }
+  ul.perks li { padding: 2px 0; } ul.perks li.got { color: #3d2c18; }
   .ctabs button { flex: 1; padding: 4px 0; font-size: 18px; line-height: 1.1; white-space: nowrap; min-width: 0; }
   @media (max-width: 480px) { .ctabs button { font-size: 15px; } .ctabs { gap: 3px; } }
   .ctabs button small { display: block; font-size: 11px; }
@@ -631,7 +640,7 @@
   /* 其他提高體力上限的路：農耕 5、10 級各 +10；每種補品第一次吃 +5；每個節慶第一次參加 +5 */
   function stamHtml() {
     var lv = skillLv('farm'), hv = Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10, rows = [['基本', 100], ['強身散（醫館）' + (S.vigor || 0) + '／3', (S.vigor || 0) * 10], ['房子（三合院起）', hv], ['娶白芷', spouseIs('doctor') ? 20 : 0], ['農耕 5、10 級', (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0)], ['補品 ' + Object.keys(S.tonic || {}).length + '／4 種', Object.keys(S.tonic || {}).length * 5], ['節慶初體驗 ' + Object.keys(S.festUp || {}).length + '／' + FEST_KEYS.length, Object.keys(S.festUp || {}).length * 5]];
-    return '<h3>💪 體力上限 ' + stamMax() + '</h3><p class="pr">' + rows.map(function (r) { return r[0] + ' +' + r[1]; }).join('　') + '</p>';
+    return '<details class="tip stamx"><summary><b>💪 體力上限 ' + stamMax() + '</b> <span class="more">▾</span></summary><ul class="perks">' + rows.map(function (r) { return '<li class="' + (r[1] ? 'got' : '') + '">' + r[0] + '　+' + r[1] + '</li>'; }).join('') + '</ul></details>';
   }
   function stamBonus() { var lv = skillLv('farm'); return (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Object.keys(S.tonic || {}).length * 5 + Object.keys(S.festUp || {}).length * 5; }
   function farmCost(tool) { var lv = skillLv('farm'); if (tool === 'seed') return lv >= 2 ? 0 : 1; if (tool === 'hoe') return lv >= 5 ? 1 : 2; if (tool === 'can') return lv >= 8 ? 0 : 1; return 1; }
@@ -640,8 +649,9 @@
     showPanel('<h2>技能</h2>' + SKILL_KEYS.map(function (k) {
       var lv = skillLv(k), xp = (S.skills && S.skills[k]) || 0, next = lv < 10 ? XP_NEED[lv + 1] : XP_NEED[10], prev = XP_NEED[lv], pct = lv >= 10 ? 100 : Math.round((xp - prev) / (next - prev) * 100);
       var nextPerk = ''; for (var i = lv + 1; i <= 10; i++) if (SKILL_PERKS[k][i]) { nextPerk = i + ' 級：' + SKILL_PERKS[k][i]; break; }
-      return '<div class="skill"><div class="sk1"><b>' + SKILLS[k].ic + ' ' + SKILLS[k].name + '</b><span class="num">Lv ' + lv + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><p class="pr">' + (lv >= 10 ? '已經滿級！' : '下一個：' + esc(nextPerk || '熟練度提升')) + '</p></div>';
-    }).join('') + stamHtml() + '<p class="pr">農耕：種田收成　釣魚：釣魚　口才：殺價、聊天　經商：出貨、開店　巧藝：做東西</p><div class="btns"><button type="button" data-close>關閉</button></div>', true);
+      var all = Object.keys(SKILL_PERKS[k]).map(Number).sort(function (a, b) { return a - b; }).map(function (i) { return '<li class="' + (i <= lv ? 'got' : '') + '">' + (i <= lv ? '✓' : '·') + ' ' + i + ' 級　' + esc(SKILL_PERKS[k][i]) + '</li>'; }).join('');
+      return '<details class="skill"><summary><div class="sk1"><b>' + SKILLS[k].ic + ' ' + SKILLS[k].name + '</b><span class="num">Lv ' + lv + ' <span class="more">▾</span></span></div><div class="bar"><i style="width:' + pct + '%"></i></div><p class="pr">' + (lv >= 10 ? '已經滿級！' : '下一個：' + esc(nextPerk || '熟練度提升')) + '</p></summary><ul class="perks">' + all + '</ul></details>';
+    }).join('') + stamHtml() + '<details class="tip"><summary>❓ 怎麼練</summary><p class="pr">農耕：種田收成　釣魚：釣魚　口才：殺價、聊天　經商：出貨、開店　巧藝：做東西。點技能可以看全部等級的效果。</p></details><div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   /* ---------- 殺價：三回合，看口才、交情和運氣；每家店每天一次 ---------- */
   var HAGGLE_MOVES = [
