@@ -137,4 +137,6 @@ node --check Api.js && node tests/run-tests.js
 - 參考：暗背景、強打光、皮膚頭髮有光澤、金色細節、銳利線條。`Api.js` 的 `ART_STYLE_PRESETS_.glam`，用 `--style glam`。
 - 負面詞加：`pastel colors, soft lighting, watercolor, washed out, bright background`（不然會跑回甜美風）；這個畫風不要擋 `lips`、`semi-realistic`。
 - 試畫結果：司徒雪（加強版接近參考）、燕紅綾（手遊卡牌感，嘴唇偏濃）、沈香凝（氣氛好，琵琶弦太多）。
+- **使用者看完說「好怪、不喜歡」**：堆暗光、光澤、金色這類畫風詞的做法不要再用。
+- 改試第二種方式：不堆畫風詞，照參考圖的構圖寫（`official art, game cg, absurdres, ultra detailed, detailed hair, hair strands, shiny skin, half-closed eyes, seductive smile, close-up, head tilt, hand on own chin, dutch angle, dark background, dim light`），負面詞擋 `bokeh, orange light, lens flare`。第一張用尹玲瓏（跟參考圖最像），等使用者回饋。
 - 之後打算在遊戲裡做成可選的畫風選項；目前遊戲預設仍是 `sweet`。
