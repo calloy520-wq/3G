@@ -90,6 +90,7 @@ const p = payload.parameters;
    網頁版的開關就是「提示詞加 transparent background＋這個欄位」兩件事一起做。--no-transparent 可關掉。 */
 if (!opt['no-transparent'] && (opt.transparent || /transparent background/i.test(payload.input))) {
   p.tag_hint_transparent_background = true;
+  p.straight_alpha = true;   /* 官方文件 image.RequestParameters 的 straight_alpha：半透明邊緣用直通透明，邊緣顏色不會發黑 */
   if (!/transparent background/i.test(payload.input)) payload.input += ', 2.1::transparent background::';
 }
 console.log('transparent_bg_hint', Boolean(p.tag_hint_transparent_background));

@@ -122,6 +122,11 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 水：NovelAI V5 會把水畫成真的半透明；要不透明寫 `1.3::solid opaque teal blue water::`、負面詞擋 `see-through water, transparent water`。補實（`--fill`）半透明的水會變泥水色，不要用。
 - 樹：預設 `vivid colors` 讓柳樹變螢光黃綠 → 拿掉 `vivid colors`、寫 `natural muted colors`，負面詞擋 `neon, fluorescent, saturated, fallen leaves`。
 
+### 4.6.2 官方做法畫地圖小物（2026-11-29 讀 image.novelai.net/docs/doc.json 後定案）
+- `--style none`（不套畫風組，避免 detailed background 長出底座）＋提示詞 `vivid colors, cel shading, bold clean outline, three-quarter view from above, centered, 2.1::transparent background::`＋官方參數 `tag_hint_transparent_background: true`、`straight_alpha: true`（`tools/nai-gen.js` 偵測到 transparent background 自動打開）。**不做任何後製**，原圖直接轉 WebP。
+- 角色提示詞正式結構：`v4_prompt.caption.char_captions[] = { char_caption, centers: [{x,y}] }`，`use_coords: true` 才會照 centers 排位置（多人想指定站位時用）。
+- 節慶擺設 `assets/props/f_newyear|f_dragon|f_qixi|f_moon|f_laba|f_eve.webp`：中秋會自己多畫一個大月亮 → 負面詞 `1.4::moon::, full moon, sky`；春聯要加重 `1.4::two long vertical red couplet paper scrolls on the wall on the left and right of the door::` 才會出現（字是假字，地圖上看不出）。
+
 ### 4.7 動物
 ```
 --size square --style flat --scale 7 --seed 9901
