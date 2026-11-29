@@ -3423,7 +3423,7 @@
     } else {
       var k = gi.k, love = g.likes.indexOf(k) >= 0, hate = g.hates.indexOf(k) >= 0;
       S.bag[k] -= 1; what = '一份' + GOODS[k].name; if (love || hate) st.know[k] = 1;
-      if (!again) got = addAff(id, love ? 8 : hate ? -5 : 3, false);
+      if (!again) got = addAff(id, love ? 8 : hate ? -5 : plainGiftAff(k), false);
       var gp = partnerOf(id); if (love && !again && gp && gstate(gp).met && affTier(gstate(gp).aff) === 0) addAff(gp, 1, false);
       what += love ? '（是她最喜歡的東西）' : hate ? '（偏偏是她討厭的東西）' : '';
     }
@@ -3766,7 +3766,7 @@
     if (gstate(id).giftDay === S.day) return openGeneral(id, '今天已經收過妳的禮了，明天再說吧。');
     var T = affTier(gstate(id).aff);
     if (T === 3) return openGeneral(id, '……拿走。我不收妳的東西。');
-    showPanel('<h2>送什麼給' + g.name + '？</h2><p class="pr">' + (T ? '<b style="color:#a8342a">她現在' + TIER_FEEL[T] + '：只有她喜歡的東西有用（效果減半）' + (T === 2 ? '，其他會被退回' : '') + '；送錢會被當成收買。</b>' : '一天可以送一次。她喜歡的東西會讓她特別開心。') + '</p><div class="scroll">' + own.map(function (k) {
+    showPanel('<h2>送什麼給' + g.name + '？</h2><p class="pr">' + (T ? '<b style="color:#a8342a">她現在' + TIER_FEEL[T] + '：只有她喜歡的東西有用（效果減半）' + (T === 2 ? '，其他會被退回' : '') + '；送錢會被當成收買。</b>' : '一天可以送一次。她最喜歡的東西最開心；其他禮物越貴越有誠意（賣價越高好感越多）。') + '</p><div class="scroll">' + own.map(function (k) {
       return '<div class="row"><span class="nm">' + GOODS[k].name + '<br><span class="pr">有 ' + S.bag[k] + '</span></span><button type="button" data-givegen="' + id + ':' + k + '">送</button></div>';
     }).join('') + '<h3>💰 送錢（身上 ' + fmtMoney(S.money) + '）</h3><div class="btns" style="flex-wrap:wrap">' + MONEY_GIFTS.map(function (v) { return '<button type="button" data-givemoney="' + id + ':' + v + '"' + (S.money >= v ? '' : ' disabled') + '>' + fmtMoney(v) + '</button>'; }).join('') + '</div>' +
       '<p class="pr">送錢也算今天的禮。愛錢的人特別開心，有些人反而不太想收。</p></div><div class="btns"><button type="button" data-general="' + id + '" data-from="keep">返回</button></div>', true);
@@ -3803,6 +3803,8 @@
     var st = gstate(id); diaryAdd(id, u, a);
     st.mem.turns.push({ u: u, a: a, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS);
   }
+  /* 普通禮物（不是她最喜歡、也不是討厭的）照賣價給好感：100 文以下 +2、100～399 +3、400～999 +4、1 貫以上 +5；自創物品一樣照賣價 */
+  function plainGiftAff(k) { var v = GOODS[k] ? GOODS[k].sell : 0; return v >= 1000 ? 5 : v >= 400 ? 4 : v >= 100 ? 3 : 2; }
   function giveGeneral(arg) {
     var id = arg.split(':')[0], k = arg.split(':')[1], g = CAST[id], st = gstate(id);
     if (!(S.bag[k] > 0) || st.giftDay === S.day) return;
@@ -3811,7 +3813,7 @@
     if (T === 2 && !love && !hate) { giftMemo(id, '（想送' + g.name + '一份' + GOODS[k].name + '，被退回）', '不必了，妳拿回去。'); return openGeneral(id, '不必了，妳拿回去。'); }   /* 討厭：不是她喜歡的就退回 */
     S.bag[k] -= 1; st.giftDay = S.day; st.lastTalk = S.day;
     if (love || hate) { st.know = st.know || {}; st.know[k] = 1; }   /* 送過才知道她喜不喜歡 */
-    var got = addAff(id, love ? (T ? 4 : 8) : hate ? -5 : (T ? 0 : 3), false); refreshHud(); cloudSave('force');
+    var got = addAff(id, love ? (T ? 4 : 8) : hate ? -5 : (T ? 0 : plainGiftAff(k)), false); refreshHud(); cloudSave('force');
     if (T && got) toast(g.name + '的好感 ' + (got > 0 ? '+' : '') + got);
     var gp = partnerOf(id); if (love && !T && gp && gstate(gp).met && affTier(gstate(gp).aff) === 0) { addAff(gp, 1, false); giftMemo(gp, '（妳送了' + g.name + '她最喜歡的' + GOODS[k].name + '）', '她開心了好一陣子呢。'); toast(CAST[gp].name + '也很開心，好感 +1'); }
     var say = T ? (love ? '（愣了一下，還是收下了）……這個，我就收下了。' : hate ? '……妳是故意的吧。' : '……放著吧。') : love ? '這、這是我最喜歡的' + GOODS[k].name + '！……謝謝妳。' : hate ? '……我不太喜歡' + GOODS[k].name + '。' : '是' + GOODS[k].name + '啊，謝了。';
