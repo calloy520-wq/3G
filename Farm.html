@@ -287,7 +287,9 @@
   'use strict';
 
   /* ---------- 素材 ---------- */
-  var ROOT = 'https:' + '/' + '/cdn.jsdelivr.net/gh/calloy520-wq/3G@main/assets/';
+  /* 圖片版本：上線時 GitHub Actions 會把 main 換成這次上線的 commit 編號，jsDelivr 才不會給舊的暫存圖（本機測試維持 main） */
+  var ASSET_VER = 'main';
+  var ROOT = 'https:' + '/' + '/cdn.jsdelivr.net/gh/calloy520-wq/3G@' + ASSET_VER + '/assets/';
   var NPC_IDS = ['seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'xiaotao', 'smith', 'doctor', 'scar', 'qianmom', 'qiandau'];
   var SRC = window.FARM_ASSETS || (function () {
     var o = { walk: 'chibi/player/walk.webp', hoe: 'chibi/player/hoe.webp', water: 'chibi/player/water.webp', hl_walk: 'chibi/general01/walk.webp' };

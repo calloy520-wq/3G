@@ -28,7 +28,7 @@
 - `.claspignore`：白名單，只推要上 GAS 的 `.js`／`.html`／`appsscript.json`。新增檔案要加 `!檔名`；**tests/、tools/ 絕對不能推**（GAS 所有 .js 共用全域，會函式衝突）。
 
 ## 部署
-- push 到 `main` 才會部署（GitHub Actions：語法檢查＋測試 → `clasp push --force` → `clasp deploy -i <部署ID>`，網址不變）。
+- push 到 `main` 才會部署（GitHub Actions：語法檢查＋測試 → 把 `Farm.html` 的 `ASSET_VER` 從 `main` 換成這次的 commit 編號 → `clasp push --force` → `clasp deploy -i <部署ID>`，網址不變）。圖片網址因此是 `cdn.jsdelivr.net/gh/calloy520-wq/3G@<commit>/assets/`，新圖上線當下就讀得到、不會被 jsDelivr 暫存的舊 main 卡住；repo 裡的 `ASSET_VER` 永遠維持 `'main'`（本機測試用），不要手動改。
 - 每次部署產生一個 GAS 版本，上限 200。**平常在工作分支累積，使用者說「上線」才合併 main。**
 - 憑證在 GitHub Secrets（`CLASPRC_JSON`、`SCRIPT_ID`、`DEPLOY_ID` 網頁部署 ID），不需要看；部署 ID 不可寫進 repo 或文件。`.clasp.json`、`.clasprc.json` 不可進 repo。
 

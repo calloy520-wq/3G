@@ -36,7 +36,7 @@
 - 物品圖示 96px → `assets/icons/i_<代號>.webp`，並把代號加進 `Farm.html` 的 `ITEM_PIC` 清單。
 - 地圖小物 220px → `assets/props/<k>.webp`。
 - 動物 320px → `assets/animal/<k>.webp`。
-圖從 jsDelivr 的 main 分支載入，**上線後玩家才看得到新圖**。
+圖從 jsDelivr 載入：上線時部署流程會把 `ASSET_VER` 換成那次的 commit 編號，**上線當下玩家就看得到新圖**（之前用 @main 會被暫存幾小時）；本機測試仍讀 main。
 
 ## 4. 畫風與提示詞（全部實際用過）
 NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制，不要放寬）。所有角色寫 `adult woman`／`adult man`。共用負面詞與品質詞在 `Api.js`（`NAI_DEFAULT_UC_`、`NAI_QUALITY_TAGS_`）。

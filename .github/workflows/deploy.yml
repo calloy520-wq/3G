@@ -27,6 +27,11 @@ jobs:
         run: |
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+      - name: Pin asset URLs to this commit (jsDelivr cache)
+        run: |
+          # Farm.html 的 ASSET_VER 從 main 換成這次的 commit 編號，新圖上線當下就讀得到；只改要推上 GAS 的副本，不 commit 回 repo
+          sed -i "s/var ASSET_VER = 'main';/var ASSET_VER = '${GITHUB_SHA}';/" Farm.html
+          grep -q "var ASSET_VER = '${GITHUB_SHA}';" Farm.html || { echo "ASSET_VER 沒換到"; exit 1; }
       - run: clasp push --force
       - name: Update web app deployment (same URL)
         env:
