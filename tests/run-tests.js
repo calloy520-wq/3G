@@ -653,4 +653,13 @@ test('戀愛尺度：只有 adult === true 才放寬，關閉維持不寫露骨'
   assert.ok(on.includes('性愛') && on.includes('成年') && on.includes('雙方同意'));
 });
 
+test('farmCrossUc_：長詞拆開，同樣的髮色不會被擋（錢家養母女都是黑髮）', () => {
+  const c = load();
+  const mom = 'long black hair in elegant high updo with gold hairpins, beauty mark under eye';
+  const dau = 'long black hair in twin tails with gold ribbons, big amber eyes';
+  const a = c.farmCrossUc_(dau, mom), b = c.farmCrossUc_(mom, dau);
+  assert.ok(!/black hair/.test(a) && /twin tails/.test(a) && /gold ribbons/.test(a), a);
+  assert.ok(!/black hair/.test(b) && /high updo/.test(b) && /beauty mark/.test(b), b);
+});
+
 console.log(pass + ' passed');

@@ -614,7 +614,8 @@ function farmCrossUc_(theirs, own) {
   const colorsOf = function (t) { return FARM_COLORS_.filter(function (c) { return new RegExp('\\b' + c + '\\b').test(t); }); };
   const myHair = mine.split(',').filter(function (t) { return /hair/.test(t); }).join(' '), myEyes = mine.split(',').filter(function (t) { return /eyes/.test(t); }).join(' ');
   const out = [];
-  String(theirs || '').toLowerCase().split(',').map(function (t) { return t.trim(); }).forEach(function (t) {
+  /* 「long black hair in twin tails with gold ribbons」這種長詞先拆成髮色、髮型、飾品，不然整串進負面詞會連同樣的髮色一起擋掉 */
+  String(theirs || '').toLowerCase().split(',').reduce(function (all, t) { return all.concat(t.split(/\s+(?:in|with)\s+(?:an?\s+)?/)); }, []).map(function (t) { return t.trim(); }).forEach(function (t) {
     if (!t || mine.indexOf(t) >= 0) return;
     const cs = colorsOf(t);
     if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) { out.push(t); return; }
