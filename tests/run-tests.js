@@ -795,6 +795,8 @@ test('farm：場景小卡——聊天 AI 回中文小卡、每句要有括號動
   const one = c.farmChatImage('甲', 'hongling', 'shy', '', false, { msg: 'x', reply: 'y' });
   assert.ok(!/#/.test(one.prompt) && one.prompt.includes('holding hands'), '單人時拿掉 # 前綴');
   assert.strictEqual(c.farmChat('甲', 'hongling', 'hi', { aff: 50 }).card.where.length > 0, true);
+  st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"好呀，走吧。","mood":"smile","affinity":1,"card":{"doing":"放下書卷站起身"}}' } }] })) };
+  assert.strictEqual(load(st).farmChat('甲', 'xue', 'hi', { aff: 50 }).reply, '好呀，走吧。（她放下書卷站起身）', '忘了括號動作就用小卡補');
 });
 
 test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊天（參考 FATE）；聊天不加事件規則', () => {
