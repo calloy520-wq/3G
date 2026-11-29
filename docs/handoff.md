@@ -74,6 +74,17 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --uc "bottle, glass, jar, orb, bubble, sphere, crystal ball, diamond shape, card, badge, frame, scenery, detailed background, table, multiple different objects, people, human, hand, text, border, pixel art, blurry"
 --prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, white background, transparent background"
 ```
+**放進遊戲（一行完成）**：`python3 tools/icon-put.py 圖.png 物品代號` → 裁邊、縮 96px WebP、蓋掉舊圖、沒登記就自動加進 `ITEM_PIC`。圖底下自帶一塊底（草地、圓圈、色塊）時先跑 `python3 tools/strip-backdrop.py 圖.png 去底.png`。
+**2026-11-29 重畫圖示實測學到的（即時更新區，發現新問題就加在這）**：
+- 預設 `sweet` 畫風組含 `detailed background`，**工具類**很容易冒出一塊底（草地、彩虹圈、白毛、波紋橢圓）；擋負面詞、換 seed 都擋不乾淨 → 直接用 `strip-backdrop.py` 去掉最快（鋤頭試 9 次才找到這招）。
+- `--style flat` 加 `game item icon`／`sticker`／`vivid colors`／`chunky cute proportions` → 會加圓形、爆炸形色塊底，不要用。
+- 長柄工具斜放會看到刀片側面，鋤頭變成榔頭、斧頭；直立又太細，縮成 96px 看不見。斜放＋深色寬刀片（第一版寫法）最好認。
+- 魚要寫 `realistic shape`，負面詞擋 `fantasy, iridescent, purple, pink, fancy fins`，不然會畫成夢幻魚；帶魚寫成「銀色鰻魚形、尖嘴、斜放」才像（寫 ribbon／no tail fin 會畫成一團線或鯊魚）。
+- 魚背後常多水草或藍色水圈、圓盤：負面詞擋 `seaweed, plants, water, plate, ring`；擋了還在就換 seed（那個構圖本身帶圓圈）。
+- `strip-backdrop.py` 預設只吃一層：多層（第 4 個參數）在物品描邊不夠深時會連物品一起吃掉（水壺實測），用了一定要看圖。水壺第一張帶草地、去不乾淨 → 換 seed 9811＋負面詞擋 `grass, ground, field, base, platform` 一次就乾淨。
+- **底是草地時用 `strip-backdrop.py --green`**：只吃綠色系＋最外圈白邊，物品顏色不碰。斧頭實測：一般模式把淺色木柄、銀刀刃、淺藍灰的鐵一起吃掉（底是粉紅斜線或草叢都一樣），`--green` 完全乾淨。底不是綠色、又跟物品顏色接近時，不要硬去，直接換 seed 重畫。
+- 「一根竹笛」會畫成三根並排：加 `one single, solo`，負面詞擋 `multiple flutes, bundle, panpipes`。
+- 陶土寫 lump 會變石頭、馬鈴薯：改寫「切開的方塊濕陶土＋插一根陶藝木棒」才看得出來。
 常見問題：背景出漩渦、碎片、光圈 → uc 加 `swirl, splash, wave, aura, ripple, shards, glass, crystal, sparkles, circle`；魚畫成金魚 → uc 加 `goldfish, fancy fins`，描述寫 `realistic shape, side view`；東西像塑膠 → uc 加 `plastic, modern`，描述寫 `antique chinese porcelain`。沒變透明（白底）就用 flood fill 去白底。螢火蟲一直畫不好，目前用 emoji。
 
 ### 4.6 地圖小物（採集點、攤子、海邊、溫泉旁）
