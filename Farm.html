@@ -2197,8 +2197,9 @@
     if (b.dataset.stype) return pickShopType(b.dataset.stype);
     if (b.dataset.stypeset) {
       var tp = b.dataset.stypeset.split(':'), first = !shopOf(tp[0]).named;
-      shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true; save(); cloudSave();
+      shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true;
       if (first) { banner('🏪 開張大吉！', LOTS[tp[0]].name + '的' + SHOP_TYPES[tp[1]].name + '開張了'); storyHook('shop'); }
+      save(); cloudSave();   /* 劇情推進（第二章完成）之後才存，雲端才會記到 */
       return openLot(tp[0], first ? '開張了！把貨上架，明天早上就有收入。' : '改成' + SHOP_TYPES[tp[1]].name + '了。');
     }
     if (b.dataset.stock) return stockShop(b.dataset.stock);
@@ -3393,6 +3394,7 @@
     GEN_IDS.forEach(function (id) {
       var g = CAST[id], st = gstate(id);
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
+      if (id === 'hongling' && /^c1/.test(story().step || '')) return;   /* 第一章她在酒館等妳送吃的，不出門 */
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
       if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18) && spa < 2) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
       if (slot < 2 && st.met && r2 > (g.kind === 'general' ? 0.72 : 0.88)) return out.push({ id: id, where: 'hill', spot: 'hill' });
