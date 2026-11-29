@@ -377,6 +377,30 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
 });
 
+test('farm：原本一對的戀人——一對一提示詞知道另一半，三人聊天用戀人語氣', () => {
+  const st = farmStubs(); let sent = [];
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { sent.push(JSON.parse(o.payload)); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: '嗯', mood: 'smile', affinity: 1, summary: 's', lines: [{ id: 'smith', reply: '妹子來啦', mood: 'smile', affinity: 1, summary: 'a' }, { id: 'carpenter', reply: '坐吧', mood: 'smile', affinity: 1, summary: 'b' }] }) } }] })); } };
+  const c = load(st);
+  c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, married: false } });
+  const u1 = sent[0].messages[1].content;
+  assert.ok(u1.includes('公輸妍原本就是相愛多年的一對戀人') && u1.includes('好感 40') && u1.includes('兩個一起娶'));
+  c.farmChat('小紅', 'xue', '妳好', { aff: 50 });
+  assert.ok(!sent[1].messages[1].content.includes('一對戀人'));
+  const r = c.farmGroupChat('小紅', ['smith', 'carpenter'], '兩位好', { smith: { aff: 50 }, carpenter: { aff: 40 } }, { kind: 'couple', place: '鐵匠鋪' });
+  assert.ok(sent[2].messages[0].content.includes('一對相愛多年的戀人') && sent[2].messages[1].content.includes('鐵匠鋪'));
+  assert.strictEqual(r.lines.length, 2);
+});
+
+test('farm：群聊 AI 把代號寫成中文名字也認得', () => {
+  const st = farmStubs();
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ lines: [{ id: '尹玲瓏', reply: '是她出老千', mood: 'laugh', affinity: 2 }, { id: '柳如煙', reply: '這小妮子', mood: 'smile', affinity: 3 }] }) } }] })) };
+  const r = load(st).farmGroupChat('小紅', ['tavern', 'casino'], '妳們怎麼在一起的？', {}, { kind: 'couple' });
+  assert.deepStrictEqual(r.lines.map(l => l.id).join(','), 'casino,tavern');
+  assert.strictEqual(r.lines[0].reply, '是她出老千'); assert.strictEqual(r.lines[1].affinity, 3);
+});
+
 test('farm：借錢——只有錢夫人借，照好感額度與欠款狀態告訴 AI', () => {
   const c = load(farmStubs());
   assert.ok(c.farmLoanLine_('casino', null).includes('只有錢夫人'));
