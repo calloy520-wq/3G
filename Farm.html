@@ -2100,7 +2100,8 @@
       var bws = b.dataset.bedwith === 'pick' ? BED_PICK.slice() : [b.dataset.bedwith];
       bws = bws.filter(function (x) { return CAST[x] && gstate(x).married; }); if (!bws.length) return;
       var bw = bws[0], bg = CAST[bw];
-      bws.forEach(function (x) { addAff(x, 3, false); gstate(x).lastTalk = S.day; }); S.bedWith = bws.join(','); SPA_WITH = bws.slice(1); BED_PICK = [];
+      bws.forEach(function (x) { addAff(x, 3, false); gstate(x).lastTalk = S.day; });
+      sharedMemo(bws, '同床共枕', '（燭光下依偎著入睡，很安心）'); S.bedWith = bws.join(','); SPA_WITH = bws.slice(1); BED_PICK = [];
       var talkBtn = '<button type="button" data-group="bed" data-gids="' + bws.join(',') + '">🛏 睡前聊聊</button>';
       if (bws.length > 1) { var bnames = bws.map(function (x) { return CAST[x].name; }).join('、'); return eventPanel(bw, 'bed', '🛏 和' + bnames + '同床共枕', '大床上擠得滿滿的，' + bnames + '一左一右把妳圍在中間，燭光裡誰也捨不得先睡。（好感各 +3）', talkBtn + '<button class="main" type="button" data-sleep="1">晚安</button>'); }
       var BED_LINE = ['（她把臉埋進妳的頸窩）……今天也辛苦了。', '（她輕輕撫著妳的臉）別動，讓我多看一會兒。', '（燭光下她紅著臉笑）……靠過來一點嘛。', '（她握住妳的手，十指相扣）晚安，我的人。'];
@@ -2744,6 +2745,7 @@
       S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + (S.spring >= 2 ? 80 : 60)); S.minutes += 60; if (WALK[withId]) WALK[withId].wait = 30;
       var st2 = gstate(withId); addAff(withId, 4, false); st2.lastTalk = S.day;
       SPA_WITH.forEach(function (x) { addAff(x, 4, false); gstate(x).lastTalk = S.day; });
+      sharedMemo([withId].concat(SPA_WITH), '一起泡了溫泉', '（熱氣氤氳，大家泡在一起說說笑笑，很放鬆）');
       refreshHud(); cloudSave('force');
       var names = [withId].concat(SPA_WITH).map(function (x) { return CAST[x].name; }).join('、');
       return eventPanel(withId, 'spring', '♨ 和' + names + '一起泡溫泉', '熱氣氤氳，' + names + (SPA_WITH.length ? '擠在池子裡說說笑笑，' : '臉頰紅紅的，') + '體力恢復了，好感各 +4。', (SPA_WITH.length ? '<button class="main" type="button" data-group="family" data-gids="' + [withId].concat(SPA_WITH).join(',') + '">♨ 大家一起聊</button>' : '<button class="main" type="button" data-general="' + withId + '">♨ 邊泡邊聊</button>') + '<button type="button" data-close>起身</button>');
@@ -3368,6 +3370,14 @@
     openGeneral(id, say, taste < 1 ? 'smile' : (g.moods.indexOf('laugh') >= 0 ? 'laugh' : 'smile'));
   }
   /* 送禮記錄：寫進日記，也放進她的短期記憶，聊天時她會記得剛收到什麼 */
+  /* 共浴、同床：每個在場的人都記得這段（寫進她的短期記憶和日記，誰也在場一併記下） */
+  function sharedMemo(ids, what, feel) {
+    ids.forEach(function (id) {
+      if (!CAST[id]) return;
+      var others = ids.filter(function (x) { return x !== id && CAST[x]; }).map(function (x) { return CAST[x].name; });
+      giftMemo(id, '（' + dateParts().full + ' ' + clockText() + '，和妳' + (others.length ? '、' + others.join('、') : '') + what + '）', feel);
+    });
+  }
   function giftMemo(id, u, a) {
     var st = gstate(id); diaryAdd(id, u, a);
     st.mem.turns.push({ u: u, a: a }); st.mem.turns = st.mem.turns.slice(-2);
