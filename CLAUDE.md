@@ -14,6 +14,16 @@
 9. 唯一的固定界線：登場人物全部成年；性行為畫面 Claude 不生圖（只用 `--dry` 檢查提示詞，成圖由使用者在遊戲裡看）。除此之外以使用者的喜好為準（成人模式開啟的陪測見下方「與使用者一起測試與討論」）。
 10. **開工前先同步 main**：工作分支可能落後，先 `git fetch origin main` 並合併，再回答程式現況或動手改，不要照舊程式回答。
 
+## ⚠️ 事故紀錄：NovelAI 扣點（2026-11-29）
+- **損失**：使用者 Alsea 帳號約 **10,000 Anlas** 被扣光（18:41 UTC 剩 8 點）。
+- **原因**：① 多個 thread（美術、美術二，Bug 修正做導演對照時也在畫）**同時生圖**；NovelAI 免費額度一個帳號同一時間只算一張，重疊的請求每張收費（約 20～30 Anlas，被拒時回 402「要 30 點」）。② 美術曾經**一次送出四個平行請求**。③ 嫌疑：開發工具 `tools/nai-gen.js` 當時會自動送官方透明背景參數 `tag_hint_transparent_background`、`straight_alpha`（事後單張帶參數的請求沒扣點，主因判斷是同時生圖，但一律拿掉）。
+- **新規定（使用者定案）**：
+  1. **整個專案同一時間只能有一個 NovelAI 請求**：不同 thread、不同工具（nai-gen.js、real-ai.js、遊戲測試）都算；嚴格一張畫完才送下一張，不准用 `&`、迴圈平行或兩個 thread 同時畫。要生圖由大總管排隊放行。
+  2. 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（已從 `tools/nai-gen.js` 拿掉）。
+  3. 出現扣點或 402 立刻全部停工，等使用者親口說恢復。
+  4. 2026-11-29 恢復後改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`），只由美術一組畫；Bug 修正組暫不生圖。
+- 遊戲本身（`buildNaiPayload_`）沒有送透明背景參數，玩家生圖不受影響。
+
 ## 檔案
 - `Api.js`：外部 API 共用層（OpenRouter 文字、NovelAI 繪圖、JSON 容錯解析）。
 - `appsscript.json`：GAS 設定（以部署者身分執行、任何人可開）。
@@ -124,7 +134,7 @@
 - 裸露寫法照隔壁 FATE：劇情要裸（洗澡、溫泉、同床、導演判斷）就寫 nude；成人模式**關閉**時 `farmNudeOutfit_` 換成 `convenient censoring`（不指定浴巾或衣服，讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住），負面詞擋 nsfw／nude／nipples；**開啟**時照原樣，主提示詞最前面補 `nsfw`。
 - 生圖的成人模式（`adultMode`）：**關閉＝性感但不露點**（可以有浴巾、乳溝、濕髮、泳裝等性感畫面，負面詞擋住裸露），開啟＝不加排除裸露的負面詞。關閉時 `stripNudeTags_` 先從正面提示詞拿掉裸露標籤，負面詞再擋一次。兩種模式都固定排除馬賽克（`censored, mosaic censoring, bar censor`）。不要為了保守把關閉模式改成更多限制。
 - NovelAI 只能在免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制套用，不要放寬）。生圖用 LockService 排隊。
-- **NovelAI 扣點事故後的鐵律（2026-11-29 使用者規定，約 10,000 Anlas 被扣）**：① **整個專案同一時間只能有一個 NovelAI 請求**，不同 thread、不同工具都算，絕不平行（同時送就不算免費、每張要錢）；要生圖先問大總管排隊。② 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數。③ 停工期間任何人都不能生圖，等使用者親口說恢復。遊戲本身（`buildNaiPayload_`）沒有送這些參數。
+- NovelAI 扣點事故的規定見最上方「事故紀錄」。
 - `Index.html`、`Farm.html` 的 JS 裡不能出現雙斜線字串（GAS 會當註解刪掉），網址寫成 `'https:' + '/' + '/...'`。
 - 推送前：`node --check` 所有根目錄 `.js`，並跑 `node tests/run-tests.js`。
 

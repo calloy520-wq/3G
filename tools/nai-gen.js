@@ -14,6 +14,7 @@
 //   --size  也可以寫 WxH（例如 768x1344、1536x640），超過免費像素量會自動等比縮小
 //   --style 畫風預設組（sweet official anime painterly flat manga ink）；--style none 不加任何預設畫風，完全照 --prompt
 //   --raw   不加畫風、不加品質詞，提示詞原封不動（使用者指定特殊畫風時用）
+//   --model 模型（例：nai-diffusion-4-5-full），不寫就用遊戲的 NAI_MODEL_
 //   --steps 步數（上限 28，免費範圍）
 //   --from  上一張圖旁邊的 .json：沿用它的所有參數（含 seed），命令列再寫的參數會覆蓋，方便「同一張改一點」
 //   --list-styles 列出畫風預設組
@@ -82,7 +83,9 @@ const payload = ctx.buildNaiPayload_({
   scale: used.scale ? Number(used.scale) : undefined,
   steps: used.steps ? Number(used.steps) : undefined
 });
-used.seed = String(payload.parameters.seed);   /* 隨機 seed 也記下來，才能重畫同一張 */
+used.seed = String(payload.parameters.seed);
+used.model = pick('model');
+if (typeof used.model === 'string') payload.model = used.model;   /* --model nai-diffusion-4-5-full（2026-11-29 使用者指定開發生圖暫用 V4.5 Full；遊戲本身仍是 Api.js 的 NAI_MODEL_） */   /* 隨機 seed 也記下來，才能重畫同一張 */
 
 const p = payload.parameters;
 /* 官方去背只用提示詞（2026-11-29 使用者規定）：只寫 2.1::transparent background::，
@@ -90,6 +93,7 @@ const p = payload.parameters;
 if (opt.transparent && !/transparent background/i.test(payload.input)) payload.input += ', 2.1::transparent background::';
 delete p.tag_hint_transparent_background;
 delete p.straight_alpha;
+console.log('model', payload.model);
 console.log('size', p.width + 'x' + p.height, 'steps', p.steps, 'scale', p.scale, 'n', p.n_samples, 'seed', p.seed, 'adult', Boolean(opt.adult));
 console.log('prompt:', payload.input);
 console.log('uc:', p.negative_prompt);
