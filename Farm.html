@@ -693,10 +693,10 @@
     return '';
   }
   function openTools(msg) {
-    var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return GOODS[k].stam ? '<button type="button" class="bagi eat" data-eat="' + k + '">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b> 🍴吃</button>' : '<span class="bagi">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
+    var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return GOODS[k].stam ? '<button type="button" class="bagi eat" data-eat="' + k + '">' + itemPic(k, true) + ' ' + GOODS[k].name + ' <b>' + S.bag[k] + '</b> 🍴吃</button>' : '<span class="bagi">' + itemPic(k, true) + ' ' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
     var seeds = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0; }).map(function (k) { return '<span class="bagi">' + CROPS[k].name + '種子 <b>' + S.seeds[k] + '</b></span>'; }).join('');
     var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠里長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.loan ? '<div class="debtbox"><small>欠錢夫人' + (loanLeft() < 0 ? '（逾期）' : '（剩 ' + loanLeft() + ' 天）') + '</small><b class="num">' + fmtMoney(S.loan.owe) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
-      '<h3>材料</h3><div class="bagl"><span class="bagi">木料 <b>' + S.mat.wood + '</b></span><span class="bagi">石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
+      '<h3>材料</h3><div class="bagl"><span class="bagi">🪵 木料 <b>' + S.mat.wood + '</b></span><span class="bagi">🪨 石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
       '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
       (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '');
     showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
@@ -1429,7 +1429,7 @@
     var lv = skillLv('craft');
     var rows = Object.keys(RECIPES).map(function (k) {
       var r = RECIPES[k], have = S.recipes && S.recipes[k];
-      if (have) return '<span class="bagi">' + itemIc('m_' + k) + ' ' + r.name + ' ✓</span>';
+      if (have) return '<span class="bagi">' + itemPic('m_' + k, true) + ' ' + r.name + ' ✓</span>';
       return '<div class="row"><span class="nm">' + itemIc('m_' + k) + ' ' + r.name + '<br><span class="pr">巧藝 ' + r.lv + ' 級・研究費 ' + fmtMoney(r.cost) + '・一份賣 ' + r.sell + ' 文</span></span><button type="button" data-learn="' + k + '"' + (lv < r.lv || S.money < r.cost ? ' disabled' : '') + '>研究</button></div>';
     });
     var known = rows.filter(function (x) { return x.indexOf('bagi') >= 0; }), todo = rows.filter(function (x) { return x.indexOf('bagi') < 0; });
