@@ -55,6 +55,13 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
 5. 2026-11-29 遊戲實際流程（導演＋convenient censoring）實測：溫泉、木浴桶擦背、清晨伸懶腰、撞見換衣、三人潑水都自然遮擋。**判定標準以使用者為準**：蒸氣、水面下淡淡的輪廓可以接受（使用者明說不要太嚴格），只有清楚畫出乳頭才算失敗。不要自行加更多負面詞收緊成人關閉模式。
 6. 第一人稱溫泉主角要只畫背影：主角的角色負面詞加 `face, looking at viewer, looking back, eyes, profile`（`parts.playerBack`）。
 
+## 成人模式開啟檢查
+
+- 檢查重點：導演寫 nude 時主提示詞最前面有 `nsfw`、負面詞**沒有** nsfw／nude／nipples、仍有 `censored, mosaic censoring, bar censor`；角色提示詞保留 nude。
+- 要測遊戲實際流程（導演＋`farmDrawCast_`），在 scratchpad 寫假 GAS 物件載入 `Api.js`＋`FarmServer.js`，直接呼叫 `farmEventImage(name, id, ev, true, look, ctx)`（UrlFetchApp 用 curl，金鑰由代理帶）。
+- 成人模式的圖只放 scratchpad，**不可進 repo**。
+- 2026-11-29 實測：溫泉（燕紅綾＋主角背影，第一人稱）→ 照常裸露、無馬賽克、主角沒露臉；同床（司徒雪，第三人稱）→ 導演依劇情選薄紗睡衣（同床不強制裸身，由導演決定，符合設計）。手、臉、角色特徵都正常。
+
 ## 改了生圖相關程式之後
 
 ```bash
