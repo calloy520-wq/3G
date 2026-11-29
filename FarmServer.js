@@ -904,7 +904,9 @@ function farmInvent(name, mats, wish, ctx) {
     '判斷「用這些材料做得出玩家想要的東西嗎」：常識上合理才做得出來（食物、飲料、手工品、小擺設、禮物、藥膳都可以；需要電、機器、現代化工或材料裡完全沒有的主要原料就做不出來，例如手機、槍、鐵製品卻沒有鐵礦）。',
     '可以只用其中一部分材料；做不出來時說明原因（一句話，提示缺什麼）。做得出來的東西可以照玩家的願望小幅調整得更合理。',
     '只輸出 JSON：{"ok":true 或 false,"reason":"做不出來的原因（ok=true 時留空）","name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","kind":"food|drink|craft|gift 選一","uses":{"材料代號 k":用掉的數量},"out":做出幾份（1～5）,"quality":"low|mid|high（越費工、越巧妙越高）","stam":吃了回復的體力（只有 food 或 drink 才填，0～80，其他填 0）}',
-    '所有角色都是成年人；不做色情、毒藥、害人的東西（這類一律 ok=false）。'
+    '所有角色都是成年人。毒藥、迷藥、害人的東西一律 ok=false。' + (c.adult === true
+      ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物可以做（古代就有的玉、木、絲綢等材料做得出來就行），名稱與描述寫得含蓄雅緻、不寫露骨細節，kind 用 gift。'
+      : '成人模式關閉：成人用品、情趣小物不做，ok=false，reason 寫「這個要開啟成人模式才能做」。')
   ].join('\n');
   const user = '主角巧藝 ' + lv + ' 級。放進來的材料：' + list.map(function (m) { return m.name + '×' + m.n + '（代號 ' + m.k + '）'; }).join('、') + '\n玩家想做：「' + w + '」';
   const out = callOpenRouterJson_(system, user, { temperature: 0.6, maxTokens: 600 });

@@ -413,6 +413,15 @@ test('farm：智能合成——價格照材料算、只扣放進去的材料、�
   assert.throws(() => run({}).farmInvent('小紅', [], '布丁', {}), /材料/);
 });
 
+test('farm：智能合成的成人用品跟著成人模式走，毒藥害人的任何模式都不行', () => {
+  const sys = [];
+  const mk = () => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"ok":false,"reason":"x"}' } }] })); } }; return load(st); };
+  const mats = [{ k: 'ore_jade', name: '玉石', n: 1, value: 450 }];
+  mk().farmInvent('小紅', mats, '大人的玩具', { adult: true }); mk().farmInvent('小紅', mats, '大人的玩具', { adult: 'true' });
+  assert.ok(sys[0].includes('成人用品、情趣小物可以做') && sys[0].includes('毒藥'));
+  assert.ok(sys[1].includes('要開啟成人模式才能做') && sys[1].includes('毒藥'));   /* 只認 adult === true */
+});
+
 test('farm：借錢——只有錢夫人借，照好感額度與欠款狀態告訴 AI', () => {
   const c = load(farmStubs());
   assert.ok(c.farmLoanLine_('casino', null).includes('只有錢夫人'));

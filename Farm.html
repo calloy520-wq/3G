@@ -1170,7 +1170,7 @@
       banner('🔮 ' + x.ic + ' ' + x.name + '！', x.desc || '妳發明了新東西');
       openCraft('做出了 ' + x.ic + ' ' + x.name + ' ×' + x.out + '：' + (x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・吃了體力 +' + x.stam : '') + '）');
     }).withFailureHandler(function (e) { MAGIC_BUSY = false; openCraft('🔮 ' + (e && e.message ? e.message : '連線不穩，稍後再試') + '（材料沒有扣）'); })
-      .farmInvent(CLOUD.name, pot.map(function (k) { return { k: k, name: magicName(k), n: MAGIC[k], value: magicValue(k) }; }), MAGIC_WISH, { craft: skillLv('craft') });
+      .farmInvent(CLOUD.name, pot.map(function (k) { return { k: k, name: magicName(k), n: MAGIC[k], value: magicValue(k) }; }), MAGIC_WISH, { craft: skillLv('craft'), adult: adultOn() });
   }
   function doCraft(id) {
     var c = craftList().filter(function (x) { return x.id === id; })[0]; if (!c) return;
