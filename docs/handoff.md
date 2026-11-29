@@ -68,6 +68,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 已做成玩家可選：生圖設定「畫風」🌸 甜美（預設）／✨ 華麗（用 `glam` 預設組），只影響新畫的聊天圖、事件圖、「現在的我」。
 
 ### 4.4 多人同框
+- 2026-11-29 成人模式開 3 人全裸溫泉（燕紅綾／尹玲瓏／柳如煙，`--chars` 各自描述＋互擋特徵，橫圖，seed 31415）：甜美、華麗兩種畫風都沒有肢體歪掉、沒有黏在一起，三人髮色、髮型、髮飾、眼色、痣都沒跑掉，沒有馬賽克。注意：沒寫胸部大小時兩種畫風都會畫得很大（華麗更明顯），要小一點就在各自角色提示詞寫 `medium breasts`。三人站成一排、各做各的動作最穩。
 `--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲裡是 `farmCrossUc_` 自動做）。
 - 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
 
