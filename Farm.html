@@ -2939,6 +2939,13 @@
     return !a.married && !b.married && a.aff >= 100 && b.aff >= 100 && ga.wed.need() && gb.wed.need() && (S.ring || 0) > 0 && S.money >= ga.wed.fee + gb.wed.fee;
   }
   var WED_WITH = null;
+  /* 雙喜婚禮的誓言（兩人一起嫁，不用單獨嫁的台詞） */
+  var COUPLE_VOWS = {
+    'smith+carpenter': [['smith', '哈哈！這回可真成了「劉嫂」了！妍兒，妹子——往後我替妳們倆打一輩子的鐵！'], ['carpenter', '……那我就替我們三個，蓋一輩子的房子。長凳我早就做好了，三個人坐剛剛好。']],
+    'lengyue+meier': [['meier', '嗚……人家以後要跳給妳們兩個看一輩子嘛！月兒，妳也說句話呀～'], ['lengyue', '……嗯。（她別過臉，耳根紅了）往後我的劍，只為妳們兩個舞。']],
+    'tavern+casino': [['tavern', '呵……十年了，原來是在等妳來湊成一桌。好，我嫁。'], ['casino', '這一把，我跟如煙一起押妳。……這輩子都不下桌了。']],
+    'doctor+cuiwei': [['cuiwei', '嗚哇……我、我願意！阿芷也願意！我們都願意！'], ['doctor', '……往後妳們兩個的身子都交給我照顧。不准再熬夜，也不准再亂爬山崖，聽到沒有？']]
+  };
   function proposeCouple(id) {
     if (!coupleWedOk(id)) return;
     var p = partnerOf(id), ga = CAST[id], gb = CAST[p];
@@ -2946,7 +2953,8 @@
     [id, p].forEach(function (x) { var st = gstate(x); st.married = true; st.lastTalk = S.day; S.spouses = (S.spouses || []).concat([{ id: x, day: S.day }]); });
     refreshHud(); cloudSave('force');
     var info = COUPLE_INFO[coupleKey(id)];
-    cutscene([{ title: '雙喜臨門', t: ga.name + '與' + gb.name }, { who: id, t: ga.yes }, { who: p, t: gb.yes }, { who: 'narr', t: '紅燭兩對，喜帕兩方。鎮上的人都說，從沒見過這麼熱鬧的婚禮——一次嫁進門的，是一對本來就相愛的人。' }], function () {
+    var V = COUPLE_VOWS[coupleKey(id)] || [[id, ga.yes], [p, gb.yes]];
+    cutscene([{ title: '雙喜臨門', t: ga.name + '與' + gb.name }].concat(V.map(function (x) { return { who: x[0], t: x[1] }; })).concat([{ who: 'narr', t: '紅燭兩對，喜帕兩方。鎮上的人都說，從沒見過這麼熱鬧的婚禮——一次嫁進門的，是一對本來就相愛的人。' }]), function () {
       WED_WITH = p;
       eventPanel(id, 'wedding', '🎉 雙喜臨門！', ga.name + '和' + gb.name + '一起搬進妳家了。<br>婚後加成：<b>' + esc(ga.bonus) + '</b>；<b>' + esc(gb.bonus) + '</b>。<br>' + (info ? '兩人一起：<b>' + esc(info.bonus) + '</b>' : ''));
       WED_WITH = null;
