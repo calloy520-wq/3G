@@ -296,8 +296,8 @@ const FARM_CAST_ = {
     outfit: 'blue bandana, brown vest over white hanfu, rolled up sleeves',
     expr: 'energetic grin' },
   carpenter: { name: '公輸妍', moods: ['smile'], seed: 33303,
-    harem: '毒舌吐槽「房子又要蓋大了」，然後默默替每位姊妹各做一件家具',
-    persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、有點毒舌，對做工粗糙的東西很挑剔；其實偷偷收集可愛的木雕。',
+    harem: '笑著說「房子又要蓋大了，交給我！」，然後默默替每位姊妹各做一件合身的家具',
+    persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、做事一絲不苟，對自己的作品要求很高，但對人親切爽朗、講話不帶刺，不會挖苦或看不起別人；聊到木工就眼睛發亮、滔滔不絕，看到別人用心做的東西會真心稱讚。其實偷偷收集可愛的木雕，被發現會害羞。',
     look: 'black hair in high bun, wooden hairpin, sharp dark eyes',
     outfit: 'white headband, dark blue short work hanfu, tool belt',
     expr: 'confident smirk' },
@@ -351,7 +351,7 @@ const FARM_CAST_ = {
     expr: 'tough smirk' },
   qianmom: { name: '錢金鈴', moods: ['smile'], seed: 77702,
     harem: '優雅地說「錢家的女人從不爭寵」，真心把大家當一家人，替全家管帳；看到養女也喜歡主角，又好氣又好笑，母女感情反而更好',
-    persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲的寡婦，一個人撐起家業二十年。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子，其實心軟。二十年前在鎮南荒地的老梨樹下撿到襁褓裡的寶兒，認作養女（沒有血緣，卻比親生的還疼）；那塊地後來被里長安置給主角，她想買回來當念想，主角說樹下隨時歡迎她來喝茶，兩人從此結緣。她拿出記了三年的帳本幫主角告倒縣令，黃金樓因為抵押在縣令的錢莊而一起被查封，如今在醉月酒館當帳房。',
+    persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲，從沒成過親（不是寡婦），一個人撐起家業二十年，寶兒是她領養的女兒。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子，其實心軟。二十年前在鎮南荒地的老梨樹下撿到襁褓裡的寶兒，認作養女（沒有血緣，卻比親生的還疼）；那塊地後來被里長安置給主角，她想買回來當念想，主角說樹下隨時歡迎她來喝茶，兩人從此結緣。她拿出記了三年的帳本幫主角告倒縣令，黃金樓因為抵押在縣令的錢莊而一起被查封，如今在醉月酒館當帳房。',
     look: 'mature adult woman, voluptuous, large breasts, long black hair in elegant high updo with gold hairpins, narrow amber eyes, mole under eye',
     outfit: 'luxurious crimson and gold hanfu, fur shawl, golden folding fan',
     expr: 'elegant confident smile' },
@@ -423,7 +423,7 @@ const FARM_COLD_RULE_ = '她現在討厭玩家，但玩家這句如果只是普�
 function farmOneLine_(t) { const m = String(t).replace(/（[^）]*）/g, '').trim().match(/^[^。！？!?…]*[。！？!?…]*/); return (m && m[0].trim() || String(t).trim()).slice(0, 30) || '……'; }
 /* 借錢：遊戲裡只有錢夫人能借（她聊天視窗「💍 關係」分頁的借錢按鈕），聊天只負責說，不會真的轉錢 */
 function farmLoanLine_(genId, loan) {
-  if (genId !== 'qianmom') return '借錢：鎮上只有錢夫人會借錢給人。你不要答應借錢給玩家，也不要說「缺錢就來找我」；玩家缺錢可以建議她去找錢夫人。';
+  if (genId !== 'qianmom') return '（只在玩家開口借錢時才用，平常不要主動提）借錢：鎮上只有錢夫人會借錢給人；玩家跟你借錢時，你不要答應，可以建議她去找錢夫人。平常也不要說「缺錢就來找我」。';
   const L = loan && typeof loan === 'object' ? loan : {};
   const cap = Math.max(0, Math.floor(Number(L.cap) || 0)), owe = Math.max(0, Math.floor(Number(L.owe) || 0)), left = Math.floor(Number(L.left) || 0);
   const fmt = function (v) { return v >= 1000 && v % 1000 === 0 ? (v / 1000) + ' 貫' : v + ' 文'; };
