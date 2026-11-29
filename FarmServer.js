@@ -266,7 +266,7 @@ function farmTakeMail(name) {
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, anime, beautiful face, detailed eyes, long eyelashes';
 const FARM_CAST_ = {
   hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'], seed: 5201314,
-    harem: '嘴上吃醋會發脾氣，但重情義最後會接受；最怕被冷落',
+    harem: '嘴上吃醋會發脾氣，但重情義最後會接受',
     persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，自稱「本將」。',
     look: 'long red hair, high ponytail, swept bangs, gold tiara hair ornament, orange eyes',
     outfit: 'pink hanfu, crossed collar, red sash, gold shoulder armor on both shoulders',
@@ -338,7 +338,7 @@ const FARM_CAST_ = {
     outfit: 'pink and gold dancer outfit, bare shoulders, bare midriff, sheer veil sleeves, gold bracelets',
     expr: 'playful wink, smile' },
   lengyue: { name: '冷月', moods: ['smile'], seed: 70303,
-    harem: '嘴上說不在乎，其實獨占欲很強，被冷落會變得更冷',
+    harem: '嘴上說不在乎，其實獨占欲很強，偶爾會冷冷地吃醋',
     persona: '香凝閣紅牌，以劍舞聞名，二十出頭。高冷寡言、驕傲，說話簡短冷淡；據說曾是劍客，只對真正認可的人展露笑容。',
     look: 'very long straight black hair, silver crescent moon hairpin, cold violet eyes',
     outfit: 'black and silver hanfu with side slit, sheer black shawl',
@@ -407,7 +407,7 @@ function farmChat(name, genId, message, ctx) {
   const turns = (Array.isArray(c.turns) ? c.turns : []).slice(-2).map(function (t) { return { u: String(t && t.u || '').slice(0, 200), a: String(t && t.a || '').slice(0, 240) }; });
   const aff = Math.max(0, Math.min(100, Number(c.aff) || 0));
   const status = c.married ? '已經和玩家成婚，住在玩家家裡' : c.joined ? '已加入玩家的農場當同伴' : '在鎮上，和玩家是' + (aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識的人');
-  // 主角的感情狀況：每個角色的對話各自獨立，但都知道主角娶了誰、自己排第幾、有沒有被冷落
+  // 主角的感情狀況：每個角色的對話各自獨立，但都知道主角娶了誰（沒有冷落機制，不會因為幾天沒聊就生氣）
   const spouses = (Array.isArray(c.spouses) ? c.spouses : []).slice(0, 14).map(function (x) {
     const id = String(x && x.id || ''); return { id: id, name: FARM_CAST_[id] ? FARM_CAST_[id].name : '', day: Math.floor(Number(x && x.day) || 0) };
   }).filter(function (x) { return x.name; });
@@ -416,8 +416,6 @@ function farmChat(name, genId, message, ctx) {
   let love = '玩家' + (spouses.length ? '已婚，妻子共 ' + spouses.length + ' 位：' + spouses.map(function (x, i) { return '第' + (i + 1) + '位 ' + x.name + '（第 ' + x.day + ' 天成親）'; }).join('、') : '目前單身') + '。';
   if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在，依你的個性反應：' + g.harem + '。' : '');
   else if (others.length) love += '你知道玩家已經有家室，依你的個性看待：' + g.harem + '。';
-  const neglect = Math.floor(Number(c.neglect) || 0);
-  if (neglect >= 3) love += '玩家已經 ' + neglect + ' 天沒來找你了，你有點在意。';
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
     '玩家（主角）是一位成年女子，從很遠的地方來到桃源鎮（自己說是穿越來的），由里長程婉安置在鎮南的茅草屋開墾農地。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。',
