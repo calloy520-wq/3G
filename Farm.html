@@ -2903,6 +2903,8 @@
     });
     return true;
   }
+  var MEM_TURNS = 6;   /* 每個角色的短期記憶：最近 6 回合原話（附時間） */
+  function memStamp() { return dateParts().full + ' ' + clockText(); }
   var GEN_TAB = { id: '', tab: 'chat' };
   /* 打開聊天時的第一句：照關係挑（剛認識／很熟或同伴／妻子），不會成親了還說初見的話 */
   function idleLine(id) {
@@ -2961,7 +2963,7 @@
     var g = CAST[id], st = gstate(id);
     var btn = panel.querySelector('[data-chat]'); if (btn) { btn.disabled = true; btn.textContent = g.name + '想了想……'; }
     var done = function (reply, mood, delta, summary, scene) {
-      diaryAdd(id, msg, reply); st.mem.turns.push({ u: msg, a: reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day;
+      diaryAdd(id, msg, reply); st.mem.turns.push({ u: msg, a: reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
       var got = addAff(id, delta > 0 && skillLv('talk') >= 5 ? delta + 1 : delta, true);
@@ -3380,7 +3382,7 @@
   }
   function giftMemo(id, u, a) {
     var st = gstate(id); diaryAdd(id, u, a);
-    st.mem.turns.push({ u: u, a: a }); st.mem.turns = st.mem.turns.slice(-2);
+    st.mem.turns.push({ u: u, a: a, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS);
   }
   function giveGeneral(arg) {
     var id = arg.split(':')[0], k = arg.split(':')[1], g = CAST[id], st = gstate(id);
@@ -3710,7 +3712,7 @@
       lines.forEach(function (l) {
         var st = gstate(l.id); if (!CAST[l.id]) return;
         GROUP.log.push({ who: l.id, t: l.reply });
-        diaryAdd(l.id, (bed ? '（睡前悄悄話）' : '（溫泉群聊）') + msg, l.reply); st.mem.turns.push({ u: (bed ? '（睡前悄悄話）' : '（溫泉群聊）') + msg, a: l.reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day; st.met = true;
+        diaryAdd(l.id, (bed ? '（睡前悄悄話）' : '（溫泉群聊）') + msg, l.reply); st.mem.turns.push({ u: (bed ? '（睡前悄悄話）' : '（溫泉群聊）') + msg, a: l.reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day; st.met = true;
         if (l.summary) st.mem.summary = l.summary;
         var got = addAff(l.id, l.affinity, true); if (got > 0) gotAff.push(CAST[l.id].name + ' +' + got);
       });
