@@ -2952,7 +2952,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
+      .farmChat(CLOUD.name, id, msg, { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
   }
   function drawChatImage(id, mood, scene, msg, reply) {
     var say = document.getElementById('chatSay');
@@ -2988,6 +2988,12 @@
       return head + '<p class="pr" style="margin:2px 0">' + esc(e.t) + (e.w ? '・' + esc(e.w) : '') + '</p><p style="margin:2px 0;font-size:14px"><b>妳：</b>' + esc(e.u) + '</p><p style="margin:2px 0 8px;font-size:14px"><b>' + g.name + '：</b>' + esc(e.a) + '</p>';
     }).join('') : '<p class="pr">還沒有和' + g.name + '聊過天。</p>';
     showPanel('<h2>📔 和' + g.name + '的日記</h2><p class="pr">最近 ' + DIARY_MAX + ' 則，存在這台裝置。</p><div class="scroll" style="max-height:60vh">' + body + '</div><div class="btns"><button type="button" data-general="' + id + '">回去聊天</button><button type="button" data-close>關閉</button></div>', true);
+  }
+  /* 給 AI 的幕後資料：玩家本人的狀況（角色只知道看得到、或玩家說出口的） */
+  function chatStatus() {
+    var bag = Object.keys(S.bag || {}).filter(function (k) { return S.bag[k] > 0 && GOODS[k]; }).sort(function (a, b) { return S.bag[b] - S.bag[a]; }).slice(0, 6).map(function (k) { return GOODS[k].name + ' ' + S.bag[k]; }).join('、');
+    var shops = Object.keys(S.shops || {}).map(function (k) { var sh = S.shops[k]; return LOTS[k] && SHOP_TYPES[sh.type] ? LOTS[k].name + SHOP_TYPES[sh.type].name : ''; }).filter(Boolean).join('、');
+    return { money: fmtMoney(S.money), house: houseOf(S.houseLv).name, shops: shops || '沒有', bag: bag || '空的' };
   }
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }

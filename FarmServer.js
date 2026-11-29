@@ -392,6 +392,19 @@ function farmPlayerRule_(gender, full) {
   return (m ? '玩家（主角）是一位成年男子' : '玩家（主角）是一位成年女子') + (full ? '，從很遠的地方來到桃源鎮（自己說是穿越來的），由里長程婉安置在鎮南的茅草屋開墾農地。' : '，穿越來到桃源鎮。') +
     (m ? '稱呼他公子、少爺或他的名字，不要叫姑娘、小姐。主角是男生，對他說話的第二人稱寫「你」，不要寫「妳」。' : '稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。主角是女生，對她說話的第二人稱一律寫「妳」，絕對不要寫「你」。');
 }
+/* 玩家的實際狀況（玩家本人知道，角色不一定知道）：只給 AI 判斷合不合理，角色照常理只知道看得到、聽說過、或玩家說出口的事 */
+function farmStatusLine_(st) {
+  if (!st || typeof st !== 'object') return '';
+  const t = function (v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, n); };
+  const parts = [
+    st.money != null ? '身上的錢 ' + t(st.money, 20) : '',
+    st.house ? '住 ' + t(st.house, 10) : '',
+    st.shops ? '開的店 ' + t(st.shops, 60) : '',
+    st.bag ? '背簍裡 ' + t(st.bag, 120) : ''
+  ].filter(Boolean);
+  if (!parts.length) return '';
+  return '【幕後資料，只給你判斷用】玩家的實際狀況：' + parts.join('；') + '。你扮演的角色並不知道這些細節：房子和店面是鎮上公開的、她可以知道；玩家身上有多少錢、背簍裡有什麼，她不知道，除非玩家說出來或拿出來。玩家吹牛、說了和實際不符的話（例如沒錢卻說要給一百貫），角色照個性半信半疑或調侃，但不要直接說出玩家身上的確切數字。聊天不會真的轉移錢或東西：角色可以開玩笑、討價還價，但不要描寫已經把錢財、物品交給玩家（要給東西得靠遊戲裡的送禮、交易）。';
+}
 function FARM_ROMANCE_RULE_(adult, gender) {
   const story = gender === 'm' ? '這是男主角和鎮上女孩們的戀愛故事。' : '這是女生之間的百合故事。';
   if (adult === true) return story + '成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題。';
@@ -438,6 +451,7 @@ function farmChat(name, genId, message, ctx) {
     '長期記憶：' + (summary || '（還沒有）'),
     '最近對話：' + (turns.length ? turns.map(function (t) { return '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('；') : '（沒有）'),
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（可以自然地注意到）' : '',
+    farmStatusLine_(c.status),
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
     '玩家剛說：' + msg
   ].filter(Boolean).join('\n');
