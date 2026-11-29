@@ -15,10 +15,15 @@
 ## 目前的工作視窗（session id 可用 `list_sessions` 再確認）
 | 視窗 | session | 分支 | 狀態 |
 |---|---|---|---|
-| 城鎮設計 | `session_01P9379SWw7qQC266F8TpC9m` | `claude/gracious-dirac-jtzvjo` | 第一版做好了（十字路口、節慶廣場、店夾在民宅之間、南邊小河三座橋、晚上收攤收走），在等使用者確認格局；交接 `docs/town-redesign.md` |
-| 美術 | `session_01P9379R2y5f7t6wu3wbMGfJ` | `claude/brave-gates-z40wc6` | 小鎮街景 11 張已併進整合點；城鎮要改圖補圖直接找它 |
+| 城鎮設計 | `session_01P9379SWw7qQC266F8TpC9m` | `claude/gracious-dirac-jtzvjo` | 第二版（換上美術民宅、白牆、小河、垂柳、燈籠串）已推；主控試合併沒衝突、測試過，**等使用者確認格局才併進整合分支**；交接 `docs/town-redesign.md` |
+| 美術 | `session_01P9379R2y5f7t6wu3wbMGfJ` | `claude/brave-gates-z40wc6` | 小鎮街景 11 張＋透明背景開關（tools）已併進整合點；使用者說「等等」暫停，下一批（6 種節慶擺設、正面石拱橋、紅門春聯民宅）等使用者決定 |
 | 試玩 | `session_01P9379NEw5rYdrDHE2UN27r` | `claude/compassionate-lamport-7smhr1` | 第 5 輪報告已交（`docs/playtest-2026-11-29-5.md`），閒置中 |
-| 修 bug | `session_01P9379PXL6Z39FvwYKm8QFt` | `ccr-ce8ebffb-hhn6v7-bugfix` | 第 5 輪的 bug 已修好併入；交接 `docs/bugfix-window.md` |
+| 修 bug | `session_01P9379PXL6Z39FvwYKm8QFt` | `ccr-ce8ebffb-hhn6v7-bugfix` | 第 5 輪全部處理完、無待修，閒置；交接 `docs/bugfix-window.md` |
+
+主控本人：session `session_01P9379SDg3H8rKhAAhNDE9w`，雲端指定的分支剛好也是 `ccr-ce8ebffb-hhn6v7`，與主視窗共用整合分支（推之前先 fetch＋merge）。
+
+### 2026-11-29 第一次盤點後已傳給主視窗問使用者
+1. 城鎮格局 OK 嗎（建議 OK）。2. 美術要不要繼續畫城鎮剩下那批（建議繼續）。3. 已通過的 11 張要不要用透明背景開關重畫（建議不用）。
 
 ## 還沒上線、已在整合點的成果
 四人重生（蘇青禾、秦牧歌、小桃、錢寶兒）＋狄三娘的新立繪與伺服器長相、19 位角色胸部大小、第 4／5 輪試玩修正、元宵燈謎攤、錢家查封後只能還錢、自動釣魚（已調降：約 3.5 秒、經驗減半）、上線時圖片網址自動換版本編號、小鎮街景圖。
