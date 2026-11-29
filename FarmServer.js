@@ -526,6 +526,7 @@ const FARM_DIRECTOR_RULES_ = [
   '1. PEOPLE FIRST: her face, expression and body language are the subject; props and scenery are atmosphere and never fill the frame.',
   '2. NATURAL, ALIVE POSE: never a stiff symmetrical straight-on pose. Pick body language that fits the moment and her personality: weight on one leg, head tilt, hand on cheek or chin, arms behind back, leaning on something, looking over shoulder, mid-step, sitting casually; add motion (hair blowing, sleeves swaying). Prefer three-quarter view or from the side, and a lively angle (slightly from below or above).',
   '3. FRAMING: "cowboy shot" or "upper body"; tender or romantic moments use "upper body" or "close-up" with soft lighting, blush, bokeh. Nothing may block her face.',
+  'CONTINUITY: "Location" is only where this conversation started. Read the recent conversation as one continuous story: if the talk already moved somewhere (went to the hot spring, went home, got into bed, walked to the river), draw that new place; keep the same place, outfit state (still undressed, still in sleepwear) and time as the previous picture unless this moment clearly changes them.',
   '4. CURRENT MOMENT: depict what is happening at the END of her reply. If the player\'s line is an intimate gesture (holding hands, headpat, hug, feeding, leaning on shoulder, kiss) and she accepts it, depict that gesture with her reaction.',
   'VIEW_RULE',
   'HAIR: if her hair is let down or tied differently in this moment, write the exact tag in "action" (hair down / ponytail / hair bun / braid); if she takes off her hair ornament, write "no hair ornament" (and "holding hairpin" if it is in her hand).',
@@ -580,7 +581,8 @@ function farmDirect_(g, ctx, adult) {
     ev ? 'SPECIAL EVENT picture. Event default setting (use it when the story below does not say otherwise): ' + String(ev.scene || '') + ' / default outfit for this event: ' + String(ev.outfit || '') : '',
     ev ? 'Event story excerpt (Traditional Chinese, the END is the moment to draw):\n' + String(ctx.story || '').slice(-1500) : '',
     ctx.summary ? 'What she remembers about the player' + (ev ? ' (background only, never changes the scene)' : '') + ': ' + String(ctx.summary).slice(0, 300) : '',
-    Array.isArray(ctx.turns) && ctx.turns.length ? (ev ? 'Earlier chat (background only — use it for mood, never to change the event\'s place, time, outfit or activity): ' : 'Recent conversation: ') + ctx.turns.slice(-2).map(function (t) { return 'Player: ' + String(t && t.u || '').slice(0, 160) + ' / Her: ' + String(t && t.a || '').slice(0, 200); }).join(' ; ') : '',
+    Array.isArray(ctx.turns) && ctx.turns.length ? (ev ? 'Earlier chat (background only — use it for mood, never to change the event\'s place, time, outfit or activity): ' : 'Recent conversation (oldest first): ') + ctx.turns.slice(-3).map(function (t) { return 'Player: ' + String(t && t.u || '').slice(0, 160) + ' / Her: ' + String(t && t.a || '').slice(0, 200); }).join(' ; ') : '',
+    ctx.prev && !ev ? 'Previous picture in this conversation (keep continuity unless the moment changes it): scene=' + farmTags_(ctx.prev.scene, 160) + '; her outfit=' + farmTags_(ctx.prev.outfit, 120) : '',
     'Location: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
     'Mood hint: ' + String(ctx.mood || 'smile'),
     ctx.msg ? 'Player says: ' + String(ctx.msg).slice(0, 200) : '',
@@ -773,7 +775,9 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const parts = d && (d.scene || d.action) ? d : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
   if (third) { parts.player = farmTags_(d && d.player_action, 160) || 'standing beside her, smiling'; parts.look = c.look; if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
   if (d && Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });
-  return farmDrawCast_(name, charId, parts, adult);
+  const out = farmDrawCast_(name, charId, parts, adult);
+  out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120) };   /* 給下一回合接續用 */
+  return out;
 }
 
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……

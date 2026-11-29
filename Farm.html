@@ -2902,6 +2902,7 @@
     return true;
   }
   var GEN_TAB = { id: '', tab: 'chat' };
+  var CHAT_SHOT = {};   /* 每個人上一張聊天圖的地點與穿著（同一天內接續用，不存檔） */
   /* 喜好：送過才揭曉，還沒試出來的顯示 ？ */
   function tasteHtml(id) {
     var g = CAST[id], kn = gstate(id).know || {};
@@ -2972,7 +2973,7 @@
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64);
+      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, day: S.day };
       var w = document.getElementById('imgWait'); if (w) w.remove();
       var pic = document.getElementById('chatPic');
       if (pic && !veil.hidden && panel.querySelector('[data-chat="' + id + '"]')) {
@@ -2980,7 +2981,7 @@
         else pic.querySelector('img').src = res.base64;
       }
     }).withFailureHandler(function (err) { var w = document.getElementById('imgWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; })
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id) });
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, prev: CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null });
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
