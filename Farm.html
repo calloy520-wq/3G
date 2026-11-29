@@ -2907,6 +2907,10 @@
     var seq = 0, r = function () { var x = Math.sin(S.day * 12.9898 + (seq++) * 78.233) * 43758.5453; return x - Math.floor(x); }, s = seasonIdx(), pool = ['egg', 'milk', 'wool', 'fish_crucian', 'fish_carp', 'fish_grass'];
     (BUGS_BY_SEASON[s] || []).forEach(function (k) { pool.push(k); });
     CROP_KEYS.forEach(function (k) { if (!CROPS[k].rare && CROPS[k].seasons.indexOf(s) >= 0) pool.push(k, k); });
+    /* 採集材料也會有人要（只挑這個季節採得到的）；手工偶爾也有人訂 */
+    Object.keys(GATHER).forEach(function (g) { if (GATHER[g].seasons.indexOf(s) >= 0 && pool.indexOf(GATHER[g].give) < 0) pool.push(GATHER[g].give); });
+    pool.push('coal', 'resin'); if (s === 2) pool.push('pear');
+    if (S.known) Object.keys(S.known).forEach(function (k) { if (/^k_/.test(k) && GOODS[k]) pool.push(k); });
     var list = [];
     for (var i = 0; i < 3; i++) {
       var k = pool[Math.floor(r() * pool.length)], n = 1 + Math.floor(r() * (GOODS[k].sell > 150 ? 2 : 4));
@@ -4236,7 +4240,21 @@
     { k: 't_flowerbed', x: 19, y: 13, sc: 1.3 }, { k: 't_flowerbed', x: 28, y: 13, sc: 1.3 },
     { k: 'decor:bench', x: 15, y: 12, w: 2, sc: 1.8 }, { k: 'decor:bench', x: 31, y: 12, w: 2, sc: 1.8 },
     { k: 't_cart', x: 35, y: 11, sc: 1.6 }, { k: 't_crates', x: 12, y: 11, sc: 1.3 }, { k: 't_crates', x: 26, y: 8, sc: 1.2 },
-    { k: 'decor:peach', x: 19, y: 18, sc: 1.6 }, { k: 'decor:peach', x: 28, y: 18, sc: 1.6 }, { k: 'decor:stonelamp', x: 22, y: 18, sc: 0.9 }, { k: 'decor:stonelamp', x: 25, y: 18, sc: 0.9 }
+    { k: 'decor:peach', x: 19, y: 18, sc: 1.6 }, { k: 'decor:peach', x: 28, y: 18, sc: 1.6 }, { k: 'decor:stonelamp', x: 22, y: 18, sc: 0.9 }, { k: 'decor:stonelamp', x: 25, y: 18, sc: 0.9 },
+    /* 廣場中間補兩個花圃 */
+    { k: 't_flowerbed', x: 16, y: 9, sc: 1.1 }, { k: 't_flowerbed', x: 31, y: 9, sc: 1.1 },
+    /* 西邊的小花園：錦鯉池、桃花、石燈籠、石桌椅 */
+    { k: 'decor:pond', x: 4, y: 11, w: 2, sc: 2.0 }, { k: 'decor:peach', x: 2, y: 9, sc: 1.6 }, { k: 'decor:peach', x: 9, y: 9, sc: 1.6 }, { k: 'decor:stonelamp', x: 6, y: 9, sc: 0.95 },
+    { k: 'decor:bench', x: 8, y: 14, w: 2, sc: 1.7 }, { k: 't_flowerbed', x: 2, y: 14, sc: 1.1 }, { k: 'decor:bonsai', x: 10, y: 12, sc: 0.9 },
+    /* 東邊往黑街：布幡、貨箱 */
+    { k: 't_banner', x: 38, y: 9, sc: 1.3 }, { k: 't_crates', x: 37, y: 14, sc: 1.1 },
+    /* 北街、南街店與店之間的空隙：石燈籠、紙燈籠 */
+    { k: 'decor:stonelamp', x: 7, y: 6, sc: 0.85 }, { k: 'decor:stonelamp', x: 13, y: 6, sc: 0.85 }, { k: 'decor:stonelamp', x: 34, y: 6, sc: 0.85 }, { k: 'decor:stonelamp', x: 42, y: 6, sc: 0.85 },
+    { k: 'decor:lamp', x: 7, y: 17, sc: 0.9 }, { k: 'decor:lamp', x: 12, y: 17, sc: 0.9 }, { k: 'decor:lamp', x: 30, y: 17, sc: 0.9 },
+    /* 往農場的路兩旁：石燈籠一路排下去、推車、花圃 */
+    { k: 'decor:stonelamp', x: 22, y: 22, sc: 0.85 }, { k: 'decor:stonelamp', x: 25, y: 22, sc: 0.85 }, { k: 'decor:stonelamp', x: 22, y: 25, sc: 0.85 }, { k: 'decor:stonelamp', x: 25, y: 25, sc: 0.85 },
+    { k: 't_cart', x: 16, y: 23, sc: 1.5 }, { k: 't_crates', x: 31, y: 23, sc: 1.1 }, { k: 't_flowerbed', x: 20, y: 23, sc: 1.1 }, { k: 't_flowerbed', x: 27, y: 23, sc: 1.1 },
+    { k: 'decor:peach', x: 4, y: 23, sc: 1.6 }, { k: 'decor:peach', x: 44, y: 25, sc: 1.6 }
   ];
   function stallOpen() { return S.minutes >= 420 && S.minutes < 1140; }
   function townDecoImg(d) {
@@ -4259,7 +4277,7 @@
     tea: null, candy: null
   };
   function tapDeco(d) {
-    if (!d.stall) return toast(d.k.indexOf('banner') >= 0 ? '🚩 迎風飄揚的布幡' : d.k.indexOf('cart') >= 0 ? '🛒 載滿貨物的推車，主人不知道去哪了' : d.k.indexOf('flower') >= 0 ? '🌸 花圃開得正好' : d.k.indexOf('bench') >= 0 ? '🪑 松樹下的石桌椅，走累了可以坐坐' : d.k.indexOf('crates') >= 0 ? '📦 堆得高高的貨箱' : d.k.indexOf('peach') >= 0 ? '🌸 桃花樹' : '🏮 石燈籠');
+    if (!d.stall) return toast(d.k.indexOf('banner') >= 0 ? '🚩 迎風飄揚的布幡' : d.k.indexOf('cart') >= 0 ? '🛒 載滿貨物的推車，主人不知道去哪了' : d.k.indexOf('flower') >= 0 ? '🌸 花圃開得正好' : d.k.indexOf('bench') >= 0 ? '🪑 松樹下的石桌椅，走累了可以坐坐' : d.k.indexOf('crates') >= 0 ? '📦 堆得高高的貨箱' : d.k.indexOf('peach') >= 0 ? '🌸 桃花樹' : d.k.indexOf('pond') >= 0 ? '🐟 錦鯉在池子裡游來游去' : d.k.indexOf('bonsai') >= 0 ? '🪴 修剪得很整齊的盆栽' : d.k.indexOf('decor:lamp') >= 0 ? '🏮 紙燈籠' : '🏮 石燈籠');
     if (!stallOpen()) return toast('🌙 攤子收了，明天早上七點再來');
     if (d.stall === 'candy' || d.stall === 'tea') {
       var cost = d.stall === 'candy' ? 30 : 20, st = d.stall === 'candy' ? 15 : 10, nm = d.stall === 'candy' ? '糖葫蘆' : '一碗熱茶';

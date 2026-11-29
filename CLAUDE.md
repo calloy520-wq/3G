@@ -42,10 +42,11 @@
 - 建築圖（v16）：`assets/bld/<key>.webp` 由 NovelAI 畫（含中文招牌：`buildNaiPayload_` 的 `text`，V5 支援中文，`Text:` 放在提示詞最後、負面詞不擋 text）；`bldKey()`：店家 id、空鋪 `lot_empty`、開店後 `shop_<type>`、鐵匠 `smith`／`smith_off`、自家 `home1`／`home2`／`coop`／`barn`。有圖用圖，沒圖退回程式畫。
 - 房子五級 `HOUSES`（茅草屋→瓦房→三合院→四合院→府邸）：農場佔地 `w`／`h`（4、5 級從 y=1 起）、門 `houseDoor(lv)`、屋內 `HOUSE_ROWS[1..5]`、圖 `home1..5`；擴建 `upCost(lv)`（4、5 級要鐵礦、玉石），3 級起體力上限每級 +10。
 - 鎮上地圖 49×28，建築依規模給佔地（`TOWN_BUILDINGS` 的 w／h，`bldH()`）：香凝閣 9×5、里長府 7×5、酒館金骰坊 6×4、一般店 5×4、小店 4×4；建築圖畫得比佔地再寬約 1 格、高 2 格。招牌多用直式布幡或單一大字（茶、酒、藥、鐵、食、魚、布、寶）。
-- 鎮上市集與街景（v20）：`TOWN_DECO`（菜攤、布攤、茶攤、糖葫蘆攤、布幡、石燈籠、花圃、石桌椅、推車、貨箱、桃花樹；圖 `assets/props/t_*.webp` 由 NovelAI 畫，或 `decor:<k>` 借用木匠鋪家具圖），`buildVillage` 只放在空的石板路／草地上並記在 `M.deco`（擋路、路人不站上去），`drawTownDeco` 照 y 排序畫。攤子白天 7～19 點開（`stallOpen`），晚上換成蓋布的 `t_closed`；點糖葫蘆攤（30 文體力 +15）、茶攤（20 文 +10）可以買來吃，菜攤布攤會閒聊（`tapDeco`）。沒有無名路人（使用者決定不做）。
+- 鎮上市集與街景（v20）：`TOWN_DECO`（菜攤、布攤、茶攤、糖葫蘆攤、布幡、石燈籠、花圃、石桌椅、推車、貨箱、桃花樹；圖 `assets/props/t_*.webp` 由 NovelAI 畫，或 `decor:<k>` 借用木匠鋪家具圖），`buildVillage` 只放在空的石板路／草地上並記在 `M.deco`（擋路、路人不站上去），`drawTownDeco` 照 y 排序畫。另外西邊小花園（錦鯉池、桃花、石桌椅、盆栽）、北街南街店與店之間的燈籠、往農場的路兩旁石燈籠與推車花圃，都在 `TOWN_DECO`；店門口那一排（北街 y=6、南街 y=17）只放在店與店的空隙，不擋路。攤子白天 7～19 點開（`stallOpen`），晚上換成蓋布的 `t_closed`；點糖葫蘆攤（30 文體力 +15）、茶攤（20 文 +10）可以買來吃，菜攤布攤會閒聊（`tapDeco`）。沒有無名路人（使用者決定不做）。
 - 裝飾 `DECOR`（木匠鋪家具、種子鋪花木，圖在 `assets/decor/`）：`S.decorBag` 收著、`S.decor = [{ m: 'house'|'farm', x, y, k }]` 擺著；選單→布置，點地面放下或收回；非 flat 的擋路；雅致度 `elegance()` 每 10 點早上體力 +5（最多 +30）。
 - 打開聊天的第一句 `idleLine(id)`：照關係挑 `CAST[id].lines`（剛認識）／`lines2`（好感 60 以上或同伴）／`wifeLines`（妻子）；新增角色三組都要寫。
 - 個人劇情 `HEART[id][60|80]`：好感到 60、80 時打開聊天自動播放（`heartCheck`，記在 `gen.<id>.h60/h80`），事件圖 heart60／heart80。第四章夜襲由玩家挑同伴（`c4Choose`，各人打法 `C4_STYLE`）。
+- 每日委託 `ensureQuests`：作物、蛋奶、魚、蟲之外，也會要這個季節採得到的採集材料（`GATHER`）、煤炭、松脂、秋天的梨，做過的手工偶爾也有人訂。
 - 曆法與節慶：不用年號，一季一個月（`MONTHS` 春＝正月、夏＝五月、秋＝八月、冬＝臘月，各 30 天，`dateParts()` 回 `full` 如「正月十五」）。節慶 `FESTS`（新春 正月初一、元宵燈會 正月十五、端午 五月初五、七夕 五月二十、中秋 八月十五、臘八 臘月初八、除夕 臘月三十）：當天鎮上掛燈籠、起床畫面與選單「節慶」可參加，一年一次記在 `S.fest[key] = 年`；邀約事件圖 lantern／moon／qixi／newyear。
 - 作物圖：`c_sprout`（發芽）、`c_young`（長大中）、`c_<作物>`（成熟），樹枝 `branch2`；沒圖時 `drawCrop` 退回程式畫。
 - 後山圖：`h_cliff`（石壁一排）、`h_pond`（小潭＋瀑布，整張蓋在水格上，`drawHillBig`）、`h_vein`、`h_herb`。**美術盡量找 NovelAI 畫，程式畫只當沒圖時的備案。**
