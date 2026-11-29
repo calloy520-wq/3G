@@ -20,6 +20,7 @@
 - **主視窗**：工作分支 `ccr-ce8ebffb-hhn6v7`，跟使用者一起討論、主導方向；**只有主視窗改遊戲功能、合併其他視窗的分支、負責「上線」**。
 - 其他視窗（美術、試玩、文件、測試）：開工前同步 `main`，做完推到自己的分支，不改遊戲功能、不自己上線，回報「請主視窗合併某某分支」。
 - 不要兩個視窗同時改 `Farm.html` 的遊戲功能（整個前端在這一個檔，最容易衝突）。
+- 主視窗（`ccr-ce8ebffb-hhn6v7`）：遊戲功能、合併、上線。美術視窗：只做美術、推自己的分支、不合併 main、不上線；`Farm.html` 只動 `ITEM_PIC` 與顯示圖示必要的小改動；主視窗在改的創角／衣服（`openModernDesign`、`resetStarter`、`farmDescribe`、`farmPlayerImage`）不碰。每張圖透明背景、一次一張、使用者說好才收；一批做完回報分支、圖片清單、`Farm.html` 改了哪幾行。
 
 ## 3. 開發工具（都在 `tools/`，不會推上 GAS）
 | 工具 | 用途 |
@@ -77,16 +78,29 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 ```
 --size square --scale 7 --seed 9711（重畫換 9811、9733、9801…）
 --uc "bottle, glass, jar, orb, bubble, sphere, crystal ball, diamond shape, card, badge, frame, scenery, detailed background, table, multiple different objects, people, human, hand, text, border, pixel art, blurry"
---prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, white background, transparent background"
+--prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, 2.1::transparent background::"
 ```
-**去背的關鍵**：提示詞最後一定要有 `transparent background`。NovelAI 看到這個詞會直接回傳**透明背景的 PNG**（RGBA，角落像素 alpha≈0），不用另外去背。只寫 `white background`／`plain white background` 而漏了 `transparent background`，就會變成白底（實測黃魚第三版就是這樣，後來用 `tools/cutout-white.py` 從四邊把白色去掉補救）。轉 WebP 時要保留透明（PIL 用 RGBA 存，不要轉 RGB 或 JPG）。檢查方法：`python3 -c "from PIL import Image;im=Image.open('x.png');print(im.mode, im.getpixel((2,2)))"`，看到 RGBA 且最後一個數字接近 0 就是透明。
+**去背的關鍵**（前一位 AI 補充）：提示詞最後一定要有 `transparent background`（現在寫官方加重版 `2.1::transparent background::`）。NovelAI 看到這個詞會直接回傳**透明背景的 PNG**（RGBA，角落像素 alpha≈0），不用另外去背。只寫 `white background`／`plain white background` 而漏了 `transparent background`，就會變成白底（實測黃魚第三版就是這樣，後來用 `tools/cutout-white.py` 從四邊把白色去掉補救）。轉 WebP 時要保留透明（PIL 用 RGBA 存，不要轉 RGB 或 JPG）。檢查方法：`python3 -c "from PIL import Image;im=Image.open('x.png');print(im.mode, im.getpixel((2,2)))"`，看到 RGBA 且最後一個數字接近 0 就是透明。
+**放進遊戲（一行完成）**：`python3 tools/icon-put.py 圖.png 物品代號` → 裁邊、縮 96px WebP、蓋掉舊圖、沒登記就自動加進 `ITEM_PIC`。圖底下自帶一塊底（草地、圓圈、色塊）時先跑 `python3 tools/strip-backdrop.py 圖.png 去底.png`。
+**2026-11-29 重畫圖示實測學到的（即時更新區，發現新問題就加在這）**：
+- 預設 `sweet` 畫風組含 `detailed background`，**工具類**很容易冒出一塊底（草地、彩虹圈、白毛、波紋橢圓）；擋負面詞、換 seed 都擋不乾淨 → 直接用 `strip-backdrop.py` 去掉最快（鋤頭試 9 次才找到這招）。
+- `--style flat` 加 `game item icon`／`sticker`／`vivid colors`／`chunky cute proportions` → 會加圓形、爆炸形色塊底，不要用。
+- 長柄工具斜放會看到刀片側面，鋤頭變成榔頭、斧頭；直立又太細，縮成 96px 看不見。斜放＋深色寬刀片（第一版寫法）最好認。
+- 魚要寫 `realistic shape`，負面詞擋 `fantasy, iridescent, purple, pink, fancy fins`，不然會畫成夢幻魚；帶魚寫成「銀色鰻魚形、尖嘴、斜放」才像（寫 ribbon／no tail fin 會畫成一團線或鯊魚）。
+- 魚背後常多水草或藍色水圈、圓盤：負面詞擋 `seaweed, plants, water, plate, ring`；擋了還在就換 seed（那個構圖本身帶圓圈）。
+- `strip-backdrop.py` 預設只吃一層：多層（第 4 個參數）在物品描邊不夠深時會連物品一起吃掉（水壺實測），用了一定要看圖。水壺第一張帶草地、去不乾淨 → 換 seed 9811＋負面詞擋 `grass, ground, field, base, platform` 一次就乾淨。
+- **底是草地時用 `strip-backdrop.py --green`**：只吃綠色系＋最外圈白邊，物品顏色不碰。斧頭實測：一般模式把淺色木柄、銀刀刃、淺藍灰的鐵一起吃掉（底是粉紅斜線或草叢都一樣），`--green` 完全乾淨。底不是綠色、又跟物品顏色接近時，不要硬去，直接換 seed 重畫。
+- **NovelAI 官方內建寫法：`2.1::transparent background::`**（官方文件：V5 才有透明背景，加重到 2.1 效果較好；網頁版另有 Transparent BG 開關）。拿掉 `white background`，只寫加重的透明背景。釣竿實測：第一張完全沒有多畫底；換 seed 後偶爾還是會冒出花、雲 → 負面詞擋或 `strip-backdrop.py`。之後畫圖示一律用加重寫法。
+- 「一根」的東西（竹笛、釣竿）常畫成好幾根一綑：寫 `one single ..., solo, only one`，負面詞擋 `multiple ..., bundle`；同一個 seed 擋了還是一綑就換 seed。
+- 「一根竹笛」會畫成三根並排：加 `one single, solo`，負面詞擋 `multiple flutes, bundle, panpipes`。
+- 陶土寫 lump 會變石頭、馬鈴薯：改寫「切開的方塊濕陶土＋插一根陶藝木棒」才看得出來。
 常見問題：背景出漩渦、碎片、光圈 → uc 加 `swirl, splash, wave, aura, ripple, shards, glass, crystal, sparkles, circle`；魚畫成金魚 → uc 加 `goldfish, fancy fins`，描述寫 `realistic shape, side view`；東西像塑膠 → uc 加 `plastic, modern`，描述寫 `antique chinese porcelain`。沒變透明（白底）就用 flood fill 去白底。螢火蟲一直畫不好，目前用 emoji。
 
 ### 4.6 地圖小物（採集點、攤子、海邊、溫泉旁）
 ```
 --size square --scale 7 --seed 9202（攤子用 9311）
 --uc "scenery, detailed background, landscape, sky, horizon, floating island, platform, plate, disc, pedestal, multiple objects, people, human, text, frame, border, pixel art, blurry, faded, pale, watercolor, building"
---prompt "no humans, game asset, painted rpg map prop, single object, isolated, <描述>, vivid colors, cel shading, bold clean outline, three-quarter view, centered, transparent background"
+--prompt "no humans, game asset, painted rpg map prop, single object, isolated, <描述>, vivid colors, cel shading, bold clean outline, three-quarter view, centered, 2.1::transparent background::"
 ```
 常見問題：底下自帶一塊浮島／地板 → uc 加 `ground, base, floor, sand, grass, platform`。
 
@@ -94,7 +108,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 ```
 --size square --style flat --scale 7 --seed 9901
 --uc "flowers, plants, bush, grass, water, mud, multiple animals, group, scenery, background, text, frame, border, people"
---prompt "no humans, solo, single animal, a chubby <動物>, standing, side view facing left, simple clean cartoon, bold outline, white sticker outline, transparent background"
+--prompt "no humans, solo, single animal, a chubby <動物>, standing, side view facing left, simple clean cartoon, bold outline, white sticker outline, 2.1::transparent background::"
 ```
 
 ### 4.8 遊戲內自動生的圖（程式裡，改程式才會變）

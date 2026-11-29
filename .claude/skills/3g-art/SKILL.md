@@ -123,6 +123,21 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
 - 成人模式的圖只放 scratchpad，**不可進 repo**。
 - 2026-11-29 實測：溫泉（燕紅綾＋主角背影，第一人稱）→ 照常裸露、無馬賽克、主角沒露臉；同床（司徒雪，第三人稱）→ 導演依劇情選薄紗睡衣（同床不強制裸身，由導演決定，符合設計）。手、臉、角色特徵都正常。
 
+## 分工（2026-11-29 使用者定案）
+
+- **主視窗**（分支 `ccr-ce8ebffb-hhn6v7`）負責遊戲功能、合併、上線。**美術視窗只做美術**：不合併 main、不上線，只推自己的分支。
+- 主視窗在改的地方（創角與衣服：`openModernDesign`、`resetStarter`、`farmDescribe`、`farmPlayerImage` 附近）不要碰。
+- 改 `Farm.html` 只限：`ITEM_PIC` 加代號、顯示圖示必要的小改動，其他程式不動。
+- 每張圖確認透明背景（RGBA、原圖角落 alpha 接近 0），WebP 保留透明（`tools/icon-put.py` 會印出來檢查）。
+- 一次一張給使用者看，**使用者說好才收**。
+- 做完一批：commit 推自己的分支，回報「分支名稱、新增和重畫了哪些圖、`Farm.html` 改了哪幾行」，使用者轉給主視窗檢查合併。
+
+## 發現問題就即時更新資料（2026-11-29 使用者要求）
+
+- 每次生圖發現新問題（畫錯東西、冒出底、特徵跑掉）並找到解法，**當場**寫進 `docs/handoff.md` 對應的段落（物品圖示寫在 4.5「即時更新區」），不要等做完一批才補。寫法：問題 → 試過什麼 → 最後有效的寫法。
+- 物品圖示放進遊戲用 `tools/icon-put.py`（裁邊、縮 96px、替換、自動登記 `ITEM_PIC`）；自帶一塊底時先用 `tools/strip-backdrop.py` 去掉。
+- 每張圖示給使用者看「左舊右新」比較圖，並附 96px 實際大小。
+
 ## 給使用者看圖的格式
 
 - 聊天圖、事件圖一律附上實際對話與檢查結論：`python3 tools/img-card.py 輸出.jpg 圖.png 標題 "妳：……" "角色：……" "（檢查）……"`（詳見 `3g-pair-test`「圖一定附上實際對話」）。
@@ -137,7 +152,7 @@ node --check Api.js && node tests/run-tests.js
 ## 背景與去背
 
 - **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**不要使用**，除非使用者明確同意花 Anlas。
-- **首選（免費、最乾淨）：提示詞加 `transparent background`**。NovelAI V5（`nai-diffusion-5-full`）會直接輸出**真正有透明通道的 RGBA PNG**，背景 alpha=0，邊緣有半透明過渡，不用任何去背處理。負面詞加 `scenery, detailed background`。
+- **首選（免費、最乾淨）：提示詞加 `2.1::transparent background::`**（NovelAI 官方建議加重到 2.1；2026-11-29 實測加重後物品後面比較不會多畫一塊底，不要再同時寫 `white background`）。NovelAI V5（`nai-diffusion-5-full`）會直接輸出**真正有透明通道的 RGBA PNG**，背景 alpha=0，邊緣有半透明過渡，不用任何去背處理。負面詞加 `scenery, detailed background`。
   - 2026-11-28 實測：紅髮女將 + `transparent background` → 背景完全透明（約 43 萬像素 alpha=0），合成到戰場上邊緣乾淨。
   - 轉 WebP 時要保留透明：`Image.open(png).save(out.webp, 'WEBP', quality=88, method=6)`（不要 `.convert('RGB')`）。
 - 備用做法（`transparent background` 偶爾失敗、背景沒透明時）：
