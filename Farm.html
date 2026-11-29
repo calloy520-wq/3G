@@ -282,7 +282,15 @@
   var GX_SWAP = [['怎樣的姑娘', '怎樣的人'], ['小姑娘', '小兄弟'], ['這位姑娘', '這位公子'], ['傻姑娘', '傻小子'], ['種田的姑娘', '種田的公子'], ['外地來的姑娘', '外地來的公子'], ['那姑娘可', '那公子可'],
     ['姑娘來啦', '公子來啦'], ['姑娘，借一步', '公子，借一步'], ['「姑娘還欠', '「公子還欠'], ['姑娘這是什麼', '公子這是什麼'], ['好工具配好姑娘', '好工具配好漢子'], ['姑、姑娘', '公、公子'],
     ['姑娘說要', '公子說要'], ['跟姑娘在一起', '跟公子在一起'], ['喜歡姑娘', '喜歡公子'], ['姑娘……今晚想聽', '公子……今晚想聽'], ['）姑娘來了', '）公子來了'], ['姑娘妳看', '公子你看'], ['姑娘，妳敢不敢', '公子，你敢不敢'], ['妍兒，妹子', '妍兒，兄弟'], ['妹子', '小兄弟'], ['老闆娘', '老闆'], ['妳', '你']];
-  function gx(t) { if (!isMale() || t == null) return t; t = String(t); GX_SWAP.forEach(function (p) { t = t.split(p[0]).join(p[1]); }); return t; }
+  /* 只有對男主角說的「妳」才換成「你」：女生之間的「妳」前面放一個看不見的記號（\u2060），gx 不換；AI 的回覆與玩家自己打的字也整句保留（伺服器已要求 AI 對男主角寫「你」） */
+  var KEEP_NI = '\u2060';
+  function keepNi(t) { return t == null ? t : String(t).replace(/\u2060?妳/g, KEEP_NI + '妳'); }
+  function gx(t) {
+    if (!isMale() || t == null) return t;
+    t = String(t).split(KEEP_NI + '妳').join('\uE000');
+    GX_SWAP.forEach(function (p) { t = t.split(p[0]).join(p[1]); });
+    return t.split('\uE000').join(KEEP_NI + '妳');
+  }
   function lookKey(look, act) { var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
   function lookSrc(look, act) { var l = LOOKS[look] ? look : 'a', k = lookKey(l, act); return SRC[k] || ROOT + (l === 'a' ? 'chibi/player/' : 'chibi/look_' + l + '/') + act + '.webp'; }
   function lookHero(look) { var l = LOOKS[look] ? look : 'a'; return SRC['hero_' + l] || ROOT + 'hero/' + l + '.webp'; }
@@ -1304,7 +1312,7 @@
     return lines.map(function (L) {
       if (L.title) return '【' + L.title + '】' + (L.t || '');
       var nm = L.who === 'me' ? '妳' : L.who === 'narr' ? '' : L.who === 'crowd' ? '鎮民們' : L.who === 'yamen' ? '縣衙差役' : (CAST[L.who] ? CAST[L.who].name : '');
-      return (nm ? nm + '：' : '') + (L.t || '');
+      return (nm ? nm + '：' : '') + String(L.t || '').replace(/\u2060/g, '');
     }).join('\n');
   }
   function cutscene(lines, done) { LAST_CUT = { text: cutText(lines), at: 0 }; CUT = { lines: lines, i: 0, done: done }; lockPanel = true; cutStep(); }
@@ -1451,7 +1459,7 @@
       { who: 'crowd', t: '這是什麼？聞起來香得不得了……！' },
       { who: 'seed', t: '（咬下一口，眼睛瞬間亮了）……天啊！我從來沒吃過這麼好吃的東西！' },
       { who: 'qiandau', t: '哼，不過是些旁門左道——（嚐了一口）……！好、好吃……不、不對！一點都不好吃！' },
-      { who: 'crowd', t: '大小姐，妳不是說會鬧肚子嗎？我看妳是嘴饞了吧！哈哈哈！' },
+      { who: 'crowd', t: '大小姐，\u2060妳不是說會鬧肚子嗎？我看\u2060妳是嘴饞了吧！哈哈哈！' },
       { who: 'me', t: '大小姐，喜歡的話我教妳做。妳做給娘吃，她一定會很開心。' },
       { who: 'qiandau', t: '誰、誰要妳教！……（聲音越來越小）明天……什麼時辰？（臉紅到耳根，跺著腳擠出人群，手裡還偷偷多拿了兩塊）' },
       { who: 'mayor', t: '恭喜。從今天起，鎮上再沒有人不知道妳的店了。' }
@@ -1536,7 +1544,7 @@
       { who: 'yamen', t: '另，黃金樓歷年替縣令墊付之銀兩，以樓抵押於萬利錢莊——錢莊既封，黃金樓一併收官拍賣。' },
       { who: 'qianmom', t: '（金扇子掉在地上，她卻笑了）……也罷。二十年的黃金樓，換縣令下台，這筆帳，不虧。' },
       { who: 'qiandau', t: '娘……我們的家……（緊緊揪著娘的衣袖）' },
-      { who: 'qianmom', t: '傻丫頭。家不是那棟樓。……只要有妳在，哪裡都是家。' },
+      { who: 'qianmom', t: '傻丫頭。家不是那棟樓。……只要有\u2060妳在，哪裡都是家。' },
       { who: 'mayor', t: '州府還批了一件事——准妳收購鎮上的地契。往後這鎮子的將來，也有妳的一份了。' }
     ], function () {
       st.step = 'c6_deeds'; st.c6at = S.day + 2; S.rep = (S.rep || 0) + 15; addAff('mayor', 15);
@@ -2942,7 +2950,7 @@
   /* 雙喜婚禮的誓言（兩人一起嫁，不用單獨嫁的台詞） */
   var COUPLE_VOWS = {
     'smith+carpenter': [['smith', '哈哈！這回可真成了「劉嫂」了！妍兒，妹子——往後我替妳們倆打一輩子的鐵！'], ['carpenter', '……那我就替我們三個，蓋一輩子的房子。長凳我早就做好了，三個人坐剛剛好。']],
-    'lengyue+meier': [['meier', '嗚……人家以後要跳給妳們兩個看一輩子嘛！月兒，妳也說句話呀～'], ['lengyue', '……嗯。（她別過臉，耳根紅了）往後我的劍，只為妳們兩個舞。']],
+    'lengyue+meier': [['meier', '嗚……人家以後要跳給妳們兩個看一輩子嘛！月兒，\u2060妳也說句話呀～'], ['lengyue', '……嗯。（她別過臉，耳根紅了）往後我的劍，只為妳們兩個舞。']],
     'tavern+casino': [['tavern', '呵……十年了，原來是在等妳來湊成一桌。好，我嫁。'], ['casino', '這一把，我跟如煙一起押妳。……這輩子都不下桌了。']],
     'doctor+cuiwei': [['cuiwei', '嗚哇……我、我願意！阿芷也願意！我們都願意！'], ['doctor', '……往後妳們兩個的身子都交給我照顧。不准再熬夜，也不准再亂爬山崖，聽到沒有？']]
   };
@@ -2976,15 +2984,15 @@
   /* 戀人劇情：好感 60（另一半來找妳談）、兩人都 80（一起接納妳），記在 S.coupleH */
   var COUPLE_HEART = {
     'smith+carpenter': {
-      60: [['narr', '傍晚，劉鐵英把妳叫到鐵匠鋪後頭，爐火還沒熄。'], ['smith', '妹子，有件事我得先說清楚。妍兒……公輸妍，是我的人。我們好了好些年了。'], ['smith', '她這幾天老提起妳，說妳釘的板凳歪得可愛。（她撓撓頭，笑得有點彆扭）我不是來趕妳的，就想問一句——妳對她，是認真的嗎？'], ['me', '……是認真的。'], ['carpenter', '鐵英！妳又背著我跟人說什麼了？（公輸妍從門邊探出頭，耳根通紅）'], ['smith', '說妳好話呢。……妹子，認真就好。往後常來，我們倆都在。']],
+      60: [['narr', '傍晚，劉鐵英把妳叫到鐵匠鋪後頭，爐火還沒熄。'], ['smith', '妹子，有件事我得先說清楚。妍兒……公輸妍，是我的人。我們好了好些年了。'], ['smith', '她這幾天老提起妳，說妳釘的板凳歪得可愛。（她撓撓頭，笑得有點彆扭）我不是來趕妳的，就想問一句——妳對她，是認真的嗎？'], ['me', '……是認真的。'], ['carpenter', '鐵英！\u2060妳又背著我跟人說什麼了？（公輸妍從門邊探出頭，耳根通紅）'], ['smith', '說妳好話呢。……妹子，認真就好。往後常來，我們倆都在。']],
       80: [['narr', '公輸妍做了一張新長凳，說要三個人坐才剛好。'], ['carpenter', '量了三回尺寸，鐵英坐左邊，妳坐中間，我坐右邊。……不准嫌擠。'], ['smith', '我跟妍兒商量過了。這個家要是多一個人一起過日子，我們都願意。'], ['carpenter', '一塊木頭配一塊鐵，總覺得少了點什麼。現在知道了，少的是妳。'], ['me', '（在兩人中間坐下）剛剛好。'], ['smith', '那就說定了。哪天妳帶著同心結來，我們倆一起嫁。']]
     },
     'lengyue+meier': {
-      60: [['narr', '香凝閣散場後，蘇媚兒拉著妳躲進後台。冷月正在擦劍，看見妳，手停了一下。'], ['meier', '月兒，別裝了，妳明明一直在等她來～（她勾住冷月的手臂，笑得像隻貓）'], ['lengyue', '……多嘴。'], ['meier', '妳別看她冷冰冰的，我們同台三年，她的劍只為我一個人舞過。（她轉向妳，眨了眨眼）現在嘛，好像想多舞給一個人看了。'], ['lengyue', '媚兒。（劍尖輕輕挑起落在妳肩上的花瓣）……我只問一句。妳若只是來尋歡，就別再來了。'], ['me', '我是真心的。'], ['lengyue', '……嗯。那就，常來。']],
+      60: [['narr', '香凝閣散場後，蘇媚兒拉著妳躲進後台。冷月正在擦劍，看見妳，手停了一下。'], ['meier', '月兒，別裝了，\u2060妳明明一直在等她來～（她勾住冷月的手臂，笑得像隻貓）'], ['lengyue', '……多嘴。'], ['meier', '妳別看她冷冰冰的，我們同台三年，她的劍只為我一個人舞過。（她轉向妳，眨了眨眼）現在嘛，好像想多舞給一個人看了。'], ['lengyue', '媚兒。（劍尖輕輕挑起落在妳肩上的花瓣）……我只問一句。妳若只是來尋歡，就別再來了。'], ['me', '我是真心的。'], ['lengyue', '……嗯。那就，常來。']],
       80: [['narr', '夜裡，閣樓上只點了一盞燈。冷月舞劍，蘇媚兒和著拍子起舞，最後兩人一起停在妳面前。'], ['meier', '這支舞我們練了一個月，叫〈三人行〉。好看嗎？'], ['lengyue', '我和媚兒說好了。這輩子，要走就一起走。'], ['meier', '所以呀，妳要贖就把我們兩個一起贖走，少一個都不行喔～'], ['lengyue', '（別過臉，聲音很輕）……我們等妳。']]
     },
     'tavern+casino': {
-      60: [['narr', '打烊後的醉月酒館，柳如煙替妳斟了一杯。尹玲瓏不知何時已坐在對面，指尖轉著一顆骰子。'], ['casino', '如煙，就是她？最近三天兩頭往妳這兒跑的那位？'], ['tavern', '是又怎樣？妳不也天天往我這兒跑。（她抿了一口酒，眼尾帶笑）跟妳交個底——我和玲瓏，是十年的老相好了。'], ['casino', '十年零三個月。（骰子落在桌上，六點朝上）我只賭有把握的局。姑娘，妳敢不敢上我們這張桌？'], ['me', '敢。'], ['tavern', '好膽量。這杯桃花釀，敬妳。']],
+      60: [['narr', '打烊後的醉月酒館，柳如煙替妳斟了一杯。尹玲瓏不知何時已坐在對面，指尖轉著一顆骰子。'], ['casino', '如煙，就是她？最近三天兩頭往\u2060妳這兒跑的那位？'], ['tavern', '是又怎樣？\u2060妳不也天天往我這兒跑。（她抿了一口酒，眼尾帶笑）跟妳交個底——我和玲瓏，是十年的老相好了。'], ['casino', '十年零三個月。（骰子落在桌上，六點朝上）我只賭有把握的局。姑娘，妳敢不敢上我們這張桌？'], ['me', '敢。'], ['tavern', '好膽量。這杯桃花釀，敬妳。']],
       80: [['narr', '尹玲瓏關了金骰坊一晚，柳如煙搬來最好的酒，三個人在酒館樓上喝到月亮西斜。'], ['casino', '我跟如煙押了一把大的。押妳。'], ['tavern', '輸了也認。不過看妳這樣子，我們是贏定了。'], ['casino', '兩間鋪子、兩個老闆娘，往後就是一家人。帳我來算，酒她來釀。'], ['tavern', '妳呀，只管帶著同心結來。我們倆，一起嫁。']]
     },
     'doctor+cuiwei': {
@@ -3154,7 +3162,7 @@
     if (sorry && T === 3 && st.sorryDay === S.day) return toast('今天已經道歉過了，明天再試');
     var btn = panel.querySelector(sorry ? '[data-sorry]' : '[data-chat]'); if (btn) { btn.disabled = true; btn.textContent = g.name + '想了想……'; }
     var done = function (reply, mood, delta, summary, scene) {
-      diaryAdd(id, (sorry ? '（道歉）' : '') + msg, reply); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
+      diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
       var d2 = delta > 0 && skillLv('talk') >= 5 ? delta + 1 : delta;
@@ -3163,7 +3171,7 @@
         if (d2 > 0) { d2 = Math.min(d2, 3, Math.max(0, 3 - st.sorryGot)); st.sorryGot += d2; }
       } else if (T) { d2 = Math.min(d2, 1); if (T === 3) st.brushDay = S.day; }   /* 討厭時一般聊天最多 +1；敵意說完一句就全部鎖 */
       var got = addAff(id, d2, !sorry);
-      cloudSave('force'); openGeneral(id, reply, mood);
+      cloudSave('force'); openGeneral(id, keepNi(reply), mood);
       if (got > 0) toast(g.name + '的好感 +' + got); else if (got < 0 && (T || st.aff < 0)) toast(g.name + '的好感 ' + got); else if (sorry) toast(g.name + '還沒有原諒妳');
       if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene, msg, reply);
     };
@@ -3939,12 +3947,12 @@
     if (ids.length < (bed ? 1 : 2)) return openGroupChat();
     var btn = panel.querySelector('[data-gchat]'); if (btn) { btn.disabled = true; btn.textContent = '大家想了想……'; }
     var done = function (lines, scene) {
-      GROUP.log.push({ who: 'me', t: msg });
+      GROUP.log.push({ who: 'me', t: keepNi(msg) });
       var gotAff = [];
       lines.forEach(function (l) {
         var st = gstate(l.id); if (!CAST[l.id]) return;
-        GROUP.log.push({ who: l.id, t: l.reply });
-        diaryAdd(l.id, tag + msg, l.reply); st.mem.turns.push({ u: tag + msg, a: l.reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day; st.met = true;
+        GROUP.log.push({ who: l.id, t: keepNi(l.reply) });
+        diaryAdd(l.id, keepNi(tag + msg), keepNi(l.reply)); st.mem.turns.push({ u: tag + msg, a: l.reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day; st.met = true;
         if (l.summary) st.mem.summary = l.summary;
         var got = addAff(l.id, l.affinity, true); if (got > 0) gotAff.push(CAST[l.id].name + ' +' + got);
       });
