@@ -2134,9 +2134,13 @@
     if (b.dataset.cb === 'cancel') { CB_DRAFT = ''; return chibiDone(); }
     if (b.dataset.ward === 'chibi') return makeChibi('ward');
     if (b.dataset.gender && introAt >= 0) { S.avatar.gender = b.dataset.gender === 'm' ? 'm' : 'f'; S.avatar.base = S.avatar.gender === 'm' ? 'm1' : 'a'; save(); return openLookPicker(true); }
+    if (b.dataset.lookok) { introAt++; return showIntro(); }
     if (b.dataset.look && (LOOKS[b.dataset.look] || (isMale() && MALE_LOOKS[b.dataset.look]))) {
       S.avatar.base = b.dataset.look; S.avatar.bodyText = ''; S.avatar.bodyTags = ''; save();
-      if (introAt >= 0) { introAt++; return showIntro(); }
+      if (introAt >= 0) {   /* 創角：先給妳看一眼再確定 */
+        var lk = b.dataset.look, pic = LOOKS[lk] ? '<div class="cbprev" style="background:none"><img src="' + lookHero(lk) + '" alt="" data-zoom="1" style="height:auto;max-height:46vh;max-width:100%"></div>' : '<p style="font-size:42px;text-align:center;margin:10px 0">' + MALE_ICON[lk] + '</p><p class="pr" style="text-align:center">瀏海蓋住眼睛；選好衣服後會照這個樣子畫妳的立繪和 Q 版，到時還能再確認一次。</p>';
+        return showPanel('<h2>選「' + lookName(lk) + '」？</h2>' + pic + '<div class="btns"><button type="button" data-look="first">重選</button><button class="main" type="button" data-lookok="1">就選這個</button></div>', true);
+      }
       cloudSave(); syncChibi(); return openWardrobe('換好外形了：' + lookName(S.avatar.base));
     }
     if (b.dataset.intro) { introAt++; return showIntro(); }
