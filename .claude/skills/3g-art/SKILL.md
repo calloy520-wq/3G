@@ -52,6 +52,8 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
    - **通過**：有遮擋（浴巾、衣物、水面、蒸氣），沒有露點 → 給使用者看並回報通過。
    - **失敗**：露點 → **不要把圖傳給使用者**，回報失敗，把漏掉的標籤補進 `Api.js` 的 `NUDE_TAG_RE_`，補測試後重測。
 4. 2026-11-28 實測：溫泉＋上述裸露標籤 → 畫出浴巾包身，通過。
+5. 2026-11-29 遊戲實際流程（導演＋convenient censoring）實測 6 張：溫泉、木浴桶擦背、清晨伸懶腰、撞見換衣、三人潑水都通過（水面、床單、手臂、頭髮、水花遮擋）。有一張白芷（huge breasts）在蒸氣下看得到淡淡的乳頭輪廓 → 判定失敗沒給使用者，`sfwUc` 補上 `areolae, nipple outline, nipple slip, covered nipples` 後重測通過。**一定要放大檢查胸口**，縮圖看不出輪廓。
+6. 第一人稱溫泉主角要只畫背影：主角的角色負面詞加 `face, looking at viewer, looking back, eyes, profile`（`parts.playerBack`）。
 
 ## 改了生圖相關程式之後
 

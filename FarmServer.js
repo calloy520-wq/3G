@@ -641,12 +641,12 @@ function farmDrawCast_(name, charId, parts, adult) {
     const people = [{ look: g.look, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
       const pb = farmPlayerBody_(parts.look);
-      people.push({ look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
+      people.push({ back: !!parts.playerBack, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
     chars = people.map(function (p, i) {
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.look; }).join(', ');
-      return { prompt: p.prompt, uc: farmCrossUc_(theirs, p.look) };
+      return { prompt: p.prompt, uc: [farmCrossUc_(theirs, p.look), p.back ? 'face, looking at viewer, looking back, eyes, profile' : ''].filter(Boolean).join(', ') };
     });
   } else {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
@@ -692,6 +692,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   if (withPlayer) {
     const pa = farmTags_(d && d.player_action, 160) || (ev.player ? '' : 'beside her, smiling');
     parts.player = [playerBack ? 'from behind, back view, face not visible' : '', ev.player && playerBack && !d ? ev.player : '', pa].filter(Boolean).join(', ');
+    parts.playerBack = playerBack;
     if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; else if (ev.nudeOk && !d) parts.playerOutfit = 'nude';
   }
   return farmDrawCast_(name, charId, parts, adult);
