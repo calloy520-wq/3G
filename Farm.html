@@ -108,7 +108,7 @@
   .festnote { background: #fff3c4; border-radius: 6px; padding: 6px 10px; }
   .riddle { font-size: 17px; line-height: 1.9; }
   .vn .npc { flex-direction: column; align-items: center; gap: 0; margin: 0; }
-  .vn .npc img { width: auto; max-width: 86%; max-height: 52vh; object-fit: contain; margin-bottom: -10px; filter: drop-shadow(0 6px 10px rgba(47,36,24,0.25)); }
+  .vn .npc img { width: auto; max-width: 86%; max-height: 52vh; object-fit: contain; margin-bottom: 8px; }
   .vn .npc .emo { width: 190px; height: 190px; font-size: 120px; border-radius: 50%; margin-bottom: 8px; }
   .vn .npc .say { width: 100%; box-sizing: border-box; font-size: 17px; line-height: 1.8; padding: 12px 16px; position: relative; z-index: 1; }
   .vn .npc .who { font-size: 19px; }
@@ -209,7 +209,7 @@
   .looks button.on { border-color: #4f7f5a; background: #e3efd9; }
   .looks img { height: 92px; width: auto; max-width: 100%; object-fit: contain; }
   .npc { display: flex; gap: 12px; align-items: flex-end; margin: -4px 0 6px; }
-  .npc img { width: 118px; height: auto; flex: 0 0 auto; filter: drop-shadow(0 3px 0 rgba(47,36,24,0.18)); }
+  .npc img { width: 118px; height: auto; flex: 0 0 auto; background: #fff; border: 3px solid #b8894a; border-radius: 12px; padding: 3px; box-shadow: 0 0 0 2px #f3e3c3, 0 4px 10px rgba(47,36,24,0.25); }
   .npc .say { flex: 1; min-width: 0; background: #fffaf0; border: 1.5px solid #d4bf94; border-radius: 6px; padding: 8px 10px; font-size: 14px; line-height: 1.6; }
   .npc .who { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
   .npc .who small { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 12px; }
@@ -1782,7 +1782,7 @@
       st.step = 'end'; st.lord = 1; S.rep = (S.rep || 0) + 30;
       storyDone('終章　桃源鎮主：買下了整個桃源鎮');
       banner('👑 桃源鎮主', '恭喜！買下了整個桃源鎮');
-      eventPanel(sp || 'mayor', 'feast', '桃源鎮主', '全鎮張燈結綵，為妳辦了三天三夜的宴席。<br><br>（這是第一部的結局。之後還會有更多——鄰鎮、更大的天下……）');
+      storyPanel({ place: '桃源鎮節慶廣場，全鎮張燈結綵為妳辦宴席，滿桌酒菜、人山人海', time: '傍晚', others: ['mayor', 'scar', 'hongling'].filter(function (x) { return x !== (sp || 'mayor'); }) }, sp || 'mayor', 'feast', '桃源鎮主', '全鎮張燈結綵，為妳辦了三天三夜的宴席。<br><br>（這是第一部的結局。之後還會有更多——鄰鎮、更大的天下……）');
     });
   }
   /* ---------- 節慶：固定日子，鎮上掛燈籠，到村口廣場或選單「節慶」參加，一年一次 ---------- */
@@ -1904,6 +1904,9 @@
   }
   /* 過場的完整台詞記下來：緊接著的事件圖把整段交給導演（參考 FATE：給劇情原文、畫最後那一刻），不只給事件面板那兩句總結 */
   var LAST_CUT = null;
+  /* 主線事件圖：用劇情裡的地點、時間、同框的人，不要用角色當下散步的地點（導演實測 2026-11-29） */
+  var STORY_AT = null, EV_SHOT = null;
+  function storyPanel(at, id, ev, title, text) { STORY_AT = at; eventPanel(id, ev, title, text); STORY_AT = null; }
   function cutText(lines) {
     return lines.map(function (L) {
       if (L.title) return '【' + L.title + '】' + (L.t || '');
@@ -2021,7 +2024,7 @@
       st.step = 'c2_debt'; S.rep = (S.rep || 0) + 10; addAff('hongling', 20); addAff('seed', 10);
       storyDone('第一章　不速之客：錢夫人想買妳的地，那是她當年撿到寶兒的梨樹下；燕紅綾打贏刀疤三娘，原來三娘是為了姊妹們欠錢莊的債'); gstate('scar').met = true;
       banner('📜 第一章完成', '鎮上聲望 +10・燕紅綾好感 +20');
-      eventPanel('hongling', 'duel', '赤焰槍將', '鎮上都在傳，那個種田的姑娘請得動女將軍。<br><br>（燕紅綾現在可以邀請加入了。下一步：還清安家錢。）');
+      storyPanel({ place: '妳農場的茅草屋前，燕紅綾剛用長槍打敗刀疤三娘', time: '白天', others: ['scar'] }, 'hongling', 'duel', '赤焰槍將', '鎮上都在傳，那個種田的姑娘請得動女將軍。<br><br>（燕紅綾現在可以邀請加入了。下一步：還清安家錢。）');
     });
   }
   function storyC2() {
@@ -2060,7 +2063,7 @@
       st.step = 'c4_wait'; st.at = S.day + 4; st.fame = 1; S.rep = (S.rep || 0) + 10; addAff('mayor', 10);
       storyDone('第三章　大小姐的醋意：試吃會收服了吃醋的錢寶兒'); gstate('qiandau').met = true;
       banner('📜 第三章完成', '店鋪名氣大增：客人永久 +20%・聲望 +10');
-      eventPanel('mayor', 'feast', '試吃會大成功', '人群裡有人喊：「老闆娘，明天還有嗎？」全場都笑了。<br><br>（店裡客人永久 +20%。）');
+      storyPanel({ place: '里長府前的廣場，妳的店辦試吃會，擠滿圍觀的鎮民，桌上擺滿妳做的點心', time: '白天', others: ['qiandau', 'seed'] }, 'mayor', 'feast', '試吃會大成功', '人群裡有人喊：「老闆娘，明天還有嗎？」全場都笑了。<br><br>（店裡客人永久 +20%。）');
     });
   }
   function storyC4() {
@@ -2110,7 +2113,7 @@
       st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘帶廟裡的姊妹們來農場做工');
       banner('📜 第四章完成', '破廟姊妹們來幫工：選單→姊妹們，指派她們的工作');
-      eventPanel(pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（破廟的姊妹們住進農場旁的工寮，每天幫妳工作：下田、織布、做飯、顧店、採集，由妳指派（選單→姊妹們）。可以和三娘聊天、邀請、甚至結婚了。）');
+      storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（破廟的姊妹們住進農場旁的工寮，每天幫妳工作：下田、織布、做飯、顧店、採集，由妳指派（選單→姊妹們）。可以和三娘聊天、邀請、甚至結婚了。）');
     });
   }
   function storyC5() {
@@ -2142,7 +2145,7 @@
       st.step = 'c6_deeds'; st.c6at = S.day + 2; S.rep = (S.rep || 0) + 15; addAff('mayor', 15);
       storyDone('第五章　縣令的算盤：州府撤了縣令，准許收購地契');
       banner('📜 第五章完成', '解鎖：收購地契（里長府）');
-      eventPanel('mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳拿命拚來的。」<br><br>（到里長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）');
+      storyPanel({ place: '里長府大堂，程婉手上拿著州府蓋大紅官印的批文', time: '白天', others: [] }, 'mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳拿命拚來的。」<br><br>（到里長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）');
     });
   }
   function buildVillage() {
@@ -4545,7 +4548,9 @@
     var st = gstate(id), t = st.mem && st.mem.turns.length ? st.mem.turns[st.mem.turns.length - 1] : null, d = dateParts();
     var place = ev === 'bed' ? (SPA_WITH.length ? '玩家家裡的臥房，夜裡幾個人擠在同一張大床上' : '玩家家裡的臥房，夜裡兩人同床') : ev === 'spring' ? '玩家家樹林裡的露天溫泉，兩人一起泡湯' : chatPlace(id);
     var cut = LAST_CUT && LAST_CUT.at && Date.now() - LAST_CUT.at < 30000 ? LAST_CUT.text + '\n' : ''; LAST_CUT = null;   /* 剛播完的過場整段給導演 */
-    return { style: artStyleSel(), view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
+    var at = STORY_AT;
+    if (at) place = at.place;
+    return { style: artStyleSel(), view: viewMode(), place: place, time: d.season + '天 ' + (at && at.time || clockText()), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: at ? (at.others || []).filter(function (x) { return x !== id && CAST[x]; }).slice(0, PARTY_MAX - 1) : WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
   }
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
@@ -4556,6 +4561,7 @@
     google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
       imgStore(id, res.base64);
+      if (res.shot) EV_SHOT = { ev: ev, day: S.day, shot: res.shot };   /* 同床後的睡前聊聊接續這張的臥房與穿著 */
       var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
     }).withFailureHandler(function (err) { var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), avatarTags(), evCtx(id, ev, title, text));
   }
@@ -5054,10 +5060,12 @@
         var w = document.getElementById('groupPic'); if (w) w.insertAdjacentHTML('beforeend', '<p class="pr" id="gWait">（畫圖中，約 10～20 秒）</p>');
         var d0 = dateParts();
         google.script.run.withSuccessHandler(function (res) {
-          if (!res || !res.base64) return; GROUP.img = res.base64; imgStore(lines[0].id, res.base64);
+          if (!res || !res.base64) return; GROUP.img = res.base64; GROUP.shot = res.shot || null; imgStore(lines[0].id, res.base64);
           if (!veil.hidden && panel.querySelector('[data-gchat]')) openGroupChat();
         }).withFailureHandler(function () { var gw = document.getElementById('gWait'); if (gw) gw.textContent = '（圖沒畫出來）'; })
-          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, PARTY_MAX).map(function (l) { return l.id; }) });
+          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, PARTY_MAX).map(function (l) { return l.id; }),
+            /* 接續上一張：群聊自己的上一張；睡前聊聊的第一張接同床事件圖（睡衣、臥房），沒有就給預設的被窩 */
+            prev: GROUP.shot || (bed ? (EV_SHOT && EV_SHOT.ev === 'bed' && EV_SHOT.day === S.day ? EV_SHOT.shot : { scene: 'bedroom, on bed, under blanket, night, candlelight', outfit: 'sleepwear', action: 'lying in bed together' }) : null) });
       }
     };
     if (!HAS_GAS) { setTimeout(function () { done(ids.map(function (id) { var g = CAST[id]; return { id: id, reply: WALK_SAY.spa[Math.floor(Math.random() * WALK_SAY.spa.length)] + '（試玩版沒有連 AI）', mood: 'smile', affinity: 1, summary: gstate(id).mem.summary }; }), ''); }, 300); return; }

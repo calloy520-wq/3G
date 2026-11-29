@@ -55,3 +55,10 @@
 | 冷月 × 蘇媚兒 | 香凝雙姝 | 每天早上跳舞，體力 +20 |
 | 柳如煙 × 尹玲瓏 | 酒骰老相好 | 每天分紅 1 貫 |
 | 白芷 × 林翠微 | 醫館與獵弓 | 每天草藥 2、香菇 1 |
+
+## 隱藏角色：青樓老闆娘（2026-11-29 外型定案，名字、劇情待定）
+- 香凝閣真正的老闆娘，三位青樓姑娘（沈香凝、冷月、蘇媚兒）都被娶走後才出現。成年女性，成熟但年輕美麗（不要畫老）。
+- 外型：銀白直長髮、頭兩側紅色彼岸花加紅流蘇髮飾、紅眼、上挑眼、紅眼影、大胸（large，跟錢金鈴同級）；紅黑交領長衫（黑外袍、紅內衫、金繡、露乳溝）、手持團扇；冷豔微笑。
+- 立繪（V4.5 Full 淡水彩背景）：`/mnt/project-files/qa/portraits-v45/madam/madam-final-{clothed,nude}.png`，提示詞在同名 .txt。
+- 外型提示詞：`mature female, young adult, white hair, silver hair, very long hair, straight hair, red spider lily, hair flower, multiple hair flowers, red flowers on both sides of head, red tassel hair ornament, red eyes, tsurime, red eyeshadow, large breasts`；服裝 `chinese clothes, red and black hanfu, black outer robe, red inner robe, gold embroidery, cleavage, wide sleeves, holding hand fan, round fan`；表情 `cold smile, closed mouth`。
+- 跟尹玲瓏（銀髮雙丸子、黑旗袍）要分開：老闆娘是放下的直長髮、紅彼岸花、紅黑漢服。

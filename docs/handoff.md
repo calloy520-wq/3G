@@ -74,7 +74,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
-角色長相、服裝、seed 在 `FarmServer.js` 的 `FARM_CAST_`（look／outfit／expr／seed）。同角色保持一致就固定 seed。
+角色長相、服裝、seed 在 `FarmServer.js` 的 `FARM_CAST_`（look／outfit／expr／seed，2026-11-29 換成 V4.5 定稿；另有 `nudeBust` 裸體胸部大小、`ucC`／`ucN` 穿衣／裸體各自的負面詞，`farmDrawCast_` 依服裝是否裸體自動切換）。同角色保持一致就固定 seed（遊戲預設隨機，`FARM_FIX_SEED_` 開關）。
 
 ### 4.3 「華麗光澤」畫風（2026-11-29 試做，使用者喜歡，尚未進遊戲）
 使用者給的參考圖：暗背景、逆光、皮膚與金屬有光澤、線條細、細節多、成熟的臉。實測最接近的寫法：
