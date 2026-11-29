@@ -215,7 +215,7 @@ function buildNaiPayload_(params) {
   const text = String(params.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
   if (text) prompt = prompt + ', text, chinese text, Text: ' + text;
   const cloneUc = chars.length >= 3 ? 'clone' : '';   /* 3 人以上偶爾會把同一角色畫兩次 */
-  const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, areolae, nipple outline, nipple slip, covered nipples, completely nude, topless' : '';
+  const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless' : '';
   let uc = [NAI_DEFAULT_UC_, cloneUc, sfwUc, params.uc].filter(Boolean).join(', ');
   if (text) uc = uc.split(/\s*,\s*/).filter(function (t) { return t !== 'text' && t !== 'signature'; }).join(', ');
 

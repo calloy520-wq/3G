@@ -73,7 +73,7 @@
 - 導演也接事件圖（v19）：`farmEventImage(name, id, ev, adult, look, ctx)`，`ctx` 由前端 `evCtx()` 給最近一回合對話、地點、視角、同框的人；導演在事件場景裡重新決定構圖，失敗退回固定畫面。多人：同框最多 3 人（她＋`others` 1 位＋主角），3 人用橫圖。視角 `localStorage farm_view`（`pov` 預設／`third`），生圖設定可切換：第一人稱只畫她（溫泉主角只畫背影），第三人稱主角照外形與衣服入鏡、可露臉（導演寫 `player_action`）。
 - 事件圖不預設姿勢：前端 `evCtx()` 把事件標題與台詞（`story`）、記憶 `summary`、最近對話 `turns` 交給導演，由導演讀劇情決定姿勢、服裝（含主角 `player_outfit`）、構圖；`FARM_EVENT_SCENES_` 的固定畫面只在導演失敗時用。
 - 多人同框的角色專用負面詞 `farmCrossUc_`：每個人自動擋掉其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾、鈴鐺……），自己也有的不擋，避免特徵互相跑來跑去。
-- 裸露寫法照隔壁 FATE：劇情要裸（洗澡、溫泉、同床、導演判斷）就寫 nude；成人模式**關閉**時 `farmNudeOutfit_` 換成 `convenient censoring`（不指定浴巾或衣服，讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住），負面詞擋 nsfw／nude／nipples／areolae／nipple outline 等；**開啟**時照原樣，主提示詞最前面補 `nsfw`。
+- 裸露寫法照隔壁 FATE：劇情要裸（洗澡、溫泉、同床、導演判斷）就寫 nude；成人模式**關閉**時 `farmNudeOutfit_` 換成 `convenient censoring`（不指定浴巾或衣服，讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住），負面詞擋 nsfw／nude／nipples；**開啟**時照原樣，主提示詞最前面補 `nsfw`。
 - 生圖的成人模式（`adultMode`）：**關閉＝性感但不露點**（可以有浴巾、乳溝、濕髮、泳裝等性感畫面，負面詞擋住裸露），開啟＝不加排除裸露的負面詞。關閉時 `stripNudeTags_` 先從正面提示詞拿掉裸露標籤，負面詞再擋一次。兩種模式都固定排除馬賽克（`censored, mosaic censoring, bar censor`）。不要為了保守把關閉模式改成更多限制。
 - NovelAI 只能在免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制套用，不要放寬）。生圖用 LockService 排隊。
 - `Index.html` 的 JS 裡不能出現雙斜線字串（GAS 會當註解刪掉），網址寫成 `'https:' + '/' + '/...'`。
