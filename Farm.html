@@ -791,7 +791,7 @@
       '<h3>材料</h3><div class="bagl"><span class="bagi">🪵 木料 <b>' + S.mat.wood + '</b></span><span class="bagi">🪨 石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
       '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
       (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '') + fieldHtml();
-    showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<div class="btns"><button type="button" data-autofish="1">🎣 釣魚：' + (autoFish() ? '自動 ✅' : '手動拉竿') + '</button></div>' + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
+    showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<div class="btns"><button type="button" data-autofish="1">🎣 釣魚：' + (autoFish() ? '自動 ✅' : '手動拉竿') + '</button><button type="button" data-autoall="1">⟳ 一鍵播種：' + (S.autoAll === false ? '只種手上這種' : '自動種完 ✅') + '</button></div><details class="tip"><summary>❓</summary><p class="pr">一鍵播種「自動種完」：手上那種先種，用完換身上最多的下一種，種到沒空田或沒種子；「只種手上這種」：照下方 🌱 選的種。自己點田一律只種手上那種。</p></details>' + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
       var lv = toolLv(k), B = TOOL_BASIC[k], mk = '';
       if (!lv && B) { var ok = S.mat.wood >= B.wood && S.mat.stone >= B.stone; mk = '<button type="button" data-tmake="' + k + '"' + (ok ? '' : ' disabled') + '>自己做（木 ' + B.wood + (B.stone ? '、石 ' + B.stone : '') + '）</button>'; }
       return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + (lv ? TOOLS[k].name : '・' + TOOLS[k].name) + '<br><span class="pr">' + toolEffect(k, lv) + '</span></span>' + mk + '</div>';
@@ -2359,6 +2359,13 @@
     if (!d.story || typeof d.story !== 'object') d.story = {};
     if (!d.fest || typeof d.fest !== 'object') d.fest = {};
     if (typeof d.sisJob !== 'string') d.sisJob = 'farm';
+    if (typeof d.autoAll !== 'boolean') d.autoAll = true;   /* 一鍵農事：自動種完所有種子（預設）／只種手上這種 */
+    if (!d.mayorB || typeof d.mayorB !== 'object') d.mayorB = {};
+    (function () {   /* 舊存檔：已經過了序章、已經還清的，補發程婉好感各一次 */
+      var mg = function () { d.gen = d.gen || {}; if (!d.gen.mayor) d.gen.mayor = { met: true, aff: 0, joined: false, married: false, mem: { summary: '', turns: [] }, gainDay: 0, gain: 0, giftDay: 0, paidDay: 0 }; d.gen.mayor.met = true; return d.gen.mayor; };
+      if (d.intro && !d.mayorB.intro) { d.mayorB.intro = 1; var m1 = mg(); m1.aff = Math.min(100, (Number(m1.aff) || 0) + 10); }
+      if (d.intro && !(d.debt > 0) && !d.mayorB.debt) { d.mayorB.debt = 1; var m2 = mg(); m2.aff = Math.min(100, (Number(m2.aff) || 0) + 10); }
+    })();
     if (!d.deeds || typeof d.deeds !== 'object') d.deeds = {};
     d.tailor = !!d.tailor;
     if (!Array.isArray(d.decor)) d.decor = [];
@@ -2597,6 +2604,13 @@
     refreshHud(); return true;
   }
   /* 身上還有、這個季節能種的其他種子 */
+  /* 一鍵農事要種哪一種：手上那種先種；開了「自動種完」就換身上最多、這季能種的下一種 */
+  function autoSeed() {
+    var k = S.cropSel;
+    if (S.seeds[k] > 0 && CROPS[k].seasons.indexOf(seasonIdx()) >= 0) return k;
+    if (S.autoAll === false) return null;
+    return otherSeeds(k).sort(function (a, b) { return S.seeds[b] - S.seeds[a]; })[0] || null;
+  }
   function otherSeeds(k) { return CROP_KEYS.filter(function (o) { return o !== k && S.seeds[o] > 0 && CROPS[o].seasons.indexOf(seasonIdx()) >= 0; }); }
   function rollOre() { var r = Math.random(); return r < 0.05 ? 'ore_jade' : r < 0.2 ? 'ore_iron' : r < 0.55 ? 'ore_copper' : null; }
   function anim(sprite) { P.actDur = P.job ? 0.26 : 0.38; P.act = P.actDur; P.actSprite = sprite; }
@@ -2625,7 +2639,7 @@
       if (d) continue;
       if (tool === 'farm') {
         if (pl.till && pl.crop && !pl.wet) out.push({ x: x, y: y, c: farmCost('can'), w: true });
-        else if (pl.till && !pl.crop && S.seeds[S.cropSel] > 0 && CROPS[S.cropSel].seasons.indexOf(seasonIdx()) >= 0) out.push({ x: x, y: y, c: farmCost('seed') });
+        else if (pl.till && !pl.crop && autoSeed()) out.push({ x: x, y: y, c: farmCost('seed') });
         continue;
       }
       if (tool === 'can' && pl.till && pl.crop && !pl.wet) out.push({ x: x, y: y, c: 1 });
@@ -2668,6 +2682,7 @@
     if (VISIT) { if (helpAct(x, y)) j.done++; else j.skip[k] = true; return; }
     if (S.debris[k]) { if (clearDebris(x, y)) j.done++; else j.skip[k] = true; return; }
     var wasReady = plotReady(S.plots[k]);
+    if (j.tool === 'farm' && !wasReady && S.plots[k].till && !S.plots[k].crop) { var ns = autoSeed(); if (ns) S.cropSel = ns; }   /* 手上那種用完：換下一種 */
     if (fieldAction(x, y)) { if (wasReady) j.harvested++; else j.done++; } else j.skip[k] = true;
   }
 
@@ -2985,6 +3000,7 @@
     if (b.dataset.kitchenopen) return openKitchen();
     if (b.dataset.ctab) { magicKeepWish(); CRAFT_TAB = b.dataset.ctab; return openCraft(); }
     if (b.dataset.cmode) { CRAFT_ALL = !CRAFT_ALL; return openCraft(); }
+    if (b.dataset.autoall) { S.autoAll = S.autoAll === false; save(); return openTools(S.autoAll ? '一鍵農事會自動種完身上所有種子' : '一鍵農事只種手上這一種'); }
     if (b.dataset.autofish) { try { localStorage.setItem('farm_autofish', autoFish() ? '0' : '1'); } catch (e) { /* 略過 */ } return openTools(autoFish() ? '釣魚改成自動：拋竿約 2 秒自動收竿' : '釣魚改成手動拉竿：稀有魚比較容易上鉤'); }
     if (b.dataset.cok) { CRAFT_OK = !CRAFT_OK; return openCraft(); }
     if (b.dataset.craft) return doCraft(b.dataset.craft);
@@ -3619,6 +3635,8 @@
   var TIER_NAME = ['', '冷淡', '討厭', '敵意'], TIER_FEEL = ['', '對妳很冷淡', '討厭妳', '對妳懷有敵意'];
   function affTier(aff) { return aff >= 0 ? 0 : aff >= -10 ? 1 : aff >= -20 ? 2 : 3; }
   function affMin(id) { var st = gstate(id); return st.married || st.joined ? 0 : -30; }
+  /* 程婉的見面禮（2026-11-29 使用者決定）：序章結束 +10、還清安家錢 +10，各一次（S.mayorB 記號，舊存檔在 migrate 補發） */
+  function mayorBonus(k) { S.mayorB = S.mayorB || {}; if (S.mayorB[k]) return; S.mayorB[k] = 1; gstate('mayor').met = true; addAff('mayor', 10); }
   function addAff(id, delta, isChat) {
     var st = gstate(id), before = st.aff;
     if (isChat && delta > 0) {
@@ -4327,7 +4345,7 @@
   function showIntro() {
     var p = INTRO[introAt];
     if (!p) {
-      introAt = -1; S.intro = 1; gstate('mayor').met = true; lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
+      introAt = -1; S.intro = 1; gstate('mayor').met = true; mayorBonus('intro'); lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
       toast('先到門外的田裡鋤地、播種、澆水吧！'); return;
     }
     if (p.look) return openLookPicker(true);
@@ -4342,10 +4360,10 @@
     if (amt <= 0) return openNpc('mayor', '身上的錢不太夠呢，先去賺一點吧。');
     S.money -= amt; S.debt -= amt; refreshHud();
     if (S.debt <= 0) {
-      S.debt = 0; S.rep += 5; if (S.avatar.wardrobe.indexOf('red') < 0) S.avatar.wardrobe.push('red');
+      S.debt = 0; S.rep += 5; mayorBonus('debt'); if (S.avatar.wardrobe.indexOf('red') < 0) S.avatar.wardrobe.push('red');
       cloudSave('force');
       return showPanel(npcHead('mayor', '……十貫，一文不少。妳真的做到了！從今天起，妳就是桃源鎮堂堂正正的一份子。這套紅妝是我的一點心意，收下吧。') +
-        '<p><b>安家債務還清了！</b>聲望 +5，衣櫃多了「紅妝襦裙」。</p><div class="btns"><button class="main" type="button" data-wake="1">謝謝里長</button></div>', true);
+        '<p><b>安家債務還清了！</b>聲望 +5、程婉好感 +10，衣櫃多了「紅妝襦裙」。</p><div class="btns"><button class="main" type="button" data-wake="1">謝謝里長</button></div>', true);
     }
     cloudSave('force');
     openNpc('mayor', '收到 ' + fmtMoney(amt) + '。還差 ' + fmtMoney(S.debt) + '，慢慢來，別累壞了。');

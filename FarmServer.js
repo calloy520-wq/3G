@@ -877,7 +877,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her.replace(/\b(source|target|mutual)#/g, ''), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
-  const img = generateNaiImage_({ artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: uc + (n === 1 && hair.uc ? ', ' + hair.uc : '') + farmCountUc_(n, male), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: uc + (n === 1 && hair.uc ? ', ' + hair.uc : '') + farmCountUc_(n, male), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
@@ -1042,7 +1042,7 @@ function farmPlayerImage(name, look, adult, pose, style) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
@@ -1066,7 +1066,7 @@ function farmMakeChibi(name, look, adult) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, chibi, super deformed, cute' : '1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
-  const img = generateNaiImage_({ prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
+  const img = generateNaiImage_({ model: NAI_MODEL_, prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
     uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands' + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
@@ -1130,7 +1130,7 @@ function farmInventIcon(name, iconEn, adult, zhName) {
   }
   what = what || 'a handmade craft item';
   const prompt = 'no humans, game item icon, painted rpg inventory item, single object, isolated, ' + what + ', vivid colors, cel shading, bold clean outline, centered, transparent background';
-  const img = generateNaiImage_({ prompt: prompt, width: 1024, height: 1024, scale: 7, adultMode: adult === true,
+  const img = generateNaiImage_({ model: NAI_MODEL_, prompt: prompt, width: 1024, height: 1024, scale: 7, adultMode: adult === true,
     uc: 'scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded' });
   return { base64: img.base64, icon: what };
 }

@@ -7,6 +7,13 @@ const OPENROUTER_URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODEL_ = 'google/gemini-3.1-flash-lite';
 const NAI_URL_ = 'https://image.novelai.net/ai/generate-image';
 const NAI_MODEL_ = 'nai-diffusion-5-full';
+/* 2026-11-29 使用者決定：聊天圖、事件圖、主角立繪改用 V4.5 Full；Q 版、發明圖示要透明背景（V4.5 沒有），維持 V5 */
+const NAI_MODEL_V45_ = 'nai-diffusion-4-5-full';
+const NAI_MODELS_ = [NAI_MODEL_, NAI_MODEL_V45_];
+/* V5 額度防護：送出前查 NovelAI 剩餘使用量，估計剩不到這麼多張就不送（1% 約 17.3 張，使用者截圖 98% ≈ 1695 張） */
+const NAI_USER_URL_ = 'https://image.novelai.net/user/data';
+const NAI_MIN_IMAGES_ = 200;
+const NAI_PER_PERCENT_ = 1695 / 98;
 
 // NovelAI Opus 免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖。超過會扣 Anlas。
 const NAI_MAX_PIXELS_ = 1024 * 1024;
@@ -202,6 +209,8 @@ function stripNudeTags_(prompt) {
 //   characters[].uc：角色專用負面詞（保持外觀一致，例如防止髮型、膚色跑掉），寫在角色資料裡
 function buildNaiPayload_(params) {
   params = params || {};
+  const model = NAI_MODELS_.indexOf(params.model) >= 0 ? params.model : NAI_MODEL_;
+  const v45 = model === NAI_MODEL_V45_;
   const size = clampNaiSize_(params.width, params.height);
   const chars = (Array.isArray(params.characters) ? params.characters : [])
     .filter(function (c) { return c && String(c.prompt || '').trim(); })
@@ -212,10 +221,12 @@ function buildNaiPayload_(params) {
   prompt = prompt.replace(/\b(with|and|holding|wearing)\s*(?=,|$)/gi, '').replace(/(\s*,\s*)+/g, ', ').replace(/^\s*,\s*|\s*,\s*$/g, '');   /* 導演偶爾寫出「looking at viewer with ,」這種斷掉的詞 */
   const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_[DEFAULT_ART_STYLE_]);
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
-  if (params.autoQuality !== false) prompt = prompt ? prompt + ', ' + NAI_QUALITY_TAGS_ : NAI_QUALITY_TAGS_;
+  /* complexity 標籤只有 V5 認得，V4.5 拿掉 */
+  const quality = v45 ? NAI_QUALITY_TAGS_.replace(/\s*\b(low|medium|high|ultra) complexity,?/g, '') : NAI_QUALITY_TAGS_;
+  if (params.autoQuality !== false) prompt = prompt ? prompt + ', ' + quality : quality;
 
   /* 畫面裡的字（V5 支援中文、日文、英文）：Text: 一定要放在提示詞最後面，負面詞也不能再擋 text */
-  const text = String(params.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
+  const text = v45 ? '' : String(params.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
   if (text) prompt = prompt + ', text, chinese text, Text: ' + text;
   const cloneUc = chars.length >= 3 ? 'clone' : '';   /* 3 人以上偶爾會把同一角色畫兩次 */
   const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless' : '';
@@ -228,10 +239,10 @@ function buildNaiPayload_(params) {
 
   return {
     input: prompt,
-    model: NAI_MODEL_,
+    model: model,
     action: 'generate',
     parameters: {
-      params_version: 4,
+      params_version: v45 ? 3 : 4,
       width: size.width,
       height: size.height,
       scale: Number(params.scale) || 5.0,
@@ -268,11 +279,30 @@ function buildNaiPayload_(params) {
   };
 }
 
+// V5 剩餘額度：讀 user/data 的 subscription.usage（percent 免費＋purchasedPercent 額外），快取 5 分鐘；讀不到也當作不足
+function naiQuotaImages_(key) {
+  const cache = CacheService.getScriptCache(), hit = cache.get('nai_quota');
+  if (hit !== null && hit !== undefined && hit !== '') return Number(hit);
+  let n = -1;
+  try {
+    const res = UrlFetchApp.fetch(NAI_USER_URL_, { method: 'get', headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) {
+      const u = ((JSON.parse(res.getContentText()) || {}).subscription || {}).usage;
+      if (u && !u.isNegative && (isFinite(Number(u.percent)) || isFinite(Number(u.purchasedPercent)))) n = Math.floor(((Number(u.percent) || 0) + (Number(u.purchasedPercent) || 0)) * NAI_PER_PERCENT_);
+      else if (u && u.isNegative) n = 0;
+    }
+  } catch (e) { n = -1; }
+  cache.put('nai_quota', String(n), 300);
+  return n;
+}
+function naiQuotaOk_(key) { return naiQuotaImages_(key) >= NAI_MIN_IMAGES_; }
+
 // 生圖：回傳 { base64: 'data:image/png;base64,...', seed, width, height }
 // NovelAI 同時只能生成一張，用鎖讓請求排隊。網頁以部署者身分執行，UserLock 實際上全體共用。
 function generateNaiImage_(params) {
   const payload = buildNaiPayload_(params);
   const key = getNovelAIKey_();
+  if (payload.model === NAI_MODEL_ && !naiQuotaOk_(key)) throw new Error('今天生圖額度不足');
   const lock = LockService.getUserLock();
   if (!lock.tryLock(NAI_LOCK_WAIT_MS_)) throw new Error('目前生圖的人太多，請稍後再試。');
 

@@ -9,6 +9,15 @@ const ROOT = path.join(__dirname, '..');
 // 和 GAS 一樣：所有 .js 共用同一個全域空間
 function load(stubs) {
   const ctx = Object.assign({ console: console }, stubs || {});
+  /* V5 生圖前會查剩餘額度：測試預設回「很多」，要測額度不足時給 stubs.quota（百分比，或 'fail'） */
+  if (!ctx.CacheService) ctx.CacheService = { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) };
+  if (ctx.UrlFetchApp && !(stubs && stubs.rawFetch)) {
+    const inner = ctx.UrlFetchApp, q = stubs && stubs.quota;
+    ctx.UrlFetchApp = { fetch: (u, o) => {
+      if (/\/user\/data/.test(u)) { if (q === 'fail') throw new Error('net'); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ subscription: { usage: { percent: q === undefined ? 98 : q, purchasedPercent: 0 } } }) }; }
+      return inner.fetch(u, o);
+    } };
+  }
   vm.createContext(ctx);
   for (const f of ['Api.js', 'Code.js', 'FarmServer.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
@@ -931,4 +940,26 @@ test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動�
   assert.ok(/pastel colors/.test(s.input));
 });
 
+test('生圖模型：聊天／事件／立繪用 V4.5，Q 版與發明圖示用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
+  const c0 = load({});
+  const p5 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶' }), p45 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶', model: 'nai-diffusion-4-5-full' }), bad = c0.buildNaiPayload_({ prompt: 'cat', model: 'nai-diffusion-9' });
+  assert.strictEqual(p5.model, 'nai-diffusion-5-full'); assert.strictEqual(p5.parameters.params_version, 4); assert.ok(p5.input.includes('high complexity') && p5.input.includes('Text: 茶'));
+  assert.strictEqual(p45.model, 'nai-diffusion-4-5-full'); assert.strictEqual(p45.parameters.params_version, 3); assert.ok(!p45.input.includes('complexity') && !p45.input.includes('Text:') && p45.input.includes('very aesthetic'));
+  assert.ok(p45.parameters.v4_prompt && p45.parameters.v4_negative_prompt && p45.parameters.width * p45.parameters.height <= 1048576 && p45.parameters.steps <= 28, 'V4.5 一樣走 v4_prompt、免費範圍');
+  assert.strictEqual(bad.model, 'nai-diffusion-5-full', '不認得的模型退回 V5');
+  const run = (quota, fn) => {
+    const sent = [];
+    const c = load(Object.assign(farmStubs(), { quota, PropertiesService: props({ OAPIKEY: 'k', NAI_API_KEY: 'n' }), LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+      UrlFetchApp: { fetch: (u, o) => { if (/novelai/.test(u)) sent.push(JSON.parse(o.payload).model); return /openrouter/.test(u) ? resp(200, JSON.stringify({ choices: [{ message: { content: '{"scene":"upper body","action":"smile"}' } }] })) : resp(200, ''); } } }));
+    let err = null; try { fn(c); } catch (e) { err = e.message; }
+    return { sent, err };
+  };
+  let r = run(undefined, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmEventImage('甲', 'xue', 'spring', false, 'a', {})); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmPlayerImage('甲', { base: 'a', body: '', outfit: 'robe' }, false, 'stand')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
+  r = run(10, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '剩約 173 張（不到 200）就不送 V5');
+  r = run('fail', c => c.generateNaiImage_({ prompt: 'cat' })); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '讀不到額度也不送');
+  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V4.5 不受 V5 額度影響');
+});
 console.log(pass + ' passed');
