@@ -1743,6 +1743,16 @@
   var FEST_KEYS = Object.keys(FESTS);
   function festToday() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]]; if (f.si === d.si && f.day === d.day) return Object.assign({ key: FEST_KEYS[i] }, f); } return null; }
   function festSoon() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]], left = f.day - d.day; if (f.si === d.si && left > 0 && left <= 3) return '再過 ' + left + ' 天就是' + f.name + '（' + MONTHS[f.si] + dayName(f.day) + '）。'; } return ''; }
+  /* 元宵燈謎：晚上 6 點後、鎮上廣場中間的燈謎攤（t_riddle）才猜得到 */
+  var RIDDLE_AT = { x: 28, y: 10 };
+  function riddleNight() { var f = festToday(); return !!(f && f.key === 'lantern' && S.minutes >= 1080); }
+  function riddleHere() { return riddleNight() && M && M.id === 'village' && Math.abs(P.x - RIDDLE_AT.x) <= 2 && Math.abs(P.y - RIDDLE_AT.y) <= 2; }
+  function drawRiddleStall() {
+    if (!riddleNight()) return;
+    var px = RIDDLE_AT.x * TS, py = RIDDLE_AT.y * TS;
+    if (!drawProp('t_riddle', px, py, 2.4, true)) { ctx.font = '40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🏮', px + TS / 2, py + TS / 2); ctx.textAlign = 'left'; }
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(px + TS / 2 - 34, py + TS + 2, 68, 18); ctx.fillStyle = '#ffe6a8'; ctx.fillText('🏮 燈謎攤', px + TS / 2, py + TS + 16); ctx.textAlign = 'left';
+  }
   function festDone(k) { var d = dateParts(); S.fest = S.fest || {}; return S.fest[k] === d.yearIdx; }
   /* 錯過節慶：隔天早上收到信＋一份節慶食物（體力上限 +5 只給親自參加，明年還有機會） */
   function festLetter(f) {
@@ -1780,7 +1790,7 @@
     var invite = function (ev, label) { var ids = datable(); return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
     if (done && f.key !== 'lantern') body = '<p>今年的' + f.name + '已經過過了，好好休息吧。</p>';
     else if (f.key === 'newyear') body = '<div class="btns"><button class="main" type="button" data-fest="hongbao">到里長府領紅包、四處拜年</button></div><p class="pr">拜年：今天見過的每個人好感 +3。</p>';
-    if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : '<h3>猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>') + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : invite('lantern', '約人一起賞燈'));
+    if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : (riddleHere() ? '<h3>🏮 猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>' : '<p>🏮 燈謎攤<b>晚上 6 點後</b>在<b>鎮上廣場中間</b>擺出來，走過去點燈謎攤就能猜（三題，猜中一題 300 文）。</p>')) + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : invite('lantern', '約人一起賞燈'));
     else if (done) body = body;
     else if (f.key === 'dragon') body = '<div class="btns"><button class="main" type="button" data-fest="dragon">組隊參加龍舟賽</button></div><p class="pr">同伴越多、划得越快。拿名次有賞金，參加還送粽子。</p>';
     else if (f.key === 'qixi') body = invite('qixi', '七夕夜，約誰去鵲橋邊？');
@@ -2424,6 +2434,7 @@
     if (debrisAt(f.x, f.y)) return clearDebris(f.x, f.y);
     if (t === 's') return fieldAction(f.x, f.y);
     if (!VISIT && getT(P.x, P.y) === 's' && 'SXLnwEBUkCTNRZMQVJhIYPZ'.indexOf(t) < 0) return fieldAction(P.x, P.y);   /* 前面沒東西可做、腳下是田：處理腳下這格 */
+    if (M.id === 'village' && riddleNight() && Math.abs(f.x - RIDDLE_AT.x) <= 1 && f.y >= RIDDLE_AT.y - 2 && f.y <= RIDDLE_AT.y) return openFestival();   /* 點燈謎攤 */
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined) return tapDeco(M.decoList[M.deco[idx(f.x, f.y)]]);
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
     if (t === 'J') return openNpc('mayor');
@@ -3535,12 +3546,14 @@
   }
   /* 向錢夫人借錢：好感越高借越多，一成利（成親免利息），30 天內還；一次只能借一筆，逾期好感 -5、不能再借 */
   var LOAN_DAYS = 30;
-  function loanCap() { var st = gstate('qianmom'); if (affTier(st.aff)) return 0; return st.married || st.aff >= 80 ? 50000 : st.aff >= 50 ? 20000 : st.aff >= 20 ? 5000 : 0; }
+  function qianBroke() { return !!(S.story && S.story.qianFell); }   /* 錢家被查封：借不出錢，只能還 */
+  function loanCap() { var st = gstate('qianmom'); if (affTier(st.aff) || qianBroke()) return 0; return st.married || st.aff >= 80 ? 50000 : st.aff >= 50 ? 20000 : st.aff >= 20 ? 5000 : 0; }
   function loanLeft() { return S.loan ? S.loan.day + LOAN_DAYS - S.day : 0; }
   function loanText() { return S.loan ? '欠錢夫人 ' + fmtMoney(S.loan.owe) + (loanLeft() >= 0 ? '（還剩 ' + loanLeft() + ' 天）' : '（已經逾期 ' + (-loanLeft()) + ' 天）') : ''; }
   function loanHtml() {
     var st = gstate('qianmom'), cap = loanCap(), free = st.married;
-    if (S.loan) return '<h3>💰 借錢</h3><p class="pr">' + esc(loanText()) + '。</p><div class="btns" style="flex-wrap:wrap"><button type="button" data-loanpay="part"' + (S.money >= Math.min(1000, S.loan.owe) ? '' : ' disabled') + '>先還 ' + fmtMoney(Math.min(1000, S.loan.owe)) + '</button><button class="main" type="button" data-loanpay="all"' + (S.money >= S.loan.owe ? '' : ' disabled') + '>全部還清（' + fmtMoney(S.loan.owe) + '）</button></div>';
+    if (qianBroke() && !S.loan) return '<h3>💰 借錢</h3><p class="pr">（她把帳本闔上，苦笑）黃金樓都被封了，錢家現在自己都周轉不過來……借錢的事，等以後再說吧。</p>';
+    if (S.loan) return '<h3>💰 借錢</h3><p class="pr">' + esc(loanText()) + '。' + (qianBroke() ? '（她壓低聲音）……有辦法的話，就快點還吧。家裡現在很需要這筆錢。' : '') + '</p><div class="btns" style="flex-wrap:wrap"><button type="button" data-loanpay="part"' + (S.money >= Math.min(1000, S.loan.owe) ? '' : ' disabled') + '>先還 ' + fmtMoney(Math.min(1000, S.loan.owe)) + '</button><button class="main" type="button" data-loanpay="all"' + (S.money >= S.loan.owe ? '' : ' disabled') + '>全部還清（' + fmtMoney(S.loan.owe) + '）</button></div>';
     var opts = [1000, 5000, 10000, 20000, 50000].filter(function (v) { return v <= cap; });
     return '<h3>💰 借錢</h3>' + (opts.length ? '<div class="btns" style="flex-wrap:wrap">' + opts.map(function (v) { return '<button type="button" data-borrow="' + v + '">借 ' + fmtMoney(v) + '</button>'; }).join('') + '</div>' : '<div class="btns">' + lockBtn('借錢', affTier(st.aff) ? '她現在不肯借錢給妳（好感太低）' : '好感 20 以上才肯借') + '</div>') +
       '<p class="pr">' + (free ? '一家人，不收利息' : '錢家規矩：一成利') + '，' + LOAN_DAYS + ' 天內還，一次借一筆。好感 20 以上最多 5 貫、50 以上 20 貫、80 以上（或成親）50 貫。逾期她會不高興（好感 -5）。</p>';
@@ -3823,7 +3836,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? { id: partnerOf(id), aff: gstate(partnerOf(id)).aff, married: !!gstate(partnerOf(id)).married, met: !!gstate(partnerOf(id)).met } : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0 } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? { id: partnerOf(id), aff: gstate(partnerOf(id)).aff, married: !!gstate(partnerOf(id)).married, met: !!gstate(partnerOf(id)).met } : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
   }
   function drawChatImage(id, mood, scene, msg, reply) {
     var say = document.getElementById('chatSay');
@@ -5932,7 +5945,7 @@
         drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate(); drawDecor(false);
         drawSpringBig(); drawAnimals(); drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
-      } else if (M.id === 'village') { drawVillage(); drawTownDeco(); drawWalkers(); }
+      } else if (M.id === 'village') { drawVillage(); drawTownDeco(); drawRiddleStall(); drawWalkers(); }
       else if (M.id === 'hill') { drawHillBig(); drawWalkers(); }
       else if (M.id === 'beach') { BEACH_SPOTS.forEach(function (sp) { drawGather(sp[1], sp[2]); }); drawBeachFinds(); drawTownDeco(); drawWalkers(); }
     } else {

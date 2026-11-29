@@ -460,6 +460,7 @@ function farmLoanLine_(genId, loan) {
   const L = loan && typeof loan === 'object' ? loan : {};
   const cap = Math.max(0, Math.floor(Number(L.cap) || 0)), owe = Math.max(0, Math.floor(Number(L.owe) || 0)), left = Math.floor(Number(L.left) || 0);
   const fmt = function (v) { return v >= 1000 && v % 1000 === 0 ? (v / 1000) + ' 貫' : v + ' 文'; };
+  if (L.broke) return '（只在玩家提到借錢時才用）借錢：黃金樓被查封了，錢家現在自己都周轉不過來，你借不出錢，玩家開口借就苦笑婉拒。' + (owe ? '玩家還欠你 ' + fmt(owe) + '，你會低聲拜託她有辦法就快點還，家裡很需要這筆錢（不要逼得太兇）。' : '');
   return '（只在玩家提到借錢時才用，平常不要主動提借錢）借錢（遊戲真的有這個功能）：你可以借錢給玩家，照錢家規矩一成利（成親的不收利息）、30 天內還、一次只借一筆，好感 20 以上最多 5 貫、50 以上 20 貫、80 以上 50 貫。' +
     (owe ? '玩家現在欠你 ' + fmt(owe) + '，' + (left >= 0 ? '還剩 ' + left + ' 天' : '已經逾期 ' + (-left) + ' 天') + '，還清前不再借。' : cap ? '玩家現在最多可以向你借 ' + fmt(cap) + '。' : '好感還不夠，你現在不肯借錢給她。') +
     '玩家開口借錢時，照這個規矩答應或拒絕，並告訴她去「關係」分頁按借錢、在帳本上記一筆；不要在對話裡描寫已經把錢交給她，也不要答應超過額度或不同的條件。';
