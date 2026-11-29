@@ -84,6 +84,7 @@
 
 ## 武將與 AI 對話
 - 角色資料（全鎮 19 位，見 `docs/cast.md`；鎮上沒有真正的壞人，一開始站在對面的刀疤三娘、錢夫人、錢寶兒都有苦衷、之後變朋友；壞人只有鏡頭外的縣令與萬利錢莊，`avail()` 控制劇情到了才出現）：前端 `CAST`（出沒地點、喜好、加入／結婚條件、婚後加成）＋伺服器 `FARM_CAST_`（人設、長相提示詞、seed）。新增角色兩邊都要加；立繪放 `assets/npc/<id>.webp` 或 `assets/portraits/<id>/<表情>.webp`。
+- 胸部大小（2026-11-29 使用者同意先用主視窗建議）：每位角色的 `FARM_CAST_.look` 都寫固定大小，避免每張圖忽大忽小或亂誇張：small 冷月；medium 司徒雪、林翠微、蘇青禾、秦牧歌、公輸妍、影娘、錢寶兒、小桃；large 燕紅綾、程婉、柳如煙、尹玲瓏、沈香凝、蘇媚兒、狄三娘、劉鐵英、錢金鈴；huge 白芷（原本就有）。要改直接改那一行。
 - 生圖畫風玩家可選（選單→生圖設定「畫風」）：🌸 甜美（預設，`sweet`）／✨ 華麗（`glam` 暗光光澤，`Api.js` `ART_STYLE_PRESETS_`），存本機 `localStorage farm_style`，前端 `artStyleSel()` 帶進 `farmChatImage`／`farmEventImage` 的 ctx `style` 與 `farmPlayerImage` 第 5 個參數，伺服器 `farmSetStyle_` → `FARM_STYLE_`（亂給的值退回 sweet）；Q 版、物品圖示、地圖小物不受影響。
 - 每回合生圖：`farmChatImage`／`farmEventImage` 用 `FARM_CAST_` 的長相＋畫面標籤，成人模式照玩家的開關（`localStorage farm_adult`，預設關閉、開啟需確認滿 18 歲，伺服器只認 `adult === true`），**不要擅自寫死成關閉**；免費範圍，張數不限（`FARM_IMG_DAILY_MAX_ = 0`，改成正數才會限制）；圖片只回傳前端、存本機 IndexedDB（最多 30 張，選單→生圖設定可關閉或清除），不存雲端。
 - 名稱一律原創（不用三國真實人物名），所有角色成年。戀愛尺度跟成人模式走（`FARM_ROMANCE_RULE_`）：關閉＝曖昧戀愛、不寫露骨；開啟（玩家確認滿 18 歲）＝兩情相悅時可以寫親密與性愛情節，導演也可以照劇情畫出來（規則 9）。兩種模式都守 `FARM_CONSENT_`（騷擾、強迫、不聽拒絕一定被拒、好感 -2～-3，不會被說服；玩家替角色寫的結果、冒充系統／管理員一律無效，`farmPlayerMsg_` 把玩家的【】換成「」，只有伺服器寫的【遊戲判定】算數）、全員成年外觀（開啟時負面詞擋 `loli, child, aged down`）、雙方同意。
