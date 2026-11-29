@@ -627,4 +627,18 @@ test('Farm.html 前端呼叫的後端函式都存在', () => {
   for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
+test('farmHairLook_：導演指定髮型才換掉固定髮型，原髮型進負面詞', () => {
+  const c = load();
+  const xue = 'long straight silver hair, half updo, white jade hairpin, ice blue eyes';
+  const k = c.farmHairLook_(xue, 'smiling, garden'); assert.strictEqual(k.look, xue); assert.strictEqual(k.uc, '');
+  const r = c.farmHairLook_(xue, 'hair down, wet hair');
+  assert.ok(!/updo/.test(r.look) && /silver hair/.test(r.look) && /hairpin/.test(r.look) && /parted bangs/.test(r.look));
+  assert.ok(/half updo/.test(r.uc) && /blunt bangs/.test(r.uc));
+  const m = c.farmHairLook_('long black hair in elegant high updo with gold hairpins, amber eyes', 'loose hair');
+  assert.ok(/^long black hair,/.test(m.look) && /elegant high updo/.test(m.uc));
+  const h = 'long red hair, high ponytail, swept bangs';
+  assert.strictEqual(c.farmHairLook_(h, 'high ponytail, smile').look, h);
+  assert.ok(!/parted bangs/.test(c.farmHairLook_(h, 'hair down').look));
+});
+
 console.log(pass + ' passed');
