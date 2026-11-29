@@ -2398,6 +2398,12 @@
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
     if (b.dataset.sorry) return chatGeneral(b.dataset.sorry, true);
+    if (b.dataset.giftok || b.dataset.giftno) {
+      var GA = GIFT_ASK; GIFT_ASK = null; if (!GA) return closePanel();
+      var gave = b.dataset.giftok ? giftCore(GA.id, GA.gi) : '', said = b.dataset.giftno ? '玩家只是嘴上說說，並沒有真的把東西拿出來' : '';
+      GEN_TAB = { id: GA.id, tab: 'chat' }; openGeneral(GA.id, '……');
+      return chatGeneral(GA.id, false, { msg: GA.msg, gave: gave, reality: said });
+    }
     if (b.dataset.borrow) return borrow(b.dataset.borrow);
     if (b.dataset.craftopen) return openCraft();
     if (b.dataset.kitchenopen) return openKitchen();
@@ -3253,11 +3259,13 @@
     if (ci) ci.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatGeneral(id); } });
     if (first) cloudSave('force');
   }
-  function chatGeneral(id, sorry) {
-    var inp = document.getElementById('chatIn'), msg = (inp && inp.value || '').trim();
+  function chatGeneral(id, sorry, preset) {
+    var inp = document.getElementById('chatIn'), msg = preset ? preset.msg : (inp && inp.value || '').trim();
     var g = CAST[id], st = gstate(id), T = affTier(st.aff);
     sorry = !!sorry && T > 0;
     if (!msg) return toast(sorry ? '先寫下妳想說的道歉' : '先打一句話');
+    /* 玩家說要送錢或東西、身上也真的有：先問要不要真的給（給了才扣，AI 照真的收到來演；只回一次） */
+    if (!preset && !sorry && T === 0 && HAS_GAS) { var gi = chatGiftIntent(msg); if (gi) return askGift(id, msg, gi); }
     if (!sorry && T === 3 && st.brushDay === S.day) return toast('她不想再理妳了，今天只能道歉');
     if (sorry && T === 3 && st.sorryDay === S.day) return toast('今天已經道歉過了，明天再試');
     var btn = panel.querySelector(sorry ? '[data-sorry]' : '[data-chat]'); if (btn) { btn.disabled = true; btn.textContent = g.name + '想了想……'; }
@@ -3279,7 +3287,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { partner: partnerOf(id) ? { id: partnerOf(id), aff: gstate(partnerOf(id)).aff, married: !!gstate(partnerOf(id)).married, met: !!gstate(partnerOf(id)).met } : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0 } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? { id: partnerOf(id), aff: gstate(partnerOf(id)).aff, married: !!gstate(partnerOf(id)).married, met: !!gstate(partnerOf(id)).met } : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0 } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
   }
   function drawChatImage(id, mood, scene, msg, reply) {
     var say = document.getElementById('chatSay');
@@ -3329,6 +3337,41 @@
     var total = 0, sec = 0, cur = 0;
     for (var i = 0; i < t.length; i++) { var v = ZH_NUM[t[i]]; if (v === undefined) return NaN; if (v >= 10) { if (v === 10000) { total += (sec + (cur || 0)) * v; sec = 0; } else sec += (cur || 1) * v; cur = 0; } else cur = v; }
     return total + sec + cur;
+  }
+  /* 聊天裡說要送：只看玩家自己這句話（要有送的動作＋身上真的有的錢或東西），AI 說什麼都不會跳出來 */
+  function chatGiftIntent(msg) {
+    var m = String(msg || '');
+    if (!/(送|給|拿出|掏出|取出|遞|塞給|交給|收下)/.test(m)) return null;
+    var re = /([0-9零一二兩三四五六七八九十百千萬]+)\s*(貫|文|兩銀|兩)/g, mm, want = 0;
+    while ((mm = re.exec(m))) { var n = zhNum(mm[1]); if (!isNaN(n)) want = Math.max(want, mm[2] === '貫' ? n * 1000 : mm[2] === '文' ? n : n * 1000); }
+    if (want > 0) return want <= S.money ? { v: want } : null;
+    for (var i = 0; i < GOOD_KEYS.length; i++) { var k = GOOD_KEYS[i], nm = GOODS[k].name; if (nm && m.indexOf(nm) >= 0 && S.bag[k] > 0) return { k: k }; }
+    return null;
+  }
+  var GIFT_ASK = null;
+  function askGift(id, msg, gi) {
+    var g = CAST[id], st = gstate(id), what = gi.v ? fmtMoney(gi.v) : '一份' + GOODS[gi.k].name;
+    GIFT_ASK = { id: id, msg: msg, gi: gi };
+    showPanel('<h2>🎁 要真的給她嗎？</h2><p class="pr">妳說：「' + esc(keepNi(msg)) + '」</p><p>要從' + (gi.v ? '身上' : '背簍裡') + '拿出 <b>' + esc(what) + '</b> 給' + g.name + '嗎？' + (st.giftDay === S.day ? '<br><span class="pr">（今天已經送過禮了，這次她會收下，但不會再加好感）</span>' : '') + '</p>' +
+      '<div class="btns"><button class="main" type="button" data-giftok="1">🎁 給她</button><button type="button" data-giftno="1">只是說說</button></div>', true);
+  }
+  /* 真的給：扣錢扣東西、照送禮算好感（今天送過就只收下）；聊天那一回合會記進記憶，所以這裡不另外寫記憶 */
+  function giftCore(id, gi) {
+    var g = CAST[id], st = gstate(id), again = st.giftDay === S.day, got = 0, what;
+    st.know = st.know || {};
+    if (gi.v) {
+      S.money -= gi.v; what = fmtMoney(gi.v); st.know.money = 1;
+      if (!again) { var taste = MONEY_TASTE[id] || 1, base = gi.v >= 100000 ? 6 : gi.v >= 10000 ? 4 : gi.v >= 1000 ? 2 : 1; got = addAff(id, Math.max(1, Math.round(base * taste)), false); }
+    } else {
+      var k = gi.k, love = g.likes.indexOf(k) >= 0, hate = g.hates.indexOf(k) >= 0;
+      S.bag[k] -= 1; what = '一份' + GOODS[k].name; if (love || hate) st.know[k] = 1;
+      if (!again) got = addAff(id, love ? 8 : hate ? -5 : 3, false);
+      var gp = partnerOf(id); if (love && !again && gp && gstate(gp).met && affTier(gstate(gp).aff) === 0) addAff(gp, 1, false);
+      what += love ? '（是她最喜歡的東西）' : hate ? '（偏偏是她討厭的東西）' : '';
+    }
+    if (!again) st.giftDay = S.day; st.lastTalk = S.day; refreshHud(); cloudSave('force');
+    if (got) toast(g.name + '的好感 ' + (got > 0 ? '+' : '') + got);
+    return '玩家真的把' + what + '拿出來交給你了，你確實收到了' + (again ? '（今天已經收過她一次禮）' : '') + '，照個性反應';
   }
   function chatReality(msg) {
     var m = String(msg || ''), notes = [];

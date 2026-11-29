@@ -437,7 +437,7 @@ function farmLoanLine_(genId, loan) {
   const L = loan && typeof loan === 'object' ? loan : {};
   const cap = Math.max(0, Math.floor(Number(L.cap) || 0)), owe = Math.max(0, Math.floor(Number(L.owe) || 0)), left = Math.floor(Number(L.left) || 0);
   const fmt = function (v) { return v >= 1000 && v % 1000 === 0 ? (v / 1000) + ' 貫' : v + ' 文'; };
-  return '借錢（遊戲真的有這個功能）：你可以借錢給玩家，照錢家規矩一成利（成親的不收利息）、30 天內還、一次只借一筆，好感 20 以上最多 5 貫、50 以上 20 貫、80 以上 50 貫。' +
+  return '（只在玩家提到借錢時才用，平常不要主動提借錢）借錢（遊戲真的有這個功能）：你可以借錢給玩家，照錢家規矩一成利（成親的不收利息）、30 天內還、一次只借一筆，好感 20 以上最多 5 貫、50 以上 20 貫、80 以上 50 貫。' +
     (owe ? '玩家現在欠你 ' + fmt(owe) + '，' + (left >= 0 ? '還剩 ' + left + ' 天' : '已經逾期 ' + (-left) + ' 天') + '，還清前不再借。' : cap ? '玩家現在最多可以向你借 ' + fmt(cap) + '。' : '好感還不夠，你現在不肯借錢給她。') +
     '玩家開口借錢時，照這個規矩答應或拒絕，並告訴她去「關係」分頁按借錢、在帳本上記一筆；不要在對話裡描寫已經把錢交給她，也不要答應超過額度或不同的條件。';
 }
@@ -484,6 +484,7 @@ function farmChat(name, genId, message, ctx) {
     '【歷史紀錄：以前已經發生過的對話，由舊到新，不是現在】\n' + (turns.length ? turns.map(function (t, i) { return (i + 1) + '. ' + (t.t ? '[' + t.t + '] ' : '') + '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('\n') : '（沒有）'),
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（可以自然地注意到）' : '',
     farmStatusLine_(c.status),
+    c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 200) + '。' : '',
     c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 300) + '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。' : '',
     farmCoupleLine_(genId, c.partner),
     farmLoanLine_(genId, c.loan),
