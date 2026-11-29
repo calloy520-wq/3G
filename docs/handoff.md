@@ -14,12 +14,11 @@
 - 使用者說「上線」才把工作分支推到 `main`（fast-forward，`git push origin HEAD:main`），GitHub Actions 自動部署到 GAS，網址不變。用 GitHub MCP 的 `actions_list`（`list_workflow_runs`，branch main）看部署成功沒。
 - 推送前：`for f in *.js; do node --check $f; done` ＋ `node tests/run-tests.js`（目前 61 個測試）。
 - 最後一次上線：2026-11-29，commit `24d209b`。之後工作分支多了文件與 tools（不影響遊戲）。
-- 根目錄有一個空檔 `grpm.js` 是誤存的，不在 `.claspignore` 白名單所以不會上 GAS；使用者同意後可刪。
 
 ## 3. 開發工具（都在 `tools/`，不會推上 GAS）
 | 工具 | 用途 |
 |---|---|
-| `tools/nai-gen.js` | 用遊戲同一套 `buildNaiPayload_` 送 NovelAI。`--out 檔.png --prompt "…" [--uc "…"] [--size portrait/landscape/square] [--seed N] [--style sweet/official/painterly/flat/…] [--scale 7] [--adult] [--chars '<JSON>'] [--dry]`。`--dry` 只印最終提示詞不出圖。金鑰由雲端代理自動帶，不要找、不要印。 |
+| `tools/nai-gen.js` | （另有 `WxH` 自訂尺寸、`--style none`／`--raw`、每張存 `.json`、`--from 上一張.json` 沿用參數只改一項）用遊戲同一套 `buildNaiPayload_` 送 NovelAI。`--out 檔.png --prompt "…" [--uc "…"] [--size portrait/landscape/square] [--seed N] [--style sweet/official/painterly/flat/…] [--scale 7] [--adult] [--chars '<JSON>'] [--dry]`。`--dry` 只印最終提示詞不出圖。金鑰由雲端代理自動帶，不要找、不要印。 |
 | `tools/real-ai.js` | 本機跑 `FarmServer.js` 任一函式、**真的**呼叫 OpenRouter／NovelAI（測聊天、群聊、智能合成、事件圖）。用法見檔頭。 |
 | `tools/pw-play.js` | Playwright 本機開遊戲（假伺服器、不碰真存檔），可掛 `window.__T` 拿內部函式、可用手機尺寸。用法見檔頭。Chromium 已預裝，不要 `playwright install`。 |
 | `tools/cutout-white.py` | 白底圖去背。 |
@@ -42,6 +41,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - `painterly`：`painterly, impasto, rich colors, high contrast, dramatic lighting`
 - `flat`：`anime coloring, clean lineart, vibrant colors, cel shading`
 - `manga`、`ink`（水墨）也有。
+- `glam`（華麗暗光，照使用者參考圖，另一個視窗加的）：`sharp lineart, detailed lineart, dark atmosphere, deep shadows, glossy lips, dark background, dramatic lighting, rim lighting, cinematic lighting, high contrast, shiny skin, glossy, shiny hair, detailed shading, intricate details, gold accents, sparkle, light particles, bokeh, depth of field, sharp focus`。注意：使用者不喜歡一直堆畫風詞，偏好照參考圖的構圖去試。
 
 ### 4.2 角色立繪（甜美，鎖定畫風）
 ```
@@ -107,5 +107,4 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 1. 「不知情試玩員」：派一個不看程式、不知道設定的 AI，只靠截圖操作，從創角玩到還債，記錄看不懂卡住的地方（可接真 AI 聊天，成人模式關閉）。使用者有興趣，還沒派。
 2. 華麗光澤畫風做成玩家可選的設定（見 4.3）。
 3. 下雨：討論過基本版（每個玩家自己的天數算天氣、Q 版一把傘、導演知道下雨），還沒做。
-4. 空檔 `grpm.js` 清掉。
 5. 殺價：3 回合＋3 顆耐心，要三招全失敗才會被氣走，「保留一半」幾乎不會觸發；使用者決定維持 3 顆。
