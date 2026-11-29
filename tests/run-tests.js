@@ -544,7 +544,7 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   c.farmEventImage('甲', 'xiangning', 'bed');
   assert.ok(sent.input.includes('convenient censoring') && sent.input.includes('bed') && !/\bnude\b/.test(sent.input), '同床：成人關閉用自然遮掩');
   c.farmEventImage('甲', 'xiangning', 'spring', false, 'e', { view: 'third' });
-  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('pink hair, double bun'), '第三人稱主角照玩家選的造型');
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('long pink hair') && sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('1.35::double bun::'), '第三人稱主角照玩家選的造型');
   c.farmEventImage('甲', 'xiangning', 'spring', false, 'zz', { view: 'third' });
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('short black hair'), '不認得的造型用預設');
   const pl = c.buildNaiPayload_({ prompt: 'onsen', characters: [{ prompt: 'girl, nude, towel' }], adultMode: false });
