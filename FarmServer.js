@@ -608,8 +608,11 @@ function farmImgQuota_(nm) {
   cache.put(key, String(used + 1), 86400);
 }
 /* 主角的長相：look 可以是造型代號（舊版），或 { base 造型代號, body 外形標籤, outfit 衣服標籤 } */
+/* NovelAI 對某些顏色詞理解不準（gold eyes 常畫成綠、lavender hair 常畫成銀白），換成 Danbooru 標準寫法 */
+const FARM_COLOR_FIX_ = [[/\bgold(en)? eyes\b/gi, 'yellow eyes'], [/\blavender hair\b/gi, 'light purple hair'], [/\bsilver-?white hair\b/gi, 'white hair'], [/\bcrimson eyes\b/gi, 'red eyes']];
+function farmFixColors_(t) { return FARM_COLOR_FIX_.reduce(function (s, r) { return s.replace(r[0], r[1]); }, String(t || '')); }
 function farmPlayerBody_(look) {
-  if (look && typeof look === 'object') return farmTags_(look.body, 160) || FARM_PLAYER_LOOKS_[look.base] || FARM_PLAYER_LOOKS_.a;
+  if (look && typeof look === 'object') return farmFixColors_(farmTags_(look.body, 160)) || FARM_PLAYER_LOOKS_[look.base] || FARM_PLAYER_LOOKS_.a;
   return FARM_PLAYER_LOOKS_[look] || FARM_PLAYER_LOOKS_.a;
 }
 /* 裸露處理（照 FATE）：成人模式關閉 → 不指定衣物，用 convenient censoring 讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住（負面詞另外排除 nsfw、nude、nipples）；
@@ -687,7 +690,9 @@ function farmDrawCast_(name, charId, parts, adult) {
   const n = 1 + others.length + (parts.player ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, modern clothes' + (adult === true ? ', loli, child, aged down' : '') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
+  /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
+  const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face' + (modernOk ? '' : ', modern clothes') + (adult === true ? ', loli, child, aged down' : '') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -718,7 +723,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const third = c.view === 'third';
   const d = (c.reply || c.msg) ? farmDirect_(g, c, adult) : null;
   const parts = d && (d.scene || d.action) ? d : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
-  if (third) { parts.player = farmTags_(d && d.player_action, 160) || 'standing beside her, smiling'; parts.look = c.look; }
+  if (third) { parts.player = farmTags_(d && d.player_action, 160) || 'standing beside her, smiling'; parts.look = c.look; if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
   if (d && Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });
   return farmDrawCast_(name, charId, parts, adult);
 }

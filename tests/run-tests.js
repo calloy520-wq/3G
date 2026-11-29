@@ -620,7 +620,7 @@ test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊�
   const st = farmStubs(); const calls = [];
   st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
-  st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"orientation":"portrait","scene":"night, street","outfit":"wedding dress","action":"standing","expression":"smile"}' } }] })); return resp(200, ''); } };
+  st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"orientation":"portrait","scene":"night, street","outfit":"wedding dress","action":"standing","expression":"smile","player_action":"hugging from behind","player_outfit":"nude, wet skin"}' } }] })); return resp(200, ''); } };
   const c = load(st);
   const story = '燕紅綾：這位姑娘說了不賣。\n紅光一閃——三招之內，三娘的木棍飛上了屋頂。\n【赤焰槍將】一桿長槍，震住了整條街。';
   c.farmEventImage('甲', 'hongling', 'duel', false, 'a', { story, turns: [{ u: '一起去泡溫泉', a: '好' }] });
@@ -631,6 +631,9 @@ test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊�
   c.farmChatImage('甲', 'hongling', 'smile', '', false, { msg: '妳好', reply: '嗯' });
   const chat = calls.filter(x => /openrouter/.test(x.u)).pop().body.messages;
   assert.ok(!chat[0].content.includes('SPECIAL EVENT RULES'), '聊天生圖不加事件規則');
+  c.farmChatImage('甲', 'hongling', 'shy', '', true, { view: 'third', look: { base: 'a', body: 'long pink hair', outfit: 'cream knit sweater, blue denim jeans' }, msg: '一起泡', reply: '好' });
+  const nai = calls.filter(x => /novelai/.test(x.u)).pop().body.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(nai[1].includes('long pink hair') && nai[1].includes('nude') && !nai[1].includes('jeans'), '第三人稱聊天圖：主角服裝照導演（泡澡就不穿毛衣牛仔褲）');
 });
 
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {

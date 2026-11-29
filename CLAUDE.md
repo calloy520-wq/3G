@@ -75,6 +75,7 @@
 - 事件圖給導演劇情原文（參考 FATE）：前端 `cutscene()` 記下整段台詞（`LAST_CUT`），過場結束 30 秒內出現的事件圖把整段＋事件文字交給導演；伺服器 `FARM_EVENT_RULES_`：畫劇情最後那一刻、地點時間照劇情（夜晚／燈籠＝夜景）、最近聊天與記憶只當背景不能換掉場景（成親就是成親）、打鬥一定拿招牌武器、試吃會節慶要有人群、只畫劇情裡出現的道具。聊天回覆 2～4 句、150 字內，可用括號寫動作神情，讓導演讀得到畫面。
 - 事件圖不預設姿勢：前端 `evCtx()` 把事件標題與台詞（`story`）、記憶 `summary`、最近對話 `turns` 交給導演，由導演讀劇情決定姿勢、服裝（含主角 `player_outfit`）、構圖；`FARM_EVENT_SCENES_` 的固定畫面只在導演失敗時用。
 - 髮型可換（`farmHairLook_`）：導演在服裝／動作／畫面寫了髮型（hair down、ponytail、braid、updo…）就把固定長相裡的髮型拿掉（保留髮色、長度、飾品），原髮型放負面詞；原本沒寫瀏海時補 `parted bangs, forehead`、擋 `blunt bangs`，避免放下頭髮後自己長出齊瀏海變幼。
+- 第三人稱主角：聊天圖也照導演的 `player_outfit`（泡澡、睡衣），不是一律穿衣櫃那套；主角或她穿現代衣服時不擋 `modern clothes`；自訂外形的顏色詞用 `farmFixColors_` 換成 NovelAI 認得的寫法（gold eyes→yellow eyes、lavender hair→light purple hair）。
 - 多人同框的角色專用負面詞 `farmCrossUc_`：每個人自動擋掉其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾、鈴鐺……），自己也有的不擋，避免特徵互相跑來跑去。
 - 裸露寫法照隔壁 FATE：劇情要裸（洗澡、溫泉、同床、導演判斷）就寫 nude；成人模式**關閉**時 `farmNudeOutfit_` 換成 `convenient censoring`（不指定浴巾或衣服，讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住），負面詞擋 nsfw／nude／nipples；**開啟**時照原樣，主提示詞最前面補 `nsfw`。
 - 生圖的成人模式（`adultMode`）：**關閉＝性感但不露點**（可以有浴巾、乳溝、濕髮、泳裝等性感畫面，負面詞擋住裸露），開啟＝不加排除裸露的負面詞。關閉時 `stripNudeTags_` 先從正面提示詞拿掉裸露標籤，負面詞再擋一次。兩種模式都固定排除馬賽克（`censored, mosaic censoring, bar censor`）。不要為了保守把關閉模式改成更多限制。
