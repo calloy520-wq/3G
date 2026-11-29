@@ -877,6 +877,8 @@
   var PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
   var FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
   var SPRING = { x0: 33, y0: 17, x1: 35, y1: 19 };
+  /* 溫泉第 3 級「大溫泉」：池子變成 9×6 格，全鎮的人都能來泡（聊天照舊最多妳＋3 位） */
+  function setSpringRect() { var big = (S && S.spring >= 3); SPRING.x0 = big ? 28 : 33; SPRING.y0 = big ? 14 : 17; SPRING.x1 = big ? 36 : 35; SPRING.y1 = big ? 19 : 19; }
   var SHOP = { x: 9, y: 3, w: 2, h: 2 };
   var COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
   var BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
@@ -956,13 +958,34 @@
     warps[12 * W] = { to: 'farm', x: 38, y: 21, name: '自家農場' }; warps[13 * W] = { to: 'farm', x: 38, y: 22, name: '自家農場' };
     [[6, 2], [10, 2], [14, 2], [19, 2], [24, 2], [28, 3], [31, 6]].forEach(function (p) { set(p[0], p[1], 'I'); });
     [[4, 8], [9, 7], [12, 16], [5, 18], [9, 20], [20, 9], [26, 8], [31, 12], [14, 21], [24, 21]].forEach(function (p) { set(p[0], p[1], 'Y'); });
-    set(3, 11, 'n'); signs[11 * W + 3] = '後山：北邊石壁有礦脈（十字鎬）、陶土坑；林子裡有藥草、竹叢（斧頭）、蜂巢（捕蟲網）、桑樹、野莓、栗子樹、野花；小潭邊有蘆葦、可以釣魚。每天都會長回來';
+    set(3, 11, 'n'); signs[11 * W + 3] = '後山：北邊石壁有礦脈（十字鎬）、陶土坑；林子裡有藥草、竹叢（斧頭）、蜂巢（捕蟲網）、桑樹、野莓、栗子樹、野花；小潭邊有蘆葦、可以釣魚。樹枝、石頭、樹樁、大石每天隨機長出來。礦石機率——' + oddsText() + '。全部每天都會長回來';
     var spots = {};
     HILL_SPOTS.forEach(function (sp) { set(sp[1], sp[2], 'Z'); spots[sp[2] * W + sp[1]] = sp[0]; });
     for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (get(x, y) === 'g' && r() < 0.17 && !(x < 4 && y > 9 && y < 16) && !(x >= 19 && x <= 31 && y >= 10 && y <= 21)) set(x, y, r() < 0.2 ? 'y' : 't');
     return { id: 'hill', name: '後山', w: W, h: H, tiles: t, signs: signs, warps: warps, spots: spots, outdoor: true, entry: { x: 1, y: 12 } };
   }
-  function hillDay() { if (!S.hill || S.hill.day !== S.day) S.hill = { day: S.day, mine: {}, herb: {}, gat: {} }; S.hill.gat = S.hill.gat || {}; return S.hill; }
+  function hillDay() {
+    if (!S.hill || S.hill.day !== S.day) S.hill = { day: S.day, mine: {}, herb: {}, gat: {} };
+    S.hill.gat = S.hill.gat || {}; if (!S.hill.deb) S.hill.deb = genHillDebris();
+    return S.hill;
+  }
+  /* 後山每天隨機長出樹枝、雜草、石頭、樹樁、大石（農場樹林不再長）；石頭、大石照機率掉礦石 */
+  var HILL_DEB_W = [['branch', 30], ['weed', 18], ['stone', 27], ['stump', 10], ['rock', 15]];
+  function genHillDebris() {
+    var hm = MAPS.hill, out = {}; if (!hm) return out;
+    var seed = S.day * 7919 + 13, r = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, n = 0;
+    for (var i = 0; i < 600 && n < 34; i++) {
+      var x = 1 + Math.floor(r() * (HW - 2)), y = 2 + Math.floor(r() * (HH - 3)), k = y * HW + x;
+      if (hm.tiles[k] !== 'g' || out[k] || (x < 5 && y > 9 && y < 16)) continue;
+      var w = r() * 100, t = 'branch'; for (var j = 0, acc = 0; j < HILL_DEB_W.length; j++) { acc += HILL_DEB_W[j][1]; if (w < acc) { t = HILL_DEB_W[j][0]; break; } }
+      out[k] = { k: t, hp: DEBRIS[t].hp }; n++;
+    }
+    return out;
+  }
+  /* 後山的礦石機率（也寫在後山告示牌上給玩家看） */
+  var ORE_ODDS = { rock: [['ore_copper', 34], ['coal', 25], ['ore_iron', 20], ['ore_jade', 6]], stone: [['ore_copper', 20], ['coal', 15], ['ore_iron', 5]] };
+  function rollOreHill(kind) { var r = Math.random() * 100, acc = 0, L = ORE_ODDS[kind] || []; for (var i = 0; i < L.length; i++) { acc += L[i][1]; if (r < acc) return L[i][0]; } return null; }
+  function oddsText() { return '大石（十字鎬）：' + ORE_ODDS.rock.map(function (o) { return GOODS[o[0]].name + ' ' + o[1] + '%'; }).join('、') + '，一定有石料；小石頭：' + ORE_ODDS.stone.map(function (o) { return GOODS[o[0]].name + ' ' + o[1] + '%'; }).join('、'); }
   /* 後山採集點：[種類, x, y]；GATHER 寫用什麼工具、一天幾次、哪些季節（0 春 1 夏 2 秋 3 冬）、掉什麼 */
   var HILL_SPOTS = [['bamboo', 2, 6], ['bamboo', 3, 17], ['bamboo', 7, 22], ['bamboo', 12, 9], ['clay', 8, 3], ['clay', 21, 3], ['clay', 27, 5], ['hive', 19, 6], ['hive', 30, 9],
     ['mulberry', 6, 15], ['mulberry', 11, 19], ['berry', 13, 6], ['berry', 23, 10], ['berry', 18, 21], ['chestnut', 4, 4], ['chestnut', 29, 22], ['reed', 20, 15], ['reed', 30, 17], ['reed', 25, 21],
@@ -1817,7 +1840,7 @@
         'WWWWWWWOWWWWWWWW']
   };
   function buildAll() {
-    var lv = S.houseLv || 1, hr = HOUSE_ROWS[lv];
+    var lv = S.houseLv || 1, hr = HOUSE_ROWS[lv]; setSpringRect();
     MAPS.farm = buildFarm(lv);
     MAPS.village = buildVillage();
     MAPS.hill = buildHill();
@@ -1831,7 +1854,7 @@
   function idx(x, y) { return y * M.w + x; }
   function getT(x, y) { return (x < 0 || y < 0 || x >= M.w || y >= M.h) ? (M.outdoor ? 't' : 'W') : M.tiles[idx(x, y)]; }
   function world() { return VISIT ? VISIT.data : S; }
-  function debrisAt(x, y) { return M.id === 'farm' ? world().debris[fidx(x, y)] : null; }
+  function debrisAt(x, y) { return M.id === 'farm' ? world().debris[fidx(x, y)] : M.id === 'hill' && !VISIT ? hillDay().deb[y * HW + x] : null; }
   function walkable(x, y) {
     var t = getT(x, y);
     if (t === 'Y' && M && M.id === 'hill' && hillDay().herb[y * HW + x]) return true;   /* 採過的藥草叢可以踩過去，明天長回來 */
@@ -1881,6 +1904,7 @@
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (!d.known || typeof d.known !== 'object') d.known = {};
+    if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.filter(function (x) { return x && x.id && x.need; }).slice(-60); d.inventions.forEach(regInvention);
     if (!d.toolSend || typeof d.toolSend !== 'object' || !d.toolSend.k) d.toolSend = null;   /* 寄去劉嫂那裡升級的工具 */   /* 🧰 合成：想起來的家常菜 */
@@ -2099,17 +2123,19 @@
   }
   function plotReady(pl) { return pl && pl.crop && pl.age >= CROPS[pl.crop].days; }
   function clearDebris(x, y) {
-    var k = fidx(x, y), d = S.debris[k], def = DEBRIS[d.k], need = DEBRIS_TOOL[d.k];
+    var onHill = M && M.id === 'hill', store = onHill ? hillDay().deb : S.debris;
+    var k = onHill ? y * HW + x : fidx(x, y), d = store[k], def = DEBRIS[d.k], need = DEBRIS_TOOL[d.k];
     if (need && !toolLv(need)) { if (!P.job) toast('要有' + TOOLS[need].name + '才能處理' + def.name + '（木匠鋪買，或在「工具」用材料自己做）'); return false; }
     if (!spend(def.cost)) return false;
     d.hp -= spouseIs('lengyue') ? d.hp : (need ? toolLv(need) : 1); anim('hoe'); burst(x, y, def.color, 8);
     if (d.hp > 0) { if (!P.job) toast(def.tool + '敲' + def.name + '……還要 ' + d.hp + ' 下'); refreshHud(); return true; }
-    delete S.debris[k];
+    delete store[k];
     var got = [];
     Object.keys(def.give).forEach(function (m) { S.mat[m] += def.give[m]; got.push(MAT_NAME[m] + '+' + def.give[m]); });
     if (d.k === 'weed' && Math.random() < 0.15) { S.bag.herb = (S.bag.herb || 0) + 1; got.push('草藥+1'); }
     if (d.k === 'stump' && Math.random() < 0.3) { S.bag.resin = (S.bag.resin || 0) + 1; got.push('松脂+1'); }
-    if (d.k === 'rock' || (d.k === 'stone' && Math.random() < 0.25)) { var ore = rollOre(); if (ore) { var on = d.k === 'rock' && toolLv('pick') >= 3 ? 2 : 1; S.bag[ore] = (S.bag[ore] || 0) + on; got.push(GOODS[ore].name + '+' + on); } }
+    if (onHill && (d.k === 'rock' || d.k === 'stone')) { var ho = rollOreHill(d.k); if (ho) { var hn = d.k === 'rock' && toolLv('pick') >= 3 ? 2 : 1; S.bag[ho] = (S.bag[ho] || 0) + hn; got.push(GOODS[ho].name + '+' + hn); } }
+    else if (d.k === 'rock' || (d.k === 'stone' && Math.random() < 0.25)) { var ore = rollOre(); if (ore) { var on = d.k === 'rock' && toolLv('pick') >= 3 ? 2 : 1; S.bag[ore] = (S.bag[ore] || 0) + on; got.push(GOODS[ore].name + '+' + on); } }
     if (!P.job) toast('用' + def.tool + '清掉' + def.name + '　' + got.join(' '));
     refreshHud(); return true;
   }
@@ -2230,10 +2256,7 @@
       var x = FIELD.x0 + Math.floor(r() * (FIELD.x1 - FIELD.x0 + 1)), y = FIELD.y0 + Math.floor(r() * (FIELD.y1 - FIELD.y0 + 1)), k = fidx(x, y);
       if (!S.debris[k] && !S.plots[k].till && !S.plots[k].crop) { S.debris[k] = { k: 'weed', hp: 1 }; sprout++; }
     }
-    for (var j = 0; j < 30; j++) {
-      var fx = FOREST.x0 + Math.floor(r() * (FOREST.x1 - FOREST.x0 + 1)), fy = FOREST.y0 + Math.floor(r() * (FOREST.y1 - FOREST.y0 + 1)), fk = fidx(fx, fy);
-      if (MAPS.farm.tiles[fk] === 'g' && !S.debris[fk] && r() < 0.15) S.debris[fk] = { k: r() < 0.6 ? 'branch' : 'stone', hp: 1 };
-    }
+    /* 樹林的樹枝、石頭不再每天長：改到後山每天重新生成（hillDay） */
     if (S.upgradePending) { S.houseLv = Math.min(HOUSE_MAX, S.houseLv + 1); S.upgradePending = false; built = true; if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10; buildAll(); clearUnderBuildings(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
     var shopNotes = shopsMorning(), rentNote = rentMorning(); if (rentNote) shopNotes.push(rentNote);
@@ -4068,7 +4091,7 @@
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
       if (id === 'hongling' && /^c1/.test(story().step || '')) return;   /* 第一章她在酒館等妳送吃的，不出門 */
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
-      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18) && spa < 3) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
+      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 3 ? 0.55 : S.spring >= 2 ? 0.3 : 0.18) && spa < (S.spring >= 3 ? 12 : 3)) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
       if (slot < 2 && st.met && r2 > (g.kind === 'general' ? 0.72 : 0.88)) return out.push({ id: id, where: 'hill', spot: 'hill' });
       var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
       if (r < p && town < 8) { town++; out.push({ id: id, where: 'village', spot: TOWN_SPOTS[Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
@@ -4086,12 +4109,12 @@
   }
   function isOut(id) { return walkPlan().some(function (w) { return w.id === id; }); }
   function walkSpotXY(w) {
-    if (w.spot === 'spa') return { x: (SPRING.x0 + SPRING.x1) / 2, y: (SPRING.y0 + SPRING.y1) / 2, r: 1 };
+    if (w.spot === 'spa') return { x: (SPRING.x0 + SPRING.x1) / 2, y: (SPRING.y0 + SPRING.y1) / 2, r: S.spring >= 3 ? 3 : 1 };
     if (w.spot === 'hill') return { x: 12, y: 10, r: 6 };
     return w.spot;
   }
   function walkOk(x, y, w) {
-    if (w.spot === 'spa') return getT(x, y) === 'h';
+    if (w.spot === 'spa') return getT(x, y) === 'h' && (S.spring < 3 || (x > SPRING.x0 && x < SPRING.x1 && y > SPRING.y0 && y < SPRING.y1));   /* 大溫泉：只站池子中間，不坐到石頭上 */
     var t = getT(x, y); return w.where === 'village' ? (t === 'p' || t === 'g') : (t === 'g' || t === 'p');
   }
   function stepWalkers(dt) {
@@ -4194,7 +4217,7 @@
   var GROUP = { key: '', log: [], img: '' };
   /* 群聊：溫泉（池子裡的人，或全家一起泡的家人）、同床（睡前在被窩裡聊）。GROUP_IDS 有值就用它 */
   var GROUP_IDS = null, GROUP_KIND = 'spa';
-  function groupIds() { return GROUP_IDS && GROUP_IDS.length ? GROUP_IDS.slice() : spaNow(); }
+  function groupIds() { return GROUP_IDS && GROUP_IDS.length ? GROUP_IDS.slice() : spaNow().slice(0, 3); }   /* 大溫泉人再多，群聊也最多 3 位 */
   function openGroupChat(note) {
     var ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple';
     if (ids.length < (bed ? 1 : 2)) return toast('溫泉裡要有兩個人以上才能一起聊');
@@ -4270,25 +4293,30 @@
     });
   }
   /* ---------- 溫泉要自己挖：0 冒熱氣的石縫 → 1 露天溫泉 → 2 竹籬溫泉（燈籠，鎮上的人更常來、多回體力） ---------- */
-  var SPRING_COST = { 1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 } };   /* 自己的地、自己的石頭，不用花錢 */
+  var SPRING_COST = { 1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } } };   /* 自己的地、自己的石頭，不用花錢 */
   function openSpringBuild(msg) {
     var lv = S.spring || 0, nx = lv + 1, c = SPRING_COST[nx];
     if (!c) return soak(undefined);
-    var lp = toolLv('pick') < c.pick, ls = S.mat.stone < c.stone, lw = S.mat.wood < c.wood, lm = false;
-    showPanel('<h2>' + (lv ? '♨ 露天溫泉' : '冒著熱氣的石縫') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
-      (lv ? '<p>想圍上竹籬、掛幾盞燈籠嗎？蓋好以後，鎮上的人傍晚更常來泡，泡一次多回體力。</p>' : '<p>樹林深處的石縫一直冒著白煙，摸一摸，石頭是溫的……底下好像有溫泉！</p><p class="pr">用十字鎬挖開、砌上石頭，就是妳自己的露天溫泉。傍晚鎮上的人也會來泡。</p>') +
+    var lp = toolLv('pick') < c.pick, ls = S.mat.stone < c.stone, lw = S.mat.wood < c.wood, lm = c.bag ? Object.keys(c.bag).some(function (k) { return (S.bag[k] || 0) < c.bag[k]; }) : false;
+    showPanel('<h2>' + (lv >= 2 ? '🏮 竹籬溫泉' : lv ? '♨ 露天溫泉' : '冒著熱氣的石縫') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
+      (lv >= 2 ? '<p>把樹林再開闢出一大片，挖成能讓全鎮的人一起泡的大溫泉！傍晚鎮上的人會成群來泡（聊天和邀約照舊最多妳＋3 位）。</p><div class="cost">' + Object.keys(c.bag).map(function (k) { var lk = (S.bag[k] || 0) < c.bag[k]; return '<span class="' + (lk ? 'lack' : '') + '">' + GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k] + '</span>'; }).join('') + '</div>' : '') +
+      (lv === 1 ? '<p>想圍上竹籬、掛幾盞燈籠嗎？蓋好以後，鎮上的人傍晚更常來泡，泡一次多回體力。</p>' : '<p>樹林深處的石縫一直冒著白煙，摸一摸，石頭是溫的……底下好像有溫泉！</p><p class="pr">用十字鎬挖開、砌上石頭，就是妳自己的露天溫泉。傍晚鎮上的人也會來泡。</p>') +
       '<div class="cost"><span class="' + (lp ? 'lack' : '') + '">十字鎬' + (lp ? '（還沒有）' : ' ✓') + '</span><span class="' + (ls ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + c.stone + '</span><span class="' + (lw ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + c.wood + '</span></div><p class="pr">（左邊是妳有的，右邊是需要的。自己的地、自己挖，不用花錢。）</p>' +
-      '<div class="btns">' + (lv ? '<button type="button" data-spa="?">先泡一下</button>' : '') + '<button class="main" type="button" data-spring="1"' + (lp || ls || lw || lm ? ' disabled' : '') + '>' + (lv ? '蓋竹籬溫泉' : '動手挖溫泉') + '</button><button type="button" data-close>之後再說</button></div>');
+      '<div class="btns">' + (lv ? '<button type="button" data-spa="?">先泡一下</button>' : '') + '<button class="main" type="button" data-spring="1"' + (lp || ls || lw || lm ? ' disabled' : '') + '>' + (lv >= 2 ? '挖成大溫泉' : lv ? '蓋竹籬溫泉' : '動手挖溫泉') + '</button><button type="button" data-close>之後再說</button></div>');
   }
   function buildSpring() {
     var nx = (S.spring || 0) + 1, c = SPRING_COST[nx]; if (!c) return;
-    if (toolLv('pick') < c.pick || S.mat.stone < c.stone || S.mat.wood < c.wood) return openSpringBuild();
-    S.mat.stone -= c.stone; S.mat.wood -= c.wood; S.spring = nx; S.minutes += 120; anim('hoe');
+    if (toolLv('pick') < c.pick || S.mat.stone < c.stone || S.mat.wood < c.wood || (c.bag && Object.keys(c.bag).some(function (k) { return (S.bag[k] || 0) < c.bag[k]; }))) return openSpringBuild();
+    S.mat.stone -= c.stone; S.mat.wood -= c.wood; if (c.bag) Object.keys(c.bag).forEach(function (k) { S.bag[k] -= c.bag[k]; });
+    S.spring = nx; S.minutes += 120; anim('hoe');
+    if (nx >= 3) { setSpringRect(); clearSpringArea(); buildAll(); if (M && M.id === 'farm') M = MAPS.farm; }
     for (var y = SPRING.y0; y <= SPRING.y1; y++) for (var x = SPRING.x0; x <= SPRING.x1; x++) burst(x, y, '#ffffff', 10);
     gainXp('craft', 20); WALK_KEY = ''; refreshHud(); cloudSave('force');
     closePanel();
-    banner(nx === 1 ? '♨ 溫泉挖好了！' : '🏮 竹籬溫泉落成！', nx === 1 ? '熱水咕嘟咕嘟冒出來——一天能泡一次，傍晚鎮上的人也會來' : '鎮上的人會更常來泡，泡一次體力 +80');
+    banner(nx === 1 ? '♨ 溫泉挖好了！' : nx === 2 ? '🏮 竹籬溫泉落成！' : '♨ 大溫泉落成！', nx === 1 ? '熱水咕嘟咕嘟冒出來——一天能泡一次，傍晚鎮上的人也會來' : nx === 2 ? '鎮上的人會更常來泡，泡一次體力 +80' : '傍晚全鎮的人都會來泡，泡一次體力 +100');
   }
+  /* 溫泉一帶（和大溫泉的位置）清乾淨：雜物都改到後山每天長 */
+  function clearSpringArea() { if (!S.debris) return; for (var y = 13; y <= 21; y++) for (var x = 26; x <= 38; x++) delete S.debris[fidx(x, y)]; }
   function openRoster() {
     var met = GEN_IDS.filter(function (id) { return gstate(id).met; });
     showPanel('<h2>人物</h2><p class="pr">在鎮上認識的人。好感 40 以上可以邀請加入幫忙，條件達成可以結婚。</p>' + ((S.spouses || []).length ? '<h3>家裡的妻子</h3>' + S.spouses.map(function (x, i) { var gs = gstate(x.id), away = S.day - (gs.lastTalk || x.day); return '<p style="margin:4px 0">' + (i + 1) + '. <b>' + CAST[x.id].name + '</b>（第 ' + x.day + ' 天成親・' + hearts(gs.aff) + (away >= 3 ? '・<span style="color:var(--cinnabar)">' + away + ' 天沒找她了</span>' : '') + '）<br><span class="pr">' + esc(CAST[x.id].bonus) + '</span></p>'; }).join('') : '') + '<div class="scroll">' + (met.length ? met.map(function (id) {
@@ -5047,7 +5075,7 @@
     ctx.fillStyle = '#a8342a'; ctx.font = 'bold 10px serif'; ctx.textAlign = 'center'; ctx.fillText('委託', px + 24, py + 9);
   }
   /* 溫泉整張 AI 圖（sp0 石縫／sp1 露天溫泉／sp2 竹籬溫泉），蓋住溫泉＋外圈一格 */
-  function springImg() { return propImg('sp' + Math.min(2, S.spring || 0)); }
+  function springImg() { return propImg('sp' + Math.min(3, S.spring || 0)); }
   function drawSpringBig() {
     var im = springImg(); if (!im) return;
     var x0 = (SPRING.x0 - 1) * TS, y0 = (SPRING.y0 - 1) * TS, w = (SPRING.x1 - SPRING.x0 + 3) * TS, h = (SPRING.y1 - SPRING.y0 + 3) * TS;
