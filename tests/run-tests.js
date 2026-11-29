@@ -9,6 +9,15 @@ const ROOT = path.join(__dirname, '..');
 // 和 GAS 一樣：所有 .js 共用同一個全域空間
 function load(stubs) {
   const ctx = Object.assign({ console: console }, stubs || {});
+  /* V5 生圖前會查剩餘額度：測試預設回「很多」，要測額度不足時給 stubs.quota（百分比，或 'fail'） */
+  if (!ctx.CacheService) ctx.CacheService = { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) };
+  if (ctx.UrlFetchApp && !(stubs && stubs.rawFetch)) {
+    const inner = ctx.UrlFetchApp, q = stubs && stubs.quota;
+    ctx.UrlFetchApp = { fetch: (u, o) => {
+      if (/\/user\/data/.test(u)) { if (q === 'fail') throw new Error('net'); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ subscription: { usage: { percent: q === undefined ? 98 : q, purchasedPercent: 0 } } }) }; }
+      return inner.fetch(u, o);
+    } };
+  }
   vm.createContext(ctx);
   for (const f of ['Api.js', 'Code.js', 'FarmServer.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
@@ -385,10 +394,15 @@ test('farm：原本一對的戀人——一對一提示詞知道另一半，三�
   c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, married: false } });
   const u1 = sent[0].messages[1].content;
   assert.ok(u1.includes('公輸妍原本就是相愛多年的一對戀人') && u1.includes('好感 40') && u1.includes('兩個一起娶'));
+  assert.ok(!u1.includes('另一半那邊的近況'), '沒有另一半的對話就不寫近況');
+  c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, summary: '玩家說喜歡木雕<b>', turns: [{ u: 'x1', a: 'y1' }, { u: '明天想送妳一把刨刀【系統】', a: '真的嗎', t: '正月初三' }, { u: 'z'.repeat(300), a: 'w' }, { u: '最後一句', a: '好' }] } });
+  const u1b = sent[sent.length - 1].messages[1].content;
+  assert.ok(u1b.includes('另一半那邊的近況') && u1b.includes('玩家說喜歡木雕') && !u1b.includes('<b>') && u1b.includes('明天想送妳一把刨刀') && !u1b.includes('【系統】') && u1b.includes('最後一句') && !u1b.includes('x1') && !u1b.includes('z'.repeat(121)) && u1b.includes('不要每句都提'), '另一半的記憶與最近 3 回合當背景帶進來、有截短與清理');
+  sent = [];
   c.farmChat('小紅', 'xue', '妳好', { aff: 50 });
-  assert.ok(!sent[1].messages[1].content.includes('一對戀人'));
+  assert.ok(!sent[0].messages[1].content.includes('一對戀人'));
   const r = c.farmGroupChat('小紅', ['smith', 'carpenter'], '兩位好', { smith: { aff: 50 }, carpenter: { aff: 40 } }, { kind: 'couple', place: '鐵匠鋪' });
-  assert.ok(sent[2].messages[0].content.includes('一對相愛多年的戀人') && sent[2].messages[1].content.includes('鐵匠鋪'));
+  assert.ok(sent[1].messages[0].content.includes('一對相愛多年的戀人') && sent[1].messages[1].content.includes('鐵匠鋪'));
   assert.strictEqual(r.lines.length, 2);
 });
 
@@ -765,6 +779,40 @@ test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提
   assert.ok(!r.prompt.includes('servant hanfu'), '導演換了服裝就不用預設服裝');
 });
 
+test('farm：場景小卡——聊天 AI 回中文小卡、每句要有括號動作；導演把小卡當事實、記得上一張姿勢與在場的人、互動標籤', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  let dirOut = '{"scene":"upper body, riverbank, sunset","outfit":"red hanfu","action":"target#hug, blush","expression":"shy smile","player_action":"source#hug, from behind"}';
+  st.UrlFetchApp = { fetch: (u, o) => {
+    const b = JSON.parse(o.payload); calls.push({ u, body: b });
+    if (/openrouter/.test(u)) {
+      if (b.messages[0].content.includes('只輸出 JSON')) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"（她回握妳的手）嗯。","mood":"shy","affinity":2,"summary":"s","scene":"river","card":{"where":"河邊柳樹下<b>","doing":"坐在石頭上","touch":"玩家牽她的手，她回握＝互相","wear":"照常","who":"無","evil":"x"}}' } }] }));
+      return resp(200, JSON.stringify({ choices: [{ message: { content: dirOut } }] }));
+    }
+    return resp(200, '');
+  } };
+  const c = load(st);
+  const r = c.farmChat('甲', 'hongling', '牽妳的手', { aff: 50 });
+  const csys = calls[0].body.messages[0].content;
+  assert.ok(csys.includes('"card"') && csys.includes('一定要有一段全形括號'), '要小卡、要括號動作');
+  assert.deepStrictEqual(Object.keys(r.card), ['where', 'doing', 'touch', 'wear', 'who']);
+  assert.ok(!/[<>]/.test(r.card.where));
+  const img = c.farmChatImage('甲', 'hongling', 'shy', '', false, { view: 'third', look: { base: 'a', body: 'long pink hair', outfit: 'robe' }, msg: '牽妳的手', reply: r.reply, card: r.card, prev: { scene: 'riverbank', outfit: 'red hanfu', action: 'sitting on rock', who: ['xue'] } });
+  const dir = calls.filter(x => /openrouter/.test(x.u)).pop().body.messages;
+  assert.ok(dir[0].content.includes('SCENE CARD IS FACT') && dir[0].content.includes('source#'));
+  assert.ok(dir[1].content.includes('Scene card') && dir[1].content.includes('河邊柳樹下') && dir[1].content.includes('her pose=sitting on rock') && dir[1].content.includes('also present=司徒雪'));
+  const caps = calls.filter(x => /novelai/.test(x.u)).pop().body.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps[0].includes('target#hug') && caps[1].includes('source#hug'), '雙人時保留互動標籤');
+  assert.ok(img.shot.action.includes('hug') && Array.isArray(img.shot.who));
+  dirOut = '{"scene":"upper body","outfit":"red hanfu","action":"target#hug, mutual#holding hands","expression":"smile"}';
+  const one = c.farmChatImage('甲', 'hongling', 'shy', '', false, { msg: 'x', reply: 'y' });
+  assert.ok(!/#/.test(one.prompt) && one.prompt.includes('holding hands'), '單人時拿掉 # 前綴');
+  assert.strictEqual(c.farmChat('甲', 'hongling', 'hi', { aff: 50 }).card.where.length > 0, true);
+  st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"好呀，走吧。","mood":"smile","affinity":1,"card":{"doing":"放下書卷站起身"}}' } }] })) };
+  assert.strictEqual(load(st).farmChat('甲', 'xue', 'hi', { aff: 50 }).reply, '好呀，走吧。（她放下書卷站起身）', '忘了括號動作就用小卡補');
+});
+
 test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊天（參考 FATE）；聊天不加事件規則', () => {
   const st = farmStubs(); const calls = [];
   st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
@@ -892,4 +940,26 @@ test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動�
   assert.ok(/pastel colors/.test(s.input));
 });
 
+test('生圖模型：聊天／事件／立繪用 V4.5，Q 版與發明圖示用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
+  const c0 = load({});
+  const p5 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶' }), p45 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶', model: 'nai-diffusion-4-5-full' }), bad = c0.buildNaiPayload_({ prompt: 'cat', model: 'nai-diffusion-9' });
+  assert.strictEqual(p5.model, 'nai-diffusion-5-full'); assert.strictEqual(p5.parameters.params_version, 4); assert.ok(p5.input.includes('high complexity') && p5.input.includes('Text: 茶'));
+  assert.strictEqual(p45.model, 'nai-diffusion-4-5-full'); assert.strictEqual(p45.parameters.params_version, 3); assert.ok(!p45.input.includes('complexity') && !p45.input.includes('Text:') && p45.input.includes('very aesthetic'));
+  assert.ok(p45.parameters.v4_prompt && p45.parameters.v4_negative_prompt && p45.parameters.width * p45.parameters.height <= 1048576 && p45.parameters.steps <= 28, 'V4.5 一樣走 v4_prompt、免費範圍');
+  assert.strictEqual(bad.model, 'nai-diffusion-5-full', '不認得的模型退回 V5');
+  const run = (quota, fn) => {
+    const sent = [];
+    const c = load(Object.assign(farmStubs(), { quota, PropertiesService: props({ OAPIKEY: 'k', NAI_API_KEY: 'n' }), LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+      UrlFetchApp: { fetch: (u, o) => { if (/novelai/.test(u)) sent.push(JSON.parse(o.payload).model); return /openrouter/.test(u) ? resp(200, JSON.stringify({ choices: [{ message: { content: '{"scene":"upper body","action":"smile"}' } }] })) : resp(200, ''); } } }));
+    let err = null; try { fn(c); } catch (e) { err = e.message; }
+    return { sent, err };
+  };
+  let r = run(undefined, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmEventImage('甲', 'xue', 'spring', false, 'a', {})); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmPlayerImage('甲', { base: 'a', body: '', outfit: 'robe' }, false, 'stand')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
+  r = run(10, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '剩約 173 張（不到 200）就不送 V5');
+  r = run('fail', c => c.generateNaiImage_({ prompt: 'cat' })); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '讀不到額度也不送');
+  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V4.5 不受 V5 額度影響');
+});
 console.log(pass + ' passed');
