@@ -11,6 +11,13 @@
 //   --scale 聽話指數（NovelAI 的 Prompt Guidance），預設 5，越高越照提示詞畫
 //   --adult 不加就是成人模式關閉（性感不露點）
 //   --dry   只印出請求內容，不呼叫 NovelAI
+//   --size  也可以寫 WxH（例如 768x1344、1536x640），超過免費像素量會自動等比縮小
+//   --style 畫風預設組（sweet official anime painterly flat manga ink）；--style none 不加任何預設畫風，完全照 --prompt
+//   --raw   不加畫風、不加品質詞，提示詞原封不動（使用者指定特殊畫風時用）
+//   --steps 步數（上限 28，免費範圍）
+//   --from  上一張圖旁邊的 .json：沿用它的所有參數（含 seed），命令列再寫的參數會覆蓋，方便「同一張改一點」
+//   --list-styles 列出畫風預設組
+// 每張圖旁邊會存一份同名 .json（參數＋最終提示詞），之後可以用 --from 重畫或微調。
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -27,29 +34,54 @@ for (let i = 0; i < args.length; i++) {
   if (next === undefined || next.startsWith('--')) opt[k] = true;
   else { opt[k] = next; i++; }
 }
-if (!opt.prompt || (!opt.out && !opt.dry)) {
-  console.error('需要 --prompt 與 --out（或 --dry）');
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Api.js'), 'utf8') +
+  '\nthis.__styles = ART_STYLE_PRESETS_; this.__defStyle = DEFAULT_ART_STYLE_;', ctx, { filename: 'Api.js' });
+
+if (opt['list-styles']) {
+  Object.keys(ctx.__styles).forEach(k => console.log((k === ctx.__defStyle ? '* ' : '  ') + k + '：' + ctx.__styles[k]));
+  console.log('  none：不加預設畫風（--raw 連品質詞也不加）');
+  process.exit(0);
+}
+
+// --from：沿用上一張的參數（命令列有寫的優先）
+let base = {};
+if (typeof opt.from === 'string') base = JSON.parse(fs.readFileSync(opt.from, 'utf8')).args || {};
+const pick = k => (opt[k] !== undefined ? opt[k] : base[k]);
+const prompt = pick('prompt');
+if (typeof prompt !== 'string' || (!opt.out && !opt.dry)) {
+  console.error('需要 --prompt（或 --from）與 --out（或 --dry）');
   process.exit(2);
 }
 
-const SIZES = { portrait: [832, 1216], landscape: [1216, 832], square: [1024, 1024] };
-const size = SIZES[opt.size || 'portrait'] || SIZES.portrait;
+const SIZES = { portrait: [832, 1216], landscape: [1216, 832], square: [1024, 1024], tall: [704, 1472], wide: [1472, 704] };
+const sizeArg = String(pick('size') || 'portrait');
+const m = sizeArg.match(/^(\d+)x(\d+)$/i);
+const size = m ? [Number(m[1]), Number(m[2])] : (SIZES[sizeArg] || SIZES.portrait);
+const styleArg = pick('style');
+const raw = Boolean(pick('raw'));
+const used = {
+  prompt, uc: pick('uc'), chars: pick('chars'), text: pick('text'), style: styleArg, raw: raw || undefined,
+  adult: Boolean(pick('adult')) || undefined, size: sizeArg, seed: pick('seed'), scale: pick('scale'), steps: pick('steps')
+};
 
-const ctx = {};
-vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'Api.js'), 'utf8'), ctx, { filename: 'Api.js' });
 const payload = ctx.buildNaiPayload_({
-  prompt: opt.prompt,
-  uc: typeof opt.uc === 'string' ? opt.uc : '',
-  characters: typeof opt.chars === 'string' ? JSON.parse(opt.chars) : undefined,
-  text: typeof opt.text === 'string' ? opt.text : undefined,
-  artStyle: typeof opt.style === 'string' ? opt.style : undefined,
-  adultMode: Boolean(opt.adult),
+  prompt,
+  uc: typeof used.uc === 'string' ? used.uc : '',
+  characters: typeof used.chars === 'string' ? JSON.parse(used.chars) : undefined,
+  text: typeof used.text === 'string' ? used.text : undefined,
+  artStyle: typeof styleArg === 'string' ? styleArg : undefined,
+  noStyle: raw || styleArg === 'none',
+  autoQuality: raw ? false : undefined,
+  adultMode: Boolean(used.adult),
   width: size[0],
   height: size[1],
-  seed: opt.seed ? Number(opt.seed) : undefined,
-  scale: opt.scale ? Number(opt.scale) : undefined
+  seed: used.seed ? Number(used.seed) : undefined,
+  scale: used.scale ? Number(used.scale) : undefined,
+  steps: used.steps ? Number(used.steps) : undefined
 });
+used.seed = String(payload.parameters.seed);   /* 隨機 seed 也記下來，才能重畫同一張 */
 
 const p = payload.parameters;
 console.log('size', p.width + 'x' + p.height, 'steps', p.steps, 'scale', p.scale, 'n', p.n_samples, 'seed', p.seed, 'adult', Boolean(opt.adult));
@@ -73,4 +105,7 @@ const png = fs.readdirSync(tmp).find(f => f.endsWith('.png'));
 fs.mkdirSync(path.dirname(path.resolve(opt.out)), { recursive: true });
 fs.copyFileSync(path.join(tmp, png), opt.out);
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log('saved', path.resolve(opt.out));
+const side = opt.out.replace(/\.[^./]+$/, '') + '.json';
+Object.keys(used).forEach(k => used[k] === undefined && delete used[k]);
+fs.writeFileSync(side, JSON.stringify({ args: used, final: { prompt: payload.input, uc: p.negative_prompt, width: p.width, height: p.height } }, null, 2));
+console.log('saved', path.resolve(opt.out), '（參數：' + path.resolve(side) + '）');

@@ -9,7 +9,7 @@
 - `Farm.html`／`FarmServer.js`：三國小農場（首頁；伺服器檔不能叫 Farm.js，GAS 會跟 Farm.html 撞名）。前端全部在瀏覽器算（零延遲），`FarmServer.js` 只負責雲端存檔與多人同步。接接樂改用 `?game=catch` 開。
 - `docs/farm-roadmap.md`：農場路線圖（目前做到哪、下一步）。
 - 美術：`assets/chibi/`（Q 版主角：`player/` 是造型 a，`look_<b~f>/` 是其他造型，各有 walk／hoe／water）、`assets/hero/<a~f>.webp`（主角各造型的正常立繪）、`assets/npc/`（鎮上居民立繪）、`assets/animal/`（動物），`Farm.html` 從 jsDelivr 的 main 分支載入；試玩版打包時把圖片嵌進網頁。
-- `tools/nai-gen.js`：開發用生圖工具；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動，成人模式關閉，不生性行為姿勢）。
+- `tools/nai-gen.js`：開發用生圖工具（任意尺寸 `WxH`、`--style none`／`--raw` 自訂畫風、每張存 `.json`、`--from` 沿用參數改圖）；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動，成人模式關閉，不生性行為姿勢）。
 - `.claspignore`：白名單，只推要上 GAS 的 `.js`／`.html`／`appsscript.json`。新增檔案要加 `!檔名`；**tests/、tools/ 絕對不能推**（GAS 所有 .js 共用全域，會函式衝突）。
 
 ## 部署
@@ -67,6 +67,7 @@
 - 記憶：`gen.<id>.mem = { summary, turns }`，summary 由 AI 每次整合（200 字內），turns 只留最近 2 回合；對話次數不限（`FARM_CHAT_DAILY_MAX_ = 0`，CacheService 仍記數）。
 
 ## 規則
+- **使用者要求的圖片樣式一律配合**：畫風、構圖、尺寸、服裝、性感程度照使用者說的畫，預設畫風只在沒指定時用；先畫一張再依回饋改，不要自行保守化或拿預設頂回去（細節見 `.claude/skills/3g-art/` 的「最高原則」）。邊界只有：全員成年、不畫性行為、裸露只在使用者明確開成人模式時、不超出 NovelAI 免費範圍。
 - **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。
 - API Key 只放 GAS「指令碼屬性」，名稱和 FATE 一樣都接受：OpenRouter `OAPIKEY`／`OPENROUTER_API_KEY`，NovelAI `NAI_API_KEY`／`NAIKEY`／`NOVELAI_API_KEY`／`NAPIKEY`（`KEY_NAMES_`，照順序取第一個有值的），程式只用名稱讀取。
 - OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
