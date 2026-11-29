@@ -1823,6 +1823,7 @@
       if (pw) { P.path = pw; P.after = { x: tx, y: ty, warp: true }; } else toast('走不過去');
       return;
     }
+    if (tx === P.x && ty === P.y && t === 's' && !VISIT) { P.path = []; P.after = null; return fieldAction(tx, ty); }   /* 點自己腳下的田：原地鋤／種／澆，不用先走開 */
     var hasDebris = !!debrisAt(tx, ty);
     var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQVJhIY'.indexOf(t) >= 0;
     if (actable) { if (!goDo(tx, ty)) toast('走不過去'); return; }
@@ -1846,6 +1847,7 @@
     if (toolLv('net') && M.outdoor && bugNear(f.x + 0.5, f.y + 0.5, netR())) return swingNet(f.x, f.y);
     if (debrisAt(f.x, f.y)) return clearDebris(f.x, f.y);
     if (t === 's') return fieldAction(f.x, f.y);
+    if (!VISIT && getT(P.x, P.y) === 's' && 'SXLnwEBUkCTNRZMQVJhIYP'.indexOf(t) < 0) return fieldAction(P.x, P.y);   /* 前面沒東西可做、腳下是田：處理腳下這格 */
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
     if (t === 'J') return openNpc('mayor');
     if (t === 'h') return S.spring >= 2 ? soak(undefined) : openSpringBuild();
