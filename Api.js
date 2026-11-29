@@ -176,7 +176,9 @@ const ART_STYLE_PRESETS_ = {
   'painterly': 'painterly, impasto, rich colors, high contrast, dramatic lighting',
   'flat': 'anime coloring, clean lineart, vibrant colors, cel shading',
   'manga': 'monochrome, greyscale, manga style, screentones, high contrast',
-  'ink': 'ink wash painting, sumi-e, traditional chinese painting, brush strokes, muted colors, red accents, paper texture'
+  'ink': 'ink wash painting, sumi-e, traditional chinese painting, brush strokes, muted colors, red accents, paper texture',
+  // 華麗暗光（使用者 2026-11-29 提供參考圖：暗背景、強打光、光澤皮膚與頭髮、金色細節）
+  'glam': 'sharp lineart, detailed lineart, dark atmosphere, deep shadows, glossy lips, dark background, dramatic lighting, rim lighting, cinematic lighting, high contrast, shiny skin, glossy, shiny hair, detailed shading, intricate details, gold accents, sparkle, light particles, bokeh, depth of field, sharp focus'
 };
 // V5 品質已經很穩，共用負面詞保持精簡（舊式一長串會讓畫面變灰、變保守）
 const NAI_DEFAULT_UC_ = 'worst quality, bad quality, lowres, jpeg artifacts, watermark, signature, text, speech bubble, censored, mosaic censoring, bar censor';

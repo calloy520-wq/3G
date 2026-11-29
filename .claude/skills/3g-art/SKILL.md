@@ -132,3 +132,9 @@ node --check Api.js && node tests/run-tests.js
 - 提示詞照遊戲內發明圖示（`farmInventIcon`）：`no humans, game item icon, painted rpg inventory item, single object, isolated, <英文外觀>, vivid colors, cel shading, bold clean outline, centered, transparent background`，scale 7，1024×1024；負面詞 `scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded`。轉 WebP 保留透明。
 - **智能合成的發明圖示**不放專案：玩家各自的發明由遊戲當場畫，縮成 96px 存試算表「Farm_Icons」分頁（一個發明一列，只存自己的），瀏覽器也存一份。
 - 地圖上的採集點、攤子、椰子樹、礁石等小物放 `assets/props/`（海邊是 `b_*.webp`）。
+
+## 第二畫風「華麗暗光」`glam`（2026-11-29 使用者提供參考圖試畫中）
+- 參考：暗背景、強打光、皮膚頭髮有光澤、金色細節、銳利線條。`Api.js` 的 `ART_STYLE_PRESETS_.glam`，用 `--style glam`。
+- 負面詞加：`pastel colors, soft lighting, watercolor, washed out, bright background`（不然會跑回甜美風）；這個畫風不要擋 `lips`、`semi-realistic`。
+- 試畫結果：司徒雪（加強版接近參考）、燕紅綾（手遊卡牌感，嘴唇偏濃）、沈香凝（氣氛好，琵琶弦太多）。
+- 之後打算在遊戲裡做成可選的畫風選項；目前遊戲預設仍是 `sweet`。
