@@ -2748,6 +2748,7 @@
     if (b.dataset.ip === 'again') return introPortrait();
     if (b.dataset.ip === 'ok') return makeChibi('intro');
     if (b.dataset.ip === 'skip') { introAt++; return showIntro(); }
+    if (b.dataset.ip === 'cloth') { introAt = INTRO.findIndex(function (x) { return x.starter; }); return openStarter(); }   /* 外形不動、不重新翻譯 */
     if (b.dataset.ip === 'back') { introAt = INTRO.findIndex(function (x) { return x.look; }); return openLookPicker(true); }
     if (b.dataset.ward === 'open') return openWardrobe();
     if (b.dataset.ward === 'draw') return drawMe();
@@ -4155,7 +4156,7 @@
   }
   /* 穿越時的衣服：玩家自己寫（現代服裝照原文翻，不強制古風），創角這一次免費 */
   function openModernDesign(msg) {
-    var prev = (S.avatar.custom || []).filter(function (c) { return c.name === '穿越時的衣服'; }).pop();
+    var prev = (S.avatar.custom || []).filter(function (c) { return c.name === '穿越時的衣服'; }).pop() || (S.avatar.modernZh ? { zh: S.avatar.modernZh } : null);   /* 改選別套再選回來也帶出上次寫的字 */
     showPanel('<div class="vn">' + npcHead('mayor', '妳說妳從很遠的地方來……那天妳穿的是什麼樣的衣服？') + '</div>' +
       '<p class="pr">用中文寫穿越那天穿的衣服，例如「白色連帽衛衣、牛仔褲、球鞋」。不寫就用毛衣（男主角是連帽衫）配牛仔褲。</p>' +
       '<textarea class="txt" id="mdText" maxlength="80" rows="3" placeholder="穿越那天穿的衣服……">' + esc(prev ? prev.zh : '') + '</textarea><p id="mdMsg" class="pr">' + esc(msg || '') + '</p>' +
@@ -4163,6 +4164,7 @@
   }
   function saveModernDesign() {
     var t = ((document.getElementById('mdText') || {}).value || '').trim(), m = document.getElementById('mdMsg');
+    S.avatar.modernZh = t;
     var wear = function () { resetStarter(); if (S.avatar.wardrobe.indexOf('modern') < 0) S.avatar.wardrobe.push('modern'); S.avatar.outfit = 'modern'; save(); introPortrait(); };
     if (!t) return wear();
     if (m) m.textContent = '請裁縫看看……';
@@ -4177,7 +4179,7 @@
       IP_DRAFT = res.base64; CHAT_IMG[avatarSig()] = res.base64; imgStore(avatarSig(), res.base64);
       showPanel('<h2>這是妳嗎？</h2><div class="cbprev" style="background:none"><img src="' + IP_DRAFT + '" alt="" data-zoom="1" style="height:auto;max-height:52vh;max-width:100%"></div>' +
         '<p class="pr">滿意的話，接著照這個樣子畫地圖上走路的 Q 版。</p>' +
-        '<div class="btns" style="flex-wrap:wrap"><button type="button" data-ip="again">重畫（換一張）</button><button type="button" data-ip="back">改外形或衣服</button><button class="main" type="button" data-ip="ok">就是我！</button></div>', true);
+        '<div class="btns" style="flex-wrap:wrap"><button type="button" data-ip="again">重畫（換一張）</button><button type="button" data-ip="cloth">只改衣服</button><button type="button" data-ip="back">改外形</button><button class="main" type="button" data-ip="ok">就是我！</button></div>', true);
     }).withFailureHandler(function (err) {
       showPanel('<h2>畫不出來</h2><p>' + esc(err && err.message ? err.message : '連線不穩') + '</p><div class="btns"><button type="button" data-ip="skip">先用預設樣子</button><button class="main" type="button" data-ip="again">再試一次</button></div>', true);
     }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), 'stand', artStyleSel());
