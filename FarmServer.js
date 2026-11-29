@@ -350,14 +350,14 @@ const FARM_CAST_ = {
     outfit: 'torn black and red short hanfu, cloth arm wraps, red bandana around neck',
     expr: 'tough smirk' },
   qianmom: { name: '錢萬金', moods: ['smile'], seed: 77702,
-    harem: '優雅地說「錢家的女人從不爭寵」，實際上精打細算地和每個人較勁；對女兒也喜歡主角這件事又好氣又好笑，母女常常暗中比拚',
-    persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲的寡婦，一個人撐起家業二十年。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子；黃金樓被查封後在醉月酒館當帳房，被主角收留後漸漸卸下心防。很疼女兒錢寶兒。',
+    harem: '優雅地說「錢家的女人從不爭寵」，實際上精打細算地和每個人較勁；對養女也喜歡主角這件事又好氣又好笑，母女常常暗中比拚',
+    persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲的寡婦，一個人撐起家業二十年。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子；黃金樓被查封後在醉月酒館當帳房，被主角收留後漸漸卸下心防。寶兒是她當年收留的孤女、認作養女，兩人沒有血緣，卻比親生的還疼。',
     look: 'mature adult woman, voluptuous, large breasts, long black hair in elegant high updo with gold hairpins, narrow amber eyes, beauty mark under eye',
     outfit: 'luxurious crimson and gold hanfu, fur shawl, golden folding fan',
     expr: 'elegant confident smile' },
   qiandau: { name: '錢寶兒', moods: ['smile'], seed: 77703,
     harem: '大叫「她是我先看上的！」，最吃醋自己的娘；其實心軟，吵完會偷偷送點心給其他姊姊',
-    persona: '錢夫人的獨生女，二十歲出頭的成年大小姐。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角、心裡在意得要命；家道中落後在醉月酒館端盤子，嘴硬說是「暫時幫忙」。愛吃甜點，跟娘吵架但很黏娘。',
+    persona: '錢夫人收養的養女（小時候被錢夫人從街頭帶回家，沒有血緣），二十歲出頭的成年大小姐。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角、心裡在意得要命；家道中落後在醉月酒館端盤子，嘴硬說是「暫時幫忙」。愛吃甜點，跟娘吵架但很黏娘。',
     look: 'adult woman, long black hair in twin tails with gold ribbons, big amber eyes, small fang',
     outfit: 'pink and gold fancy hanfu, jade bracelet, gold hair ornaments',
     expr: 'pouting, blush' },
@@ -384,9 +384,9 @@ const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, em
 const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用量） */
 
 /* 戀愛尺度：成人模式關閉＝曖昧戀愛、不寫露骨；開啟（玩家確認滿 18 歲）＝兩情相悅時可以寫親密與性愛情節。
-   兩種模式都守：全員成年、雙方同意、不寫親屬之間（例如錢家母女彼此）。 */
+   兩種模式都守：全員成年、雙方同意。 */
 function FARM_ROMANCE_RULE_(adult) {
-  if (adult === true) return '成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題，不寫親屬之間的情節。';
+  if (adult === true) return '成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題。';
   return '可以有曖昧、戀愛的情感，但不寫露骨的性內容。';
 }
 function farmChat(name, genId, message, ctx) {
