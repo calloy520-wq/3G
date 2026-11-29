@@ -778,7 +778,7 @@
       '<h3>材料</h3><div class="bagl"><span class="bagi">🪵 木料 <b>' + S.mat.wood + '</b></span><span class="bagi">🪨 石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
       '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
       (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '') + fieldHtml();
-    showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
+    showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<div class="btns"><button type="button" data-autofish="1">🎣 釣魚：' + (autoFish() ? '自動 ✅' : '手動拉竿') + '</button></div>' + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
       var lv = toolLv(k), B = TOOL_BASIC[k], mk = '';
       if (!lv && B) { var ok = S.mat.wood >= B.wood && S.mat.stone >= B.stone; mk = '<button type="button" data-tmake="' + k + '"' + (ok ? '' : ' disabled') + '>自己做（木 ' + B.wood + (B.stone ? '、石 ' + B.stone : '') + '）</button>'; }
       return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + (lv ? TOOLS[k].name : '・' + TOOLS[k].name) + '<br><span class="pr">' + toolEffect(k, lv) + '</span></span>' + mk + '</div>';
@@ -2903,6 +2903,7 @@
     if (b.dataset.kitchenopen) return openKitchen();
     if (b.dataset.ctab) { magicKeepWish(); CRAFT_TAB = b.dataset.ctab; return openCraft(); }
     if (b.dataset.cmode) { CRAFT_ALL = !CRAFT_ALL; return openCraft(); }
+    if (b.dataset.autofish) { try { localStorage.setItem('farm_autofish', autoFish() ? '0' : '1'); } catch (e) { /* 略過 */ } return openTools(autoFish() ? '釣魚改成自動：拋竿約 2 秒自動收竿' : '釣魚改成手動拉竿：稀有魚比較容易上鉤'); }
     if (b.dataset.cok) { CRAFT_OK = !CRAFT_OK; return openCraft(); }
     if (b.dataset.craft) return doCraft(b.dataset.craft);
     if (b.dataset.magicadd) { magicKeepWish(); var mk = b.dataset.magicadd; if (haveOf(mk) > (MAGIC[mk] || 0) && Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; }).concat([mk]).filter(function (v, i, a) { return a.indexOf(v) === i; }).length <= 8) MAGIC[mk] = (MAGIC[mk] || 0) + 1; else toast('最多放 8 種、不能超過身上有的'); return openCraft(); }
@@ -3267,15 +3268,20 @@
   var FISHING = null;
   function startFishing(tx, ty) {
     if (!spend(skillLv('fish') >= 5 ? 1 : 2)) return;
-    FISHING = { phase: 'wait', t: 1.2 + Math.random() * 2.3, bx: tx, by: ty, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, vel: 0, prog: 0.4, hold: false };
-    anim('walk'); refreshHud(); toast('拋竿……等魚上鉤。上鉤後按住「動作」或螢幕，綠框往右；放開往左');
+    var auto = autoFish();
+    FISHING = { phase: 'wait', auto: auto, t: auto ? Math.max(0.8, 2 - skillLv('fish') * 0.12) : 1.2 + Math.random() * 2.3, bx: tx, by: ty, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, vel: 0, prog: 0.4, hold: false };
+    anim('walk'); refreshHud(); toast(auto ? '拋竿……🎣 自動釣魚中' : '拋竿……等魚上鉤。上鉤後按住「動作」或螢幕，綠框往右；放開往左');
   }
+  /* 自動釣魚（預設）：約 2 秒上鉤，釣魚等級越高越快、越容易釣到難的魚；手動拉竿保留給想玩的人，稀有魚比較容易上鉤 */
+  function autoFish() { try { return localStorage.getItem('farm_autofish') !== '0'; } catch (e) { return true; } }
+  function autoCatch(f) { var lv = skillLv('fish'); return Math.random() < Math.max(0.35, Math.min(0.97, 0.78 + lv * 0.025 + (Math.max(1, toolLv('rod')) - 1) * 0.04 - (f.diff - 1) * 0.3)); }
   function pickFish() {
     if (M && M.id === 'beach') { var sp = SEA_FISH.filter(function (f) { return f.seasons.indexOf(seasonIdx()) >= 0 && (!f.lv || skillLv('fish') >= f.lv); }).map(function (f) { return Object.assign({ sell: GOODS[f.k].sell }, f); }), st2 = 0; sp.forEach(function (f) { st2 += f.w; }); var r2 = Math.random() * st2; for (var j = 0; j < sp.length; j++) { r2 -= sp[j].w; if (r2 <= 0) return sp[j]; } return sp[0]; }
     var s = seasonIdx(), lv = skillLv('fish'), pool = FISH.filter(function (f) { return f.seasons.indexOf(s) >= 0 && (!f.lv || lv >= f.lv); }), tot = 0;
     var rl = Math.max(1, toolLv('rod'));
     if (rl >= 4 && lv >= 7 && lv < 10) pool = pool.concat(FISH.filter(function (f) { return f.legend; }));
-    var wt = function (f) { return f.w * (f.k === 'fish_crucian' ? Math.max(0.4, 1 - lv * 0.06 - (rl - 1) * 0.08) : 1 + (f.lv ? lv * 0.05 : 0) + (f.sell > 200 || f.lv ? (rl - 1) * 0.15 : 0)); };
+    var manual = !autoFish();
+    var wt = function (f) { return (manual && (f.sell >= 300 || f.lv) ? 1.3 : 1) * f.w * (f.k === 'fish_crucian' ? Math.max(0.4, 1 - lv * 0.06 - (rl - 1) * 0.08) : 1 + (f.lv ? lv * 0.05 : 0) + (f.sell > 200 || f.lv ? (rl - 1) * 0.15 : 0)); };
     pool.forEach(function (f) { tot += wt(f); });
     var r = Math.random() * tot;
     for (var i = 0; i < pool.length; i++) { r -= wt(pool[i]); if (r <= 0) return pool[i]; }
@@ -3283,9 +3289,11 @@
   }
   function stepFishing(dt) {
     var F = FISHING;
-    if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = 0.8; F.fish = pickFish(); toast('魚上鉤了！'); } return; }
-    if (F.phase === 'bite') { F.t -= dt; if (F.t <= 0) F.phase = 'reel'; return; }
+    if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(); toast('魚上鉤了！'); } return; }
+    if (F.phase === 'bite') { F.t -= dt; if (F.t <= 0) { if (F.auto) { F.prog = autoCatch(F.fish) ? 1 : 0; } else F.phase = 'reel'; } if (!F.auto || F.t > 0) return; }
+    if (F.auto && F.prog < 1) { FISHING = null; toast('魚跑掉了……（等級越高越不容易跑）'); return; }
     var d = Math.pow(F.fish.diff, 1.3);
+    if (!F.auto) {
     /* 魚：走走停停；普通魚很好釣，金鯉、錦鯉、龍鬚鯉才需要技巧 */
     F.tt -= dt; if (F.tt <= 0) { F.target = 0.08 + Math.random() * 0.84; F.tt = (0.7 + Math.random() * 1.1) / d; }
     F.pos += (F.target - F.pos) * Math.min(1, dt * 1.3 * d);
@@ -3293,6 +3301,7 @@
     F.zone += (F.hold ? 0.85 : -0.7) * dt; F.zone = Math.max(0, Math.min(1, F.zone));
     var flv = skillLv('fish');
     if (Math.abs(F.zone - F.pos) < fishZone()) F.prog += dt * 0.42 * (1 + flv * 0.04); else F.prog -= dt * (0.08 + 0.07 * F.fish.diff);
+    }
     if (F.prog >= 1) {
       var g = GOODS[F.fish.k]; S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1; addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14);
       gainXp('fish', 3 + Math.round(d * 4));

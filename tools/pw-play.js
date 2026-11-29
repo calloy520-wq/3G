@@ -4,6 +4,7 @@
 //   const { page, T, close } = await openGame({ save: { day: 15, money: 5000 }, hook: ['openCraft', 'newDay'], phone: true });
 //   await page.evaluate(() => window.__T.openCraft()); await page.screenshot({ path: '/tmp/x.png' }); await close();
 // - save：會合併進一個「已過序章」的存檔（給 {} 就是新存檔；要看序章就給 save: null）
+// - expose：額外掛在 __T 上的原始碼片段，例如 "fishing: function () { return FISHING; }"（拿得到遊戲內部變數）
 // - hook：要從遊戲內部拿出來用的函式名稱，會掛在 window.__T（另外固定有 __T.S() 拿存檔、__T.M() 拿地圖）
 // - answers：假伺服器回覆 { farmChat: (...args) => ({ reply: '…' }) }
 // - phone：用 iPhone 13 尺寸（會補上 GAS 加的 viewport meta）
@@ -15,7 +16,7 @@ async function openGame(opt) {
   opt = opt || {};
   let s = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const names = (opt.hook || []).map(n => n + ': typeof ' + n + " !== 'undefined' ? " + n + ' : null').join(', ');
-  s = s.replace('  function hillDay() {', '  window.__T = { S: function () { return S; }, M: function () { return M; }' + (names ? ', ' + names : '') + ' };\n  function hillDay() {');
+  s = s.replace('  function hillDay() {', '  window.__T = { S: function () { return S; }, M: function () { return M; }' + (names ? ', ' + names : '') + (opt.expose ? ', ' + opt.expose : '') + ' };\n  function hillDay() {');
   if (opt.phone) s = '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">\n' + s;
   const tmp = path.join(ROOT, '.farm-test.html'); fs.writeFileSync(tmp, s);
   const browser = await chromium.launch();
