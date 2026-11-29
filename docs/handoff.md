@@ -16,6 +16,9 @@
 - 推送前：`for f in *.js; do node --check $f; done` ＋ `node tests/run-tests.js`（目前 61 個測試）。
 - 最後一次上線：2026-11-29，commit `24d209b`。之後工作分支多了文件與 tools（不影響遊戲）。
 
+## 2.1 多視窗分工（2026-11-29 使用者定案）
+- 主視窗（`ccr-ce8ebffb-hhn6v7`）：遊戲功能、合併、上線。美術視窗：只做美術、推自己的分支、不合併 main、不上線；`Farm.html` 只動 `ITEM_PIC` 與顯示圖示必要的小改動；主視窗在改的創角／衣服（`openModernDesign`、`resetStarter`、`farmDescribe`、`farmPlayerImage`）不碰。每張圖透明背景、一次一張、使用者說好才收；一批做完回報分支、圖片清單、`Farm.html` 改了哪幾行。
+
 ## 3. 開發工具（都在 `tools/`，不會推上 GAS）
 | 工具 | 用途 |
 |---|---|

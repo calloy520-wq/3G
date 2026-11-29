@@ -14,7 +14,13 @@ def main():
     if len(a) < 2:
         print(__doc__); sys.exit(1)
     src, key = a[0], a[1]
-    im = Image.open(src).convert('RGBA')
+    im = Image.open(src)
+    if im.mode != 'RGBA':
+        print('警告：原圖是 %s，不是 RGBA（沒有透明通道）' % im.mode)
+    im = im.convert('RGBA')
+    W0, H0 = im.size
+    corner = [im.getpixel(p)[3] for p in ((0, 0), (W0 - 1, 0), (0, H0 - 1), (W0 - 1, H0 - 1))]
+    print('原圖角落 alpha：%s（接近 0 才是透明背景）' % corner)
     alpha = im.getchannel('A')
     if alpha.getextrema()[0] == 255:
         print('警告：這張沒有透明背景（白底），先用 tools/cutout-white.py 去背')
@@ -25,6 +31,8 @@ def main():
     out = os.path.join(ROOT, 'assets', 'icons', 'i_' + key + '.webp')
     old = os.path.getsize(out) if os.path.exists(out) else 0
     im.save(out, 'WEBP', quality=82, method=6)
+    chk = Image.open(out)
+    print('WebP 模式 %s（要是 RGBA）' % chk.mode)
     print('存好 %s  %dx%d  %d bytes%s' % (os.path.relpath(out, ROOT), im.width, im.height, os.path.getsize(out),
                                           '（取代舊圖 %d bytes）' % old if old else '（新圖）'))
     if '--no-register' in sys.argv:
