@@ -697,6 +697,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
 // ---------- 生圖導演（參考 FATE）：先請 AI 讀這一刻，決定構圖、姿勢、服裝、表情，再交給 NovelAI ----------
 const FARM_DIRECTOR_RULES_ = [
   'You are an elite visual director and NovelAI Diffusion V5 prompt writer for an ancient-China farming romance game.',
+  'Everyone in this story, the heroine, the player and anyone else, is an adult woman over twenty; words like 孩子 or 丫頭 are only affectionate teasing between adults.',
   'Read the moment (Traditional Chinese) and output ONE cinematic shot centered on the heroine. 100% English, crisp Danbooru tags plus at most one short natural-language clause for mood or lighting.',
   'RULES:',
   '1. PEOPLE FIRST: her face, expression and body language are the subject; props and scenery are atmosphere and never fill the frame.',
@@ -936,7 +937,9 @@ function farmUcMinus_(uc, prompt) {
 /* 脫外衣：導演寫了 no outer robe／inner robe only 時，把預設外衣的詞拿掉並擋掉，不然畫出來跟沒脫一樣 */
 function farmOuterOff_(outfit, def) {
   const o = String(outfit || '');
-  if (!/no outer|without (the |her )?outer|outer (robe|layer|clothes|coat) (removed|off|taken off)|inner (robe|layer|clothes)? ?only|only (an |the |her )?(thin )?inner|chemise only|only (a |the )?(thin )?chemise/i.test(o)) return { outfit: o, uc: '' };
+  const inner = /inner robe|inner layer|inner clothes|chemise|undershirt|underrobe|juban/i, d0 = String(def || '');
+  const innerNew = (o.match(new RegExp(inner.source, 'gi')) || []).some(function (w) { return d0.toLowerCase().indexOf(w.toLowerCase()) < 0; });   /* 內衫是預設服裝本來就有的（紅綾、香凝）不算 */
+  if (!innerNew && !/no outer|without (the |her )?outer|outer (robe|layer|clothes|coat)[^,]{0,12}(removed|off|slipp|fall|drop)|undressing|loose clothes|loosened clothes|robe (slipping|slipped|off)/i.test(o)) return { outfit: o, uc: '' };
   const keep = /inner|chemise|sash|belt|chinese clothes|ribbon|jewel|earring|necklace|bracelet|armlet|anklet/i;
   const drop = String(def || '').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && !keep.test(t); });
   const left = o.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && drop.map(function (x) { return x.toLowerCase(); }).indexOf(t.toLowerCase()) < 0; });
@@ -1039,7 +1042,10 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const parts = d && (d.scene || d.action) ? d : fb ? Object.assign(fb, { action: third ? 'standing close together, looking at each other' : fb.action }) : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
   if (third && d) d.action = String(d.action || '').replace(/,?\s*pov hands/gi, '');   /* 第三人稱主角入鏡，沒有「鏡頭的手」 */
   if (third) { parts.player = farmTags_(String(d && d.player_action || '').replace(/,?\s*pov hands/gi, ''), 160) || 'standing beside her, smiling'; parts.look = c.look; const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(d && d.outfit || ''))); if (po) parts.playerOutfit = po; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
+  if (third && fb && !d) parts.playerOutfit = /nude/.test(fb.outfit) ? 'nude, completely nude' : /towel/.test(fb.outfit) ? 'wrapped in towel, bare shoulders' : parts.playerOutfit;   /* 導演失敗：主角也照溫泉／被窩 */
   if (d && Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
+  /* 同一個被窩或池子：她光著，同框的人導演只寫睡衣或沒寫，就跟著一起光著（同框的人有寫自己的衣服才照寫） */
+  if (parts.others && FARM_NUDE_RE_.test(String(parts.outfit || '')) && /同床|被窩|溫泉|泡湯|泡澡/.test([c.place, farmCardText_(c.card)].join(' '))) parts.others.forEach(function (o) { if (!o.outfit || /^(sleepwear|nightgown|pajamas)\b/i.test(String(o.outfit))) o.outfit = 'nude, completely nude'; });
   if (third && parts.others) parts.others.forEach(function (o) { o.action = String(o.action || '').replace(/,?\s*pov hands/gi, ''); });
   const out = farmDrawCast_(name, charId, parts, adult);
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */

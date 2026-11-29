@@ -877,6 +877,10 @@ test('farm：第二輪——光著鑽被窩、脫外衣拿掉外衣、第一人�
   const O = c0.farmOuterOff_('white hanfu, black collar, wide sleeves, white inner robe, no outer robe, black sash', 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves');
   assert.ok(!/white hanfu|black collar|wide sleeves/.test(O.outfit) && /inner robe/.test(O.outfit) && /black sash/.test(O.outfit) && /white hanfu/.test(O.uc), '脫外衣：拿掉預設外衣並擋掉');
   assert.strictEqual(c0.farmOuterOff_('white hanfu, wet clothes', 'white hanfu').outfit, 'white hanfu, wet clothes');
+  const O2 = c0.farmOuterOff_('white hanfu, black collar, black sash, loose clothes, inner robe, undressing', 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves');
+  assert.ok(!/white hanfu|black collar/.test(O2.outfit) && /black sash/.test(O2.outfit), '導演只寫 inner robe／loose clothes 也算脫外衣，腰帶留著');
+  const O3 = c0.farmOuterOff_('crimson hanfu, white inner robe, white wide sleeves', 'chinese clothes, crimson hanfu, white inner robe, white wide sleeves');
+  assert.ok(/crimson hanfu/.test(O3.outfit) && !O3.uc, '內衫本來就是預設服裝的一部分（紅綾）不算脫外衣');
   const K = c0.farmSoloKiss_('french kiss, tongue, pov hands');
   assert.ok(/tongue/.test(K) && /leaning toward viewer/.test(K) && /closed eyes/.test(K), '第一人稱吻：舌頭照留，補靠近、閉眼');
   assert.strictEqual(c0.farmSoloKiss_('source#kiss, tongue'), 'source#kiss, tongue');
@@ -891,6 +895,18 @@ test('farm：第二輪——光著鑽被窩、脫外衣拿掉外衣、第一人�
   c.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '解開浴巾', reply: '（她任由浴巾滑落）壞心眼的孩子。', place: '自家溫泉・泡澡中', card: { wear: '無', where: '溫泉' } });
   assert.ok(dir.includes('壞心眼的傢伙') && !dir.includes('孩子'), '導演收到的字已換掉');
   assert.ok(/nude/.test(nai.input) && /hot spring/.test(nai.input) && !/black collar/.test(nai.input), '導演失敗：照溫泉和小卡穿著，不回白天衣服');
+  c.farmChatImage('甲', 'doctor', 'shy', '', true, { view: 'third', look: { base: 'a', body: 'long pink hair', outfit: 'light blue hanfu' }, msg: '解開浴巾', reply: '（她任由浴巾滑落）', place: '自家溫泉・泡澡中', card: { wear: '無' } });
+  const pc = nai.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(/nude/.test(pc[0]) && /nude/.test(pc[1]) && !/light blue hanfu/.test(pc[1]), '第三人稱導演失敗：主角也照溫泉光著');
+  const st2 = farmStubs(); let nai2 = null, sys2 = '';
+  st2.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st2.LockService = st.LockService;
+  st2.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { sys2 = JSON.parse(o.payload).messages[0].content; return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ scene: 'bedroom, night, bed', outfit: 'nude, completely nude', action: 'lying in bed, hug', expression: 'blush', others: [{ id: 'qianmom', outfit: 'sleepwear', action: 'lying in bed', expression: 'smile' }, { id: 'qiandau', outfit: 'red silk sleepwear, loose neckline', action: 'lying', expression: 'smile' }] }) } }] })); } nai2 = JSON.parse(o.payload); return resp(200, ''); } };
+  const c2 = load(st2);
+  c2.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '一起睡', reply: '（她窩進被窩，肌膚相貼）', place: '玩家家裡的臥房，夜裡同床', card: { wear: '無' }, others: ['qianmom', 'qiandau'] });
+  const bc = nai2.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(/nude/.test(bc[1]) && !/sleepwear/.test(bc[1]) && /red silk sleepwear/.test(bc[2]), '同一個被窩：只寫睡衣的跟著光著，有寫自己衣服的照寫');
+  assert.ok(sys2.includes('adult woman over twenty'), '導演規則開頭寫明全員成年');
 });
 
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
