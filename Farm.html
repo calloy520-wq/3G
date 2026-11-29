@@ -822,6 +822,8 @@
     for (y = houseY0(houseLv); y <= 4; y++) for (x = 2; x < 2 + HB.w; x++) set(x, y, 'H');
     set(hdoor.x, hdoor.y, 'D');
     warps[fidx(hdoor.x, hdoor.y)] = { to: 'house', name: '家' };
+    /* 老梨樹：屋子右邊空一格（錢夫人二十年前在這裡撿到寶兒），擴建後跟著往右 */
+    var pearX = 2 + HB.w + 1; set(pearX, 3, 'P');
     for (x = 2; x <= 23; x++) set(x, 6, 'p');
     for (y = 1; y <= 5; y++) { set(14, y, 'p'); set(15, y, 'p'); }
     set(14, 0, 'E'); set(15, 0, 'E');
@@ -847,7 +849,7 @@
     set(23, 5, 'n'); signs[fidx(23, 5)] = '牧場：雞舍、牛棚（動物之後開放）';
     set(20, 25, 'n'); signs[fidx(20, 25)] = '釣魚（即將開放）';
     set(23, 14, 'n'); signs[fidx(23, 14)] = '樹林：撿樹枝、敲石頭，取得木料石料';
-    [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]].forEach(function (p) { if (get(p[0], p[1]) === 'g') set(p[0], p[1], 't'); });
+    [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]].forEach(function (p) { if (get(p[0], p[1]) === 'g' && !(Math.abs(p[0] - pearX) <= 1 && p[1] <= 4)) set(p[0], p[1], 't'); });   /* 梨樹周圍不種松樹，免得從樹冠冒出來 */
     [[4, 24], [9, 24], [14, 24], [17, 24], [26, 24], [31, 24], [36, 24]].forEach(function (p) { set(p[0], p[1], 'y'); });
     var r = rng(77);
     for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
@@ -1821,6 +1823,7 @@
       return;
     }
     if (t === 'n') return toast(M.signs[idx(f.x, f.y)] || '告示牌');
+    if (t === 'P') { var ps = story().step || ''; return toast(story().qianFell ? '🌸 老梨樹：錢夫人說，二十年前就是在這裡撿到寶兒的。樹下的位子，一直替她們留著。' : (ps && ps.indexOf('c1') !== 0 ? '🌸 老梨樹：二十年前，錢夫人在這棵樹下撿到了寶兒。' : '🌸 一棵很老的梨樹，開滿了白花。')); }
     if (t === 'B') return openSleep();
     if (t === 'U') return openUpgrade();
     if (t === 'k') return openKitchen();
@@ -4102,7 +4105,7 @@
   function inPasture(x, y) { return M.id === 'farm' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1; }
   function drawFarmTile(x, y) {
     var t = getT(x, y), px = x * TS, py = y * TS;
-    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S' || t === 'Q' || t === 'V' || t === 'J' || t === 'h' || t === 'I' || t === 'Y') drawGrass(x, y, false);
+    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S' || t === 'Q' || t === 'V' || t === 'J' || t === 'h' || t === 'I' || t === 'Y' || t === 'P') drawGrass(x, y, false);
     if (t === 'A') { ctx.fillStyle = (x + y) % 2 ? '#a79a9e' : '#9e9196'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(60,40,60,0.15)'; ctx.fillRect(px, py + TS - 3, TS, 3); }
     if (t === 'J') drawQuestBoard(px, py);
     if (t === 'h') drawSpring(x, y);
@@ -4129,6 +4132,7 @@
     if (t === 's') drawSoil(x, y);
     if (t === 't') drawPine(px, py);
     if (t === 'y') drawWillow(px, py);
+    if (t === 'P') drawPear(px, py);
     if (t === 'f') drawBamboo(x, y);
     if (t === 'n') drawSign(px, py);
     if (t === 'X') drawBox(px, py);
@@ -4259,6 +4263,14 @@
     ctx.fillStyle = '#2f5a39'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#3b6d44'; ctx.beginPath(); ctx.ellipse(px + 24, py + 20, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#4a7f50'; ctx.beginPath(); ctx.ellipse(px + 24, py + 11, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  /* 老梨樹（滿樹白花，AI 畫 props/pear.webp）；沒圖時畫一棵白花樹 */
+  function drawPear(px, py) {
+    if (drawProp('pear', px, py, 2.2, true)) return;
+    ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(px + 24, py + 44, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5e4130'; ctx.fillRect(px + 19, py + 14, 10, 30);
+    ctx.fillStyle = '#f4f2ea'; ctx.beginPath(); ctx.ellipse(px + 24, py + 6, 30, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#a9c98a'; for (var i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(px + 6 + i * 7, py + (i % 2 ? 0 : 10), 3, 0, Math.PI * 2); ctx.fill(); }
   }
   function drawWillow(px, py) {
     if (drawProp('willow', px, py, 1.35, true)) return;

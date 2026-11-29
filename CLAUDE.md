@@ -45,6 +45,7 @@
 - 曆法與節慶：不用年號，一季一個月（`MONTHS` 春＝正月、夏＝五月、秋＝八月、冬＝臘月，各 30 天，`dateParts()` 回 `full` 如「正月十五」）。節慶 `FESTS`（新春 正月初一、元宵燈會 正月十五、端午 五月初五、七夕 五月二十、中秋 八月十五、臘八 臘月初八、除夕 臘月三十）：當天鎮上掛燈籠、起床畫面與選單「節慶」可參加，一年一次記在 `S.fest[key] = 年`；邀約事件圖 lantern／moon／qixi／newyear。
 - 作物圖：`c_sprout`（發芽）、`c_young`（長大中）、`c_<作物>`（成熟），樹枝 `branch2`；沒圖時 `drawCrop` 退回程式畫。
 - 後山圖：`h_cliff`（石壁一排）、`h_pond`（小潭＋瀑布，整張蓋在水格上，`drawHillBig`）、`h_vein`、`h_herb`。**美術盡量找 NovelAI 畫，程式畫只當沒圖時的備案。**
+- 老梨樹：農場地圖格子 `P`（屋子右邊空一格 `2 + 房子寬 + 1, 3`，擴建跟著移；附近不種松樹），圖 `assets/props/pear.webp`（`drawPear`），點了顯示錢夫人在這裡撿到寶兒的故事。
 - 田地小物（v18）：`assets/props/<k>.webp`（pine／willow／well／sign／box／quest／visit／weed／stone／rock／stump），`drawProp()` 有圖用圖；籬笆、樹枝仍程式畫。
 - 醫館（`doctor`，女大夫白芷）：鎮上 (7,14)；昏倒送醫（付診金、第一次有初遇劇情）、針灸、人參雞湯、強身散（`S.vigor`，體力上限 `stamMax()`）、收購草藥（`bag.herb`，拔雜草掉落）。
 - 雞（v19）：吃飽的大雞每天自動在雞窩下 1 顆蛋（沒餵三成機會），存在 `S.nest`（上限 `NEST_MAX` 12，不收也會累積、滿了停）；雞舍點雞窩 `openNest` 收蛋／孵蛋。孵蛋要 ≥2 隻大雞，孵蛋箱 `S.hatch`（最多 2 顆、3 天），小雞 `a.baby` 天數，吃飽才長，5 天變大雞。雞舍上限 8（孵蛋中也算，`homeCount`）。牧歌商行可賣動物（`ANIMAL_SELL`×好感加成）或把大雞處理成雞肉 ×2（`meat_chicken`）。灶台家常菜 `HOME_DISHES`（產物 `h_<id>`，有 `stam`，背包點了就吃）。牛羊仍要自己擠奶剪毛。
