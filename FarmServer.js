@@ -453,6 +453,13 @@ const FARM_CAST_ = {
     expr: 'light smile, blush',
     ucC: 'baby face, round face, huge eyes, petite, red hair, blonde hair, twin braids',
     ucN: 'baby face, round face, huge eyes, petite, red hair, blonde hair, twin braids, 1.3::large breasts::, huge breasts' },
+  madam: { name: '溫晚棠', moods: ['smile'], seed: 70505,
+    harem: '嘴上嫌吵，其實最照顧家裡每一個人；把香凝、媚兒、冷月當自己帶大的妹妹，看她們過得好就安心',
+    persona: '香凝閣真正的老闆娘，二十八、九歲的成年女子，平常待在後樓不見客。冷豔、話少帶刺、愛試探人，其實很溫柔，只是不太會說軟話。年輕時在別的樓裡當過頭牌，存了十年錢替自己贖身，買下香凝閣，立下規矩：姑娘只賣藝，遇到真心的人一文錢都不收、放她走。沈香凝家道中落是她接來的（閣名為香凝而改），冷月受傷倒在後巷是她撿回來的，蘇媚兒街頭賣藝被欺負是她帶回來的。三人都嫁給主角後她才露面，試探主角只是想確定三個孩子跟對了人。手上總拿著團扇。',
+    look: 'mature adult woman, white hair, silver hair, very long hair, straight hair, red spider lily hair flowers on both sides of head, red tassel hair ornament, red eyes, tsurime, red eyeshadow, large breasts',
+    outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves, holding round hand fan',
+    expr: 'cold smile' },
+
 };
 const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, embarrassed, shy', cry: 'tears, sad', surprised: 'surprised, open mouth', laugh: 'laughing, happy, closed eyes' };
 const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用量） */
@@ -647,7 +654,7 @@ function farmPlayerOutfit_(v, nudeScene) {
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
   const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, FARM_PARTY_MAX_);
-  const bed = !!(ctx && ctx.kind === 'bed'), couple = !!(ctx && ctx.kind === 'couple');
+  const bed = !!(ctx && ctx.kind === 'bed'), couple = !!(ctx && ctx.kind === 'couple'), feast = !!(ctx && ctx.kind === 'feast'), talk = couple || feast;
   if (list.length < (bed ? 1 : 2)) throw new Error('要兩個人以上才能一起聊');
   const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
   const msg = farmPlayerMsg_(message);
@@ -665,15 +672,15 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     return '【' + id + '】' + g.name + '：' + g.persona + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + g.harem + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
   });
   const system = [
-    bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
+    bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
     farmPlayerRule_(c.gender, false) + '所有登場人物都是成年人。',
     '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；每人 1～2 句、不超過 60 字；括號裡的動作旁白用「她」，不要寫「我」。' + FARM_ROMANCE_RULE_(c.adult, c.gender) + '不要跳出角色，不要說自己是 AI。',
-    '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，400 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（' + (couple ? '地點、姿勢、動作' : 'hot spring, steam, night...') + '），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
+    '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，400 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（' + (talk ? '地點、姿勢、動作' : 'hot spring, steam, night...') + '），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
   ].join('\n');
   const user = [
-    '地點與情境：' + String(c.place || (couple ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。玩家名字：' + nm + '。',
+    '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。玩家名字：' + nm + '。',
     '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
-    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (bed ? '（現在換了睡衣躺在床上）' : couple ? '' : '（現在在泡湯）') : '',
+    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (bed ? '（現在換了睡衣躺在床上）' : talk ? '' : '（現在在泡湯）') : '',
     '在場的角色：', people.join('\n'),
     '【現在】玩家剛說（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」'
   ].filter(Boolean).join('\n');

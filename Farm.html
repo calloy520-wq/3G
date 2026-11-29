@@ -305,7 +305,7 @@
   /* 圖片版本：上線時 GitHub Actions 會把 main 換成這次上線的 commit 編號，jsDelivr 才不會給舊的暫存圖（本機測試維持 main） */
   var ASSET_VER = 'main';
   var ROOT = 'https:' + '/' + '/cdn.jsdelivr.net/gh/calloy520-wq/3G@' + ASSET_VER + '/assets/';
-  var NPC_IDS = ['seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'xiaotao', 'smith', 'doctor', 'scar', 'qianmom', 'qiandau'];
+  var NPC_IDS = ['seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'xiaotao', 'smith', 'doctor', 'scar', 'qianmom', 'qiandau', 'madam'];
   var SRC = window.FARM_ASSETS || (function () {
     var o = { walk: 'chibi/player/walk.webp', hoe: 'chibi/player/hoe.webp', water: 'chibi/player/water.webp', hl_walk: 'chibi/general01/walk.webp' };
     NPC_IDS.forEach(function (k) { o['npc_' + k] = 'npc/' + k + '.webp'; });
@@ -2799,7 +2799,7 @@
       bws.forEach(function (x) { addAff(x, 3, false); gstate(x).lastTalk = S.day; });
       sharedMemo(bws, '同床共枕', '（燭光下依偎著入睡，很安心）'); S.bedWith = bws.join(','); SPA_WITH = bws.slice(1); BED_PICK = [];
       var talkBtn = '<button type="button" data-group="bed" data-gids="' + bws.join(',') + '">🛏 睡前聊聊</button>';
-      if (bws.length > 1) { var bnames = bws.map(function (x) { return CAST[x].name; }).join('、'); return eventPanel(bw, 'bed', '🛏 和' + bnames + '同床共枕', '大床上擠得滿滿的，' + bnames + '一左一右把妳圍在中間，燭光裡誰也捨不得先睡。（好感各 +3）', talkBtn + '<button class="main" type="button" data-sleep="1">晚安</button>'); }
+      if (bws.length > 1) { var bnames = bws.map(function (x) { return CAST[x].name; }).join('、'); return eventPanel(bw, 'bed', '🛏 和' + bnames + '同床共枕', '大床上擠得滿滿的，' + bnames + '一左一右把妳圍在中間，燭光裡誰也捨不得先睡。' + (fourHere(bws) ? '<br>溫晚棠替三個人掖好被角：「以前都是我哄她們睡的。」' : '') + '（好感各 +3）', talkBtn + '<button class="main" type="button" data-sleep="1">晚安</button>'); }
       var BED_LINE = ['（她把臉埋進妳的頸窩）……今天也辛苦了。', '（她輕輕撫著妳的臉）別動，讓我多看一會兒。', '（燭光下她紅著臉笑）……靠過來一點嘛。', '（她握住妳的手，十指相扣）晚安，我的人。'];
       return eventPanel(bw, 'bed', '🛏 和' + bg.name + '同床共枕', bg.name + BED_LINE[Math.floor(Math.random() * BED_LINE.length)] + '（好感 +3）', talkBtn + '<button class="main" type="button" data-sleep="1">晚安</button>');
     }
@@ -2981,8 +2981,11 @@
     if (b.dataset.gtab) { var gt = b.dataset.gtab.split(':'); GEN_TAB = { id: gt[1], tab: gt[0] }; return openGeneral(gt[1]); }
     if (b.dataset.diary) return openDiary(b.dataset.diary);
     if (b.dataset.album) return openAlbum(b.dataset.album);
-    if (b.dataset.group) { GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
+    if (b.dataset.group) { GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : b.dataset.group === 'feast' ? 'feast' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
     if (b.dataset.gchat) return groupChat();
+    if (b.dataset.scene) { closePanel(); return playScene(b.dataset.scene); }
+    if (b.dataset.replay) { closePanel(); return replayScene(b.dataset.replay); }
+    if (b.dataset.hallscene) { closePanel(); return playHall(b.dataset.hallscene); }
     if (b.dataset.artstyle) { try { localStorage.setItem('farm_style', b.dataset.artstyle); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.view) { try { localStorage.setItem('farm_view', b.dataset.view); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
@@ -3116,7 +3119,9 @@
         '<div class="btns"><button type="button" data-dice="small:50">押小 50</button><button type="button" data-dice="big:50">押大 50</button></div>' +
         '<div class="btns"><button type="button" data-dice="small:200">押小 200</button><button type="button" data-dice="big:200">押大 200</button></div>';
     } else if (id === 'courtesan') {
-      body = money + '<div class="row"><span class="nm">聽一曲琵琶<br><span class="pr">120 文・體力 +30・聽到一些消息</span></span><button type="button" data-music="1">聽曲</button></div>' +
+      if (!say) say = hallLine();
+      var hs = hallScene();
+      body = money + (hs ? '<div class="row"><span class="nm">❗ 📖 ' + HALL_NAME[hs] + '<br><span class="pr">有劇情可以看（不看也不影響）</span></span><button type="button" data-hallscene="' + hs + '">看</button></div>' : '') + '<div class="row"><span class="nm">聽一曲琵琶' + (gstate('xiangning').married ? '（小桃彈）' : '') + '<br><span class="pr">120 文・體力 +30・聽到一些消息</span></span><button type="button" data-music="1">聽曲</button></div>' +
         '<div class="row"><span class="nm">品一壺清茶<br><span class="pr">40 文・體力 +12</span></span><button type="button" data-tea="1">品茶</button></div>' +
         '<div class="row"><span class="nm">同心結<br><span class="pr">' + RING_PRICE + ' 文・向心儀的同伴求婚用（有 ' + (S.ring || 0) + '）</span></span><button type="button" data-ring="1">買</button></div>';
     } else if (id === 'black') {
@@ -3531,7 +3536,7 @@
       sharedMemo([withId].concat(SPA_WITH), '一起泡了溫泉', '（熱氣氤氳，大家泡在一起說說笑笑，很放鬆）');
       refreshHud(); cloudSave('force');
       var names = [withId].concat(SPA_WITH).map(function (x) { return CAST[x].name; }).join('、');
-      return eventPanel(withId, 'spring', '♨ 和' + names + '一起泡溫泉', '熱氣氤氳，' + names + (SPA_WITH.length ? '擠在池子裡說說笑笑，' : '臉頰紅紅的，') + '體力恢復了，好感各 +4。', (SPA_WITH.length ? '<button class="main" type="button" data-group="family" data-gids="' + [withId].concat(SPA_WITH).join(',') + '">♨ 大家一起聊</button>' : '<button class="main" type="button" data-general="' + withId + '">♨ 邊泡邊聊</button>') + '<button type="button" data-close>起身</button>');
+      return eventPanel(withId, 'spring', '♨ 和' + names + '一起泡溫泉', '熱氣氤氳，' + names + (SPA_WITH.length ? '擠在池子裡說說笑笑，' : '臉頰紅紅的，') + '體力恢復了，好感各 +4。' + (fourHere([withId].concat(SPA_WITH)) ? '<br>溫晚棠替三個人一個個盤好頭髮：「以前在閣裡，也是我替她們洗頭的。」' : ''), (SPA_WITH.length ? '<button class="main" type="button" data-group="family" data-gids="' + [withId].concat(SPA_WITH).join(',') + '">♨ 大家一起聊</button>' : '<button class="main" type="button" data-general="' + withId + '">♨ 邊泡邊聊</button>') + '<button type="button" data-close>起身</button>');
     } S.stamina = Math.max(S.stamina, Math.min(stamMax(), S.stamina + (S.spring >= 2 ? 80 : 60))); S.minutes += 60; fade = 0.7;
     refreshHud(); toast('泡了一小時溫泉，全身暖呼呼，體力恢復了！');
   }
@@ -3603,7 +3608,12 @@
       lines: ['哈哈！來啦？爐子正旺著呢！', '我叫劉鐵英！大家叫我劉嫂……我還沒嫁人啦！'], yes: '……哈、哈哈！這、這回可真成了「劉嫂」了！好！這輩子，我替妳打一輩子的鐵！' },
     xiaotao: { name: '小桃', title: '香凝閣侍女', kind: 'maid', where: 'courtesan', at: '端茶送水的侍女', moods: ['smile'], likes: ['egg', 'cucumber', 'cabbage', 'k_sachet'], hates: ['fish_gold'],
       wed: { need: function () { return true; }, text: '贖身費 3000 文', fee: 3000 }, bonus: '每天早上澆 6 株、餵飽動物，還會做早餐（體力 120）',
-      lines: ['是、是的！客官要喝茶嗎？', '小桃什麼都會做的！'], lines2: ['姑、姑娘來了！小桃替您泡茶！', '今天也有好好工作喔！'], wifeLines: ['今天小桃把家裡打掃得亮晶晶的！', '能留在姑娘身邊……小桃好幸福。'], yes: '小、小桃真的可以嗎……我會好好照顧妳的家！' }
+      lines: ['是、是的！客官要喝茶嗎？', '小桃什麼都會做的！'], lines2: ['姑、姑娘來了！小桃替您泡茶！', '今天也有好好工作喔！'], wifeLines: ['今天小桃把家裡打掃得亮晶晶的！', '能留在姑娘身邊……小桃好幸福。'], yes: '小、小桃真的可以嗎……我會好好照顧妳的家！' },
+    /* 隱藏角色：香凝閣真正的老闆娘，三位紅牌都娶走後才登場（madamIntro） */
+    madam: { name: '溫晚棠', title: '香凝閣老闆娘', kind: 'guest', where: 'courtesan', at: '在後樓倚著欄杆搖團扇', moods: ['smile'], likes: ['k_fan', 'bug_firefly', 'k_candle', 'ore_jade'], hates: ['fish_carp'],
+      avail: function () { return madamOpen() && gstate('madam').met; },
+      wed: { need: function () { return !!(S.deeds && S.deeds.courtesan); }, text: '買下香凝閣的地契', fee: 0 }, bonus: '香凝、媚兒、冷月每天早上表演給她看，體力 +30',
+      lines: ['……來了？坐，茶自己倒。', '這閣現在就剩我跟小桃了。託妳的福。'], lines2: ['她們三個今天好嗎？……我隨口問問。', '來得正好，這壺茶剛泡開。'], wifeLines: ['香凝今早又彈錯一個音，我沒說。', '扇子借妳搧。別誤會，是天太熱。'], yes: '妳連我的閣都買下了，還想要什麼？……好，我嫁。' }
   };
   var GENERALS = CAST;
   var GEN_IDS = Object.keys(CAST);
@@ -3746,6 +3756,7 @@
       else if (k === 'tavern+casino') { S.money += 1000; notes.push(nm + '把兩間鋪子的分紅交給妳：1 貫。'); }
       else if (k === 'doctor+cuiwei') { S.bag.herb = (S.bag.herb || 0) + 2; S.bag.mushroom = (S.bag.mushroom || 0) + 1; notes.push(nm + '從後山帶回草藥 2、香菇 1。'); }
     });
+    if (spouseIs('madam') && madamOpen()) { S.stamina += 30; notes.push('香凝、媚兒、冷月一早回香凝閣表演，溫晚棠在後樓看完才放她們回家：體力 +30。'); }
     return notes;
   }
   /* 戀人劇情：好感 60（另一半來找妳談）、兩人都 80（一起接納妳），記在 S.coupleH */
@@ -3767,12 +3778,13 @@
       80: [['narr', '白芷在醫館後院曬藥，林翠微摘了一大把野花回來，硬塞了一半到妳手裡。'], ['cuiwei', '阿芷說要正式跟妳說，可是她害羞，我就先說了！我們想跟妳一起過日子！'], ['doctor', '翠微……（她放下藥篩，臉頰微紅）她說得沒錯。我替很多人看過病，看得出誰是真心。妳是。'], ['cuiwei', '以後我打獵、阿芷看病、妳種田，晚上一起吃飯，多好！'], ['doctor', '帶上同心結來吧。我們兩個，等妳。']]
     }
   };
-  function coupleHeartCheck(id) {
+  function coupleHeartCheck(id, dry) {
     var p = partnerOf(id); if (!p || CUT || !gstate(p).met) return false;
     var k = coupleKey(id), H = COUPLE_HEART[k], done = (S.coupleH = S.coupleH || {})[k] = S.coupleH[k] || {};
     var a = gstate(id), b = gstate(p);
     var lv = done[60] && !done[80] && a.aff >= 80 && b.aff >= 80 ? 80 : !done[60] && a.aff >= 60 ? 60 : 0;
     if (!lv || !H) return false;
+    if (dry) return true;
     var lines = H[lv].map(function (x) { return { who: x[0], t: x[1] }; });
     lines.unshift({ title: CAST[k.split('+')[0]].name + '與' + CAST[k.split('+')[1]].name + (lv === 60 ? '・另一半' : '・一起'), t: lv === 60 ? '（她們原本就是一對戀人）' : '（兩人好感都到 80）' });
     cutscene(lines, function () {
@@ -3809,7 +3821,7 @@
   }
   /* 店家選單裡「在場的人」：武將、香凝閣的姑娘 */
   function genRows(where) {
-    var list = GEN_IDS.filter(function (id) { var g = CAST[id]; return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && !gstate(id).joined && !gstate(id).married; });
+    var list = GEN_IDS.filter(function (id) { var g = CAST[id], st = gstate(id); return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && !st.joined && (!st.married || atPost(id)); });
     var outs = list.filter(isOut); list = list.filter(function (id) { return !isOut(id); });
     var owner = CAST[where] && CAST[where].kind === 'town' ? where : null;
     var html = owner ? '<h3>老闆</h3><div class="row"><span class="nm">' + CAST[owner].name + '<br><span class="pr">' + (gstate(owner).met ? hearts(gstate(owner).aff) : '還不太熟') + '</span></span><button type="button" data-general="' + owner + '">聊聊</button></div>' : '';
@@ -3818,7 +3830,7 @@
     return html + '<h3>' + (where === 'courtesan' ? '閣中的姑娘' : '在場的人') + '</h3>' + list.map(function (id) {
       var g = CAST[id], st = gstate(id), paid = !g.visit || st.paidDay === S.day;
       var btn = paid ? '<button type="button" data-general="' + id + '">' + (g.visit ? '相會' : '搭話') + '</button>' : '<button type="button" data-pay="' + id + '">點牌 ' + g.visit + ' 文</button>';
-      return '<div class="row"><span class="nm">' + (st.met || g.kind !== 'general' ? g.name : '一位陌生女子') + '<br><span class="pr">' + (g.at || '') + (st.met ? '・' + hearts(st.aff) : '') + '</span></span>' + btn + '</div>';
+      return '<div class="row"><span class="nm">' + (hasScene(id) ? '❗ ' : '') + (st.met || g.kind !== 'general' ? g.name : '一位陌生女子') + (st.married ? '（妻子）' : '') + '<br><span class="pr">' + (g.at || '') + (st.met ? '・' + hearts(st.aff) : '') + '</span></span>' + btn + '</div>';
     }).join('');
   }
   function payVisit(id) {
@@ -3832,7 +3844,7 @@
   /* ---------- 對話視窗：立繪（或這一回合畫的圖）＋台詞＋輸入框 ---------- */
   var CHAT_IMG = {};   /* 這次開網頁後各角色最新的一張圖（data URL），完整清單在本機 IndexedDB */
   /* ---------- 個人劇情：好感 60、80 各一段，打開聊天時自動播放（每人一次），之後好感 +3 ---------- */
-  var HEART = {"hongling":{"60":[["narr","夜深了。妳在酒館後巷撞見燕紅綾，她抱著膝蓋縮在燈籠底下，一動也不動。"],["hongling","……別、別笑。本將……就是怕黑。打了十年仗，夜裡從來不敢一個人睡。"],["me","那我陪\u2060妳坐到天亮。"],["hongling","……哼，就這一次。（她悄悄往妳身邊挪了一點，肩膀輕輕靠了過來）"]],"80":[["hongling","今天收到一封信，北邊的舊部重新集結了，問本將回不回去。"],["me","……\u2060妳要走嗎？"],["hongling","（把信折好，塞進灶裡燒了）本將在這兒吃得好、睡得好，回去幹嘛。"],["hongling","……還有妳在。這句只說一次，聽清楚了沒？"]]},"xue":{"60":[["narr","盛夏的午後，司徒雪坐在妳家簷下，熱得臉頰通紅，羽扇搖個不停。"],["xue","……「赤日炎炎似火燒」，古人誠不我欺。"],["me","（端來一碗冰鎮綠豆湯）軍師，喝這個消消暑。"],["xue","（捧著碗喝了一大口）……兵書上沒寫這招。"]],"80":[["xue","（羽扇停了）我算了三天，還是算不準一件事。"],["me","什麼事？"],["xue","妳會不會答應。……「願得一心人，白首不相離」。這一句，我想說給妳聽。"]]},"cuiwei":{"60":[["narr","林翠微拉著妳鑽進後山的樹林，在一棵老樹下蹲好，豎起手指比了個「噓」。"],["cuiwei","噓——妳看，那是一窩剛出生的小狐狸！我每天都偷偷來看牠們。"],["cuiwei","這個秘密，我只告訴妳一個人喔！"],["me","（看著她亮晶晶的眼睛）……嗯，我一定保密。"]],"80":[["cuiwei","我想了好久怎麼說，乾脆直說好了！"],["cuiwei","跟妳在一起的時候，我的箭都射不準！阿芷說這是病，她也治不好。"],["cuiwei","所以妳要負責！以後每天都跟我們一起吃飯！吃很多很多飯！"]]},"seed":{"60":[["narr","蘇青禾小心翼翼地捧出一個小布包，裡頭躺著幾顆圓滾滾的種子。"],["seed","這是我娘留給我的花種……她說，要種在心裡最重要的地方。"],["seed","我想……把它們種在妳的田邊。可以嗎？"],["me","當然可以。等花開了，我們一起看。"]],"80":[["narr","春天來了，田邊那排花開了，粉白的花瓣在風裡搖。"],["seed","開了，開得好漂亮。"],["seed","娘說要種在最重要的地方。（她偷偷看了妳一眼）……我沒種錯。"]]},"ranch":{"60":[["ranch","喂喂喂！快來快來！我家的母牛生小牛了！"],["narr","秦牧歌滿頭稻草，抱著剛站穩的小牛犢，笑得眼睛都瞇成了一條線。"],["ranch","我想讓妳幫牠取名字！妳取的名字，牠一定會很喜歡！"],["me","那就叫……「小福」吧。"]],"80":[["ranch","我啊，給每隻動物都取了名字，記得牠們的生日、愛吃什麼……"],["ranch","可是最近我發現，我也一直記著妳的事——妳愛吃什麼、什麼時候會來、笑起來是什麼樣子……"],["ranch","這、這是不是代表……妳也是我的家人了？"]]},"carpenter":{"60":[["narr","公輸妍的工作檯上，排著一列可愛的小木雕：小雞、小兔、小貓……"],["carpenter","看什麼看！這、這是練刀工用的！才不是我喜歡！"],["narr","最旁邊那一個，是個戴著……和妳一模一樣髮飾的小木偶。"],["carpenter","……那個也是練刀工！！"]],"80":[["carpenter","妳家的房子，從茅草屋蓋到現在，每一根樑都是我刨的。"],["carpenter","我嘴巴壞，說不出好聽話。所以做了這個。"],["narr","她遞來一只小木盒，蓋子上雕著一朵小花，跟劉嫂菜刀上那朵一模一樣。"],["carpenter","……鐵英說要刻同一朵。不准嫌醜。"]]},"mayor":{"60":[["narr","夜深了，里長府還亮著燈。程婉趴在一疊公文上睡著了，嘴角還沾著糕餅屑。"],["mayor","……啊！妳、妳什麼時候來的？我、我才沒有在偷吃桂花糕！"],["me","（忍著笑）里長大人辛苦了。這是我做的蛋塔。"],["mayor","……妳千萬別說出去，里長其實很愛吃甜的。"]],"80":[["mayor","還記得妳倒在溪邊那天嗎？我把地賒給妳，心裡其實沒底。"],["mayor","後來寫信告縣令，我連辭官的信都寫好了，藏在抽屜裡。"],["mayor","……那封信用不上了。我想寫一封別的，寫給妳。"]]},"tavern":{"60":[["narr","打烊後的醉月酒館，柳如煙替妳斟了一杯酒，自己杯裡卻只倒了白水。"],["tavern","噓，別說出去。我其實……一沾酒就醉。這些年在客人面前，都是拿水充酒的。"],["tavern","這個秘密，妳是第一個知道的。"],["me","那以後，我陪\u2060妳喝白水。"]],"80":[["tavern","玲瓏今天又問我，妳是不是來過了。我說是，她就笑。"],["tavern","我們倆好多年沒為誰這樣笑過。"],["tavern","……今晚我想真的喝一杯。醉了，妳跟玲瓏一起送我回去。"]]},"casino":{"60":[["casino","來，跟玲瓏姊姊賭一把。妳贏了，我告訴妳一個秘密；妳輸了，陪我吃頓飯。"],["narr","骰盅掀開——妳贏了。"],["casino","……其實我從來不拿自己下注。贏了怕，輸了更怕。"],["casino","不過這一把輸給妳，我好像……一點也不在意呢。"]],"80":[["casino","我看人很準，押誰誰贏。"],["casino","妳第一天進金骰坊，我就押了妳。如煙罵我亂押，後來她也跟了。"],["casino","現在桌上是我們兩個的注。妳慢慢想，我們不催。"]]},"black":{"60":[["narr","黑街深處，影娘第一次在妳面前摘下了面巾。"],["black","……見過我這張臉的人，不多。"],["black","記住了就好。別說出去。"]],"80":[["black","我替人送過很多貨，每一趟都是送到別人家門口。"],["black","……妳的農場，夜裡會留一盞燈嗎？"],["me","會。"],["black","那我以後送完貨，就往那盞燈走。"]]},"xiangning":{"60":[["narr","香凝閣的後院，沈香凝獨自撥著琵琶，是一首妳從沒聽過的曲子。"],["xiangning","這首曲子，是我自己寫的。……從來沒有彈給客人聽過。"],["xiangning","它叫《歸鄉》。家道中落以後，我就再也沒有家可以回了。"],["me","很好聽。……以後想彈的時候，就到我家來彈吧。"]],"80":[["xiangning","那首《歸鄉》，我改了結尾。"],["xiangning","原本是回不去的調子。現在彈到最後，是到家了。"],["xiangning","往後想聽，就叫我。只彈給妳聽。"]]},"meier":{"60":[["meier","嘛～妳今天又是來看人家跳舞的吧？"],["narr","曲終人散，蘇媚兒沒有像平常那樣撒嬌，只是靜靜地坐在台邊。"],["meier","……其實人家最怕的，是舞跳完以後，台下空蕩蕩的樣子。"],["me","那我每次都留到最後。"]],"80":[["meier","人家以前跳舞，是想讓滿堂客人都看著我。"],["meier","現在只想讓兩個人看。月兒一個，妳一個。"],["meier","這支舞是新編的，月兒都還沒看過喔。嘛，妳先看，不准眨眼睛！"]]},"lengyue":{"60":[["narr","月下，冷月一個人在河邊練劍。妳一個不小心，踩斷了腳邊的樹枝。"],["lengyue","……誰。"],["lengyue","……是妳。（她收了劍，難得沒有趕人）要看，就安靜點看。"],["narr","那一夜她舞了很久。最後一招收劍時，嘴角似乎輕輕揚了一下。"]],"80":[["lengyue","我曾經是劍客。劍客不該有牽掛。"],["lengyue","可我早就有媚兒了。現在，好像又多了一個。"],["lengyue","……我的劍最近慢了。媚兒說是因為妳。她很少說錯。"]]},"xiaotao":{"60":[["xiaotao","姑、姑娘！這是我偷偷畫的……鎮外的地圖。"],["narr","紙上歪歪扭扭地畫著山、河、城，角落還有一個寫著「海」的地方。"],["xiaotao","我從來沒出過桃源鎮……好想看看，海到底是什麼樣子。"],["me","那以後我帶\u2060妳去看。"]],"80":[["xiaotao","姑娘說要帶我去看海，我、我每天都在想這件事。"],["xiaotao","可是後來我發現……只要跟姑娘在一起，去哪裡都好。"],["xiaotao","是、是的！我、我喜歡姑娘！……啊，說、說出來了！"]]},"doctor":{"60":[["doctor","把手伸出來。……嗯，脈象比上個月穩多了。"],["doctor","有按時吃飯，也有好好睡覺。……很乖。"],["narr","話一出口，她自己先紅了臉，低下頭假裝整理藥箱。"],["doctor","我、我是說——病人很乖。"]],"80":[["doctor","把手伸出來。（把完脈，手沒有馬上放開）……妳的脈很穩。"],["doctor","我的不太穩。翠微說我最近老發呆，藥也秤錯了兩回。"],["doctor","……別笑。我是說，我喜歡妳。這話我也跟翠微說過了。"]]},"smith":{"60":[["narr","劉嫂把一把小菜刀塞進妳手裡，刀柄上刻著一朵小花。"],["smith","給妳打的！妳那把舊菜刀都捲刃了。"],["smith","花是妍兒刻的，她嫌我的刀太醜，非要加點東西。（撓撓頭）她手比我巧，嘴比我壞。"],["me","替我謝謝她。"]],"80":[["smith","妹子，坐。今天不打鐵，陪我喝碗茶。"],["smith","我這人粗，有話直說。我喜歡妳在鋪子裡晃來晃去，妍兒也是。"],["smith","這事我還沒跟她商量完。妳先別急著回答，等我們倆想好了再說。"]]},"scar":{"60":[["narr","工寮裡，三娘正替姊妹們縫補衣裳，一針一線出乎意料地細。"],["scar","看什麼？老娘也是會拿針的。"],["scar","……以前為了還錢莊的債，什麼活都接，手上沾的都是別人的眼淚。現在拿針、拿鋤頭，夜裡反倒睡得特別好。"],["scar","謝了。……就這一次，不准再提。"]],"80":[["scar","姊妹們都說，老娘最近老是發呆，還會對著田傻笑。"],["scar","……都是妳害的。"],["scar","老娘這輩子沒被人疼過，不知道該怎麼辦才好。……妳教我，好不好？"]]},"qianmom":{"60":[["narr","酒館打烊後，錢夫人獨自對著帳本，算盤珠子撥得飛快。"],["qianmom","二十年來，我一個人撐著黃金樓，累了也不敢說。"],["qianmom","……說來好笑，落到這步田地，反倒是頭一回睡得安穩。"],["qianmom","小姑娘，謝謝妳。這話，我只說一次。"]],"80":[["qianmom","（把算盤推到一邊）今天不算帳了。"],["qianmom","寶兒那丫頭天天往妳這兒跑，以為我不知道。……我也天天想來。"],["qianmom","往後錢家兩個女人，就賴在妳這兒了。"]]},"qiandau":{"60":[["qiandau","喂！這、這個給妳！"],["narr","錢寶兒塞來一塊有點歪的糕點，指尖還纏著燙傷的布條。"],["qiandau","本小姐第一次自己做點心……才、才不是特地為妳做的！是做太多了！"],["me","……很好吃喔。"]],"80":[["qiandau","家沒了那天，我哭得好難看。"],["qiandau","妳什麼也沒說，就摸摸我的頭。"],["qiandau","……所以以後我和娘，都要待在妳身邊！聽到沒有！"]]}};
+  var HEART = {"hongling":{"60":[["narr","夜深了。妳在酒館後巷撞見燕紅綾，她抱著膝蓋縮在燈籠底下，一動也不動。"],["hongling","……別、別笑。本將……就是怕黑。打了十年仗，夜裡從來不敢一個人睡。"],["me","那我陪\u2060妳坐到天亮。"],["hongling","……哼，就這一次。（她悄悄往妳身邊挪了一點，肩膀輕輕靠了過來）"]],"80":[["hongling","今天收到一封信，北邊的舊部重新集結了，問本將回不回去。"],["me","……\u2060妳要走嗎？"],["hongling","（把信折好，塞進灶裡燒了）本將在這兒吃得好、睡得好，回去幹嘛。"],["hongling","……還有妳在。這句只說一次，聽清楚了沒？"]]},"xue":{"60":[["narr","盛夏的午後，司徒雪坐在妳家簷下，熱得臉頰通紅，羽扇搖個不停。"],["xue","……「赤日炎炎似火燒」，古人誠不我欺。"],["me","（端來一碗冰鎮綠豆湯）軍師，喝這個消消暑。"],["xue","（捧著碗喝了一大口）……兵書上沒寫這招。"]],"80":[["xue","（羽扇停了）我算了三天，還是算不準一件事。"],["me","什麼事？"],["xue","妳會不會答應。……「願得一心人，白首不相離」。這一句，我想說給妳聽。"]]},"cuiwei":{"60":[["narr","林翠微拉著妳鑽進後山的樹林，在一棵老樹下蹲好，豎起手指比了個「噓」。"],["cuiwei","噓——妳看，那是一窩剛出生的小狐狸！我每天都偷偷來看牠們。"],["cuiwei","這個秘密，我只告訴妳一個人喔！"],["me","（看著她亮晶晶的眼睛）……嗯，我一定保密。"]],"80":[["cuiwei","我想了好久怎麼說，乾脆直說好了！"],["cuiwei","跟妳在一起的時候，我的箭都射不準！阿芷說這是病，她也治不好。"],["cuiwei","所以妳要負責！以後每天都跟我們一起吃飯！吃很多很多飯！"]]},"seed":{"60":[["narr","蘇青禾小心翼翼地捧出一個小布包，裡頭躺著幾顆圓滾滾的種子。"],["seed","這是我娘留給我的花種……她說，要種在心裡最重要的地方。"],["seed","我想……把它們種在妳的田邊。可以嗎？"],["me","當然可以。等花開了，我們一起看。"]],"80":[["narr","春天來了，田邊那排花開了，粉白的花瓣在風裡搖。"],["seed","開了，開得好漂亮。"],["seed","娘說要種在最重要的地方。（她偷偷看了妳一眼）……我沒種錯。"]]},"ranch":{"60":[["ranch","喂喂喂！快來快來！我家的母牛生小牛了！"],["narr","秦牧歌滿頭稻草，抱著剛站穩的小牛犢，笑得眼睛都瞇成了一條線。"],["ranch","我想讓妳幫牠取名字！妳取的名字，牠一定會很喜歡！"],["me","那就叫……「小福」吧。"]],"80":[["ranch","我啊，給每隻動物都取了名字，記得牠們的生日、愛吃什麼……"],["ranch","可是最近我發現，我也一直記著妳的事——妳愛吃什麼、什麼時候會來、笑起來是什麼樣子……"],["ranch","這、這是不是代表……妳也是我的家人了？"]]},"carpenter":{"60":[["narr","公輸妍的工作檯上，排著一列可愛的小木雕：小雞、小兔、小貓……"],["carpenter","看什麼看！這、這是練刀工用的！才不是我喜歡！"],["narr","最旁邊那一個，是個戴著……和妳一模一樣髮飾的小木偶。"],["carpenter","……那個也是練刀工！！"]],"80":[["carpenter","妳家的房子，從茅草屋蓋到現在，每一根樑都是我刨的。"],["carpenter","我嘴巴壞，說不出好聽話。所以做了這個。"],["narr","她遞來一只小木盒，蓋子上雕著一朵小花，跟劉嫂菜刀上那朵一模一樣。"],["carpenter","……鐵英說要刻同一朵。不准嫌醜。"]]},"mayor":{"60":[["narr","夜深了，里長府還亮著燈。程婉趴在一疊公文上睡著了，嘴角還沾著糕餅屑。"],["mayor","……啊！妳、妳什麼時候來的？我、我才沒有在偷吃桂花糕！"],["me","（忍著笑）里長大人辛苦了。這是我做的蛋塔。"],["mayor","……妳千萬別說出去，里長其實很愛吃甜的。"]],"80":[["mayor","還記得妳倒在溪邊那天嗎？我把地賒給妳，心裡其實沒底。"],["mayor","後來寫信告縣令，我連辭官的信都寫好了，藏在抽屜裡。"],["mayor","……那封信用不上了。我想寫一封別的，寫給妳。"]]},"tavern":{"60":[["narr","打烊後的醉月酒館，柳如煙替妳斟了一杯酒，自己杯裡卻只倒了白水。"],["tavern","噓，別說出去。我其實……一沾酒就醉。這些年在客人面前，都是拿水充酒的。"],["tavern","這個秘密，妳是第一個知道的。"],["me","那以後，我陪\u2060妳喝白水。"]],"80":[["tavern","玲瓏今天又問我，妳是不是來過了。我說是，她就笑。"],["tavern","我們倆好多年沒為誰這樣笑過。"],["tavern","……今晚我想真的喝一杯。醉了，妳跟玲瓏一起送我回去。"]]},"casino":{"60":[["casino","來，跟玲瓏姊姊賭一把。妳贏了，我告訴妳一個秘密；妳輸了，陪我吃頓飯。"],["narr","骰盅掀開——妳贏了。"],["casino","……其實我從來不拿自己下注。贏了怕，輸了更怕。"],["casino","不過這一把輸給妳，我好像……一點也不在意呢。"]],"80":[["casino","我看人很準，押誰誰贏。"],["casino","妳第一天進金骰坊，我就押了妳。如煙罵我亂押，後來她也跟了。"],["casino","現在桌上是我們兩個的注。妳慢慢想，我們不催。"]]},"black":{"60":[["narr","黑街深處，影娘第一次在妳面前摘下了面巾。"],["black","……見過我這張臉的人，不多。"],["black","記住了就好。別說出去。"]],"80":[["black","我替人送過很多貨，每一趟都是送到別人家門口。"],["black","……妳的農場，夜裡會留一盞燈嗎？"],["me","會。"],["black","那我以後送完貨，就往那盞燈走。"]]},"xiangning":{"60":[["narr","香凝閣的後院，沈香凝獨自撥著琵琶，是一首妳從沒聽過的曲子。"],["xiangning","這首曲子，是我自己寫的。……從來沒有彈給客人聽過。"],["xiangning","它叫《歸鄉》。家道中落以後，我就再也沒有家可以回了。"],["me","很好聽。……以後想彈的時候，就到我家來彈吧。"]],"80":[["xiangning","那首《歸鄉》，我改了結尾。"],["xiangning","原本是回不去的調子。現在彈到最後，是到家了。"],["xiangning","往後想聽，就叫我。只彈給妳聽。"]]},"meier":{"60":[["meier","嘛～妳今天又是來看人家跳舞的吧？"],["narr","曲終人散，蘇媚兒沒有像平常那樣撒嬌，只是靜靜地坐在台邊。"],["meier","……其實人家最怕的，是舞跳完以後，台下空蕩蕩的樣子。"],["me","那我每次都留到最後。"]],"80":[["meier","人家以前跳舞，是想讓滿堂客人都看著我。"],["meier","現在只想讓兩個人看。月兒一個，妳一個。"],["meier","這支舞是新編的，月兒都還沒看過喔。嘛，妳先看，不准眨眼睛！"]]},"lengyue":{"60":[["narr","月下，冷月一個人在河邊練劍。妳一個不小心，踩斷了腳邊的樹枝。"],["lengyue","……誰。"],["lengyue","……是妳。（她收了劍，難得沒有趕人）要看，就安靜點看。"],["narr","那一夜她舞了很久。最後一招收劍時，嘴角似乎輕輕揚了一下。"]],"80":[["lengyue","我曾經是劍客。劍客不該有牽掛。"],["lengyue","可我早就有媚兒了。現在，好像又多了一個。"],["lengyue","……我的劍最近慢了。媚兒說是因為妳。她很少說錯。"]]},"xiaotao":{"60":[["xiaotao","姑、姑娘！這是我偷偷畫的……鎮外的地圖。"],["narr","紙上歪歪扭扭地畫著山、河、城，角落還有一個寫著「海」的地方。"],["xiaotao","我從來沒出過桃源鎮……好想看看，海到底是什麼樣子。"],["me","那以後我帶\u2060妳去看。"]],"80":[["xiaotao","姑娘說要帶我去看海，我、我每天都在想這件事。"],["xiaotao","可是後來我發現……只要跟姑娘在一起，去哪裡都好。"],["xiaotao","是、是的！我、我喜歡姑娘！……啊，說、說出來了！"]]},"doctor":{"60":[["doctor","把手伸出來。……嗯，脈象比上個月穩多了。"],["doctor","有按時吃飯，也有好好睡覺。……很乖。"],["narr","話一出口，她自己先紅了臉，低下頭假裝整理藥箱。"],["doctor","我、我是說——病人很乖。"]],"80":[["doctor","把手伸出來。（把完脈，手沒有馬上放開）……妳的脈很穩。"],["doctor","我的不太穩。翠微說我最近老發呆，藥也秤錯了兩回。"],["doctor","……別笑。我是說，我喜歡妳。這話我也跟翠微說過了。"]]},"smith":{"60":[["narr","劉嫂把一把小菜刀塞進妳手裡，刀柄上刻著一朵小花。"],["smith","給妳打的！妳那把舊菜刀都捲刃了。"],["smith","花是妍兒刻的，她嫌我的刀太醜，非要加點東西。（撓撓頭）她手比我巧，嘴比我壞。"],["me","替我謝謝她。"]],"80":[["smith","妹子，坐。今天不打鐵，陪我喝碗茶。"],["smith","我這人粗，有話直說。我喜歡妳在鋪子裡晃來晃去，妍兒也是。"],["smith","這事我還沒跟她商量完。妳先別急著回答，等我們倆想好了再說。"]]},"scar":{"60":[["narr","工寮裡，三娘正替姊妹們縫補衣裳，一針一線出乎意料地細。"],["scar","看什麼？老娘也是會拿針的。"],["scar","……以前為了還錢莊的債，什麼活都接，手上沾的都是別人的眼淚。現在拿針、拿鋤頭，夜裡反倒睡得特別好。"],["scar","謝了。……就這一次，不准再提。"]],"80":[["scar","姊妹們都說，老娘最近老是發呆，還會對著田傻笑。"],["scar","……都是妳害的。"],["scar","老娘這輩子沒被人疼過，不知道該怎麼辦才好。……妳教我，好不好？"]]},"qianmom":{"60":[["narr","酒館打烊後，錢夫人獨自對著帳本，算盤珠子撥得飛快。"],["qianmom","二十年來，我一個人撐著黃金樓，累了也不敢說。"],["qianmom","……說來好笑，落到這步田地，反倒是頭一回睡得安穩。"],["qianmom","小姑娘，謝謝妳。這話，我只說一次。"]],"80":[["qianmom","（把算盤推到一邊）今天不算帳了。"],["qianmom","寶兒那丫頭天天往妳這兒跑，以為我不知道。……我也天天想來。"],["qianmom","往後錢家兩個女人，就賴在妳這兒了。"]]},"qiandau":{"60":[["qiandau","喂！這、這個給妳！"],["narr","錢寶兒塞來一塊有點歪的糕點，指尖還纏著燙傷的布條。"],["qiandau","本小姐第一次自己做點心……才、才不是特地為妳做的！是做太多了！"],["me","……很好吃喔。"]],"80":[["qiandau","家沒了那天，我哭得好難看。"],["qiandau","妳什麼也沒說，就摸摸我的頭。"],["qiandau","……所以以後我和娘，都要待在妳身邊！聽到沒有！"]]},"madam":{"60":[["narr","夜裡的後樓只點一盞燈。溫晚棠倚著窗，團扇擱在膝上。"],["madam","我年輕時也在別的樓裡彈過琴。存了十年錢，才替自己贖了身。"],["madam","買下這間閣那天，我立了規矩：姑娘只賣藝，遇到真心的人，一文錢都不收，放她走。"],["madam","香凝是我接來的，閣名是為她改的。冷月是我從後巷撿回來的，媚兒是我從街上帶回來的。"],["madam","她們都走了。我這條規矩，總算守完了。"]],"80":[["narr","一早，閣門口停著一輛馬車。溫晚棠提著一只小箱子走出來。"],["madam","閣交給小桃了。我在這鎮上待太久，該走了。"],["narr","沈香凝、蘇媚兒、冷月一路跑來，把馬車堵得死死的。"],["xiangning","晚棠姊，不准走。"],["meier","\u2060妳走了，以後誰罵人家舞跳得亂七八糟嘛！"],["lengyue","……箱子給我。"],["madam","（團扇遮住半張臉，聲音有點啞）一群沒規矩的。……馬車，退了吧。"]]}};
   /* 戀人支線：戀人劇情 60 看過、兩人好感都 70 以上，打開聊天播一次（記在 S.coupleH[k].side） */
   var COUPLE_SIDE = {
     'smith+carpenter': ['工匠搭檔・尺', [['narr', '鎮上河邊的木橋要換新，劉鐵英打鐵件，公輸妍做橋板。妳到的時候，兩人正隔著河吵架。'], ['carpenter', '鐵件大了半寸！根本卡不進去！'], ['smith', '胡說！我照\u2060妳給的尺寸打的，一分不差！'], ['narr', '妳把兩人的尺擺在一起比了比。劉嫂那把，比公輸妍的長了一小截。'], ['carpenter', '……這把尺哪來的？'], ['smith', '\u2060妳給的啊。十年前\u2060妳做壞的第一把尺，我捨不得丟。'], ['carpenter', '（一把搶過尺）……笨蛋。明天做把新的給\u2060妳。']]],
@@ -3840,10 +3852,11 @@
     'tavern+casino': ['酒骰老相好・十年那一局', [['narr', '金骰坊來了個外地客，連贏七把。尹玲瓏笑咪咪地陪著，一把也不拆穿。'], ['casino', '如煙，給這位大爺上一壺好酒。'], ['narr', '三杯下肚，外地客開始吹噓，袖子裡掉出兩顆灌了鉛的骰子。'], ['tavern', '喲，大爺的骰子會下蛋呢。'], ['casino', '十年前也有個小子在我桌上出千。如煙灌他酒，我抓他的手。'], ['tavern', '那晚收了攤，她請我喝了第一杯。……白水，她親手倒的。']]],
     'doctor+cuiwei': ['醫館與獵弓・山崖', [['narr', '天黑了，林翠微還沒從後山回來。白芷提著燈籠，在醫館門口等了一個時辰。'], ['doctor', '陪我去找她。……我一個人去，手會抖。'], ['narr', '妳們在小潭邊找到她。她崴了腳，懷裡緊緊抱著一株靈芝。'], ['cuiwei', '阿芷！\u2060妳看，這次真的找到了！'], ['narr', '白芷一句話也沒說，蹲下替她包紮。回程的路上，她一直牽著翠微的手，燈籠交給了妳。'], ['doctor', '……下次再去，我跟\u2060妳一起。']]]
   };
-  function coupleSideCheck(id) {
+  function coupleSideCheck(id, dry) {
     var p = partnerOf(id); if (!p || CUT || !gstate(p).met) return false;
     var k = coupleKey(id), D = COUPLE_SIDE[k], done = (S.coupleH || {})[k];
     if (!D || !done || !done[60] || done.side || gstate(id).aff < 70 || gstate(p).aff < 70) return false;
+    if (dry) return true;
     var lines = D[1].map(function (x) { return { who: x[0], t: x[1] }; });
     lines.unshift({ title: '支線　' + D[0], t: '（' + CAST[k.split('+')[0]].name + '和' + CAST[k.split('+')[1]].name + '）' });
     cutscene(lines, function () {
@@ -3855,10 +3868,158 @@
     });
     return true;
   }
-  function heartCheck(id) {
+  /* ---------- 角色劇情：不自動彈出。有劇情可看時頭上冒「！」，打開聊天按「📖 有劇情可以看」才播；錯過會一直留著，看過的可以重看 ---------- */
+  var SCENE_MARK = { t: 0, m: {} };
+  function hasScene(id) {
+    var st = gstate(id); if (!CAST[id] || !st.met || affTier(st.aff)) return false;
+    return !!(madamCheck(id, 1) || heartCheck(id, 1) || coupleHeartCheck(id, 1) || coupleSideCheck(id, 1));
+  }
+  function playScene(id) { return madamCheck(id) || heartCheck(id) || coupleHeartCheck(id) || coupleSideCheck(id); }
+  function sceneMark(id) {   /* 畫面上每幀都會問，半秒算一次 */
+    var t = Date.now(); if (t - SCENE_MARK.t > 500) SCENE_MARK = { t: t, m: {} };
+    if (!(id in SCENE_MARK.m)) SCENE_MARK.m[id] = id === '@courtesan' ? !!hallScene() : id.charAt(0) === '@' ? GEN_IDS.some(function (g) { return atPlace(g, id.slice(1)) && hasScene(g); }) : hasScene(id);
+    return SCENE_MARK.m[id];
+  }
+  /* 「在場的人」：不是同伴；妻子裡只有香凝閣三位紅牌真的搬走，其他人白天（7～18 點）照常在原地、晚上回家 */
+  function atPost(id) { var g = CAST[id], st = gstate(id); return !!(st.married && !st.joined && g.kind !== 'courtesan' && g.kind !== 'town' && S.minutes >= 420 && S.minutes < 1080); }
+  function atPlace(id, where) { var g = CAST[id], st = gstate(id); return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && !st.joined && (!st.married || atPost(id)) && !isOut(id); }
+  function drawSceneMark(bx, top) {   /* 金色「！」：有劇情可以看 */
+    var y = top - 20 - Math.abs(Math.sin(now * 3)) * 3;
+    ctx.fillStyle = 'rgba(255,248,225,0.97)'; ctx.strokeStyle = '#c8961e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(bx, y - 16, 14, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#d9a21b'; ctx.fillText('！', bx, y - 15); ctx.textBaseline = 'alphabetic';
+  }
+  function drawSceneDoors() {   /* 店門口：裡面有人有劇情可看（香凝閣另外看閣裡的送行、最後一曲） */
+    TOWN_BUILDINGS.forEach(function (b) {
+      if (!b.id || !(sceneMark('@' + b.id) || (b.id === 'courtesan' && sceneMark('@courtesan')))) return;
+      drawSceneMark((b.x + b.w / 2) * TS, (b.y + bldH(b)) * TS - 6);
+    });
+  }
+  function fourHere(ids) { return ['madam', 'xiangning', 'meier', 'lengyue'].every(function (x) { return ids.indexOf(x) >= 0; }); }
+  /* 關係分頁最下面：她的故事（看過的、現在能看的、還差什麼），收合起來，不看也不影響 */
+  function storyBook(id) {
+    var g = CAST[id], st = gstate(id), rows = [], P = partnerOf(id), k = P ? coupleKey(id) : '', CH = (S.coupleH || {})[k] || {};
+    var row = function (name, seen, ready, need, rp) {
+      rows.push('<div class="row"><span class="nm">' + (seen ? '✓ ' : ready ? '❗ ' : '🔒 ') + name + '<br><span class="pr">' + (seen ? '看過了' : ready ? '現在可以看' : '還差：' + need.join('、')) + '</span></span>' +
+        (seen && rp ? '<button type="button" data-replay="' + rp + '">重看</button>' : ready ? '<button type="button" data-scene="' + id + '">看</button>' : '') + '</div>');
+    };
+    var aff = function (n) { return '好感 ' + n + '（現在 ' + st.aff + '）'; };
+    if (id === 'madam') row('路過', !!st.h30, st.aff >= 30 && !st.h30, [aff(30)], 'madam:30');
+    if (HEART[id]) {
+      row(g.name + '的心事', !!st.h60, st.aff >= 60 && !st.h60, [aff(60)], id + ':60');
+      row(g.name + '的心意', !!st.h80, st.aff >= 80 && st.h60 && !st.h80, (st.aff < 80 ? [aff(80)] : []).concat(st.h60 ? [] : ['先看「心事」']), id + ':80');
+    }
+    if (P && COUPLE_HEART[k]) {
+      var pa = gstate(P).aff, pn = CAST[P].name;
+      row(COUPLE_INFO[k].name + '・另一半', !!CH[60], st.aff >= 60 && !CH[60] && gstate(P).met, [aff(60)].concat(gstate(P).met ? [] : ['認識' + pn]), 'c:' + k + ':60');
+      row(COUPLE_INFO[k].name + '・一起', !!CH[80], !!CH[60] && st.aff >= 80 && pa >= 80 && !CH[80], (st.aff < 80 ? [aff(80)] : []).concat(pa < 80 ? [pn + '好感 80（現在 ' + pa + '）'] : []).concat(CH[60] ? [] : ['先看「另一半」']), 'c:' + k + ':80');
+      if (COUPLE_SIDE[k]) row('支線　' + COUPLE_SIDE[k][0], !!CH.side, !!CH[60] && st.aff >= 70 && pa >= 70 && !CH.side, (st.aff < 70 ? [aff(70)] : []).concat(pa < 70 ? [pn + '好感 70（現在 ' + pa + '）'] : []).concat(CH[60] ? [] : ['先看「另一半」']), 's:' + k);
+    }
+    if (!st.married) {
+      var need = (st.aff < 100 ? [aff(100)] : []).concat(g.wed.need() ? [] : [g.wed.text]).concat((S.ring || 0) > 0 ? [] : ['同心結']);
+      if (P && !gstate(P).married) need = need.concat(gstate(P).aff < 100 ? [CAST[P].name + '好感 100'] : []).concat(CAST[P].wed.need() ? [] : [CAST[P].wed.text]);
+      rows.push('<div class="row"><span class="nm">' + (need.length ? '🔒 ' : '❗ ') + '成親<br><span class="pr">' + (need.length ? '還差：' + need.join('、') : '條件都齊了，可以求婚') + '</span></span></div>');
+    } else rows.push('<div class="row"><span class="nm">✓ 成親</span></div>');
+    return rows.length ? '<details style="margin:8px 0"><summary>📖 她的故事</summary>' + rows.join('') + '</details>' : '';
+  }
+  function replayScene(code) {
+    var a = code.split(':'), lines = null, back = a[0];
+    if (a[0] === 'madam' && a[1] === '30') lines = madamVisitLines();
+    else if (a[0] === 'c' || a[0] === 's') { var D = a[0] === 'c' ? (COUPLE_HEART[a[1]] || {})[a[2]] : (COUPLE_SIDE[a[1]] || [])[1]; back = a[1].split('+')[0]; if (D) lines = D.map(function (x) { return { who: x[0], t: x[1] }; }); }
+    else if (HEART[a[0]] && HEART[a[0]][a[1]]) lines = HEART[a[0]][a[1]].map(function (x) { return { who: x[0], t: x[1] }; });
+    if (lines) cutscene(lines, function () { openGeneral(back); });
+  }
+  /* 香凝閣：三位紅牌都成了妻子，老闆娘溫晚棠才登場 */
+  function madamOpen() { return !!(gstate('xiangning').married && gstate('lengyue').married && gstate('meier').married); }
+  function hallLine() {
+    var a = gstate('xiangning').married, b = gstate('lengyue').married && gstate('meier').married;
+    if (gstate('madam').married) return '（小桃撥著算盤）夫人在後樓喝茶。姊姊們早上來表演過，又回家了。閣裡的帳我管著，姑娘放心。';
+    if (a && b) return gstate('madam').met ? '老闆娘在後樓，姑娘直接上去吧。' : '';
+    if (a) return '頭牌的牌子收起來了……現在琵琶是小桃在彈，姑娘別笑。';
+    if (b) return '台子空著，好安靜。後樓有時候會傳來一聲嘆氣，小桃也不敢問。';
+    return '';
+  }
+  function madamIntro() {
+    cutscene([
+      { title: '香凝閣　老闆娘', t: (gstate('xiaotao').married ? '小桃拉著妳的袖子往後樓走：「老闆娘說想見妳。」' : '小桃說，老闆娘在後樓等妳。') + '簾子拉開了一半，一個銀髮的女人倚在欄杆上，手裡轉著團扇。' },
+      { who: 'madam', t: '就是妳？把我三個姑娘，一個一個拐回家的那位。' },
+      { who: 'me', t: '……您是？' },
+      { who: 'madam', t: '溫晚棠，這間閣的主人。坐。（替妳倒了茶）我只問一句。' },
+      { who: 'madam', t: '她們在妳家，晚上睡得好嗎？' },
+      { who: 'me', t: '睡得很好。香凝還會打呼。' },
+      { who: 'madam', t: '（愣了一下，團扇掩著嘴笑了）……那孩子，以前從來不打呼的。' },
+      { who: 'madam', t: '茶喝完了。明天再來，我還沒看夠妳。' }
+    ], function () { gstate('madam').met = true; hall().madam = S.day; save(); storyDone('香凝閣的老闆娘溫晚棠登場'); banner('🪭 香凝閣老闆娘', '溫晚棠可以聊天、送禮了'); });
+  }
+  /* 香凝閣的場景（在閣裡的選單點「📖」才播）：送行 → 最後一曲 → 老闆娘登場 → 娶了老闆娘後的家宴 */
+  function hall() { S.hall = S.hall || {}; return S.hall; }
+  function hallScene() {
+    var H = hall(), x = gstate('xiangning').married, t = gstate('lengyue').married && gstate('meier').married;
+    if (x && t && !H.last) return 'last';
+    if (x && !H.x && !H.last) return 'x';
+    if (t && !H.t && !H.last) return 't';
+    if (x && t && !gstate('madam').met) return 'madam';
+    if (gstate('madam').married && !H.feast) return 'feast';
+    return '';
+  }
+  var HALL_NAME = { x: '送沈香凝離閣', t: '送雙姝離閣', last: '最後一曲', madam: '後樓的人', feast: '香凝閣家宴' };
+  function playHall(k) {
+    var H = hall(), wife = gstate('xiaotao').married;
+    if (k === 'madam') return madamIntro();
+    var L = {
+      x: [{ title: '送沈香凝離閣', t: '搬走那天，沈香凝把琵琶裝進布套，在空戲台上站了一會兒。' },
+        { who: 'xiangning', t: '這個台子，我站了七年。' },
+        { who: 'xiaotao', t: wife ? '香凝姊姊，以後在家裡也要彈給我們聽喔。' : '姑娘……以後還回來彈嗎？' },
+        { who: 'xiangning', t: wife ? '好，在家裡彈給' + KEEP_NI + '妳聽。閣裡的琴，' + KEEP_NI + '妳也要好好練。' : '回來。回來聽' + KEEP_NI + '妳彈。（摸摸小桃的頭）要好好練。' },
+        { who: 'narr', t: '後樓的簾子動了一下，沒有人出來。' }],
+      t: [{ title: '送雙姝離閣', t: '蘇媚兒把鈴鐺一串串摘下來，冷月替她收進箱子。' },
+        { who: 'meier', t: '人家的舞衣太多了啦，月兒幫我拿嘛～' },
+        { who: 'lengyue', t: '……拿了。' },
+        { who: 'xiaotao', t: wife ? '兩位姊姊一走，白天閣裡就剩我一個了。' : '兩位姑娘一走，台子就空了。' },
+        { who: 'meier', t: wife ? '傻丫頭，晚上不就見到了嘛。白天替我們看好閣。' : '傻丫頭，' + KEEP_NI + '妳還在呀。替我們看好閣。' }],
+      last: [{ title: '最後一曲', t: '搬走前的最後一晚，閣裡沒有客人。三個人上了空戲台。' },
+        { who: 'narr', t: '香凝撥弦，媚兒起舞，冷月的劍跟著拍子走。小桃坐在台下，一直沒眨眼。' },
+        { who: 'meier', t: '好久沒三個人一起跳了。' },
+        { who: 'xiangning', t: '最後一曲了。……她聽得到吧。' },
+        { who: 'lengyue', t: '聽得到。' },
+        { who: 'narr', t: '曲子停了。後樓傳來一聲很輕的嘆氣。三個人互看一眼，誰也沒說破。' }],
+      feast: [{ title: '香凝閣家宴', t: '成親後的第一個晚上，四個人把妳拉回了香凝閣。小桃早就擺好一桌菜。' },
+        { who: 'meier', t: '晚棠姊坐上座！今天妳最大嘛～' },
+        { who: 'madam', t: '吵死了。……香凝，彈一曲。' },
+        { who: 'xiangning', t: '彈哪一首？' },
+        { who: 'madam', t: '《歸鄉》。改過結尾的那個。' },
+        { who: 'lengyue', t: '（替妳倒了酒，難得先開口）……以後常回來。' },
+        { who: 'madam', t: '（團扇擋著臉）她說的是我們家。' }]
+    }[k];
+    if (!L) return;
+    cutscene(L, function () {
+      H[k] = S.day; if (k === 'last') { H.x = H.x || S.day; H.t = H.t || S.day; }
+      storyDone('香凝閣：' + HALL_NAME[k]); save();
+      if (k === 'feast') { var fam = ['xiangning', 'meier', 'lengyue']; fam.concat(['madam']).forEach(function (x) { addAff(x, 3, false); }); sharedMemo(['madam'].concat(fam), '香凝閣家宴', '（成親後四個人在香凝閣辦了一桌家宴，香凝彈了改過結尾的《歸鄉》）');
+        SPA_WITH = fam; eventPanel('madam', 'feast', '🏮 香凝閣家宴', '溫晚棠、沈香凝、蘇媚兒、冷月，還有端菜的小桃，一桌人吃到月亮上來。（好感各 +3）', '<button type="button" data-group="feast" data-gids="madam,xiangning,meier,lengyue">💬 大家一起聊</button><button class="main" type="button" data-close>好</button>'); SPA_WITH = []; return; }
+      openNpc('courtesan');
+    });
+  }
+  function madamVisitLines() {
+    return [
+      { title: '溫晚棠・路過', t: '那天下午，溫晚棠沒說一聲就來了妳家，說是路過。' },
+      { who: 'madam', t: '院子掃得還算乾淨。……她們三個人呢？' },
+      { who: 'narr', t: '沈香凝抱著琵琶出來，彈了一首閣裡的老曲子。溫晚棠轉過身，說要看看那棵梨樹。' },
+      { who: 'madam', t: '（背對著妳）……這孩子，彈得比以前好了。' },
+      { who: 'madam', t: '茶不喝了。下次再來。' }
+    ];
+  }
+  function madamCheck(id, dry) {
+    var st = gstate(id); if (id !== 'madam' || CUT || st.h30 || st.aff < 30) return false;
+    if (dry) return true;
+    cutscene(madamVisitLines(), function () { st.h30 = S.day; addAff('madam', 3); addAff('xiangning', 2); storyDone('溫晚棠・路過'); openGeneral(id); });
+    return true;
+  }
+  function heartCheck(id, dry) {
     var H = HEART[id], st = gstate(id); if (!H || CUT) return false;
     var lv = st.aff >= 80 && !st.h80 && st.h60 ? 80 : st.aff >= 60 && !st.h60 ? 60 : 0;
     if (!lv) return false;
+    if (dry) return true;
     var lines = H[lv].map(function (x) { return { who: x[0], t: x[1] }; });
     lines.unshift({ title: CAST[id].name + '・' + (lv === 60 ? '心事' : '心意'), t: lv === 60 ? '（好感 60 的個人劇情）' : '（好感 80 的個人劇情）' });
     cutscene(lines, function () {
@@ -3890,7 +4051,6 @@
       '<p class="pr">💰 收到錢：' + (kn.money ? (mt >= 1.5 ? '超開心' : mt < 1 ? '不太想收' : '還算開心') : '？') + '。送過才會知道她喜不喜歡。</p>';
   }
   function openGeneral(id, say, mood) {
-    if (!say && (heartCheck(id) || coupleHeartCheck(id) || coupleSideCheck(id))) return;
     var g = CAST[id], st = gstate(id), first = !st.met;
     if (st.mended && st.met) {   /* 好感從負的回到 0：和好劇情 */
       delete st.mended;
@@ -3910,7 +4070,7 @@
     var tab = GEN_TAB.id === id ? GEN_TAB.tab : 'chat'; if (tab === 'work' && !works) tab = 'chat';
     var tabBtn = function (k, label) { return '<button type="button" data-gtab="' + k + ':' + id + '"' + (tab === k ? ' class="main"' : '') + '>' + label + '</button>'; };
     var sad = (st.married || st.joined) && S.day - (S.mediateDay || -99) >= 7 ? GEN_IDS.filter(function (x) { var s2 = S.gen && S.gen[x]; return x !== id && s2 && s2.met && s2.aff < 0; }) : [];
-    var tabs = '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (works ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk || sad.length || (CP && coupleWedOk(id)) ? ' ❗' : '')) +
+    var tabs = (hasScene(id) ? '<div class="btns" style="margin:0 0 6px"><button class="main" type="button" data-scene="' + id + '">📖 有劇情可以看</button></div>' : '') + '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (works ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk || sad.length || (CP && coupleWedOk(id)) ? ' ❗' : '')) +
       '<button type="button" data-diary="' + id + '">📔 日記</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>';
     var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + '</span></div></div>' +
       '<p class="chatwhere">' + esc(placeShort(id)) + '　' + clockText() + '　' + hearts(st.aff) + '</p>';
@@ -3922,7 +4082,7 @@
     else if (tab === 'bond') body = '<p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
       (T ? '<p class="pr" style="color:#a8342a">她現在' + TIER_FEEL[T] + '。邀約、加入、結婚都鎖住了，好感回到 0 以上才會解鎖。挽回：道歉、送她喜歡的東西、請妻子或同伴說情，或先別煩她（每天早上會淡掉一點）。</p><div class="btns" style="flex-wrap:wrap">' +
         lockBtn('邀約', '她現在不想跟妳出去（好感太低）') + (g.join && !st.joined ? lockBtn('邀請加入', '她現在不想來妳的農場（好感太低）') : '') + lockBtn('求婚', '她現在連話都不太想跟妳說（好感太低）') + '</div>' : '') +
-      ((st.married || st.joined) ? mediateHtml(id) : '') + (id === 'qianmom' ? loanHtml() : '') + tasteHtml(id) +
+      ((st.married || st.joined) ? mediateHtml(id) : '') + (id === 'qianmom' ? loanHtml() : '') + tasteHtml(id) + storyBook(id) +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
       (canJoin ? '<div class="btns"><button class="main" type="button" data-recruit="' + id + '">邀請' + g.name + '來農場</button></div>' : '') +
       (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）。婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
@@ -4479,7 +4639,17 @@
     if (st.married || st.aff < 100 || !g.wed.need() || !(S.ring > 0) || S.money < g.wed.fee) return;
     if (partnerOf(id) && !gstate(partnerOf(id)).married) return;   /* 原本一對：要一起娶 */
     S.ring -= 1; S.money -= g.wed.fee; st.married = true; st.lastTalk = S.day; S.spouses = (S.spouses || []).concat([{ id: id, day: S.day }]); refreshHud(); cloudSave('force');
-    eventPanel(id, 'wedding', '🎉 成親了！', '<b>' + g.name + '：</b>' + esc(g.yes) + '<br><br>' + g.name + '搬進妳家了。婚後加成：<b>' + esc(g.bonus) + '</b>。');
+    var live = st.joined || g.kind === 'courtesan' ? g.name + '搬進妳家了。' : id === 'madam' ? '香凝閣成了自家的生意，帳交給小桃管。溫晚棠白天照常在後樓，晚上回家。' : g.name + '白天照常在' + (NPC[g.where] ? NPC[g.where].title : '老地方') + '，晚上回家。';
+    var show = function () { eventPanel(id, 'wedding', '🎉 成親了！', '<b>' + g.name + '：</b>' + esc(g.yes) + '<br><br>' + live + '婚後加成：<b>' + esc(g.bonus) + '</b>。'); };
+    if (id !== 'madam') return show();
+    cutscene([
+      { title: '嫁妝', t: '成親那天一早，三個人擠進後樓。' },
+      { who: 'xiangning', t: '晚棠姊，坐好。（拿起梳子，替她把銀髮一縷一縷梳順）' },
+      { who: 'meier', t: '紅蓋頭是人家挑的！不准嫌顏色俗嘛～' },
+      { who: 'lengyue', t: '……這個。（遞上一支木簪）我自己削的。' },
+      { who: 'madam', t: '一個個的，嫁人倒像是妳們嫁。（團扇沒拿穩，掉在膝上）' },
+      { who: 'narr', t: '她低頭撿扇子，撿了很久。抬起頭的時候，眼眶是紅的。' }
+    ], show);
   }
 
   /* ---------- 骰寶：選籌碼、押注，搖骰盅開骰 ---------- */
@@ -4535,7 +4705,7 @@
     if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = SRC[k] || ROOT + 'chibi/cast/' + id + '.webp'; }
     return IMG[k].complete && IMG[k].naturalWidth ? IMG[k] : null;
   }
-  function crewIds() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && (st.joined || st.married) && !isMgr(id); }); }
+  function crewIds() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && (st.joined || st.married) && !isMgr(id) && !atPost(id); }); }
   function crewPts(id) { var g = CAST[id], st = gstate(id); return g.join ? g.join.pts * (st.married ? 1.5 : 1) : 0; }
   function crewCanWork(id) { var st = gstate(id); return (st.joined || st.married) && CAST[id].join && (st.work || 'auto') !== 'rest' && (st.used || 0) < crewPts(id); }
   function crewSpot(id, i) {
@@ -4617,6 +4787,7 @@
       ctx.font = 'bold 11px serif'; var nm = CAST[id].name, tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = gstate(id).married ? 'rgba(200,70,110,0.9)' : 'rgba(168,52,42,0.9)'; ctx.fillRect(bx - tw / 2, by - h - 18 - bob, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, by - h - 7 - bob);
       if (c.sayT > 0 && c.say) drawSay(c.say, bx, by - h - 42 - bob, by);
+      else if (sceneMark(id)) drawSceneMark(bx, by - h - 18 - bob);
       else if (!c.task && c.icon) { ctx.font = '16px sans-serif'; ctx.fillText(c.icon, bx + 18, by - h + 4 - bob); }
     });
   }
@@ -4829,6 +5000,7 @@
     if (w && w.spot === 'hill') return '在玩家家後面的後山林子裡散步（有礦脈石壁、藥草、瀑布小潭）';
     if (w && w.spot === 'beach') return '在桃源鎮東邊的海邊散步（沙灘、海浪、椰子樹、曬鹽池，' + (S.minutes >= 1020 ? '夕陽西下' : '海風徐徐') + '）';
     if (w && w.where === 'village') return '在桃源鎮街上和玩家偶遇（' + (w.spot.at || '在街上') + '）';
+    if (atPost(id)) return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮') + '（她已經是玩家的妻子，白天照常在這裡，晚上回家）';
     if (gstate(id).married || gstate(id).joined) return '在玩家的農場';
     return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
   }
@@ -4840,6 +5012,7 @@
     if (w && w.spot === 'hill') return '🌲 後山林子・散步中';
     if (w && w.spot === 'beach') return '🏖 海邊・散步中';
     if (w && w.where === 'village') return '🏮 桃源鎮街上・' + (w.spot.at || '偶遇');
+    if (atPost(id)) return '📍 ' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮') + '・白天在這裡';
     if (st.married) return '🏠 妳家・' + (S.minutes >= 1200 ? '夜裡在家' : '在家');
     if (st.joined) return '🌾 妳的農場・幫忙中';
     return '📍 ' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
@@ -4850,12 +5023,12 @@
   var GROUP_IDS = null, GROUP_KIND = 'spa';
   function groupIds() { return GROUP_IDS && GROUP_IDS.length ? GROUP_IDS.slice() : spaNow().slice(0, PARTY_MAX); }   /* 大溫泉人再多，群聊也最多 5 位 */
   function openGroupChat(note) {
-    var ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple';
+    var ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple' || GROUP_KIND === 'feast';
     if (ids.length < (bed ? 1 : 2)) return toast('溫泉裡要有兩個人以上才能一起聊');
     var key = S.day + ':' + GROUP_KIND + ':' + ids.join(','); if (GROUP.key !== key) GROUP = { key: key, log: [], img: '' };
     var faces = ids.map(function (id) { var src = cp ? genImg(id, 'smile') : SRC['bath_' + id] || ROOT + 'chibi/bath/' + id + '.webp'; return '<div class="gface"><img src="' + src + '" alt=""><b>' + CAST[id].name + '</b><small>' + hearts(gstate(id).aff) + '</small></div>'; }).join('');
     var log = GROUP.log.slice(-10).map(function (l) { return '<p class="gl' + (l.who === 'me' ? ' me' : '') + '"><b>' + (l.who === 'me' ? '妳' : CAST[l.who].name) + '：</b>' + esc(l.t) + '</p>'; }).join('');
-    showPanel('<h2>' + (bed ? '🛏 睡前悄悄話' : cp ? '💞 和她們倆聊' : '♨ 溫泉群聊') + '</h2><p class="chatwhere">' + (bed ? '🛏 妳家臥房・同床（' : cp ? esc(placeShort(ids[0])) + '（' : '♨ 妳家溫泉・泡湯中（') + ids.map(function (id) { return CAST[id].name; }).join('、') + '＋妳，共 ' + (ids.length + 1) + ' 人）　' + clockText() + '</p>' +
+    showPanel('<h2>' + (bed ? '🛏 睡前悄悄話' : GROUP_KIND === 'feast' ? '🏮 香凝閣家宴' : cp ? '💞 和她們倆聊' : '♨ 溫泉群聊') + '</h2><p class="chatwhere">' + (bed ? '🛏 妳家臥房・同床（' : GROUP_KIND === 'feast' ? '🏮 香凝閣・家宴（' : cp ? esc(placeShort(ids[0])) + '（' : '♨ 妳家溫泉・泡湯中（') + ids.map(function (id) { return CAST[id].name; }).join('、') + '＋妳，共 ' + (ids.length + 1) + ' 人）　' + clockText() + '</p>' +
       '<div id="groupPic">' + (GROUP.img ? '<div style="text-align:center;margin:4px 0"><img src="' + GROUP.img + '" alt="" style="max-width:100%;max-height:34vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '<div class="gfaces">' + faces + '</div>') + '</div>' +
       '<div class="scroll">' + (log || '<p class="pr">說句話，大家都會回妳；她們也會互相接話。每個人的好感、記憶照常累積。</p>') + (note ? '<p class="pr">' + esc(note) + '</p>' : '') +
       '<div class="login"><textarea id="groupIn" rows="2" maxlength="200" placeholder="對大家說……" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
@@ -4867,7 +5040,7 @@
     var sc = panel.querySelector('.scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
   }
   function groupChat() {
-    var inp = document.getElementById('groupIn'), msg = (inp && inp.value || '').trim(), ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple', tag = bed ? '（睡前悄悄話）' : cp ? '（三人聊天）' : '（溫泉群聊）';
+    var inp = document.getElementById('groupIn'), msg = (inp && inp.value || '').trim(), ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple', tag = bed ? '（睡前悄悄話）' : cp ? '（三人聊天）' : GROUP_KIND === 'feast' ? '（香凝閣家宴）' : '（溫泉群聊）';
     if (!msg) return toast('先打一句話');
     if (ids.length < (bed ? 1 : 2)) return openGroupChat();
     var btn = panel.querySelector('[data-gchat]'); if (btn) { btn.disabled = true; btn.textContent = '大家想了想……'; }
@@ -4900,7 +5073,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res && res.lines || [], res && res.scene); })
       .withFailureHandler(function (err) { openGroupChat('（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, place: bed ? '玩家家裡的臥房，夜裡同床' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), gender: S.avatar.gender });
+      .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, place: bed ? '玩家家裡的臥房，夜裡同床' : GROUP_KIND === 'feast' ? '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), gender: S.avatar.gender });
   }
   function drawWalkers() {
     Object.keys(WALK).sort(function (a, b) { return WALK[a].y - WALK[b].y; }).forEach(function (id) {
@@ -4919,6 +5092,7 @@
       ctx.font = 'bold 11px serif'; var nm = gstate(id).met ? CAST[id].name : '？', tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = 'rgba(70,95,140,0.9)'; ctx.fillRect(bx - tw / 2, top - 18, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, top - 7);
       if (c.sayT > 0 && c.say) drawSay(c.say, bx, top - 42, by);
+      else if (sceneMark(id)) drawSceneMark(bx, top - 18);
     });
   }
   /* ---------- 溫泉要自己挖：0 冒熱氣的石縫 → 1 露天溫泉 → 2 竹籬溫泉（燈籠，鎮上的人更常來、多回體力） ---------- */
@@ -4950,7 +5124,7 @@
     var met = GEN_IDS.filter(function (id) { return gstate(id).met; });
     showPanel('<h2>人物</h2><p class="pr">在鎮上認識的人。好感 40 以上可以邀請加入幫忙，條件達成可以結婚。</p>' + ((S.spouses || []).length ? '<h3>家裡的妻子</h3>' + S.spouses.map(function (x, i) { var gs = gstate(x.id), away = S.day - (gs.lastTalk || x.day); return '<p style="margin:4px 0">' + (i + 1) + '. <b>' + CAST[x.id].name + '</b>（第 ' + x.day + ' 天成親・' + hearts(gs.aff) + (away >= 3 ? '・<span style="color:var(--cinnabar)">' + away + ' 天沒找她了</span>' : '') + '）<br><span class="pr">' + esc(CAST[x.id].bonus) + '</span></p>'; }).join('') : '') + '<div class="scroll">' + (met.length ? met.map(function (id) {
       var g = CAST[id], st = gstate(id), away = g.visit && st.paidDay !== S.day && !st.married;
-      return '<div class="row"><span class="nm">' + g.name + '<br><span class="pr">' + hearts(st.aff) + '・' + esc(st.married ? '伴侶' : st.joined ? '同伴' : g.title) + '</span></span>' + (away ? '<span class="pr">去香凝閣點牌</span>' : '<button type="button" data-general="' + id + '" data-from="roster">聊天</button>') + '</div>';
+      return '<div class="row"><span class="nm">' + (hasScene(id) ? '❗ ' : '') + g.name + '<br><span class="pr">' + hearts(st.aff) + '・' + esc(st.married ? '伴侶' : st.joined ? '同伴' : g.title) + '</span></span>' + (away ? '<span class="pr">去香凝閣點牌</span>' : '<button type="button" data-general="' + id + '" data-from="roster">聊天</button>') + '</div>';
     }).join('') : '<p>還沒認識任何人。到鎮上的店家逛逛、跟老闆聊聊吧。</p>') + '</div><div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   function plotsToWater(n) { var c = 0; Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (c < n && pl.till && pl.crop && !pl.wet && !plotReady(pl)) { pl.wet = true; c++; } }); return c; }
@@ -6194,7 +6368,7 @@
         drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate(); drawDecor(false);
         drawSpringBig(); drawAnimals(); drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
-      } else if (M.id === 'village') { drawVillage(); drawFestDeco(); drawFestCenter(); drawTownDeco(); drawWalkers(); }
+      } else if (M.id === 'village') { drawVillage(); drawFestDeco(); drawFestCenter(); drawTownDeco(); drawWalkers(); drawSceneDoors(); }
       else if (M.id === 'hill') { drawHillBig(); drawWalkers(); }
       else if (M.id === 'beach') { BEACH_SPOTS.forEach(function (sp) { drawGather(sp[1], sp[2]); }); drawBeachFinds(); drawTownDeco(); drawWalkers(); }
     } else {
