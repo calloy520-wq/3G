@@ -1252,9 +1252,9 @@
   function bldH(b) { return b.h || (b.dark ? 2 : 3); }
   /* ---------- 開店：買下鋪面、選店種、上架自己的貨，每天早上結算；可以請同伴當掌櫃 ---------- */
   var LOTS = {
-    lotB: { name: '北街攤位', price: 12000, size: 0.8 },
-    lotA: { name: '北街小鋪', price: 20000, size: 1 },
-    lotC: { name: '南街鋪面', price: 30000, size: 1.2 },
+    lotB: { name: '廣場攤位', price: 12000, size: 0.8 },
+    lotA: { name: '西街小鋪', price: 20000, size: 1 },
+    lotC: { name: '東街鋪面', price: 30000, size: 1.2 },
     lotD: { name: '南街大鋪', price: 50000, size: 1.5 }
   };
   var SHOP_TYPES = {
@@ -2443,7 +2443,8 @@
       return;
     }
     if (tx === P.x && ty === P.y && t === 's' && !VISIT) { P.path = []; P.after = null; return fieldAction(tx, ty); }   /* 點自己腳下的田：原地鋤／種／澆，不用先走開 */
-    var hasDebris = !!debrisAt(tx, ty);
+    var hasDebris = !!debrisAt(tx, ty), dk = M.deco ? M.deco[idx(tx, ty)] : undefined;
+    if (dk !== undefined && !(M.decoList[dk].stall && !stallOpen())) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQVJhIY'.indexOf(t) >= 0;
     if (actable) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     if (walkable(tx, ty)) { var p2 = bfs(P.x, P.y, function (x, y) { return x === tx && y === ty; }); if (p2) { P.path = p2; P.after = null; } }
@@ -4515,11 +4516,8 @@
       if (im) { var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob); if (c.dir < 0) ctx.scale(-1, 1); ctx.rotate(rot); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
       ctx.font = 'bold 11px serif'; var nm = CAST[id].name, tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = gstate(id).married ? 'rgba(200,70,110,0.9)' : 'rgba(168,52,42,0.9)'; ctx.fillRect(bx - tw / 2, by - h - 18 - bob, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, by - h - 7 - bob);
-      if (c.sayT > 0 && c.say) {
-        ctx.font = 'bold 12px serif'; var sw = ctx.measureText(c.say).width + 14, sy = by - h - 42 - bob;
-        ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5; ctx.fillRect(bx - sw / 2, sy, sw, 20); ctx.strokeRect(bx - sw / 2, sy, sw, 20);
-        ctx.fillStyle = '#2f2418'; ctx.fillText(c.say, bx, sy + 14);
-      } else if (!c.task && c.icon) { ctx.font = '16px sans-serif'; ctx.fillText(c.icon, bx + 18, by - h + 4 - bob); }
+      if (c.sayT > 0 && c.say) drawSay(c.say, bx, by - h - 42 - bob, by);
+      else if (!c.task && c.icon) { ctx.font = '16px sans-serif'; ctx.fillText(c.icon, bx + 18, by - h + 4 - bob); }
     });
   }
 
@@ -4815,11 +4813,7 @@
       var top = by - h - bob + (spa ? (bim ? 18 : 26) : 0);
       ctx.font = 'bold 11px serif'; var nm = gstate(id).met ? CAST[id].name : '？', tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = 'rgba(70,95,140,0.9)'; ctx.fillRect(bx - tw / 2, top - 18, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, top - 7);
-      if (c.sayT > 0 && c.say) {
-        ctx.font = 'bold 12px serif'; var sw = ctx.measureText(c.say).width + 14, sy = top - 42;
-        ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5; ctx.fillRect(bx - sw / 2, sy, sw, 20); ctx.strokeRect(bx - sw / 2, sy, sw, 20);
-        ctx.fillStyle = '#2f2418'; ctx.fillText(c.say, bx, sy + 14);
-      }
+      if (c.sayT > 0 && c.say) drawSay(c.say, bx, top - 42, by);
     });
   }
   /* ---------- 溫泉要自己挖：0 冒熱氣的石縫 → 1 露天溫泉 → 2 竹籬溫泉（燈籠，鎮上的人更常來、多回體力） ---------- */
@@ -5360,6 +5354,8 @@
       if (Math.abs(wx - bx) < 24 && wy < by + 4 && wy > by - 100) hit = n;
     });
     if (hit) return openPlayer(hit);
+    var dh = decoAtPoint(wx, wy);   /* 點到攤子、街景小物、節慶擺設的圖：走到旁邊再觸發（跟點店門一樣） */
+    if (dh) { cancelAuto(true); if (!goDo(dh.x, dh.y)) toast('走不過去'); return; }
     var tbx = Math.floor(wx / TS), tby = Math.floor(wy / TS), tt0 = getT(tbx, tby);
     if (tt0 !== 'Q' && tt0 !== 'H' && tt0 !== 'K' && !M.warps[idx(tbx, tby)]) {
       var bh = bldAtPoint(wx, wy);
@@ -5368,6 +5364,14 @@
     tapTile(Math.floor(wx / TS), Math.floor(wy / TS));
   });
 
+  /* 說話泡泡：夾在畫面內，太靠上緣就改畫在腳下 */
+  function drawSay(text, bx, sy, footY) {
+    ctx.font = 'bold 12px serif'; var sw = ctx.measureText(text).width + 14, vwz = vw / zoom;
+    if (sy < camY + 44 / zoom) sy = Math.max(camY + 44 / zoom, footY + 6);   /* 上緣有日期列，留空間 */
+    var lx = Math.max(camX + 4, Math.min(camX + vwz - sw - 4, bx - sw / 2));
+    ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5; ctx.fillRect(lx, sy, sw, 20); ctx.strokeRect(lx, sy, sw, 20);
+    ctx.fillStyle = '#2f2418'; ctx.textAlign = 'center'; ctx.fillText(text, lx + sw / 2, sy + 14);
+  }
   function hash(x, y) { var h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
   var now = 0;
 
@@ -5791,6 +5795,17 @@
     var sw = w + TS * 0.8, sh = sw * im.naturalHeight / im.naturalWidth;
     if (sh > h + TS * 2) { sh = h + TS * 2; sw = sh * im.naturalWidth / im.naturalHeight; }
     return { x: x + w / 2 - sw / 2, y: y + h - sh + 4, w: sw, h: sh };
+  }
+  /* 點到哪個小物的圖（攤子圖比格子高很多，點上半部也算）；節慶當天廣場中間的擺設也算 */
+  function decoAtPoint(wx, wy) {
+    var best = null;
+    if (M.decoList) M.decoList.forEach(function (d) {
+      if (d.stall && !stallOpen()) return;
+      var im = townDecoImg(d), w = TS * (d.sc || 1), h = im ? w * im.naturalHeight / im.naturalWidth : TS, cx = (d.x + (d.w || 1) / 2) * TS, by = (d.y + 1) * TS + 2;
+      if (wx >= cx - w / 2 && wx <= cx + w / 2 && wy >= by - h && wy <= by && (!best || d.y > best.y)) best = { x: d.x, y: d.y };
+    });
+    if (!best && M.id === 'village' && festToday() && wx >= (FEST_AT.x - 0.7) * TS && wx <= (FEST_AT.x + 1.7) * TS && wy >= (FEST_AT.y - 1.6) * TS && wy <= (FEST_AT.y + 1) * TS) best = { x: FEST_AT.x, y: FEST_AT.y };
+    return best;
   }
   function bldAtPoint(wx, wy) {
     var inR = function (r) { return wx >= r.x && wx <= r.x + r.w && wy >= r.y && wy <= r.y + r.h; }, best = null;

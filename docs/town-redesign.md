@@ -38,3 +38,4 @@
 - 已做：新地圖 58×30（格局寫在 `CLAUDE.md`「鎮上地圖」那段）、店夾在民宅之間、白牆、小河三座橋、垂柳、燈籠串、街上小物精簡、晚上攤子整個收走、節慶廣場中間的擺設（`FEST_AT`、`drawFestCenter`、`FEST_PROP`）。
 - 已換上美術圖（全部到齊）：`town_house1～3`（house2 是紅門春聯款）、`town_gate`（民宅 v=3）、`town_wall_h`、`town_canal`、`town_willow`、`town_lanterns`、`town_bridge`（正面石拱橋，`drawCanal` 蓋在三座橋上，沒圖退回木橋）、六種節慶擺設 `f_newyear`／`f_dragon`／`f_qixi`／`f_moon`／`f_laba`／`f_eve`（大小在 `FEST_PROP` 的 `sc`）。`town_pavilion`、`town_wall_v` 沒用到。
 - 測過：每家店門口從入口走得到、鎮東⇄海邊兩頭對上、鎮南回農場、舊存檔站在房子裡會放回鎮南入口、元宵晚上燈謎攤在廣場中間點得到、散步鎮民 144 人次沒有站進牆裡、手機尺寸、`node --check`＋62 個測試。
+- 第 6 輪試玩修正（2026-11-29）：點攤子／節慶擺設的圖會自動走過去觸發（`decoAtPoint`＋`tapTile` 處理 `M.deco`，電腦點擊與手機觸控都測過茶攤、肉攤、糖葫蘆、中秋擺設）；鋪面改名 lotA 西街小鋪、lotB 廣場攤位、lotC 東街鋪面（lotD 南街大鋪不變）；說話泡泡 `drawSay` 不再被畫面上緣切掉。街景只留 5 攤＋幾棵桃花是使用者嫌亂後刻意精簡（CLAUDE.md 已寫）。
