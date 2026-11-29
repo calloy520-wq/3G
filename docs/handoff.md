@@ -74,6 +74,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --uc "bottle, glass, jar, orb, bubble, sphere, crystal ball, diamond shape, card, badge, frame, scenery, detailed background, table, multiple different objects, people, human, hand, text, border, pixel art, blurry"
 --prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, 2.1::transparent background::"
 ```
+**去背的關鍵**（前一位 AI 補充）：提示詞最後一定要有 `transparent background`（現在寫官方加重版 `2.1::transparent background::`）。NovelAI 看到這個詞會直接回傳**透明背景的 PNG**（RGBA，角落像素 alpha≈0），不用另外去背。只寫 `white background`／`plain white background` 而漏了 `transparent background`，就會變成白底（實測黃魚第三版就是這樣，後來用 `tools/cutout-white.py` 從四邊把白色去掉補救）。轉 WebP 時要保留透明（PIL 用 RGBA 存，不要轉 RGB 或 JPG）。檢查方法：`python3 -c "from PIL import Image;im=Image.open('x.png');print(im.mode, im.getpixel((2,2)))"`，看到 RGBA 且最後一個數字接近 0 就是透明。
 **放進遊戲（一行完成）**：`python3 tools/icon-put.py 圖.png 物品代號` → 裁邊、縮 96px WebP、蓋掉舊圖、沒登記就自動加進 `ITEM_PIC`。圖底下自帶一塊底（草地、圓圈、色塊）時先跑 `python3 tools/strip-backdrop.py 圖.png 去底.png`。
 **2026-11-29 重畫圖示實測學到的（即時更新區，發現新問題就加在這）**：
 - 預設 `sweet` 畫風組含 `detailed background`，**工具類**很容易冒出一塊底（草地、彩虹圈、白毛、波紋橢圓）；擋負面詞、換 seed 都擋不乾淨 → 直接用 `strip-backdrop.py` 去掉最快（鋤頭試 9 次才找到這招）。
