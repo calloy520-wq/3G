@@ -735,7 +735,7 @@ test('farm：多人同框擋比自己大的胸部尺寸（大小不互相傳染�
     c.farmEventImage('甲', 'xue', 'spring', adult, '', { others: ['doctor', 'lengyue'] });
     const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
     assert.ok(/\bhuge breasts\b/.test(ucs[0]) && /\blarge breasts\b/.test(ucs[0]) && !/\bmedium breasts\b/.test(ucs[0]), '司徒雪（medium）擋 large／huge');
-    assert.ok(!/(^|, )(small|medium|large) breasts(,|$)/.test(ucs[1].replace(/small breasts, medium breasts/, '')) && !/(^|, )large breasts/.test(ucs[1]), '白芷（溫泉裸體定稿 large）不擋自己的大小');
+    assert.ok(!/(^|, )(small|medium|large) breasts(,|$)/.test(ucs[1].replace(/small breasts, medium breasts/, '')) && !/(^|, )large breasts/.test(ucs[1]), '白芷（裸體也 huge）不擋自己的大小');
     assert.ok(!/\bmedium breasts\b/.test(ucs[2]) && /\bhuge breasts\b/.test(ucs[2]), '冷月（定稿改 medium）擋 large／huge');
   }
   c.farmEventImage('甲', 'xue', 'spring', false, '', {});
@@ -757,15 +757,17 @@ test('farm：V4.5 定稿長相——穿衣／裸體各用自己的長相與負�
   assert.ok(/huge breasts, curvy/.test(sent.input) && sent.input.includes('white hanfu, black collar') && sent.input.includes('young adult, anime, beautiful face, delicate features'), '穿衣定稿');
   assert.ok(/small breasts, medium breasts/.test(uc) && !/hair censor/.test(uc) && /loli, child, aged down/.test(uc), '穿衣負面詞（成人關閉也擋幼態）');
   assert.ok(!sent.parameters.seed || sent.parameters.seed !== 4444, '預設不固定 seed');
-  /* 裸體（成人開啟）：換定稿的 large、拿掉 curvy，擋更大與頭髮遮胸 */
+  /* 裸體（成人開啟）：大小跟穿衣一樣（使用者決定不縮），擋頭髮遮胸 */
   c.farmChatImage('甲', 'doctor', 'smile', 'nude, bath', true, {});
   uc = sent.parameters.negative_prompt;
-  assert.ok(/\blarge breasts\b/.test(sent.input) && !/huge breasts|curvy/.test(sent.input), '裸體用定稿的 large：' + sent.input);
-  assert.ok(uc.includes('1.4::huge breasts::') && uc.includes('hair censor, hair over breasts'), '裸體負面詞');
+  assert.ok(/huge breasts, curvy/.test(sent.input), '裸體跟穿衣一樣大：' + sent.input);
+  assert.ok(!/huge breasts/.test(uc) && uc.includes('hair censor, hair over breasts'), '裸體負面詞');
+  /* nudeBust 機制還在（之後要個別調整時用） */
+  assert.strictEqual(c.farmCastLook_({ look: 'a, huge breasts, curvy', nudeBust: 'large breasts' }, true), 'a, large breasts');
   /* 成人關閉的裸體場景：一樣換裸體長相，但不擋頭髮遮胸（要靠它遮） */
   c.farmChatImage('甲', 'tavern', 'smile', 'nude, bath', false, {});
   uc = sent.parameters.negative_prompt;
-  assert.ok(/\bmedium breasts\b/.test(sent.input) && !/hair censor/.test(uc) && uc.includes('gigantic breasts'), '柳如煙裸體 medium、關閉不擋頭髮遮胸');
+  assert.ok(/\blarge breasts\b/.test(sent.input) && !/hair censor/.test(uc) && uc.includes('gigantic breasts'), '柳如煙裸體 large（跟穿衣一樣）、關閉不擋頭髮遮胸');
   /* 多人：裸體的人用裸體負面詞，穿衣的人用穿衣負面詞 */
   c.farmEventImage('甲', 'tavern', 'spring', true, '', { others: ['casino'] });
   const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
