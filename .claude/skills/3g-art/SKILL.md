@@ -223,3 +223,12 @@ node --check Api.js && node tests/run-tests.js
 - **使用者看完說「好怪、不喜歡」**：堆暗光、光澤、金色這類畫風詞的做法不要再用。
 - 改試第二種方式：不堆畫風詞，照參考圖的構圖寫（`official art, game cg, absurdres, ultra detailed, detailed hair, hair strands, shiny skin, half-closed eyes, seductive smile, close-up, head tilt, hand on own chin, dutch angle, dark background, dim light`），負面詞擋 `bokeh, orange light, lens flare`。第一張用尹玲瓏（跟參考圖最像），等使用者回饋。
 - 2026-11-29 定案：遊戲選單不放華麗，改成 🌸 甜美（預設 `sweet`）／🎬 動畫（`anime` 動畫截圖風，`--style anime`）；舊玩家存的 glam 當成動畫。
+
+## 交圖前自我檢查清單（2026-11-29 使用者抓到漏看後補）
+每張都逐人看過再交，多人圖一個一個數：
+1. 人數對不對、有沒有重複的人。
+2. **裸身或半裸的人逐一數身體部位**：兩邊胸部、兩隻手臂、兩隻手（各 5 指）、兩條腿；被水、頭髮、別人擋住要說得出是被什麼擋住，說不出來就是畫壞了（例：09 溫泉柳如煙只畫了一邊胸部，我第一次沒看到）。
+3. 每個人的招牌特徵在不在原主身上：髮色、髮型、髮飾、**眼睛顏色**（多人時最常跑掉）、痣、疤。
+4. 臉是不是成年人、有沒有畫得太幼。
+5. 指定的動作、互動（source#／target#）有沒有畫到。
+有問題就照實寫，畫壞的那張重畫。
