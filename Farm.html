@@ -502,11 +502,44 @@
   };
   var GOOD_KEYS = Object.keys(GOODS);
   /* 🔮 智能合成做出來的新東西（存在 S.inventions），讀檔時登記成可以放背簍、賣、送、吃的物品 */
+  /* 發明＝一樣物品＋好幾個配方：{ id, name, ic, desc, kind, sell, stam, iconEn, recipes: [{ need, out }] }（舊存檔的單一配方在 migrate 轉過來） */
   function regInvention(x) {
     if (!x || !/^x[a-z0-9]+$/.test(String(x.id || ''))) return;
     GOODS[x.id] = { name: String(x.name || '自創小物').slice(0, 8), sell: Math.max(1, Math.floor(Number(x.sell) || 10)), kind: x.kind === 'food' || x.kind === 'drink' ? 'dish' : 'craft', inv: true, stam: Math.max(0, Math.floor(Number(x.stam) || 0)) || undefined };
     ITEM_IC_X[x.id] = String(x.ic || '✨').slice(0, 4);
     if (GOOD_KEYS.indexOf(x.id) < 0) GOOD_KEYS.push(x.id);
+    if (typeof ITEMS !== 'undefined' && !ITEM_NAME['bag.' + x.id]) { ITEMS.push(['bag.' + x.id, GOODS[x.id].name]); ITEM_NAME['bag.' + x.id] = GOODS[x.id].name; }   /* 可以送禮、交易 */
+  }
+  function fixInvention(x) {
+    if (!x || !x.id) return null;
+    if (!Array.isArray(x.recipes)) x.recipes = x.need ? [{ need: x.need, out: x.out || 1 }] : [];
+    delete x.need; delete x.out;
+    x.recipes = x.recipes.filter(function (r) { return r && r.need && typeof r.need === 'object' && Object.keys(r.need).length; }).slice(0, 8);
+    return x;
+  }
+  function invById(id) { return (S.inventions || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function invByName(nm) { return (S.inventions || []).filter(function (x) { return x.name === nm; })[0] || null; }
+  function sameNeed(a, b) { var ka = Object.keys(a).sort(), kb = Object.keys(b).sort(); return ka.join() === kb.join() && ka.every(function (k) { return a[k] === b[k]; }); }
+  /* 學會一個發明（自己做的或別人寄來的）：同名就合併成同一樣、多一個配方；回傳實際的物品代號 */
+  function learnInvention(def) {
+    var x = fixInvention(JSON.parse(JSON.stringify(def || {}))); if (!x || !/^x[a-z0-9]+$/.test(x.id)) return null;
+    var have = invById(x.id) || invByName(x.name);
+    if (have) { x.recipes.forEach(function (r) { if (have.recipes.length < 8 && !have.recipes.some(function (q) { return sameNeed(q.need, r.need); })) have.recipes.push(r); }); return have.id; }
+    if ((S.inventions || []).length >= 60) return null;
+    S.inventions = (S.inventions || []).concat([x]); regInvention(x); return x.id;
+  }
+  /* 寄出時附上的發明資料（物品＋配方） */
+  function invDefsFor(items) {
+    var defs = {}, n = 0;
+    Object.keys(items || {}).forEach(function (k) { var id = k.replace(/^bag\./, ''), x = /^bag\.x/.test(k) ? invById(id) : null; if (x && n < 3) { defs[id] = { id: x.id, name: x.name, ic: x.ic, desc: x.desc, kind: x.kind, sell: x.sell, stam: x.stam, iconEn: x.iconEn, recipes: x.recipes }; n++; } });
+    return n ? defs : null;
+  }
+  /* 收到的發明：學會後把信裡的物品代號換成自己這邊的代號 */
+  function takeDefs(defs, items) {
+    if (!defs) return items;
+    var map = {};
+    Object.keys(defs).forEach(function (sid) { var pid = learnInvention(defs[sid]); if (pid) { map['bag.' + sid] = 'bag.' + pid; if (!INV_PIC[pid] && defs[sid].iconEn) drawInventIcon(invById(pid)); } });
+    var out = {}; Object.keys(items || {}).forEach(function (k) { out[map[k] || k] = (out[map[k] || k] || 0) + items[k]; }); return out;
   }
   var ITEM_IC_X = {};
   var FISH = [
@@ -1236,7 +1269,11 @@
     L.push({ id: 'cloth', cat: 'tool', name: '萬能布料', ic: '🧵', need: { wool: 3 }, out: 1, known: true });
     Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; L.push({ id: 'h_' + k, cat: 'food', name: r.name, ic: itemIc('h_' + k), need: r.need, out: 1, known: !!(S.known && S.known['h_' + k]) }); });
     Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; L.push({ id: 'k_' + k, cat: 'hand', name: r.name, ic: itemIc('k_' + k), need: r.need, out: 1, known: !!(S.known && S.known['k_' + k]) }); });
-    (S.inventions || []).forEach(function (x) { L.push({ id: x.id, cat: 'magic', name: x.name, ic: x.ic || '✨', need: x.need, out: x.out || 1, known: true }); });
+    (S.inventions || []).forEach(function (x) {
+      if (!x.recipes || !x.recipes.length) return;
+      var best = x.recipes.filter(function (r) { return craftTimes({ need: r.need, id: x.id }) > 0; })[0] || x.recipes[0];
+      L.push({ id: x.id, cat: 'magic', name: x.name, ic: x.ic || '✨', need: best.need, out: best.out || 1, known: true, multi: x.recipes.length });
+    });
     Object.keys(RECIPES).forEach(function (k) { var r = RECIPES[k]; L.push({ id: 'm_' + k, cat: 'modern', name: r.name, ic: itemIc('m_' + k), need: r.need, out: r.out, known: !!(S.recipes && S.recipes[k]) }); });
     return L;
   }
@@ -1254,7 +1291,7 @@
       if (c.up && c.sending) return '<button type="button" class="ctile done" data-craft="' + c.id + '"><span class="ce">📦</span><b>' + c.name + '</b><small>劉嫂打造中・明早送回</small></button>';
       if (c.up && c.nosmith) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">' + c.ic + '</span><b>' + c.name + '</b><small>先幫劉嫂修爐子</small></button>';
       return '<button type="button" class="ctile ' + (c.done ? 'done' : n > 0 ? 'ok' : 'no') + (CRAFT_POP === c.id ? ' pop' : '') + '" data-craft="' + c.id + '">' + (n > 0 ? '<span class="cn">' + (n >= 99 ? '99+' : n) + '</span>' : '') +
-        '<span class="ce">' + (ITEM_PIC[c.id] || INV_PIC[c.id] ? itemPic(c.id) : c.ic) + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + '</small></button>';
+        '<span class="ce">' + (ITEM_PIC[c.id] || INV_PIC[c.id] ? itemPic(c.id) : c.ic) + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + (c.multi > 1 ? '<br>📜 ' + c.multi + ' 個配方' : '') + '</small></button>';
     }).join('');
     CRAFT_POP = '';
     if (CRAFT_TAB === 'magic') return openMagic(msg, tab, tiles);
@@ -1264,17 +1301,21 @@
       '<div class="scroll"><div class="cgrid">' + tiles + '</div></div><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-kitchenopen="1">🍳 研究台</button></div>', true);
   }
   /* ---------- 🔮 智能合成：把材料放進去、寫想做什麼，AI 判斷做不做得出來；做出來的記成自己的配方，之後點一下就能再做 ---------- */
-  var MAGIC = {}, MAGIC_WISH = '', MAGIC_BUSY = false;
+  var MAGIC = {}, MAGIC_WISH = '', MAGIC_BUSY = false, MAGIC_TARGET = '';
+  /* 智能合成只能用基礎材料：家常菜、現代料理、手工、發明都不能當材料（避免一路疊加） */
+  function magicBase(k) { return k === 'wood' || k === 'stone' || (GOODS[k] && !/^(h_|m_|k_|x)/.test(k)); }
   function magicValue(k) { return k === 'wood' ? 10 : k === 'stone' ? 15 : (GOODS[k] ? GOODS[k].sell : 10); }
   function magicName(k) { return k === 'wood' ? '木料' : k === 'stone' ? '石料' : GOODS[k].name; }
   function openMagic(msg, tab, tiles) {
-    var own = ['wood', 'stone'].filter(function (k) { return haveOf(k) > 0; }).concat(GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }));
+    var own = ['wood', 'stone'].filter(function (k) { return haveOf(k) > 0; }).concat(GOOD_KEYS.filter(function (k) { return S.bag[k] > 0 && magicBase(k); }));
     var pot = Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; });
     var potHtml = pot.length ? pot.map(function (k) { return '<button type="button" class="ctile ok" data-magicrm="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>×' + MAGIC[k] + '（點一下拿出）</small></button>'; }).join('') : '<p class="pr">點下面的材料放進來（點一次放一份）。</p>';
     var bagHtml = own.map(function (k) { var left = haveOf(k) - (MAGIC[k] || 0); return '<button type="button" class="ctile ' + (left > 0 ? '' : 'no') + '" data-magicadd="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>還有 ' + left + '</small></button>'; }).join('');
-    var mine = (S.inventions || []).length ? '<h3>我的發明（點一下再做一份）</h3><div class="cgrid">' + tiles + '</div>' : '';
+    var mine = (S.inventions || []).length ? '<h3>我的發明（點進去選配方）</h3><div class="cgrid">' + tiles + '</div>' : '';
+    var tgt = MAGIC_TARGET ? invById(MAGIC_TARGET) : null;
     showPanel('<h2>🔮 智能合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('hand', '🧺') + tab('modern', '✨') + tab('magic', '🔮') + '</div>' +
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
+      (tgt ? '<p class="pr" style="color:#8b4a6a">正在幫「' + esc(tgt.name) + '」新增配方 <button type="button" data-magicnotgt="1" style="padding:1px 6px">取消</button></p>' : '') +
       '<div class="scroll"><h3>放進去的材料</h3><div class="cgrid">' + potHtml + '</div>' +
       '<div class="login"><textarea id="magicIn" rows="2" maxlength="60" placeholder="想做什麼？例如：給紅綾的下酒菜、可以掛在門口的香包" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418">' + esc(MAGIC_WISH) + '</textarea></div>' +
       '<div class="btns"><button class="main" type="button" data-magicgo="1"' + (MAGIC_BUSY ? ' disabled' : '') + '>' + (MAGIC_BUSY ? '想辦法中……' : '🔮 合成看看') + '</button>' + (pot.length ? '<button type="button" data-magicclear="1">全部拿出</button>' : '') + '</div>' +
@@ -1284,31 +1325,70 @@
   function magicKeepWish() { var t = document.getElementById('magicIn'); if (t) MAGIC_WISH = t.value; }
   function magicGo() {
     magicKeepWish();
-    var pot = Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0 && haveOf(k) >= MAGIC[k]; });
+    var pot = Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0 && haveOf(k) >= MAGIC[k] && magicBase(k); });
     if (!pot.length) return openCraft('先放材料進去。');
     if (!MAGIC_WISH.trim()) return openCraft('寫下想做什麼。');
     if (!HAS_GAS) return openCraft('智能合成要問 AI，上線版才能用。');
-    if ((S.inventions || []).length >= 60) return openCraft('發明已經 60 樣了，記不下更多了。');
+    var tgt = MAGIC_TARGET ? invById(MAGIC_TARGET) : null; if (MAGIC_TARGET && !tgt) MAGIC_TARGET = '';
+    if (!tgt && (S.inventions || []).length >= 60) return openCraft('發明已經 60 樣了，記不下更多了（可以刪掉配方用不到的發明）。');
     MAGIC_BUSY = true; openCraft();
     google.script.run.withSuccessHandler(function (r) {
       MAGIC_BUSY = false;
       if (!r || !r.ok) return openCraft('🔮 ' + (r && r.reason ? r.reason : '做不出來……') + '（材料沒有扣）');
       var use = {}; Object.keys(r.uses || {}).forEach(function (k) { if (MAGIC[k] && haveOf(k) >= r.uses[k] && r.uses[k] > 0) use[k] = Math.min(r.uses[k], MAGIC[k]); });
       if (!Object.keys(use).length) return openCraft('🔮 做不出來……（材料沒有扣）');
+      /* 同名（或指定要新增配方的那一樣）：合併成同一樣物品、多一個配方；新配方的材料價值不到原本六成就不算 */
+      var same = tgt || invByName(r.name), worth = r.sell * r.out;
+      if (same) {
+        if (worth < same.sell * 0.6) return openCraft('🔮 這些材料不夠做出一份像樣的「' + same.name + '」（材料沒有扣）。');
+        var outN = Math.max(1, Math.min(5, Math.round(worth / same.sell)));
+        Object.keys(use).forEach(function (k) { spendOf(k, use[k]); });
+        var dup = same.recipes.some(function (q) { return sameNeed(q.need, use); });
+        if (!dup && same.recipes.length < 8) same.recipes.push({ need: use, out: outN });
+        S.bag[same.id] = (S.bag[same.id] || 0) + outN; gainXp('craft', 5); addStat('crafted', outN);
+        MAGIC = {}; MAGIC_WISH = ''; MAGIC_TARGET = ''; refreshHud(); cloudSave('force'); CRAFT_POP = same.id;
+        return openCraft('做出了 ' + same.ic + ' ' + same.name + ' ×' + outN + (dup ? '（這個配方本來就有了）' : '，學會新配方（共 ' + same.recipes.length + ' 個）'));
+      }
       Object.keys(use).forEach(function (k) { spendOf(k, use[k]); });
-      var x = { id: 'x' + Date.now().toString(36), name: r.name, ic: r.emoji, desc: r.desc, kind: r.kind, need: use, out: r.out, sell: r.sell, stam: r.stam, iconEn: r.icon || '' };
+      var x = { id: 'x' + Date.now().toString(36), name: r.name, ic: r.emoji, desc: r.desc, kind: r.kind, sell: r.sell, stam: r.stam, iconEn: r.icon || '', recipes: [{ need: use, out: r.out }] };
       S.inventions = (S.inventions || []).concat([x]); regInvention(x);
-      S.bag[x.id] = (S.bag[x.id] || 0) + x.out; gainXp('craft', 8); addStat('crafted', x.out);
-      MAGIC = {}; MAGIC_WISH = ''; refreshHud(); cloudSave('force'); CRAFT_POP = x.id;
+      S.bag[x.id] = (S.bag[x.id] || 0) + r.out; gainXp('craft', 8); addStat('crafted', r.out);
+      MAGIC = {}; MAGIC_WISH = ''; MAGIC_TARGET = ''; refreshHud(); cloudSave('force'); CRAFT_POP = x.id;
       banner('🔮 ' + x.ic + ' ' + x.name + '！', x.desc || '妳發明了新東西');
       drawInventIcon(x);   /* 背景請 NovelAI 畫圖示，畫好自動換掉 emoji */
-      openCraft('做出了 ' + x.ic + ' ' + x.name + ' ×' + x.out + '：' + (x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・吃了體力 +' + x.stam : '') + '）');
+      openCraft('做出了 ' + x.ic + ' ' + x.name + ' ×' + r.out + '：' + (x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・吃了體力 +' + x.stam : '') + '）');
     }).withFailureHandler(function (e) { MAGIC_BUSY = false; openCraft('🔮 ' + (e && e.message ? e.message : '連線不穩，稍後再試') + '（材料沒有扣）'); })
-      .farmInvent(CLOUD.name, pot.map(function (k) { return { k: k, name: magicName(k), n: MAGIC[k], value: magicValue(k) }; }), MAGIC_WISH, { craft: skillLv('craft'), adult: adultOn() });
+      .farmInvent(CLOUD.name, pot.map(function (k) { return { k: k, name: magicName(k), n: MAGIC[k], value: magicValue(k) }; }), MAGIC_WISH, { craft: skillLv('craft'), adult: adultOn(), target: tgt ? tgt.name : '' });
+  }
+  /* 📜 發明的配方：選一個來做、刪掉、或用智能合成再新增一個 */
+  function openRecipes(id, msg) {
+    var x = invById(id); if (!x) return openCraft();
+    var rows = x.recipes.map(function (r, i) {
+      var n = craftTimes({ need: r.need, id: id }), need = Object.keys(r.need).map(function (k) { return itemPic(k, true) + magicName(k) + ' ' + haveOf(k) + '／' + r.need[k]; }).join('、');
+      return '<div class="row"><span class="nm">配方 ' + (i + 1) + (r.out > 1 ? '（做 ' + r.out + ' 份）' : '') + '<br><span class="pr">' + need + '</span></span>' +
+        '<button type="button" class="main" data-rmake="' + id + ':' + i + '"' + (n > 0 ? '' : ' disabled') + '>做</button><button type="button" data-rdel="' + id + ':' + i + '">🗑</button></div>';
+    }).join('');
+    showPanel('<h2>' + itemPic(id) + ' ' + esc(x.name) + '</h2><p class="pr">' + esc(x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・體力 +' + x.stam : '') + '・背包有 ' + (S.bag[id] || 0) + '）</p>' + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') +
+      '<div class="scroll">' + (rows || '<p class="pr">沒有配方了。可以用智能合成再新增一個。</p>') + '</div>' +
+      '<div class="btns"><button type="button" data-radd="' + id + '">➕ 用智能合成新增配方</button><button type="button" data-ctab="magic">返回</button></div>', true);
+  }
+  function makeRecipe2(arg) {
+    var id = arg.split(':')[0], i = +arg.split(':')[1], x = invById(id), r = x && x.recipes[i]; if (!r) return;
+    var times = CRAFT_ALL ? Math.min(craftTimes({ need: r.need, id: id }), 50) : 1;
+    if (!craftTimes({ need: r.need, id: id })) return openRecipes(id, '材料不夠。');
+    for (var t = 0; t < times; t++) Object.keys(r.need).forEach(function (k) { spendOf(k, r.need[k]); });
+    S.bag[id] = (S.bag[id] || 0) + times * (r.out || 1); gainXp('craft', 3 * times); addStat('crafted', times * (r.out || 1)); refreshHud(); save();
+    openRecipes(id, '做好了 ' + x.name + ' ×' + times * (r.out || 1));
+  }
+  function delRecipe(arg) {
+    var id = arg.split(':')[0], i = +arg.split(':')[1], x = invById(id); if (!x || !x.recipes[i]) return;
+    x.recipes.splice(i, 1); save(); cloudSave('force');
+    openRecipes(id, x.recipes.length ? '刪掉配方 ' + (i + 1) + ' 了。' : '配方都刪光了，' + x.name + '還留在背包裡，之後可以用智能合成再新增。');
   }
   function doCraft(id) {
     var c = craftList().filter(function (x) { return x.id === id; })[0]; if (!c) return;
     if (!c.known) return openCraft(c.cat === 'modern' ? '這是穿越者的記憶……到家裡灶台的研究台研究出來，才做得出來。' : '還想不起來怎麼做……湊齊材料就會想起來。');
+    if (c.cat === 'magic') return openRecipes(c.id);
     if (c.best) return openCraft(c.name + '已經是最好的了！');
     if (c.done) return openCraft('已經有' + c.name + '了，升級的格子會出現在這裡。');
     if (c.up && c.nosmith) return openCraft('鎮上的劉嫂鐵匠鋪爐子冷了好幾年……先去幫她完成委託，讓爐子重新開火。');
@@ -1958,7 +2038,7 @@
     if (!d.known || typeof d.known !== 'object') d.known = {};
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
-    d.inventions = d.inventions.filter(function (x) { return x && x.id && x.need; }).slice(-60); d.inventions.forEach(regInvention);
+    d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
     if (!d.toolSend || typeof d.toolSend !== 'object' || !d.toolSend.k) d.toolSend = null;   /* 寄去劉嫂那裡升級的工具 */   /* 🧰 合成：想起來的家常菜 */
     if (!d.coupleH || typeof d.coupleH !== 'object') d.coupleH = {};   /* 戀人劇情看過哪些 */
     if (!d.loan || typeof d.loan !== 'object' || !(d.loan.owe > 0)) d.loan = null;   /* 向錢夫人借的錢 */   /* 負好感：上次請人說情的日子 */
@@ -2604,7 +2684,11 @@
     if (b.dataset.magicadd) { magicKeepWish(); var mk = b.dataset.magicadd; if (haveOf(mk) > (MAGIC[mk] || 0) && Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; }).concat([mk]).filter(function (v, i, a) { return a.indexOf(v) === i; }).length <= 8) MAGIC[mk] = (MAGIC[mk] || 0) + 1; else toast('最多放 8 種、不能超過身上有的'); return openCraft(); }
     if (b.dataset.magicrm) { magicKeepWish(); var mr = b.dataset.magicrm; MAGIC[mr] = Math.max(0, (MAGIC[mr] || 0) - 1); return openCraft(); }
     if (b.dataset.magicclear) { magicKeepWish(); MAGIC = {}; return openCraft(); }
+    if (b.dataset.magicnotgt) { magicKeepWish(); MAGIC_TARGET = ''; return openCraft(); }
     if (b.dataset.magicgo) return magicGo();
+    if (b.dataset.rmake) return makeRecipe2(b.dataset.rmake);
+    if (b.dataset.rdel) { if (b.dataset.sure) return delRecipe(b.dataset.rdel); b.dataset.sure = '1'; b.textContent = '確定刪除？'; return; }
+    if (b.dataset.radd) { var rx = invById(b.dataset.radd); MAGIC = {}; MAGIC_TARGET = b.dataset.radd; MAGIC_WISH = rx ? '做' + rx.name : ''; CRAFT_TAB = 'magic'; return openCraft('放材料進去，再按「🔮 合成看看」，做得出來就會變成「' + (rx ? rx.name : '') + '」的新配方。'); }
     if (b.dataset.propose2) return proposeCouple(b.dataset.propose2);
     if (b.dataset.loanpay) return loanRepay(b.dataset.loanpay);
     if (b.dataset.mediate) return mediate(b.dataset.mediate);
@@ -4701,7 +4785,7 @@
   });
   function qty(k) { var p = k.split('.'); return p.length === 1 ? (S[k] || 0) : ((S[p[0]] || {})[p[1]] || 0); }
   function addQty(k, n) { var p = k.split('.'); if (p.length === 1) S[k] = (S[k] || 0) + n; else { S[p[0]] = S[p[0]] || {}; S[p[0]][p[1]] = (S[p[0]][p[1]] || 0) + n; } }
-  function itemsText(items) { return Object.keys(items).map(function (k) { return (ITEM_NAME[k] || k) + ' ' + items[k]; }).join('、'); }
+  function itemsText(items, defs) { return Object.keys(items).map(function (k) { var d = defs && defs[k.replace(/^bag\./, '')]; return (ITEM_NAME[k] || (d ? d.name + '（發明，附配方）' : k)) + ' ' + items[k]; }).join('、'); }
   function itemOptions(onlyOwned) {
     return ITEMS.filter(function (i) { return !onlyOwned || qty(i[0]) > 0; }).map(function (i) { return '<option value="' + i[0] + '">' + i[1] + (onlyOwned ? '（有 ' + qty(i[0]) + '）' : '') + '</option>'; }).join('');
   }
@@ -4730,7 +4814,7 @@
       addQty(g.k, -g.n); refreshHud(); cloudSave('force');
       showPanel('<h2>送出了</h2><p>送給' + esc(to) + '：' + esc(itemsText(items)) + '。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
       myEmote = { e: 'heart', until: now + 3 }; PRES.lastSend = 0;
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items);
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items, invDefsFor(items));
   }
   function sendOffer(to) {
     var g = readDeal('tGive', 'tGiveQty'), w = readDeal('tWant', 'tWantQty');
@@ -4741,7 +4825,7 @@
     google.script.run.withSuccessHandler(function () {
       addQty(g.k, -g.n); refreshHud(); cloudSave('force');
       showPanel('<h2>邀請送出了</h2><p>妳出 ' + esc(itemsText(give)) + '，想換' + esc(to) + '的 ' + esc(itemsText(want)) + '。</p><p>妳的東西先交給交易所保管：對方接受就會收到換來的東西，拒絕就退回給妳。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want);
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want, invDefsFor(give));
   }
   /* 收信：禮物、交易完成、退回直接入帳；交易邀請存進自己的存檔，等回覆（不會因為關網頁而遺失） */
   var mailBusy = false;
@@ -4754,6 +4838,7 @@
       var msgs = [], gotOffer = false;
       list.forEach(function (m) {
         if (m.type === 'offer') { if (!S.inbox.some(function (o) { return o.id === m.id; })) { S.inbox.push(m); gotOffer = true; } return; }
+        if (m.defs) { m.items = takeDefs(m.defs, m.items); var learned = Object.keys(m.defs).map(function (k) { return m.defs[k].name; }); msgs.push('📜 學會了' + m.from + '的發明配方：' + learned.join('、')); }
         Object.keys(m.items || {}).forEach(function (k) { if (ITEM_NAME[k]) addQty(k, m.items[k]); });
         if (m.type === 'gift') msgs.push(m.from + '送妳 ' + itemsText(m.items));
         if (m.type === 'traded') msgs.push(m.from + '接受交易，妳換到 ' + itemsText(m.items));
@@ -4770,7 +4855,7 @@
     var o = S.inbox[0];
     if (!o) return force ? closePanel() : null;
     var enough = Object.keys(o.want).every(function (k) { return qty(k) >= o.want[k]; });
-    showPanel('<h2>' + esc(o.from) + '想跟妳交易</h2><p>對方給妳：<b>' + esc(itemsText(o.give)) + '</b></p><p>想換妳的：<b>' + esc(itemsText(o.want)) + '</b></p>' +
+    showPanel('<h2>' + esc(o.from) + '想跟妳交易</h2><p>對方給妳：<b>' + esc(itemsText(o.give, o.defs)) + '</b></p><p>想換妳的：<b>' + esc(itemsText(o.want)) + '</b></p>' +
       (enough ? '' : '<p style="color:var(--cinnabar)">妳的東西不夠，只能婉拒，或先去準備再從選單回覆。</p>') +
       '<div class="btns"><button type="button" data-answer="no">婉拒</button><button class="main" type="button" data-answer="yes"' + (enough ? '' : ' disabled') + '>接受</button></div>' +
       '<div class="btns"><button type="button" data-close>晚點再說</button></div>');
@@ -4781,11 +4866,11 @@
     showPanel('<h2>回覆中…</h2>');
     google.script.run.withSuccessHandler(function () {
       S.inbox.shift();
-      if (accept) { Object.keys(o.want).forEach(function (k) { addQty(k, -o.want[k]); }); Object.keys(o.give).forEach(function (k) { addQty(k, o.give[k]); }); }
+      if (accept) { var gv = takeDefs(o.defs, o.give); Object.keys(o.want).forEach(function (k) { addQty(k, -o.want[k]); }); Object.keys(gv).forEach(function (k) { if (ITEM_NAME[k]) addQty(k, gv[k]); }); }
       refreshHud(); cloudSave('force');
       showPanel('<h2>' + (accept ? '交易完成' : '已婉拒') + '</h2><p>' + (accept ? '妳得到 ' + esc(itemsText(o.give)) + '，' + esc(o.from) + '會收到 ' + esc(itemsText(o.want)) + '。' : esc(o.from) + '的東西會退回給他。') + '</p>' +
         '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>');
-    }).withFailureHandler(function () { showPanel('<h2>連線失敗</h2><p>交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept);
+    }).withFailureHandler(function () { showPanel('<h2>連線失敗</h2><p>交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept, accept ? invDefsFor(o.want) : null);
   }
 
   /* ---------- HUD ---------- */

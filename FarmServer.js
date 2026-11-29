@@ -225,23 +225,46 @@ function farmPushMail_(to, mail) {
   }
 }
 
-function farmSendGift(from, to, items) {
+/* 寄發明時附上的資料（物品＋配方），最多 3 樣；只留需要的欄位、數字有上限 */
+function farmCleanDefs_(defs, items) {
+  if (!defs || typeof defs !== 'object') return null;
+  const out = {}; let n = 0;
+  const txt = function (v, m) { return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, m); };
+  Object.keys(defs).slice(0, 3).forEach(function (id) {
+    const d = defs[id];
+    if (!/^x[a-z0-9]{2,20}$/.test(id) || !d || typeof d !== 'object' || !items['bag.' + id]) return;
+    const recipes = (Array.isArray(d.recipes) ? d.recipes : []).slice(0, 8).map(function (r) {
+      const need = {}; Object.keys(r && r.need || {}).slice(0, 8).forEach(function (k) { const q = Math.floor(Number(r.need[k])); if (/^[a-z_]{2,20}$/.test(k) && !/^(h_|m_|k_|x)/.test(k) && q > 0) need[k] = Math.min(q, 99); });
+      return Object.keys(need).length ? { need: need, out: Math.max(1, Math.min(5, Math.floor(Number(r.out) || 1))) } : null;
+    }).filter(Boolean);
+    const kind = ['food', 'drink', 'craft', 'gift'].indexOf(d.kind) >= 0 ? d.kind : 'craft';
+    out[id] = { id: id, name: txt(d.name, 8) || '自創小物', ic: txt(d.ic, 4) || '✨', desc: txt(d.desc, 40), kind: kind, sell: Math.max(1, Math.min(50000, Math.floor(Number(d.sell) || 10))),
+      stam: kind === 'food' || kind === 'drink' ? Math.max(0, Math.min(80, Math.floor(Number(d.stam) || 0))) : 0, iconEn: String(d.iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').slice(0, 80), recipes: recipes };
+    n++;
+  });
+  return n ? out : null;
+}
+function farmSendGift(from, to, items, defs) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   if (f === t) throw new Error('不能送給自己');
-  return farmPushMail_(t, { type: 'gift', from: f, items: farmCleanItems_(items) });
+  const it = farmCleanItems_(items), mail = { type: 'gift', from: f, items: it }, dd = farmCleanDefs_(defs, it);
+  if (dd) mail.defs = dd;
+  return farmPushMail_(t, mail);
 }
 
 // 提出交易：提議的人送出前已經先扣掉 give（暫時保管），對方接受就換到 want，拒絕就退回 give
-function farmOffer(from, to, give, want) {
+function farmOffer(from, to, give, want, defs) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   if (f === t) throw new Error('不能跟自己交易');
   const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-  return farmPushMail_(t, { type: 'offer', id: id, from: f, give: farmCleanItems_(give), want: farmCleanItems_(want) });
+  const g = farmCleanItems_(give), mail = { type: 'offer', id: id, from: f, give: g, want: farmCleanItems_(want) }, dd = farmCleanDefs_(defs, g);
+  if (dd) mail.defs = dd;
+  return farmPushMail_(t, mail);
 }
 
-function farmAnswerOffer(name, offer, accept) {
+function farmAnswerOffer(name, offer, accept, defs) {
   const n = farmCleanName_(name), proposer = farmCleanName_(offer && offer.from);
-  if (accept) return farmPushMail_(proposer, { type: 'traded', from: n, items: farmCleanItems_(offer.want), id: offer.id });
+  if (accept) { const w = farmCleanItems_(offer.want), mail = { type: 'traded', from: n, items: w, id: offer.id }, dd = farmCleanDefs_(defs, w); if (dd) mail.defs = dd; return farmPushMail_(proposer, mail); }
   return farmPushMail_(proposer, { type: 'returned', from: n, items: farmCleanItems_(offer.give), id: offer.id });
 }
 
@@ -893,7 +916,7 @@ function farmInvent(name, mats, wish, ctx) {
   farmCleanName_(name);
   const list = (Array.isArray(mats) ? mats : []).slice(0, 8).map(function (m) {
     return { k: String(m && m.k || '').replace(/[^a-z0-9_]/g, '').slice(0, 24), name: String(m && m.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 12), n: Math.max(0, Math.min(99, Math.floor(Number(m && m.n) || 0))), value: Math.max(1, Math.min(20000, Math.floor(Number(m && m.value) || 1))) };
-  }).filter(function (m) { return m.k && m.n > 0; });
+  }).filter(function (m) { return m.k && m.n > 0 && !/^(h_|m_|k_|x)/.test(m.k); });   /* 只能用基礎材料 */
   const w = farmPlayerMsg_(wish).slice(0, 60);
   if (!list.length) throw new Error('先放材料進去');
   if (!w) throw new Error('寫下想做什麼');
@@ -908,7 +931,8 @@ function farmInvent(name, mats, wish, ctx) {
       ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物可以做（古代就有的玉、木、絲綢等材料做得出來就行），名稱與描述寫得含蓄雅緻、不寫露骨細節，kind 用 gift。'
       : '成人模式關閉：成人用品、情趣小物不做，ok=false，reason 寫「這個要開啟成人模式才能做」。')
   ].join('\n');
-  const user = '主角巧藝 ' + lv + ' 級。放進來的材料：' + list.map(function (m) { return m.name + '×' + m.n + '（代號 ' + m.k + '）'; }).join('、') + '\n玩家想做：「' + w + '」';
+  const target = String(c.target || '').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8);
+  const user = (target ? '【這次是幫「' + target + '」找新的做法】判斷這些材料能不能做出「' + target + '」；做得出來 name 一定寫「' + target + '」，做不出來 ok=false。\n' : '') + '主角巧藝 ' + lv + ' 級。放進來的材料：' + list.map(function (m) { return m.name + '×' + m.n + '（代號 ' + m.k + '）'; }).join('、') + '\n玩家想做：「' + w + '」';
   const out = callOpenRouterJson_(system, user, { temperature: 0.6, maxTokens: 600 });
   if (!out || out.ok !== true) return { ok: false, reason: String(out && out.reason || '這些材料好像做不出來……').replace(/[<>]/g, '').slice(0, 60) };
   const uses = {}; let worth = 0;
