@@ -557,6 +557,8 @@ function farmDirect_(g, ctx, adult) {
 // 畫角色：固定長相（look）＋服裝＋表情＋動作＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；
 // 免費範圍；每人每天 60 張（聊天與事件共用）。圖片只回傳前端，不存伺服器
 const FARM_IMG_DAILY_MAX_ = 0;   /* 0 = 不限張數（NovelAI 仍是一次一張排隊） */
+/* 手部異常（多手、多指、斷指、黏指、多一隻手臂）：人物圖都加 */
+const FARM_HAND_UC_ = 'bad hands, extra hands, extra arms, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, deformed hands, bad anatomy';
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
    第三人稱事件圖照這個畫主角 */
@@ -660,7 +662,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   const n = 1 + others.length + (parts.player ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, modern clothes' + (adult === true ? ', loli, child, aged down' : '') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, modern clothes' + (adult === true ? ', loli, child, aged down' : '') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -780,7 +782,7 @@ function farmPlayerImage(name, look, adult, pose) {
   farmImgQuota_(nm);
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, multiple girls, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, multiple girls, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
