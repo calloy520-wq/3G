@@ -275,3 +275,8 @@ node --check Api.js && node tests/run-tests.js
 - 預設服裝：`chinese clothes, navy blue hanfu, white inner robe, silver embroidery, light purple sash, wide sleeves, sheer shawl`；表情 `gentle smile, closed mouth`。
 - 負面詞：`hairclip, earrings, brown hair, short hair`；多人同框時她的角色負面詞擋對方的特徵（例：`white streak`），對方擋 `gradient hair, blue hair, purple hair`。
 - 多人接吻（V5 Full，`--chars` 每人寫 `mutual#kiss`）：要看到身體時主提示詞用 `cowboy shot, standing, bodies turned toward viewer, full torso visible, navel, thighs`，負面詞 `close-up, portrait, cropped torso, head out of frame`。只畫接吻、全員成年。
+
+## V4.5 統一立繪（2026-11-29，PR 待使用者決定）
+- 19 位立繪重畫成 V4.5 Full 統一畫風＋淡水彩桃花背景（`soft watercolor background, blurry background, pastel gradient background, faint peach blossoms, depth of field`），共用頭尾詞與負面詞見 `/mnt/project-files/qa/portraits-v45/v45-shared-style.txt`；成品 `qa/portraits-v45/bg/`（衣服＋全裸）。遊戲裡立繪外面加金褐圓角框（`.npc img` 白底＋3px `#b8894a` 邊框），立繪不用去背。
+- V4.5 胸部會自己放大：medium 角色全裸負面詞加 `1.3::large breasts::`；不要寫 `curvy`（會再放大）。大小詞 small／medium／large／huge／gigantic 分得很清楚，英文罩杯（F～L cup）幾乎沒差別，不要用。
+- V4.5 Q 版很弱，要 `1.5::chibi::, 1.4::super deformed::, big head, small body` 才像 Q 版；目前 Q 版維持 V5。
