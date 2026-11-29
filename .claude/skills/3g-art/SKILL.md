@@ -152,6 +152,12 @@ node --check Api.js && node tests/run-tests.js
 
 ## 背景與去背
 
+**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景（2.1 加重＋`tag_hint_transparent_background`）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
+
+
+**NovelAI 官方透明背景＝兩件事一起做**（2026-11-29 查 image.novelai.net/docs/doc.json 確認）：① 提示詞寫 `2.1::transparent background::`；② 請求參數 `parameters.tag_hint_transparent_background = true`（網頁版「Transparent BG」開關就是這兩件一起做，只是給模型的提示、不另外收費）。`tools/nai-gen.js` 已內建：提示詞有 transparent background 就自動打開，或加 `--transparent`。這跟會扣 Anlas 的 Director Tools「Remove BG」不同，Remove BG 仍然不用。去背小工具（`strip-backdrop.py`）只當官方做法沒去乾淨時的補救。
+
+
 - **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**不要使用**，除非使用者明確同意花 Anlas。
 - **首選（免費、最乾淨）：提示詞加 `2.1::transparent background::`**（NovelAI 官方建議加重到 2.1；2026-11-29 實測加重後物品後面比較不會多畫一塊底，不要再同時寫 `white background`）。NovelAI V5（`nai-diffusion-5-full`）會直接輸出**真正有透明通道的 RGBA PNG**，背景 alpha=0，邊緣有半透明過渡，不用任何去背處理。負面詞加 `scenery, detailed background`。
   - 2026-11-28 實測：紅髮女將 + `transparent background` → 背景完全透明（約 43 萬像素 alpha=0），合成到戰場上邊緣乾淨。
