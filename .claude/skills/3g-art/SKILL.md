@@ -238,3 +238,9 @@ node --check Api.js && node tests/run-tests.js
 - 立繪不要用含 `detailed background` 的畫風組：`--style none`，把甜美的其他畫風詞（soft lighting, pastel colors, anime painting, illustration, clean lineart）自己寫進提示詞；負面詞加 `scenery, detailed background`。
 - Director Tools 的 Remove BG 要錢，不用。
 - 交圖：透明 PNG＋灰底預覽 JPG＋同名 .txt（主提示詞、角色提示詞、負面詞、seed、設定）。
+
+## 先查 NovelAI 標籤再寫（2026-11-29）
+- 飾品、服裝、髮型先用 NovelAI 自己的標籤自動完成查有沒有現成標籤（有圖片數量的才是真標籤），有就用標籤，查不到才用句子描述：
+  `curl -s -G https://image.novelai.net/ai/generate-image/suggest-tags --data-urlencode model=nai-diffusion-4-5-full --data-urlencode "prompt=<關鍵字>" -H "Authorization: Bearer dummy"`（金鑰由代理帶；Danbooru 網站在雲端環境連不上）
+- 例：`tiara` 是西式小皇冠；中式小金冠用 `crown hair ornament, mini crown, gold crown, chinese hairpin`＋負面詞 `tiara`（燕紅綾實測兩個 seed 都穩）；步搖沒有專屬標籤，用 `chinese hairpin, tassel hair ornament`。
+- 立繪負面詞（使用者 2026-11-29 選定）：遊戲固定的基本負面詞＋`loli, child, aged down, realistic, photorealistic, 3d`，不要再堆一長串。
