@@ -962,7 +962,7 @@ function farmDescribe(name, kind, text, gender) {
   const isBody = kind === 'body';
   const sys = [
     'Convert the player\'s Traditional Chinese description of ' + (m ? 'his' : 'her') + ' own ' + (isBody ? 'appearance' : 'clothing') + ' into concise English Danbooru tags for NovelAI, comma separated, at most 14 tags.',
-    isBody ? 'Only hair style, hair color, eyes, face and vibe, body build. No clothing.' : 'Only clothing, colors, patterns and accessories. No hair or eye color, no body.',
+    isBody ? 'Only hair style, hair color, hair length, eyes, face and vibe, body build. No clothing. Keep hair length exact: waist-length or longer = "very long hair", shoulder-length = "medium hair". Keep left/right exactly (e.g. "mole under right eye").' : 'Only clothing, colors, patterns and accessories. No hair or eye color, no body. Always attach the color and style to its garment in ONE tag (e.g. "white off-shoulder knit sweater", "black pleated miniskirt", "brown ankle boots"), never a bare color word as its own tag. Keep length words exact (ankle boots stay ankle boots, short stays short).',
     'Follow her description exactly and literally. She is a time traveler from the modern world, so modern clothing (sweater, pantyhose, jeans, school-style uniform, dress, etc.) is allowed and must stay modern; never convert it into hanfu or ancient style unless she asks for it.',
     m ? 'He is an adult man: never output child or age-down tags; always keep his eyes hidden under his bangs (add "hair over eyes"). No names.' : 'She is an adult woman: never output child or age-down tags. No names.',
     'Output strictly JSON: {"tags":"..."}'
@@ -977,7 +977,7 @@ function farmDescribe(name, kind, text, gender) {
 // 畫一張「現在的我」：外形＋衣服，免費範圍、算進每天 60 張；只回傳前端
 /* 「我」頁面可選的姿勢 */
 const FARM_ME_POSES_ = {
-  stand: 'smile, looking at viewer, standing, hand on own chest, cowboy shot, village, soft lighting',
+  stand: 'smile, looking at viewer, standing, hand on own chest, cowboy shot, ancient chinese village, east asian architecture, soft lighting',
   farm: 'happy, holding a hoe over shoulder, standing in a green field, sunny day, cowboy shot, wind',
   sit: 'gentle smile, sitting on a wooden porch, hands on lap, looking at viewer, evening, warm light, cowboy shot',
   flower: 'smiling, holding a bouquet of flowers near face, petals in the wind, peach blossom trees, upper body, spring',
@@ -990,7 +990,7 @@ function farmPlayerImage(name, look, adult, pose, style) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + ', hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateNaiImage_({ artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
@@ -1015,7 +1015,7 @@ function farmMakeChibi(name, look, adult) {
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, chibi, super deformed, cute' : '1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
   const img = generateNaiImage_({ prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
-    uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
+    uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands' + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 function farmSetChibi(name, dataUrl) {
