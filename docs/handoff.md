@@ -12,6 +12,7 @@
 
 ## 2. 分支與上線
 - 工作分支：`ccr-ce8ebffb-hhn6v7`（雲端會話指定的分支名可能不同，照當下系統指示）。平常只推工作分支。
+- 上線要集中成一批（使用者多用手機、不方便刪 GAS 舊版本，版本上限 200）；只改文件、工具的不要單獨上線。
 - 使用者說「上線」才把工作分支推到 `main`（fast-forward，`git push origin HEAD:main`），GitHub Actions 自動部署到 GAS，網址不變。用 GitHub MCP 的 `actions_list`（`list_workflow_runs`，branch main）看部署成功沒。
 - 推送前：`for f in *.js; do node --check $f; done` ＋ `node tests/run-tests.js`（目前 61 個測試）。
 - 最後一次上線：2026-11-29，commit `24d209b`。之後工作分支多了文件與 tools（不影響遊戲）。
