@@ -32,3 +32,10 @@
 - 改完照 `docs/handoff.md` 的方法測：`tools/pw-play.js` 開遊戲走一圈（電腦＋手機尺寸），每家店點得進去、出口都通、散步的鎮民不會卡在牆裡、燈謎攤和攤子點得到，沒有 JS 錯誤；`node tests/run-tests.js` 全過。
 - 截圖給使用者看，一次一個重點；使用者說好再回報主視窗。
 - 上線要集中（使用者用手機、不方便刪 GAS 舊版本），城鎮改造做完整一批再交給主視窗。
+
+## 完成狀態（2026-11-29，分支 `claude/gracious-dirac-jtzvjo`）
+- 使用者改了一點：十字路口中間**不要涼亭**，改成「節慶廣場」，每個節慶擺該節的特色。使用者看過格局說 OK。
+- 已做：新地圖 58×30（格局寫在 `CLAUDE.md`「鎮上地圖」那段）、店夾在民宅之間、白牆、小河三座橋、垂柳、燈籠串、街上小物精簡、晚上攤子整個收走、節慶廣場中間的擺設（`FEST_AT`、`drawFestCenter`、`FEST_PROP`）。
+- 已換上美術圖：`town_house1～3`、`town_gate`（民宅 v=3）、`town_wall_h`、`town_canal`、`town_willow`、`town_lanterns`。`town_pavilion`、`town_wall_v` 沒用到；`town_bridge` 目前是左右橫跨版，地圖上的橋是南北向，先用程式畫的木橋。
+- 等美術：`f_newyear`／`f_dragon`／`f_qixi`／`f_moon`／`f_laba`／`f_eve`（放進 `assets/props/` 就自動用）、正面石拱橋（到了要在 `drawFarmTile` 的 `b` 格子為鎮上加畫圖）、紅門春聯版 `town_house2`（直接蓋掉檔案即可）。
+- 測過：每家店門口從入口走得到、鎮東⇄海邊兩頭對上、鎮南回農場、舊存檔站在房子裡會放回鎮南入口、元宵晚上燈謎攤在廣場中間點得到、散步鎮民 144 人次沒有站進牆裡、手機尺寸、`node --check`＋62 個測試。
