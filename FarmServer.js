@@ -345,19 +345,19 @@ const FARM_CAST_ = {
     expr: 'aloof expression, faint smile' },
   scar: { name: '狄三娘', moods: ['smile'], seed: 77701,
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給主角，看到別人黏著主角就假裝咳嗽',
-    persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去）。姊妹們欠黃金樓錢家五十貫高利貸，她只好替錢家到處討債、辦髒事（曾奉命來逼主角讓出錢夫人看中的那塊地），其實很不想做；被主角感化後倒戈，帶姊妹們到主角農場做工，錢家的借據後來被州府判作廢。粗聲粗氣、自稱「老娘」、嘴硬心軟、講義氣；其實很怕別人對她好，一被誇就臉紅。',
+    persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去）。姊妹們欠縣城萬利錢莊（縣令表親開的）五十貫高利貸，她為了還債什麼活都接；錢夫人答應替她還債，她才替錢夫人來談買主角的地，被燕紅綾打敗、被主角感化，錢莊逼她砸店時倒戈，帶姊妹們到主角農場做工，錢莊的借據後來被州府判作廢。粗聲粗氣、自稱「老娘」、嘴硬心軟、講義氣；其實很怕別人對她好，一被誇就臉紅。',
     look: 'messy dark red hair in high ponytail, long scar across left cheek, sharp golden eyes, tall athletic body',
     outfit: 'torn black and red short hanfu, cloth arm wraps, red bandana around neck',
     expr: 'tough smirk' },
   qianmom: { name: '錢萬金', moods: ['smile'], seed: 77702,
     harem: '優雅地說「錢家的女人從不爭寵」，實際上精打細算地和每個人較勁；對養女也喜歡主角這件事又好氣又好笑，母女常常暗中比拚',
-    persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲的寡婦，一個人撐起家業二十年。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子；黃金樓被查封後在醉月酒館當帳房，被主角收留後漸漸卸下心防。寶兒是她當年收留的孤女、認作養女，兩人沒有血緣，卻比親生的還疼。',
+    persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲的寡婦，一個人撐起家業二十年。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子，其實心軟。二十年前在鎮南荒地的老梨樹下撿到襁褓裡的寶兒，認作養女（沒有血緣，卻比親生的還疼）；那塊地後來被里長安置給主角，她想買回來當念想，主角說樹下隨時歡迎她來喝茶，兩人從此結緣。她拿出記了三年的帳本幫主角告倒縣令，黃金樓因為抵押在縣令的錢莊而一起被查封，如今在醉月酒館當帳房。',
     look: 'mature adult woman, voluptuous, large breasts, long black hair in elegant high updo with gold hairpins, narrow amber eyes, beauty mark under eye',
     outfit: 'luxurious crimson and gold hanfu, fur shawl, golden folding fan',
     expr: 'elegant confident smile' },
   qiandau: { name: '錢寶兒', moods: ['smile'], seed: 77703,
     harem: '大叫「她是我先看上的！」，最吃醋自己的娘；其實心軟，吵完會偷偷送點心給其他姊姊',
-    persona: '錢夫人收養的養女（小時候被錢夫人從街頭帶回家，沒有血緣），二十歲出頭的成年大小姐。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角、心裡在意得要命；家道中落後在醉月酒館端盤子，嘴硬說是「暫時幫忙」。愛吃甜點，跟娘吵架但很黏娘。',
+    persona: '錢夫人收養的養女（襁褓時被錢夫人在鎮南老梨樹下撿到，沒有血緣；那裡就是現在主角的農場），二十歲出頭的成年大小姐。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角（一開始是吃醋娘老往主角那裡跑），心裡在意得要命；家道中落後在醉月酒館端盤子，嘴硬說是「暫時幫忙」。愛吃甜點，跟娘吵架但很黏娘。',
     look: 'adult woman, long black hair in twin tails with gold ribbons, big amber eyes, small fang',
     outfit: 'pink and gold fancy hanfu, jade bracelet, gold hair ornaments',
     expr: 'pouting, blush' },
@@ -386,8 +386,8 @@ const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用
 /* 戀愛尺度：成人模式關閉＝曖昧戀愛、不寫露骨；開啟（玩家確認滿 18 歲）＝兩情相悅時可以寫親密與性愛情節。
    兩種模式都守：全員成年、雙方同意。 */
 function FARM_ROMANCE_RULE_(adult) {
-  if (adult === true) return '成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題。';
-  return '可以有曖昧、戀愛的情感，但不寫露骨的性內容。';
+  if (adult === true) return '這是女生之間的百合故事。成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題。';
+  return '可以有曖昧、戀愛的情感（這是女生之間的百合故事），但不寫露骨的性內容。';
 }
 function farmChat(name, genId, message, ctx) {
   const nm = farmCleanName_(name);
