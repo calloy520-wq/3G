@@ -719,7 +719,8 @@ const FARM_MALE_LOOKS_ = {
 const FARM_MALE_EYES_UC_ = 'visible eyes, detailed eyes, eyelashes, eye focus';
 /* 玩家選的生圖畫風（生圖設定）：sweet 甜美（預設）／glam 華麗；每次呼叫各自設定 */
 var FARM_STYLE_ = 'sweet';
-function farmSetStyle_(s) { FARM_STYLE_ = s === 'glam' ? 'glam' : 'sweet'; }
+/* 玩家可選：甜美（預設）／動畫截圖風 anime；舊版的華麗 glam 當成動畫，其他亂給的值退回甜美 */
+function farmSetStyle_(s) { FARM_STYLE_ = s === 'anime' || s === 'glam' ? 'anime' : 'sweet'; }
 function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
 function farmPlayerBody_(look) {
   if (farmIsMale_(look)) { const b = farmFixColors_(farmTags_(look.body, 160)) || FARM_MALE_LOOKS_[look.base] || FARM_MALE_LOOKS_.m1; return b.replace(/\b(adult woman|girl|female)\b/gi, '').replace(/^[\s,]+/, '') + (/hair over eyes|covering eyes/.test(b) ? '' : ', hair over eyes, long bangs covering eyes'); }

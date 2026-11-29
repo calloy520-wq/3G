@@ -80,6 +80,7 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 ## 預設畫風（使用者 2026-11-28 選定：日系甜美；使用者指定別的畫風時以使用者為準）
 
 - 畫風預設組 `sweet`（`DEFAULT_ART_STYLE_`），不用另外指定 `--style`。
+- 遊戲裡玩家可改選「🎬 動畫」（`anime` 動畫截圖風，2026-11-29 使用者決定是選項、不是預設）；要測那種畫風就加 `--style anime`。
 - 角色臉部固定加：`beautiful face, detailed eyes, long eyelashes`
 - 角色負面詞固定加（`--uc`）：`ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips`（不要寫實）
 - 正面提示詞加 `anime, cute`，把畫風拉在日系動漫，不要往寫實厚塗跑
@@ -221,4 +222,4 @@ node --check Api.js && node tests/run-tests.js
 - 試畫結果：司徒雪（加強版接近參考）、燕紅綾（手遊卡牌感，嘴唇偏濃）、沈香凝（氣氛好，琵琶弦太多）。
 - **使用者看完說「好怪、不喜歡」**：堆暗光、光澤、金色這類畫風詞的做法不要再用。
 - 改試第二種方式：不堆畫風詞，照參考圖的構圖寫（`official art, game cg, absurdres, ultra detailed, detailed hair, hair strands, shiny skin, half-closed eyes, seductive smile, close-up, head tilt, hand on own chin, dutch angle, dark background, dim light`），負面詞擋 `bokeh, orange light, lens flare`。第一張用尹玲瓏（跟參考圖最像），等使用者回饋。
-- 之後打算在遊戲裡做成可選的畫風選項；目前遊戲預設仍是 `sweet`。
+- 2026-11-29 定案：遊戲選單不放華麗，改成 🌸 甜美（預設 `sweet`）／🎬 動畫（`anime` 動畫截圖風，`--style anime`）；舊玩家存的 glam 當成動畫。
