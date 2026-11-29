@@ -81,7 +81,10 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 `--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲裡是 `farmCrossUc_` 自動做）。
 - 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
 
-### 4.5 物品圖示（合成圖鑑）
+### 4.5 物品圖示
+
+**NovelAI 官方透明背景＝兩件事一起做**（2026-11-29 查 image.novelai.net/docs/doc.json 確認）：① 提示詞寫 `2.1::transparent background::`；② 請求參數 `parameters.tag_hint_transparent_background = true`（網頁版「Transparent BG」開關就是這兩件一起做，只是給模型的提示、不另外收費）。`tools/nai-gen.js` 已內建：提示詞有 transparent background 就自動打開，或加 `--transparent`。這跟會扣 Anlas 的 Director Tools「Remove BG」不同，Remove BG 仍然不用。去背小工具（`strip-backdrop.py`）只當官方做法沒去乾淨時的補救。
+（合成圖鑑）
 ```
 --size square --scale 7 --seed 9711（重畫換 9811、9733、9801…）
 --uc "bottle, glass, jar, orb, bubble, sphere, crystal ball, diamond shape, card, badge, frame, scenery, detailed background, table, multiple different objects, people, human, hand, text, border, pixel art, blurry"
