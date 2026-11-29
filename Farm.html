@@ -621,7 +621,7 @@
   function openTools(msg) {
     var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return GOODS[k].stam ? '<button type="button" class="bagi eat" data-eat="' + k + '">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b> 🍴吃</button>' : '<span class="bagi">' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
     var seeds = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0; }).map(function (k) { return '<span class="bagi">' + CROPS[k].name + '種子 <b>' + S.seeds[k] + '</b></span>'; }).join('');
-    var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠里長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
+    var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠里長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.loan ? '<div class="debtbox"><small>欠錢夫人' + (loanLeft() < 0 ? '（逾期）' : '（剩 ' + loanLeft() + ' 天）') + '</small><b class="num">' + fmtMoney(S.loan.owe) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
       '<h3>材料</h3><div class="bagl"><span class="bagi">木料 <b>' + S.mat.wood + '</b></span><span class="bagi">石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
       '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
       (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '');
@@ -1182,7 +1182,7 @@
       { title: '支線　梨樹下的母女', t: '黃金樓查封後的第三天，醉月酒館裡多了兩張熟面孔。' },
       { who: 'tavern', t: '姑娘來啦？給妳介紹，我新請的帳房和跑堂。……兩位都是熟人吧？' },
       { who: 'qiandau', t: '（端著托盤僵在原地）……妳、妳來幹嘛！本小姐才不是在這裡打工！只是、只是……暫時幫忙而已！' },
-      { who: 'qianmom', t: '寶兒。……罷了。小姑娘，要笑就笑吧。錢萬金如今一無所有，連住的地方，都是柳老闆借的柴房。' },
+      { who: 'qianmom', t: '寶兒。……罷了。小姑娘，要笑就笑吧。錢金鈴如今一無所有，連住的地方，都是柳老闆借的柴房。' },
       { who: 'me', t: '錢夫人，我不是來看笑話的。能扳倒縣令，是妳拿整座黃金樓換來的。' },
       { who: 'me', t: '等妳們安頓好了，要不要來幫我？我的店需要會算帳的人——也需要一張利嘴的大小姐。梨樹今年開得正好，樹下的位子，我一直替妳們留著。' },
       { who: 'qianmom', t: '（愣了一下，眼眶微微泛紅，慢慢地笑了）……妳這丫頭，比我想的還要難纏。好，這份人情，錢家記下了。' },
@@ -1673,7 +1673,8 @@
     var f = freshState();
     ['day', 'minutes', 'money', 'stamina', 'water', 'shipped'].forEach(function (k) { if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = f[k]; });
     d.tool = 'seed';
-    if (typeof d.mediateDay !== 'number') d.mediateDay = -99;   /* 負好感：上次請人說情的日子 */
+    if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
+    if (!d.loan || typeof d.loan !== 'object' || !(d.loan.owe > 0)) d.loan = null;   /* 向錢夫人借的錢 */   /* 負好感：上次請人說情的日子 */
     /* 工具：舊存檔原本什麼都有，全部給基本款 */
     if (!d.tools || typeof d.tools !== 'object') d.tools = { hoe: 1, can: 1, axe: 1, pick: 1, rod: 1, net: 1 };
     TOOL_KEYS.forEach(function (k) { d.tools[k] = Math.max(k === 'hoe' || k === 'can' ? 1 : 0, Math.min(4, Math.floor(Number(d.tools[k]) || 0))); });
@@ -2048,7 +2049,7 @@
     S.hatch = S.hatch.filter(function (d) { return d > 0; });
     var oldSeason = seasonIdx();
     affMorning();
-    S.day += 1; S.minutes = 360; S.stamina = fainted ? 60 : stamMax();
+    S.day += 1; S.minutes = 360; loanMorning(); S.stamina = fainted ? 60 : stamMax();
     var faintFee = 0;
     if (!fainted) S.stamina += Math.min(30, Math.floor(elegance() / 10) * 5);
     var bedNote = '', bwN = String(S.bedWith || '').split(',').filter(function (x) { return CAST[x]; }); if (bwN.length && !fainted) { S.stamina += 20; bedNote = '<p>🛏 ' + bwN.map(function (x) { return CAST[x].name; }).join('、') + '在妳身邊醒來，替妳理了理頭髮。（體力 +20）</p>'; } S.bedWith = '';
@@ -2293,6 +2294,8 @@
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
     if (b.dataset.sorry) return chatGeneral(b.dataset.sorry, true);
+    if (b.dataset.borrow) return borrow(b.dataset.borrow);
+    if (b.dataset.loanpay) return loanRepay(b.dataset.loanpay);
     if (b.dataset.mediate) return mediate(b.dataset.mediate);
     if (b.dataset.ggift) return giftPicker(b.dataset.ggift);
     if (b.dataset.givemoney) return giveMoney(b.dataset.givemoney);
@@ -2813,10 +2816,10 @@
       avail: function () { return !!story().step && story().step.indexOf('c1') !== 0; },
       wed: { need: function () { return !!story().guards; }, text: '主線第四章後（姊妹們有了著落）', fee: 0 }, bonus: '姊妹們幹活效果加倍',
       lines: ['……幹嘛？我現在不用替人跑腿了。', '姊妹們今天吃飽了，謝啦。'], lines2: ['喲，老闆娘！姊妹們今天幹活可賣力了。', '有什麼粗活儘管丟給老娘！'], wifeLines: ['姊妹們都說，家裡有妳在才像個家。', '……老娘今天燉了湯，給妳留了一大碗。'], yes: '……老娘這輩子，沒想過會有人要我。……好。以後廟裡的姊妹們也有家、也有……妳了。' },
-    qianmom: { name: '錢萬金', title: '錢夫人', kind: 'guest', where: 'tavern', at: '在酒館櫃檯幫忙記帳', moods: ['smile'], likes: ['ore_jade', 'm_milktea', 'm_eggtart', 'melon'], hates: ['fish_crucian'],
+    qianmom: { name: '錢金鈴', title: '錢夫人', kind: 'guest', where: 'tavern', at: '在酒館櫃檯幫忙記帳', moods: ['smile'], likes: ['ore_jade', 'm_milktea', 'm_eggtart', 'melon'], hates: ['fish_crucian'],
       avail: function () { return !!story().qianFell; },
       wed: { need: function () { return S.rep >= 40; }, text: '收留錢家之後、聲望 40', fee: 0 }, bonus: '所有店鋪收入 +20%（二十年的生意經）',
-      lines: ['……看我笑話來的？', '帳目我已經對好了。哼，柳老闆的帳亂得一塌糊塗。'], lines2: ['帳目我替妳看過了，這個月賺得不錯。', '梨樹開花了，什麼時候一起去坐坐？'], wifeLines: ['家裡的帳，我管；妳，就負責好好過日子。', '寶兒今天又跟我搶著幫妳夾菜，真是的。'], yes: '……我錢萬金這輩子，算盤從沒打錯過。這一次，我把自己也算給妳了。' },
+      lines: ['……看我笑話來的？', '帳目我已經對好了。哼，柳老闆的帳亂得一塌糊塗。'], lines2: ['帳目我替妳看過了，這個月賺得不錯。', '梨樹開花了，什麼時候一起去坐坐？'], wifeLines: ['家裡的帳，我管；妳，就負責好好過日子。', '寶兒今天又跟我搶著幫妳夾菜，真是的。'], yes: '……我錢金鈴這輩子，算盤從沒打錯過。這一次，我把自己也算給妳了。' },
     qiandau: { name: '錢寶兒', title: '錢家大小姐', kind: 'guest', where: 'tavern', at: '在酒館端盤子（很不情願）', moods: ['smile'], likes: ['m_eggtart', 'm_milktea', 'm_popcorn', 'bug_butterfly'], hates: ['fish_crucian', 'bug_cricket'],
       avail: function () { return !!story().qianFell; },
       wed: { need: function () { return gstate('qiandau').aff >= 60; }, text: '收留錢家之後、好感 60', fee: 0 }, bonus: '出貨價 +10%；殺價時大小姐幫腔，成功率提升',
@@ -2877,6 +2880,44 @@
   /* 每天早上：不去煩她，討厭慢慢淡掉（+1，最多回到 0） */
   function affMorning() {
     GEN_IDS.forEach(function (id) { var st = S.gen && S.gen[id]; if (st && st.aff < 0) { st.aff += 1; if (st.aff >= 0) { st.aff = 0; st.mended = 1; } } });
+  }
+  /* 向錢夫人借錢：好感越高借越多，一成利（成親免利息），30 天內還；一次只能借一筆，逾期好感 -5、不能再借 */
+  var LOAN_DAYS = 30;
+  function loanCap() { var st = gstate('qianmom'); if (affTier(st.aff)) return 0; return st.married || st.aff >= 80 ? 50000 : st.aff >= 50 ? 20000 : st.aff >= 20 ? 5000 : 0; }
+  function loanLeft() { return S.loan ? S.loan.day + LOAN_DAYS - S.day : 0; }
+  function loanText() { return S.loan ? '欠錢夫人 ' + fmtMoney(S.loan.owe) + (loanLeft() >= 0 ? '（還剩 ' + loanLeft() + ' 天）' : '（已經逾期 ' + (-loanLeft()) + ' 天）') : ''; }
+  function loanHtml() {
+    var st = gstate('qianmom'), cap = loanCap(), free = st.married;
+    if (S.loan) return '<h3>💰 借錢</h3><p class="pr">' + esc(loanText()) + '。</p><div class="btns" style="flex-wrap:wrap"><button type="button" data-loanpay="part"' + (S.money >= Math.min(1000, S.loan.owe) ? '' : ' disabled') + '>先還 ' + fmtMoney(Math.min(1000, S.loan.owe)) + '</button><button class="main" type="button" data-loanpay="all"' + (S.money >= S.loan.owe ? '' : ' disabled') + '>全部還清（' + fmtMoney(S.loan.owe) + '）</button></div>';
+    var opts = [1000, 5000, 10000, 20000, 50000].filter(function (v) { return v <= cap; });
+    return '<h3>💰 借錢</h3>' + (opts.length ? '<div class="btns" style="flex-wrap:wrap">' + opts.map(function (v) { return '<button type="button" data-borrow="' + v + '">借 ' + fmtMoney(v) + '</button>'; }).join('') + '</div>' : '<div class="btns">' + lockBtn('借錢', affTier(st.aff) ? '她現在不肯借錢給妳（好感太低）' : '好感 20 以上才肯借') + '</div>') +
+      '<p class="pr">' + (free ? '一家人，不收利息' : '錢家規矩：一成利') + '，' + LOAN_DAYS + ' 天內還，一次借一筆。好感 20 以上最多 5 貫、50 以上 20 貫、80 以上（或成親）50 貫。逾期她會不高興（好感 -5）。</p>';
+  }
+  function borrow(v) {
+    v = +v; var st = gstate('qianmom');
+    if (S.loan || !(v > 0) || v > loanCap()) return;
+    var owe = st.married ? v : Math.round(v * 1.1);
+    S.loan = { amt: v, owe: owe, day: S.day }; S.money += v; refreshHud();
+    var say = st.married ? '拿去吧，一家人說什麼借不借的。……不過記得還，帳我還是會記的。' : '（啪地展開金扇，在帳本上記了一筆）' + fmtMoney(v) + '，' + LOAN_DAYS + ' 天後連本帶利還我 ' + fmtMoney(owe) + '。錢家的規矩，對誰都一樣。';
+    giftMemo('qianmom', '（向錢夫人借了 ' + fmtMoney(v) + '，說好 ' + LOAN_DAYS + ' 天內還 ' + fmtMoney(owe) + '）', say);
+    cloudSave('force'); toast('借到 ' + fmtMoney(v)); GEN_TAB = { id: 'qianmom', tab: 'chat' }; openGeneral('qianmom', say);
+  }
+  function loanRepay(how) {
+    if (!S.loan) return;
+    var pay = how === 'all' ? S.loan.owe : Math.min(1000, S.loan.owe);
+    if (S.money < pay) return toast('錢不夠');
+    S.money -= pay; S.loan.owe -= pay; refreshHud();
+    var say;
+    if (S.loan.owe <= 0) {
+      var onTime = !S.loan.late; S.loan = null;
+      if (onTime) addAff('qianmom', 2);
+      say = onTime ? '（翻開帳本，把那一筆勾掉）準時還清，好。妳這個人，信得過。' : '……總算還清了。下回可別再拖了。';
+      giftMemo('qianmom', '（把向錢夫人借的錢全部還清了' + (onTime ? '，沒有逾期' : '，逾期才還') + '）', say);
+    } else { say = '收到 ' + fmtMoney(pay) + '，還欠 ' + fmtMoney(S.loan.owe) + '。'; }
+    cloudSave('force'); GEN_TAB = { id: 'qianmom', tab: 'chat' }; openGeneral('qianmom', say);
+  }
+  function loanMorning() {
+    if (S.loan && !S.loan.late && loanLeft() < 0) { S.loan.late = 1; addAff('qianmom', -5); giftMemo('qianmom', '（借的錢過了 ' + LOAN_DAYS + ' 天還沒還，逾期了）', '……帳本上那一筆，妳是忘了，還是不打算還了？'); }
   }
   /* 找人說情：妻子或同伴替妳去說，每 7 天一次，+5 */
   function mediateHtml(m) {
@@ -2992,7 +3033,7 @@
     else if (tab === 'bond') body = '<p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
       (T ? '<p class="pr" style="color:#a8342a">她現在' + TIER_FEEL[T] + '。邀約、加入、結婚都鎖住了，好感回到 0 以上才會解鎖。挽回：道歉、送她喜歡的東西、請妻子或同伴說情，或先別煩她（每天早上會淡掉一點）。</p><div class="btns" style="flex-wrap:wrap">' +
         lockBtn('邀約', '她現在不想跟妳出去（好感太低）') + (g.join && !st.joined ? lockBtn('邀請加入', '她現在不想來妳的農場（好感太低）') : '') + lockBtn('求婚', '她現在連話都不太想跟妳說（好感太低）') + '</div>' : '') +
-      ((st.married || st.joined) ? mediateHtml(id) : '') + tasteHtml(id) +
+      ((st.married || st.joined) ? mediateHtml(id) : '') + (id === 'qianmom' ? loanHtml() : '') + tasteHtml(id) +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
       (canJoin ? '<div class="btns"><button class="main" type="button" data-recruit="' + id + '">邀請' + g.name + '來農場</button></div>' : '') +
       (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）。婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
@@ -3036,7 +3077,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
+      .farmChat(CLOUD.name, id, msg, { loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0 } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
   }
   function drawChatImage(id, mood, scene, msg, reply) {
     var say = document.getElementById('chatSay');

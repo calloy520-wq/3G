@@ -377,6 +377,16 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
 });
 
+test('farm：借錢——只有錢夫人借，照好感額度與欠款狀態告訴 AI', () => {
+  const c = load(farmStubs());
+  assert.ok(c.farmLoanLine_('casino', null).includes('只有錢夫人'));
+  const a = c.farmLoanLine_('qianmom', { cap: 20000, owe: 0, left: 0 });
+  assert.ok(a.includes('一成利') && a.includes('最多可以向你借 20 貫'));
+  const b = c.farmLoanLine_('qianmom', { cap: 5000, owe: 5500, left: -3 });
+  assert.ok(b.includes('欠你 5500 文') && b.includes('逾期 3 天') && b.includes('還清前不再借'));
+  assert.ok(c.farmLoanLine_('qianmom', { cap: 0 }).includes('不肯借'));
+});
+
 test('farm：負好感——敵意只回一句、道歉最多 +3、討厭時聊天最多 +1、妻子最低 0', () => {
   const run = (reply, aff, extra) => {
     const st = farmStubs(); let sent = null;
