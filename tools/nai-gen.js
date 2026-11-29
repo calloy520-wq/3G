@@ -17,7 +17,7 @@
 //   --steps 步數（上限 28，免費範圍）
 //   --from  上一張圖旁邊的 .json：沿用它的所有參數（含 seed），命令列再寫的參數會覆蓋，方便「同一張改一點」
 //   --list-styles 列出畫風預設組
-//   --transparent  只在提示詞補 2.1::transparent background::（透明背景只用提示詞；絕不送 tag_hint_transparent_background／straight_alpha，2026-11-29 疑似讓每張變收費 30 Anlas，使用者規定）
+//   --transparent  只在提示詞補 2.1::transparent background::（官方去背只用提示詞；2026-11-29 使用者規定：不送 tag_hint_transparent_background、straight_alpha 或任何額外功能參數）
 // 每張圖旁邊會存一份同名 .json（參數＋最終提示詞），之後可以用 --from 重畫或微調。
 const fs = require('fs');
 const path = require('path');
@@ -85,7 +85,8 @@ const payload = ctx.buildNaiPayload_({
 used.seed = String(payload.parameters.seed);   /* 隨機 seed 也記下來，才能重畫同一張 */
 
 const p = payload.parameters;
-/* 透明背景只用提示詞（2026-11-29 使用者規定）：不送 tag_hint_transparent_background、straight_alpha 或任何額外功能參數。 */
+/* 官方去背只用提示詞（2026-11-29 使用者規定）：只寫 2.1::transparent background::，
+   絕對不送 tag_hint_transparent_background、straight_alpha 或其他額外功能參數。--transparent 只是幫忙補提示詞。 */
 if (opt.transparent && !/transparent background/i.test(payload.input)) payload.input += ', 2.1::transparent background::';
 delete p.tag_hint_transparent_background;
 delete p.straight_alpha;

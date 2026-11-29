@@ -153,10 +153,10 @@ node --check Api.js && node tests/run-tests.js
 
 ## 背景與去背
 
-**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景（2.1 加重）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
+**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景提示詞（2.1 加重）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
 
 
-**透明背景只用提示詞**（2026-11-29 使用者規定）：只寫 `2.1::transparent background::`，**絕不送** `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（當天疑似讓每張變收費約 30 Anlas，帳號 1 萬點被扣光）。NovelAI 回 402「Required: N」代表這個請求會收費，不可重試。
+**NovelAI 官方去背＝只用提示詞**（2026-11-29 使用者規定）：只在提示詞寫 `2.1::transparent background::`。**絕對不要**送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（網頁版的 Transparent BG 開關也不要開），`tools/nai-gen.js` 已拿掉這些參數。會扣 Anlas 的 Director Tools「Remove BG」同樣不用。去背小工具（`strip-backdrop.py`）只當提示詞沒去乾淨時的補救。另外：**整個專案同一時間只能有一個工作在生圖、一張畫完才送下一張**（同時送會被當付費扣 Anlas，2026-11-29 帳號 1 萬 Anlas 被扣光）。
 
 
 - **NovelAI 的 Remove BG（Director Tools `bg-removal`）會扣 Anlas，Opus 也不例外**（NovelAI 開發者說明：去背對所有使用者都收費）。**不要使用**，除非使用者明確同意花 Anlas。
@@ -234,7 +234,7 @@ node --check Api.js && node tests/run-tests.js
 有問題就照實寫，畫壞的那張重畫。
 
 ## 立繪一律用官方免費去背（2026-11-29 使用者定案，不要再問）
-- 立繪、全身像、Q 版、圖示這類素材：提示詞寫 `2.1::transparent background::`（只用提示詞，不送任何額外參數），現有 `assets/npc/`、`assets/portraits/` 都是透明底。
+- 立繪、全身像、Q 版、圖示這類素材：提示詞寫 `2.1::transparent background::`，只用提示詞、不送任何去背參數（2026-11-29 使用者規定）。這是 NovelAI 官方免費做法，現有 `assets/npc/`、`assets/portraits/` 都是透明底。
 - 立繪不要用含 `detailed background` 的畫風組：`--style none`，把甜美的其他畫風詞（soft lighting, pastel colors, anime painting, illustration, clean lineart）自己寫進提示詞；負面詞加 `scenery, detailed background`。
 - Director Tools 的 Remove BG 要錢，不用。
 - 交圖：透明 PNG＋灰底預覽 JPG＋同名 .txt（主提示詞、角色提示詞、負面詞、seed、設定）。
