@@ -451,7 +451,8 @@ function farmChat(name, genId, message, ctx) {
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
   const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, 3);
-  if (list.length < 2) throw new Error('要兩個人以上才能一起聊');
+  const bed = !!(ctx && ctx.kind === 'bed');
+  if (list.length < (bed ? 1 : 2)) throw new Error('要兩個人以上才能一起聊');
   const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
   const msg = String(message || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
   if (!msg) throw new Error('說點什麼吧');
@@ -468,15 +469,15 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     return '【' + id + '】' + g.name + '：' + g.persona + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + g.harem + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 300) + (turns ? '。最近一對一：' + turns : '');
   });
   const system = [
-    '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
+    bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
     '玩家（主角）是一位成年女子，穿越來到桃源鎮。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。主角是女生，對她說話的第二人稱一律寫「妳」，絕對不要寫「你」。所有登場人物都是成年人。',
     '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；每人 1～2 句、不超過 60 字。' + FARM_ROMANCE_RULE_(c.adult) + '不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，200 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（hot spring, steam, night...），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
   ].join('\n');
   const user = [
-    '地點與情境：' + String(c.place || '玩家家的露天溫泉，大家一起泡湯').slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。玩家名字：' + nm + '。',
+    '地點與情境：' + String(c.place || (bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。玩家名字：' + nm + '。',
     '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
-    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（現在在泡湯）' : '',
+    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (bed ? '（現在換了睡衣躺在床上）' : '（現在在泡湯）') : '',
     '在場的角色：', people.join('\n'),
     '玩家剛說：' + msg
   ].filter(Boolean).join('\n');
