@@ -3,7 +3,7 @@
 請用**繁體中文**回覆使用者。
 
 ## 配合使用者（最優先，每次都要做到）
-1. **使用者的決定就是規格**：說了就照做，不打折、不自作主張改方向。使用者說過的偏好寫進本檔或技能，下次照樣遵守，不要讓使用者講第二次。
+1. **使用者的決定就是規格**：說了就照做，不打折、不自作主張改方向。
 2. **不擅自加限制、不自行保守化**：成人模式關閉＝性感但不露點，不要多加負面詞收緊；生圖與聊天次數不限（上限 0）；成人模式照玩家開關，不寫死成關閉；自訂衣服照原文畫（現代就現代）。要收緊任何東西之前先問使用者。
 3. **判斷標準以使用者為準**：圖可不可以、好不好看，以使用者說的為準（例：水面下淡淡輪廓可以接受，只有清楚畫出乳頭才算失敗）。我覺得有問題但使用者說可以，就照使用者的。
 4. **少問多做**：小事直接選合理做法做完，最後用一句話說明；只有真的要使用者決定（會改玩法、花錢、上線）才問。
@@ -24,7 +24,7 @@
 - `docs/handoff.md`：**交接文件**：工作方式、上線流程、開發工具（`tools/nai-gen.js`、`tools/real-ai.js` 真 AI 測試、`tools/pw-play.js` 本機開遊戲截圖）、所有畫風與生圖提示詞範本、未完成事項。新接手先讀這份。
 - 美術：`assets/chibi/`（Q 版主角：`player/` 是造型 a，`look_<b~f>/` 是其他造型，各有 walk／hoe／water）、`assets/hero/<a~f>.webp`（主角各造型的正常立繪）、`assets/npc/`（鎮上居民立繪）、`assets/animal/`（動物）、`assets/portraits/`（表情組）、`assets/bld/`（建築）、`assets/props/`（田地小物、採集點、攤子、椰子樹、溫泉）、`assets/decor/`（裝飾）、`assets/bg/`（背景），`Farm.html` 從 jsDelivr 的 main 分支載入；試玩版打包時把圖片嵌進網頁。
 - 圖鑑（合成）圖片存哪裡：固定物品的圖示在 repo 的 `assets/icons/i_<物品代號>.webp`（96px，NovelAI 畫，`Farm.html` 的 `ITEM_PIC` 清單登記才會用，沒登記或載不到就顯示 `ITEM_IC` 的 emoji）；智能合成的發明圖示不在 repo，存在試算表「Farm_Icons」分頁（一個發明一列、只存自己名下）＋玩家瀏覽器本機 `farm_icons:<玩家>`；地圖上的採集點、攤子、海邊小物在 `assets/props/`。新增物品圖示：畫好轉 webp 放進 `assets/icons/`，再把代號加進 `ITEM_PIC`，上線後 jsDelivr 才讀得到。
-- `tools/nai-gen.js`：開發用生圖工具；`tools/cutout-white.py`：白底去背備案；`tools/img-card.py`：把圖和實際對話、檢查結論做成卡片給使用者看（檢查圖片的固定流程）；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動；預設成人模式關閉，使用者要求時可開啟測親密姿勢）；`.claude/skills/3g-pair-test/`：陪使用者一起測試、看圖、討論修正的流程。
+- `tools/nai-gen.js`：開發用生圖工具（任意尺寸 `WxH`、`--style none`／`--raw` 自訂畫風、每張存 `.json`、`--from` 沿用參數改圖）；`tools/cutout-white.py`：白底去背備案；`tools/img-card.py`：把圖和實際對話、檢查結論做成卡片給使用者看（檢查圖片的固定流程）；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動；預設成人模式關閉，使用者要求時可開啟測親密姿勢）；`.claude/skills/3g-pair-test/`：陪使用者一起測試、看圖、討論修正的流程。
 - `.claspignore`：白名單，只推要上 GAS 的 `.js`／`.html`／`appsscript.json`。新增檔案要加 `!檔名`；**tests/、tools/ 絕對不能推**（GAS 所有 .js 共用全域，會函式衝突）。
 
 ## 部署
@@ -102,6 +102,7 @@
 - 記憶：`gen.<id>.mem = { summary, turns }`，summary 由 AI 每次整合（400 字內），turns 留最近 6 回合（`MEM_TURNS`，每回合帶時間 `t`＝`memStamp()`）；提示詞裡標成「【歷史紀錄：以前已經發生過的對話，由舊到新，不是現在】」，玩家這句標「【現在】」；群聊每人帶最近 3 回合（每回合 120 字內）＋400 字長期記憶；對話次數不限（`FARM_CHAT_DAILY_MAX_ = 0`，CacheService 仍記數）。
 
 ## 規則
+- **使用者要求的圖片樣式一律配合**：畫風、構圖、尺寸、服裝、性感程度照使用者說的畫，預設畫風只在沒指定時用；先畫一張再依回饋改，不要自行保守化或拿預設頂回去（細節見 `.claude/skills/3g-art/` 的「最高原則」）。邊界只有：全員成年、不畫性行為、裸露只在使用者明確開成人模式時、不超出 NovelAI 免費範圍。
 - **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。
 - API Key 只放 GAS「指令碼屬性」，名稱和 FATE 一樣都接受：OpenRouter `OAPIKEY`／`OPENROUTER_API_KEY`，NovelAI `NAI_API_KEY`／`NAIKEY`／`NOVELAI_API_KEY`／`NAPIKEY`（`KEY_NAMES_`，照順序取第一個有值的），程式只用名稱讀取。
 - OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
