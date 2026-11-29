@@ -113,6 +113,9 @@
   .zoom[hidden] { display: none; }
   .zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
   .wpic img, #evPic img, #chatPic img { cursor: zoom-in; }
+  .tchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  .tchip { padding: 3px 10px; border-radius: 12px; border: 1.5px dashed #c9b28a; color: #a08a6a; font-size: 14px; background: #fffaf0; }
+  .tchip.got { border-style: solid; border-color: #a8342a; color: #2f2418; background: #fbe3d6; }
   .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
   .wcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #d4bf94; border-radius: 12px; background: #fffaf0; cursor: pointer; font: inherit; color: #2f2418; }
   .wcard img { width: 64px; height: 64px; object-fit: contain; }
@@ -2899,6 +2902,15 @@
     return true;
   }
   var GEN_TAB = { id: '', tab: 'chat' };
+  /* 喜好：送過才揭曉，還沒試出來的顯示 ？ */
+  function tasteHtml(id) {
+    var g = CAST[id], kn = gstate(id).know || {};
+    var cell = function (k) { return '<span class="tchip' + (kn[k] ? ' got' : '') + '">' + (kn[k] ? GOODS[k].name : '？') + '</span>'; };
+    var mt = MONEY_TASTE[id] || 1;
+    return '<h3>💝 喜歡</h3><div class="tchips">' + g.likes.map(cell).join('') + '</div>' +
+      '<h3>💢 討厭</h3><div class="tchips">' + g.hates.map(cell).join('') + '</div>' +
+      '<p class="pr">💰 收到錢：' + (kn.money ? (mt >= 1.5 ? '超開心' : mt < 1 ? '不太想收' : '還算開心') : '？') + '。送過才會知道她喜不喜歡。</p>';
+  }
   function openGeneral(id, say, mood) {
     if (!say && heartCheck(id)) return;
     var g = CAST[id], st = gstate(id), first = !st.met;
@@ -2920,7 +2932,7 @@
       var on = (st.work || 'auto') === m, nm = WORK_MODES[m].split('（'), ds = nm[1] ? nm[1].replace('）', '') : '';
       return '<button type="button" class="wcard' + (on ? ' on' : '') + '" data-work="' + id + ':' + m + '"><img src="' + (SRC['work_' + m] || ROOT + 'icons/work_' + m + '.webp') + '" alt="" onerror="this.outerHTML=\'<b class=wemo>' + WORK_EMOJI[m] + '</b>\'"><span>' + nm[0] + '</span>' + (ds ? '<small>' + ds + '</small>' : '') + '</button>';
     }).join('') + '</div><p class="pr">每天早上做完會列在起床畫面。</p>';
-    else if (tab === 'bond') body = '<p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
+    else if (tab === 'bond') body = '<p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' + tasteHtml(id) +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
       (canJoin ? '<div class="btns"><button class="main" type="button" data-recruit="' + id + '">邀請' + g.name + '來農場</button></div>' : '') +
       (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）。婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
@@ -3342,7 +3354,7 @@
   function giveMoney(arg) {
     var id = arg.split(':')[0], v = +arg.split(':')[1], g = CAST[id], st = gstate(id);
     if (!g || MONEY_GIFTS.indexOf(v) < 0 || S.money < v || st.giftDay === S.day) return;
-    S.money -= v; st.giftDay = S.day; st.lastTalk = S.day;
+    S.money -= v; st.giftDay = S.day; st.lastTalk = S.day; st.know = st.know || {}; st.know.money = 1;
     var taste = MONEY_TASTE[id] || 1, gain = Math.max(1, Math.round(({ 100: 1, 1000: 2, 10000: 4, 100000: 6 })[v] * taste));
     addAff(id, gain, false); refreshHud(); cloudSave('force');
     var say = taste >= 1.5 ? (v >= 10000 ? '（眼睛一亮，把錢收進袖子）……妳這人，真懂我的心。' : '嘻，錢這東西，多多益善。') : taste < 1 ? '……妳的心意我收下了，不過下次別再給錢了，陪我說說話就好。' : (v >= 10000 ? '這、這麼多？……妳真是的，我會好好收著。' : '謝謝妳，我收下了。');
@@ -3359,6 +3371,7 @@
     if (!(S.bag[k] > 0) || st.giftDay === S.day) return;
     S.bag[k] -= 1; st.giftDay = S.day; st.lastTalk = S.day;
     var love = g.likes.indexOf(k) >= 0, hate = g.hates.indexOf(k) >= 0;
+    if (love || hate) { st.know = st.know || {}; st.know[k] = 1; }   /* 送過才知道她喜不喜歡 */
     addAff(id, love ? 8 : hate ? -5 : 3, false); refreshHud(); cloudSave('force');
     var say = love ? '這、這是我最喜歡的' + GOODS[k].name + '！……謝謝妳。' : hate ? '……我不太喜歡' + GOODS[k].name + '。' : '是' + GOODS[k].name + '啊，謝了。';
     giftMemo(id, '（送了' + g.name + '一份' + GOODS[k].name + '）', say);
