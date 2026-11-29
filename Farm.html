@@ -77,6 +77,7 @@
   .chip[hidden] { display: none; }
   .veil { position: fixed; inset: 0; background: rgba(30, 22, 12, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .panel.wide { max-width: 460px; }
+  .panel.book { max-width: min(980px, 96vw); }   /* 合成圖鑑在大螢幕上攤開成一大本，一排 9～10 格 */
   .ward { display: flex; gap: 12px; align-items: flex-start; }
   .wpic { flex: 0 0 38%; display: flex; flex-direction: column; gap: 6px; align-items: center; }
   .wpic img { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 6px; background: #f6edd6; }
@@ -1411,9 +1412,10 @@
     CRAFT_POP = '';
     if (CRAFT_TAB === 'magic') return openMagic(msg, tab, tiles);
     showPanel('<h2>🧰 合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('hand', '🧺') + tab('modern', '✨') + tab('magic', '🔮') + '</div>' +
-      '<p class="pr" style="margin:2px 0">發亮的點一下就做好（右上是能做幾份）。' + '<button type="button" data-cmode="1" style="margin-left:6px;padding:2px 8px">' + (CRAFT_ALL ? '一次做完 ✅' : '一次一份') + '</button></p>' +
+      '<p class="pr" style="margin:2px 0">圖鑑 <b>' + list.filter(function (c) { return c.known; }).length + '／' + list.length + '</b>・發亮的點一下就做好（右上是能做幾份）。' + '<button type="button" data-cmode="1" style="margin-left:6px;padding:2px 8px">' + (CRAFT_ALL ? '一次做完 ✅' : '一次一份') + '</button></p>' +
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
       '<div class="scroll"><div class="cgrid">' + tiles + '</div></div><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-kitchenopen="1">🍳 研究台</button></div>', true);
+    panel.classList.add('book');
   }
   /* ---------- 🔮 智能合成：把材料放進去、寫想做什麼，AI 判斷做不做得出來；做出來的記成自己的配方，之後點一下就能再做 ---------- */
   var MAGIC = {}, MAGIC_WISH = '', MAGIC_BUSY = false, MAGIC_TARGET = '';
@@ -2607,7 +2609,7 @@
   var veil = document.getElementById('veil'), panel = document.getElementById('panel'), picker = document.getElementById('picker');
   /* 手機：按「動作」是 pointerdown 就開視窗，手指放開時的 click 會落在新視窗的按鈕上；剛打開的 0.45 秒內不接受點擊 */
   var panelOpenedAt = 0;
-  function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.innerHTML = gx(html); veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus(); }
+  function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.classList.remove('book'); panel.innerHTML = gx(html); veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus(); }
   function closePanel() { if (lockPanel) return; veil.hidden = true; CHAT_NOW = null; GROUP.img = ''; save(); }
   panel.addEventListener('click', function (e) {
     var zi = e.target.closest('img'); if (zi && (zi.dataset.zoom || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
