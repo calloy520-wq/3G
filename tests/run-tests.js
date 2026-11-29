@@ -431,8 +431,8 @@ test('farm：後宮——每個角色都知道主角娶了誰、自己排第幾�
   c.farmChat('甲', 'meier', '你好', { spouses: [{ id: 'hongling', day: 10 }] });
   c.farmChat('甲', 'hongling', '你好', { married: true, neglect: 4, spouses: [{ id: 'hongling', day: 10 }, { id: 'meier', day: 25 }, { id: 'evil', day: 1 }] });
   assert.ok(users[0].includes('目前單身'));
-  assert.ok(users[1].includes('第1位 燕紅綾') && users[1].includes('已經有家室') && users[1].includes('吃醋'));
-  assert.ok(users[2].includes('第2位 蘇媚兒') && users[2].includes('你是第 1 位妻子') && !users[2].includes('天沒來') && !users[2].includes('evil'));
+  assert.ok(users[1].includes('第1位 燕紅綾') && users[1].includes('已經有家室') && users[1].includes('教大家跳舞'));
+  assert.ok(users[2].includes('第2位 蘇媚兒') && users[2].includes('你是第 1 位妻子') && users[2].includes('和樂融融') && users[2].includes('不爭寵') && !users[2].includes('天沒來') && !users[2].includes('evil'));
 });
 
 test('farm：每回合生圖用角色固定長相＋畫面，成人模式關閉、免費範圍', () => {
