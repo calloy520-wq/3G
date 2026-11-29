@@ -112,7 +112,7 @@
   .zoom { position: fixed; inset: 0; z-index: 80; background: rgba(20,14,8,0.88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
   .zoom[hidden] { display: none; }
   .zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
-  .wpic img { cursor: zoom-in; }
+  .wpic img, #evPic img, #chatPic img { cursor: zoom-in; }   /* 點一下放大；放大時不超過原圖像素（.zoom img 只縮不放） */
   .btns button.danger { background: #b23a2b; color: #fff; border-color: #7e2216; }
   .btns button.danger:disabled { opacity: 0.6; }
   .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
@@ -2109,6 +2109,9 @@
       cloudSave(); syncChibi(); return openWardrobe('換好外形了：' + LOOKS[S.avatar.base]);
     }
     if (b.dataset.intro) { introAt++; return showIntro(); }
+    if (b.dataset.starter === 'modern' && introAt >= 0 && HAS_GAS) return openModernDesign();
+    if (b.dataset.mdesign === 'back') return openStarter();
+    if (b.dataset.mdesign === 'ok') return saveModernDesign();
     if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) {
       var stk = b.dataset.starter; if (S.avatar.wardrobe.indexOf(stk) < 0) S.avatar.wardrobe.push(stk); S.avatar.outfit = stk; save();
       if (HAS_GAS && (S.avatar.bodyTags || stk !== 'farm')) return introPortrait();
@@ -3118,12 +3121,27 @@
   ];
   var introAt = -1;
   /* 創角：先穿農家衣，再從三件挑一件放進衣櫃（其他之後在布莊買得到） */
-  var STARTERS = ['farm', 'knight', 'summer', 'modern'];
+  var STARTERS = ['knight', 'summer', 'modern'];   /* 農家衣一定有，另外三選一；現代衣服由玩家自己寫 */
   var STARTER_DESC = { farm: '鎮上姑娘最常穿的樸素農家衣，下田最方便', knight: '俐落的黑色勁裝，配紅腰帶和護腕', summer: '輕薄的淡色紗裙，夏天穿最涼快', modern: '妳穿越那天穿的毛衣和牛仔褲' };
   function openStarter() {
-    showPanel('<div class="vn">' + npcHead('mayor', '換身衣裳吧。鎮上的布莊送妳一套——挑一件喜歡的？') + '</div>' +
-      STARTERS.map(function (k) { var o = OUTFITS[k]; return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + STARTER_DESC[k] + '</span></span><button type="button" data-starter="' + k + '">穿這件</button></div>'; }).join('') +
-      '<p class="pr">農家衣一定會有；另外選的那件會穿在身上。沒選的之後在牧歌商行的布莊買得到。</p>', true);
+    showPanel('<div class="vn">' + npcHead('mayor', '換身衣裳吧。農家衣先送妳一套，布莊另外再送一套——挑一件喜歡的？') + '</div>' +
+      STARTERS.map(function (k) { var o = OUTFITS[k]; return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + (k === 'modern' && HAS_GAS ? '妳穿越那天穿的衣服——自己寫是什麼樣子' : STARTER_DESC[k]) + '</span></span><button type="button" data-starter="' + k + '">' + (k === 'modern' && HAS_GAS ? '自己寫' : '穿這件') + '</button></div>'; }).join('') +
+      '<p class="pr">開場會有兩套：農家衣＋這裡選的一套（穿在身上）。沒選的之後在牧歌商行的布莊買得到。</p>', true);
+  }
+  /* 穿越時的衣服：玩家自己寫（現代服裝照原文翻，不強制古風），創角這一次免費 */
+  function openModernDesign(msg) {
+    showPanel('<div class="vn">' + npcHead('mayor', '妳說妳從很遠的地方來……那天妳穿的是什麼樣的衣服？') + '</div>' +
+      '<p class="pr">用中文寫穿越那天穿的衣服，例如「白色連帽衛衣、黑色百褶短裙、球鞋」。不寫就用毛衣配牛仔褲。</p>' +
+      '<textarea class="txt" id="mdText" maxlength="80" rows="3" placeholder="穿越那天穿的衣服……"></textarea><p id="mdMsg" class="pr">' + esc(msg || '') + '</p>' +
+      '<div class="btns"><button type="button" data-mdesign="back">返回</button><button class="main" type="button" data-mdesign="ok">就是這身</button></div>', true);
+  }
+  function saveModernDesign() {
+    var t = ((document.getElementById('mdText') || {}).value || '').trim(), m = document.getElementById('mdMsg');
+    var wear = function () { if (S.avatar.wardrobe.indexOf('modern') < 0) S.avatar.wardrobe.push('modern'); S.avatar.outfit = 'modern'; save(); introPortrait(); };
+    if (!t) return wear();
+    if (m) m.textContent = '請裁縫看看……';
+    google.script.run.withSuccessHandler(function (res) { addCustomOutfit('穿越時的衣服', t, res.tags); save(); cloudSave(); introPortrait(); })
+      .withFailureHandler(function (err) { if (m) m.textContent = '沒做成：' + (err && err.message ? err.message : '連線不穩') + '（可以再按一次，或清空用預設）'; }).farmDescribe(CLOUD.name, 'outfit', t);
   }
   /* 創角：自訂外形或換了衣服 → 先畫大立繪給妳看，確定後才畫 Q 版 */
   var IP_DRAFT = '';
@@ -3185,7 +3203,7 @@
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
     var draw = imgOn() && HAS_GAS;
-    showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
+    showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" title="點一下放大" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
       (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
     if (!draw) return;
     google.script.run.withSuccessHandler(function (res) {
