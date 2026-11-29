@@ -377,6 +377,25 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
 });
 
+test('farm：負好感——敵意只回一句、道歉最多 +3、討厭時聊天最多 +1、妻子最低 0', () => {
+  const run = (reply, aff, extra) => {
+    const st = farmStubs(); let sent = null;
+    st.PropertiesService = props({ OAPIKEY: 'k' });
+    st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: reply, mood: 'angry', affinity: 5, summary: 's' }) } }] })); } };
+    const c = load(st);
+    const r = c.farmChat('小紅', 'hongling', '對不起，我不該亂摸妳，以後不會了', Object.assign({ aff: aff }, extra || {}));
+    return { r: r, sys: sent.messages[0].content, user: sent.messages[1].content };
+  };
+  let x = run('（冷冷瞪了妳一眼）滾。別讓我再看到妳。我很忙。', -25);
+  assert.strictEqual(x.r.reply, '滾。'); assert.strictEqual(x.r.affinity, 1);
+  assert.ok(x.user.includes('好感度 -25/100') && x.user.includes('敵意') && x.sys.includes('15 字以內'));
+  x = run('哼……算妳還有點自知之明。', -25, { apology: true });
+  assert.strictEqual(x.r.affinity, 3); assert.ok(x.r.reply.includes('自知之明') && x.sys.includes('在道歉') && x.user.includes('向你道歉'));
+  x = run('嗯。', -50); assert.ok(x.user.includes('好感度 -30/100'));
+  x = run('嗯。', -12, { married: true }); assert.ok(x.user.includes('好感度 0/100')); assert.strictEqual(x.r.affinity, 5);
+  x = run('好啊。', 30, { apology: true }); assert.strictEqual(x.r.affinity, 5); assert.ok(!x.sys.includes('在道歉'));
+});
+
 test('farm：武將對話把人設、記憶、最近 6 回合（標成歷史）送給 AI，並驗證回傳', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ OAPIKEY: 'k' });
