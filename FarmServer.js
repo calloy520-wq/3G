@@ -328,7 +328,7 @@ const FARM_CAST_ = {
   xiangning: { name: '沈香凝', moods: ['smile'], seed: 70101,
     harem: '溫柔大度、從不抱怨，但會在曲子裡流露淡淡的寂寞',
     persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
-    look: 'long flowing black hair, half updo, gold phoenix hairpin with tassels, red eyes, red eyeshadow, beauty mark',
+    look: 'long flowing black hair, half updo, gold phoenix hairpin with tassels, red eyes, red eyeshadow, mole under eye',
     outfit: 'crimson and white layered silk hanfu, off shoulder',
     expr: 'gentle elegant smile' },
   meier: { name: '蘇媚兒', moods: ['smile'], seed: 70202,
@@ -352,7 +352,7 @@ const FARM_CAST_ = {
   qianmom: { name: '錢萬金', moods: ['smile'], seed: 77702,
     harem: '優雅地說「錢家的女人從不爭寵」，實際上精打細算地和每個人較勁；對養女也喜歡主角這件事又好氣又好笑，母女常常暗中比拚',
     persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲的寡婦，一個人撐起家業二十年。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子，其實心軟。二十年前在鎮南荒地的老梨樹下撿到襁褓裡的寶兒，認作養女（沒有血緣，卻比親生的還疼）；那塊地後來被里長安置給主角，她想買回來當念想，主角說樹下隨時歡迎她來喝茶，兩人從此結緣。她拿出記了三年的帳本幫主角告倒縣令，黃金樓因為抵押在縣令的錢莊而一起被查封，如今在醉月酒館當帳房。',
-    look: 'mature adult woman, voluptuous, large breasts, long black hair in elegant high updo with gold hairpins, narrow amber eyes, beauty mark under eye',
+    look: 'mature adult woman, voluptuous, large breasts, long black hair in elegant high updo with gold hairpins, narrow amber eyes, mole under eye',
     outfit: 'luxurious crimson and gold hanfu, fur shawl, golden folding fan',
     expr: 'elegant confident smile' },
   qiandau: { name: '錢寶兒', moods: ['smile'], seed: 77703,
@@ -637,6 +637,7 @@ function farmCrossUc_(theirs, own) {
     if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) { out.push(t); return; }
     if (/\beyes\b/.test(t)) { cs.forEach(function (c) { if (myEyes.indexOf(c) < 0) out.push(c + ' eyes'); }); return; }
     if (/\bhair\b/.test(t) && cs.length) { cs.forEach(function (c) { if (myHair.indexOf(c) < 0) out.push(c + ' hair'); }); return; }
+    if (/mole|beauty mark/.test(t) && /mole|beauty mark/.test(mine)) return;   /* 自己也有痣：不擋別人的痣，不然兩個人的痣互相抵消 */
     if (FARM_MARK_RE_.test(t)) out.push(t);
   });
   return out.filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 14).join(', ');
@@ -717,7 +718,9 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
     chars = people.map(function (p, i) {
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.look; }).join(', ');
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: [farmCrossUc_(theirs, p.look), p.hairUc || ''].filter(Boolean).join(', ') };
+      /* 自己沒有痣、同框有人有痣：擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
+      const noMole = !/mole|beauty mark/i.test(p.look) && /mole|beauty mark/i.test(theirs) ? 'mole, beauty mark, mole under eye, mole on breast, mole on body' : '';
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: [farmCrossUc_(theirs, p.look), noMole, p.hairUc || ''].filter(Boolean).join(', ') };
     });
   } else {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
