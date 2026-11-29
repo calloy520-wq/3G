@@ -3876,7 +3876,7 @@
     if (!sorry && T === 3 && st.brushDay === S.day) return toast('她不想再理妳了，今天只能道歉');
     if (sorry && T === 3 && st.sorryDay === S.day) return toast('今天已經道歉過了，明天再試');
     var btn = panel.querySelector(sorry ? '[data-sorry]' : '[data-chat]'); if (btn) { btn.disabled = true; btn.textContent = g.name + '想了想……'; }
-    var done = function (reply, mood, delta, summary, scene) {
+    var done = function (reply, mood, delta, summary, scene, card) {
       diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
@@ -3888,20 +3888,20 @@
       var got = addAff(id, d2, !sorry);
       cloudSave('force'); openGeneral(id, keepNi(reply), mood);
       if (got > 0) toast(g.name + '的好感 +' + got); else if (got < 0 && (T || st.aff < 0)) toast(g.name + '的好感 ' + got); else if (sorry) toast(g.name + '還沒有原諒妳');
-      if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene, msg, reply);
+      if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene, msg, reply, card);
     };
     if (!HAS_GAS) { setTimeout(function () { done(g.lines[Math.floor(Math.random() * g.lines.length)] + '（試玩版沒有連 AI，上線後就能自由對話、每回合生圖）', 'smile', 1, st.mem.summary, ''); }, 300); return; }
     var d = dateParts();
-    google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene); })
+    google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
       .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? { id: partnerOf(id), aff: gstate(partnerOf(id)).aff, married: !!gstate(partnerOf(id)).married, met: !!gstate(partnerOf(id)).met } : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
   }
-  function drawChatImage(id, mood, scene, msg, reply) {
+  function drawChatImage(id, mood, scene, msg, reply, card) {
     var say = document.getElementById('chatSay');
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, day: S.day };
+      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, action: res.shot.action, who: res.shot.who, day: S.day };
       var w = document.getElementById('imgWait'); if (w) w.remove();
       var pic = document.getElementById('chatPic');
       if (pic && !veil.hidden && panel.querySelector('[data-chat="' + id + '"]')) {
@@ -3909,7 +3909,7 @@
         else pic.querySelector('img').src = res.base64;
       }
     }).withFailureHandler(function (err) { var w = document.getElementById('imgWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; })
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, prev: CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null });
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null });
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
