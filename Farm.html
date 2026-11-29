@@ -967,7 +967,7 @@
     set(BARN.door.x, BARN.door.y, 'D'); warps[fidx(BARN.door.x, BARN.door.y)] = { to: 'barn', name: '牛棚' };
     set(7, 7, 'n'); signs[fidx(7, 7)] = '田地：先清掉雜草、石頭、樹枝，再翻土播種';
     set(13, 1, 'n'); signs[fidx(13, 1)] = '往桃源鎮：買種子、買動物、委託，其他玩家也在那裡';
-    set(23, 5, 'n'); signs[fidx(23, 5)] = '牧場：雞舍、牛棚（動物之後開放）';
+    set(23, 5, 'n'); signs[fidx(23, 5)] = '牧場：點我可以叫動物回家或放出去';
     set(20, 25, 'n'); signs[fidx(20, 25)] = '釣魚（即將開放）';
     set(23, 14, 'n'); signs[fidx(23, 14)] = '樹林：撿樹枝、敲石頭，取得木料石料';
     [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]].forEach(function (p) { if (get(p[0], p[1]) === 'g' && !(Math.abs(p[0] - pearX) <= 1 && p[1] <= 4)) set(p[0], p[1], 't'); });   /* 梨樹周圍不種松樹，免得從樹冠冒出來 */
@@ -2273,6 +2273,7 @@
       S.water = canMax(); burst(f.x, f.y, '#8ec9e8', 10); toast('水壺裝滿了（' + S.water + '）' + (t === 'w' ? '。有釣竿的話可以在河邊釣魚' : '')); refreshHud();
       return;
     }
+    if (t === 'n' && M.id === 'farm' && !VISIT && f.x === 23 && f.y === 5) return openPastureSign();
     if (t === 'n') return toast(M.signs[idx(f.x, f.y)] || '告示牌');
     if (t === 'P' && seasonIdx() === 2 && S.pearDay !== S.day) { S.pearDay = S.day; var pn = 2 + Math.floor(Math.random() * 3); S.bag.pear = (S.bag.pear || 0) + pn; burst(f.x, f.y, '#f2e08a', 10); refreshHud(); return toast('🍐 老梨樹結了果，摘到梨子 ×' + pn + '（秋天每天都能摘）'); }
     if (t === 'P') { var ps = story().step || ''; return toast(story().qianFell ? '🌸 老梨樹：錢夫人說，二十年前就是在這裡撿到寶兒的。樹下的位子，一直替她們留著。' : (ps && ps.indexOf('c1') !== 0 ? '🌸 老梨樹：二十年前，錢夫人在這棵樹下撿到了寶兒。' : '🌸 一棵很老的梨樹，開滿了白花。')); }
@@ -2702,6 +2703,7 @@
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
     if (b.dataset.sorry) return chatGeneral(b.dataset.sorry, true);
+    if (b.dataset.herd) { S.animalsIn = b.dataset.herd === 'in' ? S.day : 0; Object.keys(APOS).forEach(function (k) { delete APOS[k]; }); save(); return openPastureSign(b.dataset.herd === 'in' ? '大家排隊回屋裡了，今天都待在雞舍、牛棚（明天早上照常出門）。' : '大家又跑出來散步了！'); }
     if (b.dataset.duck) { closePanel(); if (b.dataset.duck === 'keep') { var rm = releaseDuck(); if (rm) banner('🦆 帶回雞舍了', rm); } else toast('🦆 胖鴨放進背包了（背包裡可以按「放養」）'); return; }
     if (b.dataset.release) { var rr = releaseDuck(); return openTools(rr || '');}
     if (b.dataset.giftok || b.dataset.giftno) {
@@ -2966,7 +2968,15 @@
   /* ---------- 牧場動物 ---------- */
   var APOS = {};
   /* 白天 7～18 點動物都跑到農場的牧場散步（在牧場點牠就能摸、收產物），晚上回雞舍牛棚 */
-  function animalsOutside() { return S.minutes >= 420 && S.minutes < 1080; }
+  function animalsOutside() { return S.minutes >= 420 && S.minutes < 1080 && S.animalsIn !== S.day; }
+  /* 牧場告示牌：一鍵叫動物回家（當天待在屋裡，隔天照常出門）或放出去 */
+  function openPastureSign(msg) {
+    var day = S.minutes >= 420 && S.minutes < 1080, n = S.animals.length, inNow = S.animalsIn === S.day;
+    showPanel('<h2>🐔 牧場</h2>' + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') +
+      '<p>雞舍 ' + homeCount('coop') + '／' + HOME_CAP.coop + '、牛棚 ' + homeCount('barn') + '／' + HOME_CAP.barn + '。白天 7～18 點動物會出來散步，在牧場點牠就能摸、收產物；餵草料在屋裡的飼料槽。</p>' +
+      '<p class="pr">現在：' + (!n ? '還沒有動物' : !day ? '天黑了，大家都在屋裡睡覺' : inNow ? '今天叫回家了，都待在屋裡' : '都在牧場散步') + '</p>' +
+      '<div class="btns">' + (n && day ? (inNow ? '<button class="main" type="button" data-herd="out">🌤 放大家出去</button>' : '<button class="main" type="button" data-herd="in">🔔 叫大家回家</button>') : '') + '<button type="button" data-close>關閉</button></div>', true);
+  }
   function animalsHere() {
     if (!M || VISIT) return [];
     if (M.outdoor) return M.id === 'farm' && animalsOutside() ? S.animals.slice() : [];
