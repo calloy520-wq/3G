@@ -119,6 +119,8 @@
   .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin: 6px 0; }
   .ctile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 5px; border: 2px solid #c9b48c; border-radius: 8px; background: #f4ead6; color: #2f2418; font: inherit; cursor: pointer; min-height: 92px; }
   .ctile .ce { font-size: 30px; line-height: 1.1; }
+  .ctile .ce img { width: 38px; height: 38px; object-fit: contain; display: block; }
+  img.ni { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; }
   .ctile b { font-size: 12px; font-weight: 600; }
   .ctile small { font-size: 10.5px; color: #8b6a43; letter-spacing: -0.3px; }
   .ctile.ok { border-color: #d29b2a; background: #fff6dc; box-shadow: 0 0 0 2px rgba(240,190,60,.35); }
@@ -1167,6 +1169,12 @@
     rouge: { name: '胭脂', need: { flower: 3, honey: 1 }, sell: 360 }
   };
   Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; GOODS['k_' + k] = { name: r.name, sell: r.sell, kind: 'craft' }; if (GOOD_KEYS.indexOf('k_' + k) < 0) GOOD_KEYS.push('k_' + k); });
+  /* NovelAI 畫的道具圖示（assets/icons/i_<物品>.webp）；沒圖或載不到就顯示 emoji */
+  var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc'].forEach(function (k) { ITEM_PIC[k] = 1; });
+  function itemPic(k, small) {
+    var e = itemIc(k); if (!ITEM_PIC[k]) return e;
+    return '<img' + (small ? ' class="ni"' : '') + ' src="' + (SRC['item_' + k] || ROOT + 'icons/i_' + k + '.webp') + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
+  }
   function itemIc(k) { return ITEM_IC[k] || ITEM_IC_X[k] || (GOODS[k] ? GOODS[k].name.charAt(0) : '❔'); }
   function haveOf(k) { return k === 'wood' ? S.mat.wood : k === 'stone' ? S.mat.stone : (S.bag[k] || 0); }
   function spendOf(k, n) { if (k === 'wood') S.mat.wood -= n; else if (k === 'stone') S.mat.stone -= n; else S.bag[k] -= n; }
@@ -1199,11 +1207,11 @@
     var tab = function (k, ic) { return '<button type="button" data-ctab="' + k + '"' + (CRAFT_TAB === k ? ' class="main"' : '') + '>' + ic + '</button>'; };
     var tiles = list.map(function (c) {
       if (!c.known) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">❓</span><b>？？？</b><small>' + (c.cat === 'modern' ? '灶台研究' : '湊齊材料') + '</small></button>';
-      var n = craftTimes(c), need = Object.keys(c.need).map(function (k) { return itemIc(k) + c.need[k]; }).join(' ') + (c.money ? ' 💰' + fmtMoney(c.money).replace(' ', '') : '');
+      var n = craftTimes(c), need = Object.keys(c.need).map(function (k) { return itemPic(k, true) + c.need[k]; }).join(' ') + (c.money ? ' 💰' + fmtMoney(c.money).replace(' ', '') : '');
       if (c.up && c.sending) return '<button type="button" class="ctile done" data-craft="' + c.id + '"><span class="ce">📦</span><b>' + c.name + '</b><small>劉嫂打造中・明早送回</small></button>';
       if (c.up && c.nosmith) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">' + c.ic + '</span><b>' + c.name + '</b><small>先幫劉嫂修爐子</small></button>';
       return '<button type="button" class="ctile ' + (c.done ? 'done' : n > 0 ? 'ok' : 'no') + (CRAFT_POP === c.id ? ' pop' : '') + '" data-craft="' + c.id + '">' + (n > 0 ? '<span class="cn">' + (n >= 99 ? '99+' : n) + '</span>' : '') +
-        '<span class="ce">' + c.ic + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + '</small></button>';
+        '<span class="ce">' + (ITEM_PIC[c.id] ? itemPic(c.id) : c.ic) + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + '</small></button>';
     }).join('');
     CRAFT_POP = '';
     if (CRAFT_TAB === 'magic') return openMagic(msg, tab, tiles);
@@ -1219,8 +1227,8 @@
   function openMagic(msg, tab, tiles) {
     var own = ['wood', 'stone'].filter(function (k) { return haveOf(k) > 0; }).concat(GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }));
     var pot = Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; });
-    var potHtml = pot.length ? pot.map(function (k) { return '<button type="button" class="ctile ok" data-magicrm="' + k + '"><span class="ce">' + itemIc(k) + '</span><b>' + magicName(k) + '</b><small>×' + MAGIC[k] + '（點一下拿出）</small></button>'; }).join('') : '<p class="pr">點下面的材料放進來（點一次放一份）。</p>';
-    var bagHtml = own.map(function (k) { var left = haveOf(k) - (MAGIC[k] || 0); return '<button type="button" class="ctile ' + (left > 0 ? '' : 'no') + '" data-magicadd="' + k + '"><span class="ce">' + itemIc(k) + '</span><b>' + magicName(k) + '</b><small>還有 ' + left + '</small></button>'; }).join('');
+    var potHtml = pot.length ? pot.map(function (k) { return '<button type="button" class="ctile ok" data-magicrm="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>×' + MAGIC[k] + '（點一下拿出）</small></button>'; }).join('') : '<p class="pr">點下面的材料放進來（點一次放一份）。</p>';
+    var bagHtml = own.map(function (k) { var left = haveOf(k) - (MAGIC[k] || 0); return '<button type="button" class="ctile ' + (left > 0 ? '' : 'no') + '" data-magicadd="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>還有 ' + left + '</small></button>'; }).join('');
     var mine = (S.inventions || []).length ? '<h3>我的發明（點一下再做一份）</h3><div class="cgrid">' + tiles + '</div>' : '';
     showPanel('<h2>🔮 智能合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('hand', '🧺') + tab('modern', '✨') + tab('magic', '🔮') + '</div>' +
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
