@@ -1088,7 +1088,7 @@
     for (x = 0; x < W; x++) { set(x, 0, 't'); }
     for (y = 0; y <= 16; y++) { set(0, y, 't'); set(W - 1, y, 't'); }
     for (x = 1; x <= 8; x++) set(x, 11, 'p');
-    set(0, 11, 'E'); warps[11 * W] = { to: 'village', x: 47, y: 23, name: '桃源鎮' };
+    set(0, 11, 'E'); warps[11 * W] = { to: 'village', x: 56, y: 12, name: '桃源鎮' };
     for (x = 2; x < W - 1; x++) if (r() < 0.12) set(x, 1 + Math.floor(r() * 3), 't');
     set(3, 10, 'n'); signs[10 * W + 3] = '海邊：曬鹽池倒海水、隔天收鹽；沙灘每天會沖上貝殼、海帶、海星，偶爾有珊瑚；潮池用捕蟲網撈螃蟹蝦子；在海邊有釣竿就能海釣';
     var spots = {};
@@ -1214,22 +1214,41 @@
   }
   /* 桃源鎮（地圖 id 仍是 village，舊存檔相容）：每棟建築走近按動作就會跳出店家 */
   /* 依規模給佔地：香凝閣、里長府最大；酒館、金骰坊次之；一般店 4 格；醫館、鐵匠、空鋪小一點（地圖格座標不進存檔，可以放心改） */
+  /* 2026-11-29 城鎮改造：十字路口（中間是節慶廣場），店面夾在民宅之間。北排店門朝東西大街（底在 y=11），南排店門朝南街（底在 y=20） */
   var TOWN_BUILDINGS = [
-    { id: 'seed', x: 2, y: 2, w: 5, h: 4, label: '青禾種子鋪', wall: '#efe6cc' },
-    { id: 'ranch', x: 8, y: 2, w: 5, h: 4, label: '牧歌商行', wall: '#e9dcc0' },
-    { id: 'lotA', x: 14, y: 2, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
-    { id: 'lotB', x: 18, y: 3, w: 3, h: 3, label: '空攤', wall: '#e3d9c4', lot: true },
-    { id: 'smith', x: 25, y: 2, w: 4, h: 4, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
-    { id: 'carpenter', x: 29, y: 2, w: 5, h: 4, label: '公輸木匠鋪', wall: '#e6d6b8' },
-    { id: 'mayor', x: 35, y: 1, w: 7, h: 5, label: '里長府', wall: '#f2ead6' },
-    { id: 'lotC', x: 43, y: 2, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
-    { id: 'tavern', x: 2, y: 18, w: 6, h: 4, label: '醉月酒館', wall: '#efe0c8', lantern: true },
-    { id: 'doctor', x: 9, y: 18, w: 4, h: 4, label: '白芷醫館', wall: '#f4f1ea' },
-    { id: 'casino', x: 14, y: 18, w: 6, h: 4, label: '金骰坊', wall: '#e8d5a8', gold: true },
-    { id: 'lotD', x: 26, y: 18, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
-    { id: 'courtesan', x: 31, y: 18, w: 9, h: 5, label: '香凝閣', wall: '#f4dfe0', lantern: true, pink: true },
-    { id: 'black', x: 42, y: 18, w: 5, h: 3, label: '黑街', wall: '#5a4a5e', dark: true }
+    { id: 'seed', x: 1, y: 8, w: 5, h: 4, label: '青禾種子鋪', wall: '#efe6cc' },
+    { id: 'ranch', x: 9, y: 8, w: 5, h: 4, label: '牧歌商行', wall: '#e9dcc0' },
+    { id: 'lotA', x: 17, y: 8, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'lotB', x: 22, y: 6, w: 3, h: 3, label: '空攤', wall: '#e3d9c4', lot: true },
+    { id: 'mayor', x: 25, y: 1, w: 7, h: 5, label: '里長府', wall: '#f2ead6' },
+    { id: 'smith', x: 36, y: 8, w: 4, h: 4, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
+    { id: 'carpenter', x: 43, y: 8, w: 5, h: 4, label: '公輸木匠鋪', wall: '#e6d6b8' },
+    { id: 'lotC', x: 51, y: 8, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'tavern', x: 1, y: 17, w: 6, h: 4, label: '醉月酒館', wall: '#efe0c8', lantern: true },
+    { id: 'doctor', x: 10, y: 17, w: 4, h: 4, label: '白芷醫館', wall: '#f4f1ea' },
+    { id: 'casino', x: 16, y: 17, w: 6, h: 4, label: '金骰坊', wall: '#e8d5a8', gold: true },
+    { id: 'lotD', x: 36, y: 17, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
+    { id: 'courtesan', x: 43, y: 16, w: 9, h: 5, label: '香凝閣', wall: '#f4dfe0', lantern: true, pink: true },
+    { id: 'black', x: 52, y: 18, w: 5, h: 3, label: '黑街', wall: '#5a4a5e', dark: true }
   ];
+  /* 民宅（只是街景，點了不會開店）：v 是樣式 0～2 用 assets/props/town_house<v+1>.webp，3 是紅門門樓 town_gate */
+  var TOWN_HOMES = [
+    /* 北排店與店之間 */
+    { x: 6, y: 8, w: 3, h: 4, v: 0 }, { x: 14, y: 8, w: 3, h: 4, v: 1 }, { x: 40, y: 8, w: 3, h: 4, v: 2 }, { x: 48, y: 8, w: 3, h: 4, v: 0 }, { x: 55, y: 8, w: 2, h: 4, v: 1 },
+    /* 里長府兩旁、廣場北邊 */
+    { x: 33, y: 6, w: 3, h: 3, v: 2 },
+    /* 北排後面一整排（屋頂連綿） */
+    { x: 1, y: 2, w: 4, h: 4, v: 1 }, { x: 5, y: 2, w: 3, h: 4, v: 0 }, { x: 8, y: 2, w: 4, h: 4, v: 2 }, { x: 12, y: 2, w: 3, h: 4, v: 3 }, { x: 15, y: 2, w: 4, h: 4, v: 0 }, { x: 19, y: 2, w: 4, h: 4, v: 2 },
+    { x: 33, y: 2, w: 4, h: 4, v: 0 }, { x: 37, y: 2, w: 3, h: 4, v: 1 }, { x: 40, y: 2, w: 4, h: 4, v: 2 }, { x: 44, y: 2, w: 3, h: 4, v: 0 }, { x: 47, y: 2, w: 4, h: 4, v: 3 }, { x: 51, y: 2, w: 3, h: 4, v: 2 }, { x: 54, y: 2, w: 3, h: 4, v: 0 },
+    /* 南排店與店之間 */
+    { x: 7, y: 17, w: 3, h: 4, v: 3 }, { x: 14, y: 17, w: 2, h: 4, v: 0 }, { x: 40, y: 17, w: 3, h: 4, v: 3 },
+    /* 廣場南邊、大街兩旁 */
+    { x: 23, y: 18, w: 3, h: 3, v: 0 }, { x: 32, y: 18, w: 3, h: 3, v: 1 },
+    /* 河對岸 */
+    { x: 3, y: 25, w: 4, h: 3, v: 2 }, { x: 15, y: 25, w: 3, h: 3, v: 0 }, { x: 37, y: 25, w: 3, h: 3, v: 3 }, { x: 50, y: 25, w: 4, h: 3, v: 0 }
+  ];
+  var TOWN_PLAZA = { x0: 22, x1: 35, y0: 9, y1: 15 };   /* 十字路口的節慶廣場 */
+  var FEST_AT = { x: 28, y: 10 };   /* 節慶擺設放在廣場正中偏北（兩格寬：28、29） */
   function bldH(b) { return b.h || (b.dark ? 2 : 3); }
   /* ---------- 開店：買下鋪面、選店種、上架自己的貨，每天早上結算；可以請同伴當掌櫃 ---------- */
   var LOTS = {
@@ -1744,7 +1763,7 @@
   function festToday() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]]; if (f.si === d.si && f.day === d.day) return Object.assign({ key: FEST_KEYS[i] }, f); } return null; }
   function festSoon() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]], left = f.day - d.day; if (f.si === d.si && left > 0 && left <= 3) return '再過 ' + left + ' 天就是' + f.name + '（' + MONTHS[f.si] + dayName(f.day) + '）。'; } return ''; }
   /* 元宵燈謎：晚上 6 點後、鎮上廣場中間的燈謎攤（t_riddle）才猜得到 */
-  var RIDDLE_AT = { x: 28, y: 10 };
+  var RIDDLE_AT = FEST_AT;
   function riddleNight() { var f = festToday(); return !!(f && f.key === 'lantern' && S.minutes >= 1080); }
   function riddleHere() { return riddleNight() && M && M.id === 'village' && Math.abs(P.x - RIDDLE_AT.x) <= 2 && Math.abs(P.y - RIDDLE_AT.y) <= 2; }
   function drawRiddleStall() {
@@ -2095,38 +2114,52 @@
     });
   }
   function buildVillage() {
-    var W = 49, H = 28, t = [], signs = {}, warps = {}, bld = {}, x, y;
+    var W = 58, H = 30, AX = 28, t = [], signs = {}, warps = {}, bld = {}, x, y, PZ = TOWN_PLAZA;
     function set(x, y, v) { t[y * W + x] = v; }
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) set(x, y, 'g');
+    function box(x0, y0, x1, y1, v) { for (var yy = y0; yy <= y1; yy++) for (var xx = x0; xx <= x1; xx++) set(xx, yy, v); }
+    box(0, 0, W - 1, H - 1, 'g');
+    box(1, 1, W - 2, 7, 'o');                       /* 北排後面：民宅連綿（不能走） */
+    box(1, 14, 21, 16, 'o'); box(36, 14, W - 2, 16, 'o');   /* 南排的屋後 */
+    for (x = 1; x <= W - 2; x++) if (x < PZ.x0 || x > PZ.x1) set(x, 14, 'r');   /* 大街南側的白牆 */
+    box(1, 12, W - 2, 13, 'p');                     /* 東西大街 */
+    box(AX, 1, AX + 1, H - 1, 'p');                 /* 南北大街 */
+    box(PZ.x0, 6, PZ.x1, 8, 'g'); box(AX, 6, AX + 1, 8, 'p');   /* 里長府前的小草坪 */
+    box(PZ.x0, PZ.y0, PZ.x1, PZ.y1, 'q');           /* 節慶廣場 */
+    box(PZ.x0, 16, PZ.x1, 20, 'g'); box(AX, 16, AX + 1, 20, 'p');
+    box(1, 21, W - 2, 21, 'p'); box(50, 21, W - 2, 21, 'A');   /* 南街；東頭是黑街巷子 */
+    box(52, 17, W - 2, 17, 'o');                    /* 黑街屋後 */
+    box(1, 23, W - 2, 24, 'w');                     /* 小河 */
+    [[AX, AX + 1], [10, 11], [46, 47]].forEach(function (br) { box(br[0], 23, br[1], 24, 'b'); });
+    box(AX, 25, AX + 1, H - 2, 'p');
     for (x = 0; x < W; x++) { set(x, 0, 't'); set(x, H - 1, 't'); }
     for (y = 0; y < H; y++) { set(0, y, 't'); set(W - 1, y, 't'); }
-    for (x = 2; x <= 46; x++) { set(x, 7, 'p'); set(x, 16, 'p'); }
-    for (y = 8; y <= 15; y++) for (x = 12; x <= 36; x++) set(x, y, 'p');
-    for (y = 17; y <= H - 2; y++) { set(23, y, 'p'); set(24, y, 'p'); }
-    for (y = 1; y <= 6; y++) { set(23, y, 'p'); set(24, y, 'p'); }
-    for (y = 8; y <= 17; y++) for (x = 40; x <= 46; x++) set(x, y, 'A');
-    set(23, H - 1, 'E'); set(24, H - 1, 'E');
-    /* 往海邊：南街東邊一條路通到地圖東緣 */
-    for (x = 25; x <= 47; x++) set(x, 23, 'p');
-    set(W - 1, 23, 'E'); warps[23 * W + W - 1] = { to: 'beach', x: 1, y: 11, name: '海邊' };
-    warps[(H - 1) * W + 23] = { to: 'farm', x: 14, y: 1, name: '自家農場' };
-    warps[(H - 1) * W + 24] = { to: 'farm', x: 15, y: 1, name: '自家農場' };
+    set(AX, H - 1, 'E'); set(AX + 1, H - 1, 'E');
+    warps[(H - 1) * W + AX] = { to: 'farm', x: 14, y: 1, name: '自家農場' };
+    warps[(H - 1) * W + AX + 1] = { to: 'farm', x: 15, y: 1, name: '自家農場' };
+    /* 往海邊：東西大街走到東緣 */
+    set(W - 1, 12, 'E'); set(W - 1, 13, 'E');
+    warps[12 * W + W - 1] = { to: 'beach', x: 1, y: 11, name: '海邊' }; warps[13 * W + W - 1] = { to: 'beach', x: 1, y: 11, name: '海邊' };
+    TOWN_HOMES.forEach(function (h) { box(h.x, h.y, h.x + h.w - 1, h.y + h.h - 1, 'o'); });
     TOWN_BUILDINGS.forEach(function (b) { var bh = bldH(b); for (y = b.y; y < b.y + bh; y++) for (x = b.x; x < b.x + b.w; x++) { set(x, y, 'Q'); bld[y * W + x] = b.id; } });
-    set(23, 12, 'L');
-    set(17, 10, 'J');
-    set(30, 10, 'V');
-    set(21, 14, 'n'); signs[14 * W + 21] = '桃源鎮：種子、動物、委託都在這裡，也能碰到其他玩家';
-    set(38, 11, 'n'); signs[11 * W + 38] = '黑街：小心荷包';
-    set(46, 22, 'n'); signs[22 * W + 46] = '往東：海邊（曬鹽、趕海、海釣）';
-    [[3, 10], [3, 13], [7, 10], [7, 13], [45, 4], [21, 4], [13, 24], [8, 24], [18, 25], [29, 25], [37, 25], [44, 24], [27, 4], [11, 4]].forEach(function (p) { if (t[p[1] * W + p[0]] === 'g') set(p[0], p[1], 't'); });
-    /* 市集攤販與街景小物：只放在空的石板路或草地上，擋路的記在 deco */
+    set(PZ.x0, 10, 'J');                            /* 委託告示板 */
+    set(PZ.x1, 10, 'V');                            /* 拜訪名冊 */
+    set(PZ.x1, 15, 'L');                            /* 水井 */
+    set(PZ.x0, 15, 'n'); signs[15 * W + PZ.x0] = '桃源鎮：種子、動物、委託都在這裡，也能碰到其他玩家。廣場中間逢年過節會擺出節慶的攤子';
+    set(49, 20, 'n'); signs[20 * W + 49] = '黑街：小心荷包';
+    set(W - 2, 11, 'n'); signs[11 * W + W - 2] = '往東：海邊（曬鹽、趕海、海釣）';
+    /* 白牆後面的院子：幾棵樹探出頭 */
+    [3, 9, 15, 20, 38, 42, 49, 55].forEach(function (xx) { set(xx, 15, xx % 3 ? 'y' : 't'); });
+    /* 河邊垂柳、廣場邊的樹 */
+    [3, 8, 14, 19, 33, 38, 43, 51, 55].forEach(function (xx) { set(xx, 22, 'y'); });
+    [[23, 16], [34, 16], [26, 19], [31, 19], [26, 7], [31, 7], [1, 26], [9, 26], [20, 26], [25, 27], [33, 27], [44, 26], [55, 26]].forEach(function (p) { if (t[p[1] * W + p[0]] === 'g') set(p[0], p[1], p[1] >= 25 && p[0] % 2 ? 't' : 'y'); });
+    /* 攤販與街景小物：只放在空的石板路或草地上，擋路的記在 deco */
     var deco = {}, decoList = [];
     TOWN_DECO.forEach(function (d) {
-      var ok = true; for (var dx = 0; dx < (d.w || 1); dx++) { var tt = t[d.y * W + d.x + dx]; if ((tt !== 'p' && tt !== 'g') || deco[d.y * W + d.x + dx] !== undefined) ok = false; }
+      var ok = true; for (var dx = 0; dx < (d.w || 1); dx++) { var tt = t[d.y * W + d.x + dx]; if ((tt !== 'p' && tt !== 'g' && tt !== 'q') || deco[d.y * W + d.x + dx] !== undefined) ok = false; }
       if (!ok) return;
       var i = decoList.push(d) - 1; for (var dx2 = 0; dx2 < (d.w || 1); dx2++) deco[d.y * W + d.x + dx2] = i;
     });
-    return { id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs: signs, warps: warps, bld: bld, deco: deco, decoList: decoList, outdoor: true, shared: true, entry: { x: 23, y: H - 2 } };
+    return { id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs: signs, warps: warps, bld: bld, deco: deco, decoList: decoList, outdoor: true, shared: true, entry: { x: AX, y: H - 2 } };
   }
   var HOUSE_ROWS = {
     1: ['WWUWMWW',
@@ -2189,9 +2222,9 @@
   function debrisAt(x, y) { return M.id === 'farm' ? world().debris[fidx(x, y)] : M.id === 'hill' && !VISIT ? hillDay().deb[y * HW + x] : null; }
   function walkable(x, y) {
     var t = getT(x, y);
-    if (M && M.deco && M.deco[y * M.w + x] !== undefined && !M.decoList[M.deco[y * M.w + x]].flat) return false;   /* 攤子、小物擋路（長板凳可以走過去） */
+    if (M && M.deco && M.deco[y * M.w + x] !== undefined && !M.decoList[M.deco[y * M.w + x]].flat && !(M.decoList[M.deco[y * M.w + x]].stall && !stallOpen())) return false;   /* 晚上收攤就整個收走、可以走過去 */   /* 攤子、小物擋路（長板凳可以走過去） */
     if (t === 'Y' && M && M.id === 'hill' && hillDay().herb[y * HW + x]) return true;   /* 採過的藥草叢可以踩過去，明天長回來 */
-    if (!(t === 'g' || t === 'p' || t === 's' || t === 'b' || t === 'G' || t === 'F' || t === 'A' || t === 'a')) return false;
+    if (!(t === 'g' || t === 'p' || t === 'q' || t === 's' || t === 'b' || t === 'G' || t === 'F' || t === 'A' || t === 'a')) return false;
     var d = debrisAt(x, y);
     if (d && DEBRIS[d.k].block) return false;
     var dc = decorAt(x, y);
@@ -2434,7 +2467,8 @@
     if (debrisAt(f.x, f.y)) return clearDebris(f.x, f.y);
     if (t === 's') return fieldAction(f.x, f.y);
     if (!VISIT && getT(P.x, P.y) === 's' && 'SXLnwEBUkCTNRZMQVJhIYPZ'.indexOf(t) < 0) return fieldAction(P.x, P.y);   /* 前面沒東西可做、腳下是田：處理腳下這格 */
-    if (M.id === 'village' && riddleNight() && Math.abs(f.x - RIDDLE_AT.x) <= 1 && f.y >= RIDDLE_AT.y - 2 && f.y <= RIDDLE_AT.y) return openFestival();   /* 點燈謎攤 */
+    if (M.id === 'village' && festToday() && f.x >= FEST_AT.x - 1 && f.x <= FEST_AT.x + 2 && f.y >= FEST_AT.y - 1 && f.y <= FEST_AT.y + 1) return openFestival();   /* 點廣場中間的節慶攤（元宵晚上是燈謎攤） */
+    if (M.deco && M.deco[idx(f.x, f.y)] !== undefined && M.decoList[M.deco[idx(f.x, f.y)]].stall && !stallOpen()) { /* 收攤的位置是空地 */ } else
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined) return tapDeco(M.decoList[M.deco[idx(f.x, f.y)]]);
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
     if (t === 'J') return openNpc('mayor');
@@ -4494,28 +4528,11 @@
   var WALK = {}, WALK_KEY = '';
   /* 鎮上的攤販（白天 7～19 點開，晚上收攤蓋布）與街景小物；img：props/<k> 或 decor:<k>（木匠鋪的家具圖） */
   var TOWN_DECO = [
-    { k: 't_veg', x: 13, y: 8, w: 2, stall: 'veg', sc: 2.3 }, { k: 't_cloth', x: 34, y: 8, w: 2, stall: 'cloth', sc: 2.3 },
-    { k: 't_tea', x: 14, y: 15, w: 2, stall: 'tea', sc: 2.3 }, { k: 't_candy', x: 33, y: 15, w: 2, stall: 'candy', sc: 1.9 }, { k: 't_meat', x: 26, y: 15, w: 2, stall: 'meat', sc: 2.3 },
-    { k: 't_banner', x: 12, y: 8, sc: 1.4 }, { k: 't_banner', x: 36, y: 8, sc: 1.4 }, { k: 't_banner', x: 12, y: 15, sc: 1.4 }, { k: 't_banner', x: 36, y: 15, sc: 1.4 },
-    { k: 'decor:stonelamp', x: 21, y: 12, sc: 1.0 }, { k: 'decor:stonelamp', x: 25, y: 12, sc: 1.0 },
-    { k: 't_flowerbed', x: 19, y: 13, sc: 1.3 }, { k: 't_flowerbed', x: 28, y: 13, sc: 1.3 },
-    { k: 'decor:bench', x: 15, y: 12, w: 2, sc: 1.8 }, { k: 'decor:bench', x: 31, y: 12, w: 2, sc: 1.8 },
-    { k: 't_cart', x: 35, y: 11, sc: 1.6 }, { k: 't_crates', x: 12, y: 11, sc: 1.3 }, { k: 't_crates', x: 26, y: 8, sc: 1.2 },
-    { k: 'decor:peach', x: 19, y: 18, sc: 1.6 }, { k: 'decor:peach', x: 28, y: 18, sc: 1.6 }, { k: 'decor:stonelamp', x: 22, y: 18, sc: 0.9 }, { k: 'decor:stonelamp', x: 25, y: 18, sc: 0.9 },
-    /* 廣場中間補兩個花圃 */
-    { k: 't_flowerbed', x: 16, y: 9, sc: 1.1 }, { k: 't_flowerbed', x: 31, y: 9, sc: 1.1 },
-    /* 西邊的小花園：錦鯉池、桃花、石燈籠、石桌椅 */
-    { k: 'decor:pond', x: 4, y: 11, w: 2, sc: 2.0 }, { k: 'decor:peach', x: 2, y: 9, sc: 1.6 }, { k: 'decor:peach', x: 9, y: 9, sc: 1.6 }, { k: 'decor:stonelamp', x: 6, y: 9, sc: 0.95 },
-    { k: 'decor:bench', x: 8, y: 14, w: 2, sc: 1.7 }, { k: 't_flowerbed', x: 2, y: 14, sc: 1.1 }, { k: 'decor:bonsai', x: 10, y: 12, sc: 0.9 },
-    /* 東邊往黑街：布幡、貨箱 */
-    { k: 't_banner', x: 38, y: 9, sc: 1.3 }, { k: 't_crates', x: 37, y: 14, sc: 1.1 },
-    /* 北街、南街店與店之間的空隙：石燈籠、紙燈籠 */
-    { k: 'decor:stonelamp', x: 7, y: 6, sc: 0.85 }, { k: 'decor:stonelamp', x: 13, y: 6, sc: 0.85 }, { k: 'decor:stonelamp', x: 34, y: 6, sc: 0.85 }, { k: 'decor:stonelamp', x: 42, y: 6, sc: 0.85 },
-    { k: 'decor:lamp', x: 7, y: 17, sc: 0.9 }, { k: 'decor:lamp', x: 12, y: 17, sc: 0.9 }, { k: 'decor:lamp', x: 30, y: 17, sc: 0.9 },
-    /* 往農場的路兩旁：石燈籠一路排下去、推車、花圃 */
-    { k: 'decor:stonelamp', x: 22, y: 22, sc: 0.85 }, { k: 'decor:stonelamp', x: 25, y: 22, sc: 0.85 }, { k: 'decor:stonelamp', x: 22, y: 25, sc: 0.85 }, { k: 'decor:stonelamp', x: 25, y: 25, sc: 0.85 },
-    { k: 't_cart', x: 16, y: 23, sc: 1.5 }, { k: 't_crates', x: 31, y: 23, sc: 1.1 }, { k: 't_flowerbed', x: 20, y: 23, sc: 1.1 }, { k: 't_flowerbed', x: 27, y: 23, sc: 1.1 },
-    { k: 'decor:peach', x: 4, y: 23, sc: 1.6 }, { k: 'decor:peach', x: 44, y: 25, sc: 1.6 }
+    /* 攤販沿著廣場邊擺（晚上收攤整個收走） */
+    { k: 't_veg', x: 25, y: 9, w: 2, stall: 'veg', sc: 2.3 }, { k: 't_cloth', x: 31, y: 9, w: 2, stall: 'cloth', sc: 2.3 },
+    { k: 't_tea', x: 24, y: 15, w: 2, stall: 'tea', sc: 2.3 }, { k: 't_meat', x: 31, y: 15, w: 2, stall: 'meat', sc: 2.3 }, { k: 't_candy', x: 27, y: 20, w: 1, stall: 'candy', sc: 1.9 },
+    /* 店門口的布幡、少量盆景，大小一致 */
+    { k: 'decor:peach', x: 22, y: 20, sc: 1.6 }, { k: 'decor:peach', x: 35, y: 20, sc: 1.6 }, { k: 'decor:peach', x: 2, y: 27, sc: 1.6 }, { k: 'decor:peach', x: 52, y: 28, sc: 1.6 }
   ];
   function stallOpen() { return S.minutes >= 420 && S.minutes < 1140; }
   function townDecoImg(d) {
@@ -4533,6 +4550,7 @@
   function drawTownDeco() {
     if (!M.decoList) return;
     M.decoList.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (d) {
+      if (d.stall && !stallOpen()) return;   /* 晚上收攤：整個收走（不再畫蓋布的破棚子） */
       var im = townDecoImg(d); if (!im) return;
       var w = TS * (d.sc || 1), h = w * im.naturalHeight / im.naturalWidth, cx = (d.x + (d.w || 1) / 2) * TS, by = (d.y + 1) * TS + 2;
       ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.ellipse(cx, by - 4, w * 0.38, 6, 0, 0, Math.PI * 2); ctx.fill();
@@ -4572,8 +4590,9 @@
     openMeatStall('買了' + GOODS[k].name + ' ×' + n + '（' + fmtMoney(cost) + '）');
   }
   var TOWN_SPOTS = [
-    { x: 24, y: 11, r: 4, at: '在廣場上閒逛' }, { x: 16, y: 13, r: 3, at: '在廣場邊歇腳' }, { x: 32, y: 12, r: 3, at: '在廣場東邊看熱鬧' },
-    { x: 8, y: 7, r: 4, at: '在西街散步' }, { x: 38, y: 7, r: 4, at: '在東街買東西' }, { x: 10, y: 16, r: 4, at: '在南街溜達' }, { x: 36, y: 16, r: 4, at: '在南街看攤子' }, { x: 23, y: 21, r: 2, at: '在往農場的路上' }
+    { x: 28, y: 12, r: 3, at: '在廣場上閒逛' }, { x: 24, y: 13, r: 2, at: '在廣場邊歇腳' }, { x: 33, y: 12, r: 2, at: '在廣場東邊看熱鬧' },
+    { x: 10, y: 12, r: 5, at: '在西街散步' }, { x: 46, y: 12, r: 5, at: '在東街買東西' }, { x: 12, y: 21, r: 5, at: '在南街溜達' }, { x: 40, y: 21, r: 4, at: '在南街看攤子' },
+    { x: 28, y: 22, r: 1, at: '在橋邊看河水' }, { x: 28, y: 26, r: 2, at: '在往農場的路上' }
   ];
   var WALK_SAY = {
     town: ['今天不忙，出來透透氣～', '店裡交給夥計了，偷個懶！', '咦，是妳呀！'],
@@ -4623,7 +4642,7 @@
     if (w.spot === 'spa') return getT(x, y) === 'h' && (S.spring < 3 || (x > SPRING.x0 && x < SPRING.x1 && y > SPRING.y0 && y < SPRING.y1));   /* 大溫泉：只站池子中間，不坐到石頭上 */
     var t = getT(x, y); if ((w.where === 'village' || w.where === 'beach') && M.deco && M.deco[y * M.w + x] !== undefined) return false;
     if (w.where === 'beach') return t === 'a';
-    return w.where === 'village' ? (t === 'p' || t === 'g') : (t === 'g' || t === 'p');
+    return w.where === 'village' ? (t === 'p' || t === 'g' || t === 'q') : (t === 'g' || t === 'p');
   }
   function stepWalkers(dt) {
     if (!M || VISIT || (M.id !== 'village' && M.id !== 'farm' && M.id !== 'hill' && M.id !== 'beach')) { WALK = {}; WALK_KEY = ''; return; }
@@ -5088,7 +5107,7 @@
       if (P.job) cancelAuto(true);
       M = map; PRES.others = {}; PRES.lastSend = 0; P.path = []; P.after = null; keys = {};
       placePlayer(14, 1, 'down'); fade = 1;
-      S.map = 'village'; S.pos = { x: 12, y: MAPS.village.h - 2 };
+      S.map = 'village'; S.pos = { x: MAPS.village.entry.x, y: MAPS.village.entry.y };
       refreshHud(); toast('來到' + owner + '的農場：可以幫忙澆水、拔雜草，北邊牌坊回村口廣場');
     }).withFailureHandler(function () { showPanel('<h2>連線失敗</h2><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmLoad(owner);
   }
@@ -5370,10 +5389,31 @@
       ctx.fillRect(px + 2 + (i % 2) * 24, py + 2 + (i >> 1) * 24, 20, 20);
     }
   }
+  /* 節慶廣場：比街道亮一點的大方石板 */
+  function drawPlaza(x, y) {
+    var px = x * TS, py = y * TS;
+    ctx.fillStyle = '#c4b89c'; ctx.fillRect(px, py, TS, TS);
+    ctx.fillStyle = (x + y) % 2 ? '#dcd2b8' : '#d5caae'; ctx.fillRect(px + 1, py + 1, TS - 2, TS - 2);
+    ctx.fillStyle = 'rgba(120,100,70,0.12)'; ctx.fillRect(px + 1, py + TS / 2, TS - 2, 1); ctx.fillRect(px + TS / 2, py + 1, 1, TS / 2);
+  }
+  /* 大街南側的白牆黑瓦（院牆） */
+  function drawTownWall(x, y) {
+    var px = x * TS, py = y * TS;
+    var wi = propImg('town_wall_h'); if (wi) { var wh = TS * 1.15; ctx.drawImage(wi, px - 0.5, py + TS - wh + 2, TS + 1, wh); return; }
+    ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(px, py + TS - 4, TS, 6);
+    ctx.fillStyle = '#9a9488'; ctx.fillRect(px, py + TS - 12, TS, 10);
+    ctx.fillStyle = '#f1ece1'; ctx.fillRect(px, py + 10, TS, TS - 22);
+    ctx.fillStyle = '#e2dccd'; ctx.fillRect(px, py + TS - 16, TS, 4);
+    ctx.fillStyle = '#4b525b'; ctx.fillRect(px - 1, py + 2, TS + 2, 10);
+    ctx.fillStyle = '#5d656f'; for (var i = 0; i < 6; i++) ctx.fillRect(px + i * 8, py + 4, 5, 6);
+    ctx.fillStyle = '#353b43'; ctx.fillRect(px - 1, py + 11, TS + 2, 2);
+  }
   function inPasture(x, y) { return M.id === 'farm' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1; }
   function drawFarmTile(x, y) {
     var t = getT(x, y), px = x * TS, py = y * TS;
-    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'L' || t === 'H' || t === 'S' || t === 'Q' || t === 'V' || t === 'J' || t === 'h' || t === 'I' || t === 'Y' || t === 'P' || t === 'Z') drawGrass(x, y, false);
+    if (t === 'g' || t === 't' || t === 'y' || t === 'n' || t === 'X' || t === 'H' || t === 'S' || t === 'Q' || t === 'h' || t === 'I' || t === 'Y' || t === 'P' || t === 'Z' || t === 'o' || t === 'r') drawGrass(x, y, false);
+    if (t === 'L' || t === 'V' || t === 'J') { if (M.id === 'village') drawPlaza(x, y); else drawGrass(x, y, false); }
+    if (t === 'q') drawPlaza(x, y);
     if (t === 'A') { ctx.fillStyle = (x + y) % 2 ? '#a79a9e' : '#9e9196'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(60,40,60,0.15)'; ctx.fillRect(px, py + TS - 3, TS, 3); }
     if (t === 'J') drawQuestBoard(px, py);
     if (t === 'h') drawSpring(x, y);
@@ -5382,6 +5422,7 @@
     if (t === 'D') drawGrass(x, y, inPasture(x, y));
     if (t === 'f') drawGrass(x, y, inPasture(x, y));
     if (t === 'p' || t === 'E') drawPath(x, y);
+    if (t === 'r') drawTownWall(x, y);
     if (t === 'a' || (t === 'Z' && M.id === 'beach')) { ctx.fillStyle = (x + y) % 2 ? '#ecd9a6' : '#e8d4a0'; ctx.fillRect(px, py, TS, TS); if (hash(x, y) > 0.7) { ctx.fillStyle = 'rgba(160,130,80,0.25)'; ctx.fillRect(px + hash(y, x) * 36, py + hash(x + 1, y) * 36, 3, 2); } if (getT(x, y + 1) === 'w') { ctx.fillStyle = 'rgba(255,255,255,0.55)'; var wo = Math.sin(now * 1.4 + x * 0.7) * 4; ctx.fillRect(px, py + TS - 6 + wo * 0.3, TS, 3); } }
     if (t === 'w' && M.id === 'hill' && propImg('h_pond')) { drawGrass(x, y, false); t = ''; }
     if (t === 'w') {
@@ -5396,7 +5437,7 @@
     if (t === 'b') {
       ctx.fillStyle = '#9b7046'; ctx.fillRect(px, py, TS, TS);
       ctx.fillStyle = '#7c5432'; for (var j = 0; j < 5; j++) ctx.fillRect(px, py + j * 10, TS, 2);
-      ctx.fillStyle = '#a8342a'; ctx.fillRect(px + (x === 21 ? 0 : TS - 5), py, 5, TS);
+      ctx.fillStyle = '#a8342a'; if (getT(x - 1, y) !== 'b') ctx.fillRect(px, py, 5, TS); if (getT(x + 1, y) !== 'b') ctx.fillRect(px + TS - 5, py, 5, TS);
     }
     if (t === 's') drawSoil(x, y);
     if (t === 't') drawPine(px, py);
@@ -5555,6 +5596,7 @@
     ctx.fillStyle = '#a9c98a'; for (var i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(px + 6 + i * 7, py + (i % 2 ? 0 : 10), 3, 0, Math.PI * 2); ctx.fill(); }
   }
   function drawWillow(px, py) {
+    if (M && M.id === 'village' && drawProp('town_willow', px, py, 1.9, true)) return;
     if (drawProp('willow', px, py, 1.35, true)) return;
     ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(px + 24, py + 44, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6b4a2e'; ctx.fillRect(px + 21, py + 22, 6, 22);
@@ -5768,14 +5810,73 @@
     if (sh > h + TS * 2) { sh = h + TS * 2; sw = sh * im.naturalWidth / im.naturalHeight; }
     ctx.drawImage(im, x + w / 2 - sw / 2, y + h - sh + 4, sw, sh);
   }
+  /* 燈籠串：南北大街平常就掛幾串，節慶當天整條東西大街、廣場四周都掛滿 */
+  function lanternString(x0, x1, y) {
+    var a = x0 * TS, b = (x1 + 1) * TS, n = Math.max(2, Math.round((x1 - x0 + 1) * 0.9)), li = propImg('town_lanterns');
+    if (li) { var lh = (b - a) * li.naturalHeight / li.naturalWidth * 0.62; ctx.drawImage(li, a, y - 4, b - a, lh); return; }
+    ctx.strokeStyle = 'rgba(70,40,20,0.55)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(a, y); ctx.quadraticCurveTo((a + b) / 2, y + 16, b, y); ctx.stroke();
+    for (var i = 1; i < n; i++) { var u = i / n, lx = a + (b - a) * u, ly = y + 32 * u * (1 - u); drawLantern(lx, ly + 6); }
+  }
   function drawFestDeco() {
+    var PZ = TOWN_PLAZA;
+    [7, 17].forEach(function (yy) { lanternString(27, 30, yy * TS + 4); });
     if (!festToday()) return;
-    for (var fx = 3; fx <= 45; fx += 3) { var px = fx * TS + TS / 2, py = 7 * TS - 8; ctx.strokeStyle = 'rgba(90,40,20,0.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px - TS * 1.5, py - 6); ctx.quadraticCurveTo(px, py + 6, px + TS * 1.5, py - 6); ctx.stroke(); drawLantern(px, py + 10); }
-    for (var fy = 9; fy <= 14; fy += 5) for (var fx2 = 14; fx2 <= 34; fx2 += 5) drawLantern(fx2 * TS + TS / 2, fy * TS);
+    for (var fx = 2; fx <= 54; fx += 4) if (fx + 3 < PZ.x0 || fx > PZ.x1) lanternString(fx, fx + 3, 12 * TS - 10);
+    for (var fx2 = PZ.x0; fx2 <= PZ.x1; fx2 += 2) { drawLantern(fx2 * TS + TS / 2, PZ.y0 * TS - 2); drawLantern(fx2 * TS + TS / 2, (PZ.y1 + 1) * TS - 10); }
+  }
+  /* 節慶廣場正中間：每個節慶擺該節的特色（有圖用 assets/props/f_<節慶>.webp，沒圖用程式畫）；元宵晚上是燈謎攤 */
+  var FEST_PROP = {
+    newyear: { ic: '🧧', label: '新春紅包' }, lantern: { ic: '🏮', label: '元宵花燈' }, dragon: { ic: '🐉', label: '端午粽子' },
+    qixi: { ic: '🎋', label: '七夕許願樹' }, moon: { ic: '🥮', label: '中秋賞月' }, laba: { ic: '🥣', label: '臘八粥' }, eve: { ic: '🧨', label: '除夕' }
+  };
+  function festCenterOn() { var f = festToday(); return f && (f.key !== 'lantern' || riddleNight()) ? f : null; }
+  function drawFestCenter() {
+    var f = festToday(); if (!f) return;
+    if (f.key === 'lantern' && riddleNight()) return drawRiddleStall();
+    var px = FEST_AT.x * TS + TS / 2, py = FEST_AT.y * TS, P0 = FEST_PROP[f.key];
+    if (f.key === 'lantern') {   /* 白天：廣場中間一座花燈架，晚上才擺燈謎攤 */
+      ctx.fillStyle = '#6b4a2e'; ctx.fillRect(px - 40, py - 30, 4, 74); ctx.fillRect(px + 36, py - 30, 4, 74); ctx.fillRect(px - 40, py - 30, 80, 4);
+      for (var i = 0; i < 5; i++) drawLantern(px - 32 + i * 16, py - 24);
+      return;
+    }
+    if (!drawProp('f_' + f.key, px - TS / 2, py, 2.4, true)) {
+      ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(px, py + TS - 4, 40, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a8342a'; ctx.fillRect(px - 42, py + 6, 84, 36); ctx.fillStyle = '#c9a050'; ctx.fillRect(px - 46, py, 92, 8);
+      ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(P0.ic, px, py + 22); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    }
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; var lw = ctx.measureText(P0.label).width + 16;
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(px - lw / 2, py + TS + 2, lw, 18); ctx.fillStyle = '#ffe6a8'; ctx.fillText(P0.label, px, py + TS + 16); ctx.textAlign = 'left';
+  }
+  /* 民宅：白牆黑瓦（有圖用 town_house1～3，沒圖用程式畫） */
+  function drawTownHome(h) {
+    var im = propImg(h.v === 3 ? 'town_gate' : 'town_house' + (h.v + 1));
+    if (im) return drawBldImage(h.x, h.y, h.w, h.h, im);
+    var x = h.x * TS, y = h.y * TS, w = h.w * TS, hh = h.h * TS, roofH = Math.min(hh * 0.55, 70), wallTop = y + hh - (hh - roofH) - 6;
+    ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(x + 4, y + hh - 4, w - 2, 7);
+    ctx.fillStyle = '#a49d90'; ctx.fillRect(x + 2, y + hh - 8, w - 4, 8);
+    ctx.fillStyle = h.v === 2 ? '#efe7d6' : '#f3efe6'; ctx.fillRect(x + 4, wallTop, w - 8, y + hh - 8 - wallTop);
+    ctx.fillStyle = '#d9d2c2'; ctx.fillRect(x + 4, y + hh - 18, w - 8, 10);
+    var dx = x + w / 2, dh = Math.min(38, (y + hh - 8 - wallTop) - 6);
+    ctx.fillStyle = h.v === 1 ? '#8a3a2c' : '#5e4128'; ctx.fillRect(dx - 11, y + hh - 8 - dh, 22, dh);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(dx - 0.5, y + hh - 8 - dh, 1, dh);
+    if (w >= 3 * TS - 1) { ctx.fillStyle = '#6b5641'; [x + 14, x + w - 34].forEach(function (wx) { ctx.fillRect(wx, wallTop + 10, 20, 16); ctx.fillStyle = '#e9dfc8'; ctx.fillRect(wx + 2, wallTop + 12, 16, 12); ctx.fillStyle = '#6b5641'; ctx.fillRect(wx + 9, wallTop + 12, 2, 12); ctx.fillRect(wx + 2, wallTop + 17, 16, 2); }); }
+    if (h.v === 1) { ctx.fillStyle = '#c23b2e'; ctx.fillRect(dx - 17, y + hh - 8 - dh, 4, dh); ctx.fillRect(dx + 13, y + hh - 8 - dh, 4, dh); }
+    drawRoof(x - 4, y + hh - roofH - (hh - roofH) + 4, w + 8, roofH, h.v === 2 ? '#56606b' : '#4a5160', '#30363f');
+    if (h.v === 2 && festToday()) drawLantern(dx, wallTop + 2);
+  }
+  /* 小河：town_canal 橫向無縫接（兩格高），有圖就整條蓋在水格上 */
+  function drawCanal() {
+    var im = propImg('town_canal'); if (!im) return;
+    var y0 = 23 * TS - 6, h = 2 * TS + 12, w = h * im.naturalWidth / im.naturalHeight;
+    ctx.save(); ctx.beginPath(); ctx.rect(TS, y0, (M.w - 2) * TS, h); ctx.clip();
+    for (var x = TS; x < (M.w - 1) * TS; x += w - 1) ctx.drawImage(im, x, y0, w, h);
+    ctx.restore();
+    for (var bx = 0; bx < M.w; bx++) if (getT(bx, 23) === 'b') for (var by = 23; by <= 24; by++) drawFarmTile(bx, by);   /* 橋畫回上面 */
   }
   function drawVillage() {
-    drawFestDeco();
-    TOWN_BUILDINGS.forEach(function (b) {
+    drawCanal();
+    TOWN_BUILDINGS.concat(TOWN_HOMES).slice().sort(function (a, b) { return (a.y + (a.id ? bldH(a) : a.h)) - (b.y + (b.id ? bldH(b) : b.h)); }).forEach(function (b) {
+      if (!b.id) return drawTownHome(b);
       var bim = bldImg(bldKey(b));
       if (bim) {
         drawBldImage(b.x, b.y, b.w, bldH(b), bim);
@@ -5954,7 +6055,7 @@
         drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate(); drawDecor(false);
         drawSpringBig(); drawAnimals(); drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
-      } else if (M.id === 'village') { drawVillage(); drawTownDeco(); drawRiddleStall(); drawWalkers(); }
+      } else if (M.id === 'village') { drawVillage(); drawFestDeco(); drawFestCenter(); drawTownDeco(); drawWalkers(); }
       else if (M.id === 'hill') { drawHillBig(); drawWalkers(); }
       else if (M.id === 'beach') { BEACH_SPOTS.forEach(function (sp) { drawGather(sp[1], sp[2]); }); drawBeachFinds(); drawTownDeco(); drawWalkers(); }
     } else {
