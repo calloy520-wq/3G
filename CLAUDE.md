@@ -15,7 +15,7 @@
 ## 部署
 - push 到 `main` 才會部署（GitHub Actions：語法檢查＋測試 → `clasp push --force` → `clasp deploy -i <部署ID>`，網址不變）。
 - 每次部署產生一個 GAS 版本，上限 200。**平常在工作分支累積，使用者說「上線」才合併 main。**
-- 憑證在 GitHub Secrets（`CLASPRC_JSON`、`SCRIPT_ID`），不需要看。`.clasp.json`、`.clasprc.json` 不可進 repo。
+- 憑證在 GitHub Secrets（`CLASPRC_JSON`、`SCRIPT_ID`、`DEPLOY_ID` 網頁部署 ID），不需要看；部署 ID 不可寫進 repo 或文件。`.clasp.json`、`.clasprc.json` 不可進 repo。
 
 ## 農場存檔（玩家進度絕對不能被部署洗掉）
 - 存檔在試算表「三國小農場 玩家存檔」的 `Farm_Save` 分頁，一個玩家一列（名字登入、不用密碼）。第一次呼叫自動建立，ID 在指令碼屬性 `FARM_SHEET_ID`。部署只換程式，不動試算表。

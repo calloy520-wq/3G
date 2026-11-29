@@ -29,4 +29,9 @@ jobs:
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
       - run: clasp push --force
       - name: Update web app deployment (same URL)
-        run: clasp deploy -i AKfycbyg6laXP-NaCoj6LK_b1k10ZgXRuOyTyh_hveVWWBprUZVAGI0R9wwjNIekCvM9Ks3x -d "GitHub ${{ github.sha }}"
+        env:
+          DEPLOY_ID: ${{ secrets.DEPLOY_ID }}
+        run: |
+          # 部署 ID 放在 GitHub Secrets（DEPLOY_ID），不寫在公開的程式裡
+          if [ -z "$DEPLOY_ID" ]; then echo "缺少 GitHub Secret：DEPLOY_ID（Settings → Secrets and variables → Actions）"; exit 1; fi
+          clasp deploy -i "$DEPLOY_ID" -d "GitHub ${{ github.sha }}"
