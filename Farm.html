@@ -133,7 +133,9 @@
   .ctile.pop { animation: cpop .35s; }
   @keyframes cpop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
   .ctabs { display: flex; gap: 4px; margin: 0 0 4px; }
-  .ctabs button { flex: 1; padding: 6px 0; font-size: 18px; }
+  .ctabs button { flex: 1; padding: 4px 0; font-size: 18px; line-height: 1.1; }
+  .ctabs button small { display: block; font-size: 11px; }
+  .ctile .tn { position: absolute; left: 3px; top: 2px; font-size: 13px; }   /* 補品標記 */
   .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
   .wcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #d4bf94; border-radius: 12px; background: #fffaf0; cursor: pointer; font: inherit; color: #2f2418; }
   .wcard img { width: 64px; height: 64px; object-fit: contain; }
@@ -527,6 +529,11 @@
     waterwheel:{ name: '水車', lv: 5, cost: 8000, mat: { wood: 30, stone: 20 }, desc: '每天早上自動澆好田裡所有作物' },
     ad:        { name: '招牌與傳單', lv: 6, cost: 10000, desc: '所有店鋪客人 +25%' }
   };
+  /* 錯過節慶時鎮民寄來的節慶食物（只能吃、送、賣，沒有配方） */
+  GOODS.f_tangyuan = { name: '湯圓', sell: 60, kind: 'dish', stam: 25 };
+  GOODS.f_qiaoguo = { name: '七夕巧果', sell: 70, kind: 'dish', stam: 25 };
+  GOODS.f_laba = { name: '臘八粥', sell: 80, kind: 'dish', stam: 50 };
+  GOODS.f_niangao = { name: '年糕', sell: 90, kind: 'dish', stam: 35 };
   var GOOD_KEYS = Object.keys(GOODS);
   /* 🔮 智能合成做出來的新東西（存在 S.inventions），讀檔時登記成可以放背簍、賣、送、吃的物品 */
   /* 發明＝一樣物品＋好幾個配方：{ id, name, ic, desc, kind, sell, stam, iconEn, recipes: [{ need, out }] }（舊存檔的單一配方在 migrate 轉過來） */
@@ -1285,7 +1292,7 @@
     m_popcorn: '🍿', m_pickle: '🥗', m_milktea: '🧋', m_eggtart: '🥧', m_hotpot: '🍲', m_soap: '🧼', m_sweater: '🧥', m_sushi: '🍣',
     h_fegg: '🍳', h_eggrice: '🍛', h_eggpl: '🍆', h_drum: '🍗', h_corncb: '🌽', h_congee: '🥣', h_csoup: '🍲', h_mush: '🍄',
     bamboo: '🎋', clay: '🟫', coal: '⚫', flower: '🌼', pear: '🍐', honey: '🍯', silk: '🪡', resin: '🕯️', reed: '🌾', berry: '🫐', chestnut: '🌰',
-    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰', duck_fat: '🦆', meat_duck: '🍖', duck_egg: '🥚', h_salte: '🥚', salt: '🧂', shell: '🐚', coral: '🪸', seaweed: '🌿', starfish: '⭐', crab: '🦀', shrimp: '🦐', fish_croaker: '🐟', fish_hairtail: '🐟', fish_bream: '🐟', squid: '🦑', lobster: '🦞', h_saltchick: '🍗', h_pickle: '🥢', h_saltfish: '🐟', h_crab: '🦀', h_kelpsoup: '🥣', k_chime: '🎐', k_hairpin: '📍', meat_pork: '🥓', meat_beef: '🥩', meat_mutton: '🍖', truffle: '🍄‍🟫', h_hongshao: '🍖', h_dongpo: '🍲', h_beefnoodle: '🍜', h_mutpot: '🍲', h_truffchick: '🍲', h_dragontonic: '🐉', h_coraltonic: '🫙', h_truftonic: '🍵', h_lobtonic: '🦞', h_rduck: '🍗', h_gduck: '🍲', h_dcong: '🥣',
+    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰', duck_fat: '🦆', meat_duck: '🍖', duck_egg: '🥚', h_salte: '🥚', salt: '🧂', shell: '🐚', coral: '🪸', seaweed: '🌿', starfish: '⭐', crab: '🦀', shrimp: '🦐', fish_croaker: '🐟', fish_hairtail: '🐟', fish_bream: '🐟', squid: '🦑', lobster: '🦞', h_saltchick: '🍗', h_pickle: '🥢', h_saltfish: '🐟', h_crab: '🦀', h_kelpsoup: '🥣', k_chime: '🎐', k_hairpin: '📍', meat_pork: '🥓', meat_beef: '🥩', meat_mutton: '🍖', truffle: '🍄‍🟫', h_hongshao: '🍖', h_dongpo: '🍲', h_beefnoodle: '🍜', h_mutpot: '🍲', h_truffchick: '🍲', f_tangyuan: '🍡', f_qiaoguo: '🥮', f_laba: '🥣', f_niangao: '🍘', h_dragontonic: '🐉', h_coraltonic: '🫙', h_truftonic: '🍵', h_lobtonic: '🦞', h_rduck: '🍗', h_gduck: '🍲', h_dcong: '🥣',
     k_basket: '🧺', k_flute: '🎍', k_bowl: '🥣', k_teapot: '🫖', k_candle: '🕯️', k_wreath: '💐', k_sachet: '👛', k_hanky: '🧣', k_sandal: '🩴', k_fan: '🪭', k_lantern: '🏮', k_rouge: '💄' };
   /* 🧺 手工：用採集材料做的小東西（可以賣、送禮、放店裡），第一次湊齊材料才揭曉 */
   var HANDCRAFTS = {
@@ -1394,25 +1401,29 @@
     return L;
   }
   function craftTimes(c) { if (c.done) return 0; if (c.up && (c.nosmith || c.sending || c.busy || S.money < c.money)) return 0; var n = 99; Object.keys(c.need).forEach(function (k) { n = Math.min(n, Math.floor(haveOf(k) / c.need[k])); }); return c.id.indexOf('t_') === 0 || c.up ? Math.min(n, 1) : n; }
-  var CRAFT_TAB = 'all', CRAFT_ALL = false, CRAFT_POP = '';
+  var CRAFT_TAB = 'all', CRAFT_ALL = false, CRAFT_POP = '', CRAFT_OK = false;
+  function CRAFT_TABS(tab) { return tab('all', '全部') + tab('tool', '🔨<small>工具</small>') + tab('food', '🍳<small>料理</small>') + tab('hand', '🧺<small>手工</small>') + tab('modern', '✨<small>現代</small>') + tab('magic', '🔮<small>智能</small>'); }
   function openCraft(msg) {
     S.known = S.known || {};
     craftList().forEach(function (c) { if ((c.cat === 'food' || c.cat === 'hand') && !c.known && (craftTimes(c) > 0 || S.bag[c.id] > 0)) { S.known[c.id] = 1; c.known = true; c.fresh = true; } });   /* 第一次湊齊材料就想起來 */
     var list = craftList().filter(function (c) { return CRAFT_TAB === 'all' || c.cat === CRAFT_TAB; });
     list.sort(function (a, b) { return (craftTimes(b) > 0) - (craftTimes(a) > 0) || (b.known - a.known); });
+    var allN = list.length, knownN = list.filter(function (c) { return c.known; }).length;
+    if (CRAFT_OK) list = list.filter(function (c) { return c.known && craftTimes(c) > 0; });
     var tab = function (k, ic) { return '<button type="button" data-ctab="' + k + '"' + (CRAFT_TAB === k ? ' class="main"' : '') + '>' + ic + '</button>'; };
     var tiles = list.map(function (c) {
       if (!c.known) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">❓</span><b>？？？</b><small>' + (c.cat === 'modern' ? '灶台研究' : '湊齊材料') + '</small></button>';
       var n = craftTimes(c), need = Object.keys(c.need).map(function (k) { return itemPic(k, true) + c.need[k]; }).join(' ') + (c.money ? ' 💰' + fmtMoney(c.money).replace(' ', '') : '');
       if (c.up && c.sending) return '<button type="button" class="ctile done" data-craft="' + c.id + '"><span class="ce">📦</span><b>' + c.name + '</b><small>劉嫂打造中・明早送回</small></button>';
       if (c.up && c.nosmith) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">' + c.ic + '</span><b>' + c.name + '</b><small>先幫劉嫂修爐子</small></button>';
-      return '<button type="button" class="ctile ' + (c.done ? 'done' : n > 0 ? 'ok' : 'no') + (CRAFT_POP === c.id ? ' pop' : '') + '" data-craft="' + c.id + '">' + (n > 0 ? '<span class="cn">' + (n >= 99 ? '99+' : n) + '</span>' : '') +
+      return '<button type="button" class="ctile ' + (c.done ? 'done' : n > 0 ? 'ok' : 'no') + (CRAFT_POP === c.id ? ' pop' : '') + '" data-craft="' + c.id + '">' + (GOODS[c.id] && GOODS[c.id].tonic ? '<span class="tn" title="補品：第一次吃體力上限 +5">💪</span>' : '') + (n > 0 ? '<span class="cn">' + (n >= 99 ? '99+' : n) + '</span>' : '') +
         '<span class="ce">' + (ITEM_PIC[c.id] || INV_PIC[c.id] ? itemPic(c.id) : c.ic) + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + (c.multi > 1 ? '<br>📜 ' + c.multi + ' 個配方' : '') + '</small></button>';
     }).join('');
     CRAFT_POP = '';
     if (CRAFT_TAB === 'magic') return openMagic(msg, tab, tiles);
-    showPanel('<h2>🧰 合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('hand', '🧺') + tab('modern', '✨') + tab('magic', '🔮') + '</div>' +
-      '<p class="pr" style="margin:2px 0">圖鑑 <b>' + list.filter(function (c) { return c.known; }).length + '／' + list.length + '</b>・發亮的點一下就做好（右上是能做幾份）。' + '<button type="button" data-cmode="1" style="margin-left:6px;padding:2px 8px">' + (CRAFT_ALL ? '一次做完 ✅' : '一次一份') + '</button></p>' +
+    showPanel('<h2>🧰 合成</h2><div class="ctabs">' + CRAFT_TABS(tab) + '</div>' +
+      '<p class="pr" style="margin:2px 0">圖鑑 <b>' + knownN + '／' + allN + '</b>・發亮的點一下就做好（右上是能做幾份，💪 是補品）。' + '<button type="button" data-cmode="1" style="margin-left:6px;padding:2px 8px">' + (CRAFT_ALL ? '一次做完 ✅' : '一次一份') + '</button><button type="button" data-cok="1" style="margin-left:6px;padding:2px 8px">' + (CRAFT_OK ? '只看能做的 ✅' : '只看能做的') + '</button></p>' +
+      (CRAFT_OK && !list.length ? '<p class="pr">現在材料還不夠做任何東西。</p>' : '') +
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
       '<div class="scroll"><div class="cgrid">' + tiles + '</div></div><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-kitchenopen="1">🍳 研究台</button></div>', true);
     panel.classList.add('book');
@@ -1430,7 +1441,7 @@
     var bagHtml = own.map(function (k) { var left = haveOf(k) - (MAGIC[k] || 0); return '<button type="button" class="ctile ' + (left > 0 ? '' : 'no') + '" data-magicadd="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>還有 ' + left + '</small></button>'; }).join('');
     var mine = (S.inventions || []).length ? '<h3>我的發明（點進去選配方）</h3><div class="cgrid">' + tiles + '</div>' : '';
     var tgt = MAGIC_TARGET ? invById(MAGIC_TARGET) : null;
-    showPanel('<h2>🔮 智能合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('hand', '🧺') + tab('modern', '✨') + tab('magic', '🔮') + '</div>' +
+    showPanel('<h2>🔮 智能合成</h2><div class="ctabs">' + CRAFT_TABS(tab) + '</div>' +
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
       (tgt ? '<p class="pr" style="color:#8b4a6a">正在幫「' + esc(tgt.name) + '」新增配方 <button type="button" data-magicnotgt="1" style="padding:1px 6px">取消</button></p>' : '') +
       '<div class="scroll"><h3>放進去的材料</h3><div class="cgrid">' + potHtml + '</div>' +
@@ -1704,9 +1715,24 @@
   function festToday() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]]; if (f.si === d.si && f.day === d.day) return Object.assign({ key: FEST_KEYS[i] }, f); } return null; }
   function festSoon() { var d = dateParts(); for (var i = 0; i < FEST_KEYS.length; i++) { var f = FESTS[FEST_KEYS[i]], left = f.day - d.day; if (f.si === d.si && left > 0 && left <= 3) return '再過 ' + left + ' 天就是' + f.name + '（' + MONTHS[f.si] + dayName(f.day) + '）。'; } return ''; }
   function festDone(k) { var d = dateParts(); S.fest = S.fest || {}; return S.fest[k] === d.yearIdx; }
+  /* 錯過節慶：隔天早上收到信＋一份節慶食物（體力上限 +5 只給親自參加，明年還有機會） */
+  function festLetter(f) {
+    var love = GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.married || st.aff >= 60) && (!CAST[id].avail || CAST[id].avail()); }).sort(function (a, b) { return (S.gen[b].married ? 200 : S.gen[b].aff) - (S.gen[a].married ? 200 : S.gen[a].aff); })[0];
+    var nm = function (id) { return CAST[id] ? CAST[id].name : '程婉'; }, give = function (k, n) { S.bag[k] = (S.bag[k] || 0) + n; return '（附上 ' + GOODS[k].name + ' ×' + n + '）'; };
+    var who, say, gift;
+    if (f.key === 'newyear') { who = '程婉'; say = '拜年怎麼沒見到妳？紅包替妳留著，新的一年也要平平安安。'; S.money += 300; gift = '（附上紅包 300 文）'; }
+    else if (f.key === 'lantern') { who = love ? nm(love) : '程婉'; say = love ? '昨晚的花燈好漂亮……要是妳也在就好了。留了一碗湯圓給妳。' : '昨晚燈會好熱鬧，妳沒來呢～留了湯圓給妳。'; gift = give('f_tangyuan', 2); }
+    else if (f.key === 'dragon') { who = '程婉'; say = '昨天龍舟賽好精彩！家家戶戶包的粽子，分妳幾顆。'; gift = give('m_zongzi', 3); }
+    else if (f.key === 'qixi') { who = love ? nm(love) : '蘇青禾'; say = love ? '昨晚等了妳一晚上，星星好多……下次記得陪我看，好嗎？' : '七夕的巧果做多了，分妳一些～'; gift = give('f_qiaoguo', 2); }
+    else if (f.key === 'moon') { who = love ? nm(love) : '程婉'; say = love ? '昨晚的月亮好圓，我一直在想妳。月餅留了兩塊，一起吃才甜。' : '中秋月圓人團圓，妳一個人也要記得吃月餅喔。'; gift = give('m_mooncake', 2); }
+    else if (f.key === 'laba') { who = '白芷'; say = '臘八粥熬了一大鍋，妳沒來喝，我盛了一碗託人送去。天冷，要愛惜身子。'; gift = give('f_laba', 1); }
+    else { who = love ? nm(love) : '程婉'; say = love ? '年夜飯少了妳，大家都在念著妳。新的一年，一定要一起過。' : '除夕沒見到妳，年糕留了一些，新年快樂。'; gift = give('f_niangao', 2); }
+    return '✉️ 錯過了' + f.name + '，' + who + '寄來一封信：「' + say + '」' + gift;
+  }
   function festMark(k) {
     var d = dateParts(); S.fest = S.fest || {}; S.fest[k] = d.yearIdx;
     var f = festToday(); S.festUp = S.festUp || {};
+    if (f) { S.festGo = S.festGo || {}; S.festGo[f.key] = d.yearIdx; }   /* 今年有參加（錯過的話隔天會收到信） */
     if (f && !S.festUp[f.key]) { S.festUp[f.key] = 1; banner('🎊 第一次參加' + f.name + '！', '沾沾喜氣，體力上限永久 +5（現在 ' + stamMax() + '）'); cloudSave('force'); }
   }
   var RIDDLES = [
@@ -2174,7 +2200,8 @@
     if (!d.known || typeof d.known !== 'object') d.known = {};
     if (!d.saltpans || typeof d.saltpans !== 'object') d.saltpans = {};
     if (!d.tonic || typeof d.tonic !== 'object') d.tonic = {};   /* 吃過的補品 */
-    if (!d.festUp || typeof d.festUp !== 'object') d.festUp = {};   /* 第一次參加過的節慶 */   /* 海邊曬鹽池 */
+    if (!d.festUp || typeof d.festUp !== 'object') d.festUp = {};   /* 第一次參加過的節慶 */
+    if (!d.festGo || typeof d.festGo !== 'object') d.festGo = {};   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
@@ -2561,7 +2588,9 @@
     S.hatch = S.hatch.filter(function (d) { return d > 0; });
     var oldSeason = seasonIdx();
     affMorning();
-    S.day += 1; S.minutes = 360; loanMorning(); S.stamina = fainted ? 60 : stamMax();
+    var missF = festToday(); if (missF && S.festGo && S.festGo[missF.key] === dateParts().yearIdx) missF = null;
+    S.day += 1; S.minutes = 360; loanMorning();
+    if (missF) shopNotes.push(festLetter(missF)); S.stamina = fainted ? 60 : stamMax();
     coupleMorning().forEach(function (t) { shopNotes.push(t); });
     if (S.toolSend && S.toolSend.day < S.day) {   /* 遠距離升級的工具送回來了 */
       var ts = S.toolSend; S.toolSend = null;
@@ -2827,6 +2856,7 @@
     if (b.dataset.kitchenopen) return openKitchen();
     if (b.dataset.ctab) { magicKeepWish(); CRAFT_TAB = b.dataset.ctab; return openCraft(); }
     if (b.dataset.cmode) { CRAFT_ALL = !CRAFT_ALL; return openCraft(); }
+    if (b.dataset.cok) { CRAFT_OK = !CRAFT_OK; return openCraft(); }
     if (b.dataset.craft) return doCraft(b.dataset.craft);
     if (b.dataset.magicadd) { magicKeepWish(); var mk = b.dataset.magicadd; if (haveOf(mk) > (MAGIC[mk] || 0) && Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; }).concat([mk]).filter(function (v, i, a) { return a.indexOf(v) === i; }).length <= 8) MAGIC[mk] = (MAGIC[mk] || 0) + 1; else toast('最多放 8 種、不能超過身上有的'); return openCraft(); }
     if (b.dataset.magicrm) { magicKeepWish(); var mr = b.dataset.magicrm; MAGIC[mr] = Math.max(0, (MAGIC[mr] || 0) - 1); return openCraft(); }
