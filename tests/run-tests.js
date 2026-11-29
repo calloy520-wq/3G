@@ -867,6 +867,32 @@ test('farm：導演脫衣分級與舌吻看上下文、成婚不會把地點改�
   assert.ok(d.includes('french kiss, tongue') && d.includes('tongue out, :p') && d.includes('licking, holding food') && d.includes('not from one word'), '舌吻看上下文、吐舌頭和舔糖葫蘆不是舌吻');
 });
 
+test('farm：第二輪——光著鑽被窩、脫外衣拿掉外衣、第一人稱吻、「孩子」換掉、導演失敗照地點穿著', () => {
+  const c0 = load();
+  const N = c0.farmGuardShot_({ scene: 'bedroom, night', outfit: 'nude, completely nude', action: 'hug from behind, in bed' }, '（她往妳懷裡縮了縮，肌膚相貼）好暖。 穿著：無；接觸：玩家從背後抱住她', '玩家家裡的臥房', 'red hanfu');
+  assert.ok(/nude/.test(N.outfit), '回覆只寫肌膚相貼、小卡穿著無：保留 nude');
+  const N2 = c0.farmGuardShot_({ scene: 'garden', outfit: 'nude', action: 'standing' }, '（她笑著點頭）好啊。 穿著：無變化', '後花園', 'red hanfu');
+  assert.ok(N2.outfit === 'red hanfu', '「無變化」不算沒穿');
+  assert.ok(/傢伙/.test(c0.farmAdultWords_('壞心眼的孩子，小丫頭')) && !/孩子|丫頭/.test(c0.farmAdultWords_('壞心眼的孩子，小丫頭')));
+  const O = c0.farmOuterOff_('white hanfu, black collar, wide sleeves, white inner robe, no outer robe, black sash', 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves');
+  assert.ok(!/white hanfu|black collar|wide sleeves/.test(O.outfit) && /inner robe/.test(O.outfit) && /black sash/.test(O.outfit) && /white hanfu/.test(O.uc), '脫外衣：拿掉預設外衣並擋掉');
+  assert.strictEqual(c0.farmOuterOff_('white hanfu, wet clothes', 'white hanfu').outfit, 'white hanfu, wet clothes');
+  const K = c0.farmSoloKiss_('french kiss, tongue, pov hands');
+  assert.ok(/tongue/.test(K) && /leaning toward viewer/.test(K) && /closed eyes/.test(K), '第一人稱吻：舌頭照留，補靠近、閉眼');
+  assert.strictEqual(c0.farmSoloKiss_('source#kiss, tongue'), 'source#kiss, tongue');
+  assert.strictEqual(c0.farmSoloKiss_('licking candied haws, tongue out'), 'licking candied haws, tongue out');
+  const st = farmStubs(); let nai = null, dir = '', chat = '';
+  st.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { const m = JSON.parse(o.payload).messages; if (/SCENE CARD/.test(m[0].content)) { dir = m[1].content; return resp(200, JSON.stringify({ choices: [{ finish_reason: 'content_filter', message: { content: '' } }] })); } chat = m.map(x => x.content).join('\n'); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯。","mood":"smile","affinity":1,"summary":"s"}' } }] })); } nai = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmChat('小紅', 'doctor', '一起泡吧', { place: '自家溫泉・泡澡中' });
+  assert.ok(chat.includes('不要叫她孩子、小丫頭'), '聊天提示詞不准叫主角孩子');
+  c.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '解開浴巾', reply: '（她任由浴巾滑落）壞心眼的孩子。', place: '自家溫泉・泡澡中', card: { wear: '無', where: '溫泉' } });
+  assert.ok(dir.includes('壞心眼的傢伙') && !dir.includes('孩子'), '導演收到的字已換掉');
+  assert.ok(/nude/.test(nai.input) && /hot spring/.test(nai.input) && !/black collar/.test(nai.input), '導演失敗：照溫泉和小卡穿著，不回白天衣服');
+});
+
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ NAI_API_KEY: 'n' });
