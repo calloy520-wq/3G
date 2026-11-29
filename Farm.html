@@ -459,7 +459,10 @@
    ['honey', '蜂蜜', 120, 'forage'], ['silk', '蠶絲', 200, 'forage'], ['resin', '松脂', 50, 'forage'], ['reed', '蘆葦', 15, 'forage'], ['berry', '野莓', 35, 'forage'], ['chestnut', '栗子', 45, 'forage'],
    /* 釣魚偶爾釣到的胖鴨，可以在合成裡處理成鴨肉 */
    ['duck_fat', '胖鴨', 260, 'animal'], ['meat_duck', '鴨肉', 110, 'animal'], ['duck_egg', '鴨蛋', 90, 'animal'],
-   ['meat_pork', '豬肉', 120, 'animal'], ['meat_beef', '牛肉', 160, 'animal'], ['meat_mutton', '羊肉', 140, 'animal'], ['truffle', '松露', 600, 'forage']
+   ['meat_pork', '豬肉', 120, 'animal'], ['meat_beef', '牛肉', 160, 'animal'], ['meat_mutton', '羊肉', 140, 'animal'], ['truffle', '松露', 600, 'forage'],
+   /* 海邊：曬鹽、趕海、潮池、海釣 */
+   ['salt', '鹽', 40, 'forage'], ['shell', '貝殼', 25, 'forage'], ['coral', '珊瑚', 420, 'forage'], ['seaweed', '海帶', 30, 'forage'], ['starfish', '海星', 60, 'forage'],
+   ['crab', '螃蟹', 160, 'fish'], ['shrimp', '蝦子', 90, 'fish'], ['fish_croaker', '黃魚', 130, 'fish'], ['fish_hairtail', '帶魚', 150, 'fish'], ['fish_bream', '鯛魚', 240, 'fish'], ['squid', '墨魚', 190, 'fish'], ['lobster', '龍蝦', 1200, 'fish']
   ].forEach(function (g) { GOODS[g[0]] = { name: g[1], sell: g[2], kind: g[3] }; });
   /* ---------- 穿越者筆記：現代知識配方（在家裡的灶台做）與發明 ---------- */
   var RECIPES = {
@@ -496,7 +499,12 @@
     rduck:  { name: '蜜汁烤鴨', need: { meat_duck: 2, honey: 1 }, sell: 520, stam: 75 },
     gduck:  { name: '薑母鴨', need: { meat_duck: 1, herb: 2 }, sell: 380, stam: 60 },
     dcong:  { name: '鴨肉粥', need: { meat_duck: 1, rice: 1 }, sell: 300, stam: 50 },
-    salte:  { name: '鹹鴨蛋', need: { duck_egg: 2, clay: 1 }, sell: 260, stam: 30 },
+    salte:  { name: '鹹鴨蛋', need: { duck_egg: 2, salt: 1 }, sell: 260, stam: 30 },
+    saltchick: { name: '鹽焗雞', need: { meat_chicken: 1, salt: 2 }, sell: 430, stam: 70 },
+    pickle: { name: '醃蘿蔔', need: { radish: 2, salt: 1 }, sell: 230, stam: 25 },
+    saltfish: { name: '鹹魚乾', need: { fish_crucian: 2, salt: 1 }, sell: 200, stam: 30 },
+    crab:   { name: '清蒸螃蟹', need: { crab: 1 }, sell: 260, stam: 45 },
+    kelpsoup: { name: '海帶蛋花湯', need: { seaweed: 1, egg: 1 }, sell: 150, stam: 35 },
     hongshao: { name: '紅燒肉', need: { meat_pork: 2, radish: 1 }, sell: 420, stam: 65 },
     dongpo: { name: '東坡肉', need: { meat_pork: 3, tea: 1 }, sell: 620, stam: 85 },
     beefnoodle: { name: '牛肉湯麵', need: { meat_beef: 1, rice: 1, cabbage: 1 }, sell: 420, stam: 70 },
@@ -566,6 +574,15 @@
     { k: 'fish_koi', seasons: [0, 1, 2, 3], w: 3, diff: 1.9, lv: 8 },
     { k: 'fish_dragon', seasons: [0, 1, 2, 3], w: 1.2, diff: 2.2, lv: 10, legend: true },
     { k: 'duck_fat', seasons: [0, 1, 2], w: 4, diff: 1.25, duck: true }
+  ];
+  /* 海邊釣到的是海魚 */
+  var SEA_FISH = [
+    { k: 'fish_croaker', seasons: [0, 1, 2, 3], w: 40, diff: 0.75 },
+    { k: 'fish_hairtail', seasons: [2, 3], w: 25, diff: 1.0 },
+    { k: 'fish_bream', seasons: [0, 1], w: 14, diff: 1.3 },
+    { k: 'squid', seasons: [1, 2], w: 14, diff: 1.2 },
+    { k: 'shrimp', seasons: [0, 1, 2, 3], w: 18, diff: 0.6 },
+    { k: 'lobster', seasons: [0, 1, 2, 3], w: 2.5, diff: 2.0, lv: 5 }
   ];
   /* ---------- 技能等級（做事就升級，最高 10 級；升級跳出金色橫幅） ---------- */
   var SKILLS = { farm: { name: '農耕', ic: '🌾' }, fish: { name: '釣魚', ic: '🎣' }, talk: { name: '口才', ic: '💬' }, trade: { name: '經商', ic: '💰' }, craft: { name: '巧藝', ic: '🔧' } };
@@ -1017,6 +1034,55 @@
     for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (get(x, y) === 'g' && r() < 0.17 && !(x < 4 && y > 9 && y < 16) && !(x >= 19 && x <= 31 && y >= 10 && y <= 21)) set(x, y, r() < 0.2 ? 'y' : 't');
     return { id: 'hill', name: '後山', w: W, h: H, tiles: t, signs: signs, warps: warps, spots: spots, outdoor: true, entry: { x: 1, y: 12 } };
   }
+  /* 🏖 海邊（從鎮上南街東邊出去）：上面草地、中間沙灘 a、下面大海 w（海釣）；曬鹽池、潮池是採集點 Z，椰子樹礁石是 deco */
+  var BW = 36, BH = 24;
+  function buildBeach() {
+    var W = BW, H = BH, t = [], signs = {}, warps = {}, x, y, r = rng(5151);
+    function set(x, y, v) { t[y * W + x] = v; }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) set(x, y, y <= 6 ? 'g' : y <= 16 ? 'a' : 'w');
+    for (x = 0; x < W; x++) { set(x, 0, 't'); }
+    for (y = 0; y <= 16; y++) { set(0, y, 't'); set(W - 1, y, 't'); }
+    for (x = 1; x <= 8; x++) set(x, 11, 'p');
+    set(0, 11, 'E'); warps[11 * W] = { to: 'village', x: 47, y: 23, name: '桃源鎮' };
+    for (x = 2; x < W - 1; x++) if (r() < 0.12) set(x, 1 + Math.floor(r() * 3), 't');
+    set(3, 10, 'n'); signs[10 * W + 3] = '海邊：曬鹽池倒海水、隔天收鹽；沙灘每天會沖上貝殼、海帶、海星，偶爾有珊瑚；潮池用捕蟲網撈螃蟹蝦子；在海邊有釣竿就能海釣';
+    var spots = {};
+    BEACH_SPOTS.forEach(function (sp) { set(sp[1], sp[2], 'Z'); spots[sp[2] * W + sp[1]] = sp[0]; });
+    var deco = {}, decoList = [];
+    BEACH_DECO.forEach(function (d) { var i = decoList.push(d) - 1; deco[d.y * W + d.x] = i; });
+    return { id: 'beach', name: '海邊', w: W, h: H, tiles: t, signs: signs, warps: warps, spots: spots, deco: deco, decoList: decoList, outdoor: true, entry: { x: 1, y: 11 } };
+  }
+  var BEACH_SPOTS = [['pan', 12, 8], ['pan', 15, 8], ['pan', 18, 8], ['pool', 26, 15], ['pool', 31, 14]];
+  var BEACH_DECO = [{ k: 'b_palm', x: 6, y: 7, sc: 1.8 }, { k: 'b_palm', x: 23, y: 7, sc: 1.8 }, { k: 'b_palm', x: 33, y: 9, sc: 1.8 }, { k: 'b_rock', x: 9, y: 16, sc: 1.4 }, { k: 'b_rock', x: 21, y: 16, sc: 1.2 }, { k: 'b_rock', x: 29, y: 16, sc: 1.3 }];
+  function beachDay() {
+    if (!S.beach || S.beach.day !== S.day) S.beach = { day: S.day, gat: {}, finds: genBeachFinds() };
+    return S.beach;
+  }
+  /* 每天沖上沙灘的東西 */
+  function genBeachFinds() {
+    var bm = MAPS.beach, out = {}; if (!bm) return out;
+    var seed = S.day * 4421 + 7, rr = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, n = 0;
+    for (var i = 0; i < 300 && n < 10; i++) {
+      var x = 2 + Math.floor(rr() * (BW - 4)), y = 9 + Math.floor(rr() * 8), k = y * BW + x;
+      if (bm.tiles[k] !== 'a' || out[k] || bm.deco[k] !== undefined) continue;
+      var w = rr(); out[k] = w < 0.42 ? 'shell' : w < 0.72 ? 'seaweed' : w < 0.93 ? 'starfish' : 'coral'; n++;
+    }
+    return out;
+  }
+  function pickFind(x, y) {
+    var bd = beachDay(), k = y * BW + x, it = bd.finds[k]; if (!it) return false;
+    delete bd.finds[k]; S.bag[it] = (S.bag[it] || 0) + 1; addStat('forage'); burst(x, y, it === 'coral' ? '#f07a6a' : '#f4e6c0', 10); refreshHud();
+    toast(itemIc(it) + ' 撿到' + GOODS[it].name + (it === 'coral' ? '！好漂亮的珊瑚' : ''));
+    return true;
+  }
+  /* 曬鹽池：倒海水（2 體力）→ 隔天收鹽 2～3 份 */
+  function saltPan(x, y) {
+    S.saltpans = S.saltpans || {}; var k = y * BW + x, d = S.saltpans[k];
+    if (d === undefined) { if (!spend(2)) return; S.saltpans[k] = S.day; anim('water'); burst(x, y, '#8ec9e8', 10); return toast('🌊 倒好海水了，曬一天，明天就能收鹽'); }
+    if (S.day <= d) return toast('☀️ 正在曬鹽，明天再來收');
+    var n = 2 + (Math.random() < 0.5 ? 1 : 0); delete S.saltpans[k]; S.bag.salt = (S.bag.salt || 0) + n; anim('walk'); burst(x, y, '#ffffff', 14); refreshHud();
+    toast('🧂 收到鹽 ×' + n + '（再倒一次海水，明天又有）');
+  }
   function hillDay() {
     if (!S.hill || S.hill.day !== S.day) S.hill = { day: S.day, mine: {}, herb: {}, gat: {} };
     S.hill.gat = S.hill.gat || {}; if (!S.hill.deb) S.hill.deb = genHillDebris();
@@ -1051,22 +1117,27 @@
     berry: { name: '野莓叢', ic: '🫐', times: 1, cost: 1, seasons: [1, 2], give: 'berry', n: [2, 4] },
     chestnut: { name: '栗子樹', ic: '🌰', times: 1, cost: 2, seasons: [2], give: 'chestnut', n: [2, 3] },
     reed: { name: '蘆葦叢', ic: '🌾', times: 1, cost: 1, seasons: [0, 1, 2], give: 'reed', n: [2, 3] },
+    pool: { name: '潮池', ic: '🦀', tool: 'net', toolName: '捕蟲網', times: 2, cost: 1, seasons: [0, 1, 2, 3], give: 'crab', alt: 'shrimp', n: [1, 1], img: 'b_pool' },
+    pan: { name: '曬鹽池', ic: '🧂', times: 99, cost: 0, seasons: [0, 1, 2, 3], give: 'salt', n: [0, 0], img: 'b_pan' },
     wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [0, 1], give: 'flower', n: [1, 2] }
   };
   function gatherAt(x, y) { return M && M.spots ? M.spots[y * M.w + x] : null; }
-  function gatherLeft(x, y) { var G = GATHER[gatherAt(x, y)]; return G ? G.times - (hillDay().gat[y * HW + x] || 0) : 0; }
+  function gatherDay() { return M && M.id === 'beach' ? beachDay() : hillDay(); }
+  function gatherLeft(x, y) { var G = GATHER[gatherAt(x, y)]; return G ? G.times - (gatherDay().gat[y * M.w + x] || 0) : 0; }
   function doGather(x, y) {
     var k = gatherAt(x, y), G = GATHER[k]; if (!G) return;
+    if (k === 'pan') return saltPan(x, y);
     if (G.seasons.indexOf(seasonIdx()) < 0) return toast(G.ic + ' ' + G.name + '：' + G.seasons.map(function (i) { return SEASONS[i]; }).join('、') + '天才有');
     if (G.tool && !toolLv(G.tool)) return toast(G.ic + ' ' + G.name + '要用' + G.toolName + '（木匠鋪買，或在合成裡用材料做）');
-    var hd = hillDay(), key = y * HW + x, used = hd.gat[key] || 0;
+    var hd = gatherDay(), key = y * M.w + x, used = hd.gat[key] || 0;
     if (used >= G.times) return toast(G.ic + ' 今天採完了，明天會再長出來');
     if (!spend(G.cost)) return;
     hd.gat[key] = used + 1; anim(G.tool === 'axe' || G.tool === 'pick' ? 'hoe' : 'walk');
     var n = G.n[0] + Math.floor(Math.random() * (G.n[1] - G.n[0] + 1)) + (G.tool && toolLv(G.tool) >= 3 && Math.random() < 0.4 ? 1 : 0);
-    S.bag[G.give] = (S.bag[G.give] || 0) + n; addStat('forage', n);
+    var give = G.alt && Math.random() < 0.5 ? G.alt : G.give;
+    S.bag[give] = (S.bag[give] || 0) + n; addStat('forage', n);
     burst(x, y, '#e8d27a', 10); refreshHud();
-    toast(G.ic + ' 採到' + GOODS[G.give].name + ' ×' + n + (G.times > 1 && used + 1 < G.times ? '（今天還能採 ' + (G.times - used - 1) + ' 次）' : ''));
+    toast(G.ic + ' ' + (G.alt ? '撈到' : '採到') + GOODS[give].name + ' ×' + n + (G.times > 1 && used + 1 < G.times ? '（今天還能採 ' + (G.times - used - 1) + ' 次）' : ''));
   }
   function mineVein(x, y) {
     var hd = hillDay(), k = y * HW + x, n = hd.mine[k] || 0;
@@ -1202,7 +1273,7 @@
     m_popcorn: '🍿', m_pickle: '🥗', m_milktea: '🧋', m_eggtart: '🥧', m_hotpot: '🍲', m_soap: '🧼', m_sweater: '🧥', m_sushi: '🍣',
     h_fegg: '🍳', h_eggrice: '🍛', h_eggpl: '🍆', h_drum: '🍗', h_corncb: '🌽', h_congee: '🥣', h_csoup: '🍲', h_mush: '🍄',
     bamboo: '🎋', clay: '🟫', coal: '⚫', flower: '🌼', pear: '🍐', honey: '🍯', silk: '🪡', resin: '🕯️', reed: '🌾', berry: '🫐', chestnut: '🌰',
-    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰', duck_fat: '🦆', meat_duck: '🍖', duck_egg: '🥚', h_salte: '🥚', meat_pork: '🥓', meat_beef: '🥩', meat_mutton: '🍖', truffle: '🍄‍🟫', h_hongshao: '🍖', h_dongpo: '🍲', h_beefnoodle: '🍜', h_mutpot: '🍲', h_truffchick: '🍲', h_rduck: '🍗', h_gduck: '🍲', h_dcong: '🥣',
+    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰', duck_fat: '🦆', meat_duck: '🍖', duck_egg: '🥚', h_salte: '🥚', salt: '🧂', shell: '🐚', coral: '🪸', seaweed: '🌿', starfish: '⭐', crab: '🦀', shrimp: '🦐', fish_croaker: '🐟', fish_hairtail: '🐟', fish_bream: '🐟', squid: '🦑', lobster: '🦞', h_saltchick: '🍗', h_pickle: '🥢', h_saltfish: '🐟', h_crab: '🦀', h_kelpsoup: '🥣', k_chime: '🎐', k_hairpin: '📍', meat_pork: '🥓', meat_beef: '🥩', meat_mutton: '🍖', truffle: '🍄‍🟫', h_hongshao: '🍖', h_dongpo: '🍲', h_beefnoodle: '🍜', h_mutpot: '🍲', h_truffchick: '🍲', h_rduck: '🍗', h_gduck: '🍲', h_dcong: '🥣',
     k_basket: '🧺', k_flute: '🎍', k_bowl: '🥣', k_teapot: '🫖', k_candle: '🕯️', k_wreath: '💐', k_sachet: '👛', k_hanky: '🧣', k_sandal: '🩴', k_fan: '🪭', k_lantern: '🏮', k_rouge: '💄' };
   /* 🧺 手工：用採集材料做的小東西（可以賣、送禮、放店裡），第一次湊齊材料才揭曉 */
   var HANDCRAFTS = {
@@ -1217,7 +1288,9 @@
     sachet: { name: '香包', need: { flower: 2, silk: 1 }, sell: 380 },
     hanky: { name: '繡花絲帕', need: { silk: 2 }, sell: 480 },
     sandal: { name: '蘆葦草鞋', need: { reed: 3 }, sell: 70 },
-    rouge: { name: '胭脂', need: { flower: 3, honey: 1 }, sell: 360 }
+    rouge: { name: '胭脂', need: { flower: 3, honey: 1 }, sell: 360 },
+    chime: { name: '貝殼風鈴', need: { shell: 4, reed: 1 }, sell: 260 },
+    hairpin: { name: '珊瑚髮簪', need: { coral: 1, silk: 1 }, sell: 900 }
   };
   Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; GOODS['k_' + k] = { name: r.name, sell: r.sell, kind: 'craft' }; if (GOOD_KEYS.indexOf('k_' + k) < 0) GOOD_KEYS.push('k_' + k); });
   /* 送禮、交易的清單在這之前就建好了：手工也補進去（之前漏了，寄不出去） */
@@ -1274,7 +1347,7 @@
     im.onerror = function () { cb(null); };
     im.src = src;
   }
-  var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi', 'duck_fat', 'meat_duck', 'h_rduck', 'h_gduck', 'h_dcong', 'duck_egg', 'h_salte', 'meat_pork', 'meat_beef', 'meat_mutton', 'truffle', 'h_hongshao', 'h_dongpo', 'h_beefnoodle', 'h_mutpot', 'h_truffchick'].forEach(function (k) { ITEM_PIC[k] = 1; });
+  var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi', 'duck_fat', 'meat_duck', 'h_rduck', 'h_gduck', 'h_dcong', 'duck_egg', 'h_salte', 'meat_pork', 'meat_beef', 'meat_mutton', 'truffle', 'h_hongshao', 'h_dongpo', 'h_beefnoodle', 'h_mutpot', 'h_truffchick', 'salt', 'shell', 'coral', 'seaweed', 'starfish', 'crab', 'shrimp', 'fish_croaker', 'fish_hairtail', 'fish_bream', 'squid', 'lobster', 'h_saltchick', 'h_pickle', 'h_saltfish', 'h_crab', 'h_kelpsoup', 'k_chime', 'k_hairpin'].forEach(function (k) { ITEM_PIC[k] = 1; });
   function itemPic(k, small) {
     var e = itemIc(k);
     if (INV_PIC[k]) return '<img' + (small ? ' class="ni"' : '') + ' src="' + INV_PIC[k] + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
@@ -1951,6 +2024,9 @@
     for (y = 1; y <= 6; y++) { set(23, y, 'p'); set(24, y, 'p'); }
     for (y = 8; y <= 17; y++) for (x = 40; x <= 46; x++) set(x, y, 'A');
     set(23, H - 1, 'E'); set(24, H - 1, 'E');
+    /* 往海邊：南街東邊一條路通到地圖東緣 */
+    for (x = 25; x <= 47; x++) set(x, 23, 'p');
+    set(W - 1, 23, 'E'); warps[23 * W + W - 1] = { to: 'beach', x: 1, y: 11, name: '海邊' };
     warps[(H - 1) * W + 23] = { to: 'farm', x: 14, y: 1, name: '自家農場' };
     warps[(H - 1) * W + 24] = { to: 'farm', x: 15, y: 1, name: '自家農場' };
     TOWN_BUILDINGS.forEach(function (b) { var bh = bldH(b); for (y = b.y; y < b.y + bh; y++) for (x = b.x; x < b.x + b.w; x++) { set(x, y, 'Q'); bld[y * W + x] = b.id; } });
@@ -1959,6 +2035,7 @@
     set(30, 10, 'V');
     set(21, 14, 'n'); signs[14 * W + 21] = '桃源鎮：種子、動物、委託都在這裡，也能碰到其他玩家';
     set(38, 11, 'n'); signs[11 * W + 38] = '黑街：小心荷包';
+    set(46, 22, 'n'); signs[22 * W + 46] = '往東：海邊（曬鹽、趕海、海釣）';
     [[3, 10], [3, 13], [7, 10], [7, 13], [45, 4], [21, 4], [13, 24], [8, 24], [18, 25], [29, 25], [37, 25], [44, 24], [27, 4], [11, 4]].forEach(function (p) { if (t[p[1] * W + p[0]] === 'g') set(p[0], p[1], 't'); });
     /* 市集攤販與街景小物：只放在空的石板路或草地上，擋路的記在 deco */
     var deco = {}, decoList = [];
@@ -2016,6 +2093,7 @@
     MAPS.farm = buildFarm(lv);
     MAPS.village = buildVillage();
     MAPS.hill = buildHill();
+    MAPS.beach = buildBeach();
     MAPS.house = buildInterior('house', hr, { x: hr[hr.length - 1].indexOf('O'), y: hr.length - 2 }, { x: houseDoor(lv).x, y: houseDoor(lv).y + 1 }, houseOf(lv).name);
     MAPS.coop = buildInterior('coop', ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: 4, y: 4 }, { x: COOP.door.x, y: COOP.door.y + 1 }, '雞舍');
     MAPS.barn = buildInterior('barn', ['WWMWWWWMWW', 'WZZFFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'], { x: 5, y: 5 }, { x: BARN.door.x, y: BARN.door.y + 1 }, '牛棚');
@@ -2031,7 +2109,7 @@
     var t = getT(x, y);
     if (M && M.deco && M.deco[y * M.w + x] !== undefined && !M.decoList[M.deco[y * M.w + x]].flat) return false;   /* 攤子、小物擋路（長板凳可以走過去） */
     if (t === 'Y' && M && M.id === 'hill' && hillDay().herb[y * HW + x]) return true;   /* 採過的藥草叢可以踩過去，明天長回來 */
-    if (!(t === 'g' || t === 'p' || t === 's' || t === 'b' || t === 'G' || t === 'F' || t === 'A')) return false;
+    if (!(t === 'g' || t === 'p' || t === 's' || t === 'b' || t === 'G' || t === 'F' || t === 'A' || t === 'a')) return false;
     var d = debrisAt(x, y);
     if (d && DEBRIS[d.k].block) return false;
     var dc = decorAt(x, y);
@@ -2077,6 +2155,7 @@
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (!d.known || typeof d.known !== 'object') d.known = {};
+    if (!d.saltpans || typeof d.saltpans !== 'object') d.saltpans = {};   /* 海邊曬鹽池 */
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
@@ -2187,6 +2266,7 @@
       VISIT = null;
     }
     if (w.to === 'farm') enterMap('farm', w.x, w.y, 'down');
+    else if (w.x !== undefined) enterMap(w.to, w.x, w.y, 'down');
     else { var dst = MAPS[w.to]; enterMap(w.to, dst.entry.x, dst.entry.y, 'up'); }
     return true;
   }
@@ -2276,6 +2356,7 @@
     if (t === 'I') return mineVein(f.x, f.y);
     if (t === 'Y') return pickHerb(f.x, f.y);
     if (t === 'Z') return doGather(f.x, f.y);
+    if (M.id === 'beach' && beachDay().finds[f.y * BW + f.x]) return pickFind(f.x, f.y);
     if (t === 'w' && toolLv('rod')) return startFishing(f.x, f.y);
     if (t === 'X') return ship();
     if (t === 'L' || t === 'w') {
@@ -2935,7 +3016,7 @@
     CROP_KEYS.forEach(function (k) { if (!CROPS[k].rare && CROPS[k].seasons.indexOf(s) >= 0) pool.push(k, k); });
     /* 採集材料也會有人要（只挑這個季節採得到的）；手工偶爾也有人訂 */
     Object.keys(GATHER).forEach(function (g) { if (GATHER[g].seasons.indexOf(s) >= 0 && pool.indexOf(GATHER[g].give) < 0) pool.push(GATHER[g].give); });
-    pool.push('coal', 'resin'); if (s === 2) pool.push('pear');
+    pool.push('coal', 'resin', 'shell', 'seaweed', 'fish_croaker'); if (s === 2) pool.push('pear');
     if (S.known) Object.keys(S.known).forEach(function (k) { if (/^k_/.test(k) && GOODS[k]) pool.push(k); });
     var list = [];
     for (var i = 0; i < 3; i++) {
@@ -3090,6 +3171,7 @@
     anim('walk'); refreshHud(); toast('拋竿……等魚上鉤。上鉤後按住「動作」或螢幕，綠框往右；放開往左');
   }
   function pickFish() {
+    if (M && M.id === 'beach') { var sp = SEA_FISH.filter(function (f) { return f.seasons.indexOf(seasonIdx()) >= 0 && (!f.lv || skillLv('fish') >= f.lv); }).map(function (f) { return Object.assign({ sell: GOODS[f.k].sell }, f); }), st2 = 0; sp.forEach(function (f) { st2 += f.w; }); var r2 = Math.random() * st2; for (var j = 0; j < sp.length; j++) { r2 -= sp[j].w; if (r2 <= 0) return sp[j]; } return sp[0]; }
     var s = seasonIdx(), lv = skillLv('fish'), pool = FISH.filter(function (f) { return f.seasons.indexOf(s) >= 0 && (!f.lv || lv >= f.lv); }), tot = 0;
     var rl = Math.max(1, toolLv('rod'));
     if (rl >= 4 && lv >= 7 && lv < 10) pool = pool.concat(FISH.filter(function (f) { return f.legend; }));
@@ -4319,6 +4401,14 @@
     var k = d.stall && !stallOpen() ? 't_closed' : d.k;
     return k.indexOf('decor:') === 0 ? decorImg(k.slice(6)) : propImg(k);
   }
+  function drawBeachFinds() {
+    var bd = beachDay();
+    Object.keys(bd.finds).forEach(function (k) {
+      var it = bd.finds[k], x = k % BW, y = Math.floor(k / BW), cx = x * TS + TS / 2, cy = y * TS + TS / 2 + Math.sin(now * 2 + x) * 1.5, im = ITEM_PIC[it] ? itemImgObj(it) : null;
+      if (im) ctx.drawImage(im, cx - 14, cy - 14, 28, 28); else { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(itemIc(it), cx, cy); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+    });
+  }
+  function itemImgObj(k) { var key = 'item_' + k; if (!IMG[key]) { IMG[key] = new Image(); IMG[key].src = SRC[key] || ROOT + 'icons/i_' + k + '.webp'; } return IMG[key].complete && IMG[key].naturalWidth ? IMG[key] : null; }
   function drawTownDeco() {
     if (!M.decoList) return;
     M.decoList.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (d) {
@@ -4335,7 +4425,7 @@
     tea: null, candy: null
   };
   function tapDeco(d) {
-    if (!d.stall) return toast(d.k.indexOf('banner') >= 0 ? '🚩 迎風飄揚的布幡' : d.k.indexOf('cart') >= 0 ? '🛒 載滿貨物的推車，主人不知道去哪了' : d.k.indexOf('flower') >= 0 ? '🌸 花圃開得正好' : d.k.indexOf('bench') >= 0 ? '🪑 松樹下的石桌椅，走累了可以坐坐' : d.k.indexOf('crates') >= 0 ? '📦 堆得高高的貨箱' : d.k.indexOf('peach') >= 0 ? '🌸 桃花樹' : d.k.indexOf('pond') >= 0 ? '🐟 錦鯉在池子裡游來游去' : d.k.indexOf('bonsai') >= 0 ? '🪴 修剪得很整齊的盆栽' : d.k.indexOf('decor:lamp') >= 0 ? '🏮 紙燈籠' : '🏮 石燈籠');
+    if (!d.stall) return toast(d.k.indexOf('banner') >= 0 ? '🚩 迎風飄揚的布幡' : d.k.indexOf('cart') >= 0 ? '🛒 載滿貨物的推車，主人不知道去哪了' : d.k.indexOf('flower') >= 0 ? '🌸 花圃開得正好' : d.k.indexOf('bench') >= 0 ? '🪑 松樹下的石桌椅，走累了可以坐坐' : d.k.indexOf('crates') >= 0 ? '📦 堆得高高的貨箱' : d.k.indexOf('b_palm') >= 0 ? '🌴 椰子樹，海風吹得葉子沙沙響' : d.k.indexOf('b_rock') >= 0 ? '🪨 海邊的礁石，上面黏著小貝殼' : d.k.indexOf('peach') >= 0 ? '🌸 桃花樹' : d.k.indexOf('pond') >= 0 ? '🐟 錦鯉在池子裡游來游去' : d.k.indexOf('bonsai') >= 0 ? '🪴 修剪得很整齊的盆栽' : d.k.indexOf('decor:lamp') >= 0 ? '🏮 紙燈籠' : '🏮 石燈籠');
     if (!stallOpen()) return toast('🌙 攤子收了，明天早上七點再來');
     if (d.stall === 'meat') return openMeatStall();
     if (d.stall === 'candy' || d.stall === 'tea') {
@@ -4386,6 +4476,7 @@
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
       if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 3 ? 0.55 : S.spring >= 2 ? 0.3 : 0.18) && spa < (S.spring >= 3 ? 12 : 3)) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
       if (slot < 2 && st.met && r2 > (g.kind === 'general' ? 0.72 : 0.88)) return out.push({ id: id, where: 'hill', spot: 'hill' });
+      if (slot >= 1 && st.met && walkRand(id, slot + 40) > 0.86) return out.push({ id: id, where: 'beach', spot: 'beach' });   /* 下午、傍晚偶爾去海邊散步看夕陽 */
       var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
       if (r < p && town < 8) { town++; out.push({ id: id, where: 'village', spot: TOWN_SPOTS[Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
     });
@@ -4404,15 +4495,17 @@
   function walkSpotXY(w) {
     if (w.spot === 'spa') return { x: (SPRING.x0 + SPRING.x1) / 2, y: (SPRING.y0 + SPRING.y1) / 2, r: S.spring >= 3 ? 3 : 1 };
     if (w.spot === 'hill') return { x: 12, y: 10, r: 6 };
+    if (w.spot === 'beach') return { x: 16, y: 12, r: 7 };
     return w.spot;
   }
   function walkOk(x, y, w) {
     if (w.spot === 'spa') return getT(x, y) === 'h' && (S.spring < 3 || (x > SPRING.x0 && x < SPRING.x1 && y > SPRING.y0 && y < SPRING.y1));   /* 大溫泉：只站池子中間，不坐到石頭上 */
-    var t = getT(x, y); if (w.where === 'village' && M.deco && M.deco[y * M.w + x] !== undefined) return false;
+    var t = getT(x, y); if ((w.where === 'village' || w.where === 'beach') && M.deco && M.deco[y * M.w + x] !== undefined) return false;
+    if (w.where === 'beach') return t === 'a';
     return w.where === 'village' ? (t === 'p' || t === 'g') : (t === 'g' || t === 'p');
   }
   function stepWalkers(dt) {
-    if (!M || VISIT || (M.id !== 'village' && M.id !== 'farm' && M.id !== 'hill')) { WALK = {}; WALK_KEY = ''; return; }
+    if (!M || VISIT || (M.id !== 'village' && M.id !== 'farm' && M.id !== 'hill' && M.id !== 'beach')) { WALK = {}; WALK_KEY = ''; return; }
     var key = M.id + ':' + S.day + ':' + walkSlot();
     if (key !== WALK_KEY) {
       WALK_KEY = key; var old = WALK; WALK = {};
@@ -4485,6 +4578,7 @@
     var mid = M ? M.id : 'farm';
     if (mid === 'village') return long ? '在桃源鎮街上，她特地過來找玩家' : '🏮 桃源鎮街上・她來找妳';
     if (mid === 'hill') return long ? '在玩家家後面的後山林子，她特地過來找玩家' : '🌲 後山林子・她來找妳';
+    if (mid === 'beach') return long ? '在桃源鎮東邊的海邊沙灘，她特地過來找玩家' : '🏖 海邊・她來找妳';
     if (mid === 'house') return long ? '在玩家家裡，她來作客' : '🏠 妳家・來作客';
     return long ? '在玩家的農場，她特地過來找玩家' : '🌾 妳的農場・她來找妳';
   }
@@ -4493,6 +4587,7 @@
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id];
     if (w && w.spot === 'spa') { var o = spaNow().filter(function (x) { return x !== id; }).map(function (x) { return CAST[x].name; }); return '正在玩家家樹林裡的露天溫泉泡澡（傍晚、熱氣氤氳，身上只有浴巾，頭上放著小毛巾）' + (o.length ? '，一起泡的還有：' + o.join('、') : '，只有她一個人') + '。她知道自己正在泡澡'; }
     if (w && w.spot === 'hill') return '在玩家家後面的後山林子裡散步（有礦脈石壁、藥草、瀑布小潭）';
+    if (w && w.spot === 'beach') return '在桃源鎮東邊的海邊散步（沙灘、海浪、椰子樹、曬鹽池，' + (S.minutes >= 1020 ? '夕陽西下' : '海風徐徐') + '）';
     if (w && w.where === 'village') return '在桃源鎮街上和玩家偶遇（' + (w.spot.at || '在街上') + '）';
     if (gstate(id).married || gstate(id).joined) return '在玩家的農場';
     return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
@@ -4502,6 +4597,7 @@
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id], st = gstate(id);
     if (w && w.spot === 'spa') { var n = spaNow().length; return '♨ 妳家溫泉・泡湯中' + (n > 1 ? '（共 ' + n + ' 人）' : ''); }
     if (w && w.spot === 'hill') return '🌲 後山林子・散步中';
+    if (w && w.spot === 'beach') return '🏖 海邊・散步中';
     if (w && w.where === 'village') return '🏮 桃源鎮街上・' + (w.spot.at || '偶遇');
     if (st.married) return '🏠 妳家・' + (S.minutes >= 1200 ? '夜裡在家' : '在家');
     if (st.joined) return '🌾 妳的農場・幫忙中';
@@ -5165,6 +5261,7 @@
     if (t === 'D') drawGrass(x, y, inPasture(x, y));
     if (t === 'f') drawGrass(x, y, inPasture(x, y));
     if (t === 'p' || t === 'E') drawPath(x, y);
+    if (t === 'a' || (t === 'Z' && M.id === 'beach')) { ctx.fillStyle = (x + y) % 2 ? '#ecd9a6' : '#e8d4a0'; ctx.fillRect(px, py, TS, TS); if (hash(x, y) > 0.7) { ctx.fillStyle = 'rgba(160,130,80,0.25)'; ctx.fillRect(px + hash(y, x) * 36, py + hash(x + 1, y) * 36, 3, 2); } if (getT(x, y + 1) === 'w') { ctx.fillStyle = 'rgba(255,255,255,0.55)'; var wo = Math.sin(now * 1.4 + x * 0.7) * 4; ctx.fillRect(px, py + TS - 6 + wo * 0.3, TS, 3); } }
     if (t === 'w' && M.id === 'hill' && propImg('h_pond')) { drawGrass(x, y, false); t = ''; }
     if (t === 'w') {
       var g = ctx.createLinearGradient(px, py, px, py + TS); g.addColorStop(0, '#6ea6b8'); g.addColorStop(1, '#5a93a8');
@@ -5190,7 +5287,7 @@
     if (t === 'c') drawCliff(x, y);
     if (t === 'I') drawVein(x, y);
     if (t === 'Y') drawHerb(x, y);
-    if (t === 'Z') drawGather(x, y);
+    if (t === 'Z' && M.id !== 'beach') drawGather(x, y);   /* 海邊的曬鹽池比較大，另外一輪畫，才不會被旁邊的沙子蓋掉 */
     if (t === 'L') drawWell(px, py);
     var d = debrisAt(x, y);
     if (d && t !== 's') drawDebris(px, py, d);
@@ -5215,9 +5312,10 @@
   /* 後山採集點：有 NovelAI 圖（assets/props/h_<種類>.webp）用圖，沒圖畫 emoji；採完或不是季節就變淡 */
   function drawGather(x, y) {
     var k = gatherAt(x, y), G = GATHER[k]; if (!G) return;
-    var px = x * TS, py = y * TS, dim = gatherLeft(x, y) <= 0 || G.seasons.indexOf(seasonIdx()) < 0;
-    ctx.save(); if (dim) ctx.globalAlpha = 0.4;
-    if (!drawProp('h_' + k, px, py, 1.1, true)) {
+    var px = x * TS, py = y * TS, dim = gatherLeft(x, y) <= 0 || G.seasons.indexOf(seasonIdx()) < 0, img = G.img || 'h_' + k;
+    if (k === 'pan') { var pd = (S.saltpans || {})[y * BW + x]; dim = pd === undefined; img = pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan'; }
+    ctx.save(); if (dim) ctx.globalAlpha = k === 'pan' ? 0.55 : 0.4;
+    if (!drawProp(img, px, py, k === 'pan' ? 1.5 : 1.1, true)) {
       ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.beginPath(); ctx.ellipse(px + 24, py + 41, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(G.ic, px + 24, py + 26); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
@@ -5737,6 +5835,7 @@
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
       } else if (M.id === 'village') { drawVillage(); drawTownDeco(); drawWalkers(); }
       else if (M.id === 'hill') { drawHillBig(); drawWalkers(); }
+      else if (M.id === 'beach') { BEACH_SPOTS.forEach(function (sp) { drawGather(sp[1], sp[2]); }); drawBeachFinds(); drawTownDeco(); drawWalkers(); }
     } else {
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawInteriorTile(x, y);
       drawFurniture();
