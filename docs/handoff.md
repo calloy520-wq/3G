@@ -1,0 +1,111 @@
+# 交接文件（給下一個接手的 Claude／開發者）
+
+最後更新：2026-11-29。專案規則以根目錄 `CLAUDE.md` 為準（很長，先讀完）；這份是「怎麼做事、用什麼工具、畫風提示詞」的實務整理。
+
+## 1. 使用者與溝通
+- 使用者一個人開發、不一定懂技術。**一律用白話繁體中文**，說「做了什麼、為什麼、下一步」。稱呼「妳」。
+- 不想畫面上太多文字：詳細說明收進可展開的地方（`<details>`、❓ 小按鈕）。
+- 改東西前把結果截圖給她看；生圖**一次一張**、生完立刻給她看、自己先檢查手腳臉。
+- 有問題直說，不要只說好話；做錯就承認。**不要偷加東西**：她說「上線」就照原樣上線，額外改動先問。
+- 需要選擇時最多問 1 題、3 個選項。
+
+## 2. 分支與上線
+- 工作分支：`ccr-ce8ebffb-hhn6v7`（雲端會話指定的分支名可能不同，照當下系統指示）。平常只推工作分支。
+- 使用者說「上線」才把工作分支推到 `main`（fast-forward，`git push origin HEAD:main`），GitHub Actions 自動部署到 GAS，網址不變。用 GitHub MCP 的 `actions_list`（`list_workflow_runs`，branch main）看部署成功沒。
+- 推送前：`for f in *.js; do node --check $f; done` ＋ `node tests/run-tests.js`（目前 61 個測試）。
+- 最後一次上線：2026-11-29，commit `24d209b`。之後工作分支多了文件與 tools（不影響遊戲）。
+- 根目錄有一個空檔 `grpm.js` 是誤存的，不在 `.claspignore` 白名單所以不會上 GAS；使用者同意後可刪。
+
+## 3. 開發工具（都在 `tools/`，不會推上 GAS）
+| 工具 | 用途 |
+|---|---|
+| `tools/nai-gen.js` | 用遊戲同一套 `buildNaiPayload_` 送 NovelAI。`--out 檔.png --prompt "…" [--uc "…"] [--size portrait/landscape/square] [--seed N] [--style sweet/official/painterly/flat/…] [--scale 7] [--adult] [--chars '<JSON>'] [--dry]`。`--dry` 只印最終提示詞不出圖。金鑰由雲端代理自動帶，不要找、不要印。 |
+| `tools/real-ai.js` | 本機跑 `FarmServer.js` 任一函式、**真的**呼叫 OpenRouter／NovelAI（測聊天、群聊、智能合成、事件圖）。用法見檔頭。 |
+| `tools/pw-play.js` | Playwright 本機開遊戲（假伺服器、不碰真存檔），可掛 `window.__T` 拿內部函式、可用手機尺寸。用法見檔頭。Chromium 已預裝，不要 `playwright install`。 |
+| `tools/cutout-white.py` | 白底圖去背。 |
+| `tools/img-card.py` | 把圖＋對話＋檢查結論做成卡片給使用者看。 |
+| `.claude/skills/3g-art`、`3g-pose-check`、`3g-pair-test` | 生圖、肢體檢查、陪測流程（技能檔）。 |
+
+圖片轉檔（Python PIL）：裁掉透明邊 `im.crop(im.getbbox())`，再縮圖存 WebP（quality 82）：
+- 物品圖示 96px → `assets/icons/i_<代號>.webp`，並把代號加進 `Farm.html` 的 `ITEM_PIC` 清單。
+- 地圖小物 220px → `assets/props/<k>.webp`。
+- 動物 320px → `assets/animal/<k>.webp`。
+圖從 jsDelivr 的 main 分支載入，**上線後玩家才看得到新圖**。
+
+## 4. 畫風與提示詞（全部實際用過）
+NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制，不要放寬）。所有角色寫 `adult woman`／`adult man`。共用負面詞與品質詞在 `Api.js`（`NAI_DEFAULT_UC_`、`NAI_QUALITY_TAGS_`）。
+
+### 4.1 畫風預設組（`Api.js` 的 `ART_STYLE_PRESETS_`）
+- `sweet`（**遊戲預設，使用者 2026-11-28 選定**）：`soft lighting, pastel colors, detailed background, anime painting, illustration, clean lineart`
+- `official`：`official art, game cg, detailed shading`
+- `anime`：`anime screencap, cinematic lighting, depth of field, soft glow`
+- `painterly`：`painterly, impasto, rich colors, high contrast, dramatic lighting`
+- `flat`：`anime coloring, clean lineart, vibrant colors, cel shading`
+- `manga`、`ink`（水墨）也有。
+
+### 4.2 角色立繪（甜美，鎖定畫風）
+```
+--size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
+--prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
+```
+角色長相、服裝、seed 在 `FarmServer.js` 的 `FARM_CAST_`（look／outfit／expr／seed）。同角色保持一致就固定 seed。
+
+### 4.3 「華麗光澤」畫風（2026-11-29 試做，使用者喜歡，尚未進遊戲）
+使用者給的參考圖：暗背景、逆光、皮膚與金屬有光澤、線條細、細節多、成熟的臉。實測最接近的寫法：
+```
+--style official
+正面加：beautiful face, detailed eyes, long eyelashes, rim lighting, glowing light particles, shiny skin, detailed hair strands, sharp focus, intricate details, high contrast（夜景再加 dark background, bokeh, cinematic lighting）
+負面：3d, photorealistic, ugly face, bad hands, extra fingers, child, loli, aged down, petite, size difference, extra person
+```
+- `--style painterly` 會變厚塗、邊緣糊，不像參考圖。
+- 光澤畫風會把人畫得比較成熟；年輕感角色（蘇青禾、秦牧歌、小桃、錢寶兒）用甜美畫風比較像本人。
+- 胸部寫 large breasts 時這個畫風會誇張，要收一級（medium）。
+- 盤髮傾向：司徒雪的半披髮常被畫成髮髻。
+- 建議做法（還沒決定）：生圖設定加「甜美（預設）／華麗」讓玩家選，立繪不用重畫。
+
+### 4.4 多人同框
+`--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲裡是 `farmCrossUc_` 自動做）。
+- 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
+
+### 4.5 物品圖示（合成圖鑑）
+```
+--size square --scale 7 --seed 9711（重畫換 9811、9733、9801…）
+--uc "bottle, glass, jar, orb, bubble, sphere, crystal ball, diamond shape, card, badge, frame, scenery, detailed background, table, multiple different objects, people, human, hand, text, border, pixel art, blurry"
+--prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, white background, transparent background"
+```
+常見問題：背景出漩渦、碎片、光圈 → uc 加 `swirl, splash, wave, aura, ripple, shards, glass, crystal, sparkles, circle`；魚畫成金魚 → uc 加 `goldfish, fancy fins`，描述寫 `realistic shape, side view`；東西像塑膠 → uc 加 `plastic, modern`，描述寫 `antique chinese porcelain`。沒變透明（白底）就用 flood fill 去白底。螢火蟲一直畫不好，目前用 emoji。
+
+### 4.6 地圖小物（採集點、攤子、海邊、溫泉旁）
+```
+--size square --scale 7 --seed 9202（攤子用 9311）
+--uc "scenery, detailed background, landscape, sky, horizon, floating island, platform, plate, disc, pedestal, multiple objects, people, human, text, frame, border, pixel art, blurry, faded, pale, watercolor, building"
+--prompt "no humans, game asset, painted rpg map prop, single object, isolated, <描述>, vivid colors, cel shading, bold clean outline, three-quarter view, centered, transparent background"
+```
+常見問題：底下自帶一塊浮島／地板 → uc 加 `ground, base, floor, sand, grass, platform`。
+
+### 4.7 動物
+```
+--size square --style flat --scale 7 --seed 9901
+--uc "flowers, plants, bush, grass, water, mud, multiple animals, group, scenery, background, text, frame, border, people"
+--prompt "no humans, solo, single animal, a chubby <動物>, standing, side view facing left, simple clean cartoon, bold outline, white sticker outline, transparent background"
+```
+
+### 4.8 遊戲內自動生的圖（程式裡，改程式才會變）
+- 聊天圖、事件圖：`FarmServer.js` 的 `farmChatImage`／`farmEventImage`，先經 AI 導演 `farmDirect_` 決定構圖服裝，規則見 `CLAUDE.md`「生圖導演」各條。
+- 主角立繪姿勢：`FARM_ME_POSES_`；自訂 Q 版：`farmMakeChibi`（`chibi, super deformed, cute … walking, full body, transparent background, white outline`）。
+- 建築：`buildNaiPayload_` 的 `text` 可放中文招牌（`Text:` 在提示詞最後）。
+- 成人模式：關閉＝性感不露點（`stripNudeTags_`＋負面詞擋裸露，`convenient censoring`）；開啟＝主提示詞前補 `nsfw`、不擋裸露，兩種都擋馬賽克與幼態詞。
+
+## 5. 測試方法
+- **單元測試**：`node tests/run-tests.js`。
+- **畫面**：寫一個小腳本用 `tools/pw-play.js` 開遊戲 → `page.evaluate` 呼叫 `window.__T.<函式>` → 截圖 → 自己看圖再給使用者。手機用 `phone: true`（之前沒補 viewport meta 時，手機截圖是錯的）。
+- **大量模擬**（例如殺價機率）：注意遊戲會一邊跑一邊加經驗值，每次都要重設技能，不然數字會失真。
+- **真 AI**：`tools/real-ai.js`，會花使用者的 OpenRouter／NovelAI 額度，先說清楚。
+- 測完把 `.farm-test.html` 刪掉（pw-play 的 close() 會刪）。
+
+## 6. 還沒做／討論中
+1. 「不知情試玩員」：派一個不看程式、不知道設定的 AI，只靠截圖操作，從創角玩到還債，記錄看不懂卡住的地方（可接真 AI 聊天，成人模式關閉）。使用者有興趣，還沒派。
+2. 華麗光澤畫風做成玩家可選的設定（見 4.3）。
+3. 下雨：討論過基本版（每個玩家自己的天數算天氣、Q 版一把傘、導演知道下雨），還沒做。
+4. 空檔 `grpm.js` 清掉。
+5. 殺價：3 回合＋3 顆耐心，要三招全失敗才會被氣走，「保留一半」幾乎不會觸發；使用者決定維持 3 顆。

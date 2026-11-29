@@ -8,6 +8,7 @@
 - `tests/run-tests.js`：Node 單元測試（假的 GAS 物件，不呼叫真 API）。
 - `Farm.html`／`FarmServer.js`：三國小農場（首頁；伺服器檔不能叫 Farm.js，GAS 會跟 Farm.html 撞名）。前端全部在瀏覽器算（零延遲），`FarmServer.js` 只負責雲端存檔與多人同步。接接樂改用 `?game=catch` 開。
 - `docs/farm-roadmap.md`：農場路線圖（目前做到哪、下一步）。
+- `docs/handoff.md`：**交接文件**：工作方式、上線流程、開發工具（`tools/nai-gen.js`、`tools/real-ai.js` 真 AI 測試、`tools/pw-play.js` 本機開遊戲截圖）、所有畫風與生圖提示詞範本、未完成事項。新接手先讀這份。
 - 美術：`assets/chibi/`（Q 版主角：`player/` 是造型 a，`look_<b~f>/` 是其他造型，各有 walk／hoe／water）、`assets/hero/<a~f>.webp`（主角各造型的正常立繪）、`assets/npc/`（鎮上居民立繪）、`assets/animal/`（動物），`Farm.html` 從 jsDelivr 的 main 分支載入；試玩版打包時把圖片嵌進網頁。
 - 圖鑑（合成）圖片存哪裡：固定物品的圖示在 repo 的 `assets/icons/i_<物品代號>.webp`（96px，NovelAI 畫，`Farm.html` 的 `ITEM_PIC` 清單登記才會用，沒登記或載不到就顯示 `ITEM_IC` 的 emoji）；智能合成的發明圖示不在 repo，存在試算表「Farm_Icons」分頁（一個發明一列、只存自己名下）＋玩家瀏覽器本機 `farm_icons:<玩家>`；地圖上的採集點、攤子、海邊小物在 `assets/props/`。新增物品圖示：畫好轉 webp 放進 `assets/icons/`，再把代號加進 `ITEM_PIC`，上線後 jsDelivr 才讀得到。
 - `tools/nai-gen.js`：開發用生圖工具；`tools/img-card.py`：把圖和實際對話、檢查結論做成卡片給使用者看（檢查圖片的固定流程）；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動；預設成人模式關閉，使用者要求時可開啟測親密姿勢）；`.claude/skills/3g-pair-test/`：陪使用者一起測試、看圖、討論修正的流程。
