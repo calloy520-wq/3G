@@ -142,6 +142,7 @@
   details.tip.stamx > summary { color: inherit; font-size: 15px; padding: 6px 0; }
   ul.perks { list-style: none; margin: 2px 0 8px; padding: 6px 10px; background: rgba(255,255,255,.45); border-radius: 6px; font-size: 13px; color: #a8957a; }
   ul.perks li { padding: 2px 0; } ul.perks li.got { color: #3d2c18; }
+  .hagb small.hp { font-size: 11px; opacity: .75; }
   .ctabs button { flex: 1; padding: 4px 0; font-size: 18px; line-height: 1.1; white-space: nowrap; min-width: 0; }
   @media (max-width: 480px) { .ctabs button { font-size: 15px; } .ctabs { gap: 3px; } }
   .ctabs button small { display: block; font-size: 11px; }
@@ -655,15 +656,16 @@
   }
   /* ---------- 殺價：三回合，看口才、交情和運氣；每家店每天一次 ---------- */
   var HAGGLE_MOVES = [
-    { k: 'plead', name: '誠懇求情', base: 0.55, gain: 0.06, say: '老闆～我剛來鎮上，手頭真的很緊……' },
-    { k: 'friend', name: '搬出交情', base: 0.25, gain: 0.1, aff: true, say: '我們都這麼熟了，算便宜點嘛？' },
-    { k: 'praise', name: '誇她的店', base: 0.6, gain: 0.05, say: '整條街就妳家的東西最好！' },
-    { k: 'walk', name: '假裝要走', base: 0.38, gain: 0.12, say: '那……我去別家看看好了。' },
-    { k: 'modern', name: '現代話術', base: 0.32, gain: 0.16, lv: 4, say: '老闆，薄利多銷，回頭客才是王道啊！' }
+    { k: 'plead', name: '誠懇求情', base: 0.55, gain: 0.08, say: '老闆～我剛來鎮上，手頭真的很緊……' },
+    { k: 'friend', name: '搬出交情', base: 0.25, gain: 0.12, aff: true, say: '我們都這麼熟了，算便宜點嘛？' },
+    { k: 'praise', name: '誇她的店', base: 0.6, gain: 0.07, say: '整條街就妳家的東西最好！' },
+    { k: 'walk', name: '假裝要走', base: 0.38, gain: 0.14, say: '那……我去別家看看好了。' },
+    { k: 'modern', name: '現代話術', base: 0.32, gain: 0.18, lv: 4, say: '老闆，薄利多銷，回頭客才是王道啊！' }
   ];
   var HAGGLE_OK = ['……好吧好吧，算妳會說話。', '唉，誰叫我心軟呢。', '妳這張嘴喔……行，再便宜一點。', '哈哈，有意思，就依妳。'];
   var HAGGLE_NO = ['這價錢我可虧大了！', '不行不行，小本生意。', '妳當我傻呀？', '……再說我可要漲價了。'];
   var HAGGLE = null;
+  var HAG_HELP = '<details class="tip"><summary>❓ 怎麼玩</summary><p class="pr">選一招，% 是成功率；失敗扣 1 ♥，扣光就停（已砍的留一半）。<br>折扣今天整天有效。</p></details>';
   function dealRate(id) { var d = S.deals && S.deals[id]; return d && d.day === S.day ? d.rate : 0; }
   function dealTag(id, sell) { var r = dealRate(id); return r ? '<span class="deal">' + (sell ? '加價' : '打折') + ' ' + Math.round(r * 100) + '%</span>' : ''; }
   function haggleBtn(id, sell) {
@@ -672,7 +674,7 @@
     return '<div class="btns"><button type="button" data-haggle="' + id + '">💬 殺價（' + (sell ? '賣得更貴' : '買得更便宜') + '）</button></div>';
   }
   function startHaggle(id) {
-    HAGGLE = { id: id, round: 0, rate: 0, patience: 2, log: [] };
+    HAGGLE = { id: id, round: 0, rate: 0, patience: 3, log: [] };
     haggleStep('');
   }
   function haggleStep(line) {
@@ -682,20 +684,22 @@
     var body = '<div class="hag"><div class="bar"><i style="width:' + Math.round(H.rate / max * 100) + '%"></i></div><p class="pr">已經砍下 <b>' + Math.round(H.rate * 100) + '%</b>（最多 ' + Math.round(max * 100) + '%）・第 ' + Math.min(3, H.round + 1) + '／3 回合・老闆耐心 ' + '♥'.repeat(Math.max(0, H.patience)) + '</p>' +
       H.log.slice(-4).map(function (t) { return '<p class="hl">' + esc(t) + '</p>'; }).join('') + '</div>';
     if (done) {
-      var angry = H.patience <= 0, rate = angry ? 0 : Math.min(max, H.rate);
+      var angry = H.patience <= 0, rate = Math.min(max, angry ? Math.floor(H.rate * 50) / 100 : H.rate);   /* 氣走也保留已經砍下的一半，好感不扣 */
       S.deals = S.deals || {}; S.deals[H.id] = { day: S.day, rate: rate };
       gainXp('talk', angry ? 2 : 4 + Math.round(rate * 30));
-      if (angry && CAST[H.id]) addAff(H.id, -1);
       if (rate >= 0.25) banner('💰 殺價大成功！', NPC[H.id].name + '今天給妳打 ' + Math.round((1 - rate) * 100) / 10 + ' 折');
       save();
-      return showPanel(npcHead(H.id, angry ? '哼，不賣了不賣了！今天別再跟我講價！' : rate ? '好啦好啦，今天就給妳這個價。' : '……就這樣吧。') + body + '<div class="btns"><button class="main" type="button" data-npc="' + H.id + '">回到店裡</button></div>', true);
+      return showPanel(npcHead(H.id, angry ? (rate ? '哼，夠了夠了！剛才講好的給妳一半，今天別再跟我講價！' : '哼，不講了不講了！今天別再跟我講價！') : rate ? '好啦好啦，今天就給妳這個價。' : '……就這樣吧。') + body + '<div class="btns"><button class="main" type="button" data-npc="' + H.id + '">回到店裡</button></div>', true);
     }
-    showPanel(npcHead(H.id, H.round ? '還想怎樣？' : '嗯？想講價？') + body + '<div class="btns hagb">' + moves.map(function (m) { return '<button type="button" data-hmove="' + m.k + '">' + m.name + '</button>'; }).join('') + '</div>', true);
+    showPanel(npcHead(H.id, H.round ? '還想怎樣？' : '嗯？想講價？') + body + '<div class="btns hagb">' + moves.map(function (m) { return '<button type="button" data-hmove="' + m.k + '">' + m.name + ' <small class="hp">' + Math.round(hagChance(m, H.id) * 100) + '%</small></button>'; }).join('') + '</div>' + HAG_HELP, true);
+  }
+  function hagChance(m, id) {
+    var aff = CAST[id] ? gstate(id).aff : 0, talk = skillLv('talk');
+    return Math.max(0.05, Math.min(0.97, m.base + talk * 0.045 + aff / 100 * (m.aff ? 0.5 : 0.15) + (talk >= 10 ? 0.3 : 0) + (spouseIs('qiandau') ? 0.12 : 0)));
   }
   function haggleMove(k) {
     var H = HAGGLE, m = HAGGLE_MOVES.filter(function (x) { return x.k === k; })[0]; if (!H || !m || H.round >= 3 || H.patience <= 0) return;
-    var aff = CAST[H.id] ? gstate(H.id).aff : 0, talk = skillLv('talk');
-    var p = m.base + talk * 0.045 + aff / 100 * (m.aff ? 0.5 : 0.15) + (talk >= 10 ? 0.3 : 0) + (spouseIs('qiandau') ? 0.12 : 0);
+    var p = hagChance(m, H.id);
     H.round++; H.log.push('妳：「' + m.say + '」');
     if (Math.random() < p) {
       var g = m.gain * (Math.random() < 0.15 ? 2 : 1);
