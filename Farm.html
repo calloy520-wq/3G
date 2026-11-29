@@ -2739,7 +2739,7 @@
     if (b.dataset.mdesign === 'back') return openStarter();
     if (b.dataset.mdesign === 'ok') return saveModernDesign();
     if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) {
-      var stk = b.dataset.starter; if (S.avatar.wardrobe.indexOf(stk) < 0) S.avatar.wardrobe.push(stk); S.avatar.outfit = stk; save();
+      var stk = b.dataset.starter; resetStarter(); if (S.avatar.wardrobe.indexOf(stk) < 0) S.avatar.wardrobe.push(stk); S.avatar.outfit = stk; save();
       if (HAS_GAS && (S.avatar.bodyTags || stk !== 'farm' || isMale())) return introPortrait();
       introAt++; return showIntro();
     }
@@ -4143,19 +4143,25 @@
       STARTERS.map(function (k) { var o = outfitOf(k); return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + (k === 'modern' && HAS_GAS ? '妳穿越那天穿的衣服——自己寫是什麼樣子' : STARTER_DESC[k]) + '</span></span><button type="button" data-starter="' + k + '">' + (k === 'modern' && HAS_GAS ? '自己寫' : '穿這件') + '</button></div>'; }).join('') +
       '<p class="pr">開場會有兩套：農家衣＋這裡選的一套（穿在身上）。沒選的之後在牧歌商行的布莊買得到。</p>', true);
   }
+  /* 創角時回頭重選：先把上一次選的那套（含自己寫的穿越衣）收回，只留農家衣，才不會越選越多件 */
+  function resetStarter() {
+    if (S.intro) return;
+    var A = S.avatar; A.custom = []; A.wardrobe = A.wardrobe.filter(function (k) { return k === 'farm'; }); if (A.wardrobe.indexOf('farm') < 0) A.wardrobe.unshift('farm'); A.outfit = 'farm';
+  }
   /* 穿越時的衣服：玩家自己寫（現代服裝照原文翻，不強制古風），創角這一次免費 */
   function openModernDesign(msg) {
+    var prev = (S.avatar.custom || []).filter(function (c) { return c.name === '穿越時的衣服'; }).pop();
     showPanel('<div class="vn">' + npcHead('mayor', '妳說妳從很遠的地方來……那天妳穿的是什麼樣的衣服？') + '</div>' +
       '<p class="pr">用中文寫穿越那天穿的衣服，例如「白色連帽衛衣、牛仔褲、球鞋」。不寫就用毛衣（男主角是連帽衫）配牛仔褲。</p>' +
-      '<textarea class="txt" id="mdText" maxlength="80" rows="3" placeholder="穿越那天穿的衣服……"></textarea><p id="mdMsg" class="pr">' + esc(msg || '') + '</p>' +
+      '<textarea class="txt" id="mdText" maxlength="80" rows="3" placeholder="穿越那天穿的衣服……">' + esc(prev ? prev.zh : '') + '</textarea><p id="mdMsg" class="pr">' + esc(msg || '') + '</p>' +
       '<div class="btns"><button type="button" data-mdesign="back">返回</button><button class="main" type="button" data-mdesign="ok">就是這身</button></div>', true);
   }
   function saveModernDesign() {
     var t = ((document.getElementById('mdText') || {}).value || '').trim(), m = document.getElementById('mdMsg');
-    var wear = function () { if (S.avatar.wardrobe.indexOf('modern') < 0) S.avatar.wardrobe.push('modern'); S.avatar.outfit = 'modern'; save(); introPortrait(); };
+    var wear = function () { resetStarter(); if (S.avatar.wardrobe.indexOf('modern') < 0) S.avatar.wardrobe.push('modern'); S.avatar.outfit = 'modern'; save(); introPortrait(); };
     if (!t) return wear();
     if (m) m.textContent = '請裁縫看看……';
-    google.script.run.withSuccessHandler(function (res) { addCustomOutfit('穿越時的衣服', t, res.tags); save(); cloudSave(); introPortrait(); })
+    google.script.run.withSuccessHandler(function (res) { resetStarter(); addCustomOutfit('穿越時的衣服', t, res.tags); save(); cloudSave(); introPortrait(); })
       .withFailureHandler(function (err) { if (m) m.textContent = '沒做成：' + (err && err.message ? err.message : '連線不穩') + '（可以再按一次，或清空用預設）'; }).farmDescribe(CLOUD.name, 'outfit', t, S.avatar.gender);
   }
   /* 創角：自訂外形或換了衣服 → 先畫大立繪給妳看，確定後才畫 Q 版 */
