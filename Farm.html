@@ -2683,21 +2683,29 @@
   }
 
   /* ---------- 溫泉 ---------- */
+  var SPA_WITH = [];   /* 這次一起泡的其他家人（主角以外，最多 2 位，再加池子裡的鎮民補到 2 位） */
   function soak(withId) {
     if (S.spaDay !== S.day) S.spaN = 0;
     if ((S.spaN || 0) >= (spouseIs('xiangning') ? 2 : 1)) return toast('今天已經泡過了，明天再來');
     var mates = GEN_IDS.filter(function (id) { var st = gstate(id); return st.married || st.joined; });
+    if (withId === 'all') {   /* 全家一起泡：好感最高的最多 3 位妻子／同伴 */
+      var fam = mates.slice().sort(function (a, b) { return gstate(b).aff - gstate(a).aff; }).slice(0, 3);
+      SPA_WITH = fam.slice(1); withId = fam[0];
+    } else SPA_WITH = [];
     if (withId === undefined && mates.length) {
       var nowIn = S.spring ? spaNow() : [];
       return showPanel('<h2>泡溫泉</h2>' + (nowIn.length ? '<p class="pr">♨ 現在泡湯中：' + nowIn.map(function (x) { return CAST[x].name; }).join('、') + '（' + nowIn.length + ' 人），點池子裡的人可以一起泡。</p>' : '') + '<p>要一個人泡，還是邀誰一起？一起泡會增加好感，有開生圖的話會畫下那一刻。</p><div class="scroll">' +
         mates.map(function (id) { return '<div class="row"><span class="nm">' + CAST[id].name + '<br><span class="pr">' + hearts(gstate(id).aff) + '</span></span><button type="button" data-spa="' + id + '">邀她</button></div>'; }).join('') +
-        '</div><div class="btns"><button type="button" data-spa="-">一個人泡</button><button type="button" data-close>不泡了</button></div>', true);
+        '</div><div class="btns">' + (mates.length >= 2 ? '<button class="main" type="button" data-spa="all">全家一起泡（' + Math.min(3, mates.length) + ' 位）</button>' : '') + '<button type="button" data-spa="-">一個人泡</button><button type="button" data-close>不泡了</button></div>', true);
     }
     S.spaDay = S.day; S.spaN = (S.spaN || 0) + 1;
     if (withId && CAST[withId]) {
       S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + (S.spring >= 2 ? 80 : 60)); S.minutes += 60; if (WALK[withId]) WALK[withId].wait = 30;
-      var st2 = gstate(withId); addAff(withId, 4, false); st2.lastTalk = S.day; refreshHud(); cloudSave('force');
-      return eventPanel(withId, 'spring', '♨ 和' + CAST[withId].name + '一起泡溫泉', '熱氣氤氳，' + CAST[withId].name + '臉頰紅紅的。體力恢復了，好感 +4。');
+      var st2 = gstate(withId); addAff(withId, 4, false); st2.lastTalk = S.day;
+      SPA_WITH.forEach(function (x) { addAff(x, 4, false); gstate(x).lastTalk = S.day; });
+      refreshHud(); cloudSave('force');
+      var names = [withId].concat(SPA_WITH).map(function (x) { return CAST[x].name; }).join('、');
+      return eventPanel(withId, 'spring', '♨ 和' + names + '一起泡溫泉', '熱氣氤氳，' + names + (SPA_WITH.length ? '擠在池子裡說說笑笑，' : '臉頰紅紅的，') + '體力恢復了，好感各 +4。');
     } S.stamina = Math.max(S.stamina, Math.min(stamMax(), S.stamina + (S.spring >= 2 ? 80 : 60))); S.minutes += 60; fade = 0.7;
     refreshHud(); toast('泡了一小時溫泉，全身暖呼呼，體力恢復了！');
   }
@@ -3208,7 +3216,7 @@
     var st = gstate(id), t = st.mem && st.mem.turns.length ? st.mem.turns[st.mem.turns.length - 1] : null, d = dateParts();
     var place = ev === 'bed' ? '玩家家裡的臥房，夜裡兩人同床' : ev === 'spring' ? '玩家家樹林裡的露天溫泉，兩人一起泡湯' : chatPlace(id);
     var cut = LAST_CUT && LAST_CUT.at && Date.now() - LAST_CUT.at < 30000 ? LAST_CUT.text + '\n' : ''; LAST_CUT = null;   /* 剛播完的過場整段給導演 */
-    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: ev === 'spring' ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : [] };
+    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, 2) : [] };
   }
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
@@ -3424,7 +3432,7 @@
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
       if (id === 'hongling' && /^c1/.test(story().step || '')) return;   /* 第一章她在酒館等妳送吃的，不出門 */
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
-      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18) && spa < 2) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
+      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 2 ? 0.3 : 0.18) && spa < 3) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
       if (slot < 2 && st.met && r2 > (g.kind === 'general' ? 0.72 : 0.88)) return out.push({ id: id, where: 'hill', spot: 'hill' });
       var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
       if (r < p && town < 8) { town++; out.push({ id: id, where: 'village', spot: TOWN_SPOTS[Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
@@ -3492,7 +3500,7 @@
   function spaNow() { return walkPlan().filter(function (w) { return w.spot === 'spa'; }).map(function (w) { return w.id; }); }
   /* 聊天時告訴 AI 她現在在哪、在做什麼（溫泉、後山、街上偶遇） */
   /* 同框的人：她在溫泉時，另一位一起泡的（最多 1 位，加上她和妳共 3 人） */
-  function sameShot(id) { return walkPlan().some(function (w) { return w.id === id && w.spot === 'spa'; }) || (S.spring && WALK[id] && WALK[id].w.spot === 'spa') ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : []; }
+  function sameShot(id) { return walkPlan().some(function (w) { return w.id === id && w.spot === 'spa'; }) || (S.spring && WALK[id] && WALK[id].w.spot === 'spa') ? spaNow().filter(function (x) { return x !== id; }).slice(0, 2) : []; }
   function chatPlace(id) {
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id];
     if (w && w.spot === 'spa') { var o = spaNow().filter(function (x) { return x !== id; }).map(function (x) { return CAST[x].name; }); return '正在玩家家樹林裡的露天溫泉泡澡（傍晚、熱氣氤氳，身上只有浴巾，頭上放著小毛巾）' + (o.length ? '，一起泡的還有：' + o.join('、') : '，只有她一個人') + '。她知道自己正在泡澡'; }

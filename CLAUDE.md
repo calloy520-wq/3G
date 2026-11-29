@@ -51,7 +51,7 @@
 - 雞（v19）：吃飽的大雞每天自動在雞窩下 1 顆蛋（沒餵三成機會），存在 `S.nest`（上限 `NEST_MAX` 12，不收也會累積、滿了停）；雞舍點雞窩 `openNest` 收蛋／孵蛋。孵蛋要 ≥2 隻大雞，孵蛋箱 `S.hatch`（最多 2 顆、3 天），小雞 `a.baby` 天數，吃飽才長，5 天變大雞。雞舍上限 8（孵蛋中也算，`homeCount`）。牧歌商行可賣動物（`ANIMAL_SELL`×好感加成）或把大雞處理成雞肉 ×2（`meat_chicken`）。灶台家常菜 `HOME_DISHES`（產物 `h_<id>`，有 `stam`，背包點了就吃）。牛羊仍要自己擠奶剪毛。
 - 出門晃晃（v19）：`walkPlan()` 依日期＋時段（7–11、11–17、17–21 點）決定誰出門，同一時段固定、每天不同；去鎮上街道廣場（`TOWN_SPOTS`）、白天偶爾上後山、傍晚到妳挖好的溫泉泡（好感 15 以上）。前端 `WALK` 走動、`drawWalkers`（藍名牌），點她 `meetWalker` 聊天；香凝閣姑娘街上偶遇免點牌費（當天 `paidDay`）。出門的人不會出現在店裡「在場的人」（`isOut`）。同伴、妻子、掌櫃不出門。
 - 後山（v19，地圖 id `hill`，`buildHill()` 34×24）：農場樹林東邊 (39,21～22) 出去。北邊石壁 `c`、礦脈 `I`（十字鎬，每條每天 3 下，銅／鐵／玉或石料）、藥草叢 `Y`（每天採一次，草藥＋機率香菇 `mushroom`）、東南小潭（釣魚、裝水、小瀑布）。每日紀錄 `S.hill = { day, mine, herb }`。鎮上的人白天會上後山晃（武將比較常來）。
-- 泡湯 Q 版 `assets/chibi/bath/<id>.webp`（NAI 畫，頭上毛巾、只露肩膀）；溫泉上方顯示「♨ 泡湯中 N 人」（`spaNow()`，最多 2 位鎮民，加上主角共 3 人）。聊天時 `chatPlace(id)` 把地點與情境（泡澡中、一起泡的人、後山、街上偶遇）送進 `farmChat` 與生圖的 `place`。
+- 泡湯 Q 版 `assets/chibi/bath/<id>.webp`（NAI 畫，頭上毛巾、只露肩膀）；溫泉上方顯示「♨ 泡湯中 N 人」（`spaNow()`，最多 3 位鎮民）；泡溫泉可邀一位或「全家一起泡」（好感最高的最多 3 位妻子／同伴，`SPA_WITH`），事件圖同框補到她＋2 位。聊天時 `chatPlace(id)` 把地點與情境（泡澡中、一起泡的人、後山、街上偶遇）送進 `farmChat` 與生圖的 `place`。
 - 溫泉要自己挖：`S.spring` 0 冒熱氣的石縫 → 1 露天溫泉（十字鎬＋石 15、木 10，不用錢）→ 2 竹籬溫泉（石 30、木 40，燈籠櫻花、訪客變多、泡一次 +80）。圖是 NovelAI 畫的整張 `assets/props/sp0~2.webp`（`drawSpringBig`）。`SPRING_COST`、`openSpringBuild`。舊存檔 migrate 成 1（本來就有，不收回）。
 - 登入：裝置記得上次名字（`farm_name`）就自動讀取（`autoLogin`，可按「不是我」換）；選單「換玩家」會關掉自動登入（`farm_auto = 0`）。
 - 衣服自訂：創角一次免費；之後要木匠鋪的「私人裁縫台」`S.tailor`（瓦房後）＋每次 1 匹萬能布料 `bag.cloth`（布莊買或羊毛 3 織 1）。
@@ -71,7 +71,7 @@
 - **登場人物全部是成年人**。設定、台詞、立繪都以成年人呈現（角色的正面提示詞寫成年外觀即可）。
 - API Key 只放 GAS「指令碼屬性」，名稱和 FATE 一樣都接受：OpenRouter `OAPIKEY`／`OPENROUTER_API_KEY`，NovelAI `NAI_API_KEY`／`NAIKEY`／`NOVELAI_API_KEY`／`NAPIKEY`（`KEY_NAMES_`，照順序取第一個有值的），程式只用名稱讀取。
 - OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
-- 導演也接事件圖（v19）：`farmEventImage(name, id, ev, adult, look, ctx)`，`ctx` 由前端 `evCtx()` 給最近一回合對話、地點、視角、同框的人；導演在事件場景裡重新決定構圖，失敗退回固定畫面。多人：同框最多 3 人（她＋`others` 1 位＋主角），3 人用橫圖。視角 `localStorage farm_view`（`pov` 預設／`third`），生圖設定可切換：第一人稱主角就是鏡頭，任何場景（溫泉、同床）都完全不畫主角，只畫她和同框的人，第三人稱主角照外形與衣服入鏡、可露臉（導演寫 `player_action`）。
+- 導演也接事件圖（v19）：`farmEventImage(name, id, ev, adult, look, ctx)`，`ctx` 由前端 `evCtx()` 給最近一回合對話、地點、視角、同框的人；導演在事件場景裡重新決定構圖，失敗退回固定畫面。多人：同框最多她＋`others` 2 位（第一人稱 3 人；第三人稱再加主角共 4 人），3 人以上用橫圖。視角 `localStorage farm_view`（`pov` 預設／`third`），生圖設定可切換：第一人稱主角就是鏡頭，任何場景（溫泉、同床）都完全不畫主角，只畫她和同框的人，第三人稱主角照外形與衣服入鏡、可露臉（導演寫 `player_action`）。
 - 事件圖給導演劇情原文（參考 FATE）：前端 `cutscene()` 記下整段台詞（`LAST_CUT`），過場結束 30 秒內出現的事件圖把整段＋事件文字交給導演；伺服器 `FARM_EVENT_RULES_`：畫劇情最後那一刻、地點時間照劇情（夜晚／燈籠＝夜景）、最近聊天與記憶只當背景不能換掉場景（成親就是成親）、打鬥一定拿招牌武器、試吃會節慶要有人群、只畫劇情裡出現的道具。聊天回覆 2～4 句、150 字內，可用括號寫動作神情，讓導演讀得到畫面。
 - 事件圖不預設姿勢：前端 `evCtx()` 把事件標題與台詞（`story`）、記憶 `summary`、最近對話 `turns` 交給導演，由導演讀劇情決定姿勢、服裝（含主角 `player_outfit`）、構圖；`FARM_EVENT_SCENES_` 的固定畫面只在導演失敗時用。
 - 髮型可換（`farmHairLook_`）：導演在服裝／動作／畫面寫了髮型（hair down、ponytail、braid、updo…）就把固定長相裡的髮型拿掉（保留髮色、長度、飾品），原髮型放負面詞；原本沒寫瀏海時補 `parted bangs, forehead`、擋 `blunt bangs`，避免放下頭髮後自己長出齊瀏海變幼。

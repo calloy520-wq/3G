@@ -555,7 +555,7 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   for (const ev of ['duel', 'defend', 'feast', 'lantern', 'moon', 'qixi', 'newyear', 'heart60', 'heart80', 'bed']) { c.farmEventImage('甲', 'hongling', ev); assert.ok(sent.input.includes('adult woman'), ev); }
 });
 
-test('farm：溫泉最多 3 人（她＋另一位＋主角）、第三人稱主角入鏡', () => {
+test('farm：溫泉第三人稱最多 4 人（她＋2 位＋主角）、第一人稱 3 人', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ NAI_API_KEY: 'n' });
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
@@ -563,14 +563,14 @@ test('farm：溫泉最多 3 人（她＋另一位＋主角）、第三人稱主�
   const c = load(st);
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third', others: ['meier', 'xue'] });
   const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(caps.length === 3 && sent.input.includes('3girls') && sent.parameters.width === 1216, '三人、橫圖');
-  assert.ok(caps[1].includes('girl, adult woman') && caps[2].includes('long pink hair') && !caps[2].includes('face not visible'), '另一位＋主角（第三人稱露臉）');
+  assert.ok(caps.length === 4 && sent.input.includes('4girls') && sent.parameters.width === 1216, '四人、橫圖');
+  assert.ok(caps[1].includes('girl, adult woman') && caps[3].includes('long pink hair') && !caps[3].includes('face not visible'), '另兩位＋主角（第三人稱露臉）');
   assert.ok(caps.every(x => !/\bnude\b/.test(x)), '成人關閉不露');
   const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(ucs.length === 3 && ucs[2].includes('beauty mark') && ucs[2].includes('golden eyes') && !ucs[2].includes('pink hair') && !ucs[2].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
-  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: ['meier'] });
+  assert.ok(ucs.length === 4 && ucs[3].includes('beauty mark') && ucs[3].includes('golden eyes') && ucs[3].includes('silver hair') && !ucs[3].includes('pink hair') && !ucs[3].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: ['meier', 'xue', 'cuiwei'] });
   const capsPov = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(capsPov.length === 2 && sent.input.includes('2girls') && capsPov.every(x => !x.includes('long pink hair')), '第一人稱：她＋另一位，完全沒有主角');
+  assert.ok(capsPov.length === 3 && sent.input.includes('3girls') && capsPov.every(x => !x.includes('long pink hair')), '第一人稱：她＋另 2 位（最多 3 人），完全沒有主角');
   c.farmEventImage('甲', 'xiangning', 'bed', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third' });
   const caps2 = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(caps2.length === 2 && caps2[1].includes('long pink hair') && !caps2[1].includes('face not visible'), '第三人稱：主角入鏡、可以露臉');
