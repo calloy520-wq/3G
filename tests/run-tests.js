@@ -861,11 +861,12 @@ test('farm：劇情與圖一致的硬檢查——玩家說的脫衣、睡衣、�
   assert.ok(H.outfit.includes('nude'), '泡湯照常裸露');
 });
 
-test('farm：生圖畫風可選甜美／華麗，亂給的值退回甜美', () => {
+test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動畫，亂給的值退回甜美', () => {
   const c = load();
-  c.farmSetStyle_('glam'); assert.strictEqual(c.FARM_STYLE_, 'glam');
+  c.farmSetStyle_('anime'); assert.strictEqual(c.FARM_STYLE_, 'anime');
   const g = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
-  assert.ok(/rim lighting/.test(g.input) && !/pastel colors/.test(g.input));
+  assert.ok(/anime screencap/.test(g.input) && !/pastel colors/.test(g.input));
+  c.farmSetStyle_('glam'); assert.strictEqual(c.FARM_STYLE_, 'anime', '舊版的華麗當成動畫');
   c.farmSetStyle_('xxx'); assert.strictEqual(c.FARM_STYLE_, 'sweet');
   c.farmSetStyle_(undefined); assert.strictEqual(c.FARM_STYLE_, 'sweet');
   const s = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
