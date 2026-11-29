@@ -1617,6 +1617,7 @@
   function debrisAt(x, y) { return M.id === 'farm' ? world().debris[fidx(x, y)] : null; }
   function walkable(x, y) {
     var t = getT(x, y);
+    if (t === 'Y' && M && M.id === 'hill' && hillDay().herb[y * HW + x]) return true;   /* 採過的藥草叢可以踩過去，明天長回來 */
     if (!(t === 'g' || t === 'p' || t === 's' || t === 'b' || t === 'G' || t === 'F' || t === 'A')) return false;
     var d = debrisAt(x, y);
     if (d && DEBRIS[d.k].block) return false;
