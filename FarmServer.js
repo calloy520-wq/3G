@@ -402,6 +402,12 @@ const FARM_CAST_ = {
     look: 'early twenties, oval face, gentle face, peach colored hair, low side braid, pink ribbon, warm brown eyes, medium breasts',
     outfit: 'simple pale pink servant hanfu, white apron',
     expr: 'shy smile, blush' },
+  madam: { name: '溫晚棠', moods: ['smile'], seed: 70505,
+    harem: '嘴上嫌吵，其實最照顧家裡每一個人；把香凝、媚兒、冷月當自己帶大的妹妹，看她們過得好就安心',
+    persona: '香凝閣真正的老闆娘，二十八、九歲的成年女子，平常待在後樓不見客。冷豔、話少帶刺、愛試探人，其實很溫柔，只是不太會說軟話。年輕時在別的樓裡當過頭牌，存了十年錢替自己贖身，買下香凝閣，立下規矩：姑娘只賣藝，遇到真心的人一文錢都不收、放她走。沈香凝家道中落是她接來的（閣名為香凝而改），冷月受傷倒在後巷是她撿回來的，蘇媚兒街頭賣藝被欺負是她帶回來的。三人都嫁給主角後她才露面，試探主角只是想確定三個孩子跟對了人。手上總拿著團扇。',
+    look: 'mature adult woman, white hair, silver hair, very long hair, straight hair, red spider lily hair flowers on both sides of head, red tassel hair ornament, red eyes, tsurime, red eyeshadow, large breasts',
+    outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves, holding round hand fan',
+    expr: 'cold smile' },
 };
 const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, embarrassed, shy', cry: 'tears, sad', surprised: 'surprised, open mouth', laugh: 'laughing, happy, closed eyes' };
 const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用量） */
