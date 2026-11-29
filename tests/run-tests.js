@@ -711,6 +711,25 @@ test('farm：多人同框最多 5 位角色（第一人稱 5 人、第三人稱�
   assert.ok(/1boy, 5girls, hetero/.test(sent.input) && sent.parameters.negative_prompt.includes('6+girls'), '男主角：1boy, 5girls, hetero，擋 6+girls');
 });
 
+test('farm：多人同框擋比自己大的胸部尺寸（大小不互相傳染），單人不加', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  for (const adult of [false, true]) {
+    c.farmEventImage('甲', 'xue', 'spring', adult, '', { others: ['doctor', 'lengyue'] });
+    const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
+    assert.ok(/\bhuge breasts\b/.test(ucs[0]) && /\blarge breasts\b/.test(ucs[0]) && !/\bmedium breasts\b/.test(ucs[0]), '司徒雪（medium）擋 large／huge');
+    assert.ok(!/breasts/.test(ucs[1]), '白芷（huge）不擋');
+    assert.ok(/\bmedium breasts\b/.test(ucs[2]) && /\bhuge breasts\b/.test(ucs[2]), '冷月（small）擋 medium／large／huge');
+  }
+  c.farmEventImage('甲', 'xue', 'spring', false, '', {});
+  assert.ok(!sent.parameters.v4_negative_prompt || !sent.parameters.v4_negative_prompt.caption.char_captions.length, '單人沒有角色負面詞');
+  assert.ok(!/huge breasts|large breasts/.test(sent.parameters.negative_prompt), '單人主負面詞也不加尺寸');
+  assert.strictEqual(c.farmCrossUc_('huge breasts, black hair', 'brown hair, medium breasts').split(', ').filter(t => /breasts/.test(t)).join('|'), 'large breasts|huge breasts');
+});
+
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ NAI_API_KEY: 'n' });

@@ -752,7 +752,10 @@ function farmCrossUc_(theirs, own) {
     if (/mole|beauty mark/.test(t) && /mole|beauty mark/.test(mine)) return;   /* 自己也有痣：不擋別人的痣，不然兩個人的痣互相抵消 */
     if (FARM_MARK_RE_.test(t)) out.push(t);
   });
-  return out.filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 14).join(', ');
+  /* 身材大小也會互相傳染（例：司徒雪 medium 被畫成跟白芷 huge 一樣大）：照 NovelAI 官方建議，用自己的角色負面詞擋掉比自己大的尺寸；huge 不擋、沒寫大小的不擋 */
+  const sizes = ['small', 'medium', 'large', 'huge'], m = mine.match(/\b(small|medium|large|huge) breasts\b/);
+  const bigger = m ? sizes.slice(sizes.indexOf(m[1]) + 1).map(function (z) { return z + ' breasts'; }) : [];
+  return out.filter(function (t, i, a) { return a.indexOf(t) === i && !/\bbreasts\b/.test(t); }).slice(0, 14).concat(bigger).join(', ');
 }
 /* 導演指定了髮型（放下頭髮、綁馬尾、盤髮……）時，固定長相裡的髮型換掉，只留髮色、長度、髮質與飾品，原本的髮型改放負面詞 */
 const FARM_HAIRSTYLE_RE_ = /(hair down|loose hair|hair let down|unbound hair|hair up|ponytail|twin ?tails|twintails|updo|\bbuns?\b|hair bun|braids?|braided)/i;
