@@ -10,6 +10,8 @@ description: 3G 專案的 NovelAI 生圖流程：用鎖定的「日系甜美」�
 
 ## 固定規則
 
+0. **配合使用者**：使用者的判斷就是標準（畫風、尺度、好不好看），說可以就是可以；不要自行加負面詞或收緊成人關閉模式，要收緊先問。使用者定下的新偏好要寫回本技能。
+
 1. **一次只生一張，生完立刻給使用者看**（用 SendUserFile，`display: render`），再生下一張。不要一口氣生好幾張才給。
 2. **免費範圍**：`buildNaiPayload_` 會強制一次 1 張、steps ≤ 28、像素量 ≤ 1024×1024、不用底圖。不要繞過它直接組請求。
 3. **登場人物全部是成年人**：正面提示詞一定寫 `adult woman`（男性角色寫 `adult man`）。
@@ -83,8 +85,9 @@ node --check Api.js && node tests/run-tests.js
 
 ## 玩家生成的圖存哪裡
 
-- 一般圖（成人模式關閉）：可存 Drive 或預先畫好放 `assets/`。
-- **成人模式的圖不可放 git（公開 repo）也不建議放 Drive**：網頁以部署者身分執行，圖會進部署者帳號，透過 Drive 傳給玩家等於散布露骨內容，有帳號被停用的風險。改存玩家瀏覽器（IndexedDB），存檔只記生圖參數（提示詞、seed、尺寸、scale）以便重畫。
+- 遊戲內每回合生的圖（聊天、事件、「我」）**只回傳前端、存玩家瀏覽器 IndexedDB**（全部最多 `IMG_MAX` 60 張），不存雲端、不存 Drive。
+- 開發時預先畫好、使用者定案的圖（立繪、Q 版、建築、小物）才轉 WebP 放 `assets/`，用 jsDelivr 載入。
+- **成人模式的圖不可放 git（公開 repo）也不放 Drive**（網頁以部署者身分執行，會進部署者帳號，有停權風險）。
 
 ## 武將表情組（立繪固定、可切換）
 
@@ -109,5 +112,5 @@ node --check Api.js && node tests/run-tests.js
 
 ## 遊戲內每回合生圖的導演（2026-11-28）
 - `FarmServer.js` 的 `farmDirect_`：先請 AI 讀「玩家的話＋角色回覆＋地點時間」產生 scene／outfit／action／expression／orientation，再由 `farmDrawCast_` 組成：基本詞＋固定長相 look＋服裝＋表情＋動作＋畫面（夜景補暖光）。
-- 本機實測方法：`node <scratchpad>/real_director.js <輸出資料夾> '<情境 JSON>'`，用真的 OpenRouter＋NovelAI 跑 FarmServer.js 的同一套程式（金鑰由環境代理帶上）。
+- 本機實測方法：在 scratchpad 寫一支小腳本（scratchpad 每次 session 會清空，沒有就重寫）：用 `vm` 載入 `Api.js`＋`FarmServer.js`，假的 `UrlFetchApp` 用 Node 的 https 真的送到 OpenRouter／NovelAI（金鑰由環境代理帶上），呼叫 `farmChatImage`／`farmEventImage` 跑和遊戲同一套程式。
 - 實測結果：加導演後會出現第一人稱牽手、側身舞劍、捧小雞遞給你這類有互動的構圖；舊做法只會站著看鏡頭。
