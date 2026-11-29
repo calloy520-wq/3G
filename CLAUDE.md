@@ -21,6 +21,7 @@
 - `Farm.html`／`FarmServer.js`：三國小農場（首頁；伺服器檔不能叫 Farm.js，GAS 會跟 Farm.html 撞名）。前端全部在瀏覽器算（零延遲），`FarmServer.js` 只負責雲端存檔與多人同步。接接樂改用 `?game=catch` 開。
 - `Code.js`／`Index.html`：舊小遊戲「星塵接接樂」與 `doGet` 入口（預設開 Farm，`?game=catch` 開接接樂）。
 - `docs/farm-roadmap.md`：農場路線圖（目前做到哪、下一步）；`docs/cast.md`：全鎮角色表。
+- `docs/project-brief.md`：**全隊專案簡報**（遊戲、架構、生圖管線、角色表、規則、分工），每個 thread 開工先讀。
 - `docs/handoff.md`：**交接文件**：工作方式、上線流程、開發工具（`tools/nai-gen.js`、`tools/real-ai.js` 真 AI 測試、`tools/pw-play.js` 本機開遊戲截圖）、所有畫風與生圖提示詞範本、未完成事項。新接手先讀這份。
 - 美術：`assets/chibi/`（Q 版主角：`player/` 是造型 a，`look_<b~f>/` 是其他造型，各有 walk／hoe／water）、`assets/hero/<a~f>.webp`（主角各造型的正常立繪）、`assets/npc/`（鎮上居民立繪）、`assets/animal/`（動物）、`assets/portraits/`（表情組）、`assets/bld/`（建築）、`assets/props/`（田地小物、採集點、攤子、椰子樹、溫泉）、`assets/decor/`（裝飾）、`assets/bg/`（背景），`Farm.html` 從 jsDelivr 的 main 分支載入；試玩版打包時把圖片嵌進網頁。
 - 圖鑑（合成）圖片存哪裡：固定物品的圖示在 repo 的 `assets/icons/i_<物品代號>.webp`（96px，NovelAI 畫，`Farm.html` 的 `ITEM_PIC` 清單登記才會用，沒登記或載不到就顯示 `ITEM_IC` 的 emoji）；智能合成的發明圖示不在 repo，存在試算表「Farm_Icons」分頁（一個發明一列、只存自己名下）＋玩家瀏覽器本機 `farm_icons:<玩家>`；地圖上的採集點、攤子、海邊小物在 `assets/props/`。新增物品圖示：畫好轉 webp 放進 `assets/icons/`，再把代號加進 `ITEM_PIC`，上線後 jsDelivr 才讀得到。
