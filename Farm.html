@@ -2268,7 +2268,8 @@
     if (b.dataset.music) return spendFor('courtesan', 120, 30, RUMORS[Math.floor(Math.random() * RUMORS.length)]);
     if (b.dataset.tea) return spendFor('courtesan', 40, 12, '一壺清茶，心也靜了下來。');
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
-    if (b.dataset.general) return openGeneral(b.dataset.general);
+    if (b.dataset.general) { GEN_TAB = { id: '', tab: 'chat' }; return openGeneral(b.dataset.general); }
+    if (b.dataset.gtab) { var gt = b.dataset.gtab.split(':'); GEN_TAB = { id: gt[1], tab: gt[0] }; return openGeneral(gt[1]); }
     if (b.dataset.diary) return openDiary(b.dataset.diary);
     if (b.dataset.album) return openAlbum(b.dataset.album);
     if (b.dataset.group) { GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
@@ -2889,6 +2890,7 @@
     });
     return true;
   }
+  var GEN_TAB = { id: '', tab: 'chat' };
   function openGeneral(id, say, mood) {
     if (!say && heartCheck(id)) return;
     var g = CAST[id], st = gstate(id), first = !st.met;
@@ -2898,19 +2900,29 @@
     var canJoin = g.join && !st.joined && st.aff >= 40 && g.join.need();
     var wedOk = !st.married && st.aff >= 100 && g.wed.need() && (S.ring || 0) > 0 && S.money >= g.wed.fee;
     var pic = CHAT_NOW && CHAT_NOW.id === id ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '';
-    var html = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || g.lines[Math.floor(Math.random() * g.lines.length)]) + '</span></div></div>' +
-      '<p class="chatwhere">' + esc(placeShort(id)) + '　' + clockText() + '</p><p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
-      '<div class="scroll">' +
-      '<div class="login"><textarea id="chatIn" rows="2" maxlength="200" placeholder="想對' + g.name + '說什麼？" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
-      '<div class="btns"><button class="main" type="button" data-chat="' + id + '">說話</button><button type="button" data-ggift="' + id + '">送禮</button><button type="button" data-album="' + id + '">🖼 相簿</button><button type="button" data-diary="' + id + '">📔 日記</button></div>' +
-      '<p class="pr" style="margin:6px 0">' + (imgOn() ? '🖼 每回合生圖：開（選單可以關、可以清除本機圖片）' : '🖼 每回合生圖：關（選單可以打開）') + '</p>' +
-      (g.join && st.joined ? '<h3>工作安排</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(WORK_MODES).map(function (m) { return '<button type="button" data-work="' + id + ':' + m + '"' + ((st.work || 'auto') === m ? ' class="main"' : '') + '>' + WORK_MODES[m].split('（')[0] + '</button>'; }).join('') + '</div><p class="pr">目前：' + WORK_MODES[st.work || 'auto'] + '。每天早上做完會列在起床畫面。</p>' : '') +
+    /* 分頁：💬 聊天（專心聊天）／🛠 工作（同伴才有，下拉選單）／💍 關係（邀請、結婚）；📔 日記、🖼 相簿另開 */
+    var tab = GEN_TAB.id === id ? GEN_TAB.tab : 'chat'; if (tab === 'work' && !(g.join && st.joined)) tab = 'chat';
+    var tabBtn = function (k, label) { return '<button type="button" data-gtab="' + k + ':' + id + '"' + (tab === k ? ' class="main"' : '') + '>' + label + '</button>'; };
+    var tabs = '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (g.join && st.joined ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk ? ' ❗' : '')) +
+      '<button type="button" data-diary="' + id + '">📔 日記</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>';
+    var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || g.lines[Math.floor(Math.random() * g.lines.length)]) + '</span></div></div>' +
+      '<p class="chatwhere">' + esc(placeShort(id)) + '　' + clockText() + '　' + hearts(st.aff) + '</p>';
+    var body;
+    if (tab === 'work') body = '<h3>工作安排</h3><select id="workSel" data-wid="' + id + '" style="width:100%;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0">' +
+      Object.keys(WORK_MODES).map(function (m) { return '<option value="' + m + '"' + ((st.work || 'auto') === m ? ' selected' : '') + '>' + WORK_MODES[m] + '</option>'; }).join('') + '</select><p class="pr">每天早上做完會列在起床畫面。</p>';
+    else if (tab === 'bond') body = '<p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
       (canJoin ? '<div class="btns"><button class="main" type="button" data-recruit="' + id + '">邀請' + g.name + '來農場</button></div>' : '') +
       (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）。婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
       (wedOk ? '<div class="btns"><button class="main" type="button" data-propose="' + id + '">拿出同心結求婚' + (g.wed.fee ? '（付贖身費 ' + g.wed.fee + ' 文）' : '') + '</button></div>' : '') +
-      '</div><div class="btns"><button type="button" data-close>離開</button></div>';
+      '<p class="pr" style="margin:6px 0">' + (imgOn() ? '🖼 每回合生圖：開' : '🖼 每回合生圖：關') + '（選單→生圖設定）</p>';
+    else body = '<div class="login"><textarea id="chatIn" rows="2" maxlength="200" placeholder="想對' + g.name + '說什麼？" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
+      '<div class="btns"><button class="main" type="button" data-chat="' + id + '">說話</button><button type="button" data-ggift="' + id + '">送禮</button></div>';
+    var html = tabs + (tab === 'chat' ? head : '<div class="npc"><img src="' + img + '" alt="" style="width:64px"><div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div></div></div>') +
+      '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>';
     showPanel(html, true);
+    var ws = document.getElementById('workSel');
+    if (ws) ws.addEventListener('change', function () { gstate(id).work = ws.value; cloudSave('force'); toast(g.name + '：' + WORK_MODES[ws.value].split('（')[0] + '，交給我！'); });
     var ci = document.getElementById('chatIn');
     if (ci) ci.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatGeneral(id); } });
     if (first) cloudSave('force');
