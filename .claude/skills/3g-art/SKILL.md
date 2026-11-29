@@ -244,3 +244,14 @@ node --check Api.js && node tests/run-tests.js
   `curl -s -G https://image.novelai.net/ai/generate-image/suggest-tags --data-urlencode model=nai-diffusion-4-5-full --data-urlencode "prompt=<關鍵字>" -H "Authorization: Bearer dummy"`（金鑰由代理帶；Danbooru 網站在雲端環境連不上）
 - 例：`tiara` 是西式小皇冠；中式小金冠用 `crown hair ornament, mini crown, gold crown, chinese hairpin`＋負面詞 `tiara`（燕紅綾實測兩個 seed 都穩）；步搖沒有專屬標籤，用 `chinese hairpin, tassel hair ornament`。
 - 立繪負面詞（使用者 2026-11-29 選定）：遊戲固定的基本負面詞＋`loli, child, aged down, realistic, photorealistic, 3d`，不要再堆一長串。
+
+## 立繪重畫配方（2026-11-29 燕紅綾定案，後面 18 位照這樣做）
+目標：**盡可能像原本遊戲立繪**（`assets/npc/<id>.webp`、`assets/portraits/<id>/smile.webp`），每位出穿衣＋全裸兩張。
+1. 先查 NovelAI 標籤（上面「先查 NovelAI 標籤再寫」），髮型、飾品、衣服都用真標籤。
+2. 寫法：`--style none --scale 7 --size portrait`，取景照原本（`upper body, looking at viewer, hands out of frame`），畫風詞自己寫 `soft lighting, pastel colors, anime painting, illustration, clean lineart`，結尾 `2.1::transparent background::`（官方免費去背）。裸身開頭加 `nsfw`＋`completely nude`、加 `--adult`。
+3. 負面詞基底＝遊戲固定基本負面詞＋`loli, child, aged down, realistic, photorealistic, 3d`（約 17 詞），再依需要加：`hairclip`、會跑掉的飾品（例 `crown, tiara`）。
+4. 飾品不穩就改成素面（燕紅綾：皇冠一直變西式 → 使用者決定只留素面金髮簪 `simple gold hair stick, plain gold hairpin`）。
+5. 髮色：穿衣和裸身可以用不同的髮色負面詞，以「最像原本」為準（燕紅綾：穿衣擋 `pink hair, orange hair`、裸身只擋 `pink hair`）；紅髮加 bright 或高權重會太鮮豔。
+6. 髮型：裸身拿掉衣服後常冒出齊瀏海、側髻，要照原本補（司徒雪：`parted bangs, forehead`、負面詞 `blunt bangs, side bun, tassel`，加 `facing viewer`）。
+7. 3 個 seed（3333／4444／5555）各出穿衣＋裸身，跟原本並排（第一欄放原本），推薦一組；檔案放 `/mnt/project-files/qa/portraits-nude/NN-名字-*`，每張附 .txt。
+8. 交圖前逐張數身體部位、對照原本的髮色、髮型、飾品、眼睛、衣服細節。
