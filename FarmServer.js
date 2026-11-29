@@ -1165,7 +1165,7 @@ function farmMakeChibi(name, look, adult) {
 function farmSetChibi(name, dataUrl) {
   const nm = farmCleanName_(name);
   const d = String(dataUrl || '');
-  if (d && !/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
+  if (d && !/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
   if (d.length > FARM_CHIBI_MAX_) throw new Error('圖片太大');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
@@ -1212,6 +1212,11 @@ function farmIconSheet_() {
   }
   return sh;
 }
+// 圖鑑卡固定模板：單一物品置中、淡羊皮紙淡水彩背景，跟 V4.5 立繪同一套畫風；每張只換 {item}
+const FARM_ICON_CARD_ = {
+  prompt: 'no humans, still life, single object, centered, {item}, object focus, light parchment background, soft watercolor wash background, ethereal, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background',
+  uc: 'people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped'
+};
 // 畫一張道具圖示（大圖只回傳前端，前端縮小後用 farmSetInventIcon 存）
 function farmInventIcon(name, iconEn, adult, zhName) {
   const nm = farmCleanName_(name);
@@ -1221,9 +1226,9 @@ function farmInventIcon(name, iconEn, adult, zhName) {
     try { const t = callOpenRouterJson_('把遊戲道具的中文名稱翻成給畫圖用的英文外觀描述，只輸出 JSON：{"icon":"15 字內的英文"}', String(zhName).replace(/[<>]/g, '').slice(0, 40), { temperature: 0.3, maxTokens: 100 }); what = String(t && t.icon || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').trim().slice(0, 80); } catch (e) { what = ''; }
   }
   what = what || 'a handmade craft item';
-  const prompt = 'no humans, game item icon, painted rpg inventory item, single object, isolated, ' + what + ', vivid colors, cel shading, bold clean outline, centered, transparent background';
-  const img = generateNaiImage_({ model: NAI_MODEL_, prompt: prompt, width: 1024, height: 1024, scale: 7, adultMode: adult === true,
-    uc: 'scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded' });
+  /* 圖鑑卡（2026-11-29 使用者選定）：V4.5 Full、不去背，固定模板只換物品描述；外框由前端 CSS 套，AI 不畫框 */
+  const prompt = FARM_ICON_CARD_.prompt.replace('{item}', what);
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, prompt: prompt, width: 1024, height: 1024, scale: 6, adultMode: adult === true, uc: FARM_ICON_CARD_.uc });
   return { base64: img.base64, icon: what };
 }
 function farmSetInventIcon(name, id, dataUrl) {
@@ -1231,7 +1236,7 @@ function farmSetInventIcon(name, id, dataUrl) {
   const key = String(id || '');
   if (!/^x[a-z0-9]{2,20}$/.test(key)) throw new Error('發明代號不對');
   const d = String(dataUrl || '');
-  if (!/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
+  if (!/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
   if (d.length > FARM_ICON_MAX_) throw new Error('圖片太大');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
