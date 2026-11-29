@@ -456,7 +456,9 @@
    ['bug_butterfly', '蝴蝶', 40, 'bug'], ['bug_dragonfly', '蜻蜓', 50, 'bug'], ['bug_cricket', '蟋蟀', 35, 'bug'], ['bug_firefly', '螢火蟲', 80, 'bug'],
    /* 採集材料（後山、老梨樹、樹樁）：給合成、智能合成、送禮用 */
    ['bamboo', '竹子', 20, 'forage'], ['clay', '陶土', 25, 'forage'], ['coal', '煤炭', 40, 'ore'], ['flower', '野花', 15, 'forage'], ['pear', '梨子', 60, 'forage'],
-   ['honey', '蜂蜜', 120, 'forage'], ['silk', '蠶絲', 200, 'forage'], ['resin', '松脂', 50, 'forage'], ['reed', '蘆葦', 15, 'forage'], ['berry', '野莓', 35, 'forage'], ['chestnut', '栗子', 45, 'forage']
+   ['honey', '蜂蜜', 120, 'forage'], ['silk', '蠶絲', 200, 'forage'], ['resin', '松脂', 50, 'forage'], ['reed', '蘆葦', 15, 'forage'], ['berry', '野莓', 35, 'forage'], ['chestnut', '栗子', 45, 'forage'],
+   /* 釣魚偶爾釣到的胖鴨，可以在合成裡處理成鴨肉 */
+   ['duck_fat', '胖鴨', 260, 'animal'], ['meat_duck', '鴨肉', 110, 'animal']
   ].forEach(function (g) { GOODS[g[0]] = { name: g[1], sell: g[2], kind: g[3] }; });
   /* ---------- 穿越者筆記：現代知識配方（在家裡的灶台做）與發明 ---------- */
   var RECIPES = {
@@ -489,7 +491,10 @@
     chick2: { name: '栗子燉雞', need: { meat_chicken: 1, chestnut: 2 }, sell: 380, stam: 65 },
     jam:    { name: '野莓果醬', need: { berry: 3, honey: 1 }, sell: 300, stam: 35 },
     htea:   { name: '蜂蜜茶', need: { tea: 1, honey: 1 }, sell: 230, stam: 30 },
-    roastc: { name: '糖炒栗子', need: { chestnut: 3 }, sell: 170, stam: 25 }
+    roastc: { name: '糖炒栗子', need: { chestnut: 3 }, sell: 170, stam: 25 },
+    rduck:  { name: '蜜汁烤鴨', need: { meat_duck: 2, honey: 1 }, sell: 520, stam: 75 },
+    gduck:  { name: '薑母鴨', need: { meat_duck: 1, herb: 2 }, sell: 380, stam: 60 },
+    dcong:  { name: '鴨肉粥', need: { meat_duck: 1, rice: 1 }, sell: 300, stam: 50 }
   };
   Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; GOODS['h_' + k] = { name: r.name, sell: r.sell, kind: 'dish', stam: r.stam }; });
   GOODS.m_mooncake = { name: '月餅', sell: 150, kind: 'dish' };
@@ -552,7 +557,8 @@
     { k: 'fish_shad', seasons: [0, 1], w: 9, diff: 1.35, lv: 3 },
     { k: 'fish_puffer', seasons: [1, 2], w: 6, diff: 1.6, lv: 6 },
     { k: 'fish_koi', seasons: [0, 1, 2, 3], w: 3, diff: 1.9, lv: 8 },
-    { k: 'fish_dragon', seasons: [0, 1, 2, 3], w: 1.2, diff: 2.2, lv: 10, legend: true }
+    { k: 'fish_dragon', seasons: [0, 1, 2, 3], w: 1.2, diff: 2.2, lv: 10, legend: true },
+    { k: 'duck_fat', seasons: [0, 1, 2], w: 4, diff: 1.25, duck: true }
   ];
   /* ---------- 技能等級（做事就升級，最高 10 級；升級跳出金色橫幅） ---------- */
   var SKILLS = { farm: { name: '農耕', ic: '🌾' }, fish: { name: '釣魚', ic: '🎣' }, talk: { name: '口才', ic: '💬' }, trade: { name: '經商', ic: '💰' }, craft: { name: '巧藝', ic: '🔧' } };
@@ -1185,7 +1191,7 @@
     m_popcorn: '🍿', m_pickle: '🥗', m_milktea: '🧋', m_eggtart: '🥧', m_hotpot: '🍲', m_soap: '🧼', m_sweater: '🧥', m_sushi: '🍣',
     h_fegg: '🍳', h_eggrice: '🍛', h_eggpl: '🍆', h_drum: '🍗', h_corncb: '🌽', h_congee: '🥣', h_csoup: '🍲', h_mush: '🍄',
     bamboo: '🎋', clay: '🟫', coal: '⚫', flower: '🌼', pear: '🍐', honey: '🍯', silk: '🪡', resin: '🕯️', reed: '🌾', berry: '🫐', chestnut: '🌰',
-    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰',
+    h_pearp: '🍐', h_chick2: '🍲', h_jam: '🫙', h_htea: '🍵', h_roastc: '🌰', duck_fat: '🦆', meat_duck: '🍖', h_rduck: '🍗', h_gduck: '🍲', h_dcong: '🥣',
     k_basket: '🧺', k_flute: '🎍', k_bowl: '🥣', k_teapot: '🫖', k_candle: '🕯️', k_wreath: '💐', k_sachet: '👛', k_hanky: '🧣', k_sandal: '🩴', k_fan: '🪭', k_lantern: '🏮', k_rouge: '💄' };
   /* 🧺 手工：用採集材料做的小東西（可以賣、送禮、放店裡），第一次湊齊材料才揭曉 */
   var HANDCRAFTS = {
@@ -1257,7 +1263,7 @@
     im.onerror = function () { cb(null); };
     im.src = src;
   }
-  var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi'].forEach(function (k) { ITEM_PIC[k] = 1; });
+  var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi', 'duck_fat', 'meat_duck', 'h_rduck', 'h_gduck', 'h_dcong'].forEach(function (k) { ITEM_PIC[k] = 1; });
   function itemPic(k, small) {
     var e = itemIc(k);
     if (INV_PIC[k]) return '<img' + (small ? ' class="ni"' : '') + ' src="' + INV_PIC[k] + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
@@ -1280,6 +1286,7 @@
         nosmith: !S.smith, sending: !!(S.toolSend && S.toolSend.k === k), busy: !!(S.toolSend && S.toolSend.k !== k) });
     });
     L.push({ id: 'cloth', cat: 'tool', name: '萬能布料', ic: '🧵', need: { wool: 3 }, out: 1, known: true });
+    L.push({ id: 'meat_duck', cat: 'food', name: '處理胖鴨→鴨肉', ic: '🍖', need: { duck_fat: 1 }, out: 3, known: (S.bag.duck_fat || 0) > 0 || (S.bag.meat_duck || 0) > 0 || !!(S.known && S.known.meat_duck) });
     Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; L.push({ id: 'h_' + k, cat: 'food', name: r.name, ic: itemIc('h_' + k), need: r.need, out: 1, known: !!(S.known && S.known['h_' + k]) }); });
     Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; L.push({ id: 'k_' + k, cat: 'hand', name: r.name, ic: itemIc('k_' + k), need: r.need, out: 1, known: !!(S.known && S.known['k_' + k]) }); });
     (S.inventions || []).forEach(function (x) {
@@ -1422,7 +1429,8 @@
     if (c.cat === 'tool' && c.id.indexOf('t_') === 0) { var tk = c.id.slice(2); S.tools[tk] = 1; gainXp('craft', 3); banner(TOOLS[tk].ic + ' 做好了' + TOOLS[tk].name + '！', toolEffect(tk, 1)); }
     else { S.bag[c.id] = (S.bag[c.id] || 0) + got; gainXp('craft', c.cat === 'modern' ? 3 * times : c.cat === 'food' ? times : c.cat === 'hand' ? 2 * times : 4 * times); if (c.cat === 'modern') addStat('crafted', got); }
     refreshHud(); save(); CRAFT_POP = id;
-    openCraft('做好了 ' + c.ic + ' ' + c.name + ' ×' + got + (bonus ? '（手巧多做了 ' + bonus + ' 份）' : '') + (c.cat === 'food' ? '・背包裡點它就能吃' : ''));
+    var gd = GOODS[c.id];
+    openCraft('做好了 ' + c.ic + ' ' + (gd ? gd.name : c.name) + ' ×' + got + (bonus ? '（手巧多做了 ' + bonus + ' 份）' : '') + (gd && gd.stam ? '・背包裡點它就能吃' : ''));
   }
   /* 灶台＝研究台：研究穿越者的配方與發明（做東西改到「🧰 合成」，點一下就好） */
   function openKitchen(msg) {
@@ -3057,7 +3065,8 @@
     if (F.prog >= 1) {
       var g = GOODS[F.fish.k]; S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1; addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14);
       gainXp('fish', 3 + Math.round(d * 4));
-      if (F.fish.legend) { addStat('legend'); banner('🐉 傳說之魚！', '釣到了龍鬚鯉！一條就值 5 貫！'); }
+      if (F.fish.duck) { addStat('duck'); banner('🦆 釣到一隻胖鴨？！', '牠咬著魚餌死不放口……可以在合成裡處理成鴨肉，或帶去給愛鴨子的秦牧歌'); }
+      else if (F.fish.legend) { addStat('legend'); banner('🐉 傳說之魚！', '釣到了龍鬚鯉！一條就值 5 貫！'); }
       else if (g.sell >= 300) banner('✨ 大魚上鉤！', g.name + '（' + fmtMoney(g.sell) + '）');
       else toast('釣到 ' + g.name + '！（' + g.sell + ' 文）');
       refreshHud();
@@ -3205,7 +3214,7 @@
     seed: { name: '蘇青禾', title: '青禾種子鋪', kind: 'town', where: 'seed', moods: ['smile'], likes: ['radish', 'melon', 'bug_butterfly', 'flower'], hates: ['bug_cricket'],
       wed: { need: function () { return st_('harvest') >= 50; }, text: '收成過 50 株作物', fee: 0 }, bonus: '種子全部 7 折；每天早上幫妳澆 6 株',
       lines: ['今天想種點什麼呢？', '妳田裡的菜，長得真好。'], yes: '我……我會把妳的田，照顧得比我的花還好。' },
-    ranch: { name: '秦牧歌', title: '牧歌商行', kind: 'town', where: 'ranch', moods: ['smile'], likes: ['taro', 'cucumber', 'egg', 'k_basket'], hates: ['fish_crucian'],
+    ranch: { name: '秦牧歌', title: '牧歌商行', kind: 'town', where: 'ranch', moods: ['smile'], likes: ['taro', 'cucumber', 'egg', 'k_basket', 'duck_fat'], hates: ['fish_crucian', 'meat_duck'],
       wed: { need: function () { return S.animals.length >= 4; }, text: '養了 4 隻以上動物', fee: 0 }, bonus: '蛋奶毛出貨價 +30%；每天送 5 份草料',
       lines: ['要不要養隻雞？每天都會下蛋喔！', '動物每天要放草料，摸摸牠們會更親人！'], yes: '好耶！以後妳家的動物，也是我家的動物了！' },
     carpenter: { name: '公輸妍', title: '公輸木匠鋪', kind: 'town', where: 'carpenter', moods: ['smile'], likes: ['milk', 'fish_carp', 'melon', 'ore_iron', 'ore_copper', 'bamboo'], hates: ['bug_butterfly'],
