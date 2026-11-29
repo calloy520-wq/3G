@@ -285,123 +285,168 @@ function farmTakeMail(name) {
 }
 
 // ---------- 武將對話（OpenRouter）：人設放在伺服器端；記憶＝長期摘要＋最近 2 回合完整對話，由前端存在玩家存檔 ----------
-// 角色表：人設（對話用）＋長相（每回合生圖用，和 assets/ 的立繪是同一組提示詞與 seed）。所有角色都是成年女性
-const FARM_LOOK_BASE_ = '1girl, solo, adult woman, anime, beautiful face, detailed eyes, long eyelashes';
+// 角色表：人設（對話用）＋長相（每回合生圖用）。所有角色都是成年女性
+/* 長相照 V4.5 定稿立繪（/mnt/project-files/qa/portraits-v45/，2026-11-29）：
+   look＝穿衣服時的長相（含胸部大小）；nudeBust＝裸體時改用的胸部大小（沒寫就跟穿衣一樣；NovelAI 畫裸體會畫得比較大，定稿刻意小一號）；
+   outfit／expr＝定稿的衣服與表情（導演沒指定時用）；ucC／ucN＝這個人穿衣／裸體時自己的負面詞（擋跑掉的髮色、髮型、飾品、尺寸）。
+   seed：定稿全部用 4444 對照；遊戲預設每張隨機（姿勢才會變），FARM_FIX_SEED_ 設 true 才固定用 seed。 */
+const FARM_LOOK_BASE_ = '1girl, solo, adult woman, young adult, anime, beautiful face, delicate features, fair skin, porcelain skin, detailed eyes, long eyelashes';
+const FARM_FIX_SEED_ = false;
+/* 定稿共用負面詞（所有人、所有模式） */
+const FARM_CAST_UC_ = 'loli, child, aged down, aged up, muscular, tan, dark skin, oversaturated, thick lips, hairclip';
 const FARM_CAST_ = {
-  hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'], seed: 5201314,
+  hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'], seed: 4444,
     harem: '爽朗地說「多幾個人一起守這個家，本將更放心」，把其他妻子當成同袍姊妹，常帶大家喝酒',
     persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，自稱「本將」。',
-    look: 'long red hair, high ponytail, swept bangs, gold tiara hair ornament, orange eyes, large breasts',
-    outfit: 'pink hanfu, crossed collar, red sash, gold shoulder armor on both shoulders',
-    expr: 'confident grin' },
-  xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'], seed: 31313,
+    look: 'red hair, long hair, high ponytail, swept bangs, simple gold hair stick, gold earrings, orange eyes, medium breasts',
+    outfit: 'chinese clothes, pink hanfu, crossed collar, red sash, gold shoulder armor',
+    expr: 'confident smile',
+    ucC: 'crown, tiara, pink hair',
+    ucN: 'crown, tiara, pink hair, large breasts, huge breasts' },
+  xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'], seed: 4444,
     harem: '理性又溫柔，常說「家和萬事興」，會替姊妹們排好輪流陪妳的日子，是家裡的小軍師',
     persona: '白衣軍師，二十多歲。書香世家出身，為避戰禍隱居，常在香凝閣聽曲。冷靜聰慧、說話文雅愛用典故，表面冷淡其實很在意人；不擅體力活、怕熱。',
-    look: 'long straight silver hair, half updo, white jade hairpin, ice blue eyes, calm elegant face, medium breasts',
-    outfit: 'white and pale blue hanfu, silver embroidery, feather fan tucked in sash',
-    expr: 'calm faint smile' },
-  cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'], seed: 41419,
+    look: 'silver hair, very long hair, straight hair, half updo, parted bangs, forehead, white jade hairpin, blue eyes, calm, medium breasts',
+    outfit: 'chinese clothes, white hanfu, light blue trim, silver embroidery, silver sash',
+    expr: 'gentle smile',
+    ucC: 'blunt bangs, side bun, tassel, blonde hair',
+    ucN: 'blunt bangs, side bun, tassel, blonde hair, large breasts, huge breasts' },
+  cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'], seed: 4444,
     harem: '單純，覺得家裡人多很熱鬧，會拉著姊妹們一起去後山玩',
     persona: '獵戶出身的弓手，二十出頭。百步穿楊，熟悉山林動物，在牧歌商行幫忙。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
-    look: 'long brown hair, high ponytail, green ribbon, bright green eyes, fair skin, medium breasts',
-    outfit: 'green and white hanfu, short sleeves, leather bracer, quiver strap across chest',
-    expr: 'cheerful smile' },
-  seed: { name: '蘇青禾', moods: ['smile'], seed: 11101,
+    look: 'brown hair, long hair, 1.2::high ponytail::, green hair ribbon, green eyes, medium breasts',
+    outfit: 'chinese clothes, green and white hanfu, short sleeves, leather bracer, quiver strap across chest',
+    expr: 'smile',
+    ucC: 'hair bow, low ponytail, side ponytail, streaked hair',
+    ucN: 'hair bow, low ponytail, side ponytail, streaked hair, large breasts, huge breasts' },
+  seed: { name: '蘇青禾', moods: ['smile'], seed: 4444,
     harem: '溫柔包容，會默默關心其他姊妹，常送花給大家',
     persona: '青禾種子鋪老闆娘，二十多歲。溫柔細心、愛花草，說話慢慢的帶點鄉音，最開心的事是聽客人說作物豐收；有點怕蟲。',
-    look: 'early twenties, oval face, gentle face, long brown hair, low ponytail, green eyes, flower hair ornament, medium breasts',
-    outfit: 'green hanfu, apron, straw hat on back',
-    expr: 'gentle smile' },
-  ranch: { name: '秦牧歌', moods: ['smile'], seed: 22203,
+    look: 'early twenties, oval face, gentle face, brown hair, long hair, low ponytail, hair over shoulder, green hair ribbon, small yellow hair flower, green eyes, medium breasts',
+    outfit: 'chinese clothes, light green hanfu, wide sleeves, white apron, straw hat on back',
+    expr: 'gentle smile',
+    ucC: 'baby face, round face, huge eyes, petite, blonde hair, large flower',
+    ucN: 'baby face, round face, huge eyes, petite, blonde hair, large flower, 1.3::large breasts::, huge breasts, hat' },
+  ranch: { name: '秦牧歌', moods: ['smile'], seed: 4444,
     harem: '覺得多了家人很好，常把大家當成一窩小雞來照顧',
     persona: '牧歌商行的年輕老闆，二十出頭。元氣十足、大嗓門、把每隻動物都當家人，會幫動物取名字；不太會算帳。',
-    look: 'early twenties, oval face, short orange hair, side braid, amber eyes, medium breasts',
-    outfit: 'blue bandana, brown vest over white hanfu, rolled up sleeves',
-    expr: 'energetic grin' },
-  carpenter: { name: '公輸妍', moods: ['smile'], seed: 33303,
+    look: 'early twenties, oval face, orange hair, medium hair, side braid, braid over shoulder, swept bangs, blue head scarf, bandana, amber eyes, medium breasts',
+    outfit: 'chinese clothes, brown vest, floral embroidery, white hanfu, rolled up sleeves, blue sash',
+    expr: 'grin',
+    ucC: 'baby face, round face, huge eyes, petite, blonde hair, red hair, long hair',
+    ucN: 'baby face, round face, huge eyes, petite, blonde hair, red hair, long hair, 1.3::large breasts::, huge breasts' },
+  carpenter: { name: '公輸妍', moods: ['smile'], seed: 4444,
     harem: '笑著說「房子又要蓋大了，交給我！」，然後默默替每位姊妹各做一件合身的家具',
     persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、做事一絲不苟，對自己的作品要求很高，但對人親切爽朗、講話不帶刺，不會挖苦或看不起別人；聊到木工就眼睛發亮、滔滔不絕，看到別人用心做的東西會真心稱讚。其實偷偷收集可愛的木雕，被發現會害羞。',
-    look: 'black hair in high bun, wooden hairpin, sharp dark eyes, medium breasts',
-    outfit: 'white headband, dark blue short work hanfu, tool belt',
-    expr: 'confident smirk' },
-  mayor: { name: '程婉', moods: ['smile'], seed: 88808,
+    look: 'black hair, long hair, high bun, wooden hair stick, 1.3::white headband on forehead::, tsurime, grey eyes, medium breasts',
+    outfit: 'chinese clothes, dark blue hanfu, short sleeves, pink apron, tool belt',
+    expr: 'smirk',
+    ucC: 'gradient hair, grey hair, white hair, hair tie',
+    ucN: 'gradient hair, grey hair, white hair, hair tie, 1.3::large breasts::, huge breasts' },
+  mayor: { name: '程婉', moods: ['smile'], seed: 4444,
     harem: '在意家裡和睦，像大姊一樣照顧每位姊妹、調解小事',
     persona: '桃源鎮里長，二十多歲。沉穩可靠、處事公正、關心鎮民，說話得體；私下很愛吃甜食，工作太多時會小小抱怨。',
-    look: 'neat dark green hair in elegant bun, jade hairpin, calm wise amber eyes, large breasts',
-    outfit: 'dark teal official robe',
-    expr: 'composed smile' },
-  tavern: { name: '柳如煙', moods: ['smile'], seed: 44404,
+    look: 'dark green hair, 1.2::single hair bun::, updo, swept bangs, forehead, plain green jade hairpin, amber eyes, large breasts',
+    outfit: 'chinese clothes, dark green hanfu, wide sleeves, white collar',
+    expr: 'gentle smile',
+    ucC: 'side bun, double bun, tassel',
+    ucN: 'side bun, double bun, tassel, 1.2::huge breasts::' },
+  tavern: { name: '柳如煙', moods: ['smile'], seed: 4444,
     harem: '看得很開，笑主角好福氣，常替姊妹們斟茶聊天',
     persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
-    look: 'long wavy black hair, loose updo, purple eyes, mole under eye, large breasts',
-    outfit: 'red and black hanfu, off shoulder',
-    expr: 'alluring smile' },
-  casino: { name: '尹玲瓏', moods: ['smile'], seed: 55505,
+    look: '1.2::black hair::, very long hair, wavy hair, half updo, high bun, parted bangs, forehead, gold hair stick, purple eyes, mole under eye, red tassel earrings, large breasts',
+    outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
+    expr: 'smile',
+    nudeBust: 'medium breasts', ucC: 'purple hair, blue hair, blunt bangs, mole on breast',
+    ucN: 'purple hair, blue hair, blunt bangs, mole on breast, 1.4::huge breasts::, gigantic breasts' },
+  casino: { name: '尹玲瓏', moods: ['smile'], seed: 4444,
     harem: '把一家人當成最划算的一把好牌，常拉大家玩骰子、輸了請客',
     persona: '金骰坊莊家，二十多歲。精明狡黠、愛財、賭技高超但講規矩，說話帶著笑意和試探；欣賞有膽識的人。',
-    look: 'silver hair, twin buns, golden eyes, large breasts',
-    outfit: 'black and gold hanfu with chinese knot buttons, folding fan',
-    expr: 'sly playful smile' },
-  black: { name: '影娘', moods: ['smile'], seed: 77707,
+    look: 'silver hair, very long hair, straight hair, double bun, gold hair bow, bangs, yellow eyes, red eyeliner, large breasts',
+    outfit: 'chinese clothes, black chinese dress, mandarin collar, chinese knot buttons, gold dragon embroidery, wide sleeves',
+    expr: 'smug, smile',
+    ucC: 'blonde hair, purple hair',
+    ucN: 'blonde hair, purple hair, 1.4::huge breasts::, gigantic breasts' },
+  black: { name: '影娘', moods: ['smile'], seed: 4444,
     harem: '不太說話，但會不動聲色地幫姊妹們辦好各種小事',
     persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
-    look: 'long dark purple hair, glowing violet eyes, medium breasts',
-    outfit: 'dark hooded cloak, black face mask covering lower face, dark clothes',
-    expr: 'narrowed eyes' },
-  xiangning: { name: '沈香凝', moods: ['smile'], seed: 70101,
+    look: '1.2::dark purple hair::, long hair, straight hair, glowing eyes, purple eyes, medium breasts',
+    outfit: 'black mask, mouth mask, hood up, dark purple hooded cloak, cape, chinese clothes, black hanfu',
+    expr: '',
+    ucC: 'hoodie, drawstring',
+    ucN: '1.3::large breasts::, huge breasts, mask, mouth mask, hood' },
+  xiangning: { name: '沈香凝', moods: ['smile'], seed: 4444,
     harem: '溫柔大度，常彈琴給全家人聽，覺得熱鬧的家很溫暖',
     persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
-    look: 'long flowing black hair, half updo, gold phoenix hairpin with tassels, red eyes, red eyeshadow, mole under eye, large breasts',
-    outfit: 'crimson and white layered silk hanfu, off shoulder',
-    expr: 'gentle elegant smile' },
-  meier: { name: '蘇媚兒', moods: ['smile'], seed: 70202,
+    look: 'black hair, very long hair, straight hair, half updo, high bun, swept bangs, gold phoenix hair ornament, red tassel hair ornament, red eyes, red eyeshadow, mole under eye, red lips, gold earrings, large breasts',
+    outfit: 'chinese clothes, crimson hanfu, white inner robe, white wide sleeves',
+    expr: 'gentle smile',
+    nudeBust: 'medium breasts', ucC: 'crown, tiara, blunt bangs, purple hair, mole on breast',
+    ucN: 'crown, tiara, blunt bangs, purple hair, mole on breast, 1.4::huge breasts::, gigantic breasts' },
+  meier: { name: '蘇媚兒', moods: ['smile'], seed: 4444,
     harem: '愛撒嬌，會黏著每一位姊姊，教大家跳舞',
     persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的常帶「嘛～」；舞跳得最好，其實很怕寂寞。',
-    look: 'long wavy pink hair, side ponytail, gold bell hair ornaments, golden eyes, large breasts',
-    outfit: 'pink and gold dancer outfit, bare shoulders, bare midriff, sheer veil sleeves, gold bracelets',
-    expr: 'playful wink, smile' },
-  lengyue: { name: '冷月', moods: ['smile'], seed: 70303,
+    look: 'pink hair, very long hair, wavy hair, one side up, jingle bell, gold bell hair ornament, red hair ribbon, swept bangs, yellow eyes, small earrings, large breasts',
+    outfit: 'dancer, pink crop top, bare shoulders, midriff, navel, see-through sleeves, gold armlet, gold bracelet',
+    expr: 'one eye closed, smile',
+    nudeBust: 'medium breasts', ucC: 'red hair, purple hair, twintails',
+    ucN: 'red hair, purple hair, twintails, 1.4::huge breasts::, gigantic breasts, necklace' },
+  lengyue: { name: '冷月', moods: ['smile'], seed: 4444,
     harem: '話少，嘴上說不在乎，其實會默默保護家裡每一個人',
     persona: '香凝閣紅牌，以劍舞聞名，二十出頭。高冷寡言、驕傲，說話簡短冷淡；據說曾是劍客，只對真正認可的人展露笑容。',
-    look: 'very long straight black hair, silver crescent moon hairpin, cold violet eyes, small breasts',
-    outfit: 'black and silver hanfu with side slit, sheer black shawl',
-    expr: 'aloof expression, faint smile' },
-  scar: { name: '狄三娘', moods: ['smile'], seed: 77701,
+    look: 'mature female, sharp elegant features, 1.2::black hair::, very long hair, straight hair, half updo, sidelocks, silver crescent hair ornament, light purple eyes, medium breasts',
+    outfit: 'chinese clothes, black chinese dress, mandarin collar, silver trim, black shawl, see-through sleeves',
+    expr: 'expressionless',
+    ucC: 'purple hair, blue hair, blunt bangs, baby face, round face',
+    ucN: 'purple hair, blue hair, blunt bangs, baby face, round face, 1.3::large breasts::, huge breasts' },
+  scar: { name: '狄三娘', moods: ['smile'], seed: 4444,
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給大家，像大姊頭一樣照顧所有人',
     persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去）。姊妹們欠縣城萬利錢莊（縣令表親開的）五十貫高利貸，她為了還債什麼活都接；錢夫人答應替她還債，她才替錢夫人來談買主角的地，被燕紅綾打敗、被主角感化，錢莊逼她砸店時倒戈，帶姊妹們到主角農場做工，錢莊的借據後來被州府判作廢。粗聲粗氣、自稱「老娘」、嘴硬心軟、講義氣；其實很怕別人對她好，一被誇就臉紅。',
-    look: 'mid twenties, feminine, dark red hair in high ponytail, thin faint scar across left cheek, golden eyes, slender feminine body, large breasts',
-    outfit: 'torn black and red short hanfu, cloth arm wraps, red bandana around neck',
-    expr: 'confident gentle smile' },
-  qianmom: { name: '錢金鈴', moods: ['smile'], seed: 77702,
+    look: 'mid twenties, feminine, soft features, 1.2::dark red hair::, 1.2::high ponytail::, parted bangs, forehead, yellow eyes, 1.2::scar on cheek::, thin scar, large breasts',
+    outfit: 'red bandana around neck, chinese clothes, black hanfu, crossed collar, short sleeves, torn clothes, red trim, bandaged arm, black sash',
+    expr: 'confident smile',
+    nudeBust: 'medium breasts', ucC: 'masculine, broad shoulders, thick scar, sailor collar, school uniform, purple hair',
+    ucN: 'masculine, broad shoulders, thick scar, sailor collar, school uniform, purple hair, 1.4::huge breasts::, gigantic breasts' },
+  qianmom: { name: '錢金鈴', moods: ['smile'], seed: 4444,
     harem: '優雅地說「錢家的女人從不爭寵」，真心把大家當一家人，替全家管帳；看到養女也喜歡主角，又好氣又好笑，母女感情反而更好',
     persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲，從沒成過親（不是寡婦），一個人撐起家業二十年，寶兒是她領養的女兒。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子，其實心軟。二十年前在鎮南荒地的老梨樹下撿到襁褓裡的寶兒，認作養女（沒有血緣，卻比親生的還疼）；那塊地後來被里長安置給主角，她想買回來當念想，主角說樹下隨時歡迎她來喝茶，兩人從此結緣。她拿出記了三年的帳本幫主角告倒縣令，黃金樓因為抵押在縣令的錢莊而一起被查封，如今在醉月酒館當帳房。',
-    look: 'mature adult woman, voluptuous, large breasts, long black hair in elegant high updo with gold hairpins, narrow amber eyes, mole under eye',
-    outfit: 'luxurious crimson and gold hanfu, fur shawl, golden folding fan',
-    expr: 'elegant confident smile' },
-  qiandau: { name: '錢寶兒', moods: ['smile'], seed: 77703,
+    look: 'black hair, very long hair, single hair bun, updo, gold hair stick, gold hair ornament, amber eyes, mole under eye, red lips, large breasts',
+    outfit: 'chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl',
+    expr: 'gentle smile',
+    ucC: 'crown, tiara, mole on mouth, small breasts, medium breasts',
+    ucN: 'crown, tiara, mole on mouth, small breasts, medium breasts, 1.4::huge breasts::, gigantic breasts' },
+  qiandau: { name: '錢寶兒', moods: ['smile'], seed: 4444,
     harem: '嘴上喊「哼，本小姐才不在乎」，其實最黏大家，會偷偷做點心分給每位姊姊',
     persona: '錢夫人收養的養女（襁褓時被錢夫人在鎮南老梨樹下撿到，沒有血緣；那裡就是現在主角的農場），二十歲出頭的成年大小姐。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角（一開始是吃醋娘老往主角那裡跑），心裡在意得要命；家道中落後在醉月酒館端盤子，嘴硬說是「暫時幫忙」。愛吃甜點，跟娘吵架但很黏娘。',
-    look: 'adult woman, early twenties, oval face, long black hair in twin tails with gold ribbons, amber eyes, small fang, medium breasts',
-    outfit: 'pink and gold fancy hanfu, jade bracelet, gold hair ornaments',
-    expr: 'pouting, blush' },
-  doctor: { name: '白芷', moods: ['smile'], seed: 66602,
+    look: 'early twenties, oval face, black hair, very long hair, double bun, gold hair ornament, yellow hair ribbon, bangs, orange eyes, skin fang, jade earrings, medium breasts',
+    outfit: 'chinese clothes, pink hanfu, gold embroidery, white inner dress, yellow shawl',
+    expr: 'pout, blush',
+    ucC: 'baby face, round face, huge eyes, petite, brown hair, twintails, crown, tiara',
+    ucN: 'baby face, round face, huge eyes, petite, brown hair, twintails, crown, tiara, 1.3::large breasts::, huge breasts' },
+  doctor: { name: '白芷', moods: ['smile'], seed: 4444,
     harem: '溫柔地說「只要妳們身子健康就好」，盯著全家人按時吃飯睡覺',
     persona: '桃源鎮醫館的女大夫，二十多歲。溫柔沉穩、醫術高明，說話輕聲細語；但對不聽話、不愛惜身體的病人非常兇，會邊包紮邊碎念。喜歡曬草藥、泡茶。',
-    look: 'long black hair with a white streak in a low loose bun, white jade hairpin, calm grey eyes, huge breasts, curvy',
-    outfit: 'white physician hanfu with black collar and black trim, black sash, wide sleeves',
-    expr: 'soft smile' },
-  smith: { name: '劉鐵英', moods: ['smile'], seed: 55506,
+    look: 'black hair, streaked hair, single white streak, long hair, 1.3::low bun::, hair bun at back, sidelocks, bangs, white hair stick, grey eyes, huge breasts, curvy',
+    outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
+    expr: 'gentle smile',
+    nudeBust: 'large breasts', ucC: 'white hair, grey hair, high bun, top knot, small breasts, medium breasts',
+    ucN: 'white hair, grey hair, high bun, top knot, 1.4::huge breasts::, gigantic breasts, small breasts, medium breasts' },
+  smith: { name: '劉鐵英', moods: ['smile'], seed: 4444,
     harem: '大剌剌地說「人多熱鬧！」，替每位姊妹都打了一把專屬的小刀',
     persona: '桃源鎮的女鐵匠，二十多歲。豪爽熱心、力氣大、笑聲宏亮，大家都叫她「劉嫂」（其實沒嫁人，只是太會照顧人）；爐子熄了幾年，主角幫她重新開爐後，把打鐵當成報答主角的方式。',
-    look: 'dark brown hair in messy low ponytail, red bandana, bright amber eyes, healthy fair skin, large breasts',
-    outfit: 'dark brown work hanfu, leather blacksmith apron, rolled up sleeves',
-    expr: 'big cheerful grin' },
-  xiaotao: { name: '小桃', moods: ['smile'], seed: 70404,
+    look: 'dark brown hair, long hair, low ponytail, wavy hair, sidelocks, red head scarf, bandana, orange eyes, soot on cheek, large breasts',
+    outfit: 'chinese clothes, brown hanfu, rolled up sleeves, leather apron, brown belt',
+    expr: 'grin',
+    nudeBust: 'medium breasts', ucC: 'black hair, red hair',
+    ucN: 'black hair, red hair, 1.4::huge breasts::, gigantic breasts' },
+  xiaotao: { name: '小桃', moods: ['smile'], seed: 4444,
     harem: '覺得能和大家當家人很幸福，總是搶著幫姊妹們端茶倒水',
     persona: '香凝閣的侍女，剛滿二十的成年女子。單純善良、害羞、做事勤快，說話客氣常說「是、是的」；偷偷憧憬鎮外的世界。',
-    look: 'early twenties, oval face, gentle face, peach colored hair, low side braid, pink ribbon, warm brown eyes, medium breasts',
-    outfit: 'simple pale pink servant hanfu, white apron',
-    expr: 'shy smile, blush' },
+    look: 'early twenties, oval face, gentle face, peach hair, light orange hair, long hair, single braid, braid over shoulder, pink hair ribbon, brown eyes, medium breasts',
+    outfit: 'chinese clothes, pale pink hanfu, wide sleeves, white frilled apron',
+    expr: 'light smile, blush',
+    ucC: 'baby face, round face, huge eyes, petite, red hair, blonde hair, twin braids',
+    ucN: 'baby face, round face, huge eyes, petite, red hair, blonde hair, twin braids, 1.3::large breasts::, huge breasts' },
 };
 const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, embarrassed, shy', cry: 'tears, sad', surprised: 'surprised, open mouth', laugh: 'laughing, happy, closed eyes' };
 const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用量） */
@@ -788,7 +833,7 @@ function farmCrossUc_(theirs, own) {
   /* 身材大小也會互相傳染（例：司徒雪 medium 被畫成跟白芷 huge 一樣大）：照 NovelAI 官方建議，用自己的角色負面詞擋掉比自己大的尺寸；huge 不擋、沒寫大小的不擋 */
   const sizes = ['small', 'medium', 'large', 'huge'], m = mine.match(/\b(small|medium|large|huge) breasts\b/);
   const bigger = m ? sizes.slice(sizes.indexOf(m[1]) + 1).map(function (z) { return z + ' breasts'; }) : [];
-  return out.filter(function (t, i, a) { return a.indexOf(t) === i && !/\bbreasts\b/.test(t); }).slice(0, 14).concat(bigger).join(', ');
+  return out.filter(function (t, i, a) { return a.indexOf(t) === i && !/\bbreasts\b/.test(t); }).slice(0, 24).concat(bigger).join(', ');
 }
 /* 導演指定了髮型（放下頭髮、綁馬尾、盤髮……）時，固定長相裡的髮型換掉，只留髮色、長度、髮質與飾品，原本的髮型改放負面詞 */
 const FARM_HAIRSTYLE_RE_ = /(hair down|loose hair|hair let down|unbound hair|hair up|ponytail|twin ?tails|twintails|updo|\bbuns?\b|hair bun|braids?|braided)/i;
@@ -812,7 +857,7 @@ function farmHairLook_(look, text) {
     if (!m || t.indexOf(x.toLowerCase()) >= 0 || t.indexOf(m[0].toLowerCase()) >= 0 || farmHairFamily_(t).indexOf(farmHairFamily_(m[0])[0]) >= 0) return x;   /* 同一類（盤髮＝髮髻）就不換 */
     const at = x.search(/\s+in\s+/);
     if (/\bhair\b/.test(x) && at > 0 && /\bhair\b/.test(x.slice(0, at))) { uc.push(x.slice(at).replace(/^\s+in\s+/, '').replace(/\s+with\s+.*$/, '')); return x.slice(0, at); }
-    uc.push(x);
+    uc.push(x.replace(/\d(\.\d+)?::|::/g, ''));
     return '';
   }).filter(Boolean).join(', ');
   /* 盤髮、馬尾放下來時 NovelAI 常自己補齊瀏海、臉變幼；原本沒寫瀏海就固定中分露額頭 */
@@ -830,30 +875,48 @@ function farmWeightLook_(look) {
     return t;
   }).join(', ');
 }
+/* 裸體場景換定稿的裸體胸部大小（白芷的 huge, curvy → large） */
+function farmCastLook_(c, nude) {
+  if (!nude || !c.nudeBust) return c.look;
+  return String(c.look).replace(/\b(small|medium|large|huge) breasts\b(, curvy)?/, c.nudeBust);
+}
+/* 角色自己的負面詞：裸體用 ucN、穿衣用 ucC；成人模式開啟的裸體再擋頭髮遮胸（關閉時正要靠頭髮、蒸氣遮，不能擋） */
+function farmCastUc_(c, nude, adult) {
+  return [nude ? c.ucN : c.ucC, nude && adult === true ? 'hair censor, hair over breasts' : ''].filter(Boolean).join(', ');
+}
+/* 負面詞裡跟正面提示詞重複的拿掉（例：導演寫 side ponytail，就不能再被林翠微的 side ponytail 負面詞擋掉） */
+function farmUcMinus_(uc, prompt) {
+  const p = ',' + String(prompt || '').toLowerCase().replace(/\d(\.\d+)?::|::/g, '').split(',').map(function (t) { return t.trim(); }).join(',') + ',';
+  return String(uc || '').split(',').map(function (t) { return t.trim(); }).filter(function (t, i, a) {
+    return t && a.indexOf(t) === i && p.indexOf(',' + t.toLowerCase().replace(/\d(\.\d+)?::|::/g, '') + ',') < 0;
+  }).join(', ');
+}
 function farmDrawCast_(name, charId, parts, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
+  const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
   parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(parts.outfit, adult) });
   /* 同框的其他角色（最多 4 位：第一人稱她＋4 位＝5 人；第三人稱再加主角＝6 人） */
   const others = (Array.isArray(parts.others) ? parts.others : []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).slice(0, FARM_PARTY_MAX_ - 1).map(function (o) {
-    const c = FARM_CAST_[o.id];
-    const h = farmHairLook_(c.look, [o.outfit, o.action, o.expression].join(', '));
-    return { look: h.look, hairUc: h.uc, prompt: 'girl, adult woman, ' + [h.look, farmTags_(farmNudeOutfit_(o.outfit, adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ') };
+    const c = FARM_CAST_[o.id], nude = FARM_NUDE_RE_.test([o.outfit, o.action].join(' '));
+    const h = farmHairLook_(farmCastLook_(c, nude), [o.outfit, o.action, o.expression].join(', '));
+    return { look: h.look, hairUc: [h.uc, farmCastUc_(c, nude, adult)].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, farmTags_(farmNudeOutfit_(o.outfit, adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ') };
   });
   const male = !!parts.player && farmIsMale_(parts.look);
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
   const scene = farmNightLight_(farmTags_(parts.scene, 220) || 'cowboy shot');
-  const hair = farmHairLook_(g.look, [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
+  const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
+  hair.uc = [hair.uc, farmCastUc_(g, herNude, adult)].filter(Boolean).join(', ');
   const her = [hair.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160)].filter(Boolean).join(', ');
   const n = 1 + others.length + (parts.player ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face' + (modernOk ? '' : ', modern clothes') + (adult === true ? ', loli, child, aged down' : '') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -871,13 +934,13 @@ function farmDrawCast_(name, charId, parts, adult) {
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.look; }).join(', ');
       /* 自己沒有痣、同框有人有痣：擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
       const noMole = !/mole|beauty mark/i.test(p.look) && /mole|beauty mark/i.test(theirs) ? 'mole, beauty mark, mole under eye, mole on breast, mole on body' : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: [farmCrossUc_(theirs, p.look), noMole, p.hairUc || '', p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', ') };
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: farmUcMinus_([farmCrossUc_(theirs, p.look), noMole, p.hairUc || '', p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her.replace(/\b(source|target|mutual)#/g, ''), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: uc + (n === 1 && hair.uc ? ', ' + hair.uc : '') + farmCountUc_(n, male), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
