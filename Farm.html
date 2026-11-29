@@ -2269,6 +2269,7 @@
     if (b.dataset.tea) return spendFor('courtesan', 40, 12, '一壺清茶，心也靜了下來。');
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
     if (b.dataset.general) return openGeneral(b.dataset.general);
+    if (b.dataset.diary) return openDiary(b.dataset.diary);
     if (b.dataset.album) return openAlbum(b.dataset.album);
     if (b.dataset.group) { GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
     if (b.dataset.gchat) return groupChat();
@@ -2743,7 +2744,7 @@
     hongling: { name: '燕紅綾', title: '赤焰槍將', kind: 'general', where: 'tavern', at: '在角落獨自喝酒', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'],
       likes: ['fish_mandarin', 'fish_gold', 'milk', 'eggplant', 'ore_iron'], hates: ['bug_cricket'],
       join: { need: function () { return S.rep >= 3; }, text: '鎮上聲望 3 以上', pts: 14, skill: ['clear', 'mine'], helpText: '自己看有什麼做什麼，擅長開墾、挖礦（力氣大）' },
-      wed: { need: function () { return gstate('hongling').joined; }, text: '先成為同伴', fee: 0 }, bonus: '工作力 1.5 倍；天天陪妳，冷落也不太計較',
+      wed: { need: function () { return gstate('hongling').joined; }, text: '先成為同伴', fee: 0 }, bonus: '工作力 1.5 倍；天天陪在妳身邊',
       lines: ['……本將的部隊散了，現在只是個酒客罷了。', '妳的田種得還行嘛。', '哼，別以為請我喝酒我就會跟妳走。'], yes: '……傻瓜，本將早就等妳這句話了。以後，換我守著妳。' },
     xue: { name: '司徒雪', title: '白衣軍師', kind: 'general', where: 'courtesan', at: '在閣中靜靜聽曲', moods: ['smile', 'shy', 'laugh'],
       likes: ['wool', 'melon', 'bug_firefly', 'taro'], hates: ['fish_crucian'],
@@ -2894,15 +2895,14 @@
     if (g.visit && st.paidDay !== S.day && !st.married) return openNpc(g.where, g.name + '今晚的牌，要先點了才能見喔。');
     if (first) { st.met = true; say = say || g.lines[0]; }
     var img = chatPortrait(id, mood || (st.married ? 'laugh' : 'smile'));
-    var log = st.mem.turns.slice(-2).map(function (t) { return '<p style="margin:2px 0;font-size:13px"><b>妳：</b>' + esc(t.u) + '</p><p style="margin:2px 0 6px;font-size:13px"><b>' + g.name + '：</b>' + esc(t.a) + '</p>'; }).join('');
     var canJoin = g.join && !st.joined && st.aff >= 40 && g.join.need();
     var wedOk = !st.married && st.aff >= 100 && g.wed.need() && (S.ring || 0) > 0 && S.money >= g.wed.fee;
     var pic = CHAT_NOW && CHAT_NOW.id === id ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '';
     var html = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || g.lines[Math.floor(Math.random() * g.lines.length)]) + '</span></div></div>' +
       '<p class="chatwhere">' + esc(placeShort(id)) + '　' + clockText() + '</p><p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
-      '<div class="scroll">' + (log ? '<h3>剛才聊到</h3>' + log : '') +
+      '<div class="scroll">' +
       '<div class="login"><textarea id="chatIn" rows="2" maxlength="200" placeholder="想對' + g.name + '說什麼？" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
-      '<div class="btns"><button class="main" type="button" data-chat="' + id + '">說話</button><button type="button" data-ggift="' + id + '">送禮</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>' +
+      '<div class="btns"><button class="main" type="button" data-chat="' + id + '">說話</button><button type="button" data-ggift="' + id + '">送禮</button><button type="button" data-album="' + id + '">🖼 相簿</button><button type="button" data-diary="' + id + '">📔 日記</button></div>' +
       '<p class="pr" style="margin:6px 0">' + (imgOn() ? '🖼 每回合生圖：開（選單可以關、可以清除本機圖片）' : '🖼 每回合生圖：關（選單可以打開）') + '</p>' +
       (g.join && st.joined ? '<h3>工作安排</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(WORK_MODES).map(function (m) { return '<button type="button" data-work="' + id + ':' + m + '"' + ((st.work || 'auto') === m ? ' class="main"' : '') + '>' + WORK_MODES[m].split('（')[0] + '</button>'; }).join('') + '</div><p class="pr">目前：' + WORK_MODES[st.work || 'auto'] + '。每天早上做完會列在起床畫面。</p>' : '') +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
@@ -2921,7 +2921,7 @@
     var g = CAST[id], st = gstate(id);
     var btn = panel.querySelector('[data-chat]'); if (btn) { btn.disabled = true; btn.textContent = g.name + '想了想……'; }
     var done = function (reply, mood, delta, summary, scene) {
-      st.mem.turns.push({ u: msg, a: reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day;
+      diaryAdd(id, msg, reply); st.mem.turns.push({ u: msg, a: reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
       var got = addAff(id, delta > 0 && skillLv('talk') >= 5 ? delta + 1 : delta, true);
@@ -2953,6 +2953,23 @@
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
   var IMG_MAX = 60;
+  /* 📔 日記：和每個人聊過的話存在這台裝置（每人最近 40 則，不進雲端存檔，免得存檔變大） */
+  var DIARY_MAX = 40;
+  function diaryKey(id) { return 'farm_diary:' + (CLOUD.name || '') + ':' + id; }
+  function diaryGet(id) { try { var a = JSON.parse(localStorage.getItem(diaryKey(id)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function diaryAdd(id, u, a) {
+    var d = dateParts(), list = diaryGet(id);
+    list.push({ day: d.full, t: clockText(), w: placeShort(id), u: String(u || '').slice(0, 200), a: String(a || '').slice(0, 300) });
+    try { localStorage.setItem(diaryKey(id), JSON.stringify(list.slice(-DIARY_MAX))); } catch (e) { /* 存不下就算了 */ }
+  }
+  function openDiary(id) {
+    var g = CAST[id], list = diaryGet(id).slice().reverse(), last = '';
+    var body = list.length ? list.map(function (e) {
+      var head = e.day !== last ? '<h3 style="margin:10px 0 2px">' + esc(e.day) + '</h3>' : ''; last = e.day;
+      return head + '<p class="pr" style="margin:2px 0">' + esc(e.t) + (e.w ? '・' + esc(e.w) : '') + '</p><p style="margin:2px 0;font-size:14px"><b>妳：</b>' + esc(e.u) + '</p><p style="margin:2px 0 8px;font-size:14px"><b>' + g.name + '：</b>' + esc(e.a) + '</p>';
+    }).join('') : '<p class="pr">還沒有和' + g.name + '聊過天。</p>';
+    showPanel('<h2>📔 和' + g.name + '的日記</h2><p class="pr">最近 ' + DIARY_MAX + ' 則，存在這台裝置。</p><div class="scroll" style="max-height:60vh">' + body + '</div><div class="btns"><button type="button" data-general="' + id + '">回去聊天</button><button type="button" data-close>關閉</button></div>', true);
+  }
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
   function viewMode() { try { return localStorage.getItem('farm_view') === 'third' ? 'third' : 'pov'; } catch (e) { return 'pov'; } }
@@ -3585,7 +3602,7 @@
       lines.forEach(function (l) {
         var st = gstate(l.id); if (!CAST[l.id]) return;
         GROUP.log.push({ who: l.id, t: l.reply });
-        st.mem.turns.push({ u: (bed ? '（睡前悄悄話）' : '（溫泉群聊）') + msg, a: l.reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day; st.met = true;
+        diaryAdd(l.id, (bed ? '（睡前悄悄話）' : '（溫泉群聊）') + msg, l.reply); st.mem.turns.push({ u: (bed ? '（睡前悄悄話）' : '（溫泉群聊）') + msg, a: l.reply }); st.mem.turns = st.mem.turns.slice(-2); st.lastTalk = S.day; st.met = true;
         if (l.summary) st.mem.summary = l.summary;
         var got = addAff(l.id, l.affinity, true); if (got > 0) gotAff.push(CAST[l.id].name + ' +' + got);
       });
