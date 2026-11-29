@@ -112,7 +112,14 @@
   .zoom { position: fixed; inset: 0; z-index: 80; background: rgba(20,14,8,0.88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
   .zoom[hidden] { display: none; }
   .zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
-  .wpic img, #evPic img, #chatPic img { cursor: zoom-in; }   /* 點一下放大；放大時不超過原圖像素（.zoom img 只縮不放） */
+  .wpic img, #evPic img, #chatPic img { cursor: zoom-in; }
+  .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
+  .wcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #d4bf94; border-radius: 12px; background: #fffaf0; cursor: pointer; font: inherit; color: #2f2418; }
+  .wcard img { width: 64px; height: 64px; object-fit: contain; }
+  .wcard .wemo { font-size: 40px; line-height: 64px; height: 64px; }
+  .wcard span { font-weight: bold; font-size: 15px; }
+  .wcard small { font-size: 11px; color: #7a6248; line-height: 1.3; text-align: center; }
+  .wcard.on { border-color: #a8342a; background: #fbe3d6; box-shadow: 0 0 0 2px #a8342a inset; }   /* 點一下放大；放大時不超過原圖像素（.zoom img 只縮不放） */
   .btns button.danger { background: #b23a2b; color: #fff; border-color: #7e2216; }
   .btns button.danger:disabled { opacity: 0.6; }
   .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
@@ -2125,7 +2132,7 @@
     if (b.dataset.pay) return payVisit(b.dataset.pay);
     if (b.dataset.spring) return buildSpring();
     if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '?' ? undefined : b.dataset.spa === '-' ? null : b.dataset.spa); }
-    if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); return openGeneral(wi[0], { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]); }
+    if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); var wsay = { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]; toast(CAST[wi[0]].name + '：' + wsay); return openGeneral(wi[0], wsay); }
     if (b.dataset.imgset) return openImgSettings();
     if (b.dataset.look === 'pick') return openLookPicker(false);
     if (b.dataset.look === 'first') return openLookPicker(true);
@@ -2908,8 +2915,10 @@
     var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || g.lines[Math.floor(Math.random() * g.lines.length)]) + '</span></div></div>' +
       '<p class="chatwhere">' + esc(placeShort(id)) + '　' + clockText() + '　' + hearts(st.aff) + '</p>';
     var body;
-    if (tab === 'work') body = '<h3>工作安排</h3><select id="workSel" data-wid="' + id + '" style="width:100%;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0">' +
-      Object.keys(WORK_MODES).map(function (m) { return '<option value="' + m + '"' + ((st.work || 'auto') === m ? ' selected' : '') + '>' + WORK_MODES[m] + '</option>'; }).join('') + '</select><p class="pr">每天早上做完會列在起床畫面。</p>';
+    if (tab === 'work') body = '<h3>今天請' + g.name + '做什麼？</h3><div class="wgrid">' + Object.keys(WORK_MODES).map(function (m) {
+      var on = (st.work || 'auto') === m, nm = WORK_MODES[m].split('（'), ds = nm[1] ? nm[1].replace('）', '') : '';
+      return '<button type="button" class="wcard' + (on ? ' on' : '') + '" data-work="' + id + ':' + m + '"><img src="' + (SRC['work_' + m] || ROOT + 'icons/work_' + m + '.webp') + '" alt="" onerror="this.outerHTML=\'<b class=wemo>' + WORK_EMOJI[m] + '</b>\'"><span>' + nm[0] + '</span>' + (ds ? '<small>' + ds + '</small>' : '') + '</button>';
+    }).join('') + '</div><p class="pr">每天早上做完會列在起床畫面。</p>';
     else if (tab === 'bond') body = '<p style="margin:4px 0">' + hearts(st.aff) + '　<span class="pr">好感 ' + st.aff + '／100・' + esc(relation(id)) + '</span></p>' +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
       (canJoin ? '<div class="btns"><button class="main" type="button" data-recruit="' + id + '">邀請' + g.name + '來農場</button></div>' : '') +
@@ -2921,8 +2930,6 @@
     var html = tabs + (tab === 'chat' ? head : '<div class="npc"><img src="' + img + '" alt="" style="width:64px"><div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div></div></div>') +
       '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>';
     showPanel(html, true);
-    var ws = document.getElementById('workSel');
-    if (ws) ws.addEventListener('change', function () { gstate(id).work = ws.value; cloudSave('force'); toast(g.name + '：' + WORK_MODES[ws.value].split('（')[0] + '，交給我！'); });
     var ci = document.getElementById('chatIn');
     if (ci) ci.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatGeneral(id); } });
     if (first) cloudSave('force');
@@ -3691,6 +3698,7 @@
   function feedAll() { var c = 0; S.animals.forEach(function (a) { if (!a.fed && S.mat.grass > 0) { a.fed = true; S.mat.grass--; c++; } }); return c; }
   /* 同伴武將：每天早上依工作力「看有什麼做什麼」（收成→澆水→餵動物→收產物→開墾），各有擅長；可以指定工作或休息 */
   var WORK_MODES = { auto: '自動（看有什麼做什麼）', field: '顧田（收成、澆水）', animal: '顧動物（餵食、收產物）', clear: '開墾（清雜物）', fish: '去釣魚（魚放進背簍）', mine: '去後山挖礦（石料、礦石）', rest: '今天休息' };
+  var WORK_EMOJI = { auto: '🌟', field: '🌱', animal: '🐣', clear: '🪓', fish: '🎣', mine: '⛏️', rest: '🌙' };
   var WORK_ORDER = { auto: ['harvest', 'water', 'feed', 'collect', 'clear'], field: ['harvest', 'water'], animal: ['feed', 'collect'], clear: ['clear'], fish: ['fish'], mine: ['mine'], rest: [] };
   var TASK_NAME = { harvest: '收成', water: '澆水', feed: '餵動物', collect: '收蛋奶毛', clear: '清雜物', fish: '釣到魚', mine: '挖礦' };
   function inFieldK(k) { var x = k % FW, y = Math.floor(k / FW); return x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1; }
