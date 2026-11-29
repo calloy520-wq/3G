@@ -562,14 +562,14 @@ const FARM_IMG_DAILY_MAX_ = 0;   /* 0 = 不限張數（NovelAI 仍是一次一�
 const FARM_HAND_UC_ = 'bad hands, extra hands, extra arms, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, deformed hands, bad anatomy';
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
-   第三人稱事件圖照這個畫主角 */
+   第三人稱事件圖照這個畫主角（眼色照 assets/hero 立繪，不寫的話每張亂給） */
 const FARM_PLAYER_LOOKS_ = {
-  a: 'short black hair, bob cut, blunt bangs',
-  b: 'long brown hair, low twin braids',
-  c: 'long straight silver hair, hair ribbon',
-  d: 'auburn hair, high ponytail',
-  e: 'long pink hair, double bun',
-  f: 'long black hair, elegant hair bun, hairpin'
+  a: 'short black hair, bob cut, blunt bangs, brown eyes',
+  b: 'long brown hair, low twin braids, green eyes',
+  c: 'long straight silver hair, hair ribbon, light blue eyes',
+  d: 'auburn hair, high ponytail, amber eyes',
+  e: 'long pink hair, double bun, pink eyes',
+  f: 'long black hair, elegant hair bun, hairpin, purple eyes'
 };
 const FARM_EVENT_SCENES_ = {
   spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning toward viewer, partially submerged', scene: 'upper body, sitting in hot spring, close to viewer, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
