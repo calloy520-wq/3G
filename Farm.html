@@ -1382,9 +1382,9 @@
         '<button type="button" class="main" data-rmake="' + id + ':' + i + '"' + (n > 0 ? '' : ' disabled') + '>做</button><button type="button" data-rdel="' + id + ':' + i + '">🗑</button></div>';
     }).join('');
     showPanel('<h2><span data-rhead="' + id + '" style="display:inline-block;vertical-align:middle;width:44px">' + itemPic(id) + '</span> ' + esc(x.name) + '</h2><p class="pr">' + esc(x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・體力 +' + x.stam : '') + '・背包有 ' + (S.bag[id] || 0) + '）</p>' + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') +
-      '<div class="scroll">' + (rows || '<p class="pr">沒有配方了。可以用智能合成再新增一個。</p>') + '</div>' +
-      '<div class="btns" style="flex-wrap:wrap"><button type="button" data-radd="' + id + '">➕ 用智能合成新增配方</button>' + (HAS_GAS ? '<button type="button" data-rdraw="' + id + '"' + (ICON_BUSY[id] ? ' disabled>🎨 畫圖中…（約 15 秒）' : '>🎨 重畫圖示') + '</button>' : '') + '<button type="button" data-ctab="magic">返回</button></div>' +
-      '<p class="pr">圖示只有妳看得到，重畫幾次都不影響配方、價格和交易；寄給別人時對方會自己畫一張。</p>', true);
+      '<div class="scroll">' + (rows || '<p class="pr">沒有配方了。按「換材料試新做法」再找一個。</p>') + '</div>' +
+      '<div class="btns" style="flex-wrap:wrap"><button type="button" data-radd="' + id + '">➕ 換材料試新做法</button>' + (HAS_GAS ? '<button type="button" data-rdraw="' + id + '"' + (ICON_BUSY[id] ? ' disabled>🎨 畫圖中…（約 15 秒）' : '>🎨 重畫圖示') + '</button>' : '') + '<button type="button" data-ctab="magic">返回</button></div>' +
+      '<p class="pr">「換材料試新做法」：放別的材料讓 AI 判斷能不能做出' + esc(x.name) + '，做得出來就多一個配方。圖示只有妳看得到，重畫幾次都不影響配方、價格和交易。</p>', true);
   }
   function makeRecipe2(arg) {
     var id = arg.split(':')[0], i = +arg.split(':')[1], x = invById(id), r = x && x.recipes[i]; if (!r) return;
@@ -1397,7 +1397,7 @@
   function delRecipe(arg) {
     var id = arg.split(':')[0], i = +arg.split(':')[1], x = invById(id); if (!x || !x.recipes[i]) return;
     x.recipes.splice(i, 1); save(); cloudSave('force');
-    openRecipes(id, x.recipes.length ? '刪掉配方 ' + (i + 1) + ' 了。' : '配方都刪光了，' + x.name + '還留在背包裡，之後可以用智能合成再新增。');
+    openRecipes(id, x.recipes.length ? '刪掉配方 ' + (i + 1) + ' 了。' : '配方都刪光了，' + x.name + '還留在背包裡，之後可以按「換材料試新做法」再找一個。');
   }
   function doCraft(id) {
     var c = craftList().filter(function (x) { return x.id === id; })[0]; if (!c) return;
