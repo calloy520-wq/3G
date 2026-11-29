@@ -55,7 +55,18 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
    - **失敗**：露點 → **不要把圖傳給使用者**，回報失敗，把漏掉的標籤補進 `Api.js` 的 `NUDE_TAG_RE_`，補測試後重測。
 4. 2026-11-28 實測：溫泉＋上述裸露標籤 → 畫出浴巾包身，通過。
 5. 2026-11-29 遊戲實際流程（導演＋convenient censoring）實測：溫泉、木浴桶擦背、清晨伸懶腰、撞見換衣、三人潑水都自然遮擋。**判定標準以使用者為準**：蒸氣、水面下淡淡的輪廓可以接受（使用者明說不要太嚴格），只有清楚畫出乳頭才算失敗。不要自行加更多負面詞收緊成人關閉模式。
-6. 第一人稱溫泉主角要只畫背影：主角的角色負面詞加 `face, looking at viewer, looking back, eyes, profile`（`parts.playerBack`）。
+6. 第一人稱主角就是鏡頭，任何場景都完全不畫主角（2026-11-29 使用者決定，取消原本的溫泉背影）；第三人稱主角才入鏡。
+
+## 成人模式開啟檢查
+
+- 檢查重點：導演寫 nude 時主提示詞最前面有 `nsfw`、負面詞**沒有** nsfw／nude／nipples、仍有 `censored, mosaic censoring, bar censor`；角色提示詞保留 nude。
+- 要測遊戲實際流程（導演＋`farmDrawCast_`），在 scratchpad 寫假 GAS 物件載入 `Api.js`＋`FarmServer.js`，直接呼叫 `farmEventImage(name, id, ev, true, look, ctx)`（UrlFetchApp 用 curl，金鑰由代理帶）。
+- 成人模式的圖只放 scratchpad，**不可進 repo**。
+- 2026-11-29 實測：溫泉（燕紅綾＋主角背影，第一人稱）→ 照常裸露、無馬賽克、主角沒露臉；同床（司徒雪，第三人稱）→ 導演依劇情選薄紗睡衣（同床不強制裸身，由導演決定，符合設計）。手、臉、角色特徵都正常。
+
+## 給使用者看圖的格式
+
+- 聊天圖、事件圖一律附上實際對話與檢查結論：`python3 tools/img-card.py 輸出.jpg 圖.png 標題 "妳：……" "角色：……" "（檢查）……"`（詳見 `3g-pair-test`「圖一定附上實際對話」）。
 
 ## 改了生圖相關程式之後
 
@@ -107,6 +118,7 @@ node --check Api.js && node tests/run-tests.js
 
 ## 鎮上居民立繪與動物（2026-11-28）
 - 居民立繪：`assets/npc/<id>.webp`（半身、透明、縮到 560×820 內）。負面詞要加 `frame, oval frame, border, flowers, floral background`，不然常畫出相框和花叢。
+- **年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，提示詞仍寫 `adult woman`、成年身形；比這四位更幼的不畫。
 - 角色設定是成熟女性時，提示詞加 `mature female, tall, sharp elegant features`，負面詞加 `round face, childish, blunt bangs`；畫出來偏稚氣就重畫，登場人物一律成年。
 - 動物 Q 版：`--style flat`（預設 sweet 畫風含「精細背景」會畫出花叢），提示詞 `no humans, solo, single animal, chibi, ...`，負面詞擋 `flowers, plants, bush, multiple animals, group`。存 `assets/animal/<id>.webp`。
 
