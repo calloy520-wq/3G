@@ -74,6 +74,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --uc "bottle, glass, jar, orb, bubble, sphere, crystal ball, diamond shape, card, badge, frame, scenery, detailed background, table, multiple different objects, people, human, hand, text, border, pixel art, blurry"
 --prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, white background, transparent background"
 ```
+**去背的關鍵**：提示詞最後一定要有 `transparent background`。NovelAI 看到這個詞會直接回傳**透明背景的 PNG**（RGBA，角落像素 alpha≈0），不用另外去背。只寫 `white background`／`plain white background` 而漏了 `transparent background`，就會變成白底（實測黃魚第三版就是這樣，後來用 `tools/cutout-white.py` 從四邊把白色去掉補救）。轉 WebP 時要保留透明（PIL 用 RGBA 存，不要轉 RGB 或 JPG）。檢查方法：`python3 -c "from PIL import Image;im=Image.open('x.png');print(im.mode, im.getpixel((2,2)))"`，看到 RGBA 且最後一個數字接近 0 就是透明。
 常見問題：背景出漩渦、碎片、光圈 → uc 加 `swirl, splash, wave, aura, ripple, shards, glass, crystal, sparkles, circle`；魚畫成金魚 → uc 加 `goldfish, fancy fins`，描述寫 `realistic shape, side view`；東西像塑膠 → uc 加 `plastic, modern`，描述寫 `antique chinese porcelain`。沒變透明（白底）就用 flood fill 去白底。螢火蟲一直畫不好，目前用 emoji。
 
 ### 4.6 地圖小物（採集點、攤子、海邊、溫泉旁）
