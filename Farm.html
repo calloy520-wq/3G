@@ -1169,6 +1169,8 @@
     rouge: { name: '胭脂', need: { flower: 3, honey: 1 }, sell: 360 }
   };
   Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; GOODS['k_' + k] = { name: r.name, sell: r.sell, kind: 'craft' }; if (GOOD_KEYS.indexOf('k_' + k) < 0) GOOD_KEYS.push('k_' + k); });
+  /* 送禮、交易的清單在這之前就建好了：手工也補進去（之前漏了，寄不出去） */
+  Object.keys(HANDCRAFTS).forEach(function (k) { if (!ITEM_NAME['bag.k_' + k]) { ITEMS.push(['bag.k_' + k, HANDCRAFTS[k].name]); ITEM_NAME['bag.k_' + k] = HANDCRAFTS[k].name; } });
   /* NovelAI 畫的道具圖示（assets/icons/i_<物品>.webp）；沒圖或載不到就顯示 emoji */
   /* 🔮 智能合成的成品圖示：NovelAI 畫、縮小後存雲端「Farm_Icons」（只存自己的），本機也存一份 */
   var INV_PIC = {};
