@@ -834,6 +834,24 @@ test('farm：導演實測修正——中文名字的同框人、主線地點、�
   assert.ok(/if \(at\) place = at\.place;/.test(html) && /others: at \? \(at\.others/.test(html), 'evCtx 用劇情的地點與人');
 });
 
+test('farm：同框配件不亂跑、古代道具、宴席有菜、卷軸不寫字、不掉成線稿', () => {
+  const st = farmStubs(); let nai = null, sys = '';
+  st.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  const dir = { scene: 'banquet hall, wine glasses, poker chips, dice on table', outfit: 'red hanfu', action: 'raising goblet', expression: 'smile', others: [{ id: 'scar', outfit: 'bandaged arm, black hanfu', action: 'sitting', expression: 'grin' }] };
+  st.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { sys = JSON.parse(o.payload).messages[0].content; return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(dir) } }] })); } nai = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmEventImage('甲', 'hongling', 'feast', false, { base: 'a', body: 'long pink hair' }, { others: ['scar'] });
+  const neg = nai.parameters.negative_prompt || nai.parameters.v4_negative_prompt.caption.base_caption;
+  ['wine glass', 'poker chips', 'casino chips', 'garbled text', 'lineart only', 'monochrome'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
+  const all = nai.input + ' ' + nai.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption).join(' ');
+  assert.ok(all.includes('ceramic wine cup') && all.includes('dice bowl') && !/wine glasses|goblet|poker chips/.test(all), '酒杯換陶杯、籌碼換骰盅');
+  const ucs = nai.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(/bandage/.test(ucs[0]) && !/bandage/.test(ucs[1]), '三娘的繃帶擋在紅綾身上，不擋三娘自己');
+  assert.ok(sys.includes('many dishes of food') && sys.includes('never readable writing') && sys.includes('never wine glasses'), '導演規則：宴席要菜、卷軸不寫字、不用高腳杯');
+  assert.strictEqual(c.farmAncientProps_('two wine glasses and casino chips, dice'), 'two ceramic wine cup and dice bowl, dice, dice bowl');
+});
+
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
   const st = farmStubs(); let sent = null;
   st.PropertiesService = props({ NAI_API_KEY: 'n' });

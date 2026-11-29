@@ -292,6 +292,12 @@ function farmTakeMail(name) {
    seed：定稿全部用 4444 對照；遊戲預設每張隨機（姿勢才會變），FARM_FIX_SEED_ 設 true 才固定用 seed。 */
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, young adult, anime, beautiful face, delicate features, fair skin, porcelain skin, detailed eyes, long eyelashes';
 const FARM_FIX_SEED_ = false;
+/* 場景共用負面詞（2026-11-29 上線版實測）：古風場景出現西式高腳杯、賭場籌碼；V4.5 不會寫字，卷軸、招牌上變亂碼；夜景偶爾掉成沒上色的線稿 */
+const FARM_SCENE_UC_ = 'wine glass, champagne glass, stemware, cocktail glass, poker chips, casino chips, playing cards, roulette, chinese text, english text, garbled text, writing, calligraphy, monochrome, greyscale, sketch, unfinished, uncolored, lineart only';
+/* 古風道具換成 NovelAI 畫得對的寫法：酒杯一律陶瓷酒杯，賭具是骰子與骰盅 */
+function farmAncientProps_(t) {
+  return String(t || '').replace(/\b(?:ceramic )?wine (?:cups?|glass(?:es)?)\b/gi, 'ceramic wine cup').replace(/\bgoblets?\b/gi, 'ceramic wine cup').replace(/\b(?:poker |casino )?chips\b/gi, 'dice bowl').replace(/\bdice\b(?! bowl)/gi, 'dice, dice bowl');
+}
 /* 定稿共用負面詞（所有人、所有模式） */
 const FARM_CAST_UC_ = 'loli, child, aged down, aged up, muscular, tan, dark skin, oversaturated, thick lips, hairclip';
 const FARM_CAST_ = {
@@ -704,7 +710,7 @@ const FARM_DIRECTOR_RULES_ = [
   'VIEW_RULE',
   'HAIR: if her hair is let down or tied differently in this moment, write the exact tag in "action" (hair down / ponytail / hair bun / braid); if she takes off her hair ornament, write "no hair ornament" (and "holding hairpin" if it is in her hand).',
   '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
-  '7. Setting is ancient China (Three Kingdoms era): no modern objects. WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
+  '7. Setting is ancient China (Three Kingdoms era): no modern or Western objects (drinks are in ceramic wine cups or jugs, never wine glasses; gambling uses dice and a dice bowl, never chips or cards). WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
   '8. Do NOT write character names, count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
   'Output strictly JSON: {"orientation":"portrait or landscape (landscape for wide scenery or 3+ people)","scene":"framing + location + time + lighting tags","outfit":"her final clothing tags","action":"her pose, gesture, gaze, props","expression":"her facial expression tags"EXTRA_KEYS}'
 ].join('\n');
@@ -715,8 +721,8 @@ const FARM_EVENT_RULES_ = [
   'E1. The event story excerpt decides WHERE, WHEN and WHAT is happening. Draw the moment at its END (the last lines), with the place and time of day it describes. Night, moon, lantern, candle, deep night in the excerpt = a night scene; a street = the street; a shop door = the shop front.',
   'E2. Earlier chat and memories are background only. They may color her mood, but never move the scene or change the activity or outfit: a wedding stays a wedding (wedding clothes), a fight stays a fight, even if they chatted about bathing before.',
   'E3. Fights, duels, defending the shop: she MUST hold her signature weapon in a fighting pose, wearing her battle outfit, in motion (spear thrust, sword drawn, bow drawn); show the opponents small in the background. Outside fights, no weapon in hand.',
-  'E4. Crowd events (tasting party, festival, celebration, banquet, wedding feast): add townspeople and a crowd in the background (crowd, people in background, festive) while she stays the large, clear subject.',
-  'E5. Only include props the excerpt actually shows in that moment (food plates at a tasting, lanterns at a festival, letter in hand); do not invent unrelated objects.'
+  'E4. Crowd events (tasting party, festival, celebration, banquet, wedding feast): add townspeople and a crowd in the background (crowd, people in background, festive) while she stays the large, clear subject. A banquet or feast MUST show tables full of food and drink in the scene (banquet table, many dishes of food, ceramic wine cups, wine jugs).',
+  'E5. Only include props the excerpt actually shows in that moment (food plates at a tasting, lanterns at a festival, letter in hand); do not invent unrelated objects. Documents, scrolls, letters and decrees are shown rolled up, sealed or from the back (rolled scroll, sealed letter with red seal): never readable writing, the picture cannot draw text.'
 ].join('\n');
 
 // 夜景補暖光、黃昏保留膚色（FATE 的 addNightFillLight_ 簡化版）
@@ -789,7 +795,7 @@ const FARM_EVENT_SCENES_ = {
   mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' },
   duel: { outfit: '', expr: 'fierce, confident smile', action: 'swinging spear, dynamic pose, hair flowing in wind, from below', scene: 'cowboy shot, ancient town street, dust, dramatic lighting, motion lines, daytime' },
   defend: { outfit: '', expr: 'serious, glaring', action: 'holding weapon, battle stance, dynamic pose, hair flowing', scene: 'cowboy shot, night, moonlight, lanterns, ancient town street, dramatic lighting' },
-  feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, red lanterns, crowd in background, daytime, bokeh' },
+  feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, banquet table, many dishes of food, ceramic wine cups, red lanterns, crowd in background, daytime, bokeh' },
   lantern: { outfit: 'festive red hanfu, hair ornaments', expr: 'gentle smile, blush', action: 'holding a rabbit-shaped paper lantern, looking back at viewer', scene: 'upper body, lantern festival, night, many glowing paper lanterns, crowd bokeh, warm light' },
   moon: { outfit: '', expr: 'soft smile, blush', action: 'sitting, holding half a mooncake toward viewer', scene: 'upper body, night, huge full moon, courtyard, osmanthus tree, moonlight, warm lantern light' },
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'tying a red string around viewer\'s wrist, pov hands', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
@@ -835,7 +841,7 @@ function farmNudeOutfit_(outfit, adult) {
   return adult === true ? o : 'convenient censoring';
 }
 const FARM_COLORS_ = ['black', 'brown', 'red', 'pink', 'silver', 'white', 'blonde', 'golden', 'gold', 'blue', 'green', 'purple', 'orange', 'auburn', 'grey', 'gray', 'peach', 'lavender', 'violet', 'amber', 'crimson', 'yellow'];
-const FARM_MARK_RE_ = /(eyeshadow|mole|beauty mark|freckles|scar|tattoo|glasses|eyepatch|hairpin|hair ornament|hair ribbon|ribbon|tiara|crown|bell|hair flower|earrings|armor|horns|veil|bun|ponytail|twin ?tails|braid|updo|bangs)/i;
+const FARM_MARK_RE_ = /(eyeshadow|mole|beauty mark|freckles|scar|tattoo|glasses|eyepatch|hairpin|hair ornament|hair ribbon|ribbon|tiara|crown|bell|hair flower|earrings|armor|horns|veil|bandage|bandaged|bandana|soot|bun|ponytail|twin ?tails|braid|updo|bangs)/i;
 function farmCrossUc_(theirs, own) {
   const mine = String(own || '').toLowerCase();
   const colorsOf = function (t) { return FARM_COLORS_.filter(function (c) { return new RegExp('\\b' + c + '\\b').test(t); }); };
@@ -923,21 +929,22 @@ function farmDrawCast_(name, charId, parts, adult) {
   const others = (Array.isArray(parts.others) ? parts.others : []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).slice(0, FARM_PARTY_MAX_ - 1).map(function (o) {
     const c = FARM_CAST_[o.id], nude = FARM_NUDE_RE_.test([o.outfit, o.action].join(' '));
     const h = farmHairLook_(farmCastLook_(c, nude), [o.outfit, o.action, o.expression].join(', '));
-    return { look: h.look, hairUc: [h.uc, farmCastUc_(c, nude, adult)].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, farmTags_(farmNudeOutfit_(String(o.outfit || '').replace(/\bloose collar\b/gi, 'loose neckline'), adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ') };
+    const of = farmTags_(farmNudeOutfit_(String(o.outfit || '').replace(/\bloose collar\b/gi, 'loose neckline'), adult), 160) || c.outfit;
+    return { look: h.look, sig: h.look + ', ' + of, hairUc: [h.uc, farmCastUc_(c, nude, adult)].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, of, farmTags_(o.expression, 80) || c.expr, farmAncientProps_(farmTags_(o.action, 160))].filter(Boolean).join(', ') };
   });
   const male = !!parts.player && farmIsMale_(parts.look);
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
-  const scene = farmNightLight_(farmTags_(parts.scene, 220) || 'cowboy shot');
+  const scene = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
   const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
   hair.uc = [hair.uc, farmCastUc_(g, herNude, adult)].filter(Boolean).join(', ');
-  const her = [hair.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmTags_(parts.action, 160)].filter(Boolean).join(', ');
+  const her = [hair.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmAncientProps_(farmTags_(parts.action, 160))].filter(Boolean).join(', ');
   const n = 1 + others.length + (parts.player ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar' + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -945,17 +952,18 @@ function farmDrawCast_(name, charId, parts, adult) {
     const base = male ? ['1boy', farmGirlsTag_(girls), 'hetero', 'adult man, adult women, anime, beautiful face'].join(', ') :
       n === 2 && parts.player ? FARM_COUPLE_BASE_ : farmGirlsTag_(n) + ', adult women, anime, beautiful face, detailed eyes, long eyelashes';
     prompt = [nudeOn ? 'nsfw' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
-    const people = [{ look: hair.look, hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
+    const people = [{ look: hair.look, sig: hair.look + ', ' + (farmTags_(parts.outfit, 160) || g.outfit), hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
       const pb = farmPlayerBody_(parts.look);
       people.push({ male: male, wlook: pb, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
     chars = people.map(function (p, i) {
-      const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.look; }).join(', ');
-      /* 自己沒有痣、同框有人有痣：擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
-      const noMole = !/mole|beauty mark/i.test(p.look) && /mole|beauty mark/i.test(theirs) ? 'mole, beauty mark, mole under eye, mole on breast, mole on body' : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: farmUcMinus_([farmCrossUc_(theirs, p.look), noMole, p.hairUc || '', p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
+      /* 比對用長相＋這張的衣服配件（繃帶、頭巾、護甲……），定稿把這些寫在衣服裡，只看長相會漏掉（例：三娘的繃帶跑到燕紅綾手上） */
+      const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.sig || q.look; }).join(', ');
+      /* 自己沒有痣、同框有人有痣（或是主角）：加重擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
+      const noMole = !/mole|beauty mark/i.test(p.look) && (/mole|beauty mark/i.test(theirs) || p.wlook) ? '1.3::mole::, 1.3::mole under eye::, beauty mark, mole on breast, mole on body' : '';
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look), noMole, p.hairUc || '', p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */

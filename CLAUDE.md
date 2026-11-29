@@ -138,6 +138,7 @@
 - 多人同框特徵加權 `farmWeightLook_`（NovelAI 數字權重 `1.35::tag::`）：痣（最小、最容易消失）1.6，眼影、疤、髮型、髮飾、虎牙 1.35，髮色眼色 1.2；只用在多人畫面的角色提示詞，負面詞比對仍用原文。
 - 痣一律寫 Danbooru 標準標籤 `mole under eye`（`beauty mark` 不是標準標籤，NovelAI 常忽略）；多人同框時沒痣的人負面詞擋各種痣（防痣跑到別人臉上、胸口），自己有痣的人不擋別人的痣（不然互相抵消）。
 - 多人同框的角色專用負面詞 `farmCrossUc_`：每個人自動擋掉其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾、鈴鐺……），自己也有的不擋，避免特徵互相跑來跑去；身材大小也擋（照 NovelAI 官方建議，`docs/novelai-official.md`）：每個人擋掉比自己大的胸部尺寸（small 擋 medium／large／huge，medium 擋 large／huge，large 擋 huge，huge 和沒寫大小的不擋），只用在多人同框，成人模式開關都一樣。
+- 同框配件與道具（2026-11-29 導演實測第二輪）：`farmCrossUc_` 比對時連同每個人這張圖的服裝一起看（`sig`），所以三娘服裝上的繃帶、頭巾也會擋在別人身上（`FARM_MARK_RE_` 加了 bandage、bandana、soot 等）；有人有痣時，沒痣的人（含第三人稱主角）用加權 `1.3::mole::` 擋痣。古代道具 `farmAncientProps_`：導演寫的 wine glass／goblet 換成 ceramic wine cup、chips 換成 dice bowl；全域負面詞 `FARM_SCENE_UC_` 擋高腳杯、籌碼、撲克、輪盤、畫面文字（卷軸亂碼）與 monochrome／sketch／lineart only（防夜景掉成淡色線稿，**還沒生圖驗證**）。導演規則：宴席一定要擺滿酒菜（E4）、卷軸書信畫成捲起或封好（E5）、喝酒用陶杯、賭博用骰子。
 - 裸露寫法照隔壁 FATE：劇情要裸（洗澡、溫泉、同床、導演判斷）就寫 nude；成人模式**關閉**時 `farmNudeOutfit_` 換成 `convenient censoring`（不指定浴巾或衣服，讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住），負面詞擋 nsfw／nude／nipples；**開啟**時照原樣，主提示詞最前面補 `nsfw`。
 - 生圖的成人模式（`adultMode`）：**關閉＝性感但不露點**（可以有浴巾、乳溝、濕髮、泳裝等性感畫面，負面詞擋住裸露），開啟＝不加排除裸露的負面詞。關閉時 `stripNudeTags_` 先從正面提示詞拿掉裸露標籤，負面詞再擋一次。兩種模式都固定排除馬賽克（`censored, mosaic censoring, bar censor`）。不要為了保守把關閉模式改成更多限制。
 - 生圖模型（2026-11-29 使用者決定）：聊天圖、事件圖、主角立繪用 V4.5 Full（`NAI_MODEL_V45_`），Q 版與發明圖示要透明背景維持 V5 Full；`buildNaiPayload_` 的 `model` 指定，V4.5 拿掉 complexity 標籤與畫面文字（params_version 3）。V5 請求送出前 `naiQuotaOk_` 查剩餘使用量（`image.novelai.net/user/data`，快取 5 分鐘），不到約 200 張或讀不到就不送、回「今天生圖額度不足」，前端照沒圖的備案。
