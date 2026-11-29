@@ -627,4 +627,13 @@ test('Farm.html 前端呼叫的後端函式都存在', () => {
   for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
+test('戀愛尺度：只有 adult === true 才放寬，關閉維持不寫露骨', () => {
+  const c = load();
+  assert.ok(c.FARM_ROMANCE_RULE_(false).includes('不寫露骨'));
+  assert.ok(c.FARM_ROMANCE_RULE_(undefined).includes('不寫露骨'));
+  assert.ok(c.FARM_ROMANCE_RULE_('true').includes('不寫露骨'));
+  const on = c.FARM_ROMANCE_RULE_(true);
+  assert.ok(on.includes('性愛') && on.includes('成年') && on.includes('雙方同意'));
+});
+
 console.log(pass + ' passed');

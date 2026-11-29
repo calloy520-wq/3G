@@ -383,6 +383,12 @@ const FARM_CAST_ = {
 const FARM_MOOD_TAGS_ = { smile: 'smile', angry: 'angry, frown', shy: 'blush, embarrassed, shy', cry: 'tears, sad', surprised: 'surprised, open mouth', laugh: 'laughing, happy, closed eyes' };
 const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用量） */
 
+/* 戀愛尺度：成人模式關閉＝曖昧戀愛、不寫露骨；開啟（玩家確認滿 18 歲）＝兩情相悅時可以寫親密與性愛情節。
+   兩種模式都守：全員成年、雙方同意、不寫親屬之間（例如錢家母女彼此）。 */
+function FARM_ROMANCE_RULE_(adult) {
+  if (adult === true) return '成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題，不寫親屬之間的情節。';
+  return '可以有曖昧、戀愛的情感，但不寫露骨的性內容。';
+}
 function farmChat(name, genId, message, ctx) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[genId];
@@ -416,7 +422,7 @@ function farmChat(name, genId, message, ctx) {
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
     '玩家（主角）是一位成年女子，從很遠的地方來到桃源鎮（自己說是穿越來的），由里長程婉安置在鎮南的茅草屋開墾農地。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。',
     '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
-    '好感度越高越親近；可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
+    '好感度越高越親近；' + FARM_ROMANCE_RULE_(c.adult) + '不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}'
   ].join('\n');
   const user = [
@@ -465,7 +471,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   const system = [
     '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
     '玩家（主角）是一位成年女子，穿越來到桃源鎮。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。所有登場人物都是成年人。',
-    '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、吐槽、吃醋或幫腔，讓氣氛熱鬧自然；每人 1～2 句、不超過 60 字。可以有曖昧、戀愛的情感，但不寫露骨的性內容。不要跳出角色，不要說自己是 AI。',
+    '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、吐槽、吃醋或幫腔，讓氣氛熱鬧自然；每人 1～2 句、不超過 60 字。' + FARM_ROMANCE_RULE_(c.adult) + '不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，200 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（hot spring, steam, night...），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
   ].join('\n');
   const user = [
@@ -528,7 +534,9 @@ function farmDirect_(g, ctx, adult) {
   const sys = FARM_DIRECTOR_RULES_
     .replace('ADULT_RULE', 'outfit MUST be "nude, completely nude" when she is bathing, in a hot spring, undressed or naked under the blanket (add "wet skin, steam" when bathing)')
     .replace("'VIEW_RULE',", '').replace('VIEW_RULE', third ? tp : pov)
-    .replace('EXTRA_KEYS', extra);
+    .replace('EXTRA_KEYS', extra) + (adult === true
+    ? '\n9. ADULT MODE ON (the player confirmed 18+): if the moment is consensual intimacy or sex between adults, depict it explicitly and honestly with fitting Danbooru tags (pose, nudity, contact); otherwise keep the scene as it is. Everyone is an adult woman with a mature body: never use child, loli or age-down tags.'
+    : '');
   const ev = ctx.event || null;
   const user = [
     'Heroine: ' + g.name + '. Personality: ' + g.persona,
@@ -632,7 +640,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   const n = 1 + others.length + (parts.player ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, modern clothes' + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, modern clothes' + (adult === true ? ', loli, child, aged down' : '') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（第一人稱的溫泉只畫背影看不到臉） */
