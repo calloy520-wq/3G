@@ -5826,8 +5826,8 @@
   }
   /* 節慶廣場正中間：每個節慶擺該節的特色（有圖用 assets/props/f_<節慶>.webp，沒圖用程式畫）；元宵晚上是燈謎攤 */
   var FEST_PROP = {
-    newyear: { ic: '🧧', label: '新春紅包' }, lantern: { ic: '🏮', label: '元宵花燈' }, dragon: { ic: '🐉', label: '端午粽子' },
-    qixi: { ic: '🎋', label: '七夕許願樹' }, moon: { ic: '🥮', label: '中秋賞月' }, laba: { ic: '🥣', label: '臘八粥' }, eve: { ic: '🧨', label: '除夕' }
+    newyear: { ic: '🧧', label: '新春紅包', sc: 2.6 }, lantern: { ic: '🏮', label: '元宵花燈' }, dragon: { ic: '🐉', label: '端午粽子', sc: 2.5 },
+    qixi: { ic: '🎋', label: '七夕許願樹', sc: 2.6 }, moon: { ic: '🥮', label: '中秋賞月', sc: 2.4 }, laba: { ic: '🥣', label: '臘八粥', sc: 2.5 }, eve: { ic: '🧨', label: '除夕鞭炮', sc: 1.35 }
   };
   function festCenterOn() { var f = festToday(); return f && (f.key !== 'lantern' || riddleNight()) ? f : null; }
   function drawFestCenter() {
@@ -5839,7 +5839,7 @@
       for (var i = 0; i < 5; i++) drawLantern(px - 32 + i * 16, py - 24);
       return;
     }
-    if (!drawProp('f_' + f.key, px - TS / 2, py, 2.4, true)) {
+    if (!drawProp('f_' + f.key, px - TS / 2, py, P0.sc || 2.4, true)) {
       ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(px, py + TS - 4, 40, 8, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#a8342a'; ctx.fillRect(px - 42, py + 6, 84, 36); ctx.fillStyle = '#c9a050'; ctx.fillRect(px - 46, py, 92, 8);
       ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(P0.ic, px, py + 22); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
@@ -5871,7 +5871,12 @@
     ctx.save(); ctx.beginPath(); ctx.rect(TS, y0, (M.w - 2) * TS, h); ctx.clip();
     for (var x = TS; x < (M.w - 1) * TS; x += w - 1) ctx.drawImage(im, x, y0, w, h);
     ctx.restore();
-    for (var bx = 0; bx < M.w; bx++) if (getT(bx, 23) === 'b') for (var by = 23; by <= 24; by++) drawFarmTile(bx, by);   /* 橋畫回上面 */
+    var bi = propImg('town_bridge');
+    for (var bx = 0; bx < M.w; bx++) {
+      if (getT(bx, 23) !== 'b') continue;
+      if (bi) { if (getT(bx - 1, 23) !== 'b') { var bw = TS * 2.3, bh = bw * bi.naturalHeight / bi.naturalWidth; ctx.drawImage(bi, bx * TS + TS - bw / 2, 25 * TS + 10 - bh, bw, bh); } }   /* 正面石拱橋（兩格寬） */
+      else for (var by = 23; by <= 24; by++) drawFarmTile(bx, by);   /* 沒圖：木橋畫回上面 */
+    }
   }
   function drawVillage() {
     drawCanal();
