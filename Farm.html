@@ -3269,7 +3269,7 @@
   function startFishing(tx, ty) {
     if (!spend(skillLv('fish') >= 5 ? 1 : 2)) return;
     var auto = autoFish();
-    FISHING = { phase: 'wait', auto: auto, t: auto ? Math.max(0.8, 2 - skillLv('fish') * 0.12) : 1.2 + Math.random() * 2.3, bx: tx, by: ty, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, vel: 0, prog: 0.4, hold: false };
+    FISHING = { phase: 'wait', auto: auto, t: auto ? Math.max(1.5, 3.5 - skillLv('fish') * 0.2) : 1.2 + Math.random() * 2.3, bx: tx, by: ty, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, vel: 0, prog: 0.4, hold: false };
     anim('walk'); refreshHud(); toast(auto ? '拋竿……🎣 自動釣魚中' : '拋竿……等魚上鉤。上鉤後按住「動作」或螢幕，綠框往右；放開往左');
   }
   /* 自動釣魚（預設）：約 2 秒上鉤，釣魚等級越高越快、越容易釣到難的魚；手動拉竿保留給想玩的人，稀有魚比較容易上鉤 */
@@ -3304,7 +3304,7 @@
     }
     if (F.prog >= 1) {
       var g = GOODS[F.fish.k]; S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1; addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14);
-      gainXp('fish', 3 + Math.round(d * 4));
+      gainXp('fish', Math.max(1, Math.round((3 + Math.round(d * 4)) * (F.auto ? 0.5 : 1))));   /* 自動釣魚經驗減半 */
       if (F.fish.duck) { addStat('duck'); refreshHud(); return askDuck(); }
       else if (F.fish.legend) { addStat('legend'); banner('🐉 傳說之魚！', '釣到了龍鬚鯉！一條就值 5 貫！'); }
       else if (g.sell >= 300) banner('✨ 大魚上鉤！', g.name + '（' + fmtMoney(g.sell) + '）');
