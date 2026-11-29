@@ -686,4 +686,24 @@ test('farmCrossUc_：長詞拆開，同樣的髮色不會被擋（錢家養母�
   assert.ok(!/black hair/.test(b) && /high updo/.test(b) && /beauty mark/.test(b), b);
 });
 
+test('farm：男主角——聊天稱呼換成公子／你、生圖 1boy＋瀏海遮眼、預設 3 種體型', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯","mood":"smile","affinity":1,"summary":"","scene":"tavern","action":"sitting","player_action":"sitting beside her"}' } }] })); return resp(200, ''); } };
+  const c = load(st);
+  c.farmChat('甲', 'hongling', '你好', { gender: 'm', spouses: [] });
+  const sys = calls.filter(x => /openrouter/.test(x.u)).pop().body.messages[0].content;
+  assert.ok(sys.includes('成年男子') && sys.includes('公子') && sys.includes('男主角') && !sys.includes('百合'));
+  c.farmChat('甲', 'hongling', '妳好', {});
+  assert.ok(calls.filter(x => /openrouter/.test(x.u)).pop().body.messages[0].content.includes('成年女子'), '預設女主角');
+  c.farmPlayerImage('甲', { gender: 'm', base: 'm2', body: '', outfit: 'grey robe' }, false);
+  const pi = calls.filter(x => /novelai/.test(x.u)).pop().body;
+  assert.ok(pi.input.includes('1boy') && pi.input.includes('chubby') && pi.input.includes('hair over eyes') && /visible eyes/.test(pi.parameters.negative_prompt));
+  c.farmChatImage('甲', 'hongling', 'smile', '', false, { view: 'third', look: { gender: 'm', base: 'm3', body: '', outfit: 'robe' }, msg: 'hi', reply: 'hi' });
+  const ci = calls.filter(x => /novelai/.test(x.u)).pop().body;
+  const caps = ci.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(ci.input.includes('1boy, 1girl') && caps[1].startsWith('boy, adult man') && caps[1].includes('short stature') && !/,\s*boy,\s*male/.test(ci.parameters.negative_prompt));
+});
+
 console.log(pass + ' passed');

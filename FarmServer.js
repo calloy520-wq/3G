@@ -386,9 +386,16 @@ const FARM_CHAT_DAILY_MAX_ = 0;   /* 0 = 不限次數（只記數，方便看用
 /* 戀愛尺度：成人模式關閉＝曖昧戀愛、不寫露骨；開啟（玩家確認滿 18 歲）＝兩情相悅時可以寫親密與性愛情節。
    兩種模式都守：全員成年、雙方同意。 */
 const FARM_HARMONY_ = '全家相處和樂融融：妻子們像姊妹、家人一樣互相照顧，不爭寵、不吵架、不吃醋；知道主角又娶了誰會真心祝福、歡迎新家人，頂多開開玩笑。';
-function FARM_ROMANCE_RULE_(adult) {
-  if (adult === true) return '這是女生之間的百合故事。成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題。';
-  return '可以有曖昧、戀愛的情感（這是女生之間的百合故事），但不寫露骨的性內容。';
+/* 主角性別：f 女（預設，百合）／m 男（男女戀愛）。聊天的稱呼、第二人稱跟著換 */
+function farmPlayerRule_(gender, full) {
+  const m = gender === 'm';
+  return (m ? '玩家（主角）是一位成年男子' : '玩家（主角）是一位成年女子') + (full ? '，從很遠的地方來到桃源鎮（自己說是穿越來的），由里長程婉安置在鎮南的茅草屋開墾農地。' : '，穿越來到桃源鎮。') +
+    (m ? '稱呼他公子、少爺或他的名字，不要叫姑娘、小姐。主角是男生，對他說話的第二人稱寫「你」，不要寫「妳」。' : '稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。主角是女生，對她說話的第二人稱一律寫「妳」，絕對不要寫「你」。');
+}
+function FARM_ROMANCE_RULE_(adult, gender) {
+  const story = gender === 'm' ? '這是男主角和鎮上女孩們的戀愛故事。' : '這是女生之間的百合故事。';
+  if (adult === true) return story + '成人模式已開啟（玩家已確認滿 18 歲）：好感夠高、兩情相悅時，可以有親密接觸與性愛情節，描寫可以露骨，但要符合角色個性與關係進展；所有人都是成年人、一定要雙方同意，角色不願意就拒絕或轉移話題。';
+  return '可以有曖昧、戀愛的情感（' + story.replace('。', '') + '），但不寫露骨的性內容。';
 }
 function farmChat(name, genId, message, ctx) {
   const nm = farmCleanName_(name);
@@ -419,9 +426,9 @@ function farmChat(name, genId, message, ctx) {
   else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + g.harem + '。';
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
-    '玩家（主角）是一位成年女子，從很遠的地方來到桃源鎮（自己說是穿越來的），由里長程婉安置在鎮南的茅草屋開墾農地。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。主角是女生，對她說話的第二人稱一律寫「妳」，絕對不要寫「你」。',
+    farmPlayerRule_(c.gender, true),
     '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，2～4 句，不超過 150 字；可以用全形括號寫她此刻的動作、神情或周圍情景（例如：（她別過臉，耳根悄悄紅了）），讓畫面看得見。',
-    '好感度越高越親近；' + FARM_ROMANCE_RULE_(c.adult) + '不要跳出角色，不要說自己是 AI。',
+    '好感度越高越親近；' + FARM_ROMANCE_RULE_(c.adult, c.gender) + '不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}'
   ].join('\n');
   const user = [
@@ -470,8 +477,8 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   });
   const system = [
     bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
-    '玩家（主角）是一位成年女子，穿越來到桃源鎮。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。主角是女生，對她說話的第二人稱一律寫「妳」，絕對不要寫「你」。所有登場人物都是成年人。',
-    '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；每人 1～2 句、不超過 60 字。' + FARM_ROMANCE_RULE_(c.adult) + '不要跳出角色，不要說自己是 AI。',
+    farmPlayerRule_(c.gender, false) + '所有登場人物都是成年人。',
+    '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；每人 1～2 句、不超過 60 字。' + FARM_ROMANCE_RULE_(c.adult, c.gender) + '不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，200 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（hot spring, steam, night...），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
   ].join('\n');
   const user = [
@@ -538,7 +545,7 @@ function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third' || !!ctx.withPlayer;
   const others = (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, 2);   /* 同框最多再 2 位：第一人稱看到 3 人、第三人稱連主角 4 人 */
   const pov = '5. CAMERA = THE PLAYER (first-person POV): never draw the player\'s face or body. She is looking at viewer unless the moment says otherwise. This applies to every scene including hot springs and bed: the player is never drawn, not even from behind; others in the shot are seen from the player\'s eyes. Add "pov hands" only if the player\'s hand directly touches her (holding hands, headpat, cheek touch), small at the frame edge.';
-  const tp = '5. THIRD-PERSON CAMERA: the player (an adult woman; her looks are added automatically) is IN the shot with the heroine, interacting as the moment says (side by side, holding hands, hugging, leaning on each other, sharing the bath). Describe the player ONLY in "player_action" (pose, gesture, gaze, expression) and "player_outfit". Never give the player hair or eye colors.';
+  const tp = '5. THIRD-PERSON CAMERA: the player (' + (farmIsMale_(ctx.look) ? 'an adult man; his face stays hidden by his bangs, his' : 'an adult woman; her') + ' looks are added automatically) is IN the shot with the heroine, interacting as the moment says (side by side, holding hands, hugging, leaning on each other, sharing the bath). Describe the player ONLY in "player_action" (pose, gesture, gaze, expression) and "player_outfit". Never give the player hair or eye colors.';
   let extra = '';
   if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player is wearing in this moment (same outfit rules)"';
   if (others.length) extra += ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']';
@@ -611,7 +618,16 @@ function farmImgQuota_(nm) {
 /* NovelAI 對某些顏色詞理解不準（gold eyes 常畫成綠、lavender hair 常畫成銀白），換成 Danbooru 標準寫法 */
 const FARM_COLOR_FIX_ = [[/\bgold(en)? eyes\b/gi, 'yellow eyes'], [/\blavender hair\b/gi, 'light purple hair'], [/\bsilver-?white hair\b/gi, 'white hair'], [/\bcrimson eyes\b/gi, 'red eyes']];
 function farmFixColors_(t) { return FARM_COLOR_FIX_.reduce(function (s, r) { return s.replace(r[0], r[1]); }, String(t || '')); }
+/* 男主角：預設 3 種體型，瀏海蓋住眼睛、看不到臉（畫面焦點在女孩們） */
+const FARM_MALE_LOOKS_ = {
+  m1: 'short messy black hair, long bangs covering eyes, hair over eyes, sturdy build, broad shoulders, tanned skin',
+  m2: 'short brown hair, long bangs covering eyes, hair over eyes, chubby, plump, round belly, gentle',
+  m3: 'short dark hair, long bangs covering eyes, hair over eyes, short stature, slim, small build'
+};
+const FARM_MALE_EYES_UC_ = 'visible eyes, detailed eyes, eyelashes, eye focus';
+function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
 function farmPlayerBody_(look) {
+  if (farmIsMale_(look)) { const b = farmFixColors_(farmTags_(look.body, 160)) || FARM_MALE_LOOKS_[look.base] || FARM_MALE_LOOKS_.m1; return b.replace(/\b(adult woman|girl|female)\b/gi, '').replace(/^[\s,]+/, '') + (/hair over eyes|covering eyes/.test(b) ? '' : ', hair over eyes, long bangs covering eyes'); }
   if (look && typeof look === 'object') return farmFixColors_(farmTags_(look.body, 160)) || FARM_PLAYER_LOOKS_[look.base] || FARM_PLAYER_LOOKS_.a;
   return FARM_PLAYER_LOOKS_[look] || FARM_PLAYER_LOOKS_.a;
 }
@@ -694,6 +710,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     const h = farmHairLook_(c.look, [o.outfit, o.action, o.expression].join(', '));
     return { look: h.look, hairUc: h.uc, prompt: 'girl, adult woman, ' + [h.look, farmTags_(farmNudeOutfit_(o.outfit, adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ') };
   });
+  const male = !!parts.player && farmIsMale_(parts.look);
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
   const scene = farmNightLight_(farmTags_(parts.scene, 220) || 'cowboy shot');
@@ -708,24 +725,26 @@ function farmDrawCast_(name, charId, parts, adult) {
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
-    const base = n === 2 && parts.player ? FARM_COUPLE_BASE_ : (n === 2 ? '2girls' : n === 3 ? '3girls' : '4girls') + ', adult women, anime, beautiful face, detailed eyes, long eyelashes';
+    const girls = n - (male ? 1 : 0);
+    const base = male ? ['1boy', girls === 1 ? '1girl' : girls + 'girls', 'hetero', 'adult man, adult women, anime, beautiful face'].join(', ') :
+      n === 2 && parts.player ? FARM_COUPLE_BASE_ : (n === 2 ? '2girls' : n === 3 ? '3girls' : '4girls') + ', adult women, anime, beautiful face, detailed eyes, long eyelashes';
     prompt = [nudeOn ? 'nsfw' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     const people = [{ look: hair.look, hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
       const pb = farmPlayerBody_(parts.look);
-      people.push({ wlook: pb, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
+      people.push({ male: male, wlook: pb, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
     chars = people.map(function (p, i) {
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.look; }).join(', ');
       /* 自己沒有痣、同框有人有痣：擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
       const noMole = !/mole|beauty mark/i.test(p.look) && /mole|beauty mark/i.test(theirs) ? 'mole, beauty mark, mole under eye, mole on breast, mole on body' : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: [farmCrossUc_(theirs, p.look), noMole, p.hairUc || ''].filter(Boolean).join(', ') };
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: [farmCrossUc_(theirs, p.look), noMole, p.hairUc || '', p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', ') };
     });
   } else {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
-  const img = generateNaiImage_({ prompt: prompt, characters: chars, uc: uc + (n === 1 && hair.uc ? ', ' + hair.uc : '') + (n === 1 ? ', multiple girls' : n === 2 ? ', 3girls, boy, male' : n === 3 ? ', 4girls, boy, male' : ', 5girls, 6+girls, boy, male'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ prompt: prompt, characters: chars, uc: uc + (n === 1 && hair.uc ? ', ' + hair.uc : '') + (n === 1 ? ', multiple girls' : male ? ', 2boys, multiple boys' : n === 2 ? ', 3girls, boy, male' : n === 3 ? ', 4girls, boy, male' : ', 5girls, 6+girls, boy, male'), adultMode: adult === true, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
@@ -755,7 +774,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   let parts = { outfit: nudeOutfit || ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, look: look };
   /* 導演：讀最近的對話與地點，在事件的場景裡重新決定構圖與姿勢（失敗就用固定畫面） */
   /* 導演自己讀劇情（事件台詞、最近對話、記憶）決定姿勢、服裝、構圖；ev 的固定畫面只在導演失敗時用 */
-  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', withPlayer: withPlayer }), adult);
+  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', withPlayer: withPlayer, look: look }), adult);
   if (d && (d.scene || d.action)) {
     parts = { orientation: d.orientation, outfit: d.outfit || nudeOutfit || ev.outfit, expression: d.expression || ev.expr, action: d.action || ev.action, scene: d.scene || ev.scene, look: look };
     if (Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });
@@ -793,16 +812,17 @@ function farmSetup() {
 /* ---------- 主角的外形與衣服（衣櫃） ---------- */
 // 玩家用中文描述自己的外形或衣服 → AI 轉成英文標籤（只轉一次，存進存檔）。成年女性，擋掉幼化標籤
 const FARM_CHILD_TAG_RE_ = /\b(loli|lolita|child|children|kid|kids|shota|toddler|young girl|little girl|underage|teen|teenager|elementary|kindergarten)\w*\b/gi;
-function farmDescribe(name, kind, text) {
+function farmDescribe(name, kind, text, gender) {
+  const m = gender === 'm';
   const nm = farmCleanName_(name);
   const t = String(text || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80);
   if (!t) throw new Error('請先寫描述');
   const isBody = kind === 'body';
   const sys = [
-    'Convert the player\'s Traditional Chinese description of her own ' + (isBody ? 'appearance' : 'clothing') + ' into concise English Danbooru tags for NovelAI, comma separated, at most 14 tags.',
+    'Convert the player\'s Traditional Chinese description of ' + (m ? 'his' : 'her') + ' own ' + (isBody ? 'appearance' : 'clothing') + ' into concise English Danbooru tags for NovelAI, comma separated, at most 14 tags.',
     isBody ? 'Only hair style, hair color, eyes, face and vibe, body build. No clothing.' : 'Only clothing, colors, patterns and accessories. No hair or eye color, no body.',
     'Follow her description exactly and literally. She is a time traveler from the modern world, so modern clothing (sweater, pantyhose, jeans, school-style uniform, dress, etc.) is allowed and must stay modern; never convert it into hanfu or ancient style unless she asks for it.',
-    'She is an adult woman: never output child or age-down tags. No names.',
+    m ? 'He is an adult man: never output child or age-down tags; always keep his eyes hidden under his bangs (add "hair over eyes"). No names.' : 'She is an adult woman: never output child or age-down tags. No names.',
     'Output strictly JSON: {"tags":"..."}'
   ].join('\n');
   let tags = '';
@@ -825,8 +845,9 @@ function farmPlayerImage(name, look, adult, pose) {
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
-  const prompt = [FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || 'simple hanfu', FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, multiple girls, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const male = farmIsMale_(look);
+  const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
+  const img = generateNaiImage_({ prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + ', hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
@@ -848,9 +869,10 @@ function farmMakeChibi(name, look, adult) {
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
-  const prompt = ['1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
+  const male = farmIsMale_(look);
+  const prompt = [male ? '1boy, solo, adult man, chibi, super deformed, cute' : '1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
   const img = generateNaiImage_({ prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
-    uc: 'ugly face, bad face, realistic, photorealistic, 3d, scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
+    uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands, hat' + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 function farmSetChibi(name, dataUrl) {
