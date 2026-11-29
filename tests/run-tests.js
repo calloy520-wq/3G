@@ -422,6 +422,21 @@ test('farm：智能合成的成人用品跟著成人模式走，毒藥害人的�
   assert.ok(sys[1].includes('要開啟成人模式才能做') && sys[1].includes('毒藥'));   /* 只認 adult === true */
 });
 
+test('farm：智能合成圖示只存自己名下、格式和大小有檢查', () => {
+  const rows = [['玩家名稱', '發明代號', '圖示', '更新時間']];
+  const sheet = { getLastRow: () => rows.length, getRange: (r, c, nr, nc) => ({ getValues: () => rows.slice(r - 1, r - 1 + nr).map(x => x.slice(c - 1, c - 1 + nc)), setValues: (v) => { v.forEach((row, i) => row.forEach((val, j) => { rows[r - 1 + i][c - 1 + j] = val; })); } }), appendRow: (r) => rows.push(r), setFrozenRows() {} };
+  const st = farmStubs();
+  const c = load(st);
+  c.farmIconSheet_ = () => sheet;
+  const img = 'data:image/webp;base64,AAAA';
+  c.farmSetInventIcon('小紅', 'xabc1', img); c.farmSetInventIcon('小藍', 'xabc1', img + 'B'); c.farmSetInventIcon('小紅', 'xabc1', img + 'C');
+  assert.strictEqual(rows.length, 3);
+  assert.deepStrictEqual(JSON.stringify(c.farmGetInventIcons('小紅')), JSON.stringify({ xabc1: img + 'C' }));
+  assert.throws(() => c.farmSetInventIcon('小紅', 'bad id', img), /代號/);
+  assert.throws(() => c.farmSetInventIcon('小紅', 'xabc2', 'javascript:alert(1)'), /格式/);
+  assert.throws(() => c.farmSetInventIcon('小紅', 'xabc2', 'data:image/png;base64,' + 'A'.repeat(30000)), /太大/);
+});
+
 test('farm：借錢——只有錢夫人借，照好感額度與欠款狀態告訴 AI', () => {
   const c = load(farmStubs());
   assert.ok(c.farmLoanLine_('casino', null).includes('只有錢夫人'));

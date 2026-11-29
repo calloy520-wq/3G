@@ -1170,9 +1170,50 @@
   };
   Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; GOODS['k_' + k] = { name: r.name, sell: r.sell, kind: 'craft' }; if (GOOD_KEYS.indexOf('k_' + k) < 0) GOOD_KEYS.push('k_' + k); });
   /* NovelAI 畫的道具圖示（assets/icons/i_<物品>.webp）；沒圖或載不到就顯示 emoji */
+  /* 🔮 智能合成的成品圖示：NovelAI 畫、縮小後存雲端「Farm_Icons」（只存自己的），本機也存一份 */
+  var INV_PIC = {};
+  function invPicKey() { return 'farm_icons:' + (CLOUD.name || ''); }
+  function loadInvPics() {
+    INV_PIC = {}; try { INV_PIC = JSON.parse(localStorage.getItem(invPicKey()) || '{}') || {}; } catch (e) { INV_PIC = {}; }
+    if (!HAS_GAS || !CLOUD.name) return;
+    google.script.run.withSuccessHandler(function (m) { if (m && typeof m === 'object') { Object.keys(m).forEach(function (k) { if (m[k]) INV_PIC[k] = m[k]; }); saveInvPics(); } }).withFailureHandler(function () {}).farmGetInventIcons(CLOUD.name);
+  }
+  function saveInvPics() { try { localStorage.setItem(invPicKey(), JSON.stringify(INV_PIC)); } catch (e) { /* 存不下就只留雲端 */ } }
+  function drawInventIcon(x) {
+    if (!HAS_GAS || !x || !x.iconEn) return;
+    google.script.run.withSuccessHandler(function (r) {
+      if (!r || !r.base64) return;
+      shrinkIcon(r.base64, function (d) {
+        if (!d) return;
+        INV_PIC[x.id] = d; saveInvPics();
+        google.script.run.withFailureHandler(function () {}).farmSetInventIcon(CLOUD.name, x.id, d);
+        if (!veil.hidden) Array.prototype.forEach.call(panel.querySelectorAll('[data-craft="' + x.id + '"] .ce, [data-magicadd="' + x.id + '"] .ce'), function (el) { el.innerHTML = itemPic(x.id); });   /* 只換那一格，訊息留著 */
+      });
+    }).withFailureHandler(function () {}).farmInventIcon(CLOUD.name, x.iconEn, adultOn());
+  }
+  /* 縮成 96px 的透明小圖（約 5KB） */
+  function shrinkIcon(src, cb) {
+    var im = new Image();
+    im.onload = function () {
+      var W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      var d = g.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = -1, y1 = -1, x, y;
+      for (y = 0; y < H; y += 2) for (x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+      var bw = x1 - x0 + 2, bh = y1 - y0 + 2, k = Math.min(96 / bw, 96 / bh), o = document.createElement('canvas');
+      o.width = Math.max(1, Math.round(bw * k)); o.height = Math.max(1, Math.round(bh * k));
+      var og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, x0, y0, bw, bh, 0, 0, o.width, o.height);
+      var out = o.toDataURL('image/webp', 0.85); if (out.indexOf('data:image/webp') !== 0) out = o.toDataURL('image/png');
+      cb(out.length <= 24000 ? out : null);
+    };
+    im.onerror = function () { cb(null); };
+    im.src = src;
+  }
   var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc'].forEach(function (k) { ITEM_PIC[k] = 1; });
   function itemPic(k, small) {
-    var e = itemIc(k); if (!ITEM_PIC[k]) return e;
+    var e = itemIc(k);
+    if (INV_PIC[k]) return '<img' + (small ? ' class="ni"' : '') + ' src="' + INV_PIC[k] + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
+    if (!ITEM_PIC[k]) return e;
     return '<img' + (small ? ' class="ni"' : '') + ' src="' + (SRC['item_' + k] || ROOT + 'icons/i_' + k + '.webp') + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
   }
   function itemIc(k) { return ITEM_IC[k] || ITEM_IC_X[k] || (GOODS[k] ? GOODS[k].name.charAt(0) : '❔'); }
@@ -1211,7 +1252,7 @@
       if (c.up && c.sending) return '<button type="button" class="ctile done" data-craft="' + c.id + '"><span class="ce">📦</span><b>' + c.name + '</b><small>劉嫂打造中・明早送回</small></button>';
       if (c.up && c.nosmith) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">' + c.ic + '</span><b>' + c.name + '</b><small>先幫劉嫂修爐子</small></button>';
       return '<button type="button" class="ctile ' + (c.done ? 'done' : n > 0 ? 'ok' : 'no') + (CRAFT_POP === c.id ? ' pop' : '') + '" data-craft="' + c.id + '">' + (n > 0 ? '<span class="cn">' + (n >= 99 ? '99+' : n) + '</span>' : '') +
-        '<span class="ce">' + (ITEM_PIC[c.id] ? itemPic(c.id) : c.ic) + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + '</small></button>';
+        '<span class="ce">' + (ITEM_PIC[c.id] || INV_PIC[c.id] ? itemPic(c.id) : c.ic) + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + '</small></button>';
     }).join('');
     CRAFT_POP = '';
     if (CRAFT_TAB === 'magic') return openMagic(msg, tab, tiles);
@@ -1253,11 +1294,12 @@
       var use = {}; Object.keys(r.uses || {}).forEach(function (k) { if (MAGIC[k] && haveOf(k) >= r.uses[k] && r.uses[k] > 0) use[k] = Math.min(r.uses[k], MAGIC[k]); });
       if (!Object.keys(use).length) return openCraft('🔮 做不出來……（材料沒有扣）');
       Object.keys(use).forEach(function (k) { spendOf(k, use[k]); });
-      var x = { id: 'x' + Date.now().toString(36), name: r.name, ic: r.emoji, desc: r.desc, kind: r.kind, need: use, out: r.out, sell: r.sell, stam: r.stam };
+      var x = { id: 'x' + Date.now().toString(36), name: r.name, ic: r.emoji, desc: r.desc, kind: r.kind, need: use, out: r.out, sell: r.sell, stam: r.stam, iconEn: r.icon || '' };
       S.inventions = (S.inventions || []).concat([x]); regInvention(x);
       S.bag[x.id] = (S.bag[x.id] || 0) + x.out; gainXp('craft', 8); addStat('crafted', x.out);
       MAGIC = {}; MAGIC_WISH = ''; refreshHud(); cloudSave('force'); CRAFT_POP = x.id;
       banner('🔮 ' + x.ic + ' ' + x.name + '！', x.desc || '妳發明了新東西');
+      drawInventIcon(x);   /* 背景請 NovelAI 畫圖示，畫好自動換掉 emoji */
       openCraft('做出了 ' + x.ic + ' ' + x.name + ' ×' + x.out + '：' + (x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・吃了體力 +' + x.stam : '') + '）');
     }).withFailureHandler(function (e) { MAGIC_BUSY = false; openCraft('🔮 ' + (e && e.message ? e.message : '連線不穩，稍後再試') + '（材料沒有扣）'); })
       .farmInvent(CLOUD.name, pot.map(function (k) { return { k: k, name: magicName(k), n: MAGIC[k], value: magicValue(k) }; }), MAGIC_WISH, { craft: skillLv('craft'), adult: adultOn() });
@@ -4527,7 +4569,7 @@
       try { localStorage.setItem('farm_name', res.name); localStorage.setItem('farm_auto', '1'); } catch (e) { /* 略過 */ }
       CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = '';
       lockPanel = false; veil.hidden = true;
-      boot(d || freshState());
+      boot(d || freshState()); loadInvPics();
       if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
       else { cloudSave('force'); }
       if (!S.intro) startIntro();

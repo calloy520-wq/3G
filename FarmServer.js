@@ -903,7 +903,7 @@ function farmInvent(name, mats, wish, ctx) {
     '你是古代中國田園遊戲（桃源鎮）的合成判定。主角是穿越來的人，懂一點現代知識，但手邊只有家裡的灶台、簡單工具和放進來的材料。',
     '判斷「用這些材料做得出玩家想要的東西嗎」：常識上合理才做得出來（食物、飲料、手工品、小擺設、禮物、藥膳都可以；需要電、機器、現代化工或材料裡完全沒有的主要原料就做不出來，例如手機、槍、鐵製品卻沒有鐵礦）。',
     '可以只用其中一部分材料；做不出來時說明原因（一句話，提示缺什麼）。做得出來的東西可以照玩家的願望小幅調整得更合理。',
-    '只輸出 JSON：{"ok":true 或 false,"reason":"做不出來的原因（ok=true 時留空）","name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","kind":"food|drink|craft|gift 選一","uses":{"材料代號 k":用掉的數量},"out":做出幾份（1～5）,"quality":"low|mid|high（越費工、越巧妙越高）","stam":吃了回復的體力（只有 food 或 drink 才填，0～80，其他填 0）}',
+    '只輸出 JSON：{"ok":true 或 false,"reason":"做不出來的原因（ok=true 時留空）","name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","kind":"food|drink|craft|gift 選一","uses":{"材料代號 k":用掉的數量},"out":做出幾份（1～5）,"quality":"low|mid|high（越費工、越巧妙越高）","stam":吃了回復的體力（只有 food 或 drink 才填，0～80，其他填 0）,"icon":"成品外觀的英文描述，給畫圖示用，15 字內，例如 a bowl of custard pudding"}',
     '所有角色都是成年人。毒藥、迷藥、害人的東西一律 ok=false。' + (c.adult === true
       ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物可以做（古代就有的玉、木、絲綢等材料做得出來就行），名稱與描述寫得含蓄雅緻、不寫露骨細節，kind 用 gift。'
       : '成人模式關閉：成人用品、情趣小物不做，ok=false，reason 寫「這個要開啟成人模式才能做」。')
@@ -921,7 +921,8 @@ function farmInvent(name, mats, wish, ctx) {
   const usedCount = Object.keys(uses).reduce(function (a, k) { return a + uses[k]; }, 0);
   const stam = kind === 'food' || kind === 'drink' ? Math.max(5, Math.min(80, Math.floor(Number(out.stam) || 20), 12 + usedCount * 18)) : 0;
   const emoji = String(out.emoji || '✨').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '✨';
-  return { ok: true, name: String(out.name || '自創小物').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), emoji: emoji, desc: String(out.desc || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 40), kind: kind, uses: uses, out: n, sell: sell, stam: stam };
+  const icon = String(out.icon || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return { icon: icon, ok: true, name: String(out.name || '自創小物').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), emoji: emoji, desc: String(out.desc || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 40), kind: kind, uses: uses, out: n, sell: sell, stam: stam };
 }
 
 function farmDescribe(name, kind, text, gender) {
@@ -1021,5 +1022,54 @@ function farmGetChibi(names) {
     }
     if (rec.d) out[nm] = rec;
   });
+  return out;
+}
+
+/* ---------- 🔮 智能合成的成品圖示：各玩各的，只存在自己名下（「Farm_Icons」分頁，一個發明一列） ---------- */
+const FARM_ICON_SHEET_ = 'Farm_Icons';
+const FARM_ICON_MAX_ = 24000;
+function farmIconSheet_() {
+  const ss = farmSheet_().getParent();
+  let sh = ss.getSheetByName(FARM_ICON_SHEET_);
+  if (!sh) {
+    sh = ss.insertSheet(FARM_ICON_SHEET_);
+    sh.getRange(1, 1, 1, 4).setValues([['玩家名稱', '發明代號', '圖示', '更新時間']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+// 畫一張道具圖示（大圖只回傳前端，前端縮小後用 farmSetInventIcon 存）
+function farmInventIcon(name, iconEn, adult) {
+  const nm = farmCleanName_(name);
+  farmImgQuota_(nm);
+  const what = String(iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'a handmade craft item';
+  const prompt = 'no humans, game item icon, painted rpg inventory item, single object, isolated, ' + what + ', vivid colors, cel shading, bold clean outline, centered, transparent background';
+  const img = generateNaiImage_({ prompt: prompt, width: 1024, height: 1024, scale: 7, adultMode: adult === true,
+    uc: 'scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded' });
+  return { base64: img.base64 };
+}
+function farmSetInventIcon(name, id, dataUrl) {
+  const nm = farmCleanName_(name);
+  const key = String(id || '');
+  if (!/^x[a-z0-9]{2,20}$/.test(key)) throw new Error('發明代號不對');
+  const d = String(dataUrl || '');
+  if (!/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
+  if (d.length > FARM_ICON_MAX_) throw new Error('圖片太大');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  try {
+    const sh = farmIconSheet_(), last = sh.getLastRow();
+    const rows = last > 1 ? sh.getRange(2, 1, last - 1, 2).getValues() : [];
+    for (let i = 0; i < rows.length; i++) if (String(rows[i][0]).replace(/^'/, '') === nm && String(rows[i][1]) === key) { sh.getRange(i + 2, 3, 1, 2).setValues([[d, new Date()]]); return { ok: true }; }
+    sh.appendRow([farmText_(nm), key, d, new Date()]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+// 只回傳這位玩家自己的發明圖示 { 代號: 圖 }
+function farmGetInventIcons(name) {
+  const nm = farmCleanName_(name);
+  const sh = farmIconSheet_(), last = sh.getLastRow(), out = {};
+  if (last < 2) return out;
+  sh.getRange(2, 1, last - 1, 3).getValues().forEach(function (r) { if (String(r[0]).replace(/^'/, '') === nm && /^x[a-z0-9]+$/.test(String(r[1]))) out[String(r[1])] = String(r[2] || ''); });
   return out;
 }
