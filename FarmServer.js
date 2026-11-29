@@ -617,6 +617,27 @@ function farmCountUc_(n, male) {
   if (girls >= 4 && girls + 1 < 6) more.push('6+girls');
   return ', ' + more.concat(male ? ['2boys', 'multiple boys'] : ['boy', 'male'], ['extra person']).join(', ');
 }
+/* AI（群聊、導演）有時把角色代號寫成中文名字（「尹玲瓏」）：用名字也認得，轉回代號；認不得就原樣回傳 */
+function farmCastId_(v, list) {
+  const t = String(v || '').trim(), L = Array.isArray(list) ? list : Object.keys(FARM_CAST_);
+  if (L.indexOf(t) >= 0) return t;
+  for (let i = 0; i < L.length; i++) if (t && FARM_CAST_[L[i]] && (t === FARM_CAST_[L[i]].name || t.indexOf(FARM_CAST_[L[i]].name) >= 0)) return L[i];
+  return t;
+}
+/* 導演給的同框名單：中文名字轉代號，只留真的在場（前端給的 others）的人，同一人只留一次 */
+function farmDirOthers_(arr, allowed) {
+  const ok = Array.isArray(allowed) ? allowed : [], seen = {};
+  return (Array.isArray(arr) ? arr : []).map(function (o) { return o && Object.assign({}, o, { id: farmCastId_(o.id, ok) }); }).filter(function (o) {
+    if (!o || ok.indexOf(o.id) < 0 || seen[o.id]) return false;
+    seen[o.id] = 1; return true;
+  });
+}
+/* 第三人稱主角的衣服：導演寫 none／same／空的就不用（沿用衣櫃那套）；none 在泡湯、同床的裸體場景當成 nude */
+function farmPlayerOutfit_(v, nudeScene) {
+  const t = String(v || '').trim();
+  if (!t || /^(none|n\/a|na|same|unchanged|default|nothing|null|-)$/i.test(t)) return nudeScene && /^(none|nothing)$/i.test(t) ? 'nude' : '';
+  return t;
+}
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
   const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, FARM_PARTY_MAX_);
@@ -653,7 +674,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: list.length > 3 ? 3200 : 1600 });
   const got = {};
   /* AI 有時把角色代號寫成中文名字：用名字也認得 */
-  const toId = function (v) { const t = String(v || '').trim(); if (list.indexOf(t) >= 0) return t; for (let i = 0; i < list.length; i++) if (t && (t === FARM_CAST_[list[i]].name || t.indexOf(FARM_CAST_[list[i]].name) >= 0)) return list[i]; return t; };
+  const toId = function (v) { return farmCastId_(v, list); };
   (Array.isArray(out && out.lines) ? out.lines : []).forEach(function (l) {
     const id = toId(l && l.id);
     if (list.indexOf(id) < 0 || got[id]) return;
@@ -774,7 +795,7 @@ const FARM_EVENT_SCENES_ = {
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'tying a red string around viewer\'s wrist, pov hands', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
   heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer, pov hands', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
-  bed: { outfit: 'thin white silk sleepwear, loose collar, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching to touch viewer\'s cheek, pov hands', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, completely nude, hair down', },
+  bed: { outfit: 'thin white silk sleepwear, loose neckline, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching to touch viewer\'s cheek, pov hands', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, completely nude, hair down', },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
 };
 function farmImgQuota_(nm) {
@@ -897,12 +918,12 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
   const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
-  parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(parts.outfit, adult) });
+  parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(String(parts.outfit || '').replace(/\bloose collar\b/gi, 'loose neckline'), adult) });   /* loose collar 會被畫成皮項圈 */
   /* 同框的其他角色（最多 4 位：第一人稱她＋4 位＝5 人；第三人稱再加主角＝6 人） */
   const others = (Array.isArray(parts.others) ? parts.others : []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).slice(0, FARM_PARTY_MAX_ - 1).map(function (o) {
     const c = FARM_CAST_[o.id], nude = FARM_NUDE_RE_.test([o.outfit, o.action].join(' '));
     const h = farmHairLook_(farmCastLook_(c, nude), [o.outfit, o.action, o.expression].join(', '));
-    return { look: h.look, hairUc: [h.uc, farmCastUc_(c, nude, adult)].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, farmTags_(farmNudeOutfit_(o.outfit, adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ') };
+    return { look: h.look, hairUc: [h.uc, farmCastUc_(c, nude, adult)].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, farmTags_(farmNudeOutfit_(String(o.outfit || '').replace(/\bloose collar\b/gi, 'loose neckline'), adult), 160) || c.outfit, farmTags_(o.expression, 80) || c.expr, farmTags_(o.action, 160)].filter(Boolean).join(', ') };
   });
   const male = !!parts.player && farmIsMale_(parts.look);
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
@@ -916,7 +937,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar' + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -949,7 +970,7 @@ function farmDrawCast_(name, charId, parts, adult) {
 function farmGuardShot_(d, reply, place, def) {
   if (!d) return d;
   const r = String(reply || ''), pl = String(place || ''), both = r + ' ' + pl;
-  const bathOk = /脫|裸|光著|赤身|赤裸|浴|泡|溫泉|洗澡|沐浴|衣衫不整|鬆開衣|解開衣|褪下/.test(both);
+  const bathOk = /脫|裸|光著|赤身|赤裸|浴|泡|溫泉|洗澡|沐浴|衣衫不整|鬆開衣|解開衣|褪下/.test(both) || /同床|同一張床/.test(pl);   /* 同床（事件或睡前聊聊）：被窩裡的穿著照導演 */
   const sleepOk = /睡衣|寢衣|被窩|床|就寢|睡吧|同床|臥房|夜裡在家/.test(both);
   const towel = /浴巾|毛巾/.test(r) && /裹|包|圍|抓|拉/.test(r);
   let o = String(d.outfit || '');
@@ -957,7 +978,7 @@ function farmGuardShot_(d, reply, place, def) {
   if (!bathOk) o = o.replace(/\b(completely nude|nude|naked|topless|bottomless|no clothes|undressing|undressed|disheveled clothes|disheveled|lingerie|underwear|wet skin)\b,?\s*/gi, '');
   if (!sleepOk && /sleepwear|nightgown|pajamas|sleep robe/i.test(o)) o = '';
   o = o.replace(/^[\s,]+|[\s,]+$/g, '');
-  d.outfit = o || def;
+  d.outfit = o || (sleepOk && /床|被窩|臥房/.test(pl) ? 'sleepwear' : def);   /* 在床上就算導演沒寫衣服也是睡衣，不回白天衣服 */
   if (towel && !/towel/i.test(d.outfit)) d.outfit += ', wrapped in towel';
   if (!sleepOk) { d.scene = String(d.scene || '').replace(/\b(bedroom|on bed|in bed|bed sheets?|canopy bed|bed)\b,?\s*/gi, ''); d.action = String(d.action || '').replace(/\b(lying in bed|in bed|on bed|straddling[^,]*|pinning[^,]*)\b,?\s*/gi, ''); }
   return d;
@@ -971,8 +992,9 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), [c.reply, farmCardText_(c.card)].join(' '), c.place, g.outfit) : null;
   const parts = d && (d.scene || d.action) ? d : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
   if (third && d) d.action = String(d.action || '').replace(/,?\s*pov hands/gi, '');   /* 第三人稱主角入鏡，沒有「鏡頭的手」 */
-  if (third) { parts.player = farmTags_(String(d && d.player_action || '').replace(/,?\s*pov hands/gi, ''), 160) || 'standing beside her, smiling'; parts.look = c.look; if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
-  if (d && Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });
+  if (third) { parts.player = farmTags_(String(d && d.player_action || '').replace(/,?\s*pov hands/gi, ''), 160) || 'standing beside her, smiling'; parts.look = c.look; const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(d && d.outfit || ''))); if (po) parts.playerOutfit = po; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
+  if (d && Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
+  if (third && parts.others) parts.others.forEach(function (o) { o.action = String(o.action || '').replace(/,?\s*pov hands/gi, ''); });
   const out = farmDrawCast_(name, charId, parts, adult);
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
   return out;
@@ -995,15 +1017,22 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', withPlayer: withPlayer, look: look }), adult);
   if (d && (d.scene || d.action)) {
     parts = { orientation: d.orientation, outfit: d.outfit || nudeOutfit || ev.outfit, expression: d.expression || ev.expr, action: d.action || ev.action, scene: d.scene || ev.scene, look: look };
-    if (Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });
+    if (Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
   } else if ((c.others || []).length) {
     parts.others = c.others.slice(0, FARM_PARTY_MAX_ - 1).map(function (id) { return { id: id, outfit: nudeOutfit || (FARM_CAST_[id] && FARM_CAST_[id].outfit), action: ev.action, expression: ev.expr }; });
   }
   if (withPlayer) {
-    parts.player = farmTags_(d && d.player_action, 160) || ev.player || 'beside her, smiling';
-    if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; else if (ev.nudeOk && !d) parts.playerOutfit = 'nude';
+    /* 第三人稱主角入鏡：沒有「鏡頭的手」（她、同框的人、主角的動作都拿掉 pov hands） */
+    const noPov = function (t) { return String(t || '').replace(/,?\s*pov hands?/gi, '').replace(/^[\s,]+/, ''); };
+    parts.action = noPov(parts.action);
+    (parts.others || []).forEach(function (o) { o.action = noPov(o.action); });
+    parts.player = farmTags_(noPov(d && d.player_action), 160) || ev.player || 'beside her, smiling';
+    const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(parts.outfit || '')));
+    if (po) parts.playerOutfit = po; else if (ev.nudeOk && !d) parts.playerOutfit = 'nude';
   }
-  return farmDrawCast_(name, charId, parts, adult);
+  const out = farmDrawCast_(name, charId, parts, adult);
+  out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }) };   /* 同床後的睡前聊聊接續用 */
+  return out;
 }
 
 // 拜訪名冊：所有玩家的名字與最後存檔時間（新的在前）
