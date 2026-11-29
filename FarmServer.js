@@ -675,6 +675,7 @@ const FARM_SIG_RE_ = /(mole|beauty mark|eyeshadow|scar|freckles|fang|streak|twin
 function farmWeightLook_(look) {
   return String(look || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {
     if (/::/.test(t) || /^(adult|mature|girl|tall|slender|curvy|lazy|playful|calm)/i.test(t)) return t;
+    if (/mole|beauty mark/i.test(t)) return '1.6::' + t + '::';   /* 痣很小，人多時最容易消失，加更重 */
     if (FARM_SIG_RE_.test(t)) return '1.35::' + t + '::';
     if (/\b(hair|eyes)\b/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(t); })) return '1.2::' + t + '::';
     return t;
