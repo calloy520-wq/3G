@@ -628,6 +628,11 @@ function farmCrossUc_(theirs, own) {
 }
 /* 導演指定了髮型（放下頭髮、綁馬尾、盤髮……）時，固定長相裡的髮型換掉，只留髮色、長度、髮質與飾品，原本的髮型改放負面詞 */
 const FARM_HAIRSTYLE_RE_ = /(hair down|loose hair|hair let down|unbound hair|hair up|ponytail|twin ?tails|twintails|updo|\bbuns?\b|hair bun|braids?|braided)/i;
+/* 髮型分類：導演寫 hair bun、角色原本是 high updo 都算「盤起來」，不用換 */
+function farmHairFamily_(t) {
+  t = String(t || '').toLowerCase();
+  return [/hair down|loose hair|let down|unbound/.test(t) ? 'down' : '', /updo|\bbuns?\b|hair up/.test(t) ? 'up' : '', /ponytail/.test(t) ? 'pony' : '', /twin ?tails|twintails/.test(t) ? 'twin' : '', /braid/.test(t) ? 'braid' : ''].filter(Boolean);
+}
 function farmHairLook_(look, text) {
   const t = String(text || '').toLowerCase();
   /* 拔下髮飾（no hair ornament、手上拿著簪子）：固定長相裡的髮飾拿掉 */
@@ -640,7 +645,7 @@ function farmHairLook_(look, text) {
   }).join(', ');
   const out = String(look || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) {
     const m = x.match(FARM_HAIRSTYLE_RE_);
-    if (!m || t.indexOf(x.toLowerCase()) >= 0 || t.indexOf(m[0].toLowerCase()) >= 0) return x;
+    if (!m || t.indexOf(x.toLowerCase()) >= 0 || t.indexOf(m[0].toLowerCase()) >= 0 || farmHairFamily_(t).indexOf(farmHairFamily_(m[0])[0]) >= 0) return x;   /* 同一類（盤髮＝髮髻）就不換 */
     const at = x.search(/\s+in\s+/);
     if (/\bhair\b/.test(x) && at > 0 && /\bhair\b/.test(x.slice(0, at))) { uc.push(x.slice(at).replace(/^\s+in\s+/, '').replace(/\s+with\s+.*$/, '')); return x.slice(0, at); }
     uc.push(x);

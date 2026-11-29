@@ -642,6 +642,8 @@ test('farmHairLook_：導演指定髮型才換掉固定髮型，原髮型進負�
   const h = 'long red hair, high ponytail, swept bangs';
   assert.strictEqual(c.farmHairLook_(h, 'high ponytail, smile').look, h);
   assert.ok(!/parted bangs/.test(c.farmHairLook_(h, 'hair down').look));
+  const up = 'long black hair in elegant high updo with gold hairpins';
+  assert.strictEqual(c.farmHairLook_(up, 'hair bun, loose strands').look, up, '盤髮＝髮髻，同一類不換');
   const x = c.farmHairLook_('long black hair, half updo, gold phoenix hairpin with tassels, red eyes', 'hair down, holding gold phoenix hairpin');
   assert.ok(!/hairpin|updo/.test(x.look) && !/hairpin/.test(x.uc), '拔簪：頭上的簪子拿掉，但不擋手上的');
 });
