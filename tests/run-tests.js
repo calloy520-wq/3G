@@ -447,7 +447,7 @@ test('farm：每個角色的對話人設都不同（獨立）', () => {
   st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯","mood":"smile","affinity":1,"summary":""}' } }] })); } };
   const c = load(st);
   ['meier', 'lengyue', 'xiaotao', 'casino'].forEach(id => c.farmChat('甲', id, '你好', {}));
-  assert.ok(sys[0].includes('蘇媚兒') && sys[1].includes('冷月') && sys[2].includes('小桃') && sys[3].includes('金六娘'));
+  assert.ok(sys[0].includes('蘇媚兒') && sys[1].includes('冷月') && sys[2].includes('小桃') && sys[3].includes('尹玲瓏'));
   assert.ok(sys.every(x => x.includes('成年')));
 });
 

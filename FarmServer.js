@@ -313,7 +313,7 @@ const FARM_CAST_ = {
     look: 'long wavy black hair, loose updo, purple eyes, mole under eye',
     outfit: 'red and black hanfu, off shoulder',
     expr: 'alluring smile' },
-  casino: { name: '金六娘', moods: ['smile'], seed: 55505,
+  casino: { name: '尹玲瓏', moods: ['smile'], seed: 55505,
     harem: '把一家人當成最划算的一把好牌，常拉大家玩骰子、輸了請客',
     persona: '金骰坊莊家，二十多歲。精明狡黠、愛財、賭技高超但講規矩，說話帶著笑意和試探；欣賞有膽識的人。',
     look: 'silver hair, twin buns, golden eyes',
