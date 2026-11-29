@@ -91,6 +91,8 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 魚要寫 `realistic shape`，負面詞擋 `fantasy, iridescent, purple, pink, fancy fins`，不然會畫成夢幻魚；帶魚寫成「銀色鰻魚形、尖嘴、斜放」才像（寫 ribbon／no tail fin 會畫成一團線或鯊魚）。
 - 魚背後常多水草或藍色水圈、圓盤：負面詞擋 `seaweed, plants, water, plate, ring`；擋了還在就換 seed（那個構圖本身帶圓圈）。
 - `strip-backdrop.py` 預設只吃一層：多層（第 4 個參數）在物品描邊不夠深時會連物品一起吃掉（水壺實測），用了一定要看圖。水壺第一張帶草地、去不乾淨 → 換 seed 9811＋負面詞擋 `grass, ground, field, base, platform` 一次就乾淨。
+- `--green` 第一版會把**藍灰色**（屋脊、瓦片）也當成綠色吃掉（民宅屋脊被挖空），已改嚴：綠要明顯大於紅、也不能比藍少太多。用完一樣要看圖。
+- 白牆建築：NovelAI 偶爾把很白的牆畫成半透明（透出背景色）→ `strip-backdrop.py --fill` 只把每一排實心範圍內的半透明補實；`--green` 會把貼著外面的白牆當白邊吃掉，**房子沒有草地就不要用 `--green`**。
 - **底是草地時用 `strip-backdrop.py --green`**：只吃綠色系＋最外圈白邊，物品顏色不碰。斧頭實測：一般模式把淺色木柄、銀刀刃、淺藍灰的鐵一起吃掉（底是粉紅斜線或草叢都一樣），`--green` 完全乾淨。底不是綠色、又跟物品顏色接近時，不要硬去，直接換 seed 重畫。
 - **NovelAI 官方內建寫法：`2.1::transparent background::`**（官方文件：V5 才有透明背景，加重到 2.1 效果較好；網頁版另有 Transparent BG 開關）。拿掉 `white background`，只寫加重的透明背景。釣竿實測：第一張完全沒有多畫底；換 seed 後偶爾還是會冒出花、雲 → 負面詞擋或 `strip-backdrop.py`。之後畫圖示一律用加重寫法。
 - 「一根」的東西（竹笛、釣竿）常畫成好幾根一綑：寫 `one single ..., solo, only one`，負面詞擋 `multiple ..., bundle`；同一個 seed 擋了還是一綑就換 seed。
@@ -105,6 +107,14 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --prompt "no humans, game asset, painted rpg map prop, single object, isolated, <描述>, vivid colors, cel shading, bold clean outline, three-quarter view, centered, 2.1::transparent background::"
 ```
 常見問題：底下自帶一塊浮島／地板 → uc 加 `ground, base, floor, sand, grass, platform`。
+
+### 4.6.1 小鎮街景（2026-11-29，十字路口民宅小鎮，`assets/props/town_*.webp`，最大邊 480px）
+- 寫法同 4.6，但**建築改正面**（`front view, facing viewer, slightly from above`，拿掉 `three-quarter view`），才跟 `assets/bld/` 的店家一致；負面詞加 `shop, banner, lanterns, palace, temple, pagoda, door handle, modern door, isometric, side view`（不然會畫成現代單片門＋門把、或斜 45 度）。
+- 可以一直接下去的圖（`town_wall_h`、`town_wall_v`、`town_canal`）：負面詞擋 `dragon, finial, ornament, closed ends, frame, border`，提示詞寫「延伸出左右邊緣、seamless tileable」，畫好再把兩端各切 3～7% 讓邊緣切齊，三段並排檢查接縫。
+- 直向院牆 NovelAI 畫不太出來（會畫成從牆端看過去的柱子），目前用純俯視瓦頂長條。
+- 八角涼亭：NovelAI 數不準邊數，加重 `1.4::octagonal::`、擋 `hexagonal` 還是六角，放棄。
+- 水：NovelAI V5 會把水畫成真的半透明；要不透明寫 `1.3::solid opaque teal blue water::`、負面詞擋 `see-through water, transparent water`。補實（`--fill`）半透明的水會變泥水色，不要用。
+- 樹：預設 `vivid colors` 讓柳樹變螢光黃綠 → 拿掉 `vivid colors`、寫 `natural muted colors`，負面詞擋 `neon, fluorescent, saturated, fallen leaves`。
 
 ### 4.7 動物
 ```
