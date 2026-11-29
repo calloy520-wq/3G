@@ -745,13 +745,20 @@
     if (k === 'net') return '網子範圍 ' + Math.round((1.3 + 0.3 * (lv - 1)) * 10) / 10 + ' 格';
     return '';
   }
+  /* 田裡現況：每種作物幾株、最快幾天收成、幾株今天還沒澆 */
+  function fieldHtml() {
+    var g = {};
+    Object.keys(S.plots || {}).forEach(function (pk) { var pl = S.plots[pk]; if (!pl || !pl.crop) return; var o = g[pl.crop] = g[pl.crop] || { n: 0, ready: 0, min: 99, dry: 0 }; o.n++; if (plotReady(pl)) o.ready++; else { o.min = Math.min(o.min, daysLeft(pl)); if (!pl.wet) o.dry++; } });
+    var ks = Object.keys(g); if (!ks.length) return '';
+    return '<h3>🌾 田裡</h3><div class="bagl">' + ks.map(function (k) { var o = g[k]; return '<span class="bagi">' + itemPic(k, true) + ' ' + CROPS[k].name + ' <b>' + o.n + '</b> 株・' + (o.ready ? '<b style="color:#b8860b">' + o.ready + ' 株可收成</b>' + (o.ready < o.n ? '，其他 ' : '') : '') + (o.ready < o.n ? '最快 ' + o.min + ' 天' : '') + (o.dry ? '・<span style="color:#3a78a8">💧' + o.dry + ' 株沒澆</span>' : '') + '</span>'; }).join('') + '</div><p class="pr">每天澆水才會長一天，點田裡的作物也能看還要幾天。</p>';
+  }
   function openTools(msg) {
     var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return k === 'duck_fat' ? '<button type="button" class="bagi eat" data-release="1">' + itemPic(k, true) + ' 胖鴨 <b>' + S.bag[k] + '</b> 🏡放養</button>' : GOODS[k].stam ? '<button type="button" class="bagi eat" data-eat="' + k + '">' + itemPic(k, true) + ' ' + GOODS[k].name + ' <b>' + S.bag[k] + '</b> 🍴吃</button>' : '<span class="bagi">' + itemPic(k, true) + ' ' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
     var seeds = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0; }).map(function (k) { return '<span class="bagi">' + CROPS[k].name + '種子 <b>' + S.seeds[k] + '</b></span>'; }).join('');
     var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠里長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.loan ? '<div class="debtbox"><small>欠錢夫人' + (loanLeft() < 0 ? '（逾期）' : '（剩 ' + loanLeft() + ' 天）') + '</small><b class="num">' + fmtMoney(S.loan.owe) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
       '<h3>材料</h3><div class="bagl"><span class="bagi">🪵 木料 <b>' + S.mat.wood + '</b></span><span class="bagi">🪨 石料 <b>' + S.mat.stone + '</b></span><span class="bagi">草料 <b>' + S.mat.grass + '</b></span></div>' +
       '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
-      (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '');
+      (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '') + fieldHtml();
     showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
       var lv = toolLv(k), B = TOOL_BASIC[k], mk = '';
       if (!lv && B) { var ok = S.mat.wood >= B.wood && S.mat.stone >= B.stone; mk = '<button type="button" data-tmake="' + k + '"' + (ok ? '' : ' disabled') + '>自己做（木 ' + B.wood + (B.stone ? '、石 ' + B.stone : '') + '）</button>'; }
@@ -2423,6 +2430,9 @@
     if (t === 'Z') return toast('乾草堆：在飼料槽放草料就能餵動物');
     if (t === 'M') return toast('窗外是自家的田地');
   }
+  /* 還要幾天收成（每天都要澆水才會長一天） */
+  function daysLeft(pl) { return pl && pl.crop ? Math.max(0, CROPS[pl.crop].days - pl.age) : 0; }
+  function growText(pl) { var n = daysLeft(pl); if (!pl.wet) return '還要澆 ' + n + ' 天水才能收成'; return n <= 1 ? '明天就能收成！' : '明天起再澆 ' + (n - 1) + ' 天，' + n + ' 天後收成'; }
   function plotReady(pl) { return pl && pl.crop && pl.age >= CROPS[pl.crop].days; }
   function clearDebris(x, y) {
     var onHill = M && M.id === 'hill', store = onHill ? hillDay().deb : S.debris;
@@ -2455,7 +2465,7 @@
       refreshHud(); return true;
     }
     var tool = P.job && P.job.tool !== 'farm' ? P.job.tool : (!pl.till ? 'hoe' : !pl.crop ? 'seed' : !pl.wet ? 'can' : '');
-    if (!tool) { if (!P.job) toast('這株今天照顧好了，等它長大吧'); return false; }
+    if (!tool) { if (!P.job) toast('🌱 ' + CROPS[pl.crop].name + '今天澆過了，' + growText(pl)); return false; }
     if (tool === 'hoe') {
       if (pl.till) { if (!P.job) toast(pl.crop ? '作物還在長' : '已經翻好土了'); return false; }
       if (!spend(farmCost('hoe'))) return false;
@@ -2466,6 +2476,7 @@
       if (S.water <= 0) { if (!P.job) toast('水用完了，去井邊裝水'); return false; }
       if (!spend(farmCost('can'))) return false;
       pl.wet = true; gainXp('farm', 1); spreadTool('can', x, y); S.water -= 1; anim('water'); burst(x, y, '#8ec9e8', 8);
+      if (!P.job && pl.crop) toast('💧 ' + CROPS[pl.crop].name + '：' + growText(pl));
     } else if (tool === 'seed') {
       if (!pl.till) { if (!P.job) toast('先用鋤頭翻土'); return false; }
       if (pl.crop) { if (!P.job) toast('這裡已經種了'); return false; }
@@ -2474,6 +2485,7 @@
       if (CROPS[k].seasons.indexOf(seasonIdx()) < 0) { if (!P.job) toast(SEASONS[seasonIdx()] + '天不能種' + CROPS[k].name); return false; }
       if (!spend(farmCost('seed'))) return false;
       S.seeds[k] -= 1; gainXp('farm', 1); pl.crop = k; pl.age = 0; anim('walk'); burst(x, y, '#9bd06a', 6);
+      if (!P.job) toast('🌱 種下' + CROPS[k].name + '，每天澆水，' + CROPS[k].days + ' 天後收成');
     }
     refreshHud(); return true;
   }
