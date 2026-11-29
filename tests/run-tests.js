@@ -401,6 +401,18 @@ test('farm：群聊 AI 把代號寫成中文名字也認得', () => {
   assert.strictEqual(r.lines[0].reply, '是她出老千'); assert.strictEqual(r.lines[1].affinity, 3);
 });
 
+test('farm：智能合成——價格照材料算、只扣放進去的材料、做不出來不扣', () => {
+  const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })) }; return load(st); };
+  const mats = [{ k: 'egg', name: '雞蛋', n: 2, value: 50 }, { k: 'milk', name: '牛奶', n: 1, value: 120 }];
+  let r = run({ ok: true, name: '手作牛奶布丁<b>', emoji: '🍮', desc: '滑嫩', kind: 'food', uses: { egg: 9, milk: 1, ore_jade: 3 }, out: 1, quality: 'mid', stam: 999 }).farmInvent('小紅', mats, '做布丁', { craft: 3 });
+  assert.ok(r.ok && r.name === '手作牛奶布丁');
+  assert.deepStrictEqual(JSON.stringify(r.uses), JSON.stringify({ egg: 2, milk: 1 }));   /* 不能多扣、不能扣沒放進去的 */
+  assert.ok(r.sell >= 220 && r.sell <= 330, 'sell ' + r.sell); assert.ok(r.stam <= 80);
+  r = run({ ok: false, reason: '缺乏電路板' }).farmInvent('小紅', mats, '手機', {});
+  assert.ok(!r.ok && r.reason.includes('電路板'));
+  assert.throws(() => run({}).farmInvent('小紅', [], '布丁', {}), /材料/);
+});
+
 test('farm：借錢——只有錢夫人借，照好感額度與欠款狀態告訴 AI', () => {
   const c = load(farmStubs());
   assert.ok(c.farmLoanLine_('casino', null).includes('只有錢夫人'));

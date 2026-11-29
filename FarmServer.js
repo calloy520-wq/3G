@@ -887,6 +887,41 @@ function farmSetup() {
 /* ---------- 主角的外形與衣服（衣櫃） ---------- */
 // 玩家用中文描述自己的外形或衣服 → AI 轉成英文標籤（只轉一次，存進存檔）。成年女性，擋掉幼化標籤
 const FARM_CHILD_TAG_RE_ = /\b(loli|lolita|child|children|kid|kids|shota|toddler|young girl|little girl|underage|teen|teenager|elementary|kindergarten)\w*\b/gi;
+// ---------- 🔮 智能合成：玩家放進材料、寫想做什麼，AI 判斷做不做得出來（價格由伺服器照材料算，AI 不能亂抬） ----------
+// mats: [{ k, name, n, value }]（玩家放進去的材料，value 是單價），wish：想做什麼（60 字內）
+function farmInvent(name, mats, wish, ctx) {
+  farmCleanName_(name);
+  const list = (Array.isArray(mats) ? mats : []).slice(0, 8).map(function (m) {
+    return { k: String(m && m.k || '').replace(/[^a-z0-9_]/g, '').slice(0, 24), name: String(m && m.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 12), n: Math.max(0, Math.min(99, Math.floor(Number(m && m.n) || 0))), value: Math.max(1, Math.min(20000, Math.floor(Number(m && m.value) || 1))) };
+  }).filter(function (m) { return m.k && m.n > 0; });
+  const w = farmPlayerMsg_(wish).slice(0, 60);
+  if (!list.length) throw new Error('先放材料進去');
+  if (!w) throw new Error('寫下想做什麼');
+  const c = ctx || {};
+  const lv = Math.max(1, Math.min(10, Math.floor(Number(c.craft) || 1)));
+  const system = [
+    '你是古代中國田園遊戲（桃源鎮）的合成判定。主角是穿越來的人，懂一點現代知識，但手邊只有家裡的灶台、簡單工具和放進來的材料。',
+    '判斷「用這些材料做得出玩家想要的東西嗎」：常識上合理才做得出來（食物、飲料、手工品、小擺設、禮物、藥膳都可以；需要電、機器、現代化工或材料裡完全沒有的主要原料就做不出來，例如手機、槍、鐵製品卻沒有鐵礦）。',
+    '可以只用其中一部分材料；做不出來時說明原因（一句話，提示缺什麼）。做得出來的東西可以照玩家的願望小幅調整得更合理。',
+    '只輸出 JSON：{"ok":true 或 false,"reason":"做不出來的原因（ok=true 時留空）","name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","kind":"food|drink|craft|gift 選一","uses":{"材料代號 k":用掉的數量},"out":做出幾份（1～5）,"quality":"low|mid|high（越費工、越巧妙越高）","stam":吃了回復的體力（只有 food 或 drink 才填，0～80，其他填 0）}',
+    '所有角色都是成年人；不做色情、毒藥、害人的東西（這類一律 ok=false）。'
+  ].join('\n');
+  const user = '主角巧藝 ' + lv + ' 級。放進來的材料：' + list.map(function (m) { return m.name + '×' + m.n + '（代號 ' + m.k + '）'; }).join('、') + '\n玩家想做：「' + w + '」';
+  const out = callOpenRouterJson_(system, user, { temperature: 0.6, maxTokens: 600 });
+  if (!out || out.ok !== true) return { ok: false, reason: String(out && out.reason || '這些材料好像做不出來……').replace(/[<>]/g, '').slice(0, 60) };
+  const uses = {}; let worth = 0;
+  list.forEach(function (m) { const u = Math.max(0, Math.min(m.n, Math.floor(Number(out.uses && out.uses[m.k]) || 0))); if (u) { uses[m.k] = u; worth += u * m.value; } });
+  if (!Object.keys(uses).length) { uses[list[0].k] = 1; worth = list[0].value; }
+  const kind = ['food', 'drink', 'craft', 'gift'].indexOf(out.kind) >= 0 ? out.kind : 'craft';
+  const n = Math.max(1, Math.min(5, Math.floor(Number(out.out) || 1)));
+  const mult = { low: 1.05, mid: 1.25, high: 1.5 }[out.quality] || 1.2;
+  const sell = Math.max(10, Math.round(worth * (mult + lv * 0.02) / n));   /* 價格照材料總值算，不讓 AI 自己訂 */
+  const usedCount = Object.keys(uses).reduce(function (a, k) { return a + uses[k]; }, 0);
+  const stam = kind === 'food' || kind === 'drink' ? Math.max(5, Math.min(80, Math.floor(Number(out.stam) || 20), 12 + usedCount * 18)) : 0;
+  const emoji = String(out.emoji || '✨').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '✨';
+  return { ok: true, name: String(out.name || '自創小物').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), emoji: emoji, desc: String(out.desc || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 40), kind: kind, uses: uses, out: n, sell: sell, stam: stam };
+}
+
 function farmDescribe(name, kind, text, gender) {
   const m = gender === 'm';
   const nm = farmCleanName_(name);

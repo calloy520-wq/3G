@@ -491,6 +491,14 @@
     ad:        { name: '招牌與傳單', lv: 6, cost: 10000, desc: '所有店鋪客人 +25%' }
   };
   var GOOD_KEYS = Object.keys(GOODS);
+  /* 🔮 智能合成做出來的新東西（存在 S.inventions），讀檔時登記成可以放背簍、賣、送、吃的物品 */
+  function regInvention(x) {
+    if (!x || !/^x[a-z0-9]+$/.test(String(x.id || ''))) return;
+    GOODS[x.id] = { name: String(x.name || '自創小物').slice(0, 8), sell: Math.max(1, Math.floor(Number(x.sell) || 10)), kind: x.kind === 'food' || x.kind === 'drink' ? 'dish' : 'craft', inv: true, stam: Math.max(0, Math.floor(Number(x.stam) || 0)) || undefined };
+    ITEM_IC_X[x.id] = String(x.ic || '✨').slice(0, 4);
+    if (GOOD_KEYS.indexOf(x.id) < 0) GOOD_KEYS.push(x.id);
+  }
+  var ITEM_IC_X = {};
   var FISH = [
     { k: 'fish_crucian', seasons: [0, 1, 2, 3], w: 50, diff: 0.55 },
     { k: 'fish_carp', seasons: [0, 2], w: 25, diff: 0.9 },
@@ -1078,7 +1086,7 @@
     ore_copper: '🟤', ore_iron: '⚙️', ore_jade: '💎', bug_butterfly: '🦋', bug_dragonfly: '🪰', bug_cricket: '🦗', bug_firefly: '✨',
     m_popcorn: '🍿', m_pickle: '🥗', m_milktea: '🧋', m_eggtart: '🥧', m_hotpot: '🍲', m_soap: '🧼', m_sweater: '🧥', m_sushi: '🍣',
     h_fegg: '🍳', h_eggrice: '🍛', h_eggpl: '🍆', h_drum: '🍗', h_corncb: '🌽', h_congee: '🥣', h_csoup: '🍲', h_mush: '🍄' };
-  function itemIc(k) { return ITEM_IC[k] || (GOODS[k] ? GOODS[k].name.charAt(0) : '❔'); }
+  function itemIc(k) { return ITEM_IC[k] || ITEM_IC_X[k] || (GOODS[k] ? GOODS[k].name.charAt(0) : '❔'); }
   function haveOf(k) { return k === 'wood' ? S.mat.wood : k === 'stone' ? S.mat.stone : (S.bag[k] || 0); }
   function spendOf(k, n) { if (k === 'wood') S.mat.wood -= n; else if (k === 'stone') S.mat.stone -= n; else S.bag[k] -= n; }
   /* 全部能合成的東西：工具（基本款）、布料、家常菜、現代配方（要先在灶台研究） */
@@ -1095,6 +1103,7 @@
     });
     L.push({ id: 'cloth', cat: 'tool', name: '萬能布料', ic: '🧵', need: { wool: 3 }, out: 1, known: true });
     Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; L.push({ id: 'h_' + k, cat: 'food', name: r.name, ic: itemIc('h_' + k), need: r.need, out: 1, known: !!(S.known && S.known['h_' + k]) }); });
+    (S.inventions || []).forEach(function (x) { L.push({ id: x.id, cat: 'magic', name: x.name, ic: x.ic || '✨', need: x.need, out: x.out || 1, known: true }); });
     Object.keys(RECIPES).forEach(function (k) { var r = RECIPES[k]; L.push({ id: 'm_' + k, cat: 'modern', name: r.name, ic: itemIc('m_' + k), need: r.need, out: r.out, known: !!(S.recipes && S.recipes[k]) }); });
     return L;
   }
@@ -1115,10 +1124,53 @@
         '<span class="ce">' + c.ic + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + '</small></button>';
     }).join('');
     CRAFT_POP = '';
-    showPanel('<h2>🧰 合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('modern', '✨') + '</div>' +
+    if (CRAFT_TAB === 'magic') return openMagic(msg, tab, tiles);
+    showPanel('<h2>🧰 合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('modern', '✨') + tab('magic', '🔮') + '</div>' +
       '<p class="pr" style="margin:2px 0">發亮的點一下就做好（右上是能做幾份）。' + '<button type="button" data-cmode="1" style="margin-left:6px;padding:2px 8px">' + (CRAFT_ALL ? '一次做完 ✅' : '一次一份') + '</button></p>' +
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
       '<div class="scroll"><div class="cgrid">' + tiles + '</div></div><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-kitchenopen="1">🍳 研究台</button></div>', true);
+  }
+  /* ---------- 🔮 智能合成：把材料放進去、寫想做什麼，AI 判斷做不做得出來；做出來的記成自己的配方，之後點一下就能再做 ---------- */
+  var MAGIC = {}, MAGIC_WISH = '', MAGIC_BUSY = false;
+  function magicValue(k) { return k === 'wood' ? 10 : k === 'stone' ? 15 : (GOODS[k] ? GOODS[k].sell : 10); }
+  function magicName(k) { return k === 'wood' ? '木料' : k === 'stone' ? '石料' : GOODS[k].name; }
+  function openMagic(msg, tab, tiles) {
+    var own = ['wood', 'stone'].filter(function (k) { return haveOf(k) > 0; }).concat(GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }));
+    var pot = Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; });
+    var potHtml = pot.length ? pot.map(function (k) { return '<button type="button" class="ctile ok" data-magicrm="' + k + '"><span class="ce">' + itemIc(k) + '</span><b>' + magicName(k) + '</b><small>×' + MAGIC[k] + '（點一下拿出）</small></button>'; }).join('') : '<p class="pr">點下面的材料放進來（點一次放一份）。</p>';
+    var bagHtml = own.map(function (k) { var left = haveOf(k) - (MAGIC[k] || 0); return '<button type="button" class="ctile ' + (left > 0 ? '' : 'no') + '" data-magicadd="' + k + '"><span class="ce">' + itemIc(k) + '</span><b>' + magicName(k) + '</b><small>還有 ' + left + '</small></button>'; }).join('');
+    var mine = (S.inventions || []).length ? '<h3>我的發明（點一下再做一份）</h3><div class="cgrid">' + tiles + '</div>' : '';
+    showPanel('<h2>🔮 智能合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('modern', '✨') + tab('magic', '🔮') + '</div>' +
+      (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
+      '<div class="scroll"><h3>放進去的材料</h3><div class="cgrid">' + potHtml + '</div>' +
+      '<div class="login"><textarea id="magicIn" rows="2" maxlength="60" placeholder="想做什麼？例如：給紅綾的下酒菜、可以掛在門口的香包" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418">' + esc(MAGIC_WISH) + '</textarea></div>' +
+      '<div class="btns"><button class="main" type="button" data-magicgo="1"' + (MAGIC_BUSY ? ' disabled' : '') + '>' + (MAGIC_BUSY ? '想辦法中……' : '🔮 合成看看') + '</button>' + (pot.length ? '<button type="button" data-magicclear="1">全部拿出</button>' : '') + '</div>' +
+      '<p class="pr">做不出來不會扣材料。做出來的會記成妳的配方，下次點一下就能再做。</p>' + mine +
+      '<h3>背包裡的材料</h3><div class="cgrid">' + (bagHtml || '<p class="pr">背包空空的。</p>') + '</div></div><div class="btns"><button type="button" data-close>關閉</button></div>', true);
+  }
+  function magicKeepWish() { var t = document.getElementById('magicIn'); if (t) MAGIC_WISH = t.value; }
+  function magicGo() {
+    magicKeepWish();
+    var pot = Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0 && haveOf(k) >= MAGIC[k]; });
+    if (!pot.length) return openCraft('先放材料進去。');
+    if (!MAGIC_WISH.trim()) return openCraft('寫下想做什麼。');
+    if (!HAS_GAS) return openCraft('智能合成要問 AI，上線版才能用。');
+    if ((S.inventions || []).length >= 60) return openCraft('發明已經 60 樣了，記不下更多了。');
+    MAGIC_BUSY = true; openCraft();
+    google.script.run.withSuccessHandler(function (r) {
+      MAGIC_BUSY = false;
+      if (!r || !r.ok) return openCraft('🔮 ' + (r && r.reason ? r.reason : '做不出來……') + '（材料沒有扣）');
+      var use = {}; Object.keys(r.uses || {}).forEach(function (k) { if (MAGIC[k] && haveOf(k) >= r.uses[k] && r.uses[k] > 0) use[k] = Math.min(r.uses[k], MAGIC[k]); });
+      if (!Object.keys(use).length) return openCraft('🔮 做不出來……（材料沒有扣）');
+      Object.keys(use).forEach(function (k) { spendOf(k, use[k]); });
+      var x = { id: 'x' + Date.now().toString(36), name: r.name, ic: r.emoji, desc: r.desc, kind: r.kind, need: use, out: r.out, sell: r.sell, stam: r.stam };
+      S.inventions = (S.inventions || []).concat([x]); regInvention(x);
+      S.bag[x.id] = (S.bag[x.id] || 0) + x.out; gainXp('craft', 8); addStat('crafted', x.out);
+      MAGIC = {}; MAGIC_WISH = ''; refreshHud(); cloudSave('force'); CRAFT_POP = x.id;
+      banner('🔮 ' + x.ic + ' ' + x.name + '！', x.desc || '妳發明了新東西');
+      openCraft('做出了 ' + x.ic + ' ' + x.name + ' ×' + x.out + '：' + (x.desc || '') + '（一份賣 ' + x.sell + ' 文' + (x.stam ? '・吃了體力 +' + x.stam : '') + '）');
+    }).withFailureHandler(function (e) { MAGIC_BUSY = false; openCraft('🔮 ' + (e && e.message ? e.message : '連線不穩，稍後再試') + '（材料沒有扣）'); })
+      .farmInvent(CLOUD.name, pot.map(function (k) { return { k: k, name: magicName(k), n: MAGIC[k], value: magicValue(k) }; }), MAGIC_WISH, { craft: skillLv('craft') });
   }
   function doCraft(id) {
     var c = craftList().filter(function (x) { return x.id === id; })[0]; if (!c) return;
@@ -1770,6 +1822,8 @@
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (!d.known || typeof d.known !== 'object') d.known = {};
+    if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
+    d.inventions = d.inventions.filter(function (x) { return x && x.id && x.need; }).slice(-60); d.inventions.forEach(regInvention);
     if (!d.toolSend || typeof d.toolSend !== 'object' || !d.toolSend.k) d.toolSend = null;   /* 寄去劉嫂那裡升級的工具 */   /* 🧰 合成：想起來的家常菜 */
     if (!d.coupleH || typeof d.coupleH !== 'object') d.coupleH = {};   /* 戀人劇情看過哪些 */
     if (!d.loan || typeof d.loan !== 'object' || !(d.loan.owe > 0)) d.loan = null;   /* 向錢夫人借的錢 */   /* 負好感：上次請人說情的日子 */
@@ -2407,9 +2461,13 @@
     if (b.dataset.borrow) return borrow(b.dataset.borrow);
     if (b.dataset.craftopen) return openCraft();
     if (b.dataset.kitchenopen) return openKitchen();
-    if (b.dataset.ctab) { CRAFT_TAB = b.dataset.ctab; return openCraft(); }
+    if (b.dataset.ctab) { magicKeepWish(); CRAFT_TAB = b.dataset.ctab; return openCraft(); }
     if (b.dataset.cmode) { CRAFT_ALL = !CRAFT_ALL; return openCraft(); }
     if (b.dataset.craft) return doCraft(b.dataset.craft);
+    if (b.dataset.magicadd) { magicKeepWish(); var mk = b.dataset.magicadd; if (haveOf(mk) > (MAGIC[mk] || 0) && Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; }).concat([mk]).filter(function (v, i, a) { return a.indexOf(v) === i; }).length <= 8) MAGIC[mk] = (MAGIC[mk] || 0) + 1; else toast('最多放 8 種、不能超過身上有的'); return openCraft(); }
+    if (b.dataset.magicrm) { magicKeepWish(); var mr = b.dataset.magicrm; MAGIC[mr] = Math.max(0, (MAGIC[mr] || 0) - 1); return openCraft(); }
+    if (b.dataset.magicclear) { magicKeepWish(); MAGIC = {}; return openCraft(); }
+    if (b.dataset.magicgo) return magicGo();
     if (b.dataset.propose2) return proposeCouple(b.dataset.propose2);
     if (b.dataset.loanpay) return loanRepay(b.dataset.loanpay);
     if (b.dataset.mediate) return mediate(b.dataset.mediate);
