@@ -772,6 +772,16 @@
     });
     if (DECOR_PLACE && flat) { ctx.fillStyle = 'rgba(255,240,160,0.18)'; ctx.fillRect(0, 0, M.w * TS, M.h * TS); }
   }
+  /* 擴建後：新房子與跟著移過去的老梨樹底下若擺著家具，收回布置袋，不會被蓋住或擋路 */
+  function clearUnderBuildings() {
+    var fm = MAPS.farm; if (!fm || !S.decor) return;
+    S.decor = S.decor.filter(function (d) {
+      if (d.m !== 'farm') return true;
+      var t = fm.tiles[d.y * fm.w + d.x];
+      if (t === 'g' || t === 'p' || t === 's') return true;
+      S.decorBag = S.decorBag || {}; S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
+    });
+  }
   function houseUpgradeHtml() {
     var lv = S.houseLv, cur = houseOf(lv);
     if (S.upgradePending) return '<p>今晚動工，明早就是' + houseOf(lv + 1).name + '。</p>';
@@ -1970,7 +1980,7 @@
       var fx = FOREST.x0 + Math.floor(r() * (FOREST.x1 - FOREST.x0 + 1)), fy = FOREST.y0 + Math.floor(r() * (FOREST.y1 - FOREST.y0 + 1)), fk = fidx(fx, fy);
       if (MAPS.farm.tiles[fk] === 'g' && !S.debris[fk] && r() < 0.15) S.debris[fk] = { k: r() < 0.6 ? 'branch' : 'stone', hp: 1 };
     }
-    if (S.upgradePending) { S.houseLv = Math.min(HOUSE_MAX, S.houseLv + 1); S.upgradePending = false; built = true; if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10; buildAll(); }
+    if (S.upgradePending) { S.houseLv = Math.min(HOUSE_MAX, S.houseLv + 1); S.upgradePending = false; built = true; if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10; buildAll(); clearUnderBuildings(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
     var shopNotes = shopsMorning(), rentNote = rentMorning(); if (rentNote) shopNotes.push(rentNote);
     var products = 0, laid = 0, grown = [], hatched = 0, nestFull = false;
