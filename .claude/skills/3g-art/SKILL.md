@@ -126,3 +126,9 @@ node --check Api.js && node tests/run-tests.js
 - `FarmServer.js` 的 `farmDirect_`：先請 AI 讀「玩家的話＋角色回覆＋地點時間」產生 scene／outfit／action／expression／orientation，再由 `farmDrawCast_` 組成：基本詞＋固定長相 look＋服裝＋表情＋動作＋畫面（夜景補暖光）。
 - 本機實測方法：在 scratchpad 寫一支小腳本（scratchpad 每次 session 會清空，沒有就重寫）：用 `vm` 載入 `Api.js`＋`FarmServer.js`，假的 `UrlFetchApp` 用 Node 的 https 真的送到 OpenRouter／NovelAI（金鑰由環境代理帶上），呼叫 `farmChatImage`／`farmEventImage` 跑和遊戲同一套程式。
 - 實測結果：加導演後會出現第一人稱牽手、側身舞劍、捧小雞遞給你這類有互動的構圖；舊做法只會站著看鏡頭。
+
+## 物品圖示（背包、圖鑑、商店）
+- **固定物品**：`assets/icons/i_<物品代號>.webp`（目前 121 張，NovelAI 畫），還要在 `Farm.html` 的 `ITEM_PIC` 清單登記代號才會用圖；沒登記或讀不到就顯示 emoji。從 jsDelivr 的 main 讀，**上線後玩家才看得到**。新增前先看資料夾有沒有，已經有的不要重畫。
+- 提示詞照遊戲內發明圖示（`farmInventIcon`）：`no humans, game item icon, painted rpg inventory item, single object, isolated, <英文外觀>, vivid colors, cel shading, bold clean outline, centered, transparent background`，scale 7，1024×1024；負面詞 `scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded`。轉 WebP 保留透明。
+- **智能合成的發明圖示**不放專案：玩家各自的發明由遊戲當場畫，縮成 96px 存試算表「Farm_Icons」分頁（一個發明一列，只存自己的），瀏覽器也存一份。
+- 地圖上的採集點、攤子、椰子樹、礁石等小物放 `assets/props/`（海邊是 `b_*.webp`）。
