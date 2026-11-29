@@ -992,7 +992,7 @@
   var PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
   var FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
   var SPRING = { x0: 33, y0: 17, x1: 35, y1: 19 };
-  /* 溫泉第 3 級「大溫泉」：池子變成 9×6 格，全鎮的人都能來泡（聊天照舊最多妳＋3 位） */
+  /* 溫泉第 3 級「大溫泉」：池子變成 9×6 格，全鎮的人都能來泡（聊天和邀約最多妳＋5 位） */
   function setSpringRect() { var big = (S && S.spring >= 3); SPRING.x0 = big ? 28 : 33; SPRING.y0 = big ? 14 : 17; SPRING.x1 = big ? 36 : 35; SPRING.y1 = big ? 19 : 19; }
   var SHOP = { x: 9, y: 3, w: 2, h: 2 };
   var COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
@@ -2725,7 +2725,7 @@
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
     if (b.dataset.sleep) { closePanel(); return newDay(false); }
-    if (b.dataset.bedpick) { var bp = b.dataset.bedpick, bi = BED_PICK.indexOf(bp); if (bi >= 0) BED_PICK.splice(bi, 1); else if (BED_PICK.length < 3) BED_PICK.push(bp); else toast('最多 3 位'); return openBed(); }
+    if (b.dataset.bedpick) { var bp = b.dataset.bedpick, bi = BED_PICK.indexOf(bp); if (bi >= 0) BED_PICK.splice(bi, 1); else if (BED_PICK.length < PARTY_MAX) BED_PICK.push(bp); else toast('最多 ' + PARTY_MAX + ' 位'); return openBed(); }
     if (b.dataset.bedwith) {
       var bws = b.dataset.bedwith === 'pick' ? BED_PICK.slice() : [b.dataset.bedwith];
       bws = bws.filter(function (x) { return CAST[x] && gstate(x).married; }); if (!bws.length) return;
@@ -3440,20 +3440,21 @@
   }
 
   /* ---------- 溫泉 ---------- */
-  var SPA_WITH = [];   /* 這次一起泡的其他家人（主角以外，最多 2 位，再加池子裡的鎮民補到 2 位） */
+  var PARTY_MAX = 5;   /* 全家一起泡、同床、群聊、事件圖同框最多 5 位角色（第三人稱再加主角共 6 人；2026-11-29 使用者決定） */
+  var SPA_WITH = [];   /* 這次一起泡的其他家人（主角以外，最多 4 位，再加池子裡的鎮民補到 4 位） */
   function soak(withId) {
     if (S.spaDay !== S.day) S.spaN = 0;
     if ((S.spaN || 0) >= (spouseIs('xiangning') ? 2 : 1)) return toast('今天已經泡過了，明天再來');
     var mates = GEN_IDS.filter(function (id) { var st = gstate(id); return st.married || st.joined; });
-    if (withId === 'all') {   /* 全家一起泡：好感最高的最多 3 位妻子／同伴 */
-      var fam = mates.slice().sort(function (a, b) { return gstate(b).aff - gstate(a).aff; }).slice(0, 3);
+    if (withId === 'all') {   /* 全家一起泡：好感最高的最多 5 位妻子／同伴 */
+      var fam = mates.slice().sort(function (a, b) { return gstate(b).aff - gstate(a).aff; }).slice(0, PARTY_MAX);
       SPA_WITH = fam.slice(1); withId = fam[0];
     } else SPA_WITH = [];
     if (withId === undefined && mates.length) {
       var nowIn = S.spring ? spaNow() : [];
       return showPanel('<h2>泡溫泉</h2>' + (nowIn.length ? '<p class="pr">♨ 現在泡湯中：' + nowIn.map(function (x) { return CAST[x].name; }).join('、') + '（' + nowIn.length + ' 人），點池子裡的人可以一起泡。</p>' : '') + '<p>要一個人泡，還是邀誰一起？一起泡會增加好感，有開生圖的話會畫下那一刻。</p><div class="scroll">' +
         mates.map(function (id) { return '<div class="row"><span class="nm">' + CAST[id].name + '<br><span class="pr">' + hearts(gstate(id).aff) + '</span></span><button type="button" data-spa="' + id + '">邀她</button></div>'; }).join('') +
-        '</div><div class="btns">' + (mates.length >= 2 ? '<button class="main" type="button" data-spa="all">全家一起泡（' + Math.min(3, mates.length) + ' 位）</button>' : '') + '<button type="button" data-spa="-">一個人泡</button><button type="button" data-close>不泡了</button></div>', true);
+        '</div><div class="btns">' + (mates.length >= 2 ? '<button class="main" type="button" data-spa="all">全家一起泡（' + Math.min(PARTY_MAX, mates.length) + ' 位）</button>' : '') + '<button type="button" data-spa="-">一個人泡</button><button type="button" data-close>不泡了</button></div>', true);
     }
     S.spaDay = S.day; S.spaN = (S.spaN || 0) + 1;
     if (withId && CAST[withId]) {
@@ -4290,7 +4291,7 @@
     var st = gstate(id), t = st.mem && st.mem.turns.length ? st.mem.turns[st.mem.turns.length - 1] : null, d = dateParts();
     var place = ev === 'bed' ? (SPA_WITH.length ? '玩家家裡的臥房，夜裡幾個人擠在同一張大床上' : '玩家家裡的臥房，夜裡兩人同床') : ev === 'spring' ? '玩家家樹林裡的露天溫泉，兩人一起泡湯' : chatPlace(id);
     var cut = LAST_CUT && LAST_CUT.at && Date.now() - LAST_CUT.at < 30000 ? LAST_CUT.text + '\n' : ''; LAST_CUT = null;   /* 剛播完的過場整段給導演 */
-    return { style: artStyleSel(), view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, 2) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, 2) : [] };
+    return { style: artStyleSel(), view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
   }
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
@@ -4747,7 +4748,7 @@
   var GROUP = { key: '', log: [], img: '' };
   /* 群聊：溫泉（池子裡的人，或全家一起泡的家人）、同床（睡前在被窩裡聊）。GROUP_IDS 有值就用它 */
   var GROUP_IDS = null, GROUP_KIND = 'spa';
-  function groupIds() { return GROUP_IDS && GROUP_IDS.length ? GROUP_IDS.slice() : spaNow().slice(0, 3); }   /* 大溫泉人再多，群聊也最多 3 位 */
+  function groupIds() { return GROUP_IDS && GROUP_IDS.length ? GROUP_IDS.slice() : spaNow().slice(0, PARTY_MAX); }   /* 大溫泉人再多，群聊也最多 5 位 */
   function openGroupChat(note) {
     var ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple';
     if (ids.length < (bed ? 1 : 2)) return toast('溫泉裡要有兩個人以上才能一起聊');
@@ -4789,7 +4790,7 @@
           if (!res || !res.base64) return; GROUP.img = res.base64; imgStore(lines[0].id, res.base64);
           if (!veil.hidden && panel.querySelector('[data-gchat]')) openGroupChat();
         }).withFailureHandler(function () { var gw = document.getElementById('gWait'); if (gw) gw.textContent = '（圖沒畫出來）'; })
-          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, 3).map(function (l) { return l.id; }) });
+          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, PARTY_MAX).map(function (l) { return l.id; }) });
       }
     };
     if (!HAS_GAS) { setTimeout(function () { done(ids.map(function (id) { var g = CAST[id]; return { id: id, reply: WALK_SAY.spa[Math.floor(Math.random() * WALK_SAY.spa.length)] + '（試玩版沒有連 AI）', mood: 'smile', affinity: 1, summary: gstate(id).mem.summary }; }), ''); }, 300); return; }
@@ -4829,7 +4830,7 @@
     if (!c) return soak(undefined);
     var lp = toolLv('pick') < c.pick, ls = S.mat.stone < c.stone, lw = S.mat.wood < c.wood, lm = c.bag ? Object.keys(c.bag).some(function (k) { return (S.bag[k] || 0) < c.bag[k]; }) : false;
     showPanel('<h2>' + (lv >= 2 ? '🏮 竹籬溫泉' : lv ? '♨ 露天溫泉' : '冒著熱氣的石縫') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
-      (lv >= 2 ? '<p>把樹林再開闢出一大片，挖成能讓全鎮的人一起泡的大溫泉！傍晚鎮上的人會成群來泡（聊天和邀約照舊最多妳＋3 位）。</p><div class="cost">' + Object.keys(c.bag).map(function (k) { var lk = (S.bag[k] || 0) < c.bag[k]; return '<span class="' + (lk ? 'lack' : '') + '">' + GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k] + '</span>'; }).join('') + '</div>' : '') +
+      (lv >= 2 ? '<p>把樹林再開闢出一大片，挖成能讓全鎮的人一起泡的大溫泉！傍晚鎮上的人會成群來泡（聊天和邀約最多妳＋5 位）。</p><div class="cost">' + Object.keys(c.bag).map(function (k) { var lk = (S.bag[k] || 0) < c.bag[k]; return '<span class="' + (lk ? 'lack' : '') + '">' + GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k] + '</span>'; }).join('') + '</div>' : '') +
       (lv === 1 ? '<p>想圍上竹籬、掛幾盞燈籠嗎？蓋好以後，鎮上的人傍晚更常來泡，泡一次多回體力。</p>' : '<p>樹林深處的石縫一直冒著白煙，摸一摸，石頭是溫的……底下好像有溫泉！</p><p class="pr">用十字鎬挖開、砌上石頭，就是妳自己的露天溫泉。傍晚鎮上的人也會來泡。</p>') +
       '<div class="cost"><span class="' + (lp ? 'lack' : '') + '">十字鎬' + (lp ? '（還沒有）' : ' ✓') + '</span><span class="' + (ls ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + c.stone + '</span><span class="' + (lw ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + c.wood + '</span></div><p class="pr">（左邊是妳有的，右邊是需要的。自己的地、自己挖，不用花錢。）</p>' +
       '<div class="btns">' + (lv ? '<button type="button" data-spa="?">先泡一下</button>' : '') + '<button class="main" type="button" data-spring="1"' + (lp || ls || lw || lm ? ' disabled' : '') + '>' + (lv >= 2 ? '挖成大溫泉' : lv ? '蓋竹籬溫泉' : '動手挖溫泉') + '</button><button type="button" data-close>之後再說</button></div>');
@@ -4939,14 +4940,14 @@
   function blackRate() { return spouseIs('black') ? 2.5 : 1.8; }
   function questRate() { return spouseIs('mayor') ? 1.5 : spouseIs('xue') ? 1.2 : 1; }
 
-  var BED_PICK = [];   /* 同床勾選的妻子（最多 3 位，跟溫泉一樣） */
+  var BED_PICK = [];   /* 同床勾選的妻子（最多 PARTY_MAX 5 位，跟溫泉一樣） */
   function openSleep() { BED_PICK = []; openBed(); }
   function openBed() {
     var wives = (S.spouses || []).map(function (x) { return x.id; }).filter(function (id) { return CAST[id]; });
     showPanel('<h2>上床歇息？</h2><p>睡覺會進入隔天。澆過水的作物會長大，出貨箱的收入早上入帳。</p>' +
-      (wives.length ? '<h3>🛏 今晚和誰同床共枕？</h3><p class="pr">點一位就直接同床；想要多人一起，就勾選（最多 3 位）再按「一起睡」。每人好感 +3，早上體力 +20；有開生圖會畫下那一刻（成人模式照妳的設定）。</p><div class="btns" style="flex-wrap:wrap">' +
-        wives.map(function (id) { return '<button type="button" data-bedwith="' + id + '">' + CAST[id].name + '</button>'; }).join('') + '</div>' +
-        (wives.length >= 2 ? '<div class="btns" style="flex-wrap:wrap">' + wives.map(function (id) { var on = BED_PICK.indexOf(id) >= 0; return '<button type="button" data-bedpick="' + id + '"' + (on ? ' class="main"' : '') + '>' + (on ? '☑ ' : '☐ ') + CAST[id].name + '</button>'; }).join('') + '</div>' +
+      (wives.length ? '<h3>🛏 今晚和誰同床共枕？</h3><p class="pr">點一位就直接同床；想要多人一起，就勾選（最多 5 位）再按「一起睡」。每人好感 +3，早上體力 +20；有開生圖會畫下那一刻（成人模式照妳的設定）。</p><div class="btns" style="flex-wrap:wrap">' +
+        wives.map(function (id) { return '<button type="button" data-bedwith="' + id + '"' + (wives.length > 3 ? ' style="flex:1 0 28%"' : '') + '>' + CAST[id].name + '</button>'; }).join('') + '</div>' +
+        (wives.length >= 2 ? '<div class="btns" style="flex-wrap:wrap">' + wives.map(function (id) { var on = BED_PICK.indexOf(id) >= 0; return '<button type="button" data-bedpick="' + id + '"' + (on ? ' class="main"' : '') + (wives.length > 3 ? ' style="flex:1 0 28%"' : '') + '>' + (on ? '☑ ' : '☐ ') + CAST[id].name + '</button>'; }).join('') + '</div>' +
           (BED_PICK.length >= 2 ? '<div class="btns"><button class="main" type="button" data-bedwith="pick">和' + BED_PICK.map(function (x) { return CAST[x].name; }).join('、') + '一起睡</button></div>' : '') : '') : '') +
       '<div class="btns"><button type="button" data-close>還不要</button><button class="main" type="button" data-sleep="1">' + (wives.length ? '一個人睡' : '睡覺') + '</button></div>');
   }
