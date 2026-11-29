@@ -172,9 +172,13 @@
   .bagtop .debtbox { background: #f7ddd6; }
   .bagl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
   .gfaces { display: flex; gap: 8px; justify-content: center; margin: 4px 0 6px; }
-  .gface { text-align: center; width: 30%; }
+  .gface { text-align: center; flex: 1 1 0; min-width: 0; max-width: 30%; }
   .gface img { width: 100%; max-width: 110px; }
-  .gface b { display: block; font-size: 14px; } .gface small { font-size: 10px; }
+  .gface b { display: block; font-size: 14px; white-space: nowrap; } .gface small { display: block; font-size: 10px; white-space: nowrap; overflow: hidden; }
+  /* 群聊下方「一對一」的人名：一排放得下，不折行；太窄就橫向捲動 */
+  .gone { flex-wrap: nowrap !important; overflow-x: auto; gap: 4px; justify-content: flex-start; }
+  .gone button { white-space: nowrap; flex: 0 0 auto; }
+  @media (max-width: 480px) { .gfaces { gap: 4px; } .gface b { font-size: 12px; } .gface small { font-size: 8px; letter-spacing: -1px; } .gone button { font-size: 12px !important; padding: 7px 2px !important; flex: 1 1 0; min-width: 0; } }
   .gl { margin: 3px 0; font-size: 14px; } .gl.me { color: #6a4b2a; }
   .chatwhere { margin: 2px 0; font-size: 13px; color: #6a4b2a; background: #f6edd6; border: 1px solid #d4bf94; border-radius: 12px; padding: 2px 10px; display: inline-block; }
   .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -4768,7 +4772,7 @@
       '<div class="scroll">' + (log || '<p class="pr">說句話，大家都會回妳；她們也會互相接話。每個人的好感、記憶照常累積。</p>') + (note ? '<p class="pr">' + esc(note) + '</p>' : '') +
       '<div class="login"><textarea id="groupIn" rows="2" maxlength="200" placeholder="對大家說……" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
       '<div class="btns"><button class="main" type="button" data-gchat="1">說話</button></div>' +
-      '<p class="pr" style="margin:4px 0">想說悄悄話？一對一：</p><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-general="' + id + '">' + CAST[id].name + '</button>'; }).join('') + '</div>' +
+      '<p class="pr" style="margin:4px 0">想說悄悄話？一對一：</p><div class="btns gone">' + ids.map(function (id) { return '<button type="button" data-general="' + id + '">' + CAST[id].name + '</button>'; }).join('') + '</div>' +
       '</div><div class="btns">' + (bed ? '<button class="main" type="button" data-sleep="1">晚安</button>' : '<button type="button" data-close>離開</button>') + '</div>', true);
     var gi = document.getElementById('groupIn');
     if (gi) gi.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); groupChat(); } });
@@ -5385,6 +5389,8 @@
   function drawSay(text, bx, sy, footY) {
     ctx.font = 'bold 12px serif'; var sw = ctx.measureText(text).width + 14, vwz = vw / zoom;
     if (sy < camY + 44 / zoom) sy = Math.max(camY + 44 / zoom, footY + 6);   /* 上緣有日期列，留空間 */
+    var tb = document.getElementById('tools'), bottom = camY + ((tb && tb.offsetParent ? tb.getBoundingClientRect().top : vh) - 6) / zoom;
+    if (sy + 20 > bottom) sy = bottom - 20;   /* 下緣有工具列：往上收 */
     var lx = Math.max(camX + 4, Math.min(camX + vwz - sw - 4, bx - sw / 2));
     ctx.fillStyle = 'rgba(255,252,242,0.96)'; ctx.strokeStyle = '#8b6a43'; ctx.lineWidth = 1.5; ctx.fillRect(lx, sy, sw, 20); ctx.strokeRect(lx, sy, sw, 20);
     ctx.fillStyle = '#2f2418'; ctx.textAlign = 'center'; ctx.fillText(text, lx + sw / 2, sy + 14);
