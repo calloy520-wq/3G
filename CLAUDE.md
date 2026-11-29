@@ -2,16 +2,29 @@
 
 請用**繁體中文**回覆使用者。
 
+## 配合使用者（最優先，每次都要做到）
+1. **使用者的決定就是規格**：說了就照做，不打折、不自作主張改方向。使用者說過的偏好寫進本檔或技能，下次照樣遵守，不要讓使用者講第二次。
+2. **不擅自加限制、不自行保守化**：成人模式關閉＝性感但不露點，不要多加負面詞收緊；生圖與聊天次數不限（上限 0）；成人模式照玩家開關，不寫死成關閉；自訂衣服照原文畫（現代就現代）。要收緊任何東西之前先問使用者。
+3. **判斷標準以使用者為準**：圖可不可以、好不好看，以使用者說的為準（例：水面下淡淡輪廓可以接受，只有清楚畫出乳頭才算失敗）。我覺得有問題但使用者說可以，就照使用者的。
+4. **少問多做**：小事直接選合理做法做完，最後用一句話說明；只有真的要使用者決定（會改玩法、花錢、上線）才問。
+5. **生圖一次一張，生完立刻給使用者看**（SendUserFile），照 `3g-art`／`3g-pose-check` 技能。
+6. **回報照實說**：測試失敗、生圖失敗、做不到的地方直接講，附上原因與下一步；不要說做好了但其實沒驗證。用白話說明，少用程式術語。
+7. **改了就同步文件**：改功能要一起更新本檔、相關技能與 `docs/farm-roadmap.md`；改完在工作分支 commit＋push。**使用者說「上線」才合併 main。**
+8. **玩家存檔永遠不能壞**：改版一律走 `migrate()`，不換存檔 key、不讓玩家重來。
+9. 唯一的固定界線：登場人物全部成年；性行為畫面 Claude 不生圖（只用 `--dry` 檢查提示詞，成圖由使用者在遊戲裡看）。除此之外以使用者的喜好為準（成人模式開啟的陪測見下方「與使用者一起測試與討論」）。
+10. **開工前先同步 main**：工作分支可能落後，先 `git fetch origin main` 並合併，再回答程式現況或動手改，不要照舊程式回答。
+
 ## 檔案
 - `Api.js`：外部 API 共用層（OpenRouter 文字、NovelAI 繪圖、JSON 容錯解析）。
 - `appsscript.json`：GAS 設定（以部署者身分執行、任何人可開）。
 - `tests/run-tests.js`：Node 單元測試（假的 GAS 物件，不呼叫真 API）。
 - `Farm.html`／`FarmServer.js`：三國小農場（首頁；伺服器檔不能叫 Farm.js，GAS 會跟 Farm.html 撞名）。前端全部在瀏覽器算（零延遲），`FarmServer.js` 只負責雲端存檔與多人同步。接接樂改用 `?game=catch` 開。
-- `docs/farm-roadmap.md`：農場路線圖（目前做到哪、下一步）。
+- `Code.js`／`Index.html`：舊小遊戲「星塵接接樂」與 `doGet` 入口（預設開 Farm，`?game=catch` 開接接樂）。
+- `docs/farm-roadmap.md`：農場路線圖（目前做到哪、下一步）；`docs/cast.md`：全鎮角色表。
 - `docs/handoff.md`：**交接文件**：工作方式、上線流程、開發工具（`tools/nai-gen.js`、`tools/real-ai.js` 真 AI 測試、`tools/pw-play.js` 本機開遊戲截圖）、所有畫風與生圖提示詞範本、未完成事項。新接手先讀這份。
-- 美術：`assets/chibi/`（Q 版主角：`player/` 是造型 a，`look_<b~f>/` 是其他造型，各有 walk／hoe／water）、`assets/hero/<a~f>.webp`（主角各造型的正常立繪）、`assets/npc/`（鎮上居民立繪）、`assets/animal/`（動物），`Farm.html` 從 jsDelivr 的 main 分支載入；試玩版打包時把圖片嵌進網頁。
+- 美術：`assets/chibi/`（Q 版主角：`player/` 是造型 a，`look_<b~f>/` 是其他造型，各有 walk／hoe／water）、`assets/hero/<a~f>.webp`（主角各造型的正常立繪）、`assets/npc/`（鎮上居民立繪）、`assets/animal/`（動物）、`assets/portraits/`（表情組）、`assets/bld/`（建築）、`assets/props/`（田地小物、採集點、攤子、椰子樹、溫泉）、`assets/decor/`（裝飾）、`assets/bg/`（背景），`Farm.html` 從 jsDelivr 的 main 分支載入；試玩版打包時把圖片嵌進網頁。
 - 圖鑑（合成）圖片存哪裡：固定物品的圖示在 repo 的 `assets/icons/i_<物品代號>.webp`（96px，NovelAI 畫，`Farm.html` 的 `ITEM_PIC` 清單登記才會用，沒登記或載不到就顯示 `ITEM_IC` 的 emoji）；智能合成的發明圖示不在 repo，存在試算表「Farm_Icons」分頁（一個發明一列、只存自己名下）＋玩家瀏覽器本機 `farm_icons:<玩家>`；地圖上的採集點、攤子、海邊小物在 `assets/props/`。新增物品圖示：畫好轉 webp 放進 `assets/icons/`，再把代號加進 `ITEM_PIC`，上線後 jsDelivr 才讀得到。
-- `tools/nai-gen.js`：開發用生圖工具；`tools/img-card.py`：把圖和實際對話、檢查結論做成卡片給使用者看（檢查圖片的固定流程）；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動；預設成人模式關閉，使用者要求時可開啟測親密姿勢）；`.claude/skills/3g-pair-test/`：陪使用者一起測試、看圖、討論修正的流程。
+- `tools/nai-gen.js`：開發用生圖工具；`tools/cutout-white.py`：白底去背備案；`tools/img-card.py`：把圖和實際對話、檢查結論做成卡片給使用者看（檢查圖片的固定流程）；`.claude/skills/3g-art/`：生圖技能（鎖定畫風、一次一張給使用者看、遮擋測試）；`.claude/skills/3g-pose-check/`：肢體與畫風檢查（一般姿勢與戀愛互動；預設成人模式關閉，使用者要求時可開啟測親密姿勢）；`.claude/skills/3g-pair-test/`：陪使用者一起測試、看圖、討論修正的流程。
 - `.claspignore`：白名單，只推要上 GAS 的 `.js`／`.html`／`appsscript.json`。新增檔案要加 `!檔名`；**tests/、tools/ 絕對不能推**（GAS 所有 .js 共用全域，會函式衝突）。
 
 ## 部署
@@ -105,7 +118,7 @@
 - 裸露寫法照隔壁 FATE：劇情要裸（洗澡、溫泉、同床、導演判斷）就寫 nude；成人模式**關閉**時 `farmNudeOutfit_` 換成 `convenient censoring`（不指定浴巾或衣服，讓 NovelAI 用蒸氣、頭髮、手臂、被子、角度自然遮住），負面詞擋 nsfw／nude／nipples；**開啟**時照原樣，主提示詞最前面補 `nsfw`。
 - 生圖的成人模式（`adultMode`）：**關閉＝性感但不露點**（可以有浴巾、乳溝、濕髮、泳裝等性感畫面，負面詞擋住裸露），開啟＝不加排除裸露的負面詞。關閉時 `stripNudeTags_` 先從正面提示詞拿掉裸露標籤，負面詞再擋一次。兩種模式都固定排除馬賽克（`censored, mosaic censoring, bar censor`）。不要為了保守把關閉模式改成更多限制。
 - NovelAI 只能在免費範圍：一次 1 張、像素量 ≤ 1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制套用，不要放寬）。生圖用 LockService 排隊。
-- `Index.html` 的 JS 裡不能出現雙斜線字串（GAS 會當註解刪掉），網址寫成 `'https:' + '/' + '/...'`。
+- `Index.html`、`Farm.html` 的 JS 裡不能出現雙斜線字串（GAS 會當註解刪掉），網址寫成 `'https:' + '/' + '/...'`。
 - 推送前：`node --check` 所有根目錄 `.js`，並跑 `node tests/run-tests.js`。
 
 ## 與使用者一起測試與討論
