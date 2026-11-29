@@ -228,6 +228,9 @@
   .login input { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 10px 12px; border: 1.5px solid var(--paper-edge); border-radius: 5px; background: #fffaf0; color: var(--ink); text-align: center; margin: 8px 0 4px; }
   .emotes { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(56px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 4px; }
   .emotes[hidden] { display: none; }
+  .emo-list { display: flex; flex-direction: column; gap: 4px; }
+  .emo-list[hidden] { display: none; }
+  #emoToggle[aria-expanded="true"] { background: #f3d99a; border-color: #b58a3c; }
   .emotes button { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--paper-edge); background: rgba(246, 238, 219, 0.92); font-size: 20px; cursor: pointer; padding: 0; }
   .panel select, .panel input[type=number] { font: inherit; font-size: 15px; padding: 6px 8px; border: 1.5px solid var(--paper-edge); border-radius: 5px; background: #fffaf0; color: var(--ink); min-width: 0; }
   .panel input[type=number] { width: 64px; }
@@ -258,11 +261,14 @@
 
 <div class="picker" id="picker" hidden></div>
 <div class="emotes" id="emotes" hidden>
+  <button type="button" id="emoToggle" aria-label="表情" aria-expanded="false">😊</button>
+  <div class="emo-list" id="emoList" hidden>
   <button type="button" data-emote="wave" aria-label="揮手">👋</button>
   <button type="button" data-emote="heart" aria-label="愛心">❤️</button>
   <button type="button" data-emote="bow" aria-label="鞠躬">🙇</button>
   <button type="button" data-emote="smile" aria-label="笑">😄</button>
   <button type="button" data-emote="party" aria-label="慶祝">🎉</button>
+  </div>
 </div>
 <div class="tools" id="tools">
   <button class="tool" data-tool="seed" type="button"><span class="ic">🌱</span><span class="lb" id="tSeedLb">青菜 6</span></button>
@@ -2220,8 +2226,11 @@
   function getT(x, y) { return (x < 0 || y < 0 || x >= M.w || y >= M.h) ? (M.outdoor ? 't' : 'W') : M.tiles[idx(x, y)]; }
   function world() { return VISIT ? VISIT.data : S; }
   function debrisAt(x, y) { return M.id === 'farm' ? world().debris[fidx(x, y)] : M.id === 'hill' && !VISIT ? hillDay().deb[y * HW + x] : null; }
+  /* 節慶當天廣場中間擺設佔的兩格不能走（平日空著可以走） */
+  function festBlock(x, y) { return !!(M && M.id === 'village' && y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && festToday()); }
   function walkable(x, y) {
     var t = getT(x, y);
+    if (festBlock(x, y)) return false;
     if (M && M.deco && M.deco[y * M.w + x] !== undefined && !M.decoList[M.deco[y * M.w + x]].flat && !(M.decoList[M.deco[y * M.w + x]].stall && !stallOpen())) return false;   /* 晚上收攤就整個收走、可以走過去 */   /* 攤子、小物擋路（長板凳可以走過去） */
     if (t === 'Y' && M && M.id === 'hill' && hillDay().herb[y * HW + x]) return true;   /* 採過的藥草叢可以踩過去，明天長回來 */
     if (!(t === 'g' || t === 'p' || t === 'q' || t === 's' || t === 'b' || t === 'G' || t === 'F' || t === 'A' || t === 'a')) return false;
@@ -2444,7 +2453,7 @@
     }
     if (tx === P.x && ty === P.y && t === 's' && !VISIT) { P.path = []; P.after = null; return fieldAction(tx, ty); }   /* 點自己腳下的田：原地鋤／種／澆，不用先走開 */
     var hasDebris = !!debrisAt(tx, ty), dk = M.deco ? M.deco[idx(tx, ty)] : undefined;
-    if (dk !== undefined && !(M.decoList[dk].stall && !stallOpen())) { if (!goDo(tx, ty)) toast('走不過去'); return; }
+    if ((dk !== undefined && !(M.decoList[dk].stall && !stallOpen())) || festBlock(tx, ty)) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQVJhIY'.indexOf(t) >= 0;
     if (actable) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     if (walkable(tx, ty)) { var p2 = bfs(P.x, P.y, function (x, y) { return x === tx && y === ty; }); if (p2) { P.path = p2; P.after = null; } }
@@ -4640,6 +4649,7 @@
   function walkOk(x, y, w) {
     if (w.spot === 'spa') return getT(x, y) === 'h' && (S.spring < 3 || (x > SPRING.x0 && x < SPRING.x1 && y > SPRING.y0 && y < SPRING.y1));   /* 大溫泉：只站池子中間，不坐到石頭上 */
     var t = getT(x, y); if ((w.where === 'village' || w.where === 'beach') && M.deco && M.deco[y * M.w + x] !== undefined) return false;
+    if (w.where === 'village' && festBlock(x, y)) return false;
     if (w.where === 'beach') return t === 'a';
     return w.where === 'village' ? (t === 'p' || t === 'g' || t === 'q') : (t === 'g' || t === 'p');
   }
@@ -5168,10 +5178,15 @@
   }
 
   /* ---------- 小互動：表情、送禮、交易 ---------- */
+  /* 表情收成一顆 😊：點開才展開 5 個，選了、再點一次或點畫面別處就收起（點地圖收起時不會順便走路） */
+  var emoList = document.getElementById('emoList'), emoToggle = document.getElementById('emoToggle');
+  function emoOpen(on) { emoList.hidden = !on; emoToggle.setAttribute('aria-expanded', on ? 'true' : 'false'); }
   document.getElementById('emotes').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    myEmote = { e: b.dataset.emote, until: now + 3 }; PRES.lastSend = 0;
+    if (b === emoToggle) return emoOpen(emoList.hidden);
+    myEmote = { e: b.dataset.emote, until: now + 3 }; PRES.lastSend = 0; emoOpen(false);
   });
+  document.addEventListener('pointerdown', function (e) { if (!emoList.hidden && !e.target.closest('#emotes') && e.target !== cv) emoOpen(false); }, true);
   function qty(k) { var p = k.split('.'); return p.length === 1 ? (S[k] || 0) : ((S[p[0]] || {})[p[1]] || 0); }
   function addQty(k, n) { var p = k.split('.'); if (p.length === 1) S[k] = (S[k] || 0) + n; else { S[p[0]] = S[p[0]] || {}; S[p[0]][p[1]] = (S[p[0]][p[1]] || 0) + n; } }
   function itemsText(items, defs) { return Object.keys(items).map(function (k) { var d = defs && defs[k.replace(/^bag\./, '')]; return (ITEM_NAME[k] || (d ? d.name + '（發明，附配方）' : k)) + ' ' + items[k]; }).join('、'); }
@@ -5336,6 +5351,7 @@
   cv.addEventListener('pointerup', function () { if (FISHING) FISHING.hold = false; });
   cv.addEventListener('pointercancel', function () { if (FISHING) FISHING.hold = false; });
   cv.addEventListener('pointerdown', function (e) {
+    if (!emoList.hidden) { emoOpen(false); return; }   /* 表情展開時點地圖：只收起，不走路 */
     if (!veil.hidden) return;
     if (FISHING) { FISHING.hold = true; return; }
     picker.hidden = true;
