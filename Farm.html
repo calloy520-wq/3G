@@ -1273,10 +1273,19 @@
     if (!w[1]) return '<div class="intro"><p>' + esc(text) + '</p></div>';
     return '<div class="npc"><div class="emo">' + w[0] + '</div><div class="say"><div class="who">' + w[1] + '<small>' + w[2] + '</small></div>' + esc(text) + '</div></div>';
   }
-  function cutscene(lines, done) { CUT = { lines: lines, i: 0, done: done }; lockPanel = true; cutStep(); }
+  /* 過場的完整台詞記下來：緊接著的事件圖把整段交給導演（參考 FATE：給劇情原文、畫最後那一刻），不只給事件面板那兩句總結 */
+  var LAST_CUT = null;
+  function cutText(lines) {
+    return lines.map(function (L) {
+      if (L.title) return '【' + L.title + '】' + (L.t || '');
+      var nm = L.who === 'me' ? '妳' : L.who === 'narr' ? '' : L.who === 'crowd' ? '鎮民們' : L.who === 'yamen' ? '縣衙差役' : (CAST[L.who] ? CAST[L.who].name : '');
+      return (nm ? nm + '：' : '') + (L.t || '');
+    }).join('\n');
+  }
+  function cutscene(lines, done) { LAST_CUT = { text: cutText(lines), at: 0 }; CUT = { lines: lines, i: 0, done: done }; lockPanel = true; cutStep(); }
   function cutStep() {
     var L = CUT.lines[CUT.i];
-    if (!L) { var d = CUT.done; CUT = null; lockPanel = false; closePanel(); if (d) d(); refreshHud(); save(); cloudSave('force'); return; }
+    if (!L) { if (LAST_CUT) LAST_CUT.at = Date.now(); var d = CUT.done; CUT = null; lockPanel = false; closePanel(); if (d) d(); refreshHud(); save(); cloudSave('force'); return; }
     var btn = '<div class="btns"><button class="main" type="button" data-cut="1">' + (L.btn || '繼續') + '</button></div>';
     if (L.title) return showPanel('<div class="intro chap"><h2>' + L.title + '</h2>' + (L.t ? '<p>' + esc(L.t) + '</p>' : '') + '</div>' + btn, true);
     showPanel('<div class="vn">' + sayHead(L.who, L.t, L.mood) + '</div>' + btn, true);
@@ -3198,7 +3207,8 @@
   function evCtx(id, ev, title, text) {
     var st = gstate(id), t = st.mem && st.mem.turns.length ? st.mem.turns[st.mem.turns.length - 1] : null, d = dateParts();
     var place = ev === 'bed' ? '玩家家裡的臥房，夜裡兩人同床' : ev === 'spring' ? '玩家家樹林裡的露天溫泉，兩人一起泡湯' : chatPlace(id);
-    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: String(title || '').replace(/<[^>]*>/g, '') + '：' + String(text || '').replace(/<[^>]*>/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: ev === 'spring' ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : [] };
+    var cut = LAST_CUT && LAST_CUT.at && Date.now() - LAST_CUT.at < 30000 ? LAST_CUT.text + '\n' : ''; LAST_CUT = null;   /* 剛播完的過場整段給導演 */
+    return { view: viewMode(), place: place, time: d.season + '天 ' + clockText(), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: ev === 'spring' ? spaNow().filter(function (x) { return x !== id; }).slice(0, 1) : [] };
   }
   function eventPanel(id, ev, title, text, btns) {
     var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');

@@ -616,6 +616,23 @@ test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提
   assert.ok(!r.prompt.includes('servant hanfu'), '導演換了服裝就不用預設服裝');
 });
 
+test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊天（參考 FATE）；聊天不加事件規則', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"orientation":"portrait","scene":"night, street","outfit":"wedding dress","action":"standing","expression":"smile"}' } }] })); return resp(200, ''); } };
+  const c = load(st);
+  const story = '燕紅綾：這位姑娘說了不賣。\n紅光一閃——三招之內，三娘的木棍飛上了屋頂。\n【赤焰槍將】一桿長槍，震住了整條街。';
+  c.farmEventImage('甲', 'hongling', 'duel', false, 'a', { story, turns: [{ u: '一起去泡溫泉', a: '好' }] });
+  const dir = calls.filter(x => /openrouter/.test(x.u)).pop().body.messages;
+  assert.ok(dir[0].content.includes('SPECIAL EVENT RULES') && dir[0].content.includes('signature weapon'), '事件規則');
+  assert.ok(dir[1].content.includes('三招之內') && dir[1].content.includes('END is the moment'), '劇情原文');
+  assert.ok(/background only/.test(dir[1].content) && dir[1].content.includes('一起去泡溫泉'), '聊天只當背景');
+  c.farmChatImage('甲', 'hongling', 'smile', '', false, { msg: '妳好', reply: '嗯' });
+  const chat = calls.filter(x => /openrouter/.test(x.u)).pop().body.messages;
+  assert.ok(!chat[0].content.includes('SPECIAL EVENT RULES'), '聊天生圖不加事件規則');
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };

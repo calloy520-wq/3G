@@ -72,6 +72,7 @@
 - API Key 只放 GAS「指令碼屬性」，名稱和 FATE 一樣都接受：OpenRouter `OAPIKEY`／`OPENROUTER_API_KEY`，NovelAI `NAI_API_KEY`／`NAIKEY`／`NOVELAI_API_KEY`／`NAPIKEY`（`KEY_NAMES_`，照順序取第一個有值的），程式只用名稱讀取。
 - OpenRouter 模型 `google/gemini-3.1-flash-lite`；JSON 回傳用 `callOpenRouterJson_`（容錯解析、失敗重試一次）。
 - 導演也接事件圖（v19）：`farmEventImage(name, id, ev, adult, look, ctx)`，`ctx` 由前端 `evCtx()` 給最近一回合對話、地點、視角、同框的人；導演在事件場景裡重新決定構圖，失敗退回固定畫面。多人：同框最多 3 人（她＋`others` 1 位＋主角），3 人用橫圖。視角 `localStorage farm_view`（`pov` 預設／`third`），生圖設定可切換：第一人稱主角就是鏡頭，任何場景（溫泉、同床）都完全不畫主角，只畫她和同框的人，第三人稱主角照外形與衣服入鏡、可露臉（導演寫 `player_action`）。
+- 事件圖給導演劇情原文（參考 FATE）：前端 `cutscene()` 記下整段台詞（`LAST_CUT`），過場結束 30 秒內出現的事件圖把整段＋事件文字交給導演；伺服器 `FARM_EVENT_RULES_`：畫劇情最後那一刻、地點時間照劇情（夜晚／燈籠＝夜景）、最近聊天與記憶只當背景不能換掉場景（成親就是成親）、打鬥一定拿招牌武器、試吃會節慶要有人群、只畫劇情裡出現的道具。聊天回覆 2～4 句、150 字內，可用括號寫動作神情，讓導演讀得到畫面。
 - 事件圖不預設姿勢：前端 `evCtx()` 把事件標題與台詞（`story`）、記憶 `summary`、最近對話 `turns` 交給導演，由導演讀劇情決定姿勢、服裝（含主角 `player_outfit`）、構圖；`FARM_EVENT_SCENES_` 的固定畫面只在導演失敗時用。
 - 髮型可換（`farmHairLook_`）：導演在服裝／動作／畫面寫了髮型（hair down、ponytail、braid、updo…）就把固定長相裡的髮型拿掉（保留髮色、長度、飾品），原髮型放負面詞；原本沒寫瀏海時補 `parted bangs, forehead`、擋 `blunt bangs`，避免放下頭髮後自己長出齊瀏海變幼。
 - 多人同框的角色專用負面詞 `farmCrossUc_`：每個人自動擋掉其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾、鈴鐺……），自己也有的不擋，避免特徵互相跑來跑去。

@@ -421,7 +421,7 @@ function farmChat(name, genId, message, ctx) {
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona,
     '玩家（主角）是一位成年女子，從很遠的地方來到桃源鎮（自己說是穿越來的），由里長程婉安置在鎮南的茅草屋開墾農地。稱呼她姑娘、小姐或她的名字，不要叫公子、夫君、相公。',
-    '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，1～3 句，不超過 90 字。',
+    '所有登場人物都是成年人。用繁體中文、照角色口吻回覆，2～4 句，不超過 150 字；可以用全形括號寫她此刻的動作、神情或周圍情景（例如：（她別過臉，耳根悄悄紅了）），讓畫面看得見。',
     '好感度越高越親近；' + FARM_ROMANCE_RULE_(c.adult) + '不要跳出角色，不要說自己是 AI。',
     '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，200 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}'
   ].join('\n');
@@ -436,7 +436,7 @@ function farmChat(name, genId, message, ctx) {
     '玩家剛說：' + msg
   ].filter(Boolean).join('\n');
 
-  const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 500 });
+  const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 700 });
   const reply = String(out && out.reply || '').trim().slice(0, 200) || '……';
   const mood = moods.indexOf(out && out.mood) >= 0 ? out.mood : 'smile';
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -513,6 +513,16 @@ const FARM_DIRECTOR_RULES_ = [
   'Output strictly JSON: {"orientation":"portrait or landscape (landscape only for wide scenery or 3 people)","scene":"framing + location + time + lighting tags","outfit":"her final clothing tags","action":"her pose, gesture, gaze, props","expression":"her facial expression tags"EXTRA_KEYS}'
 ].join('\n');
 
+// 事件圖專用規則（參考 FATE translateSceneToNaiV5_：畫劇情最後那一刻、地點時間照劇情、武器只在打鬥時、聊天不能換掉場景）
+const FARM_EVENT_RULES_ = [
+  'SPECIAL EVENT RULES (they override rule 4 and the conversation):',
+  'E1. The event story excerpt decides WHERE, WHEN and WHAT is happening. Draw the moment at its END (the last lines), with the place and time of day it describes. Night, moon, lantern, candle, deep night in the excerpt = a night scene; a street = the street; a shop door = the shop front.',
+  'E2. Earlier chat and memories are background only. They may color her mood, but never move the scene or change the activity or outfit: a wedding stays a wedding (wedding clothes), a fight stays a fight, even if they chatted about bathing before.',
+  'E3. Fights, duels, defending the shop: she MUST hold her signature weapon in a fighting pose, wearing her battle outfit, in motion (spear thrust, sword drawn, bow drawn); show the opponents small in the background. Outside fights, no weapon in hand.',
+  'E4. Crowd events (tasting party, festival, celebration, banquet, wedding feast): add townspeople and a crowd in the background (crowd, people in background, festive) while she stays the large, clear subject.',
+  'E5. Only include props the excerpt actually shows in that moment (food plates at a tasting, lanterns at a festival, letter in hand); do not invent unrelated objects.'
+].join('\n');
+
 // 夜景補暖光、黃昏保留膚色（FATE 的 addNightFillLight_ 簡化版）
 function farmNightLight_(p) {
   const s = String(p || '');
@@ -532,10 +542,11 @@ function farmDirect_(g, ctx, adult) {
   let extra = '';
   if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player is wearing in this moment (same outfit rules)"';
   if (others.length) extra += ',"others":[{"id":"' + others[0] + '","outfit":"...","action":"...","expression":"..."}]';
+  const evRules = ctx.event ? '\n' + FARM_EVENT_RULES_ : '';
   const sys = FARM_DIRECTOR_RULES_
     .replace('ADULT_RULE', 'outfit MUST be "nude, completely nude" when she is bathing, in a hot spring, undressed or naked under the blanket (add "wet skin, steam" when bathing)')
     .replace("'VIEW_RULE',", '').replace('VIEW_RULE', third ? tp : pov)
-    .replace('EXTRA_KEYS', extra) + (adult === true
+    .replace('EXTRA_KEYS', extra) + evRules + (adult === true
     ? '\n9. ADULT MODE ON (the player confirmed 18+): if the moment is consensual intimacy or sex between adults, depict it explicitly and honestly with fitting Danbooru tags (pose, nudity, contact); otherwise keep the scene as it is. Everyone is an adult woman with a mature body: never use child, loli or age-down tags.'
     : '');
   const ev = ctx.event || null;
@@ -544,15 +555,16 @@ function farmDirect_(g, ctx, adult) {
     'default_outfit: ' + g.outfit,
     'default_expression: ' + g.expr,
     others.length ? 'Also in the shot (describe in "others", same outfit rules): ' + others.map(function (id) { return id + ' ' + FARM_CAST_[id].name + ' — ' + FARM_CAST_[id].persona.slice(0, 60) + '; default_outfit: ' + FARM_CAST_[id].outfit; }).join(' / ') : '',
-    ev ? 'SPECIAL EVENT picture. What is happening (read it and decide everything yourself — pose, outfit, framing, angle — from the story, the relationship and the recent conversation): ' + String(ctx.story || '').slice(0, 300) : '',
-    ctx.summary ? 'What she remembers about the player: ' + String(ctx.summary).slice(0, 300) : '',
-    Array.isArray(ctx.turns) && ctx.turns.length ? 'Recent conversation: ' + ctx.turns.slice(-2).map(function (t) { return 'Player: ' + String(t && t.u || '').slice(0, 120) + ' / Her: ' + String(t && t.a || '').slice(0, 120); }).join(' ; ') : '',
+    ev ? 'SPECIAL EVENT picture. Event default setting (use it when the story below does not say otherwise): ' + String(ev.scene || '') + ' / default outfit for this event: ' + String(ev.outfit || '') : '',
+    ev ? 'Event story excerpt (Traditional Chinese, the END is the moment to draw):\n' + String(ctx.story || '').slice(-1500) : '',
+    ctx.summary ? 'What she remembers about the player' + (ev ? ' (background only, never changes the scene)' : '') + ': ' + String(ctx.summary).slice(0, 300) : '',
+    Array.isArray(ctx.turns) && ctx.turns.length ? (ev ? 'Earlier chat (background only — use it for mood, never to change the event\'s place, time, outfit or activity): ' : 'Recent conversation: ') + ctx.turns.slice(-2).map(function (t) { return 'Player: ' + String(t && t.u || '').slice(0, 160) + ' / Her: ' + String(t && t.a || '').slice(0, 200); }).join(' ; ') : '',
     'Location: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
     'Mood hint: ' + String(ctx.mood || 'smile'),
     ctx.msg ? 'Player says: ' + String(ctx.msg).slice(0, 200) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(0, 240) : ''
   ].filter(Boolean).join('\n');
-  try { return callOpenRouterJson_(sys, user, { temperature: ev ? 0.6 : 0.35, maxTokens: 500 }); } catch (e) { return null; }
+  try { return callOpenRouterJson_(sys, user, { temperature: ev ? 0.45 : 0.35, maxTokens: 600 }); } catch (e) { return null; }
 }
 
 // 畫角色：固定長相（look）＋服裝＋表情＋動作＋畫面；成人模式由玩家的開關決定（預設關閉＝性感不露點），只有 adult === true 才開啟；
