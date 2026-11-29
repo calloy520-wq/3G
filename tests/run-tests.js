@@ -843,13 +843,28 @@ test('farm：同框配件不亂跑、古代道具、宴席有菜、卷軸不寫�
   const c = load(st);
   c.farmEventImage('甲', 'hongling', 'feast', false, { base: 'a', body: 'long pink hair' }, { others: ['scar'] });
   const neg = nai.parameters.negative_prompt || nai.parameters.v4_negative_prompt.caption.base_caption;
-  ['wine glass', 'poker chips', 'casino chips', 'garbled text', 'lineart only', 'monochrome'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
+  ['wine glass', 'poker chips', 'casino chips', 'garbled text', 'lineart only', 'rough lineart', 'monochrome'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
   const all = nai.input + ' ' + nai.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption).join(' ');
   assert.ok(all.includes('ceramic wine cup') && all.includes('dice bowl') && !/wine glasses|goblet|poker chips/.test(all), '酒杯換陶杯、籌碼換骰盅');
   const ucs = nai.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(/bandage/.test(ucs[0]) && !/bandage/.test(ucs[1]), '三娘的繃帶擋在紅綾身上，不擋三娘自己');
   assert.ok(sys.includes('many dishes of food') && sys.includes('never readable writing') && sys.includes('never wine glasses'), '導演規則：宴席要菜、卷軸不寫字、不用高腳杯');
+  assert.ok(!/(^|, )lineart(,|$)/.test(neg), '不單獨擋 lineart（畫風正面有 clean lineart）');
   assert.strictEqual(c.farmAncientProps_('two wine glasses and casino chips, dice'), 'two ceramic wine cup and dice bowl, dice, dice bowl');
+});
+
+test('farm：導演脫衣分級與舌吻看上下文、成婚不會把地點改成玩家家', () => {
+  const st = farmStubs(); const sent = [];
+  st.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { sent.push(JSON.parse(o.payload).messages.map(m => m.content).join('\n')); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: '（她微微仰頭）嗯。', mood: 'shy', affinity: 1, summary: 's', scene: 'room', outfit: 'hanfu', action: 'sitting', expression: 'blush' }) } }] })); } return resp(200, ''); } };
+  const c = load(st);
+  c.farmChat('小紅', 'xiangning', '替妳寬衣', { married: true, place: '香凝閣頂樓的雅間', adult: true });
+  assert.ok(sent[0].includes('此刻人在哪裡照「地點與情境」') && sent[0].includes('成婚了也不會自動變成玩家家') && !sent[0].includes('已經和玩家成婚，住在玩家家裡'), '成婚只是平常住在玩家家');
+  c.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '脫掉妳的濕外衣', reply: '（她解下外衣）好。' });
+  const d = sent[sent.length - 1];
+  assert.ok(d.includes('UNDRESS LEVEL') && d.includes('white inner robe') && d.includes('topless, clothes around waist') && d.includes('removes only that item') && d.includes('never sleepwear'), '脫衣分級規則');
+  assert.ok(d.includes('french kiss, tongue') && d.includes('tongue out, :p') && d.includes('licking, holding food') && d.includes('not from one word'), '舌吻看上下文、吐舌頭和舔糖葫蘆不是舌吻');
 });
 
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
@@ -1028,6 +1043,16 @@ test('farm：劇情與圖一致的硬檢查——玩家說的脫衣、睡衣、�
   assert.ok(!/bedroom|disheveled|straddling/.test(B.scene + B.outfit + B.action) && B.outfit.includes('pink hanfu'));
   const E = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude, completely nude, wrapped in towel', action: 'sitting' }, '（她把浴巾裹得更緊）誰丟了？', '自家溫泉・泡澡中', 'hanfu');
   assert.ok(!/nude/.test(E.outfit) && E.outfit.includes('towel'));
+  const T1 = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude, completely nude', action: 'hug' }, '（她任由浴巾滑落至水面，靠進妳懷裡）傻瓜。 穿著：無；接觸：玩家解開浴巾並拉住她', '自家溫泉・泡澡中', 'white hanfu');
+  assert.ok(/nude/.test(T1.outfit) && !/towel/.test(T1.outfit), '浴巾滑落＋小卡寫無：不要硬加浴巾');
+  const T2 = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude', action: 'sitting' }, '（她拉緊浴巾，臉紅地別過頭）別看。', '自家溫泉・泡澡中', 'hanfu');
+  assert.ok(!/nude/.test(T2.outfit) && /towel/.test(T2.outfit), '拉緊浴巾還是裹著');
+  const N1 = c.farmGuardShot_({ scene: 'bedroom, night', outfit: 'sleepwear', action: 'hug from behind, in bed' }, '（她窩進妳懷裡，肌膚相貼）好暖。 穿著：無；接觸：玩家從背後抱住她', '玩家家裡的臥房，夜裡同床', 'red hanfu');
+  assert.ok(N1.outfit === 'nude, completely nude' && /in bed/.test(N1.action), '兩人光著鑽被窩：不改成睡衣');
+  const N2 = c.farmGuardShot_({ scene: 'bedroom', outfit: '', action: 'lying in bed' }, '（她鑽進被窩）晚安。 穿著：寢衣', '玩家家裡的臥房', 'red hanfu');
+  assert.ok(N2.outfit === 'sleepwear', '穿寢衣上床照舊是睡衣');
+  const U1 = c.farmGuardShot_({ scene: 'room', outfit: 'topless, clothes around waist, bare back', action: 'looking over shoulder' }, '（內衫半褪，滑到腰間，她回頭看妳）', '醫館後院', 'white hanfu');
+  assert.ok(/topless/.test(U1.outfit), '內衫滑到腰：照畫');
   const F = c.farmGuardShot_({ scene: 'courtyard', outfit: 'white silk sleepwear', action: 'holding spear' }, '（她在院子裡耍了一套槍法）起來陪本將練槍！', '妳的農場', 'pink hanfu');
   assert.ok(F.outfit === 'pink hanfu');
   const G = c.farmGuardShot_({ scene: 'bedroom', outfit: 'white silk sleepwear', action: 'lying in bed' }, '（她換上睡衣鑽進被窩）', '妳家臥房', 'pink hanfu');

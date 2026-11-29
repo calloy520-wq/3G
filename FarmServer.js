@@ -293,7 +293,7 @@ function farmTakeMail(name) {
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, young adult, anime, beautiful face, delicate features, fair skin, porcelain skin, detailed eyes, long eyelashes';
 const FARM_FIX_SEED_ = false;
 /* 場景共用負面詞（2026-11-29 上線版實測）：古風場景出現西式高腳杯、賭場籌碼；V4.5 不會寫字，卷軸、招牌上變亂碼；夜景偶爾掉成沒上色的線稿 */
-const FARM_SCENE_UC_ = 'wine glass, champagne glass, stemware, cocktail glass, poker chips, casino chips, playing cards, roulette, chinese text, english text, garbled text, writing, calligraphy, monochrome, greyscale, sketch, unfinished, uncolored, lineart only';
+const FARM_SCENE_UC_ = 'wine glass, champagne glass, stemware, cocktail glass, poker chips, casino chips, playing cards, roulette, chinese text, english text, garbled text, writing, calligraphy, monochrome, greyscale, sketch, rough lineart, unfinished, uncolored, lineart only';
 /* 古風道具換成 NovelAI 畫得對的寫法：酒杯一律陶瓷酒杯，賭具是骰子與骰盅 */
 function farmAncientProps_(t) {
   return String(t || '').replace(/\b(?:ceramic )?wine (?:cups?|glass(?:es)?)\b/gi, 'ceramic wine cup').replace(/\bgoblets?\b/gi, 'ceramic wine cup').replace(/\b(?:poker |casino )?chips\b/gi, 'dice bowl').replace(/\bdice\b(?! bowl)/gi, 'dice, dice bowl');
@@ -531,7 +531,7 @@ function farmLoanLine_(genId, loan) {
 }
 /* 場景小卡（2026-11-29）：聊天 AI 在同一次回覆裡，用中文寫下「這一刻」的畫面事實，導演把它當事實畫，不再自己猜。
    只寫她回覆裡真的發生的版本：玩家單方面說的動作、地點、脫衣，她沒接受就不算。 */
-const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照她的回覆；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
+const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
@@ -561,7 +561,7 @@ function farmChat(name, genId, message, ctx) {
   const turns = (Array.isArray(c.turns) ? c.turns : []).slice(-6).map(function (t) { return { u: String(t && t.u || '').slice(0, 200), a: String(t && t.a || '').slice(0, 240), t: String(t && t.t || '').slice(0, 20) }; });
   const aff = Math.max(c.married || c.joined ? 0 : -30, Math.min(100, Math.round(Number(c.aff) || 0)));
   const tier = farmAffTier_(aff), sorry = c.apology === true && tier > 0;
-  const status = c.married ? '已經和玩家成婚，住在玩家家裡' : c.joined ? '已加入玩家的農場當同伴' : tier ? '在鎮上，' + FARM_TIER_TEXT_[tier] : '在鎮上，和玩家是' + (aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識的人');
+  const status = c.married ? '已經和玩家成婚，平常住在玩家家裡（此刻人在哪裡照「地點與情境」）' : c.joined ? '已加入玩家的農場當同伴' : tier ? '在鎮上，' + FARM_TIER_TEXT_[tier] : '在鎮上，和玩家是' + (aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識的人');
   // 主角的感情狀況：每個角色的對話各自獨立，但都知道主角娶了誰（沒有冷落機制，不會因為幾天沒聊就生氣）
   const spouses = (Array.isArray(c.spouses) ? c.spouses : []).slice(0, 14).map(function (x) {
     const id = String(x && x.id || ''); return { id: id, name: FARM_CAST_[id] ? FARM_CAST_[id].name : '', day: Math.floor(Number(x && x.day) || 0) };
@@ -709,7 +709,9 @@ const FARM_DIRECTOR_RULES_ = [
   '4. CURRENT MOMENT: depict what is happening at the END of her reply. If the player\'s line is an intimate gesture (holding hands, headpat, hug, feeding, leaning on shoulder, kiss) and she accepts it, depict that gesture with her reaction.',
   'VIEW_RULE',
   'HAIR: if her hair is let down or tied differently in this moment, write the exact tag in "action" (hair down / ponytail / hair bun / braid); if she takes off her hair ornament, write "no hair ornament" (and "holding hairpin" if it is in her hand).',
-  '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
+  '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed unless she is naked, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
+  'UNDRESS LEVEL: match exactly how far she is undressed right now (her reply and the scene card), never more and never less. Taking off a hat, shoes, hairpin or one accessory removes only that item and she stays fully dressed. Outer robe or coat taken off = she now wears only her inner layer (e.g. "white inner robe, thin chemise", no outer robe, no default outer clothes). Clothes loosened = "loose clothes, open collar, bare shoulders". Inner robe slipped down to the waist or half taken off = "topless, clothes around waist, bare back" (bare breasts when facing the camera). Only underwear left (dudou, bellyband) = only that, e.g. "red dudou, bare shoulders, bare arms, bare legs". No clothes at all, including naked under a blanket together = "nude, completely nude", never sleepwear.',
+  'KISS: a normal kiss is "kiss". Use "french kiss, tongue, open mouth, saliva" only when the moment really is a deep, passionate kiss on the lips between them (e.g. 舌吻, deep kiss, tongues tangling). Decide from the whole moment, not from one word: tongue mentions that are not a kiss stay what they are (sticking the tongue out teasingly = "tongue out, :p"; licking candied haws or food = "licking, holding food"; tasting something = "tasting").',
   '7. Setting is ancient China (Three Kingdoms era): no modern or Western objects (drinks are in ceramic wine cups or jugs, never wine glasses; gambling uses dice and a dice bowl, never chips or cards). WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
   '8. Do NOT write character names, count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
   'Output strictly JSON: {"orientation":"portrait or landscape (landscape for wide scenery or 3+ people)","scene":"framing + location + time + lighting tags","outfit":"her final clothing tags","action":"her pose, gesture, gaze, props","expression":"her facial expression tags"EXTRA_KEYS}'
@@ -978,15 +980,18 @@ function farmDrawCast_(name, charId, parts, adult) {
 function farmGuardShot_(d, reply, place, def) {
   if (!d) return d;
   const r = String(reply || ''), pl = String(place || ''), both = r + ' ' + pl;
-  const bathOk = /脫|裸|光著|赤身|赤裸|浴|泡|溫泉|洗澡|沐浴|衣衫不整|鬆開衣|解開衣|褪下/.test(both) || /同床|同一張床/.test(pl);   /* 同床（事件或睡前聊聊）：被窩裡的穿著照導演 */
+  const bathOk = /脫|裸|光著|赤身|赤裸|浴|泡|溫泉|洗澡|沐浴|衣衫不整|鬆開衣|解開衣|褪|寬衣|解衣|衣帶|滑到腰|滑落|肚兜|一絲不掛/.test(both) || /同床|同一張床/.test(pl);   /* 同床（事件或睡前聊聊）：被窩裡的穿著照導演 */
   const sleepOk = /睡衣|寢衣|被窩|床|就寢|睡吧|同床|臥房|夜裡在家/.test(both);
-  const towel = /浴巾|毛巾/.test(r) && /裹|包|圍|抓|拉/.test(r);
+  const bare = /穿著：[^；]{0,6}(無|全裸|赤裸|一絲不掛|光著|沒穿)/.test(r);   /* 小卡寫沒穿 */
+  const towelOff = /(浴巾|毛巾)[^。！？；（）()]{0,8}(滑落|落下|掉|鬆|解|扯|抽|拿開|拿掉|丟|飄|散開)|(扯掉|扯下|扯開|抽走|抽掉|拿掉|拿開|解開|解下|丟開|拉掉|拉開)[^。！？；（）()]{0,6}(浴巾|毛巾)/.test(r);
+  const towel = !bare && !towelOff && /浴巾|毛巾/.test(r) && /裹|包著|圍著|圍上|圍好|拉緊|抓緊|攏緊/.test(r);   /* 浴巾滑落、被抽走就不是裹著 */
   let o = String(d.outfit || '');
   if (towel) o = o.replace(/\b(completely nude|nude|naked|topless|no clothes)\b,?\s*/gi, '');
   if (!bathOk) o = o.replace(/\b(completely nude|nude|naked|topless|bottomless|no clothes|undressing|undressed|disheveled clothes|disheveled|lingerie|underwear|wet skin)\b,?\s*/gi, '');
   if (!sleepOk && /sleepwear|nightgown|pajamas|sleep robe/i.test(o)) o = '';
+  if (bare && bathOk && !FARM_NUDE_RE_.test(o)) o = 'nude, completely nude';   /* 小卡寫光著（例如兩人光著鑽被窩）就不改成睡衣 */
   o = o.replace(/^[\s,]+|[\s,]+$/g, '');
-  d.outfit = o || (sleepOk && /床|被窩|臥房/.test(pl) ? 'sleepwear' : def);   /* 在床上就算導演沒寫衣服也是睡衣，不回白天衣服 */
+  d.outfit = o || (bare && bathOk ? 'nude, completely nude' : sleepOk && /床|被窩|臥房/.test(pl) ? 'sleepwear' : def);   /* 在床上就算導演沒寫衣服也是睡衣，不回白天衣服 */
   if (towel && !/towel/i.test(d.outfit)) d.outfit += ', wrapped in towel';
   if (!sleepOk) { d.scene = String(d.scene || '').replace(/\b(bedroom|on bed|in bed|bed sheets?|canopy bed|bed)\b,?\s*/gi, ''); d.action = String(d.action || '').replace(/\b(lying in bed|in bed|on bed|straddling[^,]*|pinning[^,]*)\b,?\s*/gi, ''); }
   return d;
