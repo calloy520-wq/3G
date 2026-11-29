@@ -23,6 +23,7 @@
 - 不要兩個視窗同時改 `Farm.html` 的遊戲功能（整個前端在這一個檔，最容易衝突）。
 - 主視窗（`ccr-ce8ebffb-hhn6v7`）：遊戲功能、合併、上線。美術視窗：只做美術、推自己的分支、不合併 main、不上線；`Farm.html` 只動 `ITEM_PIC` 與顯示圖示必要的小改動；主視窗在改的創角／衣服（`openModernDesign`、`resetStarter`、`farmDescribe`、`farmPlayerImage`）不碰。每張圖透明背景、一次一張、使用者說好才收；一批做完回報分支、圖片清單、`Farm.html` 改了哪幾行。
 
+- **主控視窗**（2026-11-29 開）：安排所有工作視窗、整合分支，真正需要使用者決定的才傳給主視窗問；交接見 `docs/coordinator.md`。
 - **修 bug 視窗**（2026-11-29 開）：照試玩報告修 bug，交接見 `docs/bugfix-window.md`。
 - **城鎮設計視窗**（2026-11-29 開）：專門重排鎮上地圖，交接見 `docs/town-redesign.md`；這段時間主視窗不改鎮上地圖相關程式。
 
