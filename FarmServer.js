@@ -400,10 +400,10 @@ function farmStatusLine_(st) {
     st.money != null ? '身上的錢 ' + t(st.money, 20) : '',
     st.house ? '住 ' + t(st.house, 10) : '',
     st.shops ? '開的店 ' + t(st.shops, 60) : '',
-    st.bag ? '背簍裡 ' + t(st.bag, 120) : ''
+    st.bag ? '背簍裡 ' + t(st.bag, 300) : ''
   ].filter(Boolean);
   if (!parts.length) return '';
-  return '【幕後資料，只給你判斷用】玩家的實際狀況：' + parts.join('；') + '。你扮演的角色並不知道這些細節：房子和店面是鎮上公開的、她可以知道；玩家身上有多少錢、背簍裡有什麼，她不知道，除非玩家說出來或拿出來。玩家吹牛、說了和實際不符的話（例如沒錢卻說要給一百貫），角色照個性半信半疑或調侃，但不要直接說出玩家身上的確切數字。聊天不會真的轉移錢或東西：角色可以開玩笑、討價還價，但不要描寫已經把錢財、物品交給玩家（要給東西得靠遊戲裡的送禮、交易）。';
+  return '【幕後資料，只給你判斷用】玩家的實際狀況：' + parts.join('；') + '。你扮演的角色並不知道這些細節：房子和店面是鎮上公開的、她可以知道；玩家身上有多少錢、背簍裡有什麼，她不知道，除非玩家說出來或拿出來。玩家吹牛、說了和實際不符的話（例如沒錢卻說要給一百貫），角色照個性半信半疑或調侃，但不要直接說出玩家身上的確切數字。玩家只拿得出背簍裡真的有的東西、身上真的有的錢：玩家說要拿出沒有的東西、或超過實際數量的錢，就當作沒拿出來（摸了個空、或只掏得出實際有的），角色照實反應、可以笑他／她。聊天不會真的轉移錢或東西：角色可以開玩笑、討價還價，但不要描寫已經把錢財、物品交給玩家（要給東西得靠遊戲裡的送禮、交易）。';
 }
 function FARM_ROMANCE_RULE_(adult, gender) {
   const story = gender === 'm' ? '這是男主角和鎮上女孩們的戀愛故事。' : '這是女生之間的百合故事。';
@@ -452,6 +452,7 @@ function farmChat(name, genId, message, ctx) {
     '最近對話：' + (turns.length ? turns.map(function (t) { return '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('；') : '（沒有）'),
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（可以自然地注意到）' : '',
     farmStatusLine_(c.status),
+    c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 300) + '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。' : '',
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
     '玩家剛說：' + msg
   ].filter(Boolean).join('\n');

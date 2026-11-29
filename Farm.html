@@ -2285,6 +2285,7 @@
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
     if (b.dataset.ggift) return giftPicker(b.dataset.ggift);
+    if (b.dataset.givemoney) return giveMoney(b.dataset.givemoney);
     if (b.dataset.givegen) return giveGeneral(b.dataset.givegen);
     if (b.dataset.recruit) return recruit(b.dataset.recruit);
     if (b.dataset.propose) return propose(b.dataset.propose);
@@ -2952,7 +2953,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
+      .farmChat(CLOUD.name, id, msg, { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
   }
   function drawChatImage(id, mood, scene, msg, reply) {
     var say = document.getElementById('chatSay');
@@ -2991,9 +2992,29 @@
   }
   /* 給 AI 的幕後資料：玩家本人的狀況（角色只知道看得到、或玩家說出口的） */
   function chatStatus() {
-    var bag = Object.keys(S.bag || {}).filter(function (k) { return S.bag[k] > 0 && GOODS[k]; }).sort(function (a, b) { return S.bag[b] - S.bag[a]; }).slice(0, 6).map(function (k) { return GOODS[k].name + ' ' + S.bag[k]; }).join('、');
+    var bag = Object.keys(S.bag || {}).filter(function (k) { return S.bag[k] > 0 && GOODS[k]; }).sort(function (a, b) { return S.bag[b] - S.bag[a]; }).slice(0, 20).map(function (k) { return GOODS[k].name + ' ' + S.bag[k]; }).join('、');
     var shops = Object.keys(S.shops || {}).map(function (k) { var sh = S.shops[k]; return LOTS[k] && SHOP_TYPES[sh.type] ? LOTS[k].name + SHOP_TYPES[sh.type].name : ''; }).filter(Boolean).join('、');
     return { money: fmtMoney(S.money), house: houseOf(S.houseLv).name, shops: shops || '沒有', bag: bag || '空的' };
+  }
+  /* 玩家說要拿出／送出東西或錢時，遊戲先判定拿不拿得出來（AI 一定照這個演），避免憑空變出背簍裡沒有的東西 */
+  var ZH_NUM = { 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 百: 100, 千: 1000, 萬: 10000 };
+  function zhNum(t) {
+    if (/^\d+$/.test(t)) return +t;
+    var total = 0, sec = 0, cur = 0;
+    for (var i = 0; i < t.length; i++) { var v = ZH_NUM[t[i]]; if (v === undefined) return NaN; if (v >= 10) { if (v === 10000) { total += (sec + (cur || 0)) * v; sec = 0; } else sec += (cur || 1) * v; cur = 0; } else cur = v; }
+    return total + sec + cur;
+  }
+  function chatReality(msg) {
+    var m = String(msg || ''), notes = [];
+    if (!/(拿出|掏出|取出|送|給|遞|押|拍在|交給|塞給|請妳|請你)/.test(m)) return '';
+    var re = /([0-9零一二兩三四五六七八九十百千萬]+)\s*(貫|文|兩銀|兩)/g, mm, want = 0;
+    while ((mm = re.exec(m))) { var n = zhNum(mm[1]); if (!isNaN(n)) want = Math.max(want, mm[2] === '貫' ? n * 1000 : mm[2] === '文' ? n : n * 1000); }
+    if (want > S.money) notes.push('玩家想掏出 ' + fmtMoney(want) + '，但身上只有 ' + fmtMoney(S.money) + '，掏不出來（摸了半天只有這些）');
+    GOOD_KEYS.forEach(function (k) {
+      var nm = GOODS[k].name; if (!nm || m.indexOf(nm) < 0) return;
+      if (!(S.bag[k] > 0)) notes.push('玩家想拿出「' + nm + '」，但背簍裡根本沒有，摸了個空');
+    });
+    return notes.join('；');
   }
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
@@ -3308,11 +3329,30 @@
   }
   function giftPicker(id) {
     var g = CAST[id], own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; });
-    if (!own.length) return openGeneral(id, '妳身上什麼都沒帶嘛。');
+    if (!own.length && S.money < 100) return openGeneral(id, '妳身上什麼都沒帶嘛。');
     if (gstate(id).giftDay === S.day) return openGeneral(id, '今天已經收過妳的禮了，明天再說吧。');
     showPanel('<h2>送什麼給' + g.name + '？</h2><p class="pr">一天可以送一次。她喜歡的東西會讓她特別開心。</p><div class="scroll">' + own.map(function (k) {
       return '<div class="row"><span class="nm">' + GOODS[k].name + '<br><span class="pr">有 ' + S.bag[k] + '</span></span><button type="button" data-givegen="' + id + ':' + k + '">送</button></div>';
-    }).join('') + '</div><div class="btns"><button type="button" data-general="' + id + '">返回</button></div>', true);
+    }).join('') + '<h3>💰 送錢（身上 ' + fmtMoney(S.money) + '）</h3><div class="btns" style="flex-wrap:wrap">' + MONEY_GIFTS.map(function (v) { return '<button type="button" data-givemoney="' + id + ':' + v + '"' + (S.money >= v ? '' : ' disabled') + '>' + fmtMoney(v) + '</button>'; }).join('') + '</div>' +
+      '<p class="pr">送錢也算今天的禮。愛錢的人特別開心，有些人反而不太想收。</p></div><div class="btns"><button type="button" data-general="' + id + '">返回</button></div>', true);
+  }
+  /* 送錢：金額越大好感越多，但有上限；愛錢的人加倍、清高的人減半 */
+  var MONEY_GIFTS = [100, 1000, 10000, 100000];
+  var MONEY_TASTE = { casino: 2, black: 1.5, qianmom: 1.5, qiandau: 1.2, lengyue: 0.5, xue: 0.5, doctor: 0.5, xiangning: 0.5 };
+  function giveMoney(arg) {
+    var id = arg.split(':')[0], v = +arg.split(':')[1], g = CAST[id], st = gstate(id);
+    if (!g || MONEY_GIFTS.indexOf(v) < 0 || S.money < v || st.giftDay === S.day) return;
+    S.money -= v; st.giftDay = S.day; st.lastTalk = S.day;
+    var taste = MONEY_TASTE[id] || 1, gain = Math.max(1, Math.round(({ 100: 1, 1000: 2, 10000: 4, 100000: 6 })[v] * taste));
+    addAff(id, gain, false); refreshHud(); cloudSave('force');
+    var say = taste >= 1.5 ? (v >= 10000 ? '（眼睛一亮，把錢收進袖子）……妳這人，真懂我的心。' : '嘻，錢這東西，多多益善。') : taste < 1 ? '……妳的心意我收下了，不過下次別再給錢了，陪我說說話就好。' : (v >= 10000 ? '這、這麼多？……妳真是的，我會好好收著。' : '謝謝妳，我收下了。');
+    giftMemo(id, '（送了' + g.name + ' ' + fmtMoney(v) + '）', say);
+    openGeneral(id, say, taste < 1 ? 'smile' : (g.moods.indexOf('laugh') >= 0 ? 'laugh' : 'smile'));
+  }
+  /* 送禮記錄：寫進日記，也放進她的短期記憶，聊天時她會記得剛收到什麼 */
+  function giftMemo(id, u, a) {
+    var st = gstate(id); diaryAdd(id, u, a);
+    st.mem.turns.push({ u: u, a: a }); st.mem.turns = st.mem.turns.slice(-2);
   }
   function giveGeneral(arg) {
     var id = arg.split(':')[0], k = arg.split(':')[1], g = CAST[id], st = gstate(id);
@@ -3321,6 +3361,7 @@
     var love = g.likes.indexOf(k) >= 0, hate = g.hates.indexOf(k) >= 0;
     addAff(id, love ? 8 : hate ? -5 : 3, false); refreshHud(); cloudSave('force');
     var say = love ? '這、這是我最喜歡的' + GOODS[k].name + '！……謝謝妳。' : hate ? '……我不太喜歡' + GOODS[k].name + '。' : '是' + GOODS[k].name + '啊，謝了。';
+    giftMemo(id, '（送了' + g.name + '一份' + GOODS[k].name + '）', say);
     openGeneral(id, say, love ? (g.moods.indexOf('shy') >= 0 ? 'shy' : 'laugh') : hate ? (g.moods.indexOf('angry') >= 0 ? 'angry' : 'smile') : 'smile');
   }
   function recruit(id) {
