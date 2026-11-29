@@ -146,6 +146,8 @@
   .ctabs button { flex: 1; padding: 4px 0; font-size: 18px; line-height: 1.1; white-space: nowrap; min-width: 0; }
   @media (max-width: 480px) { .ctabs button { font-size: 15px; } .ctabs { gap: 3px; } }
   .ctabs button small { display: block; font-size: 11px; }
+  .gtabs button { white-space: nowrap; }
+  @media (max-width: 480px) { .gtabs { gap: 3px; flex-wrap: nowrap !important; } .gtabs button { font-size: 12px; padding: 6px 2px; flex: 1 1 0; min-width: 0; } }
   .ctile .tn { position: absolute; left: 3px; top: 2px; font-size: 13px; }   /* 補品標記 */
   .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
   .wcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #d4bf94; border-radius: 12px; background: #fffaf0; cursor: pointer; font: inherit; color: #2f2418; }
@@ -731,7 +733,7 @@
   function adultHens() { return S.animals.filter(function (a) { return a.kind === 'chicken' && !(a.baby > 0); }).length; }
   function homeCount(home) { return S.animals.filter(function (x) { return ANIMALS[x.kind].home === home; }).length + (home === 'coop' ? S.hatch.length : 0); }
   function animalPrice(a) { return Math.round((isChick(a) ? ANIMAL_SELL.chick : ANIMAL_SELL[a.kind]) * (1 + (a.love || 0) / 200)); }
-  var PRODUCT_EMOJI = { egg: '🥚', milk: '🥛', wool: '🧶' };
+  var PRODUCT_EMOJI = { egg: '🥚', milk: '🥛', wool: '🧶', duck_egg: '🥚', mushroom: '🍄' };
   var DEBRIS = {
     weed:   { name: '雜草', tool: '鐮刀', hp: 1, cost: 1, give: { grass: 1 }, block: false, color: '#5e8f3a' },
     branch: { name: '樹枝', tool: '斧頭', hp: 1, cost: 1, give: { wood: 1 }, block: true, color: '#7a5230' },
@@ -1436,6 +1438,7 @@
     list.sort(function (a, b) { return (craftTimes(b) > 0) - (craftTimes(a) > 0) || (b.known - a.known); });
     var allN = list.length, knownN = list.filter(function (c) { return c.known; }).length;
     if (CRAFT_OK) list = list.filter(function (c) { return c.known && craftTimes(c) > 0; });
+    var hidden = 0; if (CRAFT_TAB === 'all' && !CRAFT_OK) { list = list.filter(function (c) { if (!c.known) { hidden++; return false; } return true; }); }   /* 「全部」不列一大片問號，收成一格 */
     var tab = function (k, ic) { return '<button type="button" data-ctab="' + k + '"' + (CRAFT_TAB === k ? ' class="main"' : '') + '>' + ic + '</button>'; };
     var tiles = list.map(function (c) {
       if (!c.known) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">❓</span><b>？？？</b><small>' + (c.cat === 'modern' ? '灶台研究' : '湊齊材料') + '</small></button>';
@@ -1444,7 +1447,7 @@
       if (c.up && c.nosmith) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">' + c.ic + '</span><b>' + c.name + '</b><small>先幫劉嫂修爐子</small></button>';
       return '<button type="button" class="ctile ' + (c.done ? 'done' : n > 0 ? 'ok' : 'no') + (CRAFT_POP === c.id ? ' pop' : '') + '" data-craft="' + c.id + '">' + (GOODS[c.id] && GOODS[c.id].tonic ? '<span class="tn" title="補品：第一次吃體力上限 +5">💪</span>' : '') + (n > 0 ? '<span class="cn">' + (n >= 99 ? '99+' : n) + '</span>' : '') +
         '<span class="ce">' + (ITEM_PIC[picKey(c.id)] || INV_PIC[c.id] ? itemPic(c.id) : c.ic) + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + (c.multi > 1 ? '<br>📜 ' + c.multi + ' 個配方' : '') + '</small></button>';
-    }).join('');
+    }).join('') + (hidden ? '<div class="ctile unk"><span class="ce">❓</span><b>還有 ' + hidden + ' 樣</b><small>到各分頁看線索</small></div>' : '');
     CRAFT_POP = '';
     if (CRAFT_TAB === 'magic') return openMagic(msg, tab, tiles);
     showPanel('<h2>🧰 合成</h2><div class="ctabs">' + CRAFT_TABS(tab) + '</div>' +
@@ -1463,14 +1466,14 @@
   function openMagic(msg, tab, tiles) {
     var own = ['wood', 'stone'].filter(function (k) { return haveOf(k) > 0; }).concat(GOOD_KEYS.filter(function (k) { return S.bag[k] > 0 && magicBase(k); }));
     var pot = Object.keys(MAGIC).filter(function (k) { return MAGIC[k] > 0; });
-    var potHtml = pot.length ? pot.map(function (k) { return '<button type="button" class="ctile ok" data-magicrm="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>×' + MAGIC[k] + '（點一下拿出）</small></button>'; }).join('') : '<p class="pr">點下面的材料放進來（點一次放一份）。</p>';
+    var potHtml = pot.length ? pot.map(function (k) { return '<button type="button" class="ctile ok" data-magicrm="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>×' + MAGIC[k] + '（點一下拿出）</small></button>'; }).join('') : '';
     var bagHtml = own.map(function (k) { var left = haveOf(k) - (MAGIC[k] || 0); return '<button type="button" class="ctile ' + (left > 0 ? '' : 'no') + '" data-magicadd="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + magicName(k) + '</b><small>還有 ' + left + '</small></button>'; }).join('');
     var mine = (S.inventions || []).length ? '<h3>我的發明（點進去選配方）</h3><div class="cgrid">' + tiles + '</div>' : '';
     var tgt = MAGIC_TARGET ? invById(MAGIC_TARGET) : null;
     showPanel('<h2>🔮 智能合成</h2><div class="ctabs">' + CRAFT_TABS(tab) + '</div>' +
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
       (tgt ? '<p class="pr" style="color:#8b4a6a">正在幫「' + esc(tgt.name) + '」新增配方 <button type="button" data-magicnotgt="1" style="padding:1px 6px">取消</button></p>' : '') +
-      '<div class="scroll"><h3>放進去的材料</h3><div class="cgrid">' + potHtml + '</div>' +
+      '<div class="scroll"><h3>放進去的材料</h3>' + (pot.length ? '' : '<p class="pr">點下面的材料放進來（點一次放一份）。</p>') + '<div class="cgrid">' + potHtml + '</div>' +
       '<div class="login"><textarea id="magicIn" rows="2" maxlength="60" placeholder="想做什麼？例如：給紅綾的下酒菜、可以掛在門口的香包" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418">' + esc(MAGIC_WISH) + '</textarea></div>' +
       '<div class="btns"><button class="main" type="button" data-magicgo="1"' + (MAGIC_BUSY ? ' disabled' : '') + '>' + (MAGIC_BUSY ? '想辦法中……' : '🔮 合成看看') + '</button>' + (pot.length ? '<button type="button" data-magicclear="1">全部拿出</button>' : '') + '</div>' +
       '<p class="pr">做不出來不會扣材料。做出來的會記成妳的配方，下次點一下就能再做。</p>' + mine +
@@ -1767,7 +1770,7 @@
     { q: '千條線，萬條線，掉到水裡看不見。（打一自然現象）', a: ['雨', '風', '霧'], ok: 0 },
     { q: '頭戴紅帽子，身穿白袍子，走路像公子，說話伸脖子。（打一動物）', a: ['鵝', '雞', '鴨'], ok: 0 },
     { q: '半邊有毛半邊光，半邊有腿半邊長，半邊吃的山上草，半邊還在水中藏。（打一字）', a: ['鮮', '鯉', '羚'], ok: 0 },
-    { q: '小小一間房，只有一扇窗，演戲又唱歌，說話又會笑。（打一物）', a: ['走馬燈', '燈籠', '風箏'], ok: 0 }
+    { q: '一物生來真稀奇，點上蠟燭團團轉，你追我趕不停步，轉來轉去總在原地。（打一物）', a: ['走馬燈', '燈籠', '風箏'], ok: 0 }
   ];
   function datable() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.aff >= 20 || st.married); }); }
   function openFestival(msg) {
@@ -2642,7 +2645,7 @@
     showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') +
       (built ? '<p><b>工匠連夜趕工，擴建成' + houseOf(S.houseLv).name + '了！</b>' + houseOf(S.houseLv).desc + '</p>' : '') +
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
-      '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。田裡又冒出一些雜草。</p>' +
+      (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + '<p>田裡又冒出一些雜草。</p>' +
       '<p>出貨收入 <b class="num">' + fmtMoney(income) + '</b>。</p>' +
       (products ? '<p>牛棚有 <b class="num">' + products + '</b> 份產物可以收（奶、毛）。</p>' : '') +
       (S.nest ? '<p>🥚 雞窩有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋' + (nestFull ? '<b style="color:var(--cinnabar)">（滿了，快去收！）</b>' : '') + '。</p>' : '') +
@@ -2654,7 +2657,7 @@
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
       (S.money < 20 && CROP_KEYS.every(function (k) { return !S.seeds[k]; }) ? '<p>💡 沒錢也沒種子？拿釣竿去河邊釣魚、用網子抓蟲，放進出貨箱就能換錢；鎮上的委託也有報酬。</p>' : '') +
       (S.debt > 0 && S.day % 7 === 0 ? '<p>📜 里長程婉託人帶話：「還欠 ' + fmtMoney(S.debt) + '，不急，身子要緊。」</p>' : '') +
-      (HAS_GAS ? '<p>進度已存進雲端，部署更新也不會遺失。</p>' : '') +
+      (HAS_GAS ? '<p class="pr">進度已存好。</p>' : '') +
       '<div class="btns">' + (fest ? '<button type="button" data-festopen="1">去逛' + fest.name + '</button>' : '') + '<button class="main" type="button" data-wake="1">起床</button></div>');
   }
   /* 曆法：一年四季、一季一個月（春＝正月、夏＝五月、秋＝八月、冬＝臘月），一個月 30 天；節慶在固定日子 */
@@ -3083,8 +3086,9 @@
     var g = GOODS[k]; if (!g || !g.stam || !(S.bag[k] > 0)) return openTools();
     S.bag[k]--; var up = g.tonic && !(S.tonic && S.tonic[k]);
     if (up) { S.tonic = S.tonic || {}; S.tonic[k] = 1; banner('💪 ' + g.name + '！', '第一次吃，體力上限永久 +5（現在 ' + stamMax() + '）'); cloudSave('force'); }
-    S.stamina = Math.min(Math.max(stamMax(), S.stamina), S.stamina + g.stam); refreshHud(); save();
-    openTools('吃了' + g.name + '，體力 +' + g.stam + '（現在 ' + Math.round(S.stamina) + '）' + (g.tonic && !up ? '。補品吃過了，上限不會再加' : ''));
+    var st0 = S.stamina; S.stamina = Math.min(Math.max(stamMax(), S.stamina), S.stamina + g.stam); refreshHud(); save();
+    var gain = Math.round(S.stamina - st0);
+    openTools('吃了' + g.name + '，' + (gain > 0 ? '體力 +' + gain + '（現在 ' + Math.round(S.stamina) + '）' : '體力已經滿了') + (g.tonic && !up ? '。補品吃過了，上限不會再加' : ''));
   }
   function cookHome(arg) {
     var a = arg.split(':'), r = HOME_DISHES[a[0]], times = 0;
@@ -3557,8 +3561,8 @@
     S.money -= pay; S.loan.owe -= pay; refreshHud();
     var say;
     if (S.loan.owe <= 0) {
-      var onTime = !S.loan.late; S.loan = null;
-      if (onTime) addAff('qianmom', 2);
+      var onTime = !S.loan.late, held = S.day - (S.loan.day || S.day); S.loan = null;
+      if (onTime && held >= 7) addAff('qianmom', 2);   /* 借滿 7 天以上才算守信，避免借了馬上還刷好感 */
       say = onTime ? '（翻開帳本，把那一筆勾掉）準時還清，好。妳這個人，信得過。' : '……總算還清了。下回可別再拖了。';
       giftMemo('qianmom', '（把向錢夫人借的錢全部還清了' + (onTime ? '，沒有逾期' : '，逾期才還') + '）', say);
     } else { say = '收到 ' + fmtMoney(pay) + '，還欠 ' + fmtMoney(S.loan.owe) + '。'; }
@@ -4216,10 +4220,10 @@
   function openImgSettings() {
     showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
-      '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p>' +
+      '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3><details class="tip"><summary>❓ 差在哪</summary><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p></details>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
       '<h3>畫風：' + (artStyleSel() === 'glam' ? '華麗' : '甜美') + '</h3><div class="btns"><button type="button" data-artstyle="sweet"' + (artStyleSel() === 'sweet' ? ' class="main"' : '') + '>🌸 甜美</button><button type="button" data-artstyle="glam"' + (artStyleSel() === 'glam' ? ' class="main"' : '') + '>✨ 華麗</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">甜美（預設）：柔光、粉嫩、日系。華麗：暗背景、逆光、光澤感，人物會畫得比較成熟。只影響之後新畫的聊天圖、事件圖和「現在的我」，地圖上的小人與原本立繪不變。</p></details>' +
-      '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><p class="pr">關閉（預設）：性感但不露點。開啟：生圖不再排除裸露。只存在這台裝置。</p>' +
+      '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><details class="tip"><summary>❓ 差在哪</summary><p class="pr">關閉（預設）：性感但不露點。開啟：生圖不再排除裸露。只存在這台裝置。</p></details>' +
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div><div class="btns"><button type="button" data-close>關閉</button></div>');
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
   }

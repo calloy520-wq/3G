@@ -25,7 +25,7 @@ async function openGame(opt) {
     const f = path.join(ROOT, 'assets', decodeURIComponent(new URL(r.request().url()).pathname.split('/assets/')[1]));
     fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' });
   });
-  const save = opt.save === null ? null : Object.assign({ intro: 1, debt: 0, minutes: 600, day: 5, money: 1000, story: { step: 'end', qianFell: 1 }, gen: {}, debris: {} }, opt.save || {});
+  const save = opt.save === null ? null : Object.assign({ plots: {}, intro: 1, debt: 0, minutes: 600, day: 5, money: 1000, story: { step: 'end', qianFell: 1 }, gen: {}, debris: {} }, opt.save || {});
   const answerSrc = Object.entries(opt.answers || {}).map(([k, f]) => JSON.stringify(k) + ':' + f.toString()).join(',');
   await page.addInitScript(new Function('save', `
     const answers = Object.assign({ farmLoad: n => save ? ({ exists: true, name: n, rev: 1, save: JSON.stringify(save) }) : ({ exists: false }), farmSave: () => ({ ok: true, rev: 2 }) }, {${answerSrc}});

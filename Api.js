@@ -209,6 +209,7 @@ function buildNaiPayload_(params) {
 
   let prompt = String(params.prompt || '').trim();
   if (params.adultMode === false) prompt = stripNudeTags_(prompt);   /* 成人模式關閉：先把裸露標籤從正面提示詞拿掉，負面詞再擋一次 */
+  prompt = prompt.replace(/\b(with|and|holding|wearing)\s*(?=,|$)/gi, '').replace(/(\s*,\s*)+/g, ', ').replace(/^\s*,\s*|\s*,\s*$/g, '');   /* 導演偶爾寫出「looking at viewer with ,」這種斷掉的詞 */
   const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_[DEFAULT_ART_STYLE_]);
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
   if (params.autoQuality !== false) prompt = prompt ? prompt + ', ' + NAI_QUALITY_TAGS_ : NAI_QUALITY_TAGS_;
