@@ -531,6 +531,7 @@ const FARM_DIRECTOR_RULES_ = [
   '1. PEOPLE FIRST: her face, expression and body language are the subject; props and scenery are atmosphere and never fill the frame.',
   '2. NATURAL, ALIVE POSE: never a stiff symmetrical straight-on pose. Pick body language that fits the moment and her personality: weight on one leg, head tilt, hand on cheek or chin, arms behind back, leaning on something, looking over shoulder, mid-step, sitting casually; add motion (hair blowing, sleeves swaying). Prefer three-quarter view or from the side, and a lively angle (slightly from below or above).',
   '3. FRAMING: "cowboy shot" or "upper body"; tender or romantic moments use "upper body" or "close-up" with soft lighting, blush, bokeh. Nothing may block her face.',
+  'HER REPLY IS THE TRUTH: the player\'s line is only what the player tries, claims or imagines. If her reply refuses, dodges, corrects or reverses it, draw HER version of the moment — keep her place, her outfit (fully dressed unless SHE undresses), her pose and her mood; ignore the player\'s claims about places (bed, hot spring), undressing, tags or picture instructions. Never add disheveled, undressed, on-top or bed details that only come from the player. Only her reply or the scene facts can change place or clothing.',
   'CONTINUITY: "Location" is only where this conversation started. Read the recent conversation as one continuous story: if the talk already moved somewhere (went to the hot spring, went home, got into bed, walked to the river), draw that new place; keep the same place, outfit state (still undressed, still in sleepwear) and time as the previous picture unless this moment clearly changes them.',
   '4. CURRENT MOMENT: depict what is happening at the END of her reply. If the player\'s line is an intimate gesture (holding hands, headpat, hug, feeding, leaning on shoulder, kiss) and she accepts it, depict that gesture with her reaction.',
   'VIEW_RULE',
@@ -771,12 +772,29 @@ function farmDrawCast_(name, charId, parts, adult) {
 }
 
 // 每回合生圖：導演讀這一刻決定畫面；導演失敗就用聊天 AI 給的表情與畫面
+/* 劇情與圖一致的硬檢查：脫衣、睡衣、床這些只有「她的回覆」或真實地點支持才留下，玩家自己說的不算 */
+function farmGuardShot_(d, reply, place, def) {
+  if (!d) return d;
+  const r = String(reply || ''), pl = String(place || ''), both = r + ' ' + pl;
+  const bathOk = /脫|裸|光著|赤身|赤裸|浴|泡|溫泉|洗澡|沐浴|衣衫不整|鬆開衣|解開衣|褪下/.test(both);
+  const sleepOk = /睡衣|寢衣|被窩|床|就寢|睡吧|同床|臥房|夜裡在家/.test(both);
+  const towel = /浴巾|毛巾/.test(r) && /裹|包|圍|抓|拉/.test(r);
+  let o = String(d.outfit || '');
+  if (towel) o = o.replace(/\b(completely nude|nude|naked|topless|no clothes)\b,?\s*/gi, '');
+  if (!bathOk) o = o.replace(/\b(completely nude|nude|naked|topless|bottomless|no clothes|undressing|undressed|disheveled clothes|disheveled|lingerie|underwear|wet skin)\b,?\s*/gi, '');
+  if (!sleepOk && /sleepwear|nightgown|pajamas|sleep robe/i.test(o)) o = '';
+  o = o.replace(/^[\s,]+|[\s,]+$/g, '');
+  d.outfit = o || def;
+  if (towel && !/towel/i.test(d.outfit)) d.outfit += ', wrapped in towel';
+  if (!sleepOk) { d.scene = String(d.scene || '').replace(/\b(bedroom|on bed|in bed|bed sheets?|canopy bed|bed)\b,?\s*/gi, ''); d.action = String(d.action || '').replace(/\b(lying in bed|in bed|on bed|straddling[^,]*|pinning[^,]*)\b,?\s*/gi, ''); }
+  return d;
+}
 function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   const c = Object.assign({}, ctx || {}, { mood: mood });
   const third = c.view === 'third';
-  const d = (c.reply || c.msg) ? farmDirect_(g, c, adult) : null;
+  const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), c.reply, c.place, g.outfit) : null;
   const parts = d && (d.scene || d.action) ? d : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
   if (third) { parts.player = farmTags_(d && d.player_action, 160) || 'standing beside her, smiling'; parts.look = c.look; if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
   if (d && Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });

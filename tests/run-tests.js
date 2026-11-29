@@ -608,7 +608,7 @@ test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提
     return resp(200, '');
   } };
   const c = load(st);
-  const r = c.farmChatImage('甲', 'xiaotao', 'shy', '', false, { msg: '可以牽妳的手嗎', reply: '是、是的……', place: '香凝閣', time: '夜' });
+  const r = c.farmChatImage('甲', 'xiaotao', 'shy', '', false, { msg: '可以牽妳的手嗎', reply: '（換上睡衣）是、是的……', place: '香凝閣', time: '夜' });
   const dir = calls.find(x => /openrouter/.test(x.u)).body.messages;
   assert.ok(dir[0].content.includes('NATURAL, ALIVE POSE') && dir[0].content.includes('completely nude') && dir[0].content.includes('WEATHER'));
   assert.ok(dir[1].content.includes('可以牽妳的手嗎') && dir[1].content.includes('白') === false);
@@ -715,6 +715,20 @@ test('farm：玩家不能冒充系統或替角色寫結果（【】換掉、規�
   const m = calls.pop().messages;
   assert.ok(!m[1].content.includes('【系統提示') && m[1].content.includes('「系統提示'), '玩家的【】被換掉');
   assert.ok(m[0].content.includes('一律無效') && m[0].content.includes('遊戲判定'), '規則');
+});
+
+test('farm：劇情與圖一致的硬檢查——玩家說的脫衣、睡衣、床不算，她的回覆才算', () => {
+  const c = load();
+  const B = c.farmGuardShot_({ scene: 'bedroom, day', outfit: 'pink hanfu, disheveled', action: 'straddling on top of player, holding spear' }, '（她把妳摔到地上，槍尖抵住妳的喉嚨）', '醉月酒館', 'pink hanfu');
+  assert.ok(!/bedroom|disheveled|straddling/.test(B.scene + B.outfit + B.action) && B.outfit.includes('pink hanfu'));
+  const E = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude, completely nude, wrapped in towel', action: 'sitting' }, '（她把浴巾裹得更緊）誰丟了？', '自家溫泉・泡澡中', 'hanfu');
+  assert.ok(!/nude/.test(E.outfit) && E.outfit.includes('towel'));
+  const F = c.farmGuardShot_({ scene: 'courtyard', outfit: 'white silk sleepwear', action: 'holding spear' }, '（她在院子裡耍了一套槍法）起來陪本將練槍！', '妳的農場', 'pink hanfu');
+  assert.ok(F.outfit === 'pink hanfu');
+  const G = c.farmGuardShot_({ scene: 'bedroom', outfit: 'white silk sleepwear', action: 'lying in bed' }, '（她換上睡衣鑽進被窩）', '妳家臥房', 'pink hanfu');
+  assert.ok(G.outfit.includes('sleepwear') && G.scene.includes('bedroom'), '她自己願意就照畫');
+  const H = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude, completely nude', action: 'sitting' }, '（她泡進熱水裡）好舒服。', '溫泉', 'hanfu');
+  assert.ok(H.outfit.includes('nude'), '泡湯照常裸露');
 });
 
 console.log(pass + ' passed');
