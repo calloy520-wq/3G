@@ -2607,7 +2607,7 @@
     if (S.upgradePending) { S.houseLv = Math.min(HOUSE_MAX, S.houseLv + 1); S.upgradePending = false; built = true; if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10; buildAll(); clearUnderBuildings(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
     var shopNotes = shopsMorning(), rentNote = rentMorning(); if (rentNote) shopNotes.push(rentNote);
-    var products = 0, laid = 0, grown = [], hatched = 0, nestFull = false;
+    var products = 0, prodNames = [], laid = 0, grown = [], hatched = 0, nestFull = false;
     S.animals.forEach(function (a) {
       var def = ANIMALS[a.kind];
       if (a.kind === 'chicken') {
@@ -2621,7 +2621,7 @@
       else a.love = Math.max(0, (a.love || 0) - 3);
       if (a.petted) a.love = Math.min(100, a.love + 2);
       a.fed = false; a.petted = false;
-      if (a.ready) products++;
+      if (a.ready) { products++; if (prodNames.indexOf(GOODS[def.product].name) < 0) prodNames.push(GOODS[def.product].name); }
     });
     if (S.nest + laid > NEST_MAX) nestFull = true;
     S.nest = Math.min(NEST_MAX, S.nest + laid);
@@ -2658,7 +2658,7 @@
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
       (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + '<p>田裡又冒出一些雜草。</p>' +
       '<p>出貨收入 <b class="num">' + fmtMoney(income) + '</b>。</p>' +
-      (products ? '<p>牛棚有 <b class="num">' + products + '</b> 份產物可以收（奶、毛）。</p>' : '') +
+      (products ? '<p>🐾 動物有 <b class="num">' + products + '</b> 份產物可以收：' + prodNames.join('、') + '。</p>' : '') +
       (S.nest ? '<p>🥚 雞窩有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋' + (nestFull ? '<b style="color:var(--cinnabar)">（滿了，快去收！）</b>' : '') + '。</p>' : '') +
       (hatched ? '<p>🐣 <b>孵出了 ' + hatched + ' 隻小雞！</b>記得餵牠們長大。</p>' : '') +
       (grown.length ? '<p>🐔 ' + grown.join('、') + ' 長成大雞了，開始會下蛋！</p>' : '') +
@@ -3585,7 +3585,7 @@
     if (S.loan.owe <= 0) {
       var onTime = !S.loan.late, held = S.day - (S.loan.day || S.day); S.loan = null;
       if (onTime && held >= 7) addAff('qianmom', 2);   /* 借滿 7 天以上才算守信，避免借了馬上還刷好感 */
-      say = onTime ? '（翻開帳本，把那一筆勾掉）準時還清，好。妳這個人，信得過。' : '……總算還清了。下回可別再拖了。';
+      say = qianBroke() ? (onTime ? '（握著那串錢，半晌沒說話）……謝謝妳。錢家落到這步田地，妳還記得準時還——這筆錢，來得正是時候。' : '（接過錢，輕輕嘆了口氣）……晚是晚了點，可這種時候還肯還，我記在心裡了。謝謝妳。') : onTime ? '（翻開帳本，把那一筆勾掉）準時還清，好。妳這個人，信得過。' : '……總算還清了。下回可別再拖了。';
       giftMemo('qianmom', '（把向錢夫人借的錢全部還清了' + (onTime ? '，沒有逾期' : '，逾期才還') + '）', say);
     } else { say = '收到 ' + fmtMoney(pay) + '，還欠 ' + fmtMoney(S.loan.owe) + '。'; }
     cloudSave('force'); GEN_TAB = { id: 'qianmom', tab: 'chat' }; openGeneral('qianmom', say);
