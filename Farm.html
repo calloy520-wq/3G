@@ -3383,6 +3383,12 @@
       var nm = GOODS[k].name; if (!nm || m.indexOf(nm) < 0) return;
       if (!(S.bag[k] > 0)) notes.push('玩家想拿出「' + nm + '」，但背簍裡根本沒有，摸了個空');
     });
+    /* 說要送的不是遊戲裡的東西（例如金項鍊）：程式對不到，就把背簍清單交給 AI 判斷，不在裡面的就是拿不出來 */
+    var named = want > 0 || GOOD_KEYS.some(function (k) { return GOODS[k].name && m.indexOf(GOODS[k].name) >= 0; });
+    if (!notes.length && !named && /(送|拿出|掏出|取出|遞|塞給|交給)/.test(m)) {
+      var own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return GOODS[k].name; }).slice(0, 20);
+      notes.push('玩家身上只帶著：' + (own.length ? own.join('、') : '（背簍是空的）') + '，還有 ' + fmtMoney(S.money) + '。玩家如果說要拿出或送的是不在這裡面的實物（例如首飾、寶物），就是根本沒有、拿不出來，照摸了個空來演，不要把那件東西當成真的存在；如果送的是一句話、一首歌、一個故事、一個擁抱這類不用實物的，就照常反應');
+    }
     return notes.join('；');
   }
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }

@@ -485,7 +485,7 @@ function farmChat(name, genId, message, ctx) {
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（可以自然地注意到）' : '',
     farmStatusLine_(c.status),
     c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 200) + '。' : '',
-    c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 300) + '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。' : '',
+    c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 500) + (/照常反應/.test(String(c.reality)) ? '。' : '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。') : '',
     farmCoupleLine_(genId, c.partner),
     farmLoanLine_(genId, c.loan),
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
