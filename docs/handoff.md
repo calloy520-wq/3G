@@ -71,6 +71,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 已做成玩家可選：生圖設定「畫風」🌸 甜美（預設）／✨ 華麗（用 `glam` 預設組），只影響新畫的聊天圖、事件圖、「現在的我」。
 
 ### 4.4 多人同框
+- 2026-11-29 人數上限實測（成人模式關閉、溫泉、甜美）：**6 人穩**（同設定 3 個 seed：6006／7117／8228 每張 6 人都在、沒重複、沒少人、臉手正常），只有小特徵會漏或跳到隔壁（銀髮偏米色、橘髮偏棕、白芷那撮白變成髮帶、蘇媚兒的金鈴鐺跑到秦牧歌頭上）；**19 人不行**（只畫出約 16 人、綠髮重複、後排小人臉偏幼）。6 人寫法：主提示詞 `6girls, multiple girls, adult women, mature female, same height, group, ...`，負面詞 `7girls, extra person, size difference, petite`，每人 `--chars` 寫完整長相、uc 擋其他 5 人的髮色；挑髮色差最大的組合最穩。浴巾常畫成無肩帶連身裙。
 - 2026-11-29 成人模式開 3 人全裸溫泉（燕紅綾／尹玲瓏／柳如煙，`--chars` 各自描述＋互擋特徵，橫圖，seed 31415）：甜美、華麗兩種畫風都沒有肢體歪掉、沒有黏在一起，三人髮色、髮型、髮飾、眼色、痣都沒跑掉，沒有馬賽克。注意：沒寫胸部大小時兩種畫風都會畫得很大（華麗更明顯），要小一點就在各自角色提示詞寫 `medium breasts`。三人站成一排、各做各的動作最穩。
 `--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲裡是 `farmCrossUc_` 自動做）。
 - 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
