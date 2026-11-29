@@ -506,6 +506,7 @@ const FARM_DIRECTOR_RULES_ = [
   '3. FRAMING: "cowboy shot" or "upper body"; tender or romantic moments use "upper body" or "close-up" with soft lighting, blush, bokeh. Nothing may block her face.',
   '4. CURRENT MOMENT: depict what is happening at the END of her reply. If the player\'s line is an intimate gesture (holding hands, headpat, hug, feeding, leaning on shoulder, kiss) and she accepts it, depict that gesture with her reaction.',
   'VIEW_RULE',
+  'HAIR: if her hair is let down or tied differently in this moment, write the exact tag in "action" (hair down / ponytail / hair bun / braid); if she takes off her hair ornament, write "no hair ornament" (and "holding hairpin" if it is in her hand).',
   '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
   '7. Setting is ancient China (Three Kingdoms era): no modern objects. WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
   '8. Do NOT write character names, count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
@@ -629,8 +630,14 @@ function farmCrossUc_(theirs, own) {
 const FARM_HAIRSTYLE_RE_ = /(hair down|loose hair|hair let down|unbound hair|hair up|ponytail|twin ?tails|twintails|updo|\bbuns?\b|hair bun|braids?|braided)/i;
 function farmHairLook_(look, text) {
   const t = String(text || '').toLowerCase();
-  if (!FARM_HAIRSTYLE_RE_.test(t)) return { look: look, uc: '' };
+  /* 拔下髮飾（no hair ornament、手上拿著簪子）：固定長相裡的髮飾拿掉 */
+  const noOrn = /no hair ornament|holding [^,]*(hairpin|hair ornament)|(hairpin|hair ornament) in (her )?hand/.test(t);
+  if (!FARM_HAIRSTYLE_RE_.test(t) && !noOrn) return { look: look, uc: '' };
   const uc = [];
+  if (noOrn) look = String(look || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) {
+    if (/(hairpin|hair ornament|tiara|hair flower|ribbon|bell)/i.test(x) && !/\bhair\b(?! ornament)/i.test(x.replace(/hair ornaments?|hairpins?|hair flower/ig, ''))) return false;   /* 不放負面詞：她可能正拿在手上 */
+    return true;
+  }).join(', ');
   const out = String(look || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) {
     const m = x.match(FARM_HAIRSTYLE_RE_);
     if (!m || t.indexOf(x.toLowerCase()) >= 0 || t.indexOf(m[0].toLowerCase()) >= 0) return x;
