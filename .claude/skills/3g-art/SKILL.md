@@ -232,3 +232,9 @@ node --check Api.js && node tests/run-tests.js
 4. 臉是不是成年人、有沒有畫得太幼。
 5. 指定的動作、互動（source#／target#）有沒有畫到。
 有問題就照實寫，畫壞的那張重畫。
+
+## 立繪一律用官方免費去背（2026-11-29 使用者定案，不要再問）
+- 立繪、全身像、Q 版、圖示這類素材：提示詞寫 `2.1::transparent background::`，並打開 `tag_hint_transparent_background`（`tools/nai-gen.js` 偵測到提示詞有 transparent background 就自動開）。這是 NovelAI 官方免費做法，現有 `assets/npc/`、`assets/portraits/` 都是透明底。
+- 立繪不要用含 `detailed background` 的畫風組：`--style none`，把甜美的其他畫風詞（soft lighting, pastel colors, anime painting, illustration, clean lineart）自己寫進提示詞；負面詞加 `scenery, detailed background`。
+- Director Tools 的 Remove BG 要錢，不用。
+- 交圖：透明 PNG＋灰底預覽 JPG＋同名 .txt（主提示詞、角色提示詞、負面詞、seed、設定）。
