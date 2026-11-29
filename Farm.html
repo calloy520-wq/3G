@@ -671,12 +671,13 @@
       var q = SMITH_Q[S.smithQ || 0], have = q.mat ? S.mat[q.mat] : (S.bag[q.ore] || 0), nm = q.mat ? MAT_NAME[q.mat] : GOODS[q.ore].name;
       return '<h3>劉嫂的委託（' + ((S.smithQ || 0) + 1) + '／3）</h3><p>「' + q.ask + '」</p><div class="btns"><button class="main" type="button" data-smithq="1"' + (have >= q.n ? '' : ' disabled') + '>交給劉嫂（' + nm + ' ' + have + '／' + q.n + '）</button></div>';
     }
-    return '<h3>升級工具</h3>' + TOOL_KEYS.map(function (k) {
+    return '<h3>升級工具</h3><p class="pr">升級要一天：交給劉嫂後今天照常用舊的，明天醒來就是新的。一次一把（也能在選單「🧰 合成」遠距離寄來）。</p>' + TOOL_KEYS.map(function (k) {
       var lv = toolLv(k);
+      if (S.toolSend && S.toolSend.k === k) return '<div class="row"><span class="nm">📦 ' + TOOL_TIER[S.toolSend.lv] + TOOLS[k].name + '<br><span class="pr">劉嫂打造中，明天早上送到妳家</span></span></div>';
       if (!lv) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOLS[k].name + '<br><span class="pr">先要有基本款（木匠鋪）</span></span></div>';
       if (lv >= 4) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' 玉' + TOOLS[k].name + '<br><span class="pr">已經是最好的了！' + toolEffect(k, 4) + '</span></span></div>';
       var c = smithCost(lv + 1), ok = (S.bag[c.ore] || 0) >= c.n && S.money >= c.money;
-      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + ' → ' + TOOL_TIER[lv + 1] + TOOLS[k].name + '<br><span class="pr">' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, lv + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok ? '' : ' disabled') + '>打造</button></div>';
+      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + ' → ' + TOOL_TIER[lv + 1] + TOOLS[k].name + '<br><span class="pr">' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, lv + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok && !S.toolSend ? '' : ' disabled') + '>打造</button></div>';
     }).join('');
   }
   function smithTurnIn() {
@@ -700,11 +701,12 @@
   }
   function smithUpgrade(k) {
     var lv = toolLv(k); if (!S.smith || !lv || lv >= 4) return openNpc('smith');
+    if (S.toolSend) return openNpc('smith', S.toolSend.k === k ? '這把我正在打呢，明早就送去妳家！' : '我手上還有妳的' + TOOLS[S.toolSend.k].name + '在打，一次一把喔！明天再拿來吧。');
     var c = smithCost(lv + 1);
     if ((S.bag[c.ore] || 0) < c.n || S.money < c.money) return openNpc('smith', '材料還不夠喔！');
-    S.bag[c.ore] -= c.n; S.money -= c.money; S.tools[k] = lv + 1; gainXp('craft', 6 * lv); addAff('smith', 1); refreshHud(); cloudSave('force');
-    banner('🔨 ' + TOOL_TIER[lv + 1] + TOOLS[k].name + '！', toolEffect(k, lv + 1));
-    openNpc('smith', ['叮噹叮噹——好了！拿去試試！', '這把可是我的得意之作！', '用壞了再來找我！哈哈！'][lv - 1]);
+    /* 升級要一天：今天照常用舊的，明天早上送到妳家（遠距離寄來也一樣） */
+    S.bag[c.ore] -= c.n; S.money -= c.money; S.toolSend = { k: k, lv: lv + 1, day: S.day }; refreshHud(); cloudSave('force');
+    openNpc('smith', ['交給我！今晚就開爐，明天一早送到妳家！', '好料子！今晚打個通宵，明早就送過去！', '玉的啊……這可要慢工細活。放心，明天早上一定送到！'][lv - 1]);
   }
   function toolRows(where) {
     if (where === 'carpenter') return '<h3>基本工具</h3>' + Object.keys(TOOL_BASIC).map(function (k) {
@@ -1082,13 +1084,21 @@
   /* 全部能合成的東西：工具（基本款）、布料、家常菜、現代配方（要先在灶台研究） */
   function craftList() {
     var L = [];
-    Object.keys(TOOL_BASIC).forEach(function (k) { var B = TOOL_BASIC[k], need = { wood: B.wood }; if (B.stone) need.stone = B.stone; L.push({ id: 't_' + k, cat: 'tool', name: TOOLS[k].name, ic: TOOLS[k].ic, need: need, out: 1, done: toolLv(k) > 0, known: true }); });
+    TOOL_KEYS.forEach(function (k) {
+      var lv = toolLv(k), B = TOOL_BASIC[k];
+      if (!lv) { if (!B) return; var need = { wood: B.wood }; if (B.stone) need.stone = B.stone; return L.push({ id: 't_' + k, cat: 'tool', name: TOOLS[k].name, ic: TOOLS[k].ic, need: need, out: 1, known: true }); }
+      if (lv >= 4) return L.push({ id: 'u_' + k, cat: 'tool', name: '玉' + TOOLS[k].name, ic: TOOLS[k].ic, need: {}, out: 1, done: true, known: true, best: true });
+      /* 遠距離升級：寄去劉嫂鐵匠鋪，隔天早上送回（要先讓爐子重新開火） */
+      var c = smithCost(lv + 1), nd = {}; nd[c.ore] = c.n;
+      L.push({ id: 'u_' + k, cat: 'tool', name: TOOL_TIER[lv + 1] + TOOLS[k].name, ic: TOOLS[k].ic, need: nd, money: c.money, out: 1, known: true, up: true, lv: lv + 1,
+        nosmith: !S.smith, sending: !!(S.toolSend && S.toolSend.k === k), busy: !!(S.toolSend && S.toolSend.k !== k) });
+    });
     L.push({ id: 'cloth', cat: 'tool', name: '萬能布料', ic: '🧵', need: { wool: 3 }, out: 1, known: true });
     Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; L.push({ id: 'h_' + k, cat: 'food', name: r.name, ic: itemIc('h_' + k), need: r.need, out: 1, known: !!(S.known && S.known['h_' + k]) }); });
     Object.keys(RECIPES).forEach(function (k) { var r = RECIPES[k]; L.push({ id: 'm_' + k, cat: 'modern', name: r.name, ic: itemIc('m_' + k), need: r.need, out: r.out, known: !!(S.recipes && S.recipes[k]) }); });
     return L;
   }
-  function craftTimes(c) { if (c.done) return 0; var n = 99; Object.keys(c.need).forEach(function (k) { n = Math.min(n, Math.floor(haveOf(k) / c.need[k])); }); return c.id.indexOf('t_') === 0 ? Math.min(n, 1) : n; }
+  function craftTimes(c) { if (c.done) return 0; if (c.up && (c.nosmith || c.sending || c.busy || S.money < c.money)) return 0; var n = 99; Object.keys(c.need).forEach(function (k) { n = Math.min(n, Math.floor(haveOf(k) / c.need[k])); }); return c.id.indexOf('t_') === 0 || c.up ? Math.min(n, 1) : n; }
   var CRAFT_TAB = 'all', CRAFT_ALL = false, CRAFT_POP = '';
   function openCraft(msg) {
     S.known = S.known || {};
@@ -1098,9 +1108,11 @@
     var tab = function (k, ic) { return '<button type="button" data-ctab="' + k + '"' + (CRAFT_TAB === k ? ' class="main"' : '') + '>' + ic + '</button>'; };
     var tiles = list.map(function (c) {
       if (!c.known) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">❓</span><b>？？？</b><small>' + (c.cat === 'modern' ? '灶台研究' : '湊齊材料') + '</small></button>';
-      var n = craftTimes(c), need = Object.keys(c.need).map(function (k) { return itemIc(k) + c.need[k]; }).join(' ');
+      var n = craftTimes(c), need = Object.keys(c.need).map(function (k) { return itemIc(k) + c.need[k]; }).join(' ') + (c.money ? ' 💰' + fmtMoney(c.money).replace(' ', '') : '');
+      if (c.up && c.sending) return '<button type="button" class="ctile done" data-craft="' + c.id + '"><span class="ce">📦</span><b>' + c.name + '</b><small>劉嫂打造中・明早送回</small></button>';
+      if (c.up && c.nosmith) return '<button type="button" class="ctile unk" data-craft="' + c.id + '"><span class="ce">' + c.ic + '</span><b>' + c.name + '</b><small>先幫劉嫂修爐子</small></button>';
       return '<button type="button" class="ctile ' + (c.done ? 'done' : n > 0 ? 'ok' : 'no') + (CRAFT_POP === c.id ? ' pop' : '') + '" data-craft="' + c.id + '">' + (n > 0 ? '<span class="cn">' + (n >= 99 ? '99+' : n) + '</span>' : '') +
-        '<span class="ce">' + c.ic + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.done ? '✓ 已經有了' : need) + '</small></button>';
+        '<span class="ce">' + c.ic + '</span><b>' + c.name + (c.out > 1 ? '×' + c.out : '') + '</b><small>' + (c.best ? '✓ 最好的了' : c.done ? '✓ 已經有了' : need) + '</small></button>';
     }).join('');
     CRAFT_POP = '';
     showPanel('<h2>🧰 合成</h2><div class="ctabs">' + tab('all', '全部') + tab('tool', '🔨') + tab('food', '🍳') + tab('modern', '✨') + '</div>' +
@@ -1111,9 +1123,19 @@
   function doCraft(id) {
     var c = craftList().filter(function (x) { return x.id === id; })[0]; if (!c) return;
     if (!c.known) return openCraft(c.cat === 'modern' ? '這是穿越者的記憶……到家裡灶台的研究台研究出來，才做得出來。' : '還想不起來怎麼做……湊齊材料就會想起來。');
-    if (c.done) return openCraft('已經有' + c.name + '了，要升級去找劉嫂鐵匠鋪。');
+    if (c.best) return openCraft(c.name + '已經是最好的了！');
+    if (c.done) return openCraft('已經有' + c.name + '了，升級的格子會出現在這裡。');
+    if (c.up && c.nosmith) return openCraft('鎮上的劉嫂鐵匠鋪爐子冷了好幾年……先去幫她完成委託，讓爐子重新開火。');
+    if (c.up && c.sending) return openCraft('劉嫂正在打這把，明天早上就送回來了。');
+    if (c.up && c.busy) return openCraft('劉嫂手上還有一把妳的工具在打，一次只能升級一把，明天再來。');
+    if (c.up && S.money < c.money) return openCraft('錢不夠：要 ' + fmtMoney(c.money) + '。');
     var n = craftTimes(c);
     if (!n) return openCraft('材料不夠：' + Object.keys(c.need).filter(function (k) { return haveOf(k) < c.need[k]; }).map(function (k) { return (k === 'wood' ? '木料' : k === 'stone' ? '石料' : GOODS[k].name) + ' ' + haveOf(k) + '／' + c.need[k]; }).join('、'));
+    if (c.up) {
+      var uk = c.id.slice(2); Object.keys(c.need).forEach(function (k) { spendOf(k, c.need[k]); }); S.money -= c.money;
+      S.toolSend = { k: uk, lv: c.lv, day: S.day }; refreshHud(); cloudSave('force'); CRAFT_POP = id;
+      return openCraft('📦 ' + TOOLS[uk].name + '寄去劉嫂鐵匠鋪了，明天醒來就是' + c.name + '（今天照常能用舊的）。');
+    }
     var times = CRAFT_ALL ? Math.min(n, 50) : 1, bonus = 0;
     for (var i = 0; i < times; i++) { Object.keys(c.need).forEach(function (k) { spendOf(k, c.need[k]); }); if (c.cat === 'modern' && skillLv('craft') >= 5 && Math.random() < 0.2) bonus++; }
     var got = times * c.out + bonus;
@@ -1747,7 +1769,8 @@
     ['day', 'minutes', 'money', 'stamina', 'water', 'shipped'].forEach(function (k) { if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = f[k]; });
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
-    if (!d.known || typeof d.known !== 'object') d.known = {};   /* 🧰 合成：想起來的家常菜 */
+    if (!d.known || typeof d.known !== 'object') d.known = {};
+    if (!d.toolSend || typeof d.toolSend !== 'object' || !d.toolSend.k) d.toolSend = null;   /* 寄去劉嫂那裡升級的工具 */   /* 🧰 合成：想起來的家常菜 */
     if (!d.coupleH || typeof d.coupleH !== 'object') d.coupleH = {};   /* 戀人劇情看過哪些 */
     if (!d.loan || typeof d.loan !== 'object' || !(d.loan.owe > 0)) d.loan = null;   /* 向錢夫人借的錢 */   /* 負好感：上次請人說情的日子 */
     /* 工具：舊存檔原本什麼都有，全部給基本款 */
@@ -2126,6 +2149,11 @@
     affMorning();
     S.day += 1; S.minutes = 360; loanMorning(); S.stamina = fainted ? 60 : stamMax();
     coupleMorning().forEach(function (t) { shopNotes.push(t); });
+    if (S.toolSend && S.toolSend.day < S.day) {   /* 遠距離升級的工具送回來了 */
+      var ts = S.toolSend; S.toolSend = null;
+      if (toolLv(ts.k) < ts.lv) { S.tools[ts.k] = ts.lv; gainXp('craft', 6 * (ts.lv - 1)); addAff('smith', 1); }
+      shopNotes.push('📦 劉嫂把打好的' + TOOL_TIER[ts.lv] + TOOLS[ts.k].name + '送來了：' + toolEffect(ts.k, ts.lv) + '。');
+    }
     var faintFee = 0;
     if (!fainted) S.stamina += Math.min(30, Math.floor(elegance() / 10) * 5);
     var bedNote = '', bwN = String(S.bedWith || '').split(',').filter(function (x) { return CAST[x]; }); if (bwN.length && !fainted) { S.stamina += 20; bedNote = '<p>🛏 ' + bwN.map(function (x) { return CAST[x].name; }).join('、') + '在妳身邊醒來，替妳理了理頭髮。（體力 +20）</p>'; } S.bedWith = '';
