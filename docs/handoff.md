@@ -81,6 +81,10 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 `--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲裡是 `farmCrossUc_` 自動做）。
 - 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
 
+- 2026-11-29 美術視窗照官方寫法重測（主提示詞 `6+girls, multiple girls`，角色框只寫 `girl`，每人負面詞只擋 1～2 個易混特徵＋比自己大的胸部，1472×704）：**10 人全對**（順序照角色框排，橘髮、蜜桃髮會偏金）；**19 人（成人模式開）畫出 17 人**，蘇媚兒、白芷、劉鐵英不見、銀髮重複。結論：一張建議 ≤10 人。注意人數標籤沒有 `6girls`／`19girls`，6 人以上一律 `6+girls`。
+- 互動標籤實測有效：遊戲 `farmDrawCast_` 的 action 允許 `#`，林翠微 `source#leaning on shoulder`＋白芷 `target#leaning on shoulder` 後真的靠肩（同 seed 對照）。
+- 測角色在遊戲裡的樣子要走遊戲函式：`node tools/real-ai.js out.png farmDrawCast_ 測試 <id> '<parts JSON>' true`（`SEED=` 環境變數可固定 seed）；遊戲聊天／事件圖不用 `FARM_CAST_` 的 seed（每張隨機）。
+
 ### 4.5 物品圖示
 
 **物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景（2.1 加重＋`tag_hint_transparent_background`）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
