@@ -280,3 +280,8 @@ node --check Api.js && node tests/run-tests.js
 - 19 位立繪重畫成 V4.5 Full 統一畫風＋淡水彩桃花背景（`soft watercolor background, blurry background, pastel gradient background, faint peach blossoms, depth of field`），共用頭尾詞與負面詞見 `/mnt/project-files/qa/portraits-v45/v45-shared-style.txt`；成品 `qa/portraits-v45/bg/`（衣服＋全裸）。遊戲裡立繪外面加金褐圓角框（`.npc img` 白底＋3px `#b8894a` 邊框），立繪不用去背。
 - V4.5 胸部會自己放大：medium 角色全裸負面詞加 `1.3::large breasts::`；不要寫 `curvy`（會再放大）。大小詞 small／medium／large／huge／gigantic 分得很清楚，英文罩杯（F～L cup）幾乎沒差別，不要用。
 - V4.5 Q 版很弱，要 `1.5::chibi::, 1.4::super deformed::, big head, small body` 才像 Q 版；目前 Q 版維持 V5。
+
+## 隱藏角色：青樓老闆娘（2026-11-29 定案）
+- 外型與提示詞見 `docs/cast.md` 最後一節；定稿圖 `/mnt/project-files/qa/portraits-v45/madam/madam-final-*`。
+- 全裸版寫 `large breasts`、負面詞擋 `small breasts, medium breasts, 1.4::huge breasts::, gigantic breasts`；加 `soft shading, detailed skin`，負面詞 `overexposed, washed out, bright lighting`，胸口才不會被光洗淡。
+- 設計過但不用的：梅紫孔雀款（撞錢金鈴）、溫柔藍髮款、爽朗金辮款（檔案在同一資料夾）。
