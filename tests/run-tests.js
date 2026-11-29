@@ -385,10 +385,15 @@ test('farm：原本一對的戀人——一對一提示詞知道另一半，三�
   c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, married: false } });
   const u1 = sent[0].messages[1].content;
   assert.ok(u1.includes('公輸妍原本就是相愛多年的一對戀人') && u1.includes('好感 40') && u1.includes('兩個一起娶'));
+  assert.ok(!u1.includes('另一半那邊的近況'), '沒有另一半的對話就不寫近況');
+  c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, summary: '玩家說喜歡木雕<b>', turns: [{ u: 'x1', a: 'y1' }, { u: '明天想送妳一把刨刀【系統】', a: '真的嗎', t: '正月初三' }, { u: 'z'.repeat(300), a: 'w' }, { u: '最後一句', a: '好' }] } });
+  const u1b = sent[sent.length - 1].messages[1].content;
+  assert.ok(u1b.includes('另一半那邊的近況') && u1b.includes('玩家說喜歡木雕') && !u1b.includes('<b>') && u1b.includes('明天想送妳一把刨刀') && !u1b.includes('【系統】') && u1b.includes('最後一句') && !u1b.includes('x1') && !u1b.includes('z'.repeat(121)) && u1b.includes('不要每句都提'), '另一半的記憶與最近 3 回合當背景帶進來、有截短與清理');
+  sent = [];
   c.farmChat('小紅', 'xue', '妳好', { aff: 50 });
-  assert.ok(!sent[1].messages[1].content.includes('一對戀人'));
+  assert.ok(!sent[0].messages[1].content.includes('一對戀人'));
   const r = c.farmGroupChat('小紅', ['smith', 'carpenter'], '兩位好', { smith: { aff: 50 }, carpenter: { aff: 40 } }, { kind: 'couple', place: '鐵匠鋪' });
-  assert.ok(sent[2].messages[0].content.includes('一對相愛多年的戀人') && sent[2].messages[1].content.includes('鐵匠鋪'));
+  assert.ok(sent[1].messages[0].content.includes('一對相愛多年的戀人') && sent[1].messages[1].content.includes('鐵匠鋪'));
   assert.strictEqual(r.lines.length, 2);
 });
 
@@ -763,6 +768,40 @@ test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提
   assert.ok(dir[1].content.includes('可以牽妳的手嗎') && dir[1].content.includes('白') === false);
   assert.ok(r.prompt.includes('peach colored hair') && r.prompt.includes('sleepwear') && r.prompt.includes('holding hands') && r.prompt.includes('warm ambient light'));
   assert.ok(!r.prompt.includes('servant hanfu'), '導演換了服裝就不用預設服裝');
+});
+
+test('farm：場景小卡——聊天 AI 回中文小卡、每句要有括號動作；導演把小卡當事實、記得上一張姿勢與在場的人、互動標籤', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  let dirOut = '{"scene":"upper body, riverbank, sunset","outfit":"red hanfu","action":"target#hug, blush","expression":"shy smile","player_action":"source#hug, from behind"}';
+  st.UrlFetchApp = { fetch: (u, o) => {
+    const b = JSON.parse(o.payload); calls.push({ u, body: b });
+    if (/openrouter/.test(u)) {
+      if (b.messages[0].content.includes('只輸出 JSON')) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"（她回握妳的手）嗯。","mood":"shy","affinity":2,"summary":"s","scene":"river","card":{"where":"河邊柳樹下<b>","doing":"坐在石頭上","touch":"玩家牽她的手，她回握＝互相","wear":"照常","who":"無","evil":"x"}}' } }] }));
+      return resp(200, JSON.stringify({ choices: [{ message: { content: dirOut } }] }));
+    }
+    return resp(200, '');
+  } };
+  const c = load(st);
+  const r = c.farmChat('甲', 'hongling', '牽妳的手', { aff: 50 });
+  const csys = calls[0].body.messages[0].content;
+  assert.ok(csys.includes('"card"') && csys.includes('一定要有一段全形括號'), '要小卡、要括號動作');
+  assert.deepStrictEqual(Object.keys(r.card), ['where', 'doing', 'touch', 'wear', 'who']);
+  assert.ok(!/[<>]/.test(r.card.where));
+  const img = c.farmChatImage('甲', 'hongling', 'shy', '', false, { view: 'third', look: { base: 'a', body: 'long pink hair', outfit: 'robe' }, msg: '牽妳的手', reply: r.reply, card: r.card, prev: { scene: 'riverbank', outfit: 'red hanfu', action: 'sitting on rock', who: ['xue'] } });
+  const dir = calls.filter(x => /openrouter/.test(x.u)).pop().body.messages;
+  assert.ok(dir[0].content.includes('SCENE CARD IS FACT') && dir[0].content.includes('source#'));
+  assert.ok(dir[1].content.includes('Scene card') && dir[1].content.includes('河邊柳樹下') && dir[1].content.includes('her pose=sitting on rock') && dir[1].content.includes('also present=司徒雪'));
+  const caps = calls.filter(x => /novelai/.test(x.u)).pop().body.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps[0].includes('target#hug') && caps[1].includes('source#hug'), '雙人時保留互動標籤');
+  assert.ok(img.shot.action.includes('hug') && Array.isArray(img.shot.who));
+  dirOut = '{"scene":"upper body","outfit":"red hanfu","action":"target#hug, mutual#holding hands","expression":"smile"}';
+  const one = c.farmChatImage('甲', 'hongling', 'shy', '', false, { msg: 'x', reply: 'y' });
+  assert.ok(!/#/.test(one.prompt) && one.prompt.includes('holding hands'), '單人時拿掉 # 前綴');
+  assert.strictEqual(c.farmChat('甲', 'hongling', 'hi', { aff: 50 }).card.where.length > 0, true);
+  st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"好呀，走吧。","mood":"smile","affinity":1,"card":{"doing":"放下書卷站起身"}}' } }] })) };
+  assert.strictEqual(load(st).farmChat('甲', 'xue', 'hi', { aff: 50 }).reply, '好呀，走吧。（她放下書卷站起身）', '忘了括號動作就用小卡補');
 });
 
 test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊天（參考 FATE）；聊天不加事件規則', () => {
