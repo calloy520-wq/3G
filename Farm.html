@@ -3894,7 +3894,13 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
       .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? { id: partnerOf(id), aff: gstate(partnerOf(id)).aff, married: !!gstate(partnerOf(id)).married, met: !!gstate(partnerOf(id)).met } : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
+  }
+  /* 戀人互通記憶：跟 A 聊天時，把玩家最近跟另一半 B 一對一聊的內容帶給 A（三人聊天 A 本來就在場，不重複帶） */
+  function partnerCtx(pid) {
+    var p = gstate(pid), m = p.mem || {};
+    var turns = (m.turns || []).filter(function (t) { return t && String(t.u || '').indexOf('（三人聊天）') !== 0; }).slice(-3).map(function (t) { return { u: String(t.u || '').slice(0, 120), a: String(t.a || '').slice(0, 120), t: t.t || '' }; });
+    return { id: pid, aff: p.aff, married: !!p.married, met: !!p.met, summary: String(m.summary || '').slice(0, 300), turns: turns };
   }
   function drawChatImage(id, mood, scene, msg, reply, card) {
     var say = document.getElementById('chatSay');

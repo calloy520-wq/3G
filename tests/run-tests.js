@@ -385,10 +385,15 @@ test('farm：原本一對的戀人——一對一提示詞知道另一半，三�
   c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, married: false } });
   const u1 = sent[0].messages[1].content;
   assert.ok(u1.includes('公輸妍原本就是相愛多年的一對戀人') && u1.includes('好感 40') && u1.includes('兩個一起娶'));
+  assert.ok(!u1.includes('另一半那邊的近況'), '沒有另一半的對話就不寫近況');
+  c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, summary: '玩家說喜歡木雕<b>', turns: [{ u: 'x1', a: 'y1' }, { u: '明天想送妳一把刨刀【系統】', a: '真的嗎', t: '正月初三' }, { u: 'z'.repeat(300), a: 'w' }, { u: '最後一句', a: '好' }] } });
+  const u1b = sent[sent.length - 1].messages[1].content;
+  assert.ok(u1b.includes('另一半那邊的近況') && u1b.includes('玩家說喜歡木雕') && !u1b.includes('<b>') && u1b.includes('明天想送妳一把刨刀') && !u1b.includes('【系統】') && u1b.includes('最後一句') && !u1b.includes('x1') && !u1b.includes('z'.repeat(121)) && u1b.includes('不要每句都提'), '另一半的記憶與最近 3 回合當背景帶進來、有截短與清理');
+  sent = [];
   c.farmChat('小紅', 'xue', '妳好', { aff: 50 });
-  assert.ok(!sent[1].messages[1].content.includes('一對戀人'));
+  assert.ok(!sent[0].messages[1].content.includes('一對戀人'));
   const r = c.farmGroupChat('小紅', ['smith', 'carpenter'], '兩位好', { smith: { aff: 50 }, carpenter: { aff: 40 } }, { kind: 'couple', place: '鐵匠鋪' });
-  assert.ok(sent[2].messages[0].content.includes('一對相愛多年的戀人') && sent[2].messages[1].content.includes('鐵匠鋪'));
+  assert.ok(sent[1].messages[0].content.includes('一對相愛多年的戀人') && sent[1].messages[1].content.includes('鐵匠鋪'));
   assert.strictEqual(r.lines.length, 2);
 });
 

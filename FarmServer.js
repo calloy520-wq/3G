@@ -452,7 +452,20 @@ function farmCoupleLine_(genId, partner) {
   const paff = Math.round(Number(P.aff) || 0);
   return '你和' + pn + '原本就是相愛多年的一對戀人（她是你的愛人，不是普通朋友或對手），感情很好，聊天時常自然提到她，語氣聽得出你們是一對。' +
     (P.married ? pn + '已經嫁給玩家了，你們三個人是一家人。' : '你知道玩家也在和' + pn + '來往（' + pn + '對玩家的好感 ' + paff + '）。') +
-    '玩家想追你，就得連' + pn + '一起：你會顧及' + pn + '的感受，一開始可能吃點小醋、試探玩家是不是認真的，但不吵架、不拆散誰；好感高了，你和' + pn + '會一起接納玩家，願意三個人在一起（要娶就兩個一起娶）。';
+    '玩家想追你，就得連' + pn + '一起：你會顧及' + pn + '的感受，一開始可能吃點小醋、試探玩家是不是認真的，但不吵架、不拆散誰；好感高了，你和' + pn + '會一起接納玩家，願意三個人在一起（要娶就兩個一起娶）。' + farmPartnerNews_(pn, P);
+}
+/* 戀人互通記憶：另一半跟玩家一對一聊過什麼（你們無話不談，她會跟你說）。只當背景，不是剛剛發生的事 */
+function farmPartnerNews_(pn, P) {
+  const clean = function (v, n) { return String(v || '').replace(/[\u0000-\u001f<>【】]/g, ' ').trim().slice(0, n); };
+  const sum = clean(P.summary, 300);
+  const turns = (Array.isArray(P.turns) ? P.turns : []).slice(-3).map(function (t) {
+    const u = clean(t && t.u, 120), a = clean(t && t.a, 120);
+    return u ? (t && t.t ? '[' + clean(t.t, 20) + '] ' : '') + '玩家對' + pn + '說：' + u + (a ? '／' + pn + '：' + a : '') : '';
+  }).filter(Boolean);
+  if (!sum && !turns.length) return '';
+  return '\n【另一半那邊的近況（背景，以前發生過的事，不是現在）：你和' + pn + '無話不談，她跟你提過玩家和她最近的相處】' +
+    (sum ? pn + '記得的：' + sum + '。' : '') + (turns.length ? '她轉述的最近對話：' + turns.join('；') + '。' : '') +
+    '（只在話題相關、或玩家提到' + pn + '時自然帶到，可以調侃、吃點小醋或替她說話；不要每句都提，不要逐字複述，不要當成剛剛在你面前發生的事。）';
 }
 /* 借錢：遊戲裡只有錢夫人能借（她聊天視窗「💍 關係」分頁的借錢按鈕），聊天只負責說，不會真的轉錢 */
 function farmLoanLine_(genId, loan) {
