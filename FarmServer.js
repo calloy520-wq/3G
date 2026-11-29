@@ -526,8 +526,8 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third' || !!ctx.withPlayer;
   const others = (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, 1);
-  const pov = '5. CAMERA = THE PLAYER (first-person POV): never draw the player\'s face or body. She is looking at viewer unless the moment says otherwise. Add "pov hands" only if the player\'s hand directly touches her (holding hands, headpat, cheek touch), small at the frame edge.';
-  const tp = '5. THIRD-PERSON CAMERA: the player (an adult woman; her looks are added automatically) is IN the shot with the heroine, interacting as the moment says (side by side, holding hands, hugging, leaning on each other, sharing the bath). Describe the player ONLY in "player_action" (pose, gesture, gaze, expression) and "player_outfit"' + (ctx.playerBack ? ', seen from behind or the side so her face is not visible' : '') + '. Never give the player hair or eye colors.';
+  const pov = '5. CAMERA = THE PLAYER (first-person POV): never draw the player\'s face or body. She is looking at viewer unless the moment says otherwise. This applies to every scene including hot springs and bed: the player is never drawn, not even from behind; others in the shot are seen from the player\'s eyes. Add "pov hands" only if the player\'s hand directly touches her (holding hands, headpat, cheek touch), small at the frame edge.';
+  const tp = '5. THIRD-PERSON CAMERA: the player (an adult woman; her looks are added automatically) is IN the shot with the heroine, interacting as the moment says (side by side, holding hands, hugging, leaning on each other, sharing the bath). Describe the player ONLY in "player_action" (pose, gesture, gaze, expression) and "player_outfit". Never give the player hair or eye colors.';
   let extra = '';
   if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player is wearing in this moment (same outfit rules)"';
   if (others.length) extra += ',"others":[{"id":"' + others[0] + '","outfit":"...","action":"...","expression":"..."}]';
@@ -559,7 +559,7 @@ function farmDirect_(g, ctx, adult) {
 const FARM_IMG_DAILY_MAX_ = 0;   /* 0 = 不限張數（NovelAI 仍是一次一張排隊） */
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
-   事件圖只畫背影，所以只記髮型髮色 */
+   第三人稱事件圖照這個畫主角 */
 const FARM_PLAYER_LOOKS_ = {
   a: 'short black hair, bob cut, blunt bangs',
   b: 'long brown hair, low twin braids',
@@ -569,8 +569,8 @@ const FARM_PLAYER_LOOKS_ = {
   f: 'long black hair, elegant hair bun, hairpin'
 };
 const FARM_EVENT_SCENES_ = {
-  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning head on another girl\'s shoulder, partially submerged', scene: 'upper body, sitting side by side in hot spring, shoulder to shoulder, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
-    player: 'from behind, back view, face not visible, bare shoulders, towel on head, partially submerged' },
+  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning toward viewer, partially submerged', scene: 'upper body, sitting in hot spring, close to viewer, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
+    player: 'sitting beside her in the water, bare shoulders, towel on head, partially submerged, smiling' },
   wedding: { outfit: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments', expr: 'blush, happy tears, smile', action: 'holding red silk, looking at viewer, slight head tilt', scene: 'upper body, wedding chamber, red candles, warm lighting, bokeh' },
   fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
   mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' },
@@ -663,18 +663,18 @@ function farmDrawCast_(name, charId, parts, adult) {
   const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, extra fingers, childish, round face, modern clothes' + (adult === true ? ', loli, child, aged down' : '') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
-    /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（第一人稱的溫泉只畫背影看不到臉） */
+    /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
     const base = n === 2 && parts.player ? FARM_COUPLE_BASE_ : (n === 2 ? '2girls' : '3girls') + ', adult women, anime, beautiful face, detailed eyes, long eyelashes';
     prompt = [nudeOn ? 'nsfw' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     const people = [{ look: hair.look, hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
       const pb = farmPlayerBody_(parts.look);
-      people.push({ back: !!parts.playerBack, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
+      people.push({ look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: 'girl, adult woman, ' + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
     chars = people.map(function (p, i) {
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.look; }).join(', ');
-      return { prompt: p.prompt, uc: [farmCrossUc_(theirs, p.look), p.hairUc || '', p.back ? 'face, looking at viewer, looking back, eyes, profile' : ''].filter(Boolean).join(', ') };
+      return { prompt: p.prompt, uc: [farmCrossUc_(theirs, p.look), p.hairUc || ''].filter(Boolean).join(', ') };
     });
   } else {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_, her, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
@@ -703,14 +703,13 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   const c = ctx || {};
-  /* 主角入鏡：第三人稱，或本來就要一起入鏡的事件（溫泉：第一人稱時只畫背影） */
-  const withPlayer = c.view === 'third' || !!ev.player;
-  const playerBack = c.view !== 'third';
+  /* 主角入鏡只在第三人稱；第一人稱主角就是鏡頭，任何事件（溫泉、同床）都完全不畫主角 */
+  const withPlayer = c.view === 'third';
   const nudeOutfit = ev.nudeOk ? (ev.nudeOutfit || 'nude, completely nude') : '';
   let parts = { outfit: nudeOutfit || ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, look: look };
   /* 導演：讀最近的對話與地點，在事件的場景裡重新決定構圖與姿勢（失敗就用固定畫面） */
   /* 導演自己讀劇情（事件台詞、最近對話、記憶）決定姿勢、服裝、構圖；ev 的固定畫面只在導演失敗時用 */
-  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', withPlayer: withPlayer, playerBack: playerBack }), adult);
+  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', withPlayer: withPlayer }), adult);
   if (d && (d.scene || d.action)) {
     parts = { orientation: d.orientation, outfit: d.outfit || nudeOutfit || ev.outfit, expression: d.expression || ev.expr, action: d.action || ev.action, scene: d.scene || ev.scene, look: look };
     if (Array.isArray(d.others)) parts.others = d.others.filter(function (o) { return o && (c.others || []).indexOf(o.id) >= 0; });
@@ -718,9 +717,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
     parts.others = c.others.slice(0, 1).map(function (id) { return { id: id, outfit: nudeOutfit || (FARM_CAST_[id] && FARM_CAST_[id].outfit), action: ev.action, expression: ev.expr }; });
   }
   if (withPlayer) {
-    const pa = farmTags_(d && d.player_action, 160) || (ev.player ? '' : 'beside her, smiling');
-    parts.player = [playerBack ? 'from behind, back view, face not visible' : '', ev.player && playerBack && !d ? ev.player : '', pa].filter(Boolean).join(', ');
-    parts.playerBack = playerBack;
+    parts.player = farmTags_(d && d.player_action, 160) || ev.player || 'beside her, smiling';
     if (d && d.player_outfit) parts.playerOutfit = d.player_outfit; else if (ev.nudeOk && !d) parts.playerOutfit = 'nude';
   }
   return farmDrawCast_(name, charId, parts, adult);

@@ -490,7 +490,7 @@ test('farm：自訂 Q 版——畫圖用外形＋衣服、小圖存進 Farm_Chib
   assert.strictEqual(c.farmPresence('乙', 'village', 2, 2, 'up', false).others[0].c, 2);
 });
 
-test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；立繪照外形＋衣服畫；事件圖背影吃自訂外形', () => {
+test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；立繪照外形＋衣服畫；第三人稱事件圖吃自訂外形', () => {
   const st = farmStubs(); let sent = null, orBody = null;
   st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
@@ -510,9 +510,9 @@ test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；�
   const img2 = c.farmPlayerImage('甲', av, false, 'flower');
   assert.ok(img2.prompt.includes('bouquet'), '可以選姿勢');
   assert.ok(c.farmPlayerImage('甲', av, false, '<evil>').prompt.includes('standing'), '不認得的姿勢用站姿');
-  c.farmEventImage('甲', 'xiangning', 'spring', false, av);
-  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('platinum blonde'), '溫泉背影用自訂外形');
-  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'd' });
+  c.farmEventImage('甲', 'xiangning', 'spring', false, av, { view: 'third' });
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('platinum blonde'), '第三人稱溫泉用自訂外形');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'd' }, { view: 'third' });
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('auburn'), '沒自訂就用造型');
 });
 
@@ -536,16 +536,16 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   const c = load(st);
   c.farmEventImage('甲', 'xiangning', 'spring');
   const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(sent.input.includes('onsen') && sent.input.includes('2girls') && !/boy/.test(sent.input) && caps.length === 2, '溫泉事件畫主角一起（兩個女生）');
-  assert.ok(caps[0].includes('convenient censoring') && !/\bnude\b/.test(caps[0]) && caps[0].includes('black hair') && caps[1].includes('face not visible') && caps[1].includes('adult woman'), '她的長相＋自然遮掩（成人關閉），主角（女）背影看不到臉');
+  assert.ok(sent.input.includes('onsen') && sent.input.includes('1girl, solo') && caps.length === 0, '第一人稱溫泉：完全不畫主角，只有她');
+  assert.ok(sent.input.includes('convenient censoring') && !/\bnude\b/.test(sent.input) && sent.input.includes('black hair') && !/back view|face not visible/.test(sent.input), '她的長相＋自然遮掩（成人關閉），沒有主角背影');
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
   c.farmEventImage('甲', 'xiangning', 'spring', true);
-  assert.ok(sent.parameters.v4_prompt.caption.char_captions[0].char_caption.includes('nude') && /^nsfw/.test(sent.input), '成人開啟：照原樣裸露，主提示詞補 nsfw');
+  assert.ok(sent.input.includes('nude') && /^nsfw/.test(sent.input), '成人開啟：照原樣裸露，主提示詞補 nsfw');
   c.farmEventImage('甲', 'xiangning', 'bed');
   assert.ok(sent.input.includes('convenient censoring') && sent.input.includes('bed') && !/\bnude\b/.test(sent.input), '同床：成人關閉用自然遮掩');
-  c.farmEventImage('甲', 'xiangning', 'spring', false, 'e');
-  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('pink hair, double bun'), '主角背影照玩家選的造型');
-  c.farmEventImage('甲', 'xiangning', 'spring', false, 'zz');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, 'e', { view: 'third' });
+  assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('pink hair, double bun'), '第三人稱主角照玩家選的造型');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, 'zz', { view: 'third' });
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('short black hair'), '不認得的造型用預設');
   const pl = c.buildNaiPayload_({ prompt: 'onsen', characters: [{ prompt: 'girl, nude, towel' }], adultMode: false });
   assert.ok(!/\bnude\b/.test(pl.parameters.v4_prompt.caption.char_captions[0].char_caption), '成人關閉：角色提示詞也拿掉裸露');
@@ -561,13 +561,16 @@ test('farm：溫泉最多 3 人（她＋另一位＋主角）、第三人稱主�
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
   st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
   const c = load(st);
-  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { others: ['meier', 'xue'] });
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third', others: ['meier', 'xue'] });
   const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(caps.length === 3 && sent.input.includes('3girls') && sent.parameters.width === 1216, '三人、橫圖');
-  assert.ok(caps[1].includes('girl, adult woman') && caps[2].includes('long pink hair') && caps[2].includes('face not visible'), '另一位＋主角背影');
+  assert.ok(caps[1].includes('girl, adult woman') && caps[2].includes('long pink hair') && !caps[2].includes('face not visible'), '另一位＋主角（第三人稱露臉）');
   assert.ok(caps.every(x => !/\bnude\b/.test(x)), '成人關閉不露');
   const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(ucs.length === 3 && ucs[2].includes('beauty mark') && ucs[2].includes('golden eyes') && !ucs[2].includes('pink hair') && !ucs[2].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
+  c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: ['meier'] });
+  const capsPov = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(capsPov.length === 2 && sent.input.includes('2girls') && capsPov.every(x => !x.includes('long pink hair')), '第一人稱：她＋另一位，完全沒有主角');
   c.farmEventImage('甲', 'xiangning', 'bed', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third' });
   const caps2 = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(caps2.length === 2 && caps2[1].includes('long pink hair') && !caps2[1].includes('face not visible'), '第三人稱：主角入鏡、可以露臉');

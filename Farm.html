@@ -259,7 +259,7 @@
   })();
   var IMG = {};
   Object.keys(SRC).forEach(function (k) { var im = new Image(); im.src = SRC[k]; IMG[k] = im; });
-  /* 主角造型（主角是成年女子）：a 是黑色短髮，其他放在 chibi/look_<代號>/；用到才下載。事件圖的主角背影也照這個畫 */
+  /* 主角造型（主角是成年女子）：a 是黑色短髮，其他放在 chibi/look_<代號>/；用到才下載。第三人稱事件圖的主角也照這個畫 */
   var LOOKS = { a: '黑色短髮・褐眼', b: '棕色雙辮・綠眼', c: '銀白長髮・藍眼', d: '紅棕馬尾・琥珀眼', e: '粉色丸子頭・粉眼', f: '黑色盤髮・紫眼' };
   var LOOK_IDS = Object.keys(LOOKS);
   function lookKey(look, act) { var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
@@ -3148,7 +3148,7 @@
   function openImgSettings() {
     showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
-      '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。溫泉第一人稱時只畫妳的背影。</p>' +
+      '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
       '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><p class="pr">關閉（預設）：性感但不露點。開啟：生圖不再排除裸露。只存在這台裝置。</p>' +
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div><div class="btns"><button type="button" data-close>關閉</button></div>');
