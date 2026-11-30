@@ -1007,12 +1007,17 @@ function farmKeepScene_(c) {
   return Object.assign({}, c, { card: card2, keepNude: keepNude, keepNudePlayer: keepNude && FARM_NUDE_RE_.test(String(prev.player || '')) }, same ? {} : { place: (c.place || '') + '（此刻：' + card2.where + '）' });
 }
 const FARM_COLOR_RE_ = /\b((?:light|dark|pale|deep|navy|sky|pastel)\s+)?(red|crimson|scarlet|pink|orange|yellow|gold|golden|green|teal|cyan|blue|indigo|purple|violet|lavender|white|black|grey|gray|brown|beige|silver)\b/i;
-function farmPovSleeve_(action, look, bare) {
-  const a = String(action || '').replace(/\bpov hands?\s*#\s*/gi, 'pov hands, ');
-  if (!/\bpov hands?\b/i.test(a) || /sleeve/i.test(a)) return a;
-  if (bare) return a.replace(/\bpov hands?\b/i, 'pov hands, bare arms');
-  const m = String(look && typeof look === 'object' ? look.outfit || '' : '').match(FARM_COLOR_RE_);
-  return m ? a.replace(/\bpov hands?\b/i, 'pov hands, ' + m[0].toLowerCase() + ' sleeves') : a;
+/* 第一人稱完全不畫玩家（Alsea 2026-11-30：手、袖子、腿都不要入鏡）：把鏡頭的手（pov hands）和玩家伸手碰她的標籤拿掉，
+   玩家的動作只靠她的反應、姿勢、視線表現。只用在第一人稱 */
+const FARM_POV_UC_ = 'pov hands, disembodied hands, disembodied limb, another person\'s hands, extra hands, extra arms';
+function farmPovNoBody_(action) {
+  return String(action || '').replace(/\bpov hands?\s*#\s*/gi, 'pov hands, ').split(',').map(function (x) { return x.trim(); }).filter(function (x) {
+    if (!x) return false;
+    if (/\bpov\b/i.test(x)) return false;
+    if (/\b(viewer|player)'?s? (own )?(hands?|fingers?|arms?|wrists?|sleeves?|legs?|thighs?|lap|feet|foot|knees?)\b/i.test(x)) return false;
+    if (/\bhands? (on|around|touching|cupping|caressing|holding|stroking|untying|undoing|pulling|lifting) (her|the heroine|heroine)\b|^hands? (untying|undoing)\b/i.test(x)) return false;
+    return true;
+  }).join(', ');
 }
 function farmPlayerOutfit_(v, nudeScene) {
   const t = String(v || '').trim();
@@ -1111,11 +1116,11 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 /* 導演分兩套（2026-11-30 Alsea）：共用規則一樣，視角規則各自獨立、只載入那一套。
    改第一人稱只動 FARM_DIRECTOR_POV_，改第三人稱只動 FARM_DIRECTOR_THIRD_，另一邊不受影響 */
 const FARM_DIRECTOR_THIRD_CONTACT_ = 'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #; the same action tag goes on both people (her "source#forehead kiss", player "target#forehead kiss"), never a body part alone after #. Get the direction right: the doer is whoever does the verb in her reply and the card (她替妳擦背 = she scrubs the player\'s back even if the player asked for it).';
-const FARM_DIRECTOR_POV_ = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. No # tags for the player. Her contact with the player is seen from the player\'s eyes and MUST show in her action, close-up: hug = "hugging viewer, arms around viewer, face close to viewer"; hug from behind = "hugging viewer from behind, chin on viewer\'s shoulder, face close to viewer"; kiss on the lips = "incoming kiss, leaning toward viewer, closed eyes"; kiss on the forehead = "incoming kiss, kissing viewer\'s forehead, leaning toward viewer"; she washes or scrubs the player = "washing viewer, holding wet cloth toward viewer". The player\'s own touch on her = "pov hands" (e.g. "pov hands, hand on her cheek").';
+const FARM_DIRECTOR_POV_ = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. No # tags for the player. Her contact with the player is seen from the player\'s eyes and MUST show in her action, close-up: hug = "hugging viewer, arms around viewer, face close to viewer"; hug from behind = "hugging viewer from behind, chin on viewer\'s shoulder, face close to viewer"; kiss on the lips = "incoming kiss, leaning toward viewer, closed eyes"; kiss on the forehead = "incoming kiss, kissing viewer\'s forehead, leaning toward viewer"; she washes or scrubs the player = "washing viewer, holding wet cloth toward viewer". NEVER draw any part of the player: no pov hands, no hands, arms, sleeves or legs reaching into the frame. What the player does to her shows only through HER reaction, pose and gaze (her face is cupped = "head tilted up, eyes closed, leaning toward viewer"; her sash is untied = "robe slipping off shoulders, looking back at viewer"; her waist is held = "leaning back toward viewer, blush").';
 const FARM_DIRECTOR_POV_CONTACT_ = 'CONTACT: never # tags for the player or the viewer (write "kissing viewer", "hugging viewer"). Only contact between her and someone else in the shot uses source#tag / target#tag / mutual#tag, the same action on both.';
 /* NovelAI 官方說明書重點（docs/novelai-official.md）：每人一個角色提示詞、顏色黏在衣物上、時間寫成光線標籤、人數與加權由程式處理 */
 const FARM_DIRECTOR_NAI_ = 'NOVELAI (official docs): every person is drawn from a separate character prompt, so keep each person\'s outfit, colors and pose inside her own fields and stick the color to the item ("light blue hanfu", "red silk sash", never a bare color word). Never write people counts (1girl, 2girls) or names; the game adds them. Time of day goes in "scene" as light tags ("night, moonlight", "candlelight", "sunset", "morning sunlight"), never clock numbers like 20:00. Plain comma tags only: no {}, [] or :: weights, the game adds weights. In intimate scenes (bath, hot spring, bed, under the blanket, nude) nobody holds anything: no fan, flute, weapon, book or other hand prop unless the story itself brings it in; keep only small worn items that identify her (hair ornament).';
-const FARM_DIRECTOR_NAI_POV_ = ' The player is the camera: the player\'s sleeves on "pov hands" are added from her wardrobe, so do not invent a color for them.';
+const FARM_DIRECTOR_NAI_POV_ = ' The player is the camera and has no body in the picture: never write pov hands or any hand, arm or sleeve of the player.';
 const FARM_DIRECTOR_NAI_THIRD_ = ' The player\'s clothes go only in "player_outfit" with the color of what she wears now (her wardrobe, e.g. "light blue hanfu, white sash"); never put the player\'s colors on the heroine or the heroine\'s on the player. Each # action gets exactly ONE role per person: never write both source#x and target#x in the same field; the doer\'s field gets source#x and the receiver\'s field gets target#x, and only when both do it to each other write mutual#x in both fields.';
 function farmDirectorView_(third, look, nOthers) {
   if (third) return FARM_DIRECTOR_THIRD_CONTACT_ + '\n' + 'THIRD-PERSON: the player (' + (farmIsMale_(look) ? 'an adult man whose bangs hide his face' : 'an adult woman') + ', looks added automatically) is in the shot, interacting as the moment says; describe the player only in "player_action" and "player_outfit". Only whoever the story undresses is undressed: the player stays in her own clothes unless she undressed too, they bathe together or lie naked together.' + '\n' + FARM_DIRECTOR_NAI_ + FARM_DIRECTOR_NAI_THIRD_;
@@ -1204,10 +1209,10 @@ const FARM_EVENT_SCENES_ = {
   feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, banquet table, many dishes of food, ceramic wine cups, red lanterns, crowd in background, daytime, bokeh' },
   lantern: { outfit: 'festive red hanfu, hair ornaments', expr: 'gentle smile, blush', action: 'holding a rabbit-shaped paper lantern, looking back at viewer', scene: 'upper body, lantern festival, night, many glowing paper lanterns, crowd bokeh, warm light' },
   moon: { outfit: '', expr: 'soft smile, blush', action: 'sitting, holding half a mooncake toward viewer', scene: 'upper body, night, huge full moon, courtyard, osmanthus tree, moonlight, warm lantern light' },
-  qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'tying a red string around viewer\'s wrist, pov hands', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
+  qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'holding out a red string toward viewer, leaning toward viewer', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
-  heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer, pov hands', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
-  bed: { outfit: 'thin white silk sleepwear, loose neckline, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching to touch viewer\'s cheek, pov hands', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, completely nude, hair down', },
+  heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
+  bed: { outfit: 'thin white silk sleepwear, loose neckline, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching toward viewer', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, completely nude, hair down', },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
 };
 function farmImgQuota_(nm) {
@@ -1366,7 +1371,7 @@ function farmOwnerTags_(t, mode) {
   const out = String(t || '').replace(/\b(player_action|player|heroine|her|she)#(source|target|mutual)#\s*([^,]+)/gi, function (m, who, role, act) {
     const mine = /^player/i.test(who) ? mode === 'player' : mode !== 'player';
     role = role.toLowerCase(); act = act.trim();
-    if (mode === 'pov' && !mine) return role === 'source' ? 'pov hands, ' + act : role === 'target' ? 'source#' + act : 'mutual#' + act;
+    if (mode === 'pov' && !mine) return role === 'source' ? '' : role === 'target' ? 'source#' + act : 'mutual#' + act;   /* 第一人稱不畫玩家：玩家做的動作不寫 */
     const r = mine ? role : flip[role];
     strong[act.toLowerCase()] = r;
     return r + '#' + act;
@@ -1380,7 +1385,7 @@ function farmOwnerTags_(t, mode) {
     fixed = fixed.replace(new RegExp('\\b(source|target)#\\s*' + esc + '(?=\\s*(,|$))\\s*,?\\s*', 'gi'), function () { if (first) { first = false; return 'mutual#' + k + ', '; } return ''; });
     delete strong[k];
   });
-  return { text: fixed.replace(/,\s*$/, '').replace(/,\s*,/g, ','), strong: strong };
+  return { text: fixed.replace(/,\s*$/, '').replace(/,\s*,/g, ',').replace(/^[\s,]+/, ''), strong: strong };
 }
 /* 第三人稱兩個人：同一個動作兩欄都寫 source（或都寫 target）時，以有寫明是誰做的那一欄為準，另一欄換成相對的 */
 function farmPairContact_(her, player) {
@@ -1433,7 +1438,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   farmImgQuota_(nm);
   parts = Object.assign({}, parts);
   if (typeof parts.player === 'string' && parts.player) { const pc = farmPairContact_(parts.action, parts.player); parts.action = pc.her; parts.player = pc.player; }
-  else if (typeof parts.action === 'string') parts.action = farmOwnerTags_(parts.action, 'pov').text;
+  else if (typeof parts.action === 'string') { parts.action = farmPovNoBody_(farmOwnerTags_(parts.action, 'pov').text); if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmPovNoBody_(o.action) }); }); }
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmOwnerTags_(o.action, 'her').text }); });
   ['action', 'expression', 'scene', 'outfit', 'player', 'playerOutfit'].forEach(function (k) { if (typeof parts[k] === 'string') parts[k] = farmNoNames_(parts[k]); });
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmNoNames_(o.action), expression: farmNoNames_(o.expression), outfit: farmNoNames_(o.outfit) }); });
@@ -1496,7 +1501,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
     prompt = [nudeOn || heat === 'max' ? 'nsfw' : '', heat === 'max' ? 'explicit' : '', FARM_LOOK_BASE_, farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (parts.player ? '' : ', ' + FARM_POV_UC_) + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
@@ -1603,7 +1608,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   if (/同床|被窩|床上/.test([c.place, c.card && c.card.where].join(' ')) && !FARM_MOVE_RE_.test([c.msg, c.reply].join(' '))) ['indoors', 'on bed', 'bed sheet'].forEach(function (w) { if (String(parts.scene || '').toLowerCase().indexOf(w) < 0) parts.scene = [parts.scene, w].filter(Boolean).join(', '); });
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
-  if (!third) parts.action = farmPovSleeve_(parts.action, c.look, saidBare || /同床|被窩|溫泉|泡湯|泡澡/.test(String(c.place || '')));   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
+  if (!third) parts.action = farmPovNoBody_(parts.action);   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
   const out = farmDrawCast_(name, charId, parts, adult);
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }), player: farmTags_(parts.playerOutfit, 80) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
   return out;
