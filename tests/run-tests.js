@@ -986,9 +986,9 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.8,"y":0.7}]');
   const low3 = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.9 }, player_xy: { x: 0.7, y: 0.3 } }, true, null);
   assert.strictEqual(JSON.stringify(low3.chars.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.5}]');   /* 第三人稱 y 至少 0.5 */
-  /* 同一條直線上下疊的兩人改成左右並排 */
+  /* 同一條直線上下疊的兩人左右錯開、高度照導演的（推倒要分得出誰在上面） */
   const st = c.farmImgPrompt_('qianmom', { xy: { x: 0.5, y: 0.3 }, player_xy: { x: 0.5, y: 0.7 } }, true, null);
-  assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.6},{"x":0.6,"y":0.6}]');
+  assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.5},{"x":0.6,"y":0.7}]');
   /* 新寫法：for／behind／with／against viewer、cuddling viewer 也拿掉；看著、朝向鏡頭保留 */
   assert.strictEqual(c.farmNoViewerBody_('sitting, lap pillow for viewer, lying behind viewer, cuddling viewer, cheek to cheek with viewer, leaning against viewer, looking down at viewer, leaning toward viewer'), 'sitting, looking down at viewer, leaning toward viewer');
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
@@ -1156,4 +1156,17 @@ test('導演：小卡的全裸、誰動手用英文直接講；第一人稱鏡�
   assert.strictEqual(d.eyes, 'close-up, from below');
   const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.7 }, action: 'lying', player_action: 'lying' }, true, 'a');
   assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
+});
+test('導演：推倒時上下高度照導演的不拉平；第一人稱多人看鏡頭補 facing viewer；動作裡的角色代號換成 another', () => {
+  const ctx = load();
+  const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.5 }, action: 'lying on back', player_action: 'on top' }, true, 'a');
+  assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
+  assert.ok(p.chars[0].center.y > p.chars[1].center.y);
+  const m = ctx.farmImgPrompt_('cuiwei', { scene: 'hot spring', action: 'hugging doctor from behind, looking at viewer', others: [{ id: 'doctor', action: 'sitting, looking back at viewer' }, { id: 'xue', action: 'looking at viewer, facing viewer' }] }, false, null);
+  assert.ok(/hugging another from behind, looking at viewer$/.test(m.chars[0].prompt));
+  assert.ok(/sitting, looking back at viewer$/.test(m.chars[1].prompt));
+  assert.ok(/looking at viewer, facing viewer$/.test(m.chars[2].prompt) && !/facing viewer, facing viewer/.test(m.chars[2].prompt));
+  assert.strictEqual(ctx.farmFaceViewer_('lying on side, looking at viewer'), 'lying on side, looking at viewer, facing viewer');
+  assert.strictEqual(ctx.farmNoFakeHash_('sitting, hugging#embrace, source#hug, target#1'), 'sitting, source#hug');
+  assert.ok(!/facing viewer/.test(ctx.farmImgPrompt_('qianmom', { scene: 'x', action: 'looking at viewer' }, false, null).prompt));
 });
