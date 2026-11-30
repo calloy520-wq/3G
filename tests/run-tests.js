@@ -989,6 +989,8 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   /* 同一條直線上下疊的兩人改成左右並排 */
   const st = c.farmImgPrompt_('qianmom', { xy: { x: 0.5, y: 0.3 }, player_xy: { x: 0.5, y: 0.7 } }, true, null);
   assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.6},{"x":0.6,"y":0.6}]');
+  /* 新寫法：for／behind／with／against viewer、cuddling viewer 也拿掉；看著、朝向鏡頭保留 */
+  assert.strictEqual(c.farmNoViewerBody_('sitting, lap pillow for viewer, lying behind viewer, cuddling viewer, cheek to cheek with viewer, leaning against viewer, looking down at viewer, leaning toward viewer'), 'sitting, looking down at viewer, leaning toward viewer');
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
   const vb = c.farmCleanShot_({ scene: 'bed', action: "sitting, holding viewer, patting viewer's back, face buried in viewer chest, arms around viewer, reaching toward viewer, looking at viewer, incoming kiss", others: [{ id: 'doctor', action: 'hands on viewer shoulders, leaning toward viewer' }] }, false);
   assert.strictEqual(vb.action, 'sitting, reaching toward viewer, looking at viewer, incoming kiss');
@@ -1105,13 +1107,13 @@ test('生圖座標：導演的 xy 括號也認得、空值不當 0、少一人�
   const r = c2.farmChatImage('小紅', 'qianmom', 'shy', '', false, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
   const pay = c2.buildNaiPayload_(sent.nai);
   assert.strictEqual(pay.parameters.use_coords, true);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.3 }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.5 }]);   /* y 至少 0.5 */
   assert.ok(!/\bnude\b/.test(pay.parameters.characterPrompts[0].prompt));
   c2.callOpenRouterJson_ = () => { throw new Error('不該再問導演'); };
   c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: JSON.parse(JSON.stringify(r.direct)) });
   const pay2 = c2.buildNaiPayload_(sent.nai);
   assert.strictEqual(pay2.parameters.use_coords, true);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay2.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.3 }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay2.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.5 }]);
   const one = JSON.parse(JSON.stringify(r.direct)); delete one.others[0].xy;
   c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: one });
   const pay3 = c2.buildNaiPayload_(sent.nai);
