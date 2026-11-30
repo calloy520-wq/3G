@@ -236,6 +236,8 @@ function buildNaiPayload_(params) {
   /* 每人都有座標（導演給的）才開 use_coords，原樣放進 centers；少一個就全部置中、關掉座標 */
   const coords = chars.length > 1 && chars.every(function (c) { return c && c.center && typeof c.center.x === 'number' && typeof c.center.y === 'number'; });
   const at = function (c) { return coords ? { x: c.center.x, y: c.center.y } : { x: 0.5, y: 0.5 }; };
+  /* 官方說明：角色欄順序不要和座標位置衝突，所以有座標時依 x（同 x 再依 y）由左到右排好再送 */
+  if (coords) chars.sort(function (a, b) { return a.center.x - b.center.x || a.center.y - b.center.y; });
 
   return {
     input: prompt,

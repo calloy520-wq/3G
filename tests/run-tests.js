@@ -1004,6 +1004,13 @@ test('生圖最小版：事件導演失敗退回預設畫面，同框的人保�
   assert.ok(/^3girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 3);
   assert.ok(sent.nai.prompt.includes('onsen'));
 });
+test('生圖座標：有座標時角色欄依 x（同 x 依 y）由左到右排序，負面詞同順序', () => {
+  const c = load();
+  const p = c.buildNaiPayload_({ prompt: 'x', characters: [{ prompt: 'A', uc: 'ua', center: { x: 0.3, y: 0.5 } }, { prompt: 'B', uc: 'ub', center: { x: 0.7, y: 0.5 } }, { prompt: 'C', uc: 'uc', center: { x: 0.5, y: 0.5 } }] });
+  assert.strictEqual(p.parameters.v4_prompt.caption.char_captions.map((x) => x.char_caption).join(''), 'ACB');
+  assert.strictEqual(p.parameters.v4_negative_prompt.caption.char_captions.map((x) => x.char_caption).join(','), 'ua,uc,ub');
+  assert.strictEqual(p.parameters.characterPrompts.map((x) => x.prompt).join(''), 'ACB');
+});
 test('生圖同框最多 3 人：人多時導演先挑 picked，只畫挑到的；第三人稱主角也算一位', () => {
   const pick = { scene: 'bed', action: 'lying', picked: ['tavern', 'xue'], others: [{ id: 'tavern', action: 'hug' }, { id: 'xue', action: 'sleep' }, { id: 'cuiwei', action: 'x' }] };
   let r = imgCtx(pick);
