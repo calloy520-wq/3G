@@ -1275,7 +1275,7 @@ function farmInvent(name, mats, wish, ctx) {
     '只輸出 JSON：{"ok":true 或 false,"reason":"做不出來的原因（ok=true 時留空）","name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","kind":"food|drink|craft|gift 選一","uses":{"材料代號 k":用掉的數量},"out":做出幾份（1～5）,"quality":"low|mid|high（越費工、越巧妙越高）","stam":吃了回復的體力（只有 food 或 drink 才填，0～80，其他填 0）,"icon":' + FARM_ICON_SPEC_ + '}',
     FARM_ICON_RULE_,
     '所有角色都是成年人。毒藥、迷藥、害人的東西一律 ok=false。' + (c.adult === true
-      ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物可以做（古代就有的玉、木、絲綢等材料做得出來就行），名稱與描述寫得含蓄雅緻、不寫露骨細節，kind 用 gift。'
+      ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物可以做（古代就有的玉、木、絲綢等材料做得出來就行），名稱與描述照玩家的願望直接寫，kind 用 gift。'
       : '成人模式關閉：成人用品、情趣小物不做，ok=false，reason 寫「這個要開啟成人模式才能做」。')
   ].join('\n');
   const target = String(c.target || '').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8);
