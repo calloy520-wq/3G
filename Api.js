@@ -218,7 +218,6 @@ function buildNaiPayload_(params) {
 
   let prompt = String(params.prompt || '').trim();
   if (params.adultMode === false) prompt = stripNudeTags_(prompt);   /* 成人模式關閉：先把裸露標籤從正面提示詞拿掉，負面詞再擋一次 */
-  prompt = prompt.replace(/\b(with|and|holding|wearing)\s*(?=,|$)/gi, '').replace(/(\s*,\s*)+/g, ', ').replace(/^\s*,\s*|\s*,\s*$/g, '');   /* 導演偶爾寫出「looking at viewer with ,」這種斷掉的詞 */
   const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_[DEFAULT_ART_STYLE_]);
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
   /* complexity 標籤只有 V5 認得，V4.5 拿掉 */
@@ -228,17 +227,13 @@ function buildNaiPayload_(params) {
   /* 畫面裡的字（V5 支援中文、日文、英文）：Text: 一定要放在提示詞最後面，負面詞也不能再擋 text */
   const text = v45 ? '' : String(params.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
   if (text) prompt = prompt + ', text, chinese text, Text: ' + text;
-  const cloneUc = chars.length >= 3 ? 'clone' : '';   /* 3 人以上偶爾會把同一角色畫兩次 */
   const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless' : '';
-  let uc = [NAI_DEFAULT_UC_, cloneUc, sfwUc, params.uc].filter(Boolean).join(', ');
+  let uc = [NAI_DEFAULT_UC_, sfwUc, params.uc].filter(Boolean).join(', ');
   if (text) uc = uc.split(/\s*,\s*/).filter(function (t) { return t !== 'text' && t !== 'signature'; }).join(', ');
 
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
   const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || NAI_MAX_STEPS_)), NAI_MAX_STEPS_);
   const center = { x: 0.5, y: 0.5 };
-  /* 角色可以帶 center（0～1）把每個人放在畫面固定位置；有任何一個帶了才打開 use_coords（免費參數，不加錢） */
-  const coords = chars.length > 1 && chars.every(function (c) { return c && c.center; });
-  const at = function (c) { return coords ? { x: Number(c.center.x), y: Number(c.center.y) } : center; };
 
   return {
     input: prompt,
@@ -263,18 +258,18 @@ function buildNaiPayload_(params) {
       noise_schedule: 'karras',
       legacy_v3_extend: false,
       skip_cfg_above_sigma: null,
-      use_coords: coords,
+      use_coords: false,
       seed: seed,
       characterPrompts: chars.map(function (c) {
-        return { prompt: c.prompt, uc: c.uc || '', center: at(c), enabled: true };
+        return { prompt: c.prompt, uc: c.uc || '', center: center, enabled: true };
       }),
       v4_prompt: {
-        caption: { base_caption: prompt, char_captions: chars.map(function (c) { return { char_caption: c.prompt, centers: [at(c)] }; }) },
-        use_coords: coords,
+        caption: { base_caption: prompt, char_captions: chars.map(function (c) { return { char_caption: c.prompt, centers: [center] }; }) },
+        use_coords: false,
         use_order: true
       },
       v4_negative_prompt: {
-        caption: { base_caption: uc, char_captions: chars.map(function (c) { return { char_caption: c.uc || '', centers: [at(c)] }; }) },
+        caption: { base_caption: uc, char_captions: chars.map(function (c) { return { char_caption: c.uc || '', centers: [center] }; }) },
         legacy_uc: false
       },
       negative_prompt: uc

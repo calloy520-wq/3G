@@ -40,17 +40,17 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
-角色長相、服裝、seed 在 `FarmServer.js` 的 `FARM_CAST_`（look／outfit／expr／seed，2026-11-29 換成 V4.5 定稿；另有 `nudeBust` 裸體胸部大小、`ucC`／`ucN` 穿衣／裸體各自的負面詞，`farmDrawCast_` 依服裝是否裸體自動切換）。同角色保持一致就固定 seed（遊戲預設隨機，`FARM_FIX_SEED_` 開關）。
+遊戲生圖（2026-11-30 重寫成最小版本）：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`＋導演寫的＋`FARM_CAST_` 的 look」，負面詞只有 `FARM_IMG_UC_`＋擋童顏 `FARM_IMG_YOUNG_UC_`；不依關鍵字加減標籤、不改寫導演。成人模式關閉由 `Api.js` 拿掉裸露標籤。
 
 ### 4.4 多人同框
 - 2026-11-29 人數上限實測（成人模式關閉、溫泉、甜美）：**6 人穩**（同設定 3 個 seed：6006／7117／8228 每張 6 人都在、沒重複、沒少人、臉手正常），只有小特徵會漏或跳到隔壁（銀髮偏米色、橘髮偏棕、白芷那撮白變成髮帶、蘇媚兒的金鈴鐺跑到秦牧歌頭上）；**19 人不行**（只畫出約 16 人、綠髮重複、後排小人臉偏幼）。6 人寫法：主提示詞 `6girls, multiple girls, adult women, mature female, same height, group, ...`，負面詞 `7girls, extra person, size difference, petite`，每人 `--chars` 寫完整長相、uc 擋其他 5 人的髮色；挑髮色差最大的組合最穩。浴巾常畫成無肩帶連身裙。
 - 2026-11-29 成人模式開 3 人全裸溫泉（燕紅綾／尹玲瓏／柳如煙，`--chars` 各自描述＋互擋特徵，橫圖，seed 31415）：甜美、華麗兩種畫風都沒有肢體歪掉、沒有黏在一起，三人髮色、髮型、髮飾、眼色、痣都沒跑掉，沒有馬賽克。注意：沒寫胸部大小時兩種畫風都會畫得很大（華麗更明顯），要小一點就在各自角色提示詞寫 `medium breasts`。三人站成一排、各做各的動作最穩。
-`--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲裡是 `farmCrossUc_` 自動做）。
+`--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲已不自動做）。
 - 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
 
 - 2026-11-29 美術視窗照官方寫法重測（主提示詞 `6+girls, multiple girls`，角色框只寫 `girl`，每人負面詞只擋 1～2 個易混特徵＋比自己大的胸部，1472×704）：**10 人全對**（順序照角色框排，橘髮、蜜桃髮會偏金）；**19 人（成人模式開）畫出 17 人**，蘇媚兒、白芷、劉鐵英不見、銀髮重複。結論：一張建議 ≤10 人。注意人數標籤沒有 `6girls`／`19girls`，6 人以上一律 `6+girls`。
-- 互動標籤實測有效：遊戲 `farmDrawCast_` 的 action 允許 `#`，林翠微 `source#leaning on shoulder`＋白芷 `target#leaning on shoulder` 後真的靠肩（同 seed 對照）。
-- 測角色在遊戲裡的樣子要走遊戲函式：`node tools/real-ai.js out.png farmDrawCast_ 測試 <id> '<parts JSON>' true`（`SEED=` 環境變數可固定 seed）；遊戲聊天／事件圖不用 `FARM_CAST_` 的 seed（每張隨機）。
+- 互動標籤實測有效：導演的 action 允許 `#`，林翠微 `source#leaning on shoulder`＋白芷 `target#leaning on shoulder` 後真的靠肩（同 seed 對照）。
+- 測遊戲生圖要走遊戲函式：`node tools/real-ai.js out.png farmChatImage 測試 <id> smile '' false '<ctx JSON>'`（`SEED=` 環境變數可固定 seed）。
 
 ### 4.5 物品圖示
 
