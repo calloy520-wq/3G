@@ -985,10 +985,10 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const low = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.5 }, others: [{ id: 'doctor', xy: { x: 0.9, y: 0.9 } }] }, false, null);
   assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.8,"y":0.7}]');
   const low3 = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.9 }, player_xy: { x: 0.7, y: 0.3 } }, true, null);
-  assert.strictEqual(JSON.stringify(low3.chars.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.3}]');
+  assert.strictEqual(JSON.stringify(low3.chars.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.5}]');   /* 第三人稱 y 至少 0.5 */
   /* 同一條直線上下疊的兩人改成左右並排 */
   const st = c.farmImgPrompt_('qianmom', { xy: { x: 0.5, y: 0.3 }, player_xy: { x: 0.5, y: 0.7 } }, true, null);
-  assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.5},{"x":0.6,"y":0.5}]');
+  assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.6},{"x":0.6,"y":0.6}]');
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
   const vb = c.farmCleanShot_({ scene: 'bed', action: "sitting, holding viewer, patting viewer's back, face buried in viewer chest, arms around viewer, reaching toward viewer, looking at viewer, incoming kiss", others: [{ id: 'doctor', action: 'hands on viewer shoulders, leaning toward viewer' }] }, false);
   assert.strictEqual(vb.action, 'sitting, reaching toward viewer, looking at viewer, incoming kiss');
