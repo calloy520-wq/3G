@@ -992,7 +992,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const st = c.farmImgPrompt_('qianmom', { xy: { x: 0.5, y: 0.3 }, player_xy: { x: 0.5, y: 0.7 } }, true, null);
   assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.5},{"x":0.6,"y":0.7}]');
   /* 新寫法：for／behind／with／against viewer、cuddling viewer 也拿掉；看著、朝向鏡頭保留 */
-  assert.strictEqual(c.farmNoViewerBody_('sitting, lap pillow for viewer, lying behind viewer, cuddling viewer, cheek to cheek with viewer, leaning against viewer, looking down at viewer, leaning toward viewer'), 'sitting, looking down at viewer, leaning toward viewer');
+  assert.strictEqual(c.farmNoViewerBody_('sitting, lap pillow for viewer, shoulders being massaged by viewer, lying behind viewer, cuddling viewer, cheek to cheek with viewer, leaning against viewer, looking down at viewer, leaning toward viewer'), 'sitting, looking down at viewer, leaning toward viewer');
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
   const vb = c.farmCleanShot_({ scene: 'bed', action: "sitting, holding viewer, patting viewer's back, face buried in viewer chest, arms around viewer, reaching toward viewer, looking at viewer, incoming kiss", others: [{ id: 'doctor', action: 'hands on viewer shoulders, leaning toward viewer' }] }, false);
   assert.strictEqual(vb.action, 'sitting, reaching toward viewer, looking at viewer, incoming kiss');
@@ -1144,8 +1144,8 @@ test('導演：小卡的全裸、誰動手用英文直接講；兩人同一點�
   assert.ok(!/doer/.test(ctx.farmCardFacts_(card, false, '小紅')));
   assert.ok(/The player is the doer/.test(ctx.farmCardFacts_(card, true, '小紅')));
   assert.ok(/The player is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '小紅把耳朵貼在她胸前' }), true, '小紅')));
-  assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '她' }), true, '小紅')));
-  assert.ok(/mutual#/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '互相' }), true, '小紅')));
+    assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '她', touch: '肩膀被輕輕按著' }), true, '小紅')));
+  assert.ok(/mutual#/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '互相', touch: '兩人相擁' }), true, '小紅')));
   assert.strictEqual(ctx.farmCardFacts_(Object.assign({}, card, { touch: '無', bare: '穿著' }), true, '小紅'), '');
   const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.7 }, action: 'lying', player_action: 'lying' }, true, 'a');
   assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
@@ -1160,4 +1160,15 @@ test('導演：推倒時上下高度照導演的不拉平；動作裡的角色�
   assert.ok(/sitting, looking back at viewer$/.test(m.chars[1].prompt));
   assert.strictEqual(ctx.farmNoFakeHash_('sitting, hugging#embrace, source#hug, target#1'), 'sitting, source#hug');
   assert.ok(!/facing viewer/.test(ctx.farmImgPrompt_('qianmom', { scene: 'x', action: 'looking at viewer' }, false, null).prompt));
+});
+test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；第一人稱帶 viewer 的標籤只留看／面向／朝向', () => {
+  const ctx = load();
+  const card = { where: '臥房', doing: '她仰頭靠在玩家肩窩', touch: '玩家從背後抱住她，兩人身體緊貼', wear: '全裸', who: '無', pos: '她坐在床邊，玩家在身後環抱著她', doer: '互相', bare: '全裸', refuse: '否' };
+  const f = ctx.farmCardFacts_(card, true, 'Alsea');
+  assert.ok(/The player is the doer/.test(f) && /hug from behind/.test(f) && !/Both do it/.test(f));
+  assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '她從身後環抱住Alsea' }), true, 'Alsea')));
+  assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: 'Alsea的頭枕在她腿上，她梳理頭髮', doer: '她' }), true, 'Alsea')));
+  assert.ok(/Both do it/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '兩人相擁' }), true, 'Alsea')));
+  assert.ok(!/from behind/.test(ctx.farmCardFacts_(card, false, 'Alsea')));
+  assert.strictEqual(ctx.farmNoViewerBody_('lying on bed, arms embracing viewer from behind, looking at viewer, back hug, embracing waist, leaning toward viewer, facing viewer, feet toward viewer, clinging to viewer, hugging pillow, hugging from behind, looking over shoulder at viewer'), 'lying on bed, looking at viewer, leaning toward viewer, facing viewer, feet toward viewer, hugging pillow, hugging from behind, looking over shoulder at viewer');
 });
