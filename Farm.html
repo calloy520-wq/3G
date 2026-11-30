@@ -405,7 +405,7 @@
   function syncChibi() {
     var sig = avatarSig(), d = cbLoad(sig);
     if (!d || !HAS_GAS || (S.avatar.chibiSig === sig && S.avatar.cv)) return;
-    google.script.run.withSuccessHandler(function (res) { S.avatar.cv = res.ver; S.avatar.chibiSig = sig; MYCB.sig = ''; save(); cloudSave(); }).farmSetChibi(CLOUD.name, d);
+    google.script.run.withSuccessHandler(function (res) { S.avatar.cv = res.ver; S.avatar.chibiSig = sig; MYCB.sig = ''; save(); cloudSave(); }).farmSetChibi(CLOUD.name, d, CLOUD.pin);
   }
   function clearBg(d, W, H) {
     var r0 = d[0], g0 = d[1], b0 = d[2], seen = new Uint8Array(W * H), st = [0, W - 1, (H - 1) * W, H * W - 1];
@@ -986,7 +986,7 @@
   }
   var CUR_VER = 3;
   var HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-  var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '' };
+  var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '', pin: '' };   /* pin：登入密碼開關打開時才有用（伺服器 FARM_PIN_ON_） */
   var PRES = { busy: false, others: {}, lastSend: 0 };
   var lockPanel = false, loopStarted = false;
   var VISIT = null;
@@ -1395,7 +1395,7 @@
         delete ICON_BUSY[x.id];
         if (!d) return fail();
         INV_PIC[x.id] = d; saveInvPics(); refreshRecipeHead(x.id, d);
-        google.script.run.withFailureHandler(function () {}).farmSetInventIcon(CLOUD.name, x.id, d);
+        google.script.run.withFailureHandler(function () {}).farmSetInventIcon(CLOUD.name, x.id, d, CLOUD.pin);
         if (!veil.hidden) Array.prototype.forEach.call(panel.querySelectorAll('[data-craft="' + x.id + '"] .ce, [data-magicadd="' + x.id + '"] .ce'), function (el) { el.innerHTML = itemPic(x.id); });   /* 只換那一格，訊息留著 */
       });
     }).withFailureHandler(function (e) { fail(e && e.message); }).farmInventIcon(CLOUD.name, x.iconEn || '', adultOn(), x.name);
@@ -4451,7 +4451,7 @@
     google.script.run.withSuccessHandler(function (res) {
       cbSave(sig, d); S.avatar.cv = res.ver; S.avatar.chibiSig = sig; MYCB.sig = ''; CB_DRAFT = ''; save(); cloudSave();
       chibiDone('Q 版做好了！');
-    }).withFailureHandler(function (err) { chibiAsk('存不進去：' + (err && err.message ? err.message : '連線不穩')); }).farmSetChibi(CLOUD.name, d);
+    }).withFailureHandler(function (err) { chibiAsk('存不進去：' + (err && err.message ? err.message : '連線不穩')); }).farmSetChibi(CLOUD.name, d, CLOUD.pin);
   }
   /* ---------- 開頭劇情：穿越到桃源鎮，里長程婉安置妳，欠下安家錢一萬文 ---------- */
   var INTRO = [
@@ -5303,7 +5303,7 @@
       if (CLOUD.again) { CLOUD.again = false; cloudSave(); }
     }).withFailureHandler(function () {
       CLOUD.busy = false; setCloud('存檔失敗，稍後重試', true);
-    }).farmSave(CLOUD.name, json, CLOUD.rev);
+    }).farmSave(CLOUD.name, json, CLOUD.rev, CLOUD.pin);
   }
   function reloadCloud() {
     google.script.run.withSuccessHandler(function (res) {
@@ -5320,7 +5320,7 @@
       wipeLocal(); try { localStorage.removeItem('farm_name'); } catch (e) { /* 略過 */ }
       CLOUD.name = ''; CLOUD.rev = 0; CLOUD.lastJson = ''; MYCB.sig = '';
       boot(freshState()); lockPanel = true; showLogin('進度已經刪掉了。輸入名字重新開始（可以換新名字）。');
-    }).withFailureHandler(function (err) { showPanel('<h2>刪不掉</h2><p>' + esc(err && err.message ? err.message : '連線不穩') + '</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmDelete(CLOUD.name);
+    }).withFailureHandler(function (err) { showPanel('<h2>刪不掉</h2><p>' + esc(err && err.message ? err.message : '連線不穩') + '</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmDelete(CLOUD.name, CLOUD.pin);
   }
   function showLogin(msg) {
     var last = ''; try { last = localStorage.getItem('farm_name') || ''; } catch (e) { /* 略過 */ }
@@ -5336,23 +5336,42 @@
     showPanel('<h2>三國小農場</h2><p class="loading-name">🏮 正在讀取「<b>' + esc(nm) + '</b>」的農場……</p><div class="btns"><button type="button" data-relogin="1">不是我，換名字</button></div>');
     doLogin(nm);
   }
-  function doLogin(auto) {
+  function doLogin(auto, preRes) {
     var inp = document.getElementById('loginName'), nm = auto || (inp && inp.value || '').trim();
     if (!nm) return showLogin('請輸入名字');
     var btn = panel.querySelector('[data-login]'); if (btn) { btn.disabled = true; btn.textContent = '讀取中…'; }
     AUTO_CANCEL = false;
-    google.script.run.withSuccessHandler(function (res) {
+    var loginDone = function (res) {
       if (AUTO_CANCEL) return;
+      if (res.pinOn && !res.pinOk) return askPin(res, auto);   /* 登入密碼開關打開時才會走這裡；關著時跟以前一樣 */
       var d = null;
       if (res.exists) { try { d = migrate(JSON.parse(res.save)); } catch (e) { d = null; } if (!d) return showLogin('存檔讀取失敗（存檔沒有被覆蓋），請聯絡管理員'); }
       try { localStorage.setItem('farm_name', res.name); localStorage.setItem('farm_auto', '1'); } catch (e) { /* 略過 */ }
-      CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = '';
+      CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = ''; CLOUD.pin = res.pin || '';
       lockPanel = false; veil.hidden = true;
       boot(d || freshState()); loadInvPics();
       if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
       else { cloudSave('force'); }
       if (!S.intro) startIntro();
-    }).withFailureHandler(function (err) { if (!AUTO_CANCEL) showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
+    };
+    if (preRes) return loginDone(preRes);
+    google.script.run.withSuccessHandler(loginDone).withFailureHandler(function (err) { if (!AUTO_CANCEL) showLogin('連線失敗：' + (err && err.message ? err.message : err)); }).farmLoad(nm);
+  }
+  /* 登入密碼（4 位數）：伺服器開關打開才會問。這台裝置記住輸入過的，下次自動帶入 */
+  function askPin(res, auto, msg) {
+    var key = 'farm_pin:' + res.name, saved = ''; try { saved = localStorage.getItem(key) || ''; } catch (e) { /* 略過 */ }
+    var finish = function (pin) {
+      google.script.run.withSuccessHandler(function () {
+        try { localStorage.setItem(key, pin); } catch (e) { /* 略過 */ }
+        res.pinOk = true; res.pin = pin; doLogin(res.name, res);
+      }).withFailureHandler(function (err) { try { localStorage.removeItem(key); } catch (e) { /* 略過 */ } askPin(res, auto, err && err.message ? err.message : '連線失敗'); }).farmCheckPin(res.name, pin);
+    };
+    if (saved && !msg) return finish(saved);
+    showPanel('<h2>' + (res.hasPin ? '輸入密碼' : '設定密碼') + '</h2><p>' + (res.hasPin ? '「' + esc(res.name) + '」的農場有密碼保護，請輸入 4 位數字。' : '為了保護妳的農場，請替「' + esc(res.name) + '」設定 4 位數字密碼（之後在別的裝置登入要用）。') + '</p>' +
+      '<div class="login"><input id="pinIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 位數字"></div>' + (msg ? '<p style="color:var(--cinnabar)">' + esc(msg) + '</p>' : '') +
+      '<div class="btns"><button type="button" data-relogin="1">換名字</button><button class="main" type="button" id="pinGo">確定</button></div>', true);
+    var inp = document.getElementById('pinIn'), go = function () { var v = (inp.value || '').trim(); if (!/^[0-9]{4}$/.test(v)) return askPin(res, auto, '要 4 位數字'); finish(v); };
+    inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); }); document.getElementById('pinGo').addEventListener('click', go);
   }
   /* 同步地點：村口廣場、或某人的農場（自己在家時也回報，讓訪客看得到妳） */
   function presLoc() {
@@ -5451,7 +5470,7 @@
         if (h.a === 'weed' && deb && deb.k === 'weed') { delete S.debris[k]; g++; who[h.f] = 1; }
       });
       if (w || g) { toast(Object.keys(who).join('、') + '幫妳' + (w ? '澆了 ' + w + ' 株' : '') + (w && g ? '、' : '') + (g ? '拔了 ' + g + ' 根雜草' : '') + '！'); cloudSave('force'); }
-    }).withFailureHandler(function () { helpBusy = false; }).farmTakeHelp(CLOUD.name);
+    }).withFailureHandler(function () { helpBusy = false; }).farmTakeHelp(CLOUD.name, CLOUD.pin);
   }
   function refreshVisit() {
     VISIT.busy = true; VISIT.lastFetch = now;
@@ -5512,7 +5531,7 @@
       addQty(g.k, -g.n); refreshHud(); cloudSave('force');
       showPanel('<h2>送出了</h2><p>送給' + esc(to) + '：' + esc(itemsText(items)) + '。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
       myEmote = { e: 'heart', until: now + 3 }; PRES.lastSend = 0;
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items, invDefsFor(items)); });
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items, invDefsFor(items), CLOUD.pin); });
   }
   /* 先把存檔存上雲端再寄（伺服器會照雲端存檔核對東西夠不夠） */
   function syncThen(fn) { cloudSave('force'); var t0 = Date.now(); (function w() { if (!CLOUD.busy || Date.now() - t0 > 8000) return fn(); setTimeout(w, 200); })(); }
@@ -5525,7 +5544,7 @@
     syncThen(function () { google.script.run.withSuccessHandler(function () {
       addQty(g.k, -g.n); refreshHud(); cloudSave('force');
       showPanel('<h2>邀請送出了</h2><p>妳出 ' + esc(itemsText(give)) + '，想換' + esc(to) + '的 ' + esc(itemsText(want)) + '。</p><p>妳的東西先交給交易所保管：對方接受就會收到換來的東西，拒絕就退回給妳。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want, invDefsFor(give)); });
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want, invDefsFor(give), CLOUD.pin); });
   }
   /* 收信：禮物、交易完成、退回直接入帳；交易邀請存進自己的存檔，等回覆（不會因為關網頁而遺失） */
   var mailBusy = false;
@@ -5549,7 +5568,7 @@
         if (veil.hidden) showPanel('<h2>收到信件</h2>' + msgs.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">好</button></div>');
         else toast(msgs[0]);
       } else if (gotOffer && veil.hidden) showNextOffer();
-    }).withFailureHandler(function () { mailBusy = false; }).farmTakeMail(CLOUD.name);
+    }).withFailureHandler(function () { mailBusy = false; }).farmTakeMail(CLOUD.name, CLOUD.pin);
   }
   function showNextOffer(force) {
     var o = S.inbox[0];
@@ -5572,7 +5591,7 @@
       refreshHud(); cloudSave('force');
       showPanel('<h2>' + (accept ? '交易完成' : '已婉拒') + '</h2><p>' + (accept ? '妳得到 ' + esc(itemsText(o.give)) + '，' + esc(o.from) + '會收到 ' + esc(itemsText(o.want)) + '。' : esc(o.from) + '的東西會退回給他。') + '</p>' +
         '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>');
-    }).withFailureHandler(function (err) { showPanel('<h2>沒回覆成功</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '。交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept, accept ? invDefsFor(o.want) : null); });
+    }).withFailureHandler(function (err) { showPanel('<h2>沒回覆成功</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '。交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept, accept ? invDefsFor(o.want) : null, CLOUD.pin); });
   }
 
   /* ---------- HUD ---------- */

@@ -32,6 +32,36 @@ function farmSheet_() {
   return sh;
 }
 
+// 登入密碼（4 位數 PIN）：2026-11-30 做好但先不開（Alsea：目前玩的人少，之後說要再開）。
+// false＝完全照舊（只打名字就能進、存檔不檢查）；改成 true 才生效：第一次登入的人設定 PIN，之後存檔、刪檔、收信、寄東西都要對。
+// 讀檔（farmLoad）不擋，因為拜訪別人農場也要讀；擋的是會改東西的動作。
+const FARM_PIN_ON_ = false;
+function farmPinHash_(nm, pin) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'farmpin:' + nm + ':' + pin, Utilities.Charset.UTF_8)
+    .map(function (b) { return ((b + 256) % 256).toString(16).padStart(2, '0'); }).join('');
+}
+function farmPinOk_(nm, pin) {
+  if (!FARM_PIN_ON_) return;
+  const h = PropertiesService.getScriptProperties().getProperty('pin:' + nm);
+  if (!h) return;   /* 還沒設 PIN 的舊玩家先放行，登入時會請她設定 */
+  const cache = CacheService.getScriptCache(), bad = Number(cache.get('pinbad:' + nm)) || 0;
+  if (bad >= 10) throw new Error('密碼錯太多次，10 分鐘後再試');
+  if (!/^\d{4}$/.test(String(pin || '')) || farmPinHash_(nm, String(pin)) !== h) { cache.put('pinbad:' + nm, String(bad + 1), 600); throw new Error('密碼不對'); }
+}
+// 登入時核對 PIN；這個名字還沒有 PIN 就用這組設定。開關關著時一律通過
+function farmCheckPin(name, pin) {
+  const nm = farmCleanName_(name);
+  if (!FARM_PIN_ON_) return { ok: true, on: false };
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('pin:' + nm)) {
+    if (!/^\d{4}$/.test(String(pin || ''))) throw new Error('請設定 4 位數字密碼');
+    props.setProperty('pin:' + nm, farmPinHash_(nm, String(pin)));
+    return { ok: true, on: true, set: true };
+  }
+  farmPinOk_(nm, pin);
+  return { ok: true, on: true };
+}
+
 function farmCleanName_(name) {
   const s = String(name || '').replace(/[\u0000-\u001f<>"'`\\]/g, '').trim().slice(0, 12);
   if (!s) throw new Error('請輸入名字');
@@ -55,8 +85,9 @@ function farmReadRow_(sh, row) {
 }
 
 // 重新開始：刪掉這個名字的存檔與自訂 Q 版（名字空出來，可以重新取名或用同名從頭玩）
-function farmDelete(name) {
+function farmDelete(name, pin) {
   const nm = farmCleanName_(name);
+  farmPinOk_(nm, pin);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
   try {
@@ -66,7 +97,7 @@ function farmDelete(name) {
     const cb = farmSheet_().getParent().getSheetByName(FARM_CHIBI_SHEET_);
     if (cb) { const r2 = farmFindRow_(cb, nm); if (r2) cb.deleteRow(r2); }
     const props = PropertiesService.getScriptProperties();
-    props.deleteProperty('help:' + nm); props.deleteProperty('mail:' + nm);
+    props.deleteProperty('help:' + nm); props.deleteProperty('mail:' + nm); props.deleteProperty('pin:' + nm);
     CacheService.getScriptCache().remove('cb:' + nm);
     return { ok: true };
   } finally { lock.releaseLock(); }
@@ -76,14 +107,16 @@ function farmLoad(name) {
   const nm = farmCleanName_(name);
   const sh = farmSheet_();
   const row = farmFindRow_(sh, nm);
-  if (!row) return { exists: false, name: nm, rev: 0 };
+  const pinInfo = FARM_PIN_ON_ ? { pinOn: true, hasPin: !!PropertiesService.getScriptProperties().getProperty('pin:' + nm) } : {};
+  if (!row) return Object.assign({ exists: false, name: nm, rev: 0 }, pinInfo);
   const r = farmReadRow_(sh, row);
-  return { exists: true, name: nm, rev: r.rev, save: r.json };
+  return Object.assign({ exists: true, name: nm, rev: r.rev, save: r.json }, pinInfo);
 }
 
 // baseRev：前端上次讀到／存成功時的存檔次數。不一致代表別的裝置存過，回傳最新存檔讓前端處理，避免互相覆蓋
-function farmSave(name, json, baseRev) {
+function farmSave(name, json, baseRev, pin) {
   const nm = farmCleanName_(name);
+  farmPinOk_(nm, pin);
   const s = String(json || '');
   if (!s) throw new Error('存檔是空的');
   if (s.length > FARM_CHUNK_ * FARM_CHUNKS_) throw new Error('存檔太大');
@@ -176,8 +209,9 @@ function farmHelp(from, owner, act, x, y) {
 }
 
 // 主人取走所有待處理的幫忙（取走後就清空）
-function farmTakeHelp(owner) {
+function farmTakeHelp(owner, pin) {
   const o = farmCleanName_(owner);
+  farmPinOk_(o, pin);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return [];
   try {
@@ -256,8 +290,9 @@ function farmOwns_(name, items) {
     if (have < items[k]) throw new Error('存檔裡的東西不夠（剛拿到的話等幾秒存好檔再送）');
   });
 }
-function farmSendGift(from, to, items, defs) {
+function farmSendGift(from, to, items, defs, pin) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
+  farmPinOk_(f, pin);
   if (f === t) throw new Error('不能送給自己');
   const it = farmCleanItems_(items);
   farmOwns_(f, it);
@@ -267,8 +302,9 @@ function farmSendGift(from, to, items, defs) {
 }
 
 // 提出交易：提議的人送出前已經先扣掉 give（暫時保管），對方接受就換到 want，拒絕就退回 give
-function farmOffer(from, to, give, want, defs) {
+function farmOffer(from, to, give, want, defs, pin) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
+  farmPinOk_(f, pin);
   if (f === t) throw new Error('不能跟自己交易');
   const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   const g = farmCleanItems_(give), w = farmCleanItems_(want);
@@ -280,7 +316,8 @@ function farmOffer(from, to, give, want, defs) {
   return farmPushMail_(t, mail);
 }
 
-function farmAnswerOffer(name, offer, accept, defs) {
+function farmAnswerOffer(name, offer, accept, defs, pin) {
+  farmPinOk_(farmCleanName_(name), pin);
   const n = farmCleanName_(name), id = String(offer && offer.id || '').replace(/[^a-z0-9]/g, '').slice(0, 30);
   const props = PropertiesService.getScriptProperties();
   let o = null;
@@ -295,8 +332,9 @@ function farmAnswerOffer(name, offer, accept, defs) {
   return { ok: true, give: o.give, want: o.want };
 }
 
-function farmTakeMail(name) {
+function farmTakeMail(name, pin) {
   const n = farmCleanName_(name);
+  farmPinOk_(n, pin);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return [];
   try {
@@ -1248,8 +1286,9 @@ function farmMakeChibi(name, look, adult) {
     uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands' + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
-function farmSetChibi(name, dataUrl) {
+function farmSetChibi(name, dataUrl, pin) {
   const nm = farmCleanName_(name);
+  farmPinOk_(nm, pin);
   const d = String(dataUrl || '');
   if (d && !/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
   if (d.length > FARM_CHIBI_MAX_) throw new Error('圖片太大');
@@ -1312,8 +1351,9 @@ function farmInventIcon(name, iconEn, adult, zhName) {
     uc: 'scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded' });
   return { base64: img.base64, icon: what };
 }
-function farmSetInventIcon(name, id, dataUrl) {
+function farmSetInventIcon(name, id, dataUrl, pin) {
   const nm = farmCleanName_(name);
+  farmPinOk_(nm, pin);
   const key = String(id || '');
   if (!/^x[a-z0-9]{2,20}$/.test(key)) throw new Error('發明代號不對');
   const d = String(dataUrl || '');

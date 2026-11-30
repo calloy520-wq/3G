@@ -20,7 +20,9 @@ function load(stubs) {
   }
   vm.createContext(ctx);
   for (const f of ['Api.js', 'Code.js', 'FarmServer.js']) {
-    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+    let src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    if (stubs && stubs.pinOn) src = src.replace('const FARM_PIN_ON_ = false;', 'const FARM_PIN_ON_ = true;');   /* 測試登入密碼打開的樣子 */
+    vm.runInContext(src, ctx, { filename: f });
   }
   return ctx;
 }
@@ -360,6 +362,33 @@ test('farm：幫忙先記成待處理，主人在自己農場時會收到通知�
   assert.strictEqual(c.farmPresence('小紅', 'farm:小紅', 1, 1, 'up', false).help, false);
   assert.throws(() => c.farmHelp('小紅', '小紅', 'water', 1, 1), /自己/);
   assert.throws(() => c.farmHelp('小藍', '小紅', 'harvest', 1, 1), /不支援/);
+});
+
+test('farm：登入密碼——開關關著跟以前一樣；打開時第一次設定、之後存檔刪檔收信都要對', () => {
+  const digest = { computeDigest: (a, str) => Array.from(require('crypto').createHash('sha256').update(str, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)), DigestAlgorithm: { SHA_256: 'sha' }, Charset: { UTF_8: 'utf8' } };
+  const off = farmStubs(); Object.assign(off.Utilities, digest); const c0 = load(off);
+  assert.strictEqual(c0.farmSave('小紅', JSON.stringify({ v: 3 }), 0).ok, true);
+  const l0 = c0.farmLoad('小紅'); assert.ok(!('pinOn' in l0) && !('hasPin' in l0), '關著時讀檔回傳跟以前一樣');
+  assert.strictEqual(c0.farmSave('小紅', JSON.stringify({ v: 3 }), 1, '9999').ok, true, '關著時亂給密碼也照存');
+  assert.strictEqual(c0.farmCheckPin('小紅', '').on, false);
+  const on = farmStubs(); on.pinOn = true; Object.assign(on.Utilities, digest); const c = load(on);
+  c.farmSave('小紅', JSON.stringify({ v: 3, money: 5 }), 0);
+  let l = c.farmLoad('小紅'); assert.ok(l.pinOn && !l.hasPin, '舊玩家還沒有密碼');
+  assert.throws(() => c.farmCheckPin('小紅', '12'), /4 位數字/);
+  assert.strictEqual(c.farmCheckPin('小紅', '1234').set, true);
+  l = c.farmLoad('小紅'); assert.ok(l.hasPin && l.save, '讀檔不擋（拜訪別人農場要用）');
+  assert.throws(() => c.farmSave('小紅', JSON.stringify({ v: 3 }), 1), /密碼不對/, '冒名存檔被擋');
+  assert.throws(() => c.farmDelete('小紅', '0000'), /密碼不對/, '冒名刪檔被擋');
+  assert.throws(() => c.farmTakeMail('小紅'), /密碼不對/);
+  assert.throws(() => c.farmSendGift('小紅', '小藍', { money: 1 }), /密碼不對/);
+  assert.throws(() => c.farmCheckPin('小紅', '4321'), /密碼不對/);
+  assert.strictEqual(c.farmSave('小紅', JSON.stringify({ v: 3 }), 1, '1234').ok, true);
+  assert.strictEqual(c.farmCheckPin('小紅', '1234').ok, true);
+  for (let i = 0; i < 12; i++) { try { c.farmCheckPin('小紅', '0000'); } catch (e) { /* 錯 */ } }
+  assert.throws(() => c.farmCheckPin('小紅', '1234'), /太多次/, '錯 10 次先鎖 10 分鐘');
+  const c2 = load(Object.assign(farmStubs(), { pinOn: true })); Object.assign(c2.Utilities, digest);
+  c2.farmCheckPin('小綠', '5555'); assert.strictEqual(c2.farmDelete('小綠', '5555').ok, true);
+  assert.ok(!c2.farmLoad('小綠').hasPin, '刪檔後名字空出來、密碼也清掉');
 });
 
 test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，表情會同步', () => {
