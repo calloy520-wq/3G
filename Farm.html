@@ -1976,7 +1976,7 @@
   /* 第一章要魚：釣竿三步（新手試玩：不知道木料、釣竿、魚從哪來） */
   function rodHelp() {
     var has = toolLv('rod');
-    return '<ol class="steps">' + (has ? '' : '<li>點田裡的樹枝、樹樁，清掉就有木料（現在 ' + S.mat.wood + '）</li><li>選單 → 合成 → 🔨 工具，用木料 4 做釣竿（或鎮上木匠鋪買）</li>') +
+    return '<ol class="steps">' + (has ? '' : '<li>點田裡的樹枝，撿起來就有木料（樹樁要斧頭）（現在 ' + S.mat.wood + '）</li><li>選單 → 合成 → 🔨 工具，用木料 4 做釣竿（或鎮上木匠鋪買）</li>') +
       '<li>走到農場的河邊或海邊，點水面就會釣魚</li>' + ((S.bag.cabbage || 0) < 2 ? '<li>青菜：田裡種白菜收成，<b>先別出貨</b></li>' : '') + '</ol>';
   }
   function storyDone(text) { var st = story(); st.log = (st.log || []).concat([text]).slice(-20); }
@@ -2340,7 +2340,8 @@
     if (d.gen && typeof d.gen === 'object') Object.keys(d.gen).forEach(function (id) { var st = d.gen[id]; if (!st || typeof st !== 'object') return; var lo = st.married || st.joined ? 0 : -30, a = Number(st.aff); st.aff = isFinite(a) ? Math.max(lo, Math.min(100, Math.round(a))) : 0; });
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
-    if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';   /* 成人模式尺度膠囊（標準／大膽／全開），舊存檔＝標準 */
+    if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';
+    if (!d.been || typeof d.been !== 'object') { d.been = {}; if (d.beach) d.been.beach = 1; if (d.hill) d.been.hill = 1; if (d.map) d.been[d.map] = 1; }   /* 去過的地圖：舊存檔照海邊、後山的紀錄補 */   /* 成人模式尺度膠囊（標準／大膽／全開），舊存檔＝標準 */
     if (!d.known || typeof d.known !== 'object') d.known = {};
     if (!d.saltpans || typeof d.saltpans !== 'object') d.saltpans = {};
     if (!d.tonic || typeof d.tonic !== 'object') d.tonic = {};   /* 吃過的補品 */
@@ -2452,6 +2453,7 @@
     if (P.job) cancelAuto(true);
     PRES.others = {}; PRES.lastSend = 0; BUGS = []; FISHING = null;
     S.map = id; M = MAPS[id]; P.path = []; P.after = null; keys = {};
+    if (!VISIT) { S.been = S.been || {}; S.been[id] = 1; }   /* 去過哪些地圖：委託只出去過的地方採得到的東西 */
     placePlayer(x, y, dir); fade = 1; refreshHud();
     if (id === 'village' && !VISIT && S.intro) setTimeout(function () { if (veil.hidden) storyCheck('village'); }, 700);
   }
@@ -3278,13 +3280,14 @@
   }
   function ensureQuests() {
     if (S.quests && S.quests.day === S.day) return;
-    var seq = 0, r = function () { var x = Math.sin(S.day * 12.9898 + (seq++) * 78.233) * 43758.5453; return x - Math.floor(x); }, s = seasonIdx(), pool = ['egg', 'milk', 'wool', 'fish_crucian', 'fish_carp', 'fish_grass'];
+    var seq = 0, r = function () { var x = Math.sin(S.day * 12.9898 + (seq++) * 78.233) * 43758.5453; return x - Math.floor(x); }, s = seasonIdx(), pool = ['fish_crucian', 'fish_carp', 'fish_grass'], been = S.been || {};
+    ['chicken', 'cow', 'sheep'].forEach(function (k) { if (S.animals.some(function (a) { return a.kind === k; })) pool.push(ANIMALS[k].product); });   /* 蛋奶毛：先養了那種動物才出 */
     (BUGS_BY_SEASON[s] || []).forEach(function (k) { pool.push(k); });
     CROP_KEYS.forEach(function (k) { if (!CROPS[k].rare && CROPS[k].seasons.indexOf(s) >= 0) pool.push(k, k); });
     /* 採集材料也會有人要（只挑這個季節採得到的）；手工偶爾也有人訂 */
-    Object.keys(GATHER).forEach(function (g) { if (GATHER[g].seasons.indexOf(s) >= 0 && pool.indexOf(GATHER[g].give) < 0) pool.push(GATHER[g].give); });
-    if (S.day >= 8) pool.push('coal', 'resin');
-    if (S.beach) pool.push('shell', 'seaweed', 'fish_croaker');   /* 新手試玩：第一天就要貝殼，還不知道有海邊 */
+    Object.keys(GATHER).forEach(function (g) { if (!been[g === 'pool' || g === 'pan' ? 'beach' : 'hill']) return; if (GATHER[g].seasons.indexOf(s) >= 0 && pool.indexOf(GATHER[g].give) < 0) pool.push(GATHER[g].give); });
+    if (S.day >= 8 && been.hill) pool.push('coal', 'resin');
+    if (been.beach) pool.push('shell', 'seaweed', 'fish_croaker');   /* 新手試玩：第一天就要貝殼，還不知道有海邊 */
     if (s === 2) pool.push('pear');
     if (S.known) Object.keys(S.known).forEach(function (k) { if (/^k_/.test(k) && GOODS[k]) pool.push(k); });
     var list = [];
@@ -6099,7 +6102,7 @@
     ctx.fillStyle = '#2f2418'; ctx.font = 'bold 10px serif'; ctx.textAlign = 'center'; ctx.fillText('拜訪', px + 24, py + 22); ctx.fillText('名冊', px + 24, py + 33);
   }
   function drawBox(px, py) {
-    if (drawProp('box', px, py, 0.95, true)) { ctx.fillStyle = 'rgba(40,26,12,0.7)'; ctx.fillRect(px + 6, py + 44, 36, 13); ctx.fillStyle = '#fff3c4'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('出貨箱', px + 24, py + 54); return; }
+    if (drawProp('box', px, py, 0.95, true)) { ctx.fillStyle = 'rgba(40,26,12,0.7)'; ctx.fillRect(px + 6, py - 12, 36, 13); ctx.fillStyle = '#fff3c4'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('出貨箱', px + 24, py - 2);   /* 字放箱子上面：放下面會被下一排籬笆蓋住 */ return; }
     ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(px + 6, py + 38, 38, 6);
     ctx.fillStyle = '#8c5d34'; ctx.fillRect(px + 5, py + 14, 38, 28);
     ctx.fillStyle = '#6a4222'; ctx.fillRect(px + 3, py + 10, 42, 7); ctx.fillRect(px + 5, py + 27, 38, 2);
@@ -6483,7 +6486,7 @@
     camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.max(0, Math.min(mapW - viewW, P.px * TS + TS / 2 - viewW / 2));
     /* 上面日期列、下面工具列會蓋住地圖邊緣（出口就在邊上）：鏡頭可以多捲出這兩塊，邊緣那排才看得到、點得到 */
     var padT = 0, padB = 0;
-    if (mapH > viewH) { var hb = document.getElementById('hudTog'), tb = document.getElementById('tools'); padT = hb ? hb.getBoundingClientRect().bottom / zoom : 0; padB = tb && tb.getClientRects().length ? Math.max(0, vh - tb.getBoundingClientRect().top) / zoom : 0;   /* 工具列是 fixed，offsetParent 永遠是 null，不能拿來判斷 */ }
+    if (mapH > viewH) { var hb = document.getElementById('hudTog'), hq = document.getElementById('hQuest'), tb = document.getElementById('tools'); padT = Math.max(hb ? hb.getBoundingClientRect().bottom : 0, hq && hq.getClientRects().length ? hq.getBoundingClientRect().bottom : 0) / zoom;   /* 常駐目標列也算進去，地圖最上排才點得到 */ padB = tb && tb.getClientRects().length ? Math.max(0, vh - tb.getBoundingClientRect().top) / zoom : 0;   /* 工具列是 fixed，offsetParent 永遠是 null，不能拿來判斷 */ }
     camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.max(-padT, Math.min(mapH - viewH + padB, P.py * TS + TS / 2 - viewH / 2));
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
     var x0 = Math.max(0, Math.floor(camX / TS)), y0 = Math.max(0, Math.floor(camY / TS));
