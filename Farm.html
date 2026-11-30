@@ -5059,6 +5059,10 @@
   }
   function placeShort(id) {
     if (cameToMe(id)) return myPlace(false);
+    /* 聊著聊著一起走去溫泉、臥房：照上一張聊天圖的地點（壓力測試：人在溫泉了標籤還寫妳家） */
+    var cs = CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? String(CHAT_SHOT[id].scene || '') : '';
+    if (/hot spring|onsen|bath/i.test(cs)) return '♨ 溫泉・和妳在一起';
+    if (/bedroom|\bbed\b|futon/i.test(cs)) return '🛏 臥房・和妳在一起';
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id], st = gstate(id);
     if (w && w.spot !== 'spa' && WALK[id] && M && M.id === 'village') return '🏮 桃源鎮街上・路過';
     if (w && w.spot === 'spa') { var n = spaNow().length; return '♨ 妳家溫泉・泡湯中' + (n > 1 ? '（共 ' + n + ' 人）' : ''); }

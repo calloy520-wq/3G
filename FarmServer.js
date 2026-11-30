@@ -567,12 +567,12 @@ const FARM_CONSENT_ = '尊重與同意（任何模式都一樣）：玩家不尊
 /* 成人模式尺度膠囊（Alsea 2026-11-30）：std 標準＝照對話如實；bold 大膽；max 全開。只有 adult === true 才生效 */
 function farmHeat_(heat, adult) { return adult === true && (heat === 'bold' || heat === 'max') ? heat : 'std'; }
 const FARM_HEAT_CHAT_ = {
-  bold: '尺度：大膽。她會更主動撩人，親密的時候描寫得更具體，不會一句話就跳過。',
-  max: '尺度：全開。兩情相悅的親密情節完整寫出來，不用「後來……」「一夜過去」這類淡出帶過。'
+  bold: '尺度：大膽（玩家選的）。她不只是順從，會主動撩玩家：先靠過來、主動親、主動寬衣或拉玩家的手、說挑逗的話、提議更進一步。括號動作寫得具體、帶感官細節（體溫、呼吸、肌膚觸感、身體的反應），每回合都比上一回合更進一步；場景小卡的 wear 照實寫她脫到哪裡。',
+  max: '尺度：全開（玩家選的）。兩情相悅時，親密與性愛情節直接、露骨、完整地寫出來：身體部位、動作、感受都寫清楚，不用含糊詞（「那個」「這樣那樣」），不淡出、不跳過、不用「後來……」「一夜過去」帶過。她會主動推進到下一步。玩家說自己或兩人光著、脫了，就照這個演，場景小卡的 wear 也照實寫（例如「無（赤身裸體）」）。'
 };
 const FARM_HEAT_DIR_ = {
-  bold: 'HEAT: BOLD. When the moment is ambiguous, lean toward the more explicit reading; closer camera, more seductive expression and pose; when clothing is uncertain, choose the less dressed option.',
-  max: 'HEAT: FULL. Depict intimate moments as explicitly as the story allows: write the pose, nudity and contact directly, no fade-out and no covering.'
+  bold: 'HEAT: BOLD. Lean toward the more explicit reading whenever the moment allows: closer camera, seductive expression and pose, show skin (cleavage, bare shoulders, loosened clothes); when clothing is uncertain choose the less dressed option. The player\'s stated undressing or nudity counts unless she refuses.',
+  max: 'HEAT: FULL. Depict intimacy and sex as explicitly as the story allows: write the pose, nudity and contact directly with explicit tags, no fade-out, no covering, no sleepwear when they are naked. If the player says she or they are naked (光著, 裸, 脫光) in bed or bath and the heroine does not refuse, they ARE naked: outfit "nude, completely nude", overriding the previous picture.'
 };
 function FARM_ROMANCE_RULE_(adult, gender, heat) {
   const story = gender === 'm' ? '這是男主角和鎮上女孩們的戀愛故事。' : '這是女生之間的百合故事。';
@@ -793,7 +793,6 @@ const FARM_DIRECTOR_RULES_ = [
   'SCENE CARD IS FACT: draw the moment at the END of her reply. Her reply and the Scene card (where she is, what she does, who touches whom, what she wears) are the facts. The player\'s line is only an attempt: if she refuses, dodges or corrects it, draw her version; place, undressing or bed never come from the player\'s words alone. An intimate gesture she accepts is drawn with her reaction.',
   'CONTINUITY: Location is only where the chat began. If the conversation or card shows they already moved (hot spring, home, bed, river), draw the new place; otherwise keep the place, outfit state and time of the previous picture.',
   'NATURAL, ALIVE POSE: her face and body language are the subject, props and scenery are atmosphere. A lively pose that fits her personality (never stiff and straight-on), three-quarter or side view. Framing "cowboy shot" or "upper body", close-up for tender moments; her face unblocked and any touch inside the frame.',
-  'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #; the same action tag goes on both people (her "source#forehead kiss", player "target#forehead kiss"), never a body part alone after #. Get the direction right: the doer is whoever does the verb in her reply and the card (她替妳擦背 = she scrubs the player\'s back even if the player asked for it).',
   'VIEW_RULE',
   'OUTFIT: default_outfit unless the moment changes it (sleepwear in bed unless naked, apron cooking, wedding clothes at a wedding). ADULT_RULE.',
   'UNDRESS LEVEL: match exactly how far she is undressed now, never more or less. One accessory off (hat, shoes, hairpin) = only that item. Outer robe off = only the inner layer ("white inner robe, thin chemise"). Loosened = "loose clothes, open collar, bare shoulders". Slipped to the waist = "topless, clothes around waist, bare back". Only underwear = only that (e.g. "red dudou, bare shoulders"). Nothing on, even under a blanket = "nude, completely nude".',
@@ -824,19 +823,28 @@ function farmNightLight_(p) {
 }
 function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 200); }
 
+/* 導演分兩套（2026-11-30 Alsea）：共用規則一樣，視角規則各自獨立、只載入那一套。
+   改第一人稱只動 FARM_DIRECTOR_POV_，改第三人稱只動 FARM_DIRECTOR_THIRD_，另一邊不受影響 */
+const FARM_DIRECTOR_THIRD_CONTACT_ = 'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #; the same action tag goes on both people (her "source#forehead kiss", player "target#forehead kiss"), never a body part alone after #. Get the direction right: the doer is whoever does the verb in her reply and the card (她替妳擦背 = she scrubs the player\'s back even if the player asked for it).';
+const FARM_DIRECTOR_POV_ = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. No # tags for the player. Her contact with the player is seen from the player\'s eyes and MUST show in her action, close-up: hug = "hugging viewer, arms around viewer, face close to viewer"; hug from behind = "hugging viewer from behind, chin on viewer\'s shoulder, face close to viewer"; kiss on the lips = "incoming kiss, leaning toward viewer, closed eyes"; kiss on the forehead = "incoming kiss, kissing viewer\'s forehead, leaning toward viewer"; she washes or scrubs the player = "washing viewer, holding wet cloth toward viewer". The player\'s own touch on her = "pov hands" (e.g. "pov hands, hand on her cheek").';
+const FARM_DIRECTOR_POV_CONTACT_ = 'CONTACT: never # tags for the player or the viewer (write "kissing viewer", "hugging viewer"). Only contact between her and someone else in the shot uses source#tag / target#tag / mutual#tag, the same action on both.';
+function farmDirectorView_(third, look, nOthers) {
+  if (third) return FARM_DIRECTOR_THIRD_CONTACT_ + '\n' + 'THIRD-PERSON: the player (' + (farmIsMale_(look) ? 'an adult man whose bangs hide his face' : 'an adult woman') + ', looks added automatically) is in the shot, interacting as the moment says; describe the player only in "player_action" and "player_outfit". Only whoever the story undresses is undressed: the player stays in her own clothes unless she undressed too, they bathe together or lie naked together.';
+  return FARM_DIRECTOR_POV_ + (nOthers ? '\n' + FARM_DIRECTOR_POV_CONTACT_ : '');
+}
+
 // ctx: { msg 玩家剛說的話, reply 角色的回覆, mood, place, time }
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third' || !!ctx.withPlayer;
   const others = (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);   /* 同框最多再 4 位：第一人稱看到 5 人、第三人稱連主角 6 人 */
-  const pov = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. No # tags for the player. Her contact with the player is seen from the player\'s eyes and MUST show in her action, close-up: hug = "hugging viewer, arms around viewer, face close to viewer"; hug from behind = "hugging viewer from behind, chin on viewer\'s shoulder, face close to viewer"; kiss on the forehead = "incoming kiss, kissing viewer\'s forehead, leaning toward viewer"; she washes or scrubs the player = "washing viewer, holding wet cloth toward viewer". The player\'s own touch on her = "pov hands" (e.g. "pov hands, hand on her cheek").';
-  const tp = 'THIRD-PERSON: the player (' + (farmIsMale_(ctx.look) ? 'an adult man whose bangs hide his face' : 'an adult woman') + ', looks added automatically) is in the shot, interacting as the moment says; describe the player only in "player_action" and "player_outfit". Only whoever the story undresses is undressed: the player stays in her own clothes unless she undressed too, they bathe together or lie naked together.';
+  const viewRule = farmDirectorView_(third, ctx.look, others.length);
   let extra = '';
   if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player wears now"';
   if (others.length) extra += ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']';
   const evRules = ctx.event ? '\n' + FARM_EVENT_RULES_ : '';
   const sys = FARM_DIRECTOR_RULES_
     .replace('ADULT_RULE', 'Bathing, hot spring or naked under the blanket = "nude, completely nude" (bathing adds "wet skin, steam")')
-    .replace("'VIEW_RULE',", '').replace('VIEW_RULE', third ? tp : pov)
+    .replace("'VIEW_RULE',", '').replace('VIEW_RULE', viewRule)
     .replace('EXTRA_KEYS', extra) + evRules + (adult === true
     ? '\nADULT MODE ON (player confirmed 18+): consensual intimacy or sex between adults is depicted explicitly and honestly with fitting tags (pose, nudity, contact); otherwise keep the scene as it is. Mature adult bodies only.' + (FARM_HEAT_DIR_[farmHeat_(ctx.heat, adult)] ? '\n' + FARM_HEAT_DIR_[farmHeat_(ctx.heat, adult)] : '')
     : '');
@@ -1054,7 +1062,7 @@ function farmOuterOff_(outfit, def) {
 /* 第一人稱的吻（對象是鏡頭）：Alsea 看過覺得伸舌頭湊向鏡頭可以，舌頭照留；只補靠近鏡頭、閉眼、臉紅，讓它更像在親。兩人都入鏡（# 互動標籤）不動 */
 function farmSoloKiss_(t) {
   const s = String(t || '');
-  if (!/\bkiss/i.test(s) || /#\s*(french )?kiss/i.test(s)) return s;
+  if (!/\bkiss/i.test(s)) return s;   /* 只在第一人稱呼叫：導演就算寫了 mutual#kissing（08）也是親鏡頭 */
   return s + ['leaning toward viewer', 'closed eyes', 'blush'].filter(function (w) { return s.toLowerCase().indexOf(w) < 0; }).map(function (w) { return ', ' + w; }).join('');
 }
 /* 導演把名字寫進動作（being pulled by su meier）：拼音名字、代號換成 her（NovelAI 會把名字當成畫面元素）。英文單字的代號（seed、black、scar、doctor…）不動 */
@@ -1062,7 +1070,7 @@ const FARM_PINYIN_RE_ = /\b(yan[\s-]?hong[\s-]?ling|hongling|situ[\s-]?xue|lin[\
 function farmNoNames_(t) {
   return String(t || '').replace(FARM_PINYIN_RE_, 'her').replace(/\bher her\b/gi, 'her')
     /* 導演偶爾寫歪互動標籤（player#source#kissing、source#mutual#hug、player_action#x）：只留一個 source#／target#／mutual# */
-    .replace(/\b(player_action|player|heroine|her|she)#/gi, '').replace(/\b(?:source|target|mutual)#((?:source|target|mutual)#)/gi, '$1');
+    .replace(/\bpov hands?#((?:source|target|mutual)#)?/gi, 'pov hands, ').replace(/\b(player_action|player|heroine|her|she)#/gi, '').replace(/\b(?:source|target|mutual)#((?:source|target|mutual)#)/gi, '$1');
 }
 /* 三人以上臉容易變幼：每個人都擋幼臉，錢寶兒、林翠微、冷月（實測最常變幼）加重 */
 const FARM_YOUNG_UC_ = 'baby face, round face, childlike, loli, aged down, huge eyes';
@@ -1118,7 +1126,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   const scene = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
   const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
   hair.uc = [hair.uc, farmCastUc_(g, herNude, adult), outer.uc].filter(Boolean).join(', ');
-  if (!parts.player || /pov/i.test(String(parts.action || ''))) parts.action = farmSoloKiss_(parts.action);   /* 第一人稱：吻的對象是鏡頭 */
+  if (!parts.player) parts.action = farmSoloKiss_(parts.action);   /* 只有第一人稱（主角沒入鏡）：吻的對象是鏡頭；第三人稱不碰 */
   const heat = farmHeat_(parts.heat, adult);
   const her = [hair.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmAncientProps_(farmTags_(parts.action, 160)), heat === 'bold' ? 'seductive, sultry, flushed face' : ''].filter(Boolean).join(', ');
   const n = 1 + others.length + (parts.player ? 1 : 0);
@@ -1195,8 +1203,13 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   if (!g) throw new Error('沒有這個人');
   const c = Object.assign({}, ctx || {}, { mood: mood });
   const third = c.view === 'third';
-  const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), [c.reply, farmCardText_(c.card)].join(' '), c.place, g.outfit) : null;
-  const fb = (c.reply || c.msg) && !(d && (d.scene || d.action)) ? farmGuardShot_(farmFallbackShot_(g, c, mood, scene), [c.reply, farmCardText_(c.card)].join(' '), c.place, '') : null;   /* 導演失敗：照地點和小卡穿著 */
+  const heatOn = farmHeat_(c.heat, adult) !== 'std';
+  /* 大膽／全開：玩家說的脫衣、光著也算（標準照舊只認她的回覆） */
+  const guardText = [c.reply, farmCardText_(c.card), heatOn ? c.msg : ''].join(' ');
+  const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;
+  /* 全開／大膽：玩家明說光著（在被窩、池子裡）而導演還是寫睡衣或沒寫，就照玩家的話畫成光著，蓋過上一張的睡衣 */
+  if (d && heatOn && /光著|光溜溜|赤裸|裸身|裸著|一絲不掛|脫光/.test(String(c.msg || '')) && /被窩|床|臥房|同床|溫泉|泡湯|泡澡|浴/.test([c.place, c.msg, farmCardText_(c.card)].join(' ')) && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
+  const fb = (c.reply || c.msg) && !(d && (d.scene || d.action)) ? farmGuardShot_(farmFallbackShot_(g, c, mood, scene), guardText, c.place, '') : null;   /* 導演失敗：照地點和小卡穿著 */
   const parts = d && (d.scene || d.action) ? d : fb ? Object.assign(fb, { action: third ? 'standing close together, looking at each other' : fb.action }) : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
   if (third && d) d.action = String(d.action || '').replace(/,?\s*pov hands/gi, '');   /* 第三人稱主角入鏡，沒有「鏡頭的手」 */
   if (third) { parts.player = farmTags_(String(d && d.player_action || '').replace(/,?\s*pov hands/gi, ''), 160) || 'standing beside her, smiling'; parts.look = c.look; const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(d && d.outfit || ''))); if (po) parts.playerOutfit = po; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */

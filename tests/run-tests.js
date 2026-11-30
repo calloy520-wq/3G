@@ -948,7 +948,12 @@ test('farm：第二輪——光著鑽被窩、脫外衣拿掉外衣、第一人�
   assert.ok(/crimson hanfu/.test(O3.outfit) && !O3.uc, '內衫本來就是預設服裝的一部分（紅綾）不算脫外衣');
   const K = c0.farmSoloKiss_('french kiss, tongue, pov hands');
   assert.ok(/tongue/.test(K) && /leaning toward viewer/.test(K) && /closed eyes/.test(K), '第一人稱吻：舌頭照留，補靠近、閉眼');
-  assert.strictEqual(c0.farmSoloKiss_('source#kiss, tongue'), 'source#kiss, tongue');
+  assert.ok(/leaning toward viewer/.test(c0.farmSoloKiss_('mutual#kissing, arms around neck')), '第一人稱導演寫了 mutual#kissing（08）也算親鏡頭');
+  /* 導演分兩套：第三人稱的規則原文不變、第一人稱不載入第三人稱的 # 互動規則 */
+  const vT = c0.farmDirectorView_(true, {}, 0), vP = c0.farmDirectorView_(false, {}, 0), vP1 = c0.farmDirectorView_(false, {}, 1);
+  assert.ok(/^CONTACT: when both people are drawn/.test(vT) && /THIRD-PERSON/.test(vT) && !/FIRST-PERSON/.test(vT));
+  assert.ok(/FIRST-PERSON/.test(vP) && !/THIRD-PERSON|source#tag for the doer/.test(vP) && !/CONTACT:/.test(vP));
+  assert.ok(/never # tags for the player/.test(vP1), '第一人稱有同框的人才講她和別人之間的 #');
   assert.strictEqual(c0.farmSoloKiss_('licking candied haws, tongue out'), 'licking candied haws, tongue out');
   const st = farmStubs(); let nai = null, dir = '', chat = '';
   st.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
@@ -1156,6 +1161,24 @@ test('farm：第一人稱互動看得到——她抱妳、親額頭補上鏡頭�
   assert.strictEqual(c.farmPovContact_('source#hug, smiling'), 'hug, smiling, hugging viewer, arms around viewer, face close to viewer');
   assert.ok(/hugging viewer from behind/.test(c.farmPovContact_('source#hug from behind, chin resting on shoulder')), '從背後抱');
   assert.ok(!/#|player/.test(c.farmPovContact_("source#kissing, target#forehead, player's shoulder")), '沒有 # 也沒有 player');
+});
+
+test('farm：尺度膠囊拉開差距——大膽主動撩、全開照玩家說的光著蓋過睡衣、標準照舊', () => {
+  const run = (heat) => {
+    const st = farmStubs(); const calls = [];
+    st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+    st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+    st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ scene: 'bedroom, night', outfit: 'thin white silk sleepwear', action: 'lying on bed, pov hands#touching waist', expression: 'blush' }) } }] })); return resp(200, ''); } };
+    const c = load(st);
+    c.farmChatImage('甲', 'qianmom', 'shy', '', true, { heat, msg: '（在被窩裡光著身子從背後抱住妳）', reply: '妳這身子真燙人。', place: '玩家家裡的臥房，夜裡大家擠在同一張床上' });
+    return { input: calls.filter(x => /novelai/.test(x.u)).pop().body.input, chat: c.FARM_ROMANCE_RULE_(true, 'f', heat) };
+  };
+  const std = run('std'), bold = run('bold'), max = run('max');
+  assert.ok(/sleepwear/.test(std.input) && !/completely nude/.test(std.input), '標準：照她的回覆（她沒說光著）');
+  assert.ok(/completely nude/.test(max.input) && !/sleepwear/.test(max.input), '全開：玩家說光著就光著，蓋過睡衣');
+  assert.ok(/completely nude/.test(bold.input), '大膽：玩家說的光著也算');
+  assert.ok(/pov hands, touching waist/.test(max.input) && !/hands#/.test(max.input), 'pov hands# 寫歪的修好');
+  assert.ok(/主動撩/.test(bold.chat) && /露骨/.test(max.chat) && !/尺度/.test(std.chat), '聊天三級文字不同');
 });
 
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
