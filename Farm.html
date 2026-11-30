@@ -1384,7 +1384,7 @@
   function saveInvPics() { try { localStorage.setItem(invPicKey(), JSON.stringify(INV_PIC)); } catch (e) { /* 存不下就只留雲端 */ } }
   var ICON_BUSY = {};
   function drawInventIcon(x, manual) {
-    if (!HAS_GAS || !x || (!x.iconEn && !manual) || ICON_BUSY[x.id]) return;
+    if (!HAS_GAS || !x || (!x.iconEn && !manual) || (!manual && !imgOn()) || ICON_BUSY[x.id]) return;   /* 關閉生圖：發明只顯示 emoji，自己按「重畫圖示」才畫 */
     ICON_BUSY[x.id] = 1;
     var fail = function (m) { delete ICON_BUSY[x.id]; if (manual) toast(m || '圖沒畫出來，稍後再試'); refreshRecipeHead(x.id); };
     google.script.run.withSuccessHandler(function (r) {
@@ -2858,7 +2858,7 @@
     if (b.dataset.mdesign === 'ok') return saveModernDesign();
     if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) {
       var stk = b.dataset.starter; resetStarter(); if (S.avatar.wardrobe.indexOf(stk) < 0) S.avatar.wardrobe.push(stk); S.avatar.outfit = stk; save();
-      if (HAS_GAS && (S.avatar.bodyTags || stk !== 'farm' || isMale())) return introPortrait();
+      if (HAS_GAS && imgOn() && (S.avatar.bodyTags || stk !== 'farm' || isMale())) return introPortrait();   /* 關閉生圖：用預設立繪和 Q 版，不畫 */
       introAt++; return showIntro();
     }
     if (b.dataset.ip === 'again') return introPortrait();
@@ -3984,7 +3984,7 @@
         { who: 'lengyue', t: '聽得到。' },
         { who: 'narr', t: '曲子停了。後樓傳來一聲很輕的嘆氣。三個人互看一眼，誰也沒說破。' }],
       feast: [{ title: '香凝閣家宴', t: '成親後的第一個晚上，四個人把妳拉回了香凝閣。小桃早就擺好一桌菜。' },
-        { who: 'meier', t: '晚棠姊坐上座！今天妳最大嘛～' },
+        { who: 'meier', t: '晚棠姊坐上座！今天\u2060妳最大嘛～' },
         { who: 'madam', t: '吵死了。……香凝，彈一曲。' },
         { who: 'xiangning', t: '彈哪一首？' },
         { who: 'madam', t: '《歸鄉》。改過結尾的那個。' },
@@ -4352,16 +4352,16 @@
   }
   /* ---------- 「我」：主角的大立繪、基本資料，可以放大看、換姿勢重畫 ---------- */
   var ME_POSES = { stand: '站姿', farm: '扛鋤頭', sit: '簷下坐著', flower: '捧花', night: '提燈夜景' };
-  function mePortrait() { return CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && S.avatar.outfit === 'farm' ? lookHero(S.avatar.base) : ''); }
+  function mePortrait() { return CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && !isMale() && (S.avatar.outfit === 'farm' || !imgOn()) ? lookHero(S.avatar.base) : ''); }   /* 關閉生圖時退回預設造型立繪 */
   function openMe(msg) {
     var pic = mePortrait(), d = dateParts(), o = outfitOf(S.avatar.outfit);
     var sk = SKILL_KEYS.map(function (k) { return SKILLS[k].name + ' ' + skillLv(k); }).join('・');
     var sp = (S.spouses || []).map(function (x) { return CAST[x.id] ? CAST[x.id].name : ''; }).filter(Boolean).join('、');
     showPanel('<h2>' + esc(CLOUD.name || '我') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
-      '<div class="ward"><div class="wpic">' + (pic ? '<img src="' + pic + '" alt="" data-zoom="1" title="點一下放大">' : '<div class="wnone">還沒有這身打扮的立繪<br>' + (HAS_GAS ? '在下面選個姿勢畫一張吧' : '（上線版可以畫）') + '</div>') + '<p class="pr" style="text-align:center">點立繪可以放大</p></div>' +
+      '<div class="ward"><div class="wpic">' + (pic ? '<img src="' + pic + '" alt="" data-zoom="1" title="點一下放大">' : '<div class="wnone">還沒有這身打扮的立繪<br>' + (!imgOn() ? '（生圖關著，不會畫立繪；可以在選單→生圖設定打開）' : HAS_GAS ? '在下面選個姿勢畫一張吧' : '（上線版可以畫）') + '</div>') + '<p class="pr" style="text-align:center">點立繪可以放大</p></div>' +
       '<div class="wside"><p>' + (S.avatar.bodyText ? esc(S.avatar.bodyText) : lookName(S.avatar.base)) + '<br>穿著：' + esc(o.name) + '</p>' +
       '<p class="pr">' + d.full + '（' + d.year + '）・' + fmtMoney(S.money) + '<br>' + houseOf(S.houseLv).name + '・聲望 ' + (S.rep || 0) + '<br>' + sk + (sp ? '<br>伴侶：' + esc(sp) : '') + '</p>' +
-      (HAS_GAS ? '<h3>畫一張新的</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(ME_POSES).map(function (k) { return '<button type="button" data-mepose="' + k + '">' + ME_POSES[k] + '</button>'; }).join('') + '</div>' : '') +
+      (HAS_GAS && imgOn() ? '<h3>畫一張新的</h3><div class="btns" style="flex-wrap:wrap">' + Object.keys(ME_POSES).map(function (k) { return '<button type="button" data-mepose="' + k + '">' + ME_POSES[k] + '</button>'; }).join('') + '</div>' : '') +
       '<div class="btns"><button type="button" data-ward="open">衣櫃</button><button type="button" data-close>關閉</button></div></div></div>', true);
   }
   function drawMePose(pose) {
@@ -4494,6 +4494,7 @@
   /* 創角：自訂外形或換了衣服 → 先畫大立繪給妳看，確定後才畫 Q 版 */
   var IP_DRAFT = '';
   function introPortrait(msg) {
+    if (!imgOn()) { introAt++; return showIntro(); }   /* 關閉生圖（穿越衣那條路也一樣）：直接用預設樣子 */
     showPanel('<h2>這是妳嗎？</h2><div class="wnone">照妳的樣子畫畫中……約 10～20 秒</div>', true);
     google.script.run.withSuccessHandler(function (res) {
       IP_DRAFT = res.base64; CHAT_IMG[avatarSig()] = res.base64; imgStore(avatarSig(), res.base64);
@@ -4532,7 +4533,7 @@
     openNpc('mayor', '收到 ' + fmtMoney(amt) + '。還差 ' + fmtMoney(S.debt) + '，慢慢來，別累壞了。');
   }
   function openImgSettings() {
-    showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
+    showPanel('<h2>每回合生圖</h2><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
       '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3><details class="tip"><summary>❓ 差在哪</summary><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p></details>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
@@ -4647,7 +4648,7 @@
       { who: 'xiangning', t: '晚棠姊，坐好。（拿起梳子，替她把銀髮一縷一縷梳順）' },
       { who: 'meier', t: '紅蓋頭是人家挑的！不准嫌顏色俗嘛～' },
       { who: 'lengyue', t: '……這個。（遞上一支木簪）我自己削的。' },
-      { who: 'madam', t: '一個個的，嫁人倒像是妳們嫁。（團扇沒拿穩，掉在膝上）' },
+      { who: 'madam', t: '一個個的，嫁人倒像是\u2060妳們嫁。（團扇沒拿穩，掉在膝上）' },
       { who: 'narr', t: '她低頭撿扇子，撿了很久。抬起頭的時候，眼眶是紅的。' }
     ], show);
   }
@@ -4703,8 +4704,23 @@
     if (id === 'hongling') return IMG.hl_walk && IMG.hl_walk.naturalWidth ? IMG.hl_walk : null;
     var k = 'crew_' + id;
     if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = SRC[k] || ROOT + 'chibi/cast/' + id + '.webp'; }
+    if (IMG[k].complete && IMG[k].naturalWidth) return IMG[k];
+    return IMG[k].complete ? faceImg(id) : null;   /* 還沒畫 Q 版的人（溫晚棠）：用立繪頭像代替，不要只剩名牌和影子 */
+  }
+  function faceImg(id) {
+    var src = genImg(id, 'smile'), k = 'face_' + id;
+    if (!src) return null;
+    if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = src; IMG[k].face = true; }
     return IMG[k].complete && IMG[k].naturalWidth ? IMG[k] : null;
   }
+  /* 立繪頭像畫成圓形小頭（立繪是全身直圖，取上面中間一塊） */
+  function drawFace(im, bx, by, size) {
+    var sw = im.naturalWidth * 0.42, sx = (im.naturalWidth - sw) / 2, sy = im.naturalHeight * 0.03, r = size / 2;
+    ctx.save(); ctx.beginPath(); ctx.arc(bx, by - r, r, 0, Math.PI * 2); ctx.closePath(); ctx.fillStyle = '#fbf3e2'; ctx.fill(); ctx.clip();
+    ctx.drawImage(im, sx, sy, sw, sw, bx - r, by - size, size, size); ctx.restore();
+    ctx.strokeStyle = '#b58a4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by - r, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  function faceAttr(id) { var f = genImg(id, 'smile'); return f ? ' onerror="this.onerror=null;this.src=\'' + f + '\'"' : ' onerror="this.style.visibility=\'hidden\'"'; }
   function crewIds() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && (st.joined || st.married) && !isMgr(id) && !atPost(id); }); }
   function crewPts(id) { var g = CAST[id], st = gstate(id); return g.join ? g.join.pts * (st.married ? 1.5 : 1) : 0; }
   function crewCanWork(id) { var st = gstate(id); return (st.joined || st.married) && CAST[id].join && (st.work || 'auto') !== 'rest' && (st.used || 0) < crewPts(id); }
@@ -4783,7 +4799,8 @@
       var moving = !!(c.task && c.act <= 0), bob = moving ? Math.abs(Math.sin(now * 10 + bx)) * 3 : Math.abs(Math.sin(now * 2 + bx)) * 1.5, rot = c.act > 0 ? Math.sin(c.act * 16) * 0.3 : 0;
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
       var h = 62;
-      if (im) { var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob); if (c.dir < 0) ctx.scale(-1, 1); ctx.rotate(rot); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
+      if (im && im.face) drawFace(im, bx, by - 8 - bob, 40);
+      else if (im) { var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob); if (c.dir < 0) ctx.scale(-1, 1); ctx.rotate(rot); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
       ctx.font = 'bold 11px serif'; var nm = CAST[id].name, tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = gstate(id).married ? 'rgba(200,70,110,0.9)' : 'rgba(168,52,42,0.9)'; ctx.fillRect(bx - tw / 2, by - h - 18 - bob, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, by - h - 7 - bob);
       if (c.sayT > 0 && c.say) drawSay(c.say, bx, by - h - 42 - bob, by);
@@ -5026,7 +5043,7 @@
     var ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple' || GROUP_KIND === 'feast';
     if (ids.length < (bed ? 1 : 2)) return toast('溫泉裡要有兩個人以上才能一起聊');
     var key = S.day + ':' + GROUP_KIND + ':' + ids.join(','); if (GROUP.key !== key) GROUP = { key: key, log: [], img: '' };
-    var faces = ids.map(function (id) { var src = cp ? genImg(id, 'smile') : SRC['bath_' + id] || ROOT + 'chibi/bath/' + id + '.webp'; return '<div class="gface"><img src="' + src + '" alt=""><b>' + CAST[id].name + '</b><small>' + hearts(gstate(id).aff) + '</small></div>'; }).join('');
+    var faces = ids.map(function (id) { var src = cp ? genImg(id, 'smile') : SRC['bath_' + id] || ROOT + 'chibi/bath/' + id + '.webp'; return '<div class="gface"><img src="' + src + '" alt=""' + faceAttr(id) + '><b>' + CAST[id].name + '</b><small>' + hearts(gstate(id).aff) + '</small></div>'; }).join('');
     var log = GROUP.log.slice(-10).map(function (l) { return '<p class="gl' + (l.who === 'me' ? ' me' : '') + '"><b>' + (l.who === 'me' ? '妳' : CAST[l.who].name) + '：</b>' + esc(l.t) + '</p>'; }).join('');
     showPanel('<h2>' + (bed ? '🛏 睡前悄悄話' : GROUP_KIND === 'feast' ? '🏮 香凝閣家宴' : cp ? '💞 和她們倆聊' : '♨ 溫泉群聊') + '</h2><p class="chatwhere">' + (bed ? '🛏 妳家臥房・同床（' : GROUP_KIND === 'feast' ? '🏮 香凝閣・家宴（' : cp ? esc(placeShort(ids[0])) + '（' : '♨ 妳家溫泉・泡湯中（') + ids.map(function (id) { return CAST[id].name; }).join('、') + '＋妳，共 ' + (ids.length + 1) + ' 人）　' + clockText() + '</p>' +
       '<div id="groupPic">' + (GROUP.img ? '<div style="text-align:center;margin:4px 0"><img src="' + GROUP.img + '" alt="" style="max-width:100%;max-height:34vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '<div class="gfaces">' + faces + '</div>') + '</div>' +
@@ -5082,6 +5099,7 @@
       if (!spa) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); }
       var bim = spa ? bathImg(id) : null;
       if (bim) { var bw = 58, bh = bw * bim.naturalHeight / bim.naturalWidth; ctx.drawImage(bim, bx - bw / 2, by - bh + 6 - bob, bw, bh); im = null; h = bh + 20; }
+      if (im && im.face) { drawFace(im, bx, by - (spa ? 4 : 8) - bob, 40); if (spa) { ctx.fillStyle = 'rgba(127,193,196,0.75)'; ctx.beginPath(); ctx.ellipse(bx, by - 2, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); } im = null; }
       if (im) {
         var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob + (spa ? 26 : 0)); if (c.dir < 0) ctx.scale(-1, 1);
         if (spa) { ctx.beginPath(); ctx.rect(-w, -h - 10, w * 2, h + 10 - 26); ctx.clip(); }

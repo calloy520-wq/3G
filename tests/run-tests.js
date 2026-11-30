@@ -1006,6 +1006,15 @@ test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   assert.deepStrictEqual(served, ['Farm', 'Index', 'Farm']);
 });
 
+test('Farm.html：關閉生圖不偷畫、沒有 Q 版用頭像、女生對女生的「妳」保留', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(html.includes("HAS_GAS && imgOn() && (S.avatar.bodyTags") && /function introPortrait\(msg\) \{\s*if \(!imgOn\(\)\)/.test(html), '序章關閉生圖不畫立繪和 Q 版');
+  assert.ok(html.includes("(!manual && !imgOn())"), '發明圖示關閉生圖不自動畫');
+  assert.ok(html.includes('faceImg(id)') && html.includes('faceAttr(id)'), '沒有 Q 版用立繪頭像');
+  assert.ok(html.includes('今天\\u2060妳最大') && html.includes('倒像是\\u2060妳們嫁'), 'KEEP_NI');
+  assert.ok(html.includes("(S.avatar.outfit === 'farm' || !imgOn())"), '「我」頁面關閉生圖用預設立繪');
+});
+
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
