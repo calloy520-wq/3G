@@ -1103,9 +1103,11 @@ const FARM_DIRECTOR_ = [
   'STEP 4 EACH PERSON, one by one: her clothes, her pose and gaze, her expression, her place in the picture (on left, in center, on right, in front, in back), and what she does to another person in the picture or what another person in the picture does to her: source#action on the one doing it, target#action on the one receiving it, mutual#action when both do it, written exactly like "source#hug" with nothing before the #. Anyone else in the story who is not one of the named characters (a shopkeeper, a guard, a passer-by; never the player) goes in "extras": you describe her or his looks yourself, plus the same fields.',
   'STEP 5 SCENE: framing, place, time, light for the whole picture.',
   'Tags: short comma-separated English Danbooru tags (1 to 4 words each), not sentences. No names, no people counts, no hair colors, hairstyles or eye colors: the game adds each person\'s looks.',
-  'Output only JSON: {"orientation":"portrait or landscape","scene":"STEP 5","outfit":"her clothes","action":"her pose, gaze, place, contact","expression":"her expression"KEYS}'
+  'OUTPUT'
 ].join('\n');
-const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the camera is the player\'s eyes. Ignore everything about the player (the player, 玩家, 主角, 妳, 你, or the player\'s name): the player\'s body, clothes, position and actions are not in the picture. Focus only on the other people\'s reactions. Something the player does to her is written only as her own reaction (blush, eyes closed, leaning forward, tilting head), never "by viewer" or "to viewer", never the player\'s hands or body. Words allowed for the player: only directions from the camera (looking at viewer, looking down at viewer, reaching toward viewer, leaning toward viewer). When she holds or hugs the player, show it from the player\'s eyes: close-up, from below, her arms reaching toward viewer. # contact tags only between two people who are both drawn; never # with the player.';
+const FARM_DIRECTOR_POV_ = 'FIRST PERSON: describe only what the player\'s eyes see right now, like a camera in the player\'s head. The player is never in the picture and is never mentioned (not the player, 玩家, 主角, 妳, 你 or the player\'s name). Do not describe the action itself; describe what it looks like from the player\'s eyes: how close she is, the angle, which part of her fills the view, her face and expression. No action words that need a second body (hug, kiss, embrace, cuddle, being held, massage, mutual, #). Examples: the player\'s face pressed into her chest = extreme close-up, from below, her breasts and skin filling the view, her chin and face above looking down at viewer. A deep kiss = extreme close-up of her face, eyes half closed, blush, tongue out, face very close. Rubbing her shoulders from behind = from behind, her back, nape and shoulders, looking back over shoulder. Directions toward the camera are fine (looking at viewer, looking down at viewer, reaching toward viewer). # contact tags only between two other people who are both drawn.';
+const FARM_DIRECTOR_OUT_POV_ = 'Output only JSON, "eyes" first: {"eyes":"STEP 2: what the player\'s eyes see: distance, angle, which part of her fills the view","orientation":"portrait or landscape","scene":"STEP 5","outfit":"her clothes","action":"her pose as the player\'s eyes see it","expression":"her expression"KEYS}';
+const FARM_DIRECTOR_OUT_THIRD_ = 'Output only JSON: {"orientation":"portrait or landscape","scene":"STEP 5","outfit":"her clothes","action":"her pose, gaze, place, contact","expression":"her expression"KEYS}';
 const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is one of the people in the picture. Write the player\'s pose, place and contact in "player_action" and the player\'s clothes in "player_outfit". Who acts follows the Scene card\'s 主動的人.';
 function farmImgOthers_(g, ctx) {
   return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);
@@ -1114,7 +1116,8 @@ function farmImgOthers_(g, ctx) {
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), ev = ctx.event || null;
   const keys = (third ? ',"player_action":"...","player_outfit":"..."' : '') + ',"extras":[{"gender":"girl or boy","look":"looks: age, hair, build","outfit":"...","action":"...","expression":"..."}] (empty [] if nobody else)' + (others.length ? ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']' : '');
-  const sys = FARM_DIRECTOR_.replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '');
+  const out = third ? FARM_DIRECTOR_OUT_THIRD_ : FARM_DIRECTOR_OUT_POV_;
+  const sys = FARM_DIRECTOR_.replace('OUTPUT', out).replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '');
   const user = [
     'Her: ' + g.name + '. ' + g.persona,
     'Her usual clothes: ' + g.outfit,
@@ -1134,9 +1137,9 @@ function farmDirect_(g, ctx, adult) {
 }
 /* 導演結果只收固定欄位、只留標籤字元（🎲 重抽時前端送回來的也走這裡） */
 function farmCleanShot_(v, third) {
-  if (!v || typeof v !== 'object' || !(v.scene || v.action)) return null;
+  if (!v || typeof v !== 'object' || !(v.scene || v.action || v.eyes)) return null;
   const o = {};
-  ['scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmTags_(v[k], 300); if (t) o[k] = t; });
+  ['eyes', 'scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmTags_(v[k], 300); if (t) o[k] = t; });
   if (v.orientation === 'landscape') o.orientation = 'landscape';
   if (Array.isArray(v.extras)) o.extras = v.extras.slice(0, 3).filter(function (x) { return x && typeof x === 'object' && (x.look || x.action); }).map(function (x) { return { gender: x.gender === 'boy' ? 'boy' : 'girl', look: farmTags_(x.look, 120), outfit: farmTags_(x.outfit, 160), expression: farmTags_(x.expression, 80), action: farmTags_(x.action, 160) }; });
   if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: String(x.id || '').replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmTags_(x.action, 200) }; });
@@ -1156,14 +1159,14 @@ function farmImgPrompt_(charId, d, third, look) {
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
   const uc = FARM_IMG_UC_ + ', ' + FARM_IMG_YOUNG_UC_;
-  if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
+  if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
   const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, adult woman, ' + line(p), uc: FARM_IMG_YOUNG_UC_ }; })
     .concat(extras.map(function (x) { return { prompt: (x.gender === 'boy' ? 'boy, adult man, ' : 'girl, adult woman, ') + line(x), uc: x.gender === 'boy' ? '' : FARM_IMG_YOUNG_UC_ }; }));
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), uc: male ? '' : FARM_IMG_YOUNG_UC_ });
   }
-  return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc };
+  return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc };
 }
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
