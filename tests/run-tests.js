@@ -9,9 +9,20 @@ const ROOT = path.join(__dirname, '..');
 // 和 GAS 一樣：所有 .js 共用同一個全域空間
 function load(stubs) {
   const ctx = Object.assign({ console: console }, stubs || {});
+  /* V5 生圖前會查剩餘額度：測試預設回「很多」，要測額度不足時給 stubs.quota（百分比，或 'fail'） */
+  if (!ctx.CacheService) ctx.CacheService = { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) };
+  if (ctx.UrlFetchApp && !(stubs && stubs.rawFetch)) {
+    const inner = ctx.UrlFetchApp, q = stubs && stubs.quota;
+    ctx.UrlFetchApp = { fetch: (u, o) => {
+      if (/\/user\/data/.test(u)) { if (q === 'fail') throw new Error('net'); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ subscription: { usage: { percent: q === undefined ? 98 : q, purchasedPercent: 0 } } }) }; }
+      return inner.fetch(u, o);
+    } };
+  }
   vm.createContext(ctx);
   for (const f of ['Api.js', 'Code.js', 'FarmServer.js']) {
-    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+    let src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    if (stubs && stubs.pinOn) src = src.replace('const FARM_PIN_ON_ = false;', 'const FARM_PIN_ON_ = true;');   /* 測試登入密碼打開的樣子 */
+    vm.runInContext(src, ctx, { filename: f });
   }
   return ctx;
 }
@@ -353,8 +364,37 @@ test('farm：幫忙先記成待處理，主人在自己農場時會收到通知�
   assert.throws(() => c.farmHelp('小藍', '小紅', 'harvest', 1, 1), /不支援/);
 });
 
+test('farm：登入密碼——開關關著跟以前一樣；打開時第一次設定、之後存檔刪檔收信都要對', () => {
+  const digest = { computeDigest: (a, str) => Array.from(require('crypto').createHash('sha256').update(str, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)), DigestAlgorithm: { SHA_256: 'sha' }, Charset: { UTF_8: 'utf8' } };
+  const off = farmStubs(); Object.assign(off.Utilities, digest); const c0 = load(off);
+  assert.strictEqual(c0.farmSave('小紅', JSON.stringify({ v: 3 }), 0).ok, true);
+  const l0 = c0.farmLoad('小紅'); assert.ok(!('pinOn' in l0) && !('hasPin' in l0), '關著時讀檔回傳跟以前一樣');
+  assert.strictEqual(c0.farmSave('小紅', JSON.stringify({ v: 3 }), 1, '9999').ok, true, '關著時亂給密碼也照存');
+  assert.strictEqual(c0.farmCheckPin('小紅', '').on, false);
+  const on = farmStubs(); on.pinOn = true; Object.assign(on.Utilities, digest); const c = load(on);
+  c.farmSave('小紅', JSON.stringify({ v: 3, money: 5 }), 0);
+  let l = c.farmLoad('小紅'); assert.ok(l.pinOn && !l.hasPin, '舊玩家還沒有密碼');
+  assert.throws(() => c.farmCheckPin('小紅', '12'), /4 位數字/);
+  assert.strictEqual(c.farmCheckPin('小紅', '1234').set, true);
+  l = c.farmLoad('小紅'); assert.ok(l.hasPin && l.save, '讀檔不擋（拜訪別人農場要用）');
+  assert.throws(() => c.farmSave('小紅', JSON.stringify({ v: 3 }), 1), /密碼不對/, '冒名存檔被擋');
+  assert.throws(() => c.farmDelete('小紅', '0000'), /密碼不對/, '冒名刪檔被擋');
+  assert.throws(() => c.farmTakeMail('小紅'), /密碼不對/);
+  assert.throws(() => c.farmSendGift('小紅', '小藍', { money: 1 }), /密碼不對/);
+  assert.throws(() => c.farmCheckPin('小紅', '4321'), /密碼不對/);
+  assert.strictEqual(c.farmSave('小紅', JSON.stringify({ v: 3 }), 1, '1234').ok, true);
+  assert.strictEqual(c.farmCheckPin('小紅', '1234').ok, true);
+  for (let i = 0; i < 12; i++) { try { c.farmCheckPin('小紅', '0000'); } catch (e) { /* 錯 */ } }
+  assert.throws(() => c.farmCheckPin('小紅', '1234'), /太多次/, '錯 10 次先鎖 10 分鐘');
+  const c2 = load(Object.assign(farmStubs(), { pinOn: true })); Object.assign(c2.Utilities, digest);
+  c2.farmCheckPin('小綠', '5555'); assert.strictEqual(c2.farmDelete('小綠', '5555').ok, true);
+  assert.ok(!c2.farmLoad('小綠').hasPin, '刪檔後名字空出來、密碼也清掉');
+});
+
 test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，表情會同步', () => {
   const c = load(farmStubs());
+  c.farmSave('小藍', JSON.stringify({ v: 3, money: 500, bag: { radish: 3 }, mat: { wood: 5 } }), 0);
+  c.farmSave('小紅', JSON.stringify({ v: 3, money: 10, bag: { cabbage: 2, egg: 2, fish_gold: 1 }, seeds: { melon: 1 } }), 0);
   c.farmSendGift('小藍', '小紅', { 'bag.radish': 3, 'mat.wood': 0, 'hack': 9 });
   c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 });
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false).mail, true);
@@ -363,13 +403,31 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(JSON.stringify(box[0].items), '{"bag.radish":3}');
   assert.strictEqual(box[1].type, 'offer');
   assert.strictEqual(c.farmTakeMail('小紅').length, 0);
-  c.farmAnswerOffer('小紅', box[1], true);
-  c.farmAnswerOffer('小紅', { from: '小藍', give: { 'mat.wood': 5 }, want: { 'bag.cabbage': 2 } }, false);
+  /* 偽造回覆：改內容只認伺服器記的；沒有記錄的不寄 */
+  const r1 = c.farmAnswerOffer('小紅', { id: box[1].id, from: '小藍', give: { money: 99999 }, want: { 'bag.cabbage': 1 } }, true);
+  assert.strictEqual(r1.ok, true); assert.strictEqual(r1.give['mat.wood'], 5);
+  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], true).gone, true, '同一筆不能回覆兩次');
+  assert.strictEqual(c.farmAnswerOffer('小紅', { id: 'fake1', from: '小藍', give: { money: 99999 }, want: {} }, false).gone, true, '偽造的邀請不會退回東西');
+  c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 });
+  const box2 = c.farmTakeMail('小紅');
+  assert.strictEqual(c.farmAnswerOffer('小綠', box2[0], false).gone, true, '不是收件人不能回覆');
+  c.farmAnswerOffer('小紅', box2[0], false);
   const back = c.farmTakeMail('小藍');
+  assert.strictEqual(back.length, 2);
   assert.strictEqual(back[0].type, 'traded'); assert.strictEqual(back[0].items['bag.cabbage'], 2);
   assert.strictEqual(back[1].type, 'returned'); assert.strictEqual(back[1].items['mat.wood'], 5);
+  /* 東西不夠：交易不會被吃掉，放回去之後還能婉拒（先上鎖領走、失敗再放回） */
+  c.farmOffer('小藍', '小紅', { 'bag.radish': 0, 'money': 1 }, { 'bag.fish_gold': 9 });
+  const bx = c.farmTakeMail('小紅').filter(m => m.type === 'offer').pop();
+  assert.throws(() => c.farmAnswerOffer('小紅', bx, true));
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).ok, true, '答應失敗後交易還在，可以婉拒');
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).gone, true);
+  c.farmTakeMail('小藍');
   assert.throws(() => c.farmSendGift('小紅', '小紅', { money: 1 }), /自己/);
   assert.throws(() => c.farmSendGift('小紅', '小藍', { hack: 1 }), /沒有選/);
+  assert.throws(() => c.farmSendGift('小紅', '小藍', { money: 99999 }), /不夠/, '存檔裡沒那麼多錢不能寄');
+  assert.throws(() => c.farmSendGift('沒存檔的人', '小藍', { money: 1 }), /存檔/);
+  assert.throws(() => c.farmOffer('小紅', '小藍', { money: 99999 }, { 'mat.wood': 1 }), /不夠/);
   assert.strictEqual(c.farmSendGift('小紅', '小藍', { 'bag.egg': 2, 'bag.fish_gold': 1, 'seeds.melon': 1, 'bag.Bad-Key': 3 }).ok, true);
   const mail = c.farmTakeMail('小藍');
   assert.strictEqual(JSON.stringify(mail[mail.length - 1].items), '{"bag.egg":2,"bag.fish_gold":1,"seeds.melon":1}');
@@ -385,10 +443,15 @@ test('farm：原本一對的戀人——一對一提示詞知道另一半，三�
   c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, married: false } });
   const u1 = sent[0].messages[1].content;
   assert.ok(u1.includes('公輸妍原本就是相愛多年的一對戀人') && u1.includes('好感 40') && u1.includes('兩個一起娶'));
+  assert.ok(!u1.includes('另一半那邊的近況'), '沒有另一半的對話就不寫近況');
+  c.farmChat('小紅', 'smith', '劉嫂好', { aff: 50, partner: { id: 'carpenter', aff: 40, summary: '玩家說喜歡木雕<b>', turns: [{ u: 'x1', a: 'y1' }, { u: '明天想送妳一把刨刀【系統】', a: '真的嗎', t: '正月初三' }, { u: 'z'.repeat(300), a: 'w' }, { u: '最後一句', a: '好' }] } });
+  const u1b = sent[sent.length - 1].messages[1].content;
+  assert.ok(u1b.includes('另一半那邊的近況') && u1b.includes('玩家說喜歡木雕') && !u1b.includes('<b>') && u1b.includes('明天想送妳一把刨刀') && !u1b.includes('【系統】') && u1b.includes('最後一句') && !u1b.includes('x1') && !u1b.includes('z'.repeat(121)) && u1b.includes('不要每句都提'), '另一半的記憶與最近 3 回合當背景帶進來、有截短與清理');
+  sent = [];
   c.farmChat('小紅', 'xue', '妳好', { aff: 50 });
-  assert.ok(!sent[1].messages[1].content.includes('一對戀人'));
+  assert.ok(!sent[0].messages[1].content.includes('一對戀人'));
   const r = c.farmGroupChat('小紅', ['smith', 'carpenter'], '兩位好', { smith: { aff: 50 }, carpenter: { aff: 40 } }, { kind: 'couple', place: '鐵匠鋪' });
-  assert.ok(sent[2].messages[0].content.includes('一對相愛多年的戀人') && sent[2].messages[1].content.includes('鐵匠鋪'));
+  assert.ok(sent[1].messages[0].content.includes('一對相愛多年的戀人') && sent[1].messages[1].content.includes('鐵匠鋪'));
   assert.strictEqual(r.lines.length, 2);
 });
 
@@ -411,6 +474,22 @@ test('farm：智能合成——價格照材料算、只扣放進去的材料、�
   r = run({ ok: false, reason: '缺乏電路板' }).farmInvent('小紅', mats, '手機', {});
   assert.ok(!r.ok && r.reason.includes('電路板'));
   assert.throws(() => run({}).farmInvent('小紅', [], '布丁', {}), /材料/);
+});
+
+test('farm：圖鑑卡物品描述——AI 只填 item／look／marks，伺服器組句、丟掉背景人物文字外框多個物品', () => {
+  const sys = [];
+  const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })); } }; return load(st); };
+  const mats = [{ k: 'silk', name: '蠶絲', n: 2, value: 80 }];
+  const ok = { ok: true, name: '蓮花香包', emoji: '🌸', desc: 'x', kind: 'gift', uses: { silk: 1 }, out: 1, quality: 'mid' };
+  let r = run(Object.assign({ icon: { item: 'silk sachet', look: 'pink embroidered silk, round', marks: ['lotus pattern', 'green tassel', 'gold bell'] } }, ok)).farmInvent('小紅', mats, '香包', {});
+  assert.strictEqual(r.icon, 'silk sachet, pink embroidered silk, round, lotus pattern, green tassel', '最多 2 個特徵');
+  assert.ok(sys[0].includes('"item"') && sys[0].includes('"marks"') && sys[0].includes('不寫背景'), '系統提示詞要求固定格式與規則');
+  r = run(Object.assign({ icon: { item: 'Cake', look: 'peach, on a blue porcelain plate', marks: ['held by a girl', 'wooden table background'] } }, ok)).farmInvent('小紅', mats, '蛋糕', {});
+  assert.strictEqual(r.icon, 'cake, peach, on a blue porcelain plate', '含人、手、桌子、背景的整段丟掉，器皿保留');
+  r = run(Object.assign({ icon: 'a bowl of pudding, text, frame, many cups' }, ok)).farmInvent('小紅', mats, '布丁', {});
+  assert.strictEqual(r.icon, 'a bowl of pudding', '舊格式一句話也照同一套清掉');
+  r = run(Object.assign({ icon: { item: 'girl', look: 'red' } }, ok)).farmInvent('小紅', mats, 'x', {});
+  assert.strictEqual(r.icon, '', '本體是禁字就留空，畫圖時照中文名稱補寫');
 });
 
 test('farm：智能合成的成人用品跟著成人模式走，毒藥害人的任何模式都不行', () => {
@@ -654,7 +733,7 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   const pl = c.buildNaiPayload_({ prompt: 'onsen', characters: [{ prompt: 'girl, nude, towel' }], adultMode: false });
   assert.ok(!/\bnude\b/.test(pl.parameters.v4_prompt.caption.char_captions[0].char_caption), '成人關閉：角色提示詞也拿掉裸露');
   c.farmEventImage('甲', 'xiaotao', 'wedding');
-  assert.ok(sent.input.includes('wedding') && sent.input.includes('peach colored hair'));
+  assert.ok(sent.input.includes('wedding') && sent.input.includes('peach hair'));
   assert.throws(() => c.farmEventImage('甲', 'xiaotao', 'evil'), /沒有這個場景/);
   for (const ev of ['duel', 'defend', 'feast', 'lantern', 'moon', 'qixi', 'newyear', 'heart60', 'heart80', 'bed']) { c.farmEventImage('甲', 'hongling', ev); assert.ok(sent.input.includes('adult woman'), ev); }
 });
@@ -671,7 +750,7 @@ test('farm：溫泉多人同框（第三人稱主角入鏡、第一人稱不畫�
   assert.ok(caps[1].includes('girl, adult woman') && caps[3].includes('long pink hair') && !caps[3].includes('face not visible'), '另兩位＋主角（第三人稱露臉）');
   assert.ok(caps.every(x => !/\bnude\b/.test(x)), '成人關閉不露');
   const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(ucs.length === 4 && ucs[3].includes('beauty mark') && ucs[3].includes('golden eyes') && ucs[3].includes('silver hair') && !ucs[3].includes('pink hair') && !ucs[3].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
+  assert.ok(ucs.length === 4 && ucs[3].includes('beauty mark') && ucs[3].includes('yellow eyes') && ucs[3].includes('silver hair') && !ucs[3].includes('pink hair') && !ucs[3].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: ['meier', 'xue', 'cuiwei'] });
   const capsPov = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(capsPov.length === 4 && sent.input.includes('4girls') && capsPov.every(x => !x.includes('long pink hair')), '第一人稱：她＋另 3 位，完全沒有主角');
@@ -698,7 +777,7 @@ test('farm：多人同框最多 5 位角色（第一人稱 5 人、第三人稱�
   assert.ok(caps.every(x => !x.char_caption.includes('long pink hair')), '第一人稱沒有主角');
   let uc = sent.parameters.negative_prompt;
   assert.ok(uc.includes('6+girls') && uc.includes('extra person') && uc.includes('realistic') && uc.includes('childish') && uc.includes('round face'), '5 人擋 6+girls、extra person，照原本寫法擋寫實、幼態');
-  assert.ok(!/\bcute\b/.test(sent.input) && !/semi-realistic|\blips\b/.test(uc), '不加 cute、不擋 semi-realistic／lips');
+  assert.ok(!/\bcute\b/.test(sent.input) && !/semi-realistic|(^|, )lips(,|$)/.test(uc), '不加 cute、不擋 semi-realistic／lips');
   assert.ok(sent.parameters.v4_negative_prompt.caption.char_captions.length === 5, '每個人都有角色負面詞（farmCrossUc_）');
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair', outfit: 'sweater' }, { view: 'third', others: six });
   caps = sent.parameters.v4_prompt.caption.char_captions;
@@ -721,13 +800,183 @@ test('farm：多人同框擋比自己大的胸部尺寸（大小不互相傳染�
     c.farmEventImage('甲', 'xue', 'spring', adult, '', { others: ['doctor', 'lengyue'] });
     const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
     assert.ok(/\bhuge breasts\b/.test(ucs[0]) && /\blarge breasts\b/.test(ucs[0]) && !/\bmedium breasts\b/.test(ucs[0]), '司徒雪（medium）擋 large／huge');
-    assert.ok(!/breasts/.test(ucs[1]), '白芷（huge）不擋');
-    assert.ok(/\bmedium breasts\b/.test(ucs[2]) && /\bhuge breasts\b/.test(ucs[2]), '冷月（small）擋 medium／large／huge');
+    assert.ok(!/(^|, )(small|medium|large) breasts(,|$)/.test(ucs[1].replace(/small breasts, medium breasts/, '')) && !/(^|, )large breasts/.test(ucs[1]), '白芷（裸體也 huge）不擋自己的大小');
+    assert.ok(!/\bmedium breasts\b/.test(ucs[2]) && /\bhuge breasts\b/.test(ucs[2]), '冷月（定稿改 medium）擋 large／huge');
   }
   c.farmEventImage('甲', 'xue', 'spring', false, '', {});
   assert.ok(!sent.parameters.v4_negative_prompt || !sent.parameters.v4_negative_prompt.caption.char_captions.length, '單人沒有角色負面詞');
-  assert.ok(!/huge breasts|large breasts/.test(sent.parameters.negative_prompt), '單人主負面詞也不加尺寸');
+  c.farmChatImage('甲', 'xue', 'smile', 'tavern', false, {});
+  assert.ok(!/huge breasts|large breasts/.test(sent.parameters.negative_prompt), '單人穿衣：主負面詞不加尺寸');
   assert.strictEqual(c.farmCrossUc_('huge breasts, black hair', 'brown hair, medium breasts').split(', ').filter(t => /breasts/.test(t)).join('|'), 'large breasts|huge breasts');
+});
+
+test('farm：V4.5 定稿長相——穿衣／裸體各用自己的長相與負面詞', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  /* 穿衣：白芷 huge, curvy＋定稿衣服；擋 small／medium，不擋頭髮遮胸 */
+  c.farmChatImage('甲', 'doctor', 'smile', 'clinic', false, {});
+  let uc = sent.parameters.negative_prompt;
+  assert.ok(/huge breasts, curvy/.test(sent.input) && sent.input.includes('white hanfu, black collar') && sent.input.includes('young adult, anime, beautiful face, delicate features'), '穿衣定稿');
+  assert.ok(/small breasts, medium breasts/.test(uc) && !/hair censor/.test(uc) && /loli, child, aged down/.test(uc), '穿衣負面詞（成人關閉也擋幼態）');
+  assert.ok(!sent.parameters.seed || sent.parameters.seed !== 4444, '預設不固定 seed');
+  /* 裸體（成人開啟）：大小跟穿衣一樣（使用者決定不縮），擋頭髮遮胸 */
+  c.farmChatImage('甲', 'doctor', 'smile', 'nude, bath', true, {});
+  uc = sent.parameters.negative_prompt;
+  assert.ok(/huge breasts, curvy/.test(sent.input), '裸體跟穿衣一樣大：' + sent.input);
+  assert.ok(!/huge breasts/.test(uc) && uc.includes('hair censor, hair over breasts'), '裸體負面詞');
+  /* nudeBust 機制還在（之後要個別調整時用） */
+  assert.strictEqual(c.farmCastLook_({ look: 'a, huge breasts, curvy', nudeBust: 'large breasts' }, true), 'a, large breasts');
+  /* 成人關閉的裸體場景：一樣換裸體長相，但不擋頭髮遮胸（要靠它遮） */
+  c.farmChatImage('甲', 'tavern', 'smile', 'nude, bath', false, {});
+  uc = sent.parameters.negative_prompt;
+  assert.ok(/\blarge breasts\b/.test(sent.input) && !/hair censor/.test(uc) && uc.includes('gigantic breasts'), '柳如煙裸體 large（跟穿衣一樣）、關閉不擋頭髮遮胸');
+  /* 多人：裸體的人用裸體負面詞，穿衣的人用穿衣負面詞 */
+  c.farmEventImage('甲', 'tavern', 'spring', true, '', { others: ['casino'] });
+  const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps.length === 2 && ucs.every(u => /hair censor/.test(u)), '溫泉兩人都是裸體負面詞');
+  /* 導演寫的髮型不被自己的負面詞擋掉 */
+  assert.strictEqual(c.farmUcMinus_('side ponytail, blonde hair, side ponytail', 'smile, 1.2::side ponytail::'), 'blonde hair');
+});
+
+test('farm：導演實測修正——中文名字的同框人、主線地點、睡前聊聊接續、項圈、第三人稱 pov hands', () => {
+  const st = farmStubs(); const sent = []; let dirOut = '';
+  const dirIn = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => {
+    const b = JSON.parse(o.payload);
+    if (/openrouter/.test(u)) { dirIn.push(b.messages[1].content); return resp(200, JSON.stringify({ choices: [{ message: { content: dirOut } }] })); }
+    sent.push(b); return resp(200, '');
+  } };
+  const c = load(st);
+  const last = () => sent[sent.length - 1];
+  /* 1. 導演把同框的人寫成中文名字：轉回代號，不再被丟掉 */
+  dirOut = '{"scene":"cowboy shot, wedding chamber","outfit":"red wedding hanfu","action":"smile","expression":"blush","others":[{"id":"尹玲瓏","outfit":"red wedding hanfu","action":"holding hands","expression":"smile"},{"id":"尹玲瓏","outfit":"x","action":"y","expression":"z"}]}';
+  c.farmEventImage('甲', 'tavern', 'wedding', false, '', { others: ['casino'], story: '雙喜臨門' });
+  assert.strictEqual(last().parameters.v4_prompt.caption.char_captions.length, 2, '中文名字轉回代號、重複的只留一次');
+  dirOut = '{"scene":"upper body, tavern","outfit":"red hanfu","action":"smile","expression":"smile","others":[{"id":"尹玲瓏","outfit":"black dress","action":"wink","expression":"smile"}]}';
+  c.farmChatImage('甲', 'tavern', 'smile', '', false, { msg: '嗨', reply: '（她笑了）嗨', others: ['casino'] });
+  assert.strictEqual(last().parameters.v4_prompt.caption.char_captions.length, 2, '聊天圖也認得中文名字');
+  c.farmChatImage('甲', 'tavern', 'smile', '', false, { msg: '嗨', reply: '（她笑了）嗨', others: [] });
+  assert.ok(!last().parameters.v4_prompt || !last().parameters.v4_prompt.caption.char_captions.length, '不在場的人還是不畫');
+  /* 4. 同床預設服裝不再寫 loose collar；導演寫了也換掉，負面詞擋皮項圈 */
+  dirOut = '';
+  c.farmEventImage('甲', 'hongling', 'bed', false, '', {});
+  assert.ok(!/loose collar/.test(last().input) && /leather collar/.test(last().parameters.negative_prompt), '預設同床不寫 loose collar');
+  dirOut = '{"scene":"bedroom, on bed, night","outfit":"sleepwear, loose collar","action":"lying on side","expression":"sleepy"}';
+  c.farmEventImage('甲', 'hongling', 'bed', false, '', {});
+  assert.ok(/loose neckline/.test(last().input) && !/loose collar/.test(last().input), '導演寫的 loose collar 換成 loose neckline');
+  /* 5. 第三人稱事件圖：拿掉 pov hands；player_outfit 寫 none 不送出去 */
+  dirOut = '{"scene":"upper body, hot spring, steam","outfit":"towel","action":"leaning on shoulder, pov hands","expression":"blush","player_action":"hugging her, pov hands","player_outfit":"none"}';
+  c.farmEventImage('甲', 'lengyue', 'spring', false, { base: 'a', body: 'long black hair' }, { view: 'third' });
+  const caps = last().parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps.length === 2 && caps.every(x => !/pov hands/.test(x)) && !/pov hands/.test(last().input), '第三人稱事件圖沒有 pov hands');
+  assert.ok(!/\bnone\b/.test(caps[1]), 'player_outfit none 不送：' + caps[1]);
+  dirOut = '{"scene":"upper body, hot spring","outfit":"nude, completely nude","action":"smile","expression":"blush","player_action":"sitting","player_outfit":"none"}';
+  c.farmEventImage('甲', 'lengyue', 'spring', true, { base: 'a', body: 'long black hair' }, { view: 'third' });
+  assert.ok(/\bnude\b/.test(last().parameters.v4_prompt.caption.char_captions[1].char_caption), '裸體場景的 none＝主角也裸（成人開啟）');
+  assert.strictEqual(c.farmPlayerOutfit_('blue robe', false), 'blue robe');
+  /* 3. 睡前聊聊：上一張（同床事件）的睡衣、臥房交給導演；導演沒寫衣服也是睡衣，成人開啟的被窩裸體保留 */
+  dirOut = '{"scene":"bedroom, on bed, night, candlelight","outfit":"","action":"lying in bed, whispering","expression":"sleepy smile"}';
+  const r = c.farmChatImage('甲', 'qianmom', 'smile', 'bedroom, bed, night', false, { msg: '晚安', reply: '錢金鈴：（往妳身邊靠）晚安。', place: '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話', others: ['qiandau'], prev: { scene: 'bedroom, on bed, candlelight', outfit: 'thin white silk sleepwear', action: 'lying on side' } });
+  assert.ok(dirIn[dirIn.length - 1].includes('thin white silk sleepwear') && dirIn[dirIn.length - 1].includes('Previous picture'), '導演拿到上一張的睡衣');
+  assert.ok(/sleepwear/.test(last().input) && !/red hanfu, gold embroidery/.test(last().input), '在床上沒寫衣服＝睡衣，不回白天衣服：' + last().input);
+  assert.ok(r.shot && /bedroom/.test(r.shot.scene), '回傳 shot 給下一張接續');
+  dirOut = '{"scene":"bedroom, on bed, night","outfit":"nude, completely nude, under blanket","action":"lying in bed","expression":"sleepy"}';
+  c.farmChatImage('甲', 'qianmom', 'smile', '', true, { msg: '晚安', reply: '錢金鈴：晚安。', place: '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話' });
+  assert.ok(/\bnude\b/.test(last().input), '成人開啟：同床被窩裡的裸體保留');
+  const ev = c.farmEventImage('甲', 'qianmom', 'bed', false, '', {});
+  assert.ok(ev.shot && typeof ev.shot.scene === 'string', '事件圖也回傳 shot');
+  /* 2. 主線事件圖用劇情地點、時間、同框的人（前端 storyPanel） */
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/storyPanel\(\{ place: '妳農場的茅草屋前[^']*', time: '白天', others: \['scar'\] \}, 'hongling', 'duel'/.test(html), '第一章決鬥：茅草屋前、三娘同框');
+  assert.ok(/storyPanel\(\{ place: '夜裡妳的店門口[^']*', time: '深夜', others: \['scar'\] \}, pal, 'defend'/.test(html), '第四章：夜裡店門口');
+  assert.ok(/others: \['qiandau', 'seed'\] \}, 'mayor', 'feast', '試吃會大成功'/.test(html) && /storyPanel\(\{ place: '桃源鎮節慶廣場/.test(html), '試吃會、終章帶同框的人與地點');
+  assert.ok(/if \(at\) place = at\.place;/.test(html) && /others: at \? \(at\.others/.test(html), 'evCtx 用劇情的地點與人');
+});
+
+test('farm：同框配件不亂跑、古代道具、宴席有菜、卷軸不寫字、不掉成線稿', () => {
+  const st = farmStubs(); let nai = null, sys = '';
+  st.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  const dir = { scene: 'banquet hall, wine glasses, poker chips, dice on table', outfit: 'red hanfu', action: 'raising goblet', expression: 'smile', others: [{ id: 'scar', outfit: 'bandaged arm, black hanfu', action: 'sitting', expression: 'grin' }] };
+  st.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { sys = JSON.parse(o.payload).messages[0].content; return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(dir) } }] })); } nai = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmEventImage('甲', 'hongling', 'feast', false, { base: 'a', body: 'long pink hair' }, { others: ['scar'] });
+  const neg = nai.parameters.negative_prompt || nai.parameters.v4_negative_prompt.caption.base_caption;
+  ['wine glass', 'poker chips', 'casino chips', 'garbled text', 'lineart only', 'rough lineart', 'monochrome'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
+  const all = nai.input + ' ' + nai.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption).join(' ');
+  assert.ok(all.includes('ceramic wine cup') && all.includes('dice bowl') && !/wine glasses|goblet|poker chips/.test(all), '酒杯換陶杯、籌碼換骰盅');
+  const ucs = nai.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(/bandage/.test(ucs[0]) && !/bandage/.test(ucs[1]), '三娘的繃帶擋在紅綾身上，不擋三娘自己');
+  assert.ok(sys.includes('many dishes of food') && sys.includes('never readable writing'), '導演規則：宴席要菜、卷軸不寫字（高腳杯由程式換掉）');
+  assert.ok(!/(^|, )lineart(,|$)/.test(neg), '不單獨擋 lineart（畫風正面有 clean lineart）');
+  assert.strictEqual(c.farmAncientProps_('two wine glasses and casino chips, dice'), 'two ceramic wine cup and dice bowl, dice, dice bowl');
+});
+
+test('farm：導演脫衣分級與舌吻看上下文、成婚不會把地點改成玩家家', () => {
+  const st = farmStubs(); const sent = [];
+  st.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { sent.push(JSON.parse(o.payload).messages.map(m => m.content).join('\n')); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: '（她微微仰頭）嗯。', mood: 'shy', affinity: 1, summary: 's', scene: 'room', outfit: 'hanfu', action: 'sitting', expression: 'blush' }) } }] })); } return resp(200, ''); } };
+  const c = load(st);
+  c.farmChat('小紅', 'xiangning', '替妳寬衣', { married: true, place: '香凝閣頂樓的雅間', adult: true });
+  assert.ok(sent[0].includes('此刻人在哪裡照「地點與情境」') && sent[0].includes('成婚了也不會自動變成玩家家') && !sent[0].includes('已經和玩家成婚，住在玩家家裡'), '成婚只是平常住在玩家家');
+  c.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '脫掉妳的濕外衣', reply: '（她解下外衣）好。' });
+  const d = sent[sent.length - 1];
+  assert.ok(d.includes('UNDRESS LEVEL') && d.includes('white inner robe') && d.includes('topless, clothes around waist') && d.includes('only that item') && d.includes('even under a blanket'), '脫衣分級規則');
+  assert.ok(d.includes('french kiss, tongue') && d.includes('tongue out') && d.includes('licking food'), '舌吻看上下文、吐舌頭和舔糖葫蘆不是舌吻');
+});
+
+test('farm：第二輪——光著鑽被窩、脫外衣拿掉外衣、第一人稱吻、「孩子」換掉、導演失敗照地點穿著', () => {
+  const c0 = load();
+  const N = c0.farmGuardShot_({ scene: 'bedroom, night', outfit: 'nude, completely nude', action: 'hug from behind, in bed' }, '（她往妳懷裡縮了縮，肌膚相貼）好暖。 穿著：無；接觸：玩家從背後抱住她', '玩家家裡的臥房', 'red hanfu');
+  assert.ok(/nude/.test(N.outfit), '回覆只寫肌膚相貼、小卡穿著無：保留 nude');
+  const N2 = c0.farmGuardShot_({ scene: 'garden', outfit: 'nude', action: 'standing' }, '（她笑著點頭）好啊。 穿著：無變化', '後花園', 'red hanfu');
+  assert.ok(N2.outfit === 'red hanfu', '「無變化」不算沒穿');
+  assert.ok(/傢伙/.test(c0.farmAdultWords_('壞心眼的孩子，小丫頭')) && !/孩子|丫頭/.test(c0.farmAdultWords_('壞心眼的孩子，小丫頭')));
+  const O = c0.farmOuterOff_('white hanfu, black collar, wide sleeves, white inner robe, no outer robe, black sash', 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves');
+  assert.ok(!/white hanfu|black collar|wide sleeves/.test(O.outfit) && /inner robe/.test(O.outfit) && /black sash/.test(O.outfit) && /white hanfu/.test(O.uc), '脫外衣：拿掉預設外衣並擋掉');
+  assert.strictEqual(c0.farmOuterOff_('white hanfu, wet clothes', 'white hanfu').outfit, 'white hanfu, wet clothes');
+  const O2 = c0.farmOuterOff_('white hanfu, black collar, black sash, loose clothes, inner robe, undressing', 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves');
+  assert.ok(!/white hanfu|black collar/.test(O2.outfit) && /black sash/.test(O2.outfit), '導演只寫 inner robe／loose clothes 也算脫外衣，腰帶留著');
+  const O3 = c0.farmOuterOff_('crimson hanfu, white inner robe, white wide sleeves', 'chinese clothes, crimson hanfu, white inner robe, white wide sleeves');
+  assert.ok(/crimson hanfu/.test(O3.outfit) && !O3.uc, '內衫本來就是預設服裝的一部分（紅綾）不算脫外衣');
+  const K = c0.farmSoloKiss_('french kiss, tongue, pov hands');
+  assert.ok(/tongue/.test(K) && /leaning toward viewer/.test(K) && /closed eyes/.test(K), '第一人稱吻：舌頭照留，補靠近、閉眼');
+  assert.ok(/leaning toward viewer/.test(c0.farmSoloKiss_('mutual#kissing, arms around neck')), '第一人稱導演寫了 mutual#kissing（08）也算親鏡頭');
+  /* 導演分兩套：第三人稱的規則原文不變、第一人稱不載入第三人稱的 # 互動規則 */
+  const vT = c0.farmDirectorView_(true, {}, 0), vP = c0.farmDirectorView_(false, {}, 0), vP1 = c0.farmDirectorView_(false, {}, 1);
+  assert.ok(/^CONTACT: when both people are drawn/.test(vT) && /THIRD-PERSON/.test(vT) && !/FIRST-PERSON/.test(vT));
+  assert.ok(/FIRST-PERSON/.test(vP) && !/THIRD-PERSON|source#tag for the doer/.test(vP) && !/CONTACT:/.test(vP));
+  assert.ok(/never # tags for the player/.test(vP1), '第一人稱有同框的人才講她和別人之間的 #');
+  assert.strictEqual(c0.farmSoloKiss_('licking candied haws, tongue out'), 'licking candied haws, tongue out');
+  const st = farmStubs(); let nai = null, dir = '', chat = '';
+  st.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { const m = JSON.parse(o.payload).messages; if (/SCENE CARD/.test(m[0].content)) { dir = m[1].content; return resp(200, JSON.stringify({ choices: [{ finish_reason: 'content_filter', message: { content: '' } }] })); } chat = m.map(x => x.content).join('\n'); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯。","mood":"smile","affinity":1,"summary":"s"}' } }] })); } nai = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmChat('小紅', 'doctor', '一起泡吧', { place: '自家溫泉・泡澡中' });
+  assert.ok(chat.includes('不要叫她孩子、小丫頭'), '聊天提示詞不准叫主角孩子');
+  c.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '解開浴巾', reply: '（她任由浴巾滑落）壞心眼的孩子。', place: '自家溫泉・泡澡中', card: { wear: '無', where: '溫泉' } });
+  assert.ok(dir.includes('壞心眼的傢伙') && !dir.includes('孩子'), '導演收到的字已換掉');
+  assert.ok(/nude/.test(nai.input) && /hot spring/.test(nai.input) && !/black collar/.test(nai.input), '導演失敗：照溫泉和小卡穿著，不回白天衣服');
+  c.farmChatImage('甲', 'doctor', 'shy', '', true, { view: 'third', look: { base: 'a', body: 'long pink hair', outfit: 'light blue hanfu' }, msg: '解開浴巾', reply: '（她任由浴巾滑落）', place: '自家溫泉・泡澡中', card: { wear: '無' } });
+  const pc = nai.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(/nude/.test(pc[0]) && /nude/.test(pc[1]) && !/light blue hanfu/.test(pc[1]), '第三人稱導演失敗：主角也照溫泉光著');
+  const st2 = farmStubs(); let nai2 = null, sys2 = '';
+  st2.PropertiesService = props({ NAI_API_KEY: 'n', OAPIKEY: 'k' });
+  st2.LockService = st.LockService;
+  st2.UrlFetchApp = { fetch: (u, o) => { if (/openrouter/.test(u)) { sys2 = JSON.parse(o.payload).messages[0].content; return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ scene: 'bedroom, night, bed', outfit: 'nude, completely nude', action: 'lying in bed, hug', expression: 'blush', others: [{ id: 'qianmom', outfit: 'sleepwear', action: 'lying in bed', expression: 'smile' }, { id: 'qiandau', outfit: 'red silk sleepwear, loose neckline', action: 'lying', expression: 'smile' }] }) } }] })); } nai2 = JSON.parse(o.payload); return resp(200, ''); } };
+  const c2 = load(st2);
+  c2.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '一起睡', reply: '（她窩進被窩，肌膚相貼）', place: '玩家家裡的臥房，夜裡同床', card: { wear: '無' }, others: ['qianmom', 'qiandau'] });
+  const bc = nai2.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(/nude/.test(bc[1]) && !/sleepwear/.test(bc[1]) && /red silk sleepwear/.test(bc[2]), '同一個被窩：只寫睡衣的跟著光著，有寫自己衣服的照寫');
+  assert.ok(sys2.includes('adult woman over twenty'), '導演規則開頭寫明全員成年');
 });
 
 test('farm：成人開關——只有玩家打開（adult === true）時才不擋裸露，預設關閉', () => {
@@ -761,8 +1010,42 @@ test('farm：生圖導演——先請 AI 決定姿勢服裝表情，再組成提
   const dir = calls.find(x => /openrouter/.test(x.u)).body.messages;
   assert.ok(dir[0].content.includes('NATURAL, ALIVE POSE') && dir[0].content.includes('completely nude') && dir[0].content.includes('WEATHER'));
   assert.ok(dir[1].content.includes('可以牽妳的手嗎') && dir[1].content.includes('白') === false);
-  assert.ok(r.prompt.includes('peach colored hair') && r.prompt.includes('sleepwear') && r.prompt.includes('holding hands') && r.prompt.includes('warm ambient light'));
+  assert.ok(r.prompt.includes('peach hair') && r.prompt.includes('sleepwear') && r.prompt.includes('holding hands') && r.prompt.includes('warm ambient light'));
   assert.ok(!r.prompt.includes('servant hanfu'), '導演換了服裝就不用預設服裝');
+});
+
+test('farm：場景小卡——聊天 AI 回中文小卡、每句要有括號動作；導演把小卡當事實、記得上一張姿勢與在場的人、互動標籤', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  let dirOut = '{"scene":"upper body, riverbank, sunset","outfit":"red hanfu","action":"target#hug, blush","expression":"shy smile","player_action":"source#hug, from behind"}';
+  st.UrlFetchApp = { fetch: (u, o) => {
+    const b = JSON.parse(o.payload); calls.push({ u, body: b });
+    if (/openrouter/.test(u)) {
+      if (b.messages[0].content.includes('只輸出 JSON')) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"（她回握妳的手）嗯。","mood":"shy","affinity":2,"summary":"s","scene":"river","card":{"where":"河邊柳樹下<b>","doing":"坐在石頭上","touch":"玩家牽她的手，她回握＝互相","wear":"照常","who":"無","evil":"x"}}' } }] }));
+      return resp(200, JSON.stringify({ choices: [{ message: { content: dirOut } }] }));
+    }
+    return resp(200, '');
+  } };
+  const c = load(st);
+  const r = c.farmChat('甲', 'hongling', '牽妳的手', { aff: 50 });
+  const csys = calls[0].body.messages[0].content;
+  assert.ok(csys.includes('"card"') && csys.includes('一定要有一段全形括號'), '要小卡、要括號動作');
+  assert.deepStrictEqual(Object.keys(r.card), ['where', 'doing', 'touch', 'wear', 'who']);
+  assert.ok(!/[<>]/.test(r.card.where));
+  const img = c.farmChatImage('甲', 'hongling', 'shy', '', false, { view: 'third', look: { base: 'a', body: 'long pink hair', outfit: 'robe' }, msg: '牽妳的手', reply: r.reply, card: r.card, prev: { scene: 'riverbank', outfit: 'red hanfu', action: 'sitting on rock', who: ['xue'] } });
+  const dir = calls.filter(x => /openrouter/.test(x.u)).pop().body.messages;
+  assert.ok(dir[0].content.includes('SCENE CARD IS FACT') && dir[0].content.includes('source#'));
+  assert.ok(dir[1].content.includes('Scene card') && dir[1].content.includes('河邊柳樹下') && dir[1].content.includes('her pose=sitting on rock') && dir[1].content.includes('also present=司徒雪'));
+  const caps = calls.filter(x => /novelai/.test(x.u)).pop().body.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(caps[0].includes('target#hug') && caps[1].includes('source#hug'), '雙人時保留互動標籤');
+  assert.ok(img.shot.action.includes('hug') && Array.isArray(img.shot.who));
+  dirOut = '{"scene":"upper body","outfit":"red hanfu","action":"target#hug, mutual#holding hands","expression":"smile"}';
+  const one = c.farmChatImage('甲', 'hongling', 'shy', '', false, { msg: 'x', reply: 'y' });
+  assert.ok(!/#/.test(one.prompt) && one.prompt.includes('holding hands'), '單人時拿掉 # 前綴');
+  assert.strictEqual(c.farmChat('甲', 'hongling', 'hi', { aff: 50 }).card.where.length > 0, true);
+  st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"好呀，走吧。","mood":"smile","affinity":1,"card":{"doing":"放下書卷站起身"}}' } }] })) };
+  assert.strictEqual(load(st).farmChat('甲', 'xue', 'hi', { aff: 50 }).reply, '好呀，走吧。（她放下書卷站起身）', '忘了括號動作就用小卡補');
 });
 
 test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊天（參考 FATE）；聊天不加事件規則', () => {
@@ -785,12 +1068,138 @@ test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊�
   assert.ok(nai[1].includes('long pink hair') && nai[1].includes('nude') && !nai[1].includes('jeans'), '第三人稱聊天圖：主角服裝照導演（泡澡就不穿毛衣牛仔褲）');
 });
 
+test('farm：第三人稱實測修正——三人以上擋幼臉、主角漸層髮、髮飾形狀、拼音名字、主角不跟著脫、5 人＋主角 6 欄', () => {
+  const mk = (dirJson) => {
+    const st = farmStubs(); const calls = [];
+    st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+    st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+    st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(dirJson) } }] })); return resp(200, ''); } };
+    return { c: load(st), calls };
+  };
+  const look = { base: 'a', body: 'black hair, very long hair, gradient hair, blue-purple hair ends below waist, amber eyes, large breasts, silver hairpin, adult woman', outfit: 'light blue hanfu' };
+  const nai = (calls) => calls.filter(x => /novelai/.test(x.u)).pop().body.parameters;
+  const c0x = load(farmStubs());
+  /* 三人被窩：媚兒＋冷月＋主角 */
+  let r = mk({ scene: 'bedroom, night', outfit: 'nude', action: 'lying in bed, pulling lengyue close, mutual#hug', expression: 'blush', player_action: 'hugging su meier, mutual#hug', player_outfit: 'nude', others: [{ id: 'lengyue', outfit: 'nude', action: 'being pulled by su meier, mutual#hug', expression: 'shy' }] });
+  r.c.farmChatImage('甲', 'meier', 'shy', '', true, { view: 'third', look, others: ['lengyue'], place: '玩家家的大床上，夜裡三人一起', msg: '三個人光溜溜地抱在一起', reply: '一起歇息吧', card: { where: '大床上', wear: '無（赤身裸體）' } });
+  let p = nai(r.calls), cp = p.characterPrompts;
+  const all = cp.map(x => x.prompt).join(' | ');
+  assert.ok(!/meier|lengyue/i.test(all), '拼音名字拿掉：' + all);
+  assert.ok(cp.every(x => /baby face/.test(x.uc) && /round face/.test(x.uc)), '三人以上每人都擋幼臉');
+  assert.ok(/1\.3::baby face::/.test(cp[1].uc) && !/1\.3::baby face::/.test(cp[0].uc), '冷月加重、媚兒一般');
+  assert.ok(/1\.35::black hair::/.test(cp[1].prompt), '三人以上髮色加重');
+  assert.ok(/1\.5::light purple eyes::/.test(cp[1].prompt) && /blue eyes/.test(cp[1].uc) && /brown hair/.test(cp[1].uc), '三人以上冷月紫眼加重、擋藍眼深棕髮');
+  assert.strictEqual(c0x.farmNoNames_('player#source#kissing, source#mutual#hug, player_action#untying'), 'source#kissing, mutual#hug, untying');
+  const pl = cp[2];
+  assert.ok(/1\.4::black hair::/.test(pl.prompt) && /blue-purple hair ends below waist/.test(pl.prompt) && !/::blue-purple/.test(pl.prompt), '主角底色加重、漸層不加權');
+  assert.ok(/\bpurple hair\b/.test(pl.uc) && /\bblue hair\b/.test(pl.uc), '主角擋整頭藍紫');
+  assert.ok(/1\.3::silver crescent hair ornament::/.test(pl.uc) && /(^|, )crescent hair ornament/.test(pl.uc), '冷月新月髮飾（含形狀）進主角負面詞：' + pl.uc);
+  assert.ok(/nude/.test(pl.prompt), '兩人光著在被窩：主角也可以裸');
+  /* 半脫吻頸：她內衫滑到腰，主角照穿 */
+  r = mk({ scene: 'bedroom, night', outfit: 'topless, clothes around waist', action: 'leaning back', expression: 'blush', player_action: 'kissing her neck from behind', player_outfit: 'nude, completely nude' });
+  r.c.farmChatImage('甲', 'doctor', 'shy', '', true, { view: 'third', look, place: '玩家家裡的臥房，燭光下', msg: '（從背後解開妳的內衫，讓它滑到腰間，親妳的背）', reply: '（她倚入妳的懷中）', card: { where: '臥房', wear: '內衫半褪' } });
+  p = nai(r.calls);
+  assert.ok(!/\bnude\b/.test(p.characterPrompts[1].prompt) && /light blue hanfu/.test(p.characterPrompts[1].prompt), '主角不跟著脫：' + p.characterPrompts[1].prompt);
+  assert.ok(/topless/.test(p.characterPrompts[0].prompt), '她照脫');
+  /* 第三人稱 5 位妻子同床＋主角＝6 個角色欄位 */
+  const five = ['xiangning', 'meier', 'lengyue', 'doctor', 'qianmom'];
+  r = mk({ scene: 'bedroom, night', outfit: 'sleepwear', action: 'lying in bed', expression: 'smile', player_action: 'lying in the middle', player_outfit: 'sleepwear', others: five.slice(1).map(id => ({ id, outfit: 'sleepwear', action: 'lying in bed', expression: 'smile' })) });
+  r.c.farmEventImage('甲', 'xiangning', 'bed', false, look, { view: 'third', others: five.slice(1), place: '同床' });
+  cp = nai(r.calls).characterPrompts;
+  assert.strictEqual(cp.length, 6, '5 位＋主角＝6 欄');
+  assert.ok(/blue-purple hair ends/.test(cp[5].prompt), '主角在第 6 欄沒被截掉');
+  r.c.farmEventImage('甲', 'xiangning', 'bed', false, look, { others: five.slice(1), place: '同床' });
+  assert.strictEqual(nai(r.calls).characterPrompts.length, 5, '第一人稱 5 人不畫主角');
+});
+
+test('farm：錢金鈴實測修正——內衫滑到腰不補抹胸、冷月保住自己的新月、聊天不叫主角孩子', () => {
+  const c = load(farmStubs());
+  assert.strictEqual(c.farmNoKidTalk_('小紅，妳這孩子，真拿妳沒辦法。'), '小紅，妳這傢伙，真拿妳沒辦法。');
+  assert.strictEqual(c.farmNoKidTalk_('妳這壞心眼的孩子'), '妳這壞心眼的傢伙');
+  assert.ok(!/孩子|丫頭/.test(c.farmNoKidTalk_('傻丫頭，好孩子')), '傻丫頭、好孩子也換');
+  assert.ok(c.farmNoKidTalk_('寶兒是我撿到的孩子').includes('孩子'), '說別人家孩子的不動');
+  assert.ok(!/crescent hair ornament/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')) || !/1\.3::/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')), '角色之間不加重擋髮飾');
+  assert.ok(/1\.3::silver crescent hair ornament::/.test(c.farmCrossUc_('silver crescent hair ornament', 'black hair', true)), '主角那欄加重');
+  assert.ok(/1\.5::silver crescent hair ornament::, 1\.3::crescent hair ornament::/.test(c.farmWeightLook_('black hair, silver crescent hair ornament', true)), '三人以上冷月的新月加重');
+  assert.ok(!/crescent/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair', false, true)), '三人以上角色之間不互擋髮飾');
+  assert.ok(/single white streak/.test(c.farmCrossUc_('black hair, streaked hair, single white streak', 'black hair, gradient hair', true)), '白芷的挑染進主角負面詞');
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ scene: 'bedroom, night', outfit: 'white inner robe, clothes around waist, bare back', action: 'leaning back', expression: 'blush' }) } }] })); return resp(200, ''); } };
+  load(st).farmChatImage('甲', 'doctor', 'shy', '', true, { place: '玩家家裡的臥房', msg: '讓內衫滑到腰間', reply: '（她任由內衫滑到腰間）' });
+  const nb = calls.filter(x => /novelai/.test(x.u)).pop().body;
+  assert.ok(/topless/.test(nb.input) && /bandeau/.test(nb.parameters.negative_prompt || JSON.stringify(nb.parameters.v4_negative_prompt)), '內衫滑到腰：補 topless、擋抹胸');
+});
+
+test('farm：成人模式尺度膠囊——標準／大膽／全開，只載入那一級、關閉成人模式一律標準、存進存檔', () => {
+  const run = (adult, heat) => {
+    const st = farmStubs(); const calls = [];
+    st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+    st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+    st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: '（她靠過來）嗯。', mood: 'shy', affinity: 1, summary: 's', scene: 'bedroom, night', outfit: 'sleepwear', action: 'lying in bed', expression: 'blush' }) } }] })); return resp(200, ''); } };
+    const c = load(st);
+    c.farmChat('甲', 'doctor', '抱抱', { adult, heat });
+    c.farmChatImage('甲', 'doctor', 'shy', '', adult, { msg: '抱抱', reply: '（她靠過來）嗯。', place: '臥房', heat });
+    const or = calls.filter(x => /openrouter/.test(x.u)).map(x => x.body.messages[0].content);
+    const nai = calls.filter(x => /novelai/.test(x.u)).pop().body;
+    return { chat: or[0], dir: or[1], input: nai.input, neg: JSON.stringify(nai.parameters.v4_negative_prompt) };
+  };
+  const std = run(true, 'std'), bold = run(true, 'bold'), max = run(true, 'max'), off = run(false, 'max');
+  assert.ok(!/HEAT:/.test(std.dir) && !/尺度：/.test(std.chat) && !/seductive|explicit/.test(std.input), '標準＝現在的版本，不加東西');
+  assert.ok(/HEAT: BOLD/.test(bold.dir) && !/HEAT: FULL/.test(bold.dir) && /尺度：大膽/.test(bold.chat) && /seductive, sultry, flushed face/.test(bold.input), '大膽：只載入大膽那一級');
+  assert.ok(/HEAT: FULL/.test(max.dir) && !/HEAT: BOLD/.test(max.dir) && /尺度：全開/.test(max.chat) && /nsfw, explicit/.test(max.input) && /convenient censoring/.test(max.neg), '全開：nsfw explicit、擋遮擋');
+  assert.ok(/loli/.test(max.neg) && /loli/.test(bold.neg), '每一級都擋幼態');
+  assert.ok(!/HEAT:/.test(off.dir) && !/尺度：/.test(off.chat) && !/explicit/.test(off.input), '成人模式關閉：尺度一律當標準');
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(html.includes("if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';") && html.includes('function heatSel()') && (html.match(/heat: heatSel\(\)/g) || []).length === 5, '存進存檔（migrate 預設標準）、聊天／生圖／群聊都帶尺度');
+});
+
+test('farm：第一人稱互動看得到——她抱妳、親額頭補上鏡頭，target# 那一方（玩家）拿掉', () => {
+  const c = load(farmStubs());
+  assert.strictEqual(c.farmPovContact_('source#hug, target#patting back, arms around player'), 'hug, arms around viewer');
+  assert.strictEqual(c.farmPovContact_('source#hug, smiling'), 'hug, smiling, hugging viewer, arms around viewer, face close to viewer');
+  assert.ok(/hugging viewer from behind/.test(c.farmPovContact_('source#hug from behind, chin resting on shoulder')), '從背後抱');
+  assert.ok(!/#|player/.test(c.farmPovContact_("source#kissing, target#forehead, player's shoulder")), '沒有 # 也沒有 player');
+});
+
+test('farm：尺度膠囊拉開差距——大膽主動撩；玩家明說光著每一級都畫光著（蓋過睡衣）', () => {
+  const run = (heat, msg, adult) => {
+    const st = farmStubs(); const calls = [];
+    st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+    st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+    st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ scene: 'bedroom, night', outfit: 'thin white silk sleepwear', action: 'lying on bed, pov hands#touching waist', expression: 'blush' }) } }] })); return resp(200, ''); } };
+    const c = load(st);
+    c.farmChatImage('甲', 'qianmom', 'shy', '', adult !== false, { heat, msg: msg || '（在被窩裡光著身子從背後抱住妳）', reply: '妳這身子真燙人。', place: '玩家家裡的臥房，夜裡大家擠在同一張床上' });
+    return { input: calls.filter(x => /novelai/.test(x.u)).pop().body.input, chat: c.FARM_ROMANCE_RULE_(true, 'f', heat) };
+  };
+  const std = run('std'), bold = run('bold'), max = run('max');
+  assert.ok(/completely nude/.test(std.input) && !/sleepwear/.test(std.input), '標準：玩家明說光著也是光著，不是尺度問題');
+  const plain = run('std', '（鑽進被窩從背後抱住妳）');
+  assert.ok(/sleepwear/.test(plain.input) && !/completely nude/.test(plain.input), '沒說光著就照接續的睡衣');
+  const off = run('std', null, false);
+  assert.ok(!/completely nude/.test(off.input) && /convenient censoring/.test(off.input), '成人模式關閉：光著照樣用遮擋');
+  assert.ok(/completely nude/.test(max.input) && !/sleepwear/.test(max.input), '全開：玩家說光著就光著，蓋過睡衣');
+  assert.ok(/completely nude/.test(bold.input), '大膽：玩家說的光著也算');
+  assert.ok(/pov hands, touching waist/.test(max.input) && !/hands#/.test(max.input), 'pov hands# 寫歪的修好');
+  assert.ok(/主動撩/.test(bold.chat) && /露骨/.test(max.chat) && !/尺度/.test(std.chat), '聊天三級文字不同');
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
   const c = load({ HtmlService: { createHtmlOutputFromFile: f => { served.push(f); return html; } } });
   c.doGet({ parameter: {} }); c.doGet({ parameter: { game: 'catch' } }); c.doGet();
   assert.deepStrictEqual(served, ['Farm', 'Index', 'Farm']);
+});
+
+test('Farm.html：關閉生圖不偷畫、沒有 Q 版用頭像、女生對女生的「妳」保留', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(html.includes("HAS_GAS && imgOn() && (S.avatar.bodyTags") && /function introPortrait\(msg\) \{\s*if \(!imgOn\(\)\)/.test(html), '序章關閉生圖不畫立繪和 Q 版');
+  assert.ok(html.includes("(!manual && !imgOn())"), '發明圖示關閉生圖不自動畫');
+  assert.ok(html.includes('faceImg(id)') && html.includes('faceAttr(id)'), '沒有 Q 版用立繪頭像');
+  assert.ok(html.includes('今天\\u2060妳最大') && html.includes('倒像是\\u2060妳們嫁'), 'KEEP_NI');
+  assert.ok(html.includes("(S.avatar.outfit === 'farm' || !imgOn())"), '「我」頁面關閉生圖用預設立繪');
 });
 
 test('Farm.html 前端呼叫的後端函式都存在', () => {
@@ -872,6 +1281,16 @@ test('farm：劇情與圖一致的硬檢查——玩家說的脫衣、睡衣、�
   assert.ok(!/bedroom|disheveled|straddling/.test(B.scene + B.outfit + B.action) && B.outfit.includes('pink hanfu'));
   const E = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude, completely nude, wrapped in towel', action: 'sitting' }, '（她把浴巾裹得更緊）誰丟了？', '自家溫泉・泡澡中', 'hanfu');
   assert.ok(!/nude/.test(E.outfit) && E.outfit.includes('towel'));
+  const T1 = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude, completely nude', action: 'hug' }, '（她任由浴巾滑落至水面，靠進妳懷裡）傻瓜。 穿著：無；接觸：玩家解開浴巾並拉住她', '自家溫泉・泡澡中', 'white hanfu');
+  assert.ok(/nude/.test(T1.outfit) && !/towel/.test(T1.outfit), '浴巾滑落＋小卡寫無：不要硬加浴巾');
+  const T2 = c.farmGuardShot_({ scene: 'hot spring', outfit: 'nude', action: 'sitting' }, '（她拉緊浴巾，臉紅地別過頭）別看。', '自家溫泉・泡澡中', 'hanfu');
+  assert.ok(!/nude/.test(T2.outfit) && /towel/.test(T2.outfit), '拉緊浴巾還是裹著');
+  const N1 = c.farmGuardShot_({ scene: 'bedroom, night', outfit: 'sleepwear', action: 'hug from behind, in bed' }, '（她窩進妳懷裡，肌膚相貼）好暖。 穿著：無；接觸：玩家從背後抱住她', '玩家家裡的臥房，夜裡同床', 'red hanfu');
+  assert.ok(N1.outfit === 'nude, completely nude' && /in bed/.test(N1.action), '兩人光著鑽被窩：不改成睡衣');
+  const N2 = c.farmGuardShot_({ scene: 'bedroom', outfit: '', action: 'lying in bed' }, '（她鑽進被窩）晚安。 穿著：寢衣', '玩家家裡的臥房', 'red hanfu');
+  assert.ok(N2.outfit === 'sleepwear', '穿寢衣上床照舊是睡衣');
+  const U1 = c.farmGuardShot_({ scene: 'room', outfit: 'topless, clothes around waist, bare back', action: 'looking over shoulder' }, '（內衫半褪，滑到腰間，她回頭看妳）', '醫館後院', 'white hanfu');
+  assert.ok(/topless/.test(U1.outfit), '內衫滑到腰：照畫');
   const F = c.farmGuardShot_({ scene: 'courtyard', outfit: 'white silk sleepwear', action: 'holding spear' }, '（她在院子裡耍了一套槍法）起來陪本將練槍！', '妳的農場', 'pink hanfu');
   assert.ok(F.outfit === 'pink hanfu');
   const G = c.farmGuardShot_({ scene: 'bedroom', outfit: 'white silk sleepwear', action: 'lying in bed' }, '（她換上睡衣鑽進被窩）', '妳家臥房', 'pink hanfu');
@@ -892,4 +1311,28 @@ test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動�
   assert.ok(/pastel colors/.test(s.input));
 });
 
+test('生圖模型：聊天／事件／立繪／發明圖鑑卡用 V4.5，Q 版用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
+  const c0 = load({});
+  const p5 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶' }), p45 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶', model: 'nai-diffusion-4-5-full' }), bad = c0.buildNaiPayload_({ prompt: 'cat', model: 'nai-diffusion-9' });
+  assert.strictEqual(p5.model, 'nai-diffusion-5-full'); assert.strictEqual(p5.parameters.params_version, 4); assert.ok(p5.input.includes('high complexity') && p5.input.includes('Text: 茶'));
+  assert.strictEqual(p45.model, 'nai-diffusion-4-5-full'); assert.strictEqual(p45.parameters.params_version, 3); assert.ok(!p45.input.includes('complexity') && !p45.input.includes('Text:') && p45.input.includes('very aesthetic'));
+  assert.ok(p45.parameters.v4_prompt && p45.parameters.v4_negative_prompt && p45.parameters.width * p45.parameters.height <= 1048576 && p45.parameters.steps <= 28, 'V4.5 一樣走 v4_prompt、免費範圍');
+  assert.strictEqual(bad.model, 'nai-diffusion-5-full', '不認得的模型退回 V5');
+  const run = (quota, fn) => {
+    const sent = [];
+    const c = load(Object.assign(farmStubs(), { quota, PropertiesService: props({ OAPIKEY: 'k', NAI_API_KEY: 'n' }), LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+      UrlFetchApp: { fetch: (u, o) => { if (/novelai/.test(u)) sent.push(JSON.parse(o.payload).model); return /openrouter/.test(u) ? resp(200, JSON.stringify({ choices: [{ message: { content: '{"scene":"upper body","action":"smile"}' } }] })) : resp(200, ''); } } }));
+    let err = null; try { fn(c); } catch (e) { err = e.message; }
+    return { sent, err };
+  };
+  let r = run(undefined, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmEventImage('甲', 'xue', 'spring', false, 'a', {})); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmPlayerImage('甲', { base: 'a', body: '', outfit: 'robe' }, false, 'stand')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
+  r = run(10, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '剩約 173 張（不到 200）就不送 V5');
+  r = run('fail', c => c.generateNaiImage_({ prompt: 'cat' })); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '讀不到額度也不送');
+  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V4.5 不受 V5 額度影響');
+  r = run(10, c => c.farmInventIcon('甲', 'a bamboo flute', false, '竹笛')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], '發明圖鑑卡用 V4.5');
+  const card = (require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8').match(/const FARM_ICON_CARD_ = \{[\s\S]*?\n\};/) || [''])[0]; assert.ok(card.includes('{item}') && !/transparent/.test(card) && /frame, border/.test(card), '圖鑑卡固定模板：不去背、AI 不畫框');
+});
 console.log(pass + ' passed');

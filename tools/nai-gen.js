@@ -14,10 +14,11 @@
 //   --size  也可以寫 WxH（例如 768x1344、1536x640），超過免費像素量會自動等比縮小
 //   --style 畫風預設組（sweet official anime painterly flat manga ink）；--style none 不加任何預設畫風，完全照 --prompt
 //   --raw   不加畫風、不加品質詞，提示詞原封不動（使用者指定特殊畫風時用）
+//   --model 模型（例：nai-diffusion-4-5-full），不寫就用遊戲的 NAI_MODEL_
 //   --steps 步數（上限 28，免費範圍）
 //   --from  上一張圖旁邊的 .json：沿用它的所有參數（含 seed），命令列再寫的參數會覆蓋，方便「同一張改一點」
 //   --list-styles 列出畫風預設組
-//   --transparent  官方透明背景開關（tag_hint_transparent_background＋提示詞補 2.1::transparent background::）；提示詞本來就有 transparent background 時自動打開，--no-transparent 關掉
+//   --transparent  只在提示詞補 2.1::transparent background::（官方去背只用提示詞；2026-11-29 使用者規定：不送 tag_hint_transparent_background、straight_alpha 或任何額外功能參數）
 // 每張圖旁邊會存一份同名 .json（參數＋最終提示詞），之後可以用 --from 重畫或微調。
 const fs = require('fs');
 const path = require('path');
@@ -82,22 +83,23 @@ const payload = ctx.buildNaiPayload_({
   scale: used.scale ? Number(used.scale) : undefined,
   steps: used.steps ? Number(used.steps) : undefined
 });
-used.seed = String(payload.parameters.seed);   /* 隨機 seed 也記下來，才能重畫同一張 */
+used.seed = String(payload.parameters.seed);
+used.model = pick('model');
+if (typeof used.model === 'string') payload.model = used.model;   /* --model nai-diffusion-4-5-full（2026-11-29 使用者指定開發生圖暫用 V4.5 Full；遊戲本身仍是 Api.js 的 NAI_MODEL_） */   /* 隨機 seed 也記下來，才能重畫同一張 */
 
 const p = payload.parameters;
-/* NovelAI 官方的「Transparent BG」開關：提示詞有 transparent background（或加 --transparent）就同時打開官方欄位
-   tag_hint_transparent_background（image.novelai.net/docs/doc.json 的 image.RequestParameters，布林值，只是給模型的提示，不另外收費）。
-   網頁版的開關就是「提示詞加 transparent background＋這個欄位」兩件事一起做。--no-transparent 可關掉。 */
-if (!opt['no-transparent'] && (opt.transparent || /transparent background/i.test(payload.input))) {
-  p.tag_hint_transparent_background = true;
-  p.straight_alpha = true;   /* 官方文件 image.RequestParameters 的 straight_alpha：半透明邊緣用直通透明，邊緣顏色不會發黑 */
-  if (!/transparent background/i.test(payload.input)) payload.input += ', 2.1::transparent background::';
-}
-console.log('transparent_bg_hint', Boolean(p.tag_hint_transparent_background));
+/* 官方去背只用提示詞（2026-11-29 使用者規定）：只寫 2.1::transparent background::，
+   絕對不送 tag_hint_transparent_background、straight_alpha 或其他額外功能參數。--transparent 只是幫忙補提示詞。 */
+if (opt.transparent && !/transparent background/i.test(payload.input)) payload.input += ', 2.1::transparent background::';
+delete p.tag_hint_transparent_background;
+delete p.straight_alpha;
+console.log('model', payload.model);
 console.log('size', p.width + 'x' + p.height, 'steps', p.steps, 'scale', p.scale, 'n', p.n_samples, 'seed', p.seed, 'adult', Boolean(opt.adult));
 console.log('prompt:', payload.input);
 console.log('uc:', p.negative_prompt);
 if (opt.dry) process.exit(0);
+const quota = require('./nai-quota');
+quota.guard('before');   /* 剩餘使用量低於 200 張或 Anlas 被扣就拒絕送出 */
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nai-'));
 const req = path.join(tmp, 'req.json');
@@ -118,4 +120,5 @@ fs.rmSync(tmp, { recursive: true, force: true });
 const side = opt.out.replace(/\.[^./]+$/, '') + '.json';
 Object.keys(used).forEach(k => used[k] === undefined && delete used[k]);
 fs.writeFileSync(side, JSON.stringify({ args: used, final: { prompt: payload.input, uc: p.negative_prompt, width: p.width, height: p.height } }, null, 2));
+quota.guard('after');
 console.log('saved', path.resolve(opt.out), '（參數：' + path.resolve(side) + '）');

@@ -20,6 +20,7 @@
 | 蘇媚兒 | 香凝閣紅牌・舞姬 | 香凝閣（點牌 1000） | 出貨總額 1 萬、贖身費 20000 | 出貨 +15% |
 | 冷月 | 香凝閣紅牌・劍舞 | 香凝閣（點牌 1200） | 釣過 20 條魚、贖身費 25000 | 雜物一下清掉；釣魚變簡單 |
 | 小桃 | 香凝閣侍女 | 香凝閣（免費） | 贖身費 3000 | 每天澆 6 株、餵飽動物、早餐體力 120 |
+| 溫晚棠（隱藏） | 香凝閣老闆娘 | 香凝閣後樓（三位紅牌都娶了才登場） | 買下香凝閣地契 | 三位紅牌每天早上回閣表演，體力 +30；香凝閣成自家生意，小桃管帳 |
 
 - **可以娶多位（後宮）**，所有妻子的婚後加成都會疊加。
 - 每個人的對話仍然各自獨立，但每次對話時伺服器會告訴 AI 主角的感情狀況：妻子名單（順序、第幾天成親）、她自己排第幾、多久沒來找她；每個人對後宮的態度不同（`FARM_CAST_.harem`），會依個性反應。
@@ -54,3 +55,10 @@
 | 冷月 × 蘇媚兒 | 香凝雙姝 | 每天早上跳舞，體力 +20 |
 | 柳如煙 × 尹玲瓏 | 酒骰老相好 | 每天分紅 1 貫 |
 | 白芷 × 林翠微 | 醫館與獵弓 | 每天草藥 2、香菇 1 |
+
+## 隱藏角色：青樓老闆娘（2026-11-29 外型定案，名字、劇情待定）
+- 香凝閣真正的老闆娘，三位青樓姑娘（沈香凝、冷月、蘇媚兒）都被娶走後才出現。成年女性，成熟但年輕美麗（不要畫老）。
+- 外型：銀白直長髮、頭兩側紅色彼岸花加紅流蘇髮飾、紅眼、上挑眼、紅眼影、大胸（large，跟錢金鈴同級）；紅黑交領長衫（黑外袍、紅內衫、金繡、露乳溝）、手持團扇；冷豔微笑。
+- 立繪（V4.5 Full 淡水彩背景）：`/mnt/project-files/qa/portraits-v45/madam/madam-final-{clothed,nude}.png`，提示詞在同名 .txt。
+- 外型提示詞：`mature female, young adult, white hair, silver hair, very long hair, straight hair, red spider lily, hair flower, multiple hair flowers, red flowers on both sides of head, red tassel hair ornament, red eyes, tsurime, red eyeshadow, large breasts`；服裝 `chinese clothes, red and black hanfu, black outer robe, red inner robe, gold embroidery, cleavage, wide sleeves, holding hand fan, round fan`；表情 `cold smile, closed mouth`。
+- 跟尹玲瓏（銀髮雙丸子、黑旗袍）要分開：老闆娘是放下的直長髮、紅彼岸花、紅黑漢服。

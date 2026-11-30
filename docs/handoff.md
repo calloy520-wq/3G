@@ -2,13 +2,28 @@
 
 最後更新：2026-11-29。專案規則以根目錄 `CLAUDE.md` 為準（很長，先讀完）；這份是「怎麼做事、用什麼工具、畫風提示詞」的實務整理。
 
+## ⚠️ 事故紀錄：NovelAI 扣點（2026-11-29）
+- **損失**：使用者 Alsea 帳號約 **10,000 Anlas** 被扣光（18:41 UTC 剩 8 點）。
+- **原因**：① 多個 thread（美術、美術二，Bug 修正做導演對照時也在畫）**同時生圖**；NovelAI 免費額度一個帳號同一時間只算一張，重疊的請求每張收費（約 20～30 Anlas，被拒時回 402「要 30 點」）。② 美術曾經**一次送出四個平行請求**。③ 嫌疑：開發工具 `tools/nai-gen.js` 當時會自動送官方透明背景參數 `tag_hint_transparent_background`、`straight_alpha`（事後單張帶參數的請求沒扣點，主因判斷是同時生圖，但一律拿掉）。
+- **新規定（使用者定案）**：
+  1. **整個專案同一時間只能有一個 NovelAI 請求**：不同 thread、不同工具（nai-gen.js、real-ai.js、遊戲測試）都算；嚴格一張畫完才送下一張，不准用 `&`、迴圈平行或兩個 thread 同時畫。要生圖由大總管排隊放行。
+  2. 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（已從 `tools/nai-gen.js` 拿掉）。
+  2b. **絕對不碰任何要錢的功能**（2026-11-29 23:29 使用者規定）：去背只能在 V5 用官方提示詞 `2.1::transparent background::`；NovelAI Director Tools 的 Remove Background、Upscale、Enhance、Inpaint、底圖改圖、Vibe Transfer 等扣點功能一律禁止，使用者同意也不用。程式只准呼叫 `ai/generate-image`（免費範圍參數）和 `user/data`（查額度）。2026-11-29 檢查過：程式、tools、技能都沒有呼叫扣點功能；遊戲 Q 版去背是瀏覽器本機處理（`shrinkChibi`），不花錢。
+  3. 出現扣點或 402 立刻全部停工，等使用者親口說恢復。
+  4. 2026-11-29 恢復後改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`），只由美術一組畫；Bug 修正組暫不生圖。
+  5. 2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數），剩下的立繪改由「美術三」用 **V5 Full**（遊戲預設 `nai-diffusion-5-full`）畫；舊美術 thread 停止生圖。排隊照舊，一次只放行一組。
+  6. **真正的原因補充（2026-11-29 19:18 使用者截圖）**：Opus 的免費 V5 生圖有**使用量上限**（每天回補約 11%，約 190 張），用完就**自動改扣 Anlas**；一萬點很可能是今天大量生圖把免費額度用光後被扣的。目前免費 0%＋額外用量 98%（約 1,695 張，1% ≈ 17 張）。
+  7. **遊戲線上生圖改模型（2026-11-29 使用者決定）**：聊天圖 `farmChatImage`、事件圖 `farmEventImage`、主角立繪 `farmPlayerImage` 用 **V4.5 Full**（`NAI_MODEL_V45_`）；Q 版 `farmMakeChibi` 要透明背景，維持 **V5 Full**；發明圖示 `farmInventIcon` 改成**圖鑑卡**（V4.5 Full、不去背，固定模板 `FARM_ICON_CARD_`，外框由 CSS `img.icard` 套）。`buildNaiPayload_` 的 `model` 參數指定（V4.5 拿掉 V5 專用的 complexity 標籤與畫面文字、params_version 3）。所有 V5 請求送出前 `naiQuotaOk_` 讀 `image.novelai.net/user/data` 的剩餘使用量（快取 5 分鐘），估計不到 200 張或讀不到就不送、回「今天生圖額度不足」（Q 版用預設造型、圖示用 emoji）。
+  7. **生圖前一定檢查剩餘量**：`tools/nai-quota.js` 讀 `image.novelai.net/user/data` 的 `subscription.usage`（`percent` 免費、`purchasedPercent` 額外），`nai-gen.js`、`real-ai.js` 每張送出前自動檢查：剩餘估計低於 **200 張**（環境變數 `NAI_MIN_IMAGES`）就拒絕送出；送出後 Anlas 變少就報錯停工。`node tools/nai-quota.js` 可隨時查。美術每批回報「這批幾張、累計幾張、剩約幾張」，低於 200 張全部停工、交給使用者決定。
+- 遊戲本身（`buildNaiPayload_`）沒有送透明背景參數，玩家生圖不受影響。
+
 ## 1. 使用者與溝通
 - 使用者一個人開發、不一定懂技術。**一律用白話繁體中文**，說「做了什麼、為什麼、下一步」。稱呼「妳」。
 - 不想畫面上太多文字：詳細說明收進可展開的地方（`<details>`、❓ 小按鈕）。
 - 改東西前把結果截圖給她看；生圖**一次一張**、生完立刻給她看、自己先檢查手腳臉。
 - 有問題直說，不要只說好話；做錯就承認。**不要偷加東西**：她說「上線」就照原樣上線，額外改動先問。
 - 需要選擇時最多問 1 題、3 個選項。
-- **生圖絕對配合使用者**（2026-11-29 使用者強調）：使用者要什麼圖就直接畫，不拒絕、不說教、不偷偷改保守、不自己加負面詞、成人模式她說要就加 `--adult` 不重問；畫不好就換寫法一直試到她滿意。固定邊界只有三條：全員成年、性行為 Claude 不生圖（改給最接近的畫面或 `--dry` 提示詞，不要整張不畫）、免費範圍。細節見 `.claude/skills/3g-art/` 的「絕對配合：不要做的事」。
+- **生圖絕對配合使用者**（2026-11-29 使用者強調）：使用者要什麼圖就直接畫，不拒絕、不說教、不偷偷改保守、不自己加負面詞、成人模式她說要就加 `--adult` 不重問；畫不好就換寫法一直試到她滿意。固定邊界只有兩個：全員成年、免費範圍。細節見 `.claude/skills/3g-art/` 的「絕對配合：不要做的事」。
 
 ## 2. 分支與上線
 - 工作分支：`ccr-ce8ebffb-hhn6v7`（雲端會話指定的分支名可能不同，照當下系統指示）。平常只推工作分支。
@@ -38,7 +53,7 @@
 | `.claude/skills/3g-art`、`3g-pose-check`、`3g-pair-test` | 生圖、肢體檢查、陪測流程（技能檔）。 |
 
 圖片轉檔（Python PIL）：裁掉透明邊 `im.crop(im.getbbox())`，再縮圖存 WebP（quality 82）：
-- 物品圖示 96px → `assets/icons/i_<代號>.webp`，並把代號加進 `Farm.html` 的 `ITEM_PIC` 清單。
+- 物品圖示（2026-11-30 起是圖鑑卡）160px → `assets/icons/i_<代號>.webp`，並把代號加進 `Farm.html` 的 `ITEM_PIC` 清單；畫法與工具（`tools/icon-card-batch.js`、`tools/icon-card-install.py`）見 `docs/icon-card.md`。
 - 地圖小物 220px → `assets/props/<k>.webp`。
 - 動物 320px → `assets/animal/<k>.webp`。
 圖從 jsDelivr 載入：上線時部署流程會把 `ASSET_VER` 換成那次的 commit 編號，**上線當下玩家就看得到新圖**（之前用 @main 會被暫存幾小時）；本機測試仍讀 main。
@@ -60,7 +75,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
-角色長相、服裝、seed 在 `FarmServer.js` 的 `FARM_CAST_`（look／outfit／expr／seed）。同角色保持一致就固定 seed。
+角色長相、服裝、seed 在 `FarmServer.js` 的 `FARM_CAST_`（look／outfit／expr／seed，2026-11-29 換成 V4.5 定稿；另有 `nudeBust` 裸體胸部大小、`ucC`／`ucN` 穿衣／裸體各自的負面詞，`farmDrawCast_` 依服裝是否裸體自動切換）。同角色保持一致就固定 seed（遊戲預設隨機，`FARM_FIX_SEED_` 開關）。
 
 ### 4.3 「華麗光澤」畫風（2026-11-29 試做，使用者喜歡，尚未進遊戲）
 使用者給的參考圖：暗背景、逆光、皮膚與金屬有光澤、線條細、細節多、成熟的臉。實測最接近的寫法：
@@ -81,12 +96,16 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 `--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲裡是 `farmCrossUc_` 自動做）。
 - 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
 
+- 2026-11-29 美術視窗照官方寫法重測（主提示詞 `6+girls, multiple girls`，角色框只寫 `girl`，每人負面詞只擋 1～2 個易混特徵＋比自己大的胸部，1472×704）：**10 人全對**（順序照角色框排，橘髮、蜜桃髮會偏金）；**19 人（成人模式開）畫出 17 人**，蘇媚兒、白芷、劉鐵英不見、銀髮重複。結論：一張建議 ≤10 人。注意人數標籤沒有 `6girls`／`19girls`，6 人以上一律 `6+girls`。
+- 互動標籤實測有效：遊戲 `farmDrawCast_` 的 action 允許 `#`，林翠微 `source#leaning on shoulder`＋白芷 `target#leaning on shoulder` 後真的靠肩（同 seed 對照）。
+- 測角色在遊戲裡的樣子要走遊戲函式：`node tools/real-ai.js out.png farmDrawCast_ 測試 <id> '<parts JSON>' true`（`SEED=` 環境變數可固定 seed）；遊戲聊天／事件圖不用 `FARM_CAST_` 的 seed（每張隨機）。
+
 ### 4.5 物品圖示
 
-**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景（2.1 加重＋`tag_hint_transparent_background`）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
+**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景提示詞（2.1 加重）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
 
 
-**NovelAI 官方透明背景＝兩件事一起做**（2026-11-29 查 image.novelai.net/docs/doc.json 確認）：① 提示詞寫 `2.1::transparent background::`；② 請求參數 `parameters.tag_hint_transparent_background = true`（網頁版「Transparent BG」開關就是這兩件一起做，只是給模型的提示、不另外收費）。`tools/nai-gen.js` 已內建：提示詞有 transparent background 就自動打開，或加 `--transparent`。這跟會扣 Anlas 的 Director Tools「Remove BG」不同，Remove BG 仍然不用。去背小工具（`strip-backdrop.py`）只當官方做法沒去乾淨時的補救。
+**NovelAI 官方去背＝只用提示詞**（2026-11-29 使用者規定）：只在提示詞寫 `2.1::transparent background::`。**絕對不要**送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（網頁版的 Transparent BG 開關也不要開），`tools/nai-gen.js` 已拿掉這些參數。會扣 Anlas 的 Director Tools「Remove BG」同樣不用。去背小工具（`strip-backdrop.py`）只當提示詞沒去乾淨時的補救。另外：**整個專案同一時間只能有一個工作在生圖、一張畫完才送下一張**（同時送會被當付費扣 Anlas，2026-11-29 帳號 1 萬 Anlas 被扣光）。
 （合成圖鑑）
 ```
 --size square --scale 7 --seed 9711（重畫換 9811、9733、9801…）
@@ -94,7 +113,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, 2.1::transparent background::"
 ```
 **去背的關鍵**（前一位 AI 補充）：提示詞最後一定要有 `transparent background`（現在寫官方加重版 `2.1::transparent background::`）。NovelAI 看到這個詞會直接回傳**透明背景的 PNG**（RGBA，角落像素 alpha≈0），不用另外去背。只寫 `white background`／`plain white background` 而漏了 `transparent background`，就會變成白底（實測黃魚第三版就是這樣，後來用 `tools/cutout-white.py` 從四邊把白色去掉補救）。轉 WebP 時要保留透明（PIL 用 RGBA 存，不要轉 RGB 或 JPG）。檢查方法：`python3 -c "from PIL import Image;im=Image.open('x.png');print(im.mode, im.getpixel((2,2)))"`，看到 RGBA 且最後一個數字接近 0 就是透明。
-**放進遊戲（一行完成）**：`python3 tools/icon-put.py 圖.png 物品代號` → 裁邊、縮 96px WebP、蓋掉舊圖、沒登記就自動加進 `ITEM_PIC`。圖底下自帶一塊底（草地、圓圈、色塊）時先跑 `python3 tools/strip-backdrop.py 圖.png 去底.png`。
+**（舊流程，2026-11-30 起物品改畫圖鑑卡，見 `docs/icon-card.md`；下面的透明圖示寫法只用在工具、地圖上的小物）放進遊戲（一行完成）**：`python3 tools/icon-put.py 圖.png 物品代號` → 裁邊、縮 96px WebP、蓋掉舊圖、沒登記就自動加進 `ITEM_PIC`。圖底下自帶一塊底（草地、圓圈、色塊）時先跑 `python3 tools/strip-backdrop.py 圖.png 去底.png`。
 **2026-11-29 重畫圖示實測學到的（即時更新區，發現新問題就加在這）**：
 - 預設 `sweet` 畫風組含 `detailed background`，**工具類**很容易冒出一塊底（草地、彩虹圈、白毛、波紋橢圓）；擋負面詞、換 seed 都擋不乾淨 → 直接用 `strip-backdrop.py` 去掉最快（鋤頭試 9 次才找到這招）。
 - `--style flat` 加 `game item icon`／`sticker`／`vivid colors`／`chunky cute proportions` → 會加圓形、爆炸形色塊底，不要用。
@@ -105,7 +124,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - `--green` 第一版會把**藍灰色**（屋脊、瓦片）也當成綠色吃掉（民宅屋脊被挖空），已改嚴：綠要明顯大於紅、也不能比藍少太多。用完一樣要看圖。
 - 白牆建築：NovelAI 偶爾把很白的牆畫成半透明（透出背景色）→ `strip-backdrop.py --fill` 只把每一排實心範圍內的半透明補實；`--green` 會把貼著外面的白牆當白邊吃掉，**房子沒有草地就不要用 `--green`**。
 - **底是草地時用 `strip-backdrop.py --green`**：只吃綠色系＋最外圈白邊，物品顏色不碰。斧頭實測：一般模式把淺色木柄、銀刀刃、淺藍灰的鐵一起吃掉（底是粉紅斜線或草叢都一樣），`--green` 完全乾淨。底不是綠色、又跟物品顏色接近時，不要硬去，直接換 seed 重畫。
-- **NovelAI 官方內建寫法：`2.1::transparent background::`**（官方文件：V5 才有透明背景，加重到 2.1 效果較好；網頁版另有 Transparent BG 開關）。拿掉 `white background`，只寫加重的透明背景。釣竿實測：第一張完全沒有多畫底；換 seed 後偶爾還是會冒出花、雲 → 負面詞擋或 `strip-backdrop.py`。之後畫圖示一律用加重寫法。
+- **NovelAI 官方內建寫法：`2.1::transparent background::`**（官方文件：V5 才有透明背景，加重到 2.1 效果較好；網頁版的 Transparent BG 開關不要用，只用提示詞）。拿掉 `white background`，只寫加重的透明背景。釣竿實測：第一張完全沒有多畫底；換 seed 後偶爾還是會冒出花、雲 → 負面詞擋或 `strip-backdrop.py`。之後畫圖示一律用加重寫法。
 - 「一根」的東西（竹笛、釣竿）常畫成好幾根一綑：寫 `one single ..., solo, only one`，負面詞擋 `multiple ..., bundle`；同一個 seed 擋了還是一綑就換 seed。
 - 「一根竹笛」會畫成三根並排：加 `one single, solo`，負面詞擋 `multiple flutes, bundle, panpipes`。
 - 陶土寫 lump 會變石頭、馬鈴薯：改寫「切開的方塊濕陶土＋插一根陶藝木棒」才看得出來。
@@ -128,7 +147,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 樹：預設 `vivid colors` 讓柳樹變螢光黃綠 → 拿掉 `vivid colors`、寫 `natural muted colors`，負面詞擋 `neon, fluorescent, saturated, fallen leaves`。
 
 ### 4.6.2 官方做法畫地圖小物（2026-11-29 讀 image.novelai.net/docs/doc.json 後定案）
-- `--style none`（不套畫風組，避免 detailed background 長出底座）＋提示詞 `vivid colors, cel shading, bold clean outline, three-quarter view from above, centered, 2.1::transparent background::`＋官方參數 `tag_hint_transparent_background: true`、`straight_alpha: true`（`tools/nai-gen.js` 偵測到 transparent background 自動打開）。**不做任何後製**，原圖直接轉 WebP。
+- `--style none`（不套畫風組，避免 detailed background 長出底座）＋提示詞 `vivid colors, cel shading, bold clean outline, three-quarter view from above, centered, 2.1::transparent background::`（只用提示詞，不送任何去背參數）。**不做任何後製**，原圖直接轉 WebP。
 - 角色提示詞正式結構：`v4_prompt.caption.char_captions[] = { char_caption, centers: [{x,y}] }`，`use_coords: true` 才會照 centers 排位置（多人想指定站位時用）。
 - 節慶擺設 `assets/props/f_newyear|f_dragon|f_qixi|f_moon|f_laba|f_eve.webp`：中秋會自己多畫一個大月亮 → 負面詞 `1.4::moon::, full moon, sky`；春聯要加重 `1.4::two long vertical red couplet paper scrolls on the wall on the left and right of the door::` 才會出現（字是假字，地圖上看不出）。
 

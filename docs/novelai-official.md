@@ -24,3 +24,15 @@
 - `{tag}` ×1.05、`[tag]` ÷1.05，可以疊。負面詞裡 `{}` 是「更要避開」。
 - 數字寫法（V4 以上）：`1.5::rain, night ::`，`::` 結束；0～1 是減弱。
 - **負數（V4.5 以上）**：`-1::hat ::` 可以直接讓帽子消失，比負面詞更精準；`-1::monochrome ::` 會把顏色找回來。官方建議：精準去掉某樣東西用負數加重，一長串不要的東西放負面詞。
+
+## 補充（2026-11-29 美術視窗再讀官方 6 頁：multiplecharacters、tags、strengthening-weakening、undesiredcontent、qualitytags、models）
+- 人數標籤只放 base prompt（`2girls, 2boys, outdoors`），角色提示詞只寫 `girl`／`boy`／`other`，不加數字。V4 最多 6 人、V5 最多 22 人。
+- 字數上限：V5 Full 約 1471 token（base＋所有角色加總），V4／V4.5 約 512。
+- 官方品質詞（V5 Full 標準）：`very aesthetic, masterpiece, no text`，接在最後。遊戲多加 `high complexity`，官方說一般圖用它沒問題。
+- 官方負面詞預設（網頁上的 Undesired Content 選單）：
+  - Heavy：lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page
+  - Human Focus：Heavy 再加 @_@, mismatched pupils, glowing eyes, bad anatomy
+  - Light：lowres, bad hands, bad anatomy, artistic error, sepia, white haze, worst quality, very displeasing, jpeg artifacts
+  - **差異**：遊戲的 `NAI_DEFAULT_UC_` 是自己寫的短版，沒有 artistic error、very displeasing、bad anatomy、multiple views 等。網頁版是在送出前把預設詞接上去；API 送 `ucPreset: 0` 會不會自動補還沒實測。
+- 負面詞欄裡括號意思相反：`{}` 更要避開、`[]` 比較不用避開。
+- V5 比較懂自然語言，也能用其他語言寫；但官方還是說標籤「很重要」。

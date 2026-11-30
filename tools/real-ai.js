@@ -29,6 +29,7 @@ const ctx = {
       const t = fs.mkdtempSync(path.join(os.tmpdir(), 'f-'));
       fs.writeFileSync(t + '/req', typeof o.payload === 'string' ? o.payload : JSON.stringify(o.payload || {}));
       if (/novelai/.test(url)) fs.writeFileSync(path.join(OUTDIR, 'last-nai.json'), fs.readFileSync(t + '/req'));
+      if (/novelai/.test(url)) require('./nai-quota').guard('before');   /* 剩餘使用量不夠或被扣點就拒絕送出 */
       if (/openrouter/.test(url)) fs.writeFileSync(path.join(OUTDIR, 'last-or.json'), fs.readFileSync(t + '/req'));
       const code = execFileSync('curl', ['-sS', '-o', t + '/res', '-w', '%{http_code}', '-X', (o.method || 'get').toUpperCase(), url,
         '-H', 'Content-Type: ' + (o.contentType || 'application/json'), '-H', 'Authorization: Bearer dummy-key', '--data-binary', '@' + t + '/req']).toString().trim();
