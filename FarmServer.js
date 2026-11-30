@@ -1150,7 +1150,7 @@ const FARM_ICON_RULE_ = 'icon 只描述成品本身「一樣東西」的外觀�
 // 不准出現在物品描述裡的字（背景、人、文字、外框、多個物品、畫風）：模板已經固定這些，AI 寫了會讓圖跑掉
 const FARM_ICON_BAN_RE_ = /\b(backgrounds?|backdrop|scenery|scene|landscape|room|table|tabletop|shelf|counter|people|person|persons|man|men|woman|women|girls?|boys?|hands?|holding|fingers?|text|words?|letters?|writing|labels?|logo|signs?|frames?|framed|border|cards?|many|several|multiple|pile|piles|group|collection|assorted|lighting|watercolor|style|illustration|realistic|photo)\b/gi;
 function farmIconPart_(v) {   /* 逗號分段，含禁字的整段丟掉（不留下斷掉的半句），回傳段落陣列 */
-  return String(v || '').toLowerCase().replace(/[^a-z0-9 ,'-]/g, ' ').split(',').map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 50).trim(); })
+  return String(v || '').toLowerCase().replace(/[^a-z0-9 ,'-]/g, ' ').split(',').map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 60).trim(); })
     .filter(function (t) { FARM_ICON_BAN_RE_.lastIndex = 0; return t && !FARM_ICON_BAN_RE_.test(t); });
 }
 // 物件 {item, look, marks} 或舊存檔的一句英文 → 一句乾淨的物品描述：本體在最前面，接材質顏色形狀，再接 1～2 個特徵
