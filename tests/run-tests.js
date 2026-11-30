@@ -1197,6 +1197,15 @@ test('從背後抱偵測：跪坐、跨坐、面對面不算', () => {
   ctx.farmBackHug_(o);
   assert.strictEqual(o.action, 'lying on back, target#hug');
   assert.strictEqual(o.player_action, 'straddling, source#hug');
+  const o2 = { action: 'lying on back, eyes closed, mutual#kiss, hug from behind', player_action: 'lying on side, facing another, mutual#kiss, hug from behind' };
+  ctx.farmBackHug_(o2);
+  assert.strictEqual(o2.action, 'lying on back, eyes closed, mutual#kiss, hug');
+  const o3 = { action: 'lying on back, target#hug from behind, kiss, back to another', player_action: 'lying on chest, head on another\'s chest, source#hug from behind, kiss' };
+  ctx.farmBackHug_(o3);
+  assert.strictEqual(o3.action, 'lying on back, target#hug, kiss');
+  const o4 = { action: 'sitting, target#hug from behind, back to another', player_action: 'sitting, source#hug from behind' };
+  ctx.farmBackHug_(o4);
+  assert.strictEqual(o4.player_action, 'sitting, source#hug from behind');
 });
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
@@ -1248,4 +1257,41 @@ test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的�
   assert.strictEqual(r.chars[0].uc, Y + ', single white streak, low bun');
   assert.strictEqual(r.chars[1].uc, Y + ', single hair bun');
   assert.strictEqual(r.chars[2].uc, Y);
+});
+test('小卡 head（誰的頭枕在誰哪裡）：照格式才算、她枕玩家只認大腿、拒絕不算；第一人稱鏡頭高低照它改', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.farmCleanCard_({ head: '玩家枕她的大腿' }).head, '玩家枕她的大腿');
+  assert.ok(/from below/.test(ctx.farmCardFacts_({ head: 'Alsea枕她的大腿' }, false, 'Alsea')));
+  assert.ok(/player_action lying on back, head on lap/.test(ctx.farmCardFacts_({ head: '玩家枕她的雙腿' }, true, 'Alsea')));
+  assert.ok(/from above/.test(ctx.farmCardFacts_({ head: '她枕玩家的大腿' }, false, 'Alsea')));
+  ['大腿', '無', '她枕玩家的肩膀', ''].forEach(h => assert.strictEqual(ctx.farmCardFacts_({ head: h }, false, 'Alsea'), ''));
+  assert.strictEqual(ctx.farmCardFacts_({ head: '玩家枕她的胸口', refuse: '是' }, false, 'Alsea'), '');
+  const a = ctx.farmHeadAngle_({ eyes: 'extreme close-up, from above', action: 'lying on back, looking at viewer' }, false, { card: { head: '玩家枕她的胸口' } });
+  assert.strictEqual(a.eyes, 'extreme close-up, from below');
+  assert.strictEqual(a.action, 'lying on back, looking down at viewer');
+  const b = ctx.farmHeadAngle_({ eyes: 'close-up, from below', action: 'lying on back, looking down at viewer' }, false, { card: { head: '她枕玩家的大腿' } });
+  assert.strictEqual(b.eyes, 'close-up, from above');
+  assert.strictEqual(b.action, 'lying on back, looking up at viewer');
+  const c = ctx.farmHeadAngle_({ eyes: 'extreme close-up, from above', action: 'lying on back, looking at viewer' }, false, { card: { head: '玩家埋在她的胸口' } });
+  assert.strictEqual(c.eyes, 'extreme close-up, from above');
+  const k = ctx.farmHeadAngle_({ eyes: 'close-up, from above', action: 'lying on back, looking at viewer' }, false, { msg: '我躺在她胸口上親吻她', card: { head: '玩家枕她的胸口' } });
+  assert.strictEqual(k.eyes, 'close-up, from above');
+  assert.ok(!/from below/.test(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, false, 'Alsea', '我躺在她胸口上親吻她')));
+  assert.ok(/toward her feet/.test(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, false, 'Alsea', '我枕在她胸口，往下看她的身體')));
+  assert.strictEqual(ctx.farmHeadAngle_({ eyes: 'close-up, from above', action: 'lying on back' }, false, { msg: '枕在她胸口看著她的肚子', card: { head: '玩家枕她的胸口' } }).eyes, 'close-up, from above, head out of frame, navel');
+  const n = ctx.farmHeadAngle_({ eyes: 'close-up, from below', action: 'lying on back, reaching toward viewer, outstretched hand, looking down at viewer' }, false, { msg: '我的頭靠在她頸邊，往下看她的身體', card: { head: '玩家枕她的脖子' } });
+  assert.strictEqual(n.eyes, 'close-up, from above, head out of frame, navel');
+  assert.strictEqual(n.action, 'lying on back');
+  assert.ok(/collarbone/.test(ctx.farmCardFacts_({ head: '玩家枕她的脖子' }, false, 'Alsea', '我的頭靠在她頸邊，往下看她的身體')));
+  const d = ctx.farmHeadAngle_({ action: 'sitting, looking at another' }, true, { card: { head: '玩家枕她的大腿' } });
+  assert.strictEqual(d.action, 'sitting, looking at another');
+});
+test('Farm.html：第四章後農場有工寮，三娘住工寮（人在哪、聊天地點、工寮面板），之前在黑街', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/get where\(\) \{ return S && S\.story && S\.story\.guards \? 'shed' : 'black'; \}/.test(html));
+  assert.ok(/MAPS\.farm = buildFarm\(lv, shedOn\(\)\)/.test(html));
+  assert.ok(/st\.guards = 1;[^\n]*\n\s*MAPS\.farm = buildFarm\(S\.houseLv \|\| 1, true\)/.test(html));
+  assert.ok(/shed: \{ name: '工寮', title: '農場旁的工寮'/.test(html));
+  assert.ok(/if \(id === 'shed'\) return openShed\(say\);/.test(html));
+  assert.ok(!/id === 'black' && story\(\)\.guards/.test(html));
 });
