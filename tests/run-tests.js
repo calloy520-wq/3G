@@ -1404,6 +1404,6 @@ test('farm：playthrough3——上一張光著就接續光著（主角也是）�
   assert.ok(k.keepNude === true && k.keepNudePlayer === true && /光著/.test(k.card.wear), '還在池子裡、沒說穿衣：兩人都接續光著');
   const k2 = c.farmKeepScene_({ prev: { scene: 'hot spring', outfit: 'nude', player: 'nude' }, msg: '起來吧', reply: '（她披上外衣）', card: { where: '溫泉池邊', wear: '外衣' }, place: '溫泉' });
   assert.ok(!k2.keepNude, '她披上衣服就不硬留光著');
-  assert.ok(/^white inner robe/.test(c.farmOuterOff_('red hanfu, gold embroidery, wide sleeves, white fur shawl, loose clothes, open collar', c.FARM_CAST_.qianmom.outfit).outfit), '脫外衣後補白內衫');
+  assert.ok(/^white inner robe/.test(c.farmOuterOff_('red hanfu, gold embroidery, wide sleeves, white fur shawl, loose clothes, open collar', 'red hanfu, gold embroidery, wide sleeves, white fur shawl').outfit), '脫外衣後補白內衫');
 });
 console.log(pass + ' passed');
