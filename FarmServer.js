@@ -645,6 +645,13 @@ function farmCardText_(card) {
   if (!c) return '';
   return [c.where ? '地點：' + c.where : '', c.doing ? '動作：' + c.doing : '', c.touch ? '接觸：' + c.touch : '', c.wear ? '穿著：' + c.wear : '', c.who ? '在場：' + c.who : ''].filter(Boolean).join('；');
 }
+/* 聊天 AI 要知道現在是白天還是夜晚（用文字寫，不只給數字；實測晚上 8 點它還說「大白天的」「光天化日」） */
+function farmDayPart_(clock) {
+  const m = String(clock || '').match(/^(\d{1,2})[:：](\d{2})/); if (!m) return '';
+  const h = Number(m[1]) % 24;
+  const part = h < 5 ? '深夜，天是黑的' : h < 7 ? '清晨，天剛亮' : h < 11 ? '上午，白天' : h < 13 ? '中午，白天' : h < 17 ? '下午，白天' : h < 19 ? '傍晚，太陽快下山' : h < 23 ? '晚上，天已經黑了' : '深夜，天是黑的';
+  return '現在時刻：' + part + '（' + h + ' 點左右）。' + (h >= 19 || h < 5 ? '說話和括號動作都要符合夜晚（點燈、月光），不要說「大白天」「光天化日」。' : '說話和括號動作要符合這個時段。');
+}
 function farmChat(name, genId, message, ctx) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[genId];
@@ -683,7 +690,7 @@ function farmChat(name, genId, message, ctx) {
   ].join('\n');
   const user = [
     c.place ? '你現在的地點與情境：' + String(c.place).slice(0, 120) + '（回覆要符合這個情境；這是這段聊天開始的地方，如果最近的對話裡你們已經一起走去別處，就照新的地點演，場景小卡的 where 也寫新地點）' : '',
-    '現在：' + String(c.date || '').slice(0, 30) + '。好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
+    '現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock) + '好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
     '感情狀況：' + love,
     '長期記憶：' + (summary || '（還沒有）'),
     '【歷史紀錄：以前已經發生過的對話，由舊到新，不是現在】\n' + (turns.length ? turns.map(function (t, i) { return (i + 1) + '. ' + (t.t ? '[' + t.t + '] ' : '') + '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('\n') : '（沒有）'),
@@ -816,7 +823,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，400 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（' + (talk ? '地點、姿勢、動作' : 'hot spring, steam, night...') + '），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
   ].join('\n');
   const user = [
-    '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。玩家名字：' + nm + '。',
+    '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock) + '玩家名字：' + nm + '。',
     '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (bed ? '（現在換了睡衣躺在床上）' : talk ? '' : '（現在在泡湯）') : '',
     '在場的角色：', people.join('\n'),

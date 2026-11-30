@@ -1351,4 +1351,10 @@ test('farm：圖 18／114 修正——夜裡不畫白天、玩家衣服用衣櫃
   const q = c.farmKeepOrnament_({ action: 'hair down, no hair ornament' }, '她拔下髮簪');
   assert.ok(/no hair ornament/.test(q.action), '說了拔下才拿掉');
 });
+test('farm：聊天提示詞用文字寫現在是白天還是夜晚', () => {
+  const c = load();
+  assert.ok(/晚上，天已經黑了/.test(c.farmDayPart_('20:00')) && /不要說「大白天」/.test(c.farmDayPart_('20:00')));
+  assert.ok(/下午，白天/.test(c.farmDayPart_('14:30')) && !/大白天/.test(c.farmDayPart_('14:30')));
+  assert.strictEqual(c.farmDayPart_(''), '');
+});
 console.log(pass + ' passed');
