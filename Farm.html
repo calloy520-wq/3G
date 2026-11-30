@@ -4298,11 +4298,11 @@
   /* 生圖排隊逾時（同時太多人畫）：自動等幾秒再試，最多 2 次（壓力測試 9 張同時送掉 2 張） */
   function naiBusy(err) { return /太多|忙碌/.test(String(err && err.message || '')); }
   function naiRetry(tries, waitId, again) { var w = document.getElementById(waitId); if (w) w.textContent = '（排隊中，稍等一下再畫…）'; setTimeout(function () { again(tries + 1); }, 3000 + Math.floor(Math.random() * 4000)); }
-  /* 聊天圖下面的兩顆按鈕：🎲 重畫＝同一份導演結果換種子（構圖不滿意）；🎬 重新導演＝導演重新讀這回合（圖文不符）。只記最近一張，不存檔 */
+  /* 聊天圖下面的兩顆按鈕：🎲 重抽＝同一份導演結果換種子（構圖不滿意）；🎬 重構＝導演重新讀這回合（圖文不符）。只記最近一張，不存檔 */
   var CHAT_REDO = null;
   /* 人稱換了：上一張只接地點、穿著、在場的人，姿勢和主角欄是另一個人稱的，不帶 */
   function shotSameView(sh) { return !sh || sh.view === viewMode() ? sh : { scene: sh.scene, outfit: sh.outfit, who: sh.who, day: sh.day }; }
-  function redoBar(id) { return CHAT_REDO && CHAT_REDO.id === id ? '<div id="imgRedo" style="margin-top:4px"><button type="button" data-redo="seed" style="font-size:12px;padding:3px 8px">🎲 重畫</button> <button type="button" data-redo="dir" style="font-size:12px;padding:3px 8px">🎬 重新導演</button></div>' : ''; }
+  function redoBar(id) { return CHAT_REDO && CHAT_REDO.id === id ? '<div id="imgRedo" style="margin-top:4px"><button type="button" data-redo="seed" style="font-size:12px;padding:3px 8px">🎲 重抽</button> <button type="button" data-redo="dir" style="font-size:12px;padding:3px 8px">🎬 重構</button></div>' : ''; }
   function drawChatImage(id, mood, scene, msg, reply, card, redo) {
     var say = document.getElementById('chatSay'), prevShot = redo ? redo.prev : (CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? shotSameView(CHAT_SHOT[id]) : null);
     var oldBar = document.getElementById('imgRedo'); if (oldBar) oldBar.remove();

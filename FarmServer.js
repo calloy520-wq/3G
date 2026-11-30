@@ -1660,6 +1660,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
   const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);
   if (waist) outer.outfit += ', topless';
+  if (FARM_NUDE_RE_.test(outer.outfit)) outer.outfit = outer.outfit.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/towel/i.test(x); }).join(', ');   /* 同一欄又寫光著又寫裹浴巾：光著為準 */
   parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(outer.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult) });
   if (waist) outer.uc = [outer.uc, 'bandeau, strapless, tube top, chest wrap, sarashi, bra'].filter(Boolean).join(', ');   /* loose collar 會被畫成皮項圈 */
   /* 同框的其他角色（最多 4 位：第一人稱她＋4 位＝5 人；第三人稱再加主角＝6 人） */
@@ -1667,6 +1668,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     const c = FARM_CAST_[o.id], nude = FARM_NUDE_RE_.test([o.outfit, o.action].join(' '));
     const h = farmHairLook_(farmCastLook_(c, nude), [o.outfit, o.action, o.expression].join(', '));
     const oo = farmOuterOff_(o.outfit, c.outfit);
+    if (FARM_NUDE_RE_.test(oo.outfit)) oo.outfit = oo.outfit.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/towel/i.test(x); }).join(', ');
     const of = farmTags_(farmNudeOutfit_(oo.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult), 160) || c.outfit;
     return { id: o.id, look: h.look, sig: h.look + ', ' + of, hairUc: [h.uc, farmCastUc_(c, nude, adult), oo.uc].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, of, farmTags_(o.expression, 80) || c.expr, farmAncientProps_(farmTags_(o.action, 160))].filter(Boolean).join(', ') };
   });
@@ -1692,7 +1694,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = (FARM_UC_LEAN_ ? FARM_UC_LEAN_TEXT_ + (modernOk ? '' : ', modern clothes') : 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame')) + (onBed ? ', candle, candles, petals' : '');
+  const uc = (FARM_UC_LEAN_ ? FARM_UC_LEAN_TEXT_ + (modernOk ? '' : ', modern clothes') : 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame')) + (onBed ? ', candle, candles, petals' : '') + (nudeOn && !/towel/i.test([parts.outfit].concat(others.map(function (o) { return o.prompt; })).join(' ')) ? ', towel, bath towel, convenient censoring, steam censor' : '');   /* 成人模式光著：不要自己補浴巾、蒸氣遮（溫泉實測三人都被包浴巾） */
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -1899,7 +1901,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   let parts = { outfit: nudeOutfit || ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, look: look };
   /* 導演：讀最近的對話與地點，在事件的場景裡重新決定構圖與姿勢（失敗就用固定畫面） */
   /* 導演自己讀劇情（事件台詞、最近對話、記憶）決定姿勢、服裝、構圖；ev 的固定畫面只在導演失敗時用 */
-  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', view: withPlayer ? 'third' : 'pov', look: look }), adult);
+  const d = farmDirect_(g, Object.assign({}, c, { event: adult === true && nudeOutfit ? Object.assign({}, ev, { outfit: nudeOutfit }) : ev, mood: 'shy', view: withPlayer ? 'third' : 'pov', look: look }), adult);
   if (d && (d.scene || d.action)) {
     parts = { orientation: d.orientation, outfit: d.outfit || nudeOutfit || ev.outfit, expression: d.expression || ev.expr, action: d.action || ev.action, scene: d.scene || ev.scene, look: look };
     if (Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
