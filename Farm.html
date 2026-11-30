@@ -569,6 +569,76 @@
     waterwheel:{ name: '水車', lv: 5, cost: 8000, mat: { wood: 30, stone: 20 }, desc: '每天早上自動澆好田裡所有作物' },
     ad:        { name: '招牌與傳單', lv: 6, cost: 10000, desc: '所有店鋪客人 +25%' }
   };
+  /* 研發短戲：研究配方、發明成功的當下演一小段（有人不信 → 做出來 → 當場傻眼）。只在研發那一刻播一次，不存檔 */
+  var RESEARCH_SCENE = {
+    compost: [
+      { who: 'seed', t: '爛菜葉和雞糞堆在一起？姑娘，這會把苗燒死的。' },
+      { who: 'narr', t: '妳把堆了半個月的黑土鋪進田裡。隔天一早，那一畦的苗高出旁邊半個頭。' },
+      { who: 'seed', t: '（蹲在田邊看了很久）……我賣了十年種子，沒見過一晚長這麼多的。' },
+      { who: 'seed', t: '這個堆法教教我好不好？我泡最好的茶等妳。' }
+    ],
+    abacus: [
+      { who: 'casino', t: '記帳誰不會？進多少寫多少。一筆帳寫兩遍，姑娘是嫌墨太多？' },
+      { who: 'me', t: '上個月的帳借我看一晚。' },
+      { who: 'narr', t: '第二天妳把帳本還回去，中間夾了一張紙條。' },
+      { who: 'casino', t: '（臉色變了）……少了三貫，是後廚採買那一筆。我查了半個月沒查出來。' },
+      { who: 'casino', t: '這個記法我要學。學費妳開。' }
+    ],
+    waterwheel: [
+      { who: 'carpenter', t: '讓水自己爬上岸？（敲了敲妳畫的圖）我做了半輩子木工，水只會往低處流。' },
+      { who: 'narr', t: '輪子架進河裡。水流推著它轉，竹筒一個接一個把水倒進水渠，流進妳的田。' },
+      { who: 'carpenter', t: '……它真的自己在轉。' },
+      { who: 'crowd', t: '以後不用挑水了？姑娘，我家那塊地也能裝一個嗎？' },
+      { who: 'carpenter', t: '（已經拿出尺在量輪子）排隊。我先。' }
+    ],
+    ad: [
+      { who: 'tavern', t: '好酒不怕巷子深。在紙上畫幾個字到處發，誰會理？' },
+      { who: 'narr', t: '妳把傳單貼滿了十字路口，又掛上一塊新招牌。' },
+      { who: 'crowd', t: '就是這個！紙上畫的那個！（一群人擠在招牌前面）' },
+      { who: 'tavern', t: '（捏著一張傳單站在人群後面）……姑娘，幫我的酒館也畫一張。價錢好說。' }
+    ],
+    popcorn: [
+      { who: 'ranch', t: '乾玉米粒丟進鍋裡乾炒？那是餵雞的，會炒焦啦。' },
+      { who: 'narr', t: '鍋蓋底下劈啪亂響。妳掀開蓋子，滿鍋白花花的。' },
+      { who: 'ranch', t: '開、開花了？！（抓了一把塞進嘴裡）……再給我一把。' }
+    ],
+    pickle: [
+      { who: 'tavern', t: '白菜抹了辣椒再放到發酸？酸掉的菜我向來是倒掉的。' },
+      { who: 'narr', t: '妳夾了一筷子放在她的飯上。' },
+      { who: 'tavern', t: '（吃完一碗，又添了一碗）……這罈賣我。下酒正好。' }
+    ],
+    milktea: [
+      { who: 'courtesan', t: '茶裡倒牛奶？還放黑黑的圓子……姑娘，這個真的能喝嗎？' },
+      { who: 'narr', t: '她閉著眼喝了一小口。然後一口氣喝到見底。' },
+      { who: 'courtesan', t: '圓、圓子會彈牙！可以再給我一杯嗎？我想帶回閣裡。' }
+    ],
+    eggtart: [
+      { who: 'mayor', t: '蛋和牛奶拿去烤？聽起來像沒蒸好的蛋羹。' },
+      { who: 'narr', t: '出爐的時候，香味飄出了院子。' },
+      { who: 'mayor', t: '（咬了一口，停住）……還有幾個？府裡的人一人一個，我自己要兩個。' }
+    ],
+    hotpot: [
+      { who: 'smith', t: '生的菜、生的魚端上桌，叫客人自己煮？那還要廚子做什麼！' },
+      { who: 'narr', t: '紅湯滾了起來。她涮了一片魚，辣得直吸氣，筷子卻沒停。' },
+      { who: 'smith', t: '（滿頭大汗）痛快！比打一天鐵還痛快。下次我帶酒來。' }
+    ],
+    soap: [
+      { who: 'doctor', t: '用這一小塊洗手，比皂角乾淨？我不信。' },
+      { who: 'narr', t: '她洗了一遍，把手湊到鼻子前聞了聞，又洗了一遍。' },
+      { who: 'doctor', t: '……醫館每個月要二十塊。摸過病人的手，洗這個我才放心。' }
+    ],
+    sweater: [
+      { who: 'casino', t: '兩根竹針、一團羊毛？織布是要織機的。我賭妳織不出來。' },
+      { who: 'narr', t: '三天後，妳把毛衣套在她身上。' },
+      { who: 'casino', t: '（摸著袖子）暖的……好，算我輸。這件我穿走，再訂兩件。' }
+    ],
+    sushi: [
+      { who: 'black', t: '……生魚，放在冷飯上。這種東西妳敢賣？' },
+      { who: 'narr', t: '她盯著那一塊看了很久，放進嘴裡。' },
+      { who: 'black', t: '（沉默了一會兒）……每天留一盤給我。價錢妳說。' }
+    ]
+  };
+  function researchScene(k, done) { var L = RESEARCH_SCENE[k]; if (!L) return done(); cutscene(L.slice(), done); }
   /* 錯過節慶時鎮民寄來的節慶食物（只能吃、送、賣，沒有配方） */
   GOODS.f_tangyuan = { name: '湯圓', sell: 60, kind: 'dish', stam: 25 };
   GOODS.f_qiaoguo = { name: '七夕巧果', sell: 70, kind: 'dish', stam: 25 };
@@ -1649,9 +1719,7 @@
     var r = RECIPES[k];
     if (skillLv('craft') < r.lv || S.money < r.cost) return openKitchen();
     S.money -= r.cost; S.recipes = S.recipes || {}; S.recipes[k] = true; gainXp('craft', 15); refreshHud(); cloudSave('force');
-    banner('💡 穿越者的知識！', '學會了「' + r.name + '」・到「🧰 合成」點一下就能做');
-    var who = ['seed', 'ranch', 'tavern', 'mayor', 'xiaotao'][Math.floor(Math.random() * 5)];
-    openKitchen(NPC[who] ? NPC[who].name + '聽說了：「' + r.say + '」' : r.say);
+    researchScene(k, function () { banner('💡 穿越者的知識！', '學會了「' + r.name + '」・到「🧰 合成」點一下就能做'); openKitchen('學會了「' + r.name + '」，到「🧰 合成」就能做。'); });
   }
   function makeRecipe(arg) {
     var a = arg.split(':'), r = RECIPES[a[0]], times = 0, bonus = 0;
@@ -1671,8 +1739,7 @@
     if (t.mat && (S.mat.wood < t.mat.wood || S.mat.stone < t.mat.stone)) return openKitchen('材料不夠。');
     S.money -= t.cost; if (t.mat) { S.mat.wood -= t.mat.wood; S.mat.stone -= t.mat.stone; }
     S.tech = S.tech || {}; S.tech[k] = true; gainXp('craft', 30); refreshHud(); cloudSave('force');
-    banner('⚙️ 發明成功！', t.name + '：' + t.desc);
-    openKitchen('鎮上的人都跑來看：「這是什麼？！」');
+    researchScene(k, function () { banner('⚙️ 發明成功！', t.name + '：' + t.desc); openKitchen(t.name + '完成了。'); });
   }
   /* 早上結算：客人數 = 店種基本客人 × 鋪面大小 × 定價 × 聲望 × 經商等級 × 掌櫃 × 當天手氣 */
   function shopsMorning() {
