@@ -1181,7 +1181,7 @@ test('farm：尺度膠囊拉開差距——大膽主動撩；玩家明說光著�
   assert.ok(!/completely nude/.test(off.input) && /convenient censoring/.test(off.input), '成人模式關閉：光著照樣用遮擋');
   assert.ok(/completely nude/.test(max.input) && !/sleepwear/.test(max.input), '全開：玩家說光著就光著，蓋過睡衣');
   assert.ok(/completely nude/.test(bold.input), '大膽：玩家說的光著也算');
-  assert.ok(/pov hands, touching waist/.test(max.input) && !/hands#/.test(max.input), 'pov hands# 寫歪的修好');
+  assert.ok(/pov hands, (bare arms, )?touching waist/.test(max.input) && !/hands#/.test(max.input), 'pov hands# 寫歪的修好');
   assert.ok(/主動撩/.test(bold.chat) && /露骨/.test(max.chat) && !/尺度/.test(std.chat), '聊天三級文字不同');
 });
 
@@ -1334,5 +1334,21 @@ test('生圖模型：聊天／事件／立繪／發明圖鑑卡用 V4.5，Q 版�
   r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V4.5 不受 V5 額度影響');
   r = run(10, c => c.farmInventIcon('甲', 'a bamboo flute', false, '竹笛')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], '發明圖鑑卡用 V4.5');
   const card = (require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8').match(/const FARM_ICON_CARD_ = \{[\s\S]*?\n\};/) || [''])[0]; assert.ok(card.includes('{item}') && !/transparent/.test(card) && /frame, border/.test(card), '圖鑑卡固定模板：不去背、AI 不畫框');
+});
+test('farm：圖 18／114 修正——夜裡不畫白天、玩家衣服用衣櫃顏色、溫泉被窩接續、袖子顏色、招牌髮飾不自己消失', () => {
+  const c = load();
+  const n = c.farmNightScene_('garden, 20 00, sunlight, blue sky', '夏天 20:00');
+  assert.ok(/night/.test(n) && !/sunlight|blue sky|20 00/.test(n), '晚上八點變夜景');
+  assert.ok(/sunlight/.test(c.farmNightScene_('garden, sunlight', '夏天 10:00')), '白天不動');
+  assert.strictEqual(c.farmPlayerWardrobe_('simple chinese farm clothes', { outfit: 'light blue hanfu' }), '', '普通衣服改用衣櫃那套（有顏色）');
+  assert.ok(/nude/.test(c.farmPlayerWardrobe_('nude', { outfit: 'light blue hanfu' })), '光著照導演');
+  assert.ok(/light blue sleeves/.test(c.farmPovSleeve_('pov hands, touching cheek', { outfit: 'light blue hanfu, white sash' }, false)), '第一人稱袖子跟玩家衣服顏色');
+  assert.ok(/pov hands, bare arms, touching/.test(c.farmPovSleeve_('pov hands#touching waist', {}, true)), '光著是手臂、# 寫歪也修好');
+  const k = c.farmKeepScene_({ prev: { scene: 'hot spring, steam', outfit: 'nude' }, msg: '好舒服', reply: '（她靠著妳）', card: { where: '農場', wear: '農家衣' }, place: '在玩家的農場' });
+  assert.ok(/溫泉/.test(k.card.where) && /光著/.test(k.card.wear), '沒說走開就留在溫泉、光著');
+  const p = c.farmKeepOrnament_({ action: 'lying on bed, hair down, no hair ornament', others: [{ id: 'lengyue', action: 'hair down, no hair ornament' }] }, '三個人抱在一起');
+  assert.ok(!/no hair ornament/.test(p.action + p.others[0].action), '劇情沒說拔髮飾就保留');
+  const q = c.farmKeepOrnament_({ action: 'hair down, no hair ornament' }, '她拔下髮簪');
+  assert.ok(/no hair ornament/.test(q.action), '說了拔下才拿掉');
 });
 console.log(pass + ' passed');
