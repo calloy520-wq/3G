@@ -1120,8 +1120,9 @@
   var SHOP = { x: 9, y: 3, w: 2, h: 2 };
   var COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
   var BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
-  /* 工寮（2026-11-30 Alsea 決定加）：主線第四章後，三娘和破廟姊妹們住在農場旁的這裡；牧場南邊、樹林北邊 */
-  var SHED = { x: 28, y: 13, w: 4, h: 2, door: { x: 29, y: 14 } };
+  /* 工寮（2026-11-30 Alsea 決定加）：主線第四章後，三娘和破廟姊妹們住在農場旁的這裡；牧場南邊、樹林北邊。
+     放在中間小路旁（x 22～25）：大溫泉（第 3 級）是 x 27～37、y 13～20，原本 x 28 會壓在溫泉上（2026-12-01 審查） */
+  var SHED = { x: 22, y: 13, w: 4, h: 2, door: { x: 23, y: 14 } };
   function shedOn(st) { return !!(st || story()).guards; }
   var HOUSE_DOOR = { x: 3, y: 4 };
   var MAPS = {};
@@ -1181,6 +1182,7 @@
     if (shed) {   /* 工寮：點牆或門口都打開工寮；門口前鋪一條小路接到農場中間的路 */
       for (y = SHED.y; y < SHED.y + SHED.h; y++) for (x = SHED.x; x < SHED.x + SHED.w; x++) { set(x, y, 'Q'); bld[fidx(x, y)] = 'shed'; }
       for (x = 22; x <= SHED.door.x; x++) set(x, SHED.y + SHED.h, 'p');
+      signs[fidx(20, 14)] = signs[fidx(23, 14)]; delete signs[fidx(23, 14)]; set(20, 14, 'n');   /* 樹林告示牌被工寮蓋住：移到小路左邊 */
     }
     return { id: 'farm', name: '自家農場', w: W, h: H, tiles: t, signs: signs, warps: warps, bld: bld, shed: !!shed, outdoor: true };
   }
@@ -2249,7 +2251,7 @@
       { who: 'mayor', t: '手令我先收著。縣衙是縣令的地盤，告到那裡也是白告……得另尋更大的門路。' }
     ], function () {
       st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
-      MAPS.farm = buildFarm(S.houseLv || 1, true); if (M && M.id === 'farm' && !VISIT) M = MAPS.farm;   /* 工寮蓋好了 */
+      MAPS.farm = buildFarm(S.houseLv || 1, true); clearUnderBuildings(); if (M && M.id === 'farm' && !VISIT) M = MAPS.farm;   /* 工寮蓋好了；工寮底下的擺設收回布置袋 */
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘帶廟裡的姊妹們來農場做工');
       banner('📜 第四章完成', '破廟姊妹們來幫工：選單→姊妹們，指派她們的工作');
       storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（破廟的姊妹們住進農場旁的工寮，每天幫妳工作：下田、織布、做飯、顧店、採集，由妳指派（選單→姊妹們）。可以和三娘聊天、邀請、甚至結婚了。）');
@@ -4314,7 +4316,7 @@
     CHAT_BUSY = true; var unlock = setTimeout(function () { CHAT_BUSY = false; }, 60000);   /* 萬一一直沒回應，一分鐘後放開 */
     var done = function (reply, mood, delta, summary, scene, card) {
       CHAT_BUSY = false; clearTimeout(unlock);
-      diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp(), w: card && card.wear ? String(card.wear).slice(0, 40) : '', d: S.day }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
+      diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp(), w: card && card.wear ? String(card.wear).slice(0, 40) : '', d: S.day, p: String(chatPlace(id)).slice(0, 12) }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
       var d2 = delta > 0 && skillLv('talk') >= 5 ? delta + 1 : delta;
@@ -4331,7 +4333,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -5253,7 +5255,8 @@
   }
   /* 聊天時玩家問「某某去哪了」：給每個人此刻實際在哪（伺服器只挑玩家提到的人帶給 AI），答案才會和走過去看到的一樣；還沒登場的人（黃金樓被封前的寶兒、沒見過的溫晚棠）不給，AI 就說不知道，不會劇透 */
   /* 上一回合結束時她穿著什麼（同一天才算）：脫掉的衣服不會下一句又自己穿回去 */
-  function lastWear(st) { var t = st.mem.turns[st.mem.turns.length - 1]; return t && t.w && t.d === S.day ? t.w : ''; }
+  /* 同一天、同一個地方才接著穿（2026-12-01 審查：晚上溫泉脫光，之後到她店裡聊天還被當成沒穿）；舊紀錄沒有 p 就照舊只看同一天 */
+  function lastWear(st, id) { var t = st.mem.turns[st.mem.turns.length - 1]; return t && t.w && t.d === S.day && (!t.p || t.p === String(chatPlace(id)).slice(0, 12)) ? t.w : ''; }
   function whereNow(skip) {
     var o = {};
     Object.keys(CAST).forEach(function (k) { if (k !== skip && (!CAST[k].avail || CAST[k].avail())) o[k] = placeShort(k).replace(/^[^\u4e00-\u9fff]+/, '').replace(/妳/g, '玩家').replace(/・/g, '，'); });

@@ -1235,7 +1235,7 @@ function farmHeadAngle_(o, third, ctx) {
 /* 場景小卡裡聊天 AI 已經判斷好的選擇題（全裸、誰動手）直接用英文講給導演，不讓導演再從中文句子猜一次。
    2026-11-30 實測「我從背後抱住她」：小卡寫「主動的人：玩家」導演 8 次有 7 次把 source# 寫反，加這行 8 次全對；全裸偶爾被畫成平常衣服或寫成 naked，加這行都是 nude。
    誰動手：先看 doer；doer 是「無」就看「接觸」那句開頭是誰 */
-function farmCardFacts_(card, third, pname, msg) {
+function farmCardFacts_(card, third, pname, msg, adult) {
   const c = farmCleanCard_(card);
   if (!c) return '';
   const t = String(c.touch || ''), P = '(?:玩家' + (pname ? '|' + String(pname).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '') + ')';
@@ -1246,12 +1246,12 @@ function farmCardFacts_(card, third, pname, msg) {
   /* 從背後抱：玩家自己說「我從背後／後面…」，或小卡寫「玩家在身後環抱她」＝玩家抱；小卡寫「她在玩家身後抱」＝她抱。她拒絕就不算 */
   const all = [t, c.pos, c.doing].join('；'), no = c.refuse === '是';
   const front = new RegExp('正面|面對面|面向' + P + '|跨坐|跪坐|騎在|壓在').test(all + '；' + String(msg || ''));   /* 跨坐、跪坐、壓在身上都是面對面 */   /* 她轉過來面對玩家了：照她的回覆，不照玩家原本說的 */
-  const pBehind = !no && !front && (/我[^，。；）)]{0,3}從(背後|身後|後面|後方)/.test(String(msg || '')) || new RegExp('(?<![在從到於向])' + P + '(在|從)?[^，。；]{0,6}(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all));
+  const pBehind = !no && !front && (/我[^，。；）)]{0,3}從(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)/.test(String(msg || '')) || new RegExp('(?<![在從到於向])' + P + '(在|從)?(?:(?!手|臂)[^，。；]){0,6}(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all));   /* 「玩家雙手環到她背後抱緊」是正面抱：手伸到背後不算 */
   const sBehind = !no && !front && !pBehind && new RegExp('她(在|從)' + P + '?的?(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all);
   if (pBehind) who = '玩'; else if (sBehind) who = '她';
   return [
     farmHeadFact_(c, third, pname, msg),
-    c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
+    c.bare === '全裸' && adult !== false ? 'She wears nothing now: her outfit is nude.' : '',   /* 成人模式關閉不叫導演畫 nude（跟系統的不露點打架，nude 又會被拿掉、只剩沒衣服的空欄） */
     !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.',
     !third || !(pBehind || sBehind) ? '' : pBehind ? 'It is a hug from behind: the player is behind her (player_action: source#hug from behind; her action: target#hug from behind, back to another, not facing another).' : 'It is a hug from behind: she is behind the player (her action: source#hug from behind; player_action: target#hug from behind, back to another, not facing another).'
   ].filter(Boolean).join(' ');
@@ -1261,7 +1261,7 @@ function farmNoIds_(t, ids) { return ids.length ? String(t || '').replace(new Re
 /* 第一人稱：她看鏡頭的方向決定鏡頭高低（她低頭看妳＝鏡頭在下面；她抬頭看妳＝鏡頭在上面）。導演常把「她低頭看」寫成鏡頭從上往下（實測枕她大腿 6 次有 5 次寫 high angle），照她的視線改回來；low angle／high angle 換成 Danbooru 的 from below／from above */
 function farmEyesAngle_(eyes, acts) {
   let list = String(eyes || '').split(/\s*,\s*/).filter(Boolean).map(function (x) { return /^low angle$/i.test(x) ? 'from below' : /^high angle$/i.test(x) ? 'from above' : x; });
-  const a = acts.concat(list).join(", "), down = /\blooking down\b/i.test(a), up = /\blooking up\b/i.test(a);
+  const a = acts.concat(list).join(", "), down = /\blooking down at viewer\b/i.test(a), up = /\blooking up at viewer\b/i.test(a);   /* 只認看鏡頭的視線：害羞垂下眼（looking down）不代表鏡頭在下面（2026-12-01 審查：推倒時她垂眼，鏡頭被改成由下往上） */
   if (down !== up) { const want = down ? 'from below' : 'from above', bad = down ? 'from above' : 'from below'; list = list.filter(function (x) { return x.toLowerCase() !== bad; }); if (list.indexOf(want) < 0) list.push(want); }
   return list.filter(function (x, i) { return list.indexOf(x) === i; }).join(', ');
 }
@@ -1288,7 +1288,7 @@ function farmDirect_(g, ctx, adult) {
     ctx.msg ? P + ' says: ' + String(ctx.msg).slice(0, 300) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(-1500) : '',
     farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : '',
-    farmCardFacts_(ctx.card, third, ctx.pname, ctx.msg)
+    farmCardFacts_(ctx.card, third, ctx.pname, ctx.msg, adult === true)
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
@@ -1300,8 +1300,8 @@ function farmKissViewer_(o, third, ctx) {
   const c = farmCleanCard_(ctx.card) || {};
   if (c.refuse === '是') return o;
   /* 玩家自己的話已經指明身體部位（舔下胸、親脖子）：那是親身體，不補吻 */
-  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?(她|妳|你)的?(?!的|嘴|唇|小嘴)[\u4e00-\u9fff]/.test(String(ctx.msg || ''))) return o;
-  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?[^，。；！？]{0,4}(胸|乳|奶|腹|肚|頸|脖|背|腿|手|指|趾|腳|足|耳|肩|額|臉|頰|腰|腋|鎖骨|後腦|頭髮|屁股|臀)/.test(String(ctx.msg || ''))) return o;
+  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?(她|妳|你)的?(?!的|嘴|唇|小嘴|舌|一|了|吧|嗎|呢|啊|呀|嘛|喔|哦|好|下|個|口|幾|兩)[\u4e00-\u9fff]/.test(String(ctx.msg || ''))) return o;   /* 「親妳一下」「吻妳了」「吸她的舌頭」是嘴對嘴，不算身體部位 */
+  if (/(舔|(?<!母|父)親(?!手|自|眼|口說)|吻|咬|吸|含|聞)[吻舐弄咬]?[^，。；！？]{0,4}(胸|乳|奶|腹|肚|頸|脖|背|腿|手|指|趾|腳|足|耳|肩|額|臉|頰|腰|腋|鎖骨|後腦|頭髮|屁股|臀)/.test(String(ctx.msg || ''))) return o;
   const paren = (String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join('');
   /* 親吻身體部位（親吻她的胸口、舔吻腹部）不算嘴對嘴，不補 */
   const t = [c.doing, c.touch, paren].join(' ').replace(/吻[^，。；、）)]{0,3}(胸|乳|奶|腹|肚|頸|背|腿|手|腳|足|耳|肩|額|臉|腰|鎖骨)/g, '').replace(/(腹|肚|頸|背|腿|手|腳|足|耳|肩|腰)[部上間]?[^，。；、（(]{0,2}吻/g, '');
@@ -1314,7 +1314,7 @@ function farmNoFakeHash_(t) { return String(t || '').split(/\s*,\s*/).filter(fun
 /* 第一人稱：玩家是鏡頭沒有身體。帶 viewer 的標籤只留看、面向、朝向鏡頭（結尾 at／toward／to viewer，或 facing／back to viewer），光禿禿的 hugging／embracing 也拿掉（取自 Fable 審視第三輪）。導演寫的「玩家的肩膀／背／胸口」「抱著、摸著玩家」會讓 NovelAI 多畫一個人或多出手，整個標籤拿掉（Alsea 2026-11-30 同意） */
 function farmNoViewerBody_(t) {
   return String(t || '').split(/\s*,\s*/).map(function (x) { return /\b(strok|patt?|pet|ruffl|caress|touch|smooth|massag)\w*\b.*\bviewer'?s?\s+(hair|head|scalp)\b|\b(head ?pat|headpat)\w*\b.*\bviewer\b/i.test(x) || /\b(fingers?|hands?|fingertips?)\b.*\bviewer\b|\btouching viewer'?s?\s+(lips?|mouth|face|cheeks?)\b/i.test(x) ? 'reaching toward viewer, outstretched hand' : x; }).join(', ').split(/\s*,\s*/)   /* 她摸玩家的頭／頭髮：改成她伸手向鏡頭，不整句刪掉（摸頭會不見） */
-    .filter(function (x) { return x && !(/\bviewer\b/i.test(x) && !/^(facing|facing away from|back to) viewer$/i.test(x) && !/\b(at|toward|towards|to) viewer$/i.test(x)) && !/^(back hug|hug|hugging|embrace|embracing|cuddling)( (waist|tightly|close))?$/i.test(x) && !/^(clinging|pressed|close|next|holding on) to viewer$/i.test(x) && !/viewer'?s?\s+(shoulders?|back|head|chest|waist|lap|face|neck|hands?|arms?|wrists?|body|hair|cheeks?|temples?|forehead|legs?|thighs?|knees?|scalp|clavicle|collarbone|lips?|mouth|skin)\b/i.test(x) && !/^(holding|hugging|embracing|patting|stroking|caressing|carrying|pulling|pushing)\b.*\bviewer\b/i.test(x) && !/\b(around|on|for|behind|with|against|beside|under|on top of|by) viewer\b/i.test(x) && !/^(cuddling|rubbing|pressing|nuzzling|snuggling|lying on|sitting on|straddling)\b.*\bviewer\b/i.test(x) && !/\b(touching|embracing|hugging|massaging|holding|straddling) viewer\b/i.test(x); })
+    .filter(function (x) { return x && !(/\bviewer\b/i.test(x) && !/^(facing|facing away from|back to) viewer$/i.test(x) && !/\b(at|toward|towards|to) viewer$/i.test(x)) && !/^(back hug|hug|hugging|embrace|embracing|cuddling)( (waist|tightly|close))?$/i.test(x) && !/^(clinging|pressed|close|next|holding on) to viewer$|\b(next|pressed close|clinging|snuggled up) to viewer$/i.test(x) && !/viewer'?s?\s+(shoulders?|back|head|chest|waist|lap|face|neck|hands?|arms?|wrists?|body|hair|cheeks?|temples?|forehead|legs?|thighs?|knees?|scalp|clavicle|collarbone|lips?|mouth|skin)\b/i.test(x) && !/^(holding|hugging|embracing|patting|stroking|caressing|carrying|pulling|pushing)\b.*\bviewer\b/i.test(x) && !/\b(around|on|for|behind|with|against|beside|under|on top of|by) viewer\b/i.test(x) && !/^(cuddling|rubbing|pressing|nuzzling|snuggling|lying on|sitting on|straddling)\b.*\bviewer\b/i.test(x) && !/\b(touching|embracing|hugging|massaging|holding|straddling) viewer\b/i.test(x); })
     .filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');
 }
 /* 第三人稱每人只留第一個 #，其餘拿掉前綴只留動作詞 */
@@ -1333,7 +1333,8 @@ function farmBackHug_(o) {
     if (!behind) t = t.map(function (x) { return /^(hug(ging)?|embrac(e|ing)) from behind$/i.test(x) ? 'hug' : x; }).filter(function (x, i, a) { return a.indexOf(x) === i; });   /* 沒有人是 source#hug：單獨的 hug from behind 只是導演順手寫的，改回一般擁抱 */
     if (behind) {
       const src = t.some(function (x) { return /^source#hug/i.test(x); }), tgt = t.some(function (x) { return /^target#hug/i.test(x); });
-      t = t.map(function (x) { return /^(source|target)#hug(ging)?( from behind)?$/i.test(x) ? x.split('#')[0].toLowerCase() + '#hug from behind' : x; });
+      const mine = t.some(function (x) { return /^source#hug(ging)? from behind$/i.test(x); }) || (src && tags(p).some(function (x) { return /^(hug(ging)? )?from behind$|^behind another$|^back hug$/i.test(x); }));
+      t = t.map(function (x) { return /^target#hug(ging)?( from behind)?$/i.test(x) || (mine && /^source#hug(ging)?( from behind)?$/i.test(x)) ? x.split('#')[0].toLowerCase() + '#hug from behind' : x; });   /* 三人時第三位的一般擁抱不跟著變成從背後抱 */
       if (src) t = t.filter(function (x) { return !/^(hug(ging)? from behind|back hug)$/i.test(x); });
       if (tgt) { t = t.filter(function (x) { return !/^facing another$/i.test(x); }); if (t.indexOf('back to another') < 0) t.push('back to another'); }
     }
