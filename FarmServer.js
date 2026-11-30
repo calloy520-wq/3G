@@ -952,13 +952,13 @@ function farmCastId_(v, list) {
   for (let i = 0; i < L.length; i++) if (t && FARM_CAST_[L[i]] && (t === FARM_CAST_[L[i]].name || t.indexOf(FARM_CAST_[L[i]].name) >= 0)) return L[i];
   return t;
 }
-/* 導演給的同框名單：中文名字轉代號，只留真的在場（前端給的 others）的人，同一人只留一次 */
+/* 導演給的同框名單：中文名字轉代號，只留真的在場（前端給的 others）的人，同一人只留一次，最多 4 位 */
 function farmDirOthers_(arr, allowed) {
   const ok = Array.isArray(allowed) ? allowed : [], seen = {};
   return (Array.isArray(arr) ? arr : []).map(function (o) { return o && Object.assign({}, o, { id: farmCastId_(o.id, ok) }); }).filter(function (o) {
     if (!o || ok.indexOf(o.id) < 0 || seen[o.id]) return false;
     seen[o.id] = 1; return true;
-  });
+  }).slice(0, FARM_PARTY_MAX_ - 1);   /* 同框上限：她＋4 位（導演失敗退回預設畫面時也一樣） */
 }
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
@@ -1093,7 +1093,7 @@ const FARM_IMG_STYLE_ = 'anime, beautiful face, detailed eyes, ancient chinese s
 const FARM_IMG_UC_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, monochrome, sketch';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 const FARM_DIRECTOR_ = [
-  'You are the picture director of an ancient-China farming romance game. Everyone is an adult woman over twenty. Work in these steps, then output the JSON.',
+  'You are the picture director of an ancient-China farming romance game. Everyone is an adult over twenty. Work in these steps, then output the JSON.',
   'STEP 1 READ: read the story (Traditional Chinese): her reply and the Scene card are the facts (place, what each person wears, where each person is). Draw the moment at the END of her reply. Never contradict it: if she refuses or dodges, draw that.',
   'STEP 2 VIEW',
   'STEP 3 COUNT: count the people in the picture.',
@@ -1116,7 +1116,7 @@ function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), ev = ctx.event || null, P = third ? 'Player' : 'Viewer (the camera)';
   const keys = (third ? ',"player_place":"the player\'s own place, different from everyone else","player_xy":"x,y","player_action":"player pose, # contact, short tags","player_outfit":"player clothes, short tags"' : '') + ',"extras":[{"gender":"girl or boy","place":"own place","xy":"x,y","look":"looks: age, hair, build","outfit":"...","action":"...","expression":"..."}] (empty [] if nobody else)' + (others.length ? ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","name":"' + FARM_CAST_[id].name + '","place":"her own place, different from everyone else","xy":"x,y","outfit":"...","action":"...","expression":"..."}'; }).join(',') + '] (exactly ' + others.length + ' entries, already filled with each id and name: keep every one in this order, fill in the rest, never delete or merge any)' : '');
   const out = third ? FARM_DIRECTOR_OUT_THIRD_ : FARM_DIRECTOR_OUT_POV_;
-  const sys = FARM_DIRECTOR_.replace('OUTPUT', out).replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('CONTACT', third ? FARM_DIRECTOR_CONTACT_ : FARM_DIRECTOR_CONTACT_POV_).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '');
+  const sys = FARM_DIRECTOR_.replace('OUTPUT', out).replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('CONTACT', third ? FARM_DIRECTOR_CONTACT_ : FARM_DIRECTOR_CONTACT_POV_).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '\nAdult mode is off: sexy is fine but no nudity. Keep clothes, a towel, sleepwear or swimwear on; never write nude, naked, topless, nipples or bare breasts.');
   const user = [
     'Her: ' + g.name + '. ' + g.persona,
     'Her usual clothes: ' + g.outfit,

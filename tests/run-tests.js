@@ -998,3 +998,17 @@ test('生圖最小版：導演失敗時同框的人還在；立繪、Q 版負面
   c.farmMakeChibi('小紅', { base: 'a', outfit: 'white sweater, jeans' }, false);
   assert.ok(!/\bhat\b|chinese clothes/.test(sent.nai.uc));
 });
+test('生圖最小版：成人模式關閉時導演被告知不露點，開啟時照劇情；提示詞沒有沒換掉的佔位字', () => {
+  const { c, sent } = imgCtx({ scene: 'hot spring', outfit: 'towel', action: 'smile', expression: 'blush' });
+  c.farmChatImage('小紅', 'qianmom', 'shy', '', false, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
+  assert.ok(/Adult mode is off/.test(sent.sys) && !/Adult mode is on/.test(sent.sys));
+  assert.ok(!/\b(KEYS|OUTPUT|CONTACT)\b|STEP 2 VIEW/.test(sent.sys));
+  c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'third', story: '一起泡湯' });
+  assert.ok(/Adult mode is on/.test(sent.sys) && /THIRD PERSON/.test(sent.sys) && !/\b(KEYS|OUTPUT|CONTACT)\b|STEP 2 VIEW/.test(sent.sys));
+});
+test('生圖最小版：事件導演失敗退回預設畫面，同框的人保留且不超過上限（她＋4）', () => {
+  const { c, sent } = imgCtx(null);
+  c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'pov', story: '一起泡湯', others: ['hongling', 'xue', 'cuiwei', 'seed', 'ranch', 'tavern'] });
+  assert.ok(/^5girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 5);
+  assert.ok(sent.nai.prompt.includes('onsen'));
+});
