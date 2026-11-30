@@ -1105,7 +1105,9 @@ test('farm：錢金鈴實測修正——內衫滑到腰不補抹胸、冷月保�
   assert.ok(c.farmNoKidTalk_('寶兒是我撿到的孩子').includes('孩子'), '說別人家孩子的不動');
   assert.ok(!/crescent hair ornament/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')) || !/1\.3::/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')), '角色之間不加重擋髮飾');
   assert.ok(/1\.3::silver crescent hair ornament::/.test(c.farmCrossUc_('silver crescent hair ornament', 'black hair', true)), '主角那欄加重');
-  assert.ok(/1\.5::silver crescent hair ornament::/.test(c.farmWeightLook_('black hair, silver crescent hair ornament', true)), '三人以上自己的髮飾加重');
+  assert.ok(/1\.5::silver crescent hair ornament::, 1\.3::crescent hair ornament::/.test(c.farmWeightLook_('black hair, silver crescent hair ornament', true)), '三人以上冷月的新月加重');
+  assert.ok(!/crescent/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair', false, true)), '三人以上角色之間不互擋髮飾');
+  assert.ok(/single white streak/.test(c.farmCrossUc_('black hair, streaked hair, single white streak', 'black hair, gradient hair', true)), '白芷的挑染進主角負面詞');
   const st = farmStubs(); const calls = [];
   st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };

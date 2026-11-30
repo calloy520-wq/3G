@@ -937,7 +937,7 @@ function farmNudeOutfit_(outfit, adult) {
 }
 const FARM_COLORS_ = ['black', 'brown', 'red', 'pink', 'silver', 'white', 'blonde', 'golden', 'gold', 'blue', 'green', 'purple', 'orange', 'auburn', 'grey', 'gray', 'peach', 'lavender', 'violet', 'amber', 'crimson', 'yellow'];
 const FARM_MARK_RE_ = /(eyeshadow|mole|beauty mark|freckles|scar|tattoo|glasses|eyepatch|hairpin|hair ornament|hair ribbon|ribbon|tiara|crown|bell|hair flower|earrings|armor|horns|veil|bandage|bandaged|bandana|soot|bun|ponytail|twin ?tails|braid|updo|bangs)/i;
-function farmCrossUc_(theirs, own, shapes) {
+function farmCrossUc_(theirs, own, shapes, crowd) {
   const mine = String(own || '').toLowerCase();
   const colorsOf = function (t) { return FARM_COLORS_.filter(function (c) { return new RegExp('\\b' + c + '\\b').test(t); }); };
   const myHair = mine.split(',').filter(function (t) { return /hair/.test(t); }).join(' '), myEyes = mine.split(',').filter(function (t) { return /eyes/.test(t); }).join(' ');
@@ -948,12 +948,14 @@ function farmCrossUc_(theirs, own, shapes) {
     const cs = colorsOf(t);
     if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) {
       /* 主角那一欄（shapes）：髮飾加重，並把形狀單獨擋；角色之間不加（108：媚兒、主角兩欄都重擋新月，冷月自己的新月也不見了）（冷月的 silver crescent hair ornament 原本就在主角負面詞裡，主角的 silver hairpin 還是被畫成新月：同是銀色，NovelAI 只看形狀） */
+      if (crowd && !shapes) return;   /* 三人以上：角色之間不互擋髮飾（110：媚兒那欄擋著，冷月的新月還是畫不出來），只有主角那欄擋 */
       out.push(shapes ? '1.3::' + t + '::' : t);
       if (shapes) (t.match(/\b(crescent|moon|star|butterfly|lotus|plum blossom|peony|jingle bell|bell)\b/) || []).slice(1, 2).forEach(function (sh) { if (mine.indexOf(sh) < 0) out.push(sh + ' hair ornament'); });
       return;
     }
     if (/\beyes\b/.test(t)) { cs.forEach(function (c) { if (myEyes.indexOf(c) < 0) out.push(c + ' eyes'); }); return; }
     if (/\bhair\b/.test(t) && cs.length) { cs.forEach(function (c) { if (myHair.indexOf(c) < 0) out.push(c + ' hair'); }); return; }
+    if (/streak/.test(t)) { if (!/streak/.test(mine)) out.push(t, 'streaked hair', 'colored inner hair'); return; }   /* 白芷的白色挑染跑到主角頭上（111） */
     if (/mole|beauty mark/.test(t) && /mole|beauty mark/.test(mine)) return;   /* 自己也有痣：不擋別人的痣，不然兩個人的痣互相抵消 */
     if (FARM_MARK_RE_.test(t)) out.push(t);
   });
@@ -995,12 +997,14 @@ function farmHairLook_(look, text) {
 const FARM_SIG_RE_ = /(mole|beauty mark|eyeshadow|scar|freckles|fang|streak|twin ?tails|twintails|braid|ponytail|updo|\bbuns?\b|hair ornament|hairpin|tiara|ribbon|bell|bandana)/i;
 function farmWeightLook_(look, strong) {
   return String(look || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {
+    if (strong && /^1\.\d+::[^:]*crescent[^:]*::$/i.test(t)) return t.replace(/^1\.\d+::/, '1.5::') + ', 1.3::crescent hair ornament::';
     if (strong && /^1\.\d+::[^:]*(hair ornament|hairpin|hair stick)::$/i.test(t)) return t.replace(/^1\.\d+::/, '1.5::');
     if (strong && /^1\.2::[^:]*\b(hair|eyes)::$/i.test(t)) return t.replace(/^1\.2::/, '1.35::');   /* 定稿本來寫 1.2::black hair:: 的也加重 */
     if (/::/.test(t) || /^(adult|mature|girl|tall|slender|curvy|lazy|playful|calm)/i.test(t)) return t;
     if (/hair (ends|tips)\b/i.test(t)) return t;   /* 漸層末端不加權，不然整頭被染成末端的顏色 */
     if (/mole|beauty mark/i.test(t)) return '1.6::' + t + '::';
-    if (strong && /(hair ornament|hairpin|hair stick|crescent)/i.test(t)) return '1.5::' + t + '::';   /* 三人以上自己的髮飾加重，不然被別人的負面詞壓掉 */   /* 痣很小，人多時最容易消失，加更重 */
+    if (strong && /crescent/i.test(t)) return '1.5::' + t + '::, 1.3::crescent hair ornament::';   /* 冷月的新月三人時常常不見 */
+    if (strong && /(hair ornament|hairpin|hair stick)/i.test(t)) return '1.5::' + t + '::';   /* 三人以上自己的髮飾加重，不然被別人的負面詞壓掉 */   /* 痣很小，人多時最容易消失，加更重 */
     if (FARM_SIG_RE_.test(t)) return '1.35::' + t + '::';
     if (/\b(hair|eyes)\b/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(t); })) return (strong ? '1.35::' : '1.2::') + t + '::';   /* 三人以上髮色眼色最容易跑掉（冷月變綠黑髮藍眼），加重 */
     return t;
@@ -1115,7 +1119,7 @@ function farmDrawCast_(name, charId, parts, adult) {
       /* 自己沒有痣、同框有人有痣（或是主角）：加重擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
       const noMole = !/mole|beauty mark/i.test(p.look) && (/mole|beauty mark/i.test(theirs) || p.wlook) ? '1.3::mole::, 1.3::mole under eye::, beauty mark, mole on breast, mole on body' : '';
       const id = i === 0 ? charId : p.id, young = n >= 3 && !p.male ? (FARM_YOUNG_IDS_.indexOf(id) >= 0 ? '1.3::baby face::, 1.3::childlike::, 1.2::loli::, ' : '') + FARM_YOUNG_UC_ : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look, !!p.wlook), noMole, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look, !!p.wlook, n >= 3), noMole, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
