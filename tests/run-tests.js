@@ -996,7 +996,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
   const vb = c.farmCleanShot_({ scene: 'bed', action: "sitting, holding viewer, patting viewer's back, face buried in viewer chest, arms around viewer, reaching toward viewer, looking at viewer, incoming kiss", others: [{ id: 'doctor', action: 'hands on viewer shoulders, leaning toward viewer' }] }, false);
   assert.strictEqual(vb.action, 'sitting, reaching toward viewer, looking at viewer, incoming kiss');
-  assert.strictEqual(vb.others[0].action, 'leaning toward viewer');
+  assert.strictEqual(vb.others[0].action, 'reaching toward viewer, outstretched hand, leaning toward viewer');
   assert.strictEqual(c.farmCleanShot_({ scene: 'bed', action: 'holding hands, looking at another', player_action: 'source#hug' }, true).action, 'holding hands, looking at another');
   /* 第三人稱每人只留第一個 #，第一人稱不動 */
   const h3 = c.farmCleanShot_({ scene: 'balcony', action: 'embracing, mutual#hug, mutual#kiss', player_action: 'source#kiss, target#hug', others: [{ id: 'doctor', action: 'mutual#hug, source#wave' }] }, true);
