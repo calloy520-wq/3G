@@ -1288,6 +1288,15 @@ function farmHeadTail_(t, head, tail) {
   const s = String(t || '');
   return s.length <= head + tail ? s : s.slice(0, head) + ' … ' + s.slice(-tail);
 }
+/* 鏡頭照不到的衣物不寫（寫了 NovelAI 會硬把鏡頭拉遠去畫鞋子裙子）：特寫拿掉下半身衣物和鞋襪，半身、七分身只拿掉鞋襪。兩個視角共用，只看她的衣服欄 */
+function farmFrameOutfit_(outfit, scene) {
+  const sc = String(scene || '');
+  const close = /\b(close-up|face focus|portrait)\b/i.test(sc), mid = /\b(upper body|cowboy shot)\b/i.test(sc);
+  if (!close && !mid) return outfit;
+  const re = close ? /\b(skirt|pants|trousers|shorts|leggings|shoes?|boots?|sandals?|slippers?|socks?|stockings?|thighhighs|barefoot|bare feet|feet)\b/i : /\b(shoes?|boots?|sandals?|slippers?|socks?|barefoot|bare feet|feet)\b/i;
+  const kept = String(outfit || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !re.test(x); }).join(', ');
+  return kept || outfit;
+}
 /* 鏡頭標籤（close-up、upper body、cowboy shot…）移到人數標籤後面：NovelAI 越前面的詞越有力，構圖放在長相和背景前面比較聽話。兩個視角共用 */
 const FARM_FRAME_RE_ = /^(close-up|upper body|cowboy shot|full body|portrait|face focus|wide shot|very wide shot|lower body|from above|from below|from behind|from side|dutch angle)$/i;
 function farmFrameFirst_(prompt) {
@@ -1632,7 +1641,7 @@ function farmGradientHair_(look) {
    「player」改成 viewer；她抱玩家卻沒寫到鏡頭時補 hugging viewer（壓力測試：摟進懷裡、從背後抱都只畫她一個人） */
 /* 【只有第一人稱】玩家的手不入鏡之後，捧臉變成她自己托腮、擁抱看不出來（playthrough5 01、02）：
    捧臉＝臉很近的特寫、微微仰頭、看著鏡頭、她的手放下（負面詞擋自己托腮）；擁抱＝她張開手臂伸向、環住鏡頭 */
-function farmPovReact_(action) {
+function farmPovReact_(action, scene) {
   let a = String(action || ''), uc = '', close = false;
   const drop = function (re) { a = a.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !re.test(x); }).join(', '); };
   const add = function (list) { list.forEach(function (w) { if (a.toLowerCase().indexOf(w) < 0) a += (a ? ', ' : '') + w; }); };
@@ -1649,7 +1658,9 @@ function farmPovReact_(action) {
     if (!/\b(hug|hugging|embrac\w*)\b/i.test(a)) drop(/arms? around viewer|reaching towards viewer|outstretched arms/i);
     add(['leaning on viewer', 'head tilt', 'looking up at viewer', 'from above', 'face close to viewer']); close = true;
   }
-  if (/\b(hug|hugging|embrac\w*|cuddl\w*)\b/i.test(a)) { if (!/behind/i.test(a)) add(['incoming hug', 'reaching towards viewer', 'outstretched arms']); add(['face close to viewer']); close = true; }
+  /* 躺著抱不是撲過來（說明書實測 incoming hug 躺著會畫出頭身斷開）：躺著、在被窩裡就改成側躺面向鏡頭 */
+  const lyingHug = /\b(lying|on (the )?bed|in bed|under (the )?(blanket|covers|quilt)|on side|futon)\b/i.test(a + ', ' + String(scene || ''));
+  if (/\b(hug|hugging|embrac\w*|cuddl\w*)\b/i.test(a)) { if (lyingHug) { drop(/^(incoming hug|outstretched arms|reaching towards viewer)$/i); add(['lying', 'on side', 'facing viewer']); } else if (!/behind/i.test(a)) add(['incoming hug', 'reaching towards viewer', 'outstretched arms']); add(['face close to viewer']); close = true; }
   if (/\bkiss/i.test(a)) { add(['face close to viewer']); close = true; }
   if (/\blying\b/i.test(a) && /viewer|beside|together|next to/i.test(a) && !/on back|back to viewer|facing away|no contact/i.test(a)) { add(['on side', 'facing viewer', 'pov across bed']); close = true; }
   if (/viewer/i.test(a)) close = close || /(touching|holding|washing|pulling|leaning|reaching|nuzzl|sitting on) |close to viewer/i.test(a);
@@ -1737,7 +1748,7 @@ function farmPostPovTags_(parts) {
 /* 第一人稱②：只留她的動作和反應。她沒拒絕時把接觸寫成眼睛看得到的樣子並拉近鏡頭；最後不管有沒有拒絕，任何描述玩家動作的詞（含被動寫法）都拿掉 */
 function farmPostPovFix_(parts) {
   let uc = '', close = false;
-  if (!parts.refused) { const pr = farmPovReact_(farmSoloKiss_(parts.action)); parts.action = pr.action; uc = pr.uc; close = pr.close; if (close) parts.scene = farmPovFrame_(parts.scene); }
+  if (!parts.refused) { const pr = farmPovReact_(farmSoloKiss_(parts.action), /\blying\b|under (the )?(blanket|covers|quilt)/i.test(String(parts.scene || '')) ? parts.scene : ''); parts.action = pr.action; uc = pr.uc; close = pr.close; if (close) parts.scene = farmPovFrame_(parts.scene); }
   parts.action = farmPovNoPlayerAct_(parts.action);
   return { uc: uc, close: close };
 }
@@ -1802,7 +1813,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   const hotOn = farmHeat_(parts.heat, adult) === 'max' && !(parts.refused && !nudeOn) && hotScene;
   /* 床上有燭光：蠟燭放床頭的燭台，不放在床上（playthrough4 06、07）。兩個視角共用 */
   const povUc = povFix.uc, povClose = povFix.close;
-  const scene0 = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
+  const scene0 = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot').replace(/\bmedium shot\b/gi, 'cowboy shot');
+  parts.action = String(parts.action || '').replace(/\blooking away from (the )?viewer\b/gi, 'looking away');
   /* 床上場景（playthrough7 07、08）：寫 candlelight NovelAI 就把蠟燭擺上床、背景畫成露天夜空 → 燭光改成燈籠暖光，補室內牆面；負面詞擋蠟燭、花瓣、夜空 */
   const onBed = /\bbed\b|futon|blanket/i.test(scene0);
   /* 屋內＋夜晚一般化（playthrough8 01～03 桌邊、臥房都畫成戶外夜空）：根因是 night、moonlight、farmhouse 這些詞會叫出天空和屋子外觀。屋內就拿掉，改室內燈光，補牆面 */
@@ -1815,7 +1827,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   hair.uc = [hair.uc, farmCastUc_(g, herNude, adult), outer.uc].filter(Boolean).join(', ');
    /* 只有第一人稱（主角沒入鏡）：吻的對象是鏡頭；第三人稱不碰 */
   const heat = farmHeat_(parts.heat, adult);
-  const her = [hair.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmAncientProps_(farmTags_(parts.action, 160)), heat === 'bold' ? 'seductive, sultry, flushed face' : ''].filter(Boolean).join(', ');
+  const her = [hair.look, farmFrameOutfit_(farmTags_(parts.outfit, 160) || g.outfit, scene), farmTags_(parts.expression, 80) || g.expr, farmAncientProps_(farmTags_(parts.action, 160)), heat === 'bold' ? 'seductive, sultry, flushed face' : ''].filter(Boolean).join(', ');
   const n = 1 + others.length + (third ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
@@ -1828,7 +1840,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     const girls = n - (male ? 1 : 0);
     const base = male ? ['1boy', farmGirlsTag_(girls), 'hetero', 'adult man, adult women, anime, beautiful face'].join(', ') :
       n === 2 && third && !parts.refused ? FARM_COUPLE_BASE_ : farmGirlsTag_(n) + ', adult women, anime, beautiful face, detailed eyes, long eyelashes' + (n >= 3 ? ', same height, mature female' : '');
-    prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
+    prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', third ? base : base.replace(/^(\d\+?girls)\b/, '$1, pov'), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     const people = [{ look: hair.look, sig: hair.look + ', ' + (farmTags_(parts.outfit, 160) || g.outfit), hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (third) {
       const grad = farmGradientHair_(farmPlayerBody_(parts.look)), pb = grad.look;
@@ -1847,7 +1859,8 @@ function farmDrawCast_(name, charId, parts, adult) {
       /* 自己沒有痣、同框有人有痣（或是主角）：加重擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
       const noMole = !/mole|beauty mark/i.test(p.look) && (/mole|beauty mark/i.test(theirs) || p.wlook) ? '1.3::mole::, 1.3::mole under eye::, beauty mark, mole on breast, mole on body' : '';
       /* 三人以上黑髮的人常變深棕、紫眼變藍（112 冷月）：擋這兩種漂移 */
-      const drift = n >= 3 && !p.wlook ? [/black hair/i.test(p.look) && !/brown/i.test(p.look) ? 'brown hair, dark brown hair' : '', /purple eyes/i.test(p.look) && !/blue/i.test(p.look) ? 'blue eyes' : ''].filter(Boolean).join(', ') : '';
+      /* 兩人同框也會（director-ab 第三人稱：白芷的黑髮白挑染、主角的黑短髮都畫成棕髮）：黑髮的人從 2 人起就擋棕髮，主角也擋；紫眼變藍維持 3 人以上 */
+      const drift = [n >= 2 && /black hair/i.test(p.look) && !/brown hair/i.test(p.look) ? 'brown hair, dark brown hair, light brown hair' : '', n >= 3 && !p.wlook && /purple eyes/i.test(p.look) && !/blue/i.test(p.look) ? 'blue eyes' : ''].filter(Boolean).join(', ');
       const id = i === 0 ? charId : p.id, young = n >= 3 && !p.male ? (FARM_YOUNG_IDS_.indexOf(id) >= 0 ? '1.3::baby face::, 1.3::childlike::, 1.2::loli::, ' : '') + (n >= 5 ? 'baby face, round face, childlike' : FARM_YOUNG_UC_) : '';
       return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: (function () {
         const head = [young, p.gradUc || '', drift].filter(Boolean).join(', ');
@@ -1859,13 +1872,22 @@ function farmDrawCast_(name, charId, parts, adult) {
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
-    prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', povClose ? FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov') : FARM_LOOK_BASE_, farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
+    prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov'), farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
   prompt = farmFrameFirst_(prompt);
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (third ? '' : ', ' + FARM_POV_UC_ + (povUc ? ', ' + povUc : '')) + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
+/* 前端送回來的導演結果只收固定欄位、只留標籤字元（跟導演回傳走同一套後續檢查） */
+function farmCleanDirect_(v, third) {
+  if (!v || typeof v !== 'object' || !(v.scene || v.action)) return null;
+  const o = {};
+  ['scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmTags_(v[k], 300); if (t) o[k] = t; });
+  if (v.orientation === 'landscape' || v.orientation === 'portrait') o.orientation = v.orientation;
+  if (Array.isArray(v.others)) o.others = v.others.slice(0, 5).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: String(x.id || '').replace(/[^a-zA-Z0-9_\u4e00-\u9fff]/g, '').slice(0, 20), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmTags_(x.action, 200) }; });
+  return o;
+}
 // 每回合生圖：導演讀這一刻決定畫面；導演失敗就用聊天 AI 給的表情與畫面
 /* 劇情與圖一致的硬檢查：脫衣、睡衣、床這些只有「她的回覆」或真實地點支持才留下，玩家自己說的不算 */
 function farmGuardShot_(d, reply, place, def) {
@@ -1949,7 +1971,10 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const saidBare = saidBareP && !refused && !herDressed;
   const keptBare = c.keepNude === true;   /* 上一張光著、沒穿回去（farmKeepScene_） */
   const guardText = [c.reply, farmCardText_(c.card), /^全裸/.test(bareFlag) ? '穿著：全裸' : '', heatOn || saidBare ? c.msg : ''].join(' ');
-  const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;
+  /* 重畫（換種子）：前端把上一張的導演結果原樣送回來（ctx.direct），不再問導演；重新導演就不帶，照常問 */
+  const dRaw = (c.reply || c.msg) ? (farmCleanDirect_(c.direct, third) || farmDirect_(g, c, adult)) : null;
+  const dKeep = dRaw && typeof dRaw === 'object' ? JSON.parse(JSON.stringify(dRaw)) : null;
+  const d = dRaw ? farmGuardShot_(dRaw, guardText, c.place, g.outfit) : null;
   if (d && (saidBare || keptBare) && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
   /* 【兩個視角】小卡寫外衣只是滑到肩頭、手臂（還在身上）：補上 slipping，farmOuterOff_ 才會留住外衣顏色 */
   if (d && d.outfit && /外衣[^，。]{0,6}(滑|褪|落|敞)[^，。]{0,6}(肩|臂|手|腰)|半褪|半敞/.test(String(c.card && c.card.wear || '')) && !FARM_NUDE_RE_.test(String(d.outfit)) && !/slipping|around (her )?arms/i.test(String(d.outfit))) d.outfit = String(d.outfit) + ', clothes slipping off shoulders';
@@ -1990,6 +2015,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   parts.view = third ? 'third' : 'pov';
   const out = farmDrawCast_(name, charId, parts, adult);
+  if (dKeep) out.direct = dKeep;
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }), player: farmTags_(parts.playerOutfit, 80) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
   return out;
 }

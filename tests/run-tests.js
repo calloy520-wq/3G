@@ -773,7 +773,7 @@ test('farm：多人同框最多 5 位角色（第一人稱 5 人、第三人稱�
   const six = ['meier', 'xue', 'cuiwei', 'seed', 'ranch', 'hongling'];
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: six });
   let caps = sent.parameters.v4_prompt.caption.char_captions;
-  assert.ok(caps.length === 5 && /(^|, )5girls, (upper body, |cowboy shot, |close-up, )?adult women, anime/.test(sent.input) && sent.parameters.width === 1216, '第一人稱：她＋4 位＝5 人（多給的截掉）、橫圖');
+  assert.ok(caps.length === 5 && /(^|, )5girls, pov, (upper body, |cowboy shot, |close-up, )?adult women, anime/.test(sent.input) && sent.parameters.width === 1216, '第一人稱：她＋4 位＝5 人（多給的截掉）、橫圖');
   assert.ok(caps.every(x => !x.char_caption.includes('long pink hair')), '第一人稱沒有主角');
   let uc = sent.parameters.negative_prompt;
   assert.ok(uc.includes('6+girls') && uc.includes('extra person') && uc.includes('realistic') && uc.includes('childish') && uc.includes('round face'), '5 人擋 6+girls、extra person，照原本寫法擋寫實、幼態');
@@ -1657,5 +1657,34 @@ test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小�
   assert.ok(/"bare":"她此刻身上穿多少/.test(src) && /let FARM_UC_LEAN_ = true;/.test(src));
   const gold = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'director-golden.json'), 'utf8'));
   assert.ok(!/explicit/.test(gold['pov/max/talk'].input) && /explicit/.test(gold['pov/max/hug'].input) && /explicit/.test(gold['third/max/undress'].input), '全開：閒聊不加、親密照加');
+});
+test('farm：重畫不再問導演、黑髮兩人同框擋棕髮、第一人稱固定 pov、特寫不寫鞋裙、躺著抱不撲過來', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => {
+    calls.push({ u, body: JSON.parse(o.payload) });
+    if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"orientation":"portrait","scene":"cowboy shot, clinic, day","outfit":"white hanfu, black sash, cloth shoes","action":"standing, looking at viewer","expression":"smile","player_action":"standing beside her","player_outfit":"same"}' } }] }));
+    return resp(200, '');
+  } };
+  const c = load(st);
+  const ctx = { msg: '白大夫好', reply: '（抬頭微笑）來了？', place: '白芷醫館', time: '午' };
+  const r = c.farmChatImage('甲', 'doctor', 'smile', '', true, ctx);
+  const nOr = calls.filter(x => /openrouter/.test(x.u)).length;
+  assert.ok(nOr === 1 && r.direct && r.direct.scene === 'cowboy shot, clinic, day', '第一次問導演，並把導演結果回給前端');
+  const nai1 = calls.filter(x => /novelai/.test(x.u) && x.body.input).pop().body;
+  assert.ok(/^1girl, pov, cowboy shot,/.test(nai1.input) && !/solo/.test(nai1.input) && !/cloth shoes/.test(nai1.input), '第一人稱固定 pov、七分身不寫鞋子');
+  const r2 = c.farmChatImage('甲', 'doctor', 'smile', '', true, Object.assign({}, ctx, { direct: r.direct }));
+  assert.ok(calls.filter(x => /openrouter/.test(x.u)).length === nOr && r2.direct.scene === r.direct.scene, '重畫：帶著導演結果就不再問導演');
+  assert.ok(c.farmCleanDirect_({ scene: 'room<script>', action: 'x', evil: 'y' }, false).scene === 'room script' && c.farmCleanDirect_({ evil: 1 }, false) === null && !('player_action' in c.farmCleanDirect_({ scene: 'a', player_action: 'b' }, false)));
+  /* 第三人稱兩人：黑髮的白芷和黑髮主角都擋棕髮 */
+  c.farmChatImage('甲', 'doctor', 'smile', '', true, Object.assign({}, ctx, { view: 'third', look: { base: 'a', body: 'short black hair, bob cut, brown eyes' } }));
+  const nai3 = calls.filter(x => /novelai/.test(x.u) && x.body.input).pop().body;
+  const ucs = nai3.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(ucs.length === 2 && ucs.every(u => /brown hair, dark brown hair/.test(u)) && /^2girls, cowboy shot/.test(nai3.input) && !/pov/.test(nai3.input), '兩人同框黑髮擋棕髮；第三人稱不加 pov');
+  assert.strictEqual(c.farmFrameOutfit_('white hanfu, long skirt, cloth shoes', 'close-up, room'), 'white hanfu');
+  assert.strictEqual(c.farmFrameOutfit_('white hanfu, long skirt, cloth shoes', 'full body, room'), 'white hanfu, long skirt, cloth shoes');
+  const lie = c.farmPovReact_('hugging viewer, lying in bed', '').action, up = c.farmPovReact_('hugging viewer, standing', '').action;
+  assert.ok(!/incoming hug/.test(lie) && /on side, facing viewer/.test(lie) && /incoming hug/.test(up), '躺著抱不用 incoming hug；站著照舊');
 });
 console.log(pass + ' passed');

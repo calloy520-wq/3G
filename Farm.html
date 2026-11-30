@@ -2918,6 +2918,7 @@
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
+    if (b.dataset.redo) { var rd = CHAT_REDO; if (!rd || document.getElementById('imgWait')) return; return drawChatImage(rd.id, rd.mood, rd.scene, rd.msg, rd.reply, rd.card, { prev: rd.prev, direct: b.dataset.redo === 'seed' ? rd.direct : null }); }
     if (b.dataset.sleep) { closePanel(); return newDay(false); }
     if (b.dataset.bedpick) { var bp = b.dataset.bedpick, bi = BED_PICK.indexOf(bp); if (bi >= 0) BED_PICK.splice(bi, 1); else if (BED_PICK.length < PARTY_MAX) BED_PICK.push(bp); else toast('最多 ' + PARTY_MAX + ' 位'); return openBed(); }
     if (b.dataset.bedwith) {
@@ -4205,7 +4206,7 @@
     var CP = partnerOf(id), coupled = CP && !gstate(CP).married;   /* 原本一對、另一半還沒嫁：只能兩個一起娶 */
     var wedOk = !coupled && !st.married && st.aff >= 100 && g.wed.need() && (S.ring || 0) > 0 && S.money >= g.wed.fee;
     if (coupled && coupleWedOk(id)) wedOk = false;
-    var pic = CHAT_NOW && CHAT_NOW.id === id ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '';
+    var pic = CHAT_NOW && CHAT_NOW.id === id ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94">' + redoBar(id) + '</div>' : '';
     /* 分頁：💬 聊天（專心聊天）／🛠 工作（同伴才有，下拉選單）／💍 關係（邀請、結婚）；📔 日記、🖼 相簿另開 */
     var works = !!(g.join && (st.joined || st.married));   /* 同伴和妻子都能指派工作 */
     var tab = GEN_TAB.id === id ? GEN_TAB.tab : 'chat'; if (tab === 'work' && !works) tab = 'chat';
@@ -4298,20 +4299,25 @@
   /* 生圖排隊逾時（同時太多人畫）：自動等幾秒再試，最多 2 次（壓力測試 9 張同時送掉 2 張） */
   function naiBusy(err) { return /太多|忙碌/.test(String(err && err.message || '')); }
   function naiRetry(tries, waitId, again) { var w = document.getElementById(waitId); if (w) w.textContent = '（排隊中，稍等一下再畫…）'; setTimeout(function () { again(tries + 1); }, 3000 + Math.floor(Math.random() * 4000)); }
-  function drawChatImage(id, mood, scene, msg, reply, card) {
-    var say = document.getElementById('chatSay');
+  /* 聊天圖下面的兩顆按鈕：🎲 重畫＝同一份導演結果換種子（構圖不滿意）；🎬 重新導演＝導演重新讀這回合（圖文不符）。只記最近一張，不存檔 */
+  var CHAT_REDO = null;
+  function redoBar(id) { return CHAT_REDO && CHAT_REDO.id === id ? '<div id="imgRedo" style="margin-top:4px"><button type="button" data-redo="seed" style="font-size:12px;padding:3px 8px">🎲 重畫</button> <button type="button" data-redo="dir" style="font-size:12px;padding:3px 8px">🎬 重新導演</button></div>' : ''; }
+  function drawChatImage(id, mood, scene, msg, reply, card, redo) {
+    var say = document.getElementById('chatSay'), prevShot = redo ? redo.prev : (CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null);
+    var oldBar = document.getElementById('imgRedo'); if (oldBar) oldBar.remove();
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     (function go(tries) { google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, action: res.shot.action, who: res.shot.who, player: res.shot.player, day: S.day };
+      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); CHAT_REDO = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, prev: prevShot, direct: res.direct || null }; if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, action: res.shot.action, who: res.shot.who, player: res.shot.player, day: S.day };
       var w = document.getElementById('imgWait'); if (w) w.remove();
       var pic = document.getElementById('chatPic');
       if (pic && !veil.hidden && panel.querySelector('[data-chat="' + id + '"]')) {
         if (pic.tagName === 'IMG') { var box = document.createElement('div'); box.id = 'chatPic'; box.style.cssText = 'text-align:center;margin:-4px 0 6px'; box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94">'; pic.remove(); panel.insertBefore(box, panel.firstChild); }
         else pic.querySelector('img').src = res.base64;
+        var cp = document.getElementById('chatPic'); if (cp && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id));
       }
-    }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'imgWait', go); var w = document.getElementById('imgWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; })
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null }); })(0);
+    }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'imgWait', go); var w = document.getElementById('imgWait'); if (w) { w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; w.id = ''; } var cp = document.getElementById('chatPic'); if (cp && cp.tagName !== 'IMG' && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id)); })
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null }); })(0);
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
