@@ -239,7 +239,7 @@ function farmCleanDefs_(defs, items) {
     }).filter(Boolean);
     const kind = ['food', 'drink', 'craft', 'gift'].indexOf(d.kind) >= 0 ? d.kind : 'craft';
     out[id] = { id: id, name: txt(d.name, 8) || '自創小物', ic: txt(d.ic, 4) || '✨', desc: txt(d.desc, 40), kind: kind, sell: Math.max(1, Math.min(50000, Math.floor(Number(d.sell) || 10))),
-      stam: kind === 'food' || kind === 'drink' ? Math.max(0, Math.min(80, Math.floor(Number(d.stam) || 0))) : 0, iconEn: String(d.iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').slice(0, 80), recipes: recipes };
+      stam: kind === 'food' || kind === 'drink' ? Math.max(0, Math.min(80, Math.floor(Number(d.stam) || 0))) : 0, iconEn: String(d.iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').slice(0, 100), recipes: recipes };
     n++;
   });
   return n ? out : null;
@@ -1143,6 +1143,32 @@ function farmSetup() {
 }
 
 /* ---------- 主角的外形與衣服（衣櫃） ---------- */
+// 圖鑑卡的物品描述（2026-11-29 使用者要求：讓融合導演一次就寫對，規則見 docs/icon-card.md）
+// AI 只填三格：item 本體名詞、look 材質顏色形狀、marks 1～2 個特徵；伺服器組成一句，再套進 FARM_ICON_CARD_ 固定模板
+const FARM_ICON_SPEC_ = '{"item":"成品本體的英文名詞，例 silk sachet","look":"材質、顏色、形狀（英文，10 字內），例 pink embroidered silk, round","marks":["1～2 個最明顯的特徵（英文），例 lotus pattern","green tassel"]}';
+const FARM_ICON_RULE_ = 'icon 只描述成品本身「一樣東西」的外觀，給畫圖鑑卡用（畫風、背景、外框由遊戲固定，你不用寫）：不寫背景、場景、桌子、人、手、文字、外框、光線、畫風，也不寫第二樣東西；食物飲料可以寫裝在什麼器皿裡（例 on a blue porcelain plate、in a celadon bowl）；只寫看得到的東西，不寫味道、用途、心情。';
+// 不准出現在物品描述裡的字（背景、人、文字、外框、多個物品、畫風）：模板已經固定這些，AI 寫了會讓圖跑掉
+const FARM_ICON_BAN_RE_ = /\b(backgrounds?|backdrop|scenery|scene|landscape|room|table|tabletop|shelf|counter|people|person|persons|man|men|woman|women|girls?|boys?|hands?|holding|fingers?|text|words?|letters?|writing|labels?|logo|signs?|frames?|framed|border|cards?|many|several|multiple|pile|piles|group|collection|assorted|lighting|watercolor|style|illustration|realistic|photo)\b/gi;
+function farmIconPart_(v, max) {   /* 逗號分段，含禁字的整段丟掉（不留下斷掉的半句） */
+  return String(v || '').toLowerCase().replace(/[^a-z0-9 ,'-]/g, ' ').split(',').map(function (t) { return t.replace(/\s+/g, ' ').trim(); })
+    .filter(function (t) { FARM_ICON_BAN_RE_.lastIndex = 0; return t && !FARM_ICON_BAN_RE_.test(t); }).join(', ').slice(0, max).replace(/[ ,]+$/, '').trim();
+}
+// 物件 {item, look, marks} 或舊存檔的一句英文 → 一句乾淨的物品描述（最多 100 字，整段放得下才放）
+function farmIconSpec_(v) {
+  if (v && typeof v === 'object') {
+    const item = farmIconPart_(v.item, 40).replace(/,/g, ' ').trim();
+    if (!item) return '';
+    const lk = farmIconPart_(v.look, 40).split(', ').filter(Boolean);
+    const put = lk.filter(function (t) { return /^(on|in|inside|with) /.test(t); }), look = lk.filter(function (t) { return put.indexOf(t) < 0; }).join(', ');   /* 「裝在盤子上」這類放在本體後面 */
+    const marks = (Array.isArray(v.marks) ? v.marks : [v.marks]).slice(0, 2).map(function (m) { return farmIconPart_(m, 30).replace(/,/g, ' ').trim(); }).filter(Boolean);
+    let out = ((look ? look + ' ' : '') + item).replace(/\s+/g, ' ').slice(0, 80);
+    put.concat(marks).forEach(function (t) { if (out.length + t.length + 2 <= 100) out += ', ' + t; });   /* 整段放得下才放，不切半個字 */
+    return out;
+  }
+  let out = '';
+  farmIconPart_(v, 400).split(', ').forEach(function (t) { if (t && (out ? out.length + t.length + 2 : t.length) <= 100) out = out ? out + ', ' + t : t; });
+  return out;
+}
 // 玩家用中文描述自己的外形或衣服 → AI 轉成英文標籤（只轉一次，存進存檔）。成年女性，擋掉幼化標籤
 const FARM_CHILD_TAG_RE_ = /\b(loli|lolita|child|children|kid|kids|shota|toddler|young girl|little girl|underage|teen|teenager|elementary|kindergarten)\w*\b/gi;
 // ---------- 🔮 智能合成：玩家放進材料、寫想做什麼，AI 判斷做不做得出來（價格由伺服器照材料算，AI 不能亂抬） ----------
@@ -1161,7 +1187,8 @@ function farmInvent(name, mats, wish, ctx) {
     '你是古代中國田園遊戲（桃源鎮）的合成判定。主角是穿越來的人，懂一點現代知識，但手邊只有家裡的灶台、簡單工具和放進來的材料。',
     '判斷「用這些材料做得出玩家想要的東西嗎」：常識上合理才做得出來（食物、飲料、手工品、小擺設、禮物、藥膳都可以；需要電、機器、現代化工或材料裡完全沒有的主要原料就做不出來，例如手機、槍、鐵製品卻沒有鐵礦）。',
     '可以只用其中一部分材料；做不出來時說明原因（一句話，提示缺什麼）。做得出來的東西可以照玩家的願望小幅調整得更合理。',
-    '只輸出 JSON：{"ok":true 或 false,"reason":"做不出來的原因（ok=true 時留空）","name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","kind":"food|drink|craft|gift 選一","uses":{"材料代號 k":用掉的數量},"out":做出幾份（1～5）,"quality":"low|mid|high（越費工、越巧妙越高）","stam":吃了回復的體力（只有 food 或 drink 才填，0～80，其他填 0）,"icon":"成品外觀的英文描述，給畫圖示用，15 字內，例如 a bowl of custard pudding"}',
+    '只輸出 JSON：{"ok":true 或 false,"reason":"做不出來的原因（ok=true 時留空）","name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","kind":"food|drink|craft|gift 選一","uses":{"材料代號 k":用掉的數量},"out":做出幾份（1～5）,"quality":"low|mid|high（越費工、越巧妙越高）","stam":吃了回復的體力（只有 food 或 drink 才填，0～80，其他填 0）,"icon":' + FARM_ICON_SPEC_ + '}',
+    FARM_ICON_RULE_,
     '所有角色都是成年人。毒藥、迷藥、害人的東西一律 ok=false。' + (c.adult === true
       ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物可以做（古代就有的玉、木、絲綢等材料做得出來就行），名稱與描述寫得含蓄雅緻、不寫露骨細節，kind 用 gift。'
       : '成人模式關閉：成人用品、情趣小物不做，ok=false，reason 寫「這個要開啟成人模式才能做」。')
@@ -1180,7 +1207,7 @@ function farmInvent(name, mats, wish, ctx) {
   const usedCount = Object.keys(uses).reduce(function (a, k) { return a + uses[k]; }, 0);
   const stam = kind === 'food' || kind === 'drink' ? Math.max(5, Math.min(80, Math.floor(Number(out.stam) || 20), 12 + usedCount * 18)) : 0;
   const emoji = String(out.emoji || '✨').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '✨';
-  const icon = String(out.icon || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const icon = farmIconSpec_(out.icon);
   return { icon: icon, ok: true, name: String(out.name || '自創小物').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), emoji: emoji, desc: String(out.desc || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 40), kind: kind, uses: uses, out: n, sell: sell, stam: stam };
 }
 
@@ -1251,7 +1278,7 @@ function farmMakeChibi(name, look, adult) {
 function farmSetChibi(name, dataUrl) {
   const nm = farmCleanName_(name);
   const d = String(dataUrl || '');
-  if (d && !/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
+  if (d && !/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
   if (d.length > FARM_CHIBI_MAX_) throw new Error('圖片太大');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
@@ -1298,18 +1325,23 @@ function farmIconSheet_() {
   }
   return sh;
 }
+// 圖鑑卡固定模板：單一物品置中、畫大填滿畫面（小格子才看得清楚）、淡羊皮紙淡水彩背景，跟 V4.5 立繪同一套畫風；每張只換 {item}
+const FARM_ICON_CARD_ = {
+  prompt: 'no humans, still life, single object, centered, close-up, {item}, object focus, large object filling the frame, light parchment background, soft watercolor wash background, ethereal, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background',
+  uc: 'people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped, small object, empty space'
+};
 // 畫一張道具圖示（大圖只回傳前端，前端縮小後用 farmSetInventIcon 存）
 function farmInventIcon(name, iconEn, adult, zhName) {
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
-  let what = String(iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (!what && zhName) {   /* 舊發明沒有英文外觀：請 AI 把中文名稱翻成一句外觀描述 */
-    try { const t = callOpenRouterJson_('把遊戲道具的中文名稱翻成給畫圖用的英文外觀描述，只輸出 JSON：{"icon":"15 字內的英文"}', String(zhName).replace(/[<>]/g, '').slice(0, 40), { temperature: 0.3, maxTokens: 100 }); what = String(t && t.icon || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').trim().slice(0, 80); } catch (e) { what = ''; }
+  let what = farmIconSpec_(iconEn);
+  if (!what && zhName) {   /* 舊發明沒有英文外觀：請 AI 照同一套格式把中文名稱寫成物品描述 */
+    try { const t = callOpenRouterJson_('把古代中國田園遊戲的道具中文名稱寫成給畫圖鑑卡用的英文外觀。只輸出 JSON：{"icon":' + FARM_ICON_SPEC_ + '}\n' + FARM_ICON_RULE_, String(zhName).replace(/[<>]/g, '').slice(0, 40), { temperature: 0.3, maxTokens: 150 }); what = farmIconSpec_(t && t.icon); } catch (e) { what = ''; }
   }
   what = what || 'a handmade craft item';
-  const prompt = 'no humans, game item icon, painted rpg inventory item, single object, isolated, ' + what + ', vivid colors, cel shading, bold clean outline, centered, transparent background';
-  const img = generateNaiImage_({ model: NAI_MODEL_, prompt: prompt, width: 1024, height: 1024, scale: 7, adultMode: adult === true,
-    uc: 'scenery, detailed background, table, multiple different objects, people, human, hand, text, frame, border, pixel art, blurry, faded' });
+  /* 圖鑑卡（2026-11-29 使用者選定）：V4.5 Full、不去背，固定模板只換物品描述；外框由前端 CSS 套，AI 不畫框 */
+  const prompt = FARM_ICON_CARD_.prompt.replace('{item}', what);
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, prompt: prompt, width: 1024, height: 1024, scale: 6, adultMode: adult === true, uc: FARM_ICON_CARD_.uc });
   return { base64: img.base64, icon: what };
 }
 function farmSetInventIcon(name, id, dataUrl) {
@@ -1317,7 +1349,7 @@ function farmSetInventIcon(name, id, dataUrl) {
   const key = String(id || '');
   if (!/^x[a-z0-9]{2,20}$/.test(key)) throw new Error('發明代號不對');
   const d = String(dataUrl || '');
-  if (!/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
+  if (!/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(d)) throw new Error('圖片格式不對');
   if (d.length > FARM_ICON_MAX_) throw new Error('圖片太大');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');

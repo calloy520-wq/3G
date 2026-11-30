@@ -440,6 +440,22 @@ test('farm：智能合成——價格照材料算、只扣放進去的材料、�
   assert.throws(() => run({}).farmInvent('小紅', [], '布丁', {}), /材料/);
 });
 
+test('farm：圖鑑卡物品描述——AI 只填 item／look／marks，伺服器組句、丟掉背景人物文字外框多個物品', () => {
+  const sys = [];
+  const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })); } }; return load(st); };
+  const mats = [{ k: 'silk', name: '蠶絲', n: 2, value: 80 }];
+  const ok = { ok: true, name: '蓮花香包', emoji: '🌸', desc: 'x', kind: 'gift', uses: { silk: 1 }, out: 1, quality: 'mid' };
+  let r = run(Object.assign({ icon: { item: 'silk sachet', look: 'pink embroidered silk, round', marks: ['lotus pattern', 'green tassel', 'gold bell'] } }, ok)).farmInvent('小紅', mats, '香包', {});
+  assert.strictEqual(r.icon, 'pink embroidered silk, round silk sachet, lotus pattern, green tassel', '最多 2 個特徵');
+  assert.ok(sys[0].includes('"item"') && sys[0].includes('"marks"') && sys[0].includes('不寫背景'), '系統提示詞要求固定格式與規則');
+  r = run(Object.assign({ icon: { item: 'Cake', look: 'peach, on a blue porcelain plate', marks: ['held by a girl', 'wooden table background'] } }, ok)).farmInvent('小紅', mats, '蛋糕', {});
+  assert.strictEqual(r.icon, 'peach cake, on a blue porcelain plate', '含人、手、桌子、背景的整段丟掉，器皿保留');
+  r = run(Object.assign({ icon: 'a bowl of pudding, text, frame, many cups' }, ok)).farmInvent('小紅', mats, '布丁', {});
+  assert.strictEqual(r.icon, 'a bowl of pudding', '舊格式一句話也照同一套清掉');
+  r = run(Object.assign({ icon: { item: 'girl', look: 'red' } }, ok)).farmInvent('小紅', mats, 'x', {});
+  assert.strictEqual(r.icon, '', '本體是禁字就留空，畫圖時照中文名稱補寫');
+});
+
 test('farm：智能合成的成人用品跟著成人模式走，毒藥害人的任何模式都不行', () => {
   const sys = [];
   const mk = () => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"ok":false,"reason":"x"}' } }] })); } }; return load(st); };
@@ -1137,7 +1153,7 @@ test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動�
   assert.ok(/pastel colors/.test(s.input));
 });
 
-test('生圖模型：聊天／事件／立繪用 V4.5，Q 版與發明圖示用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
+test('生圖模型：聊天／事件／立繪／發明圖鑑卡用 V4.5，Q 版用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
   const c0 = load({});
   const p5 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶' }), p45 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶', model: 'nai-diffusion-4-5-full' }), bad = c0.buildNaiPayload_({ prompt: 'cat', model: 'nai-diffusion-9' });
   assert.strictEqual(p5.model, 'nai-diffusion-5-full'); assert.strictEqual(p5.parameters.params_version, 4); assert.ok(p5.input.includes('high complexity') && p5.input.includes('Text: 茶'));
@@ -1158,5 +1174,7 @@ test('生圖模型：聊天／事件／立繪用 V4.5，Q 版與發明圖示用 
   r = run(10, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '剩約 173 張（不到 200）就不送 V5');
   r = run('fail', c => c.generateNaiImage_({ prompt: 'cat' })); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '讀不到額度也不送');
   r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V4.5 不受 V5 額度影響');
+  r = run(10, c => c.farmInventIcon('甲', 'a bamboo flute', false, '竹笛')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], '發明圖鑑卡用 V4.5');
+  const card = (require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8').match(/const FARM_ICON_CARD_ = \{[\s\S]*?\n\};/) || [''])[0]; assert.ok(card.includes('{item}') && !/transparent/.test(card) && /frame, border/.test(card), '圖鑑卡固定模板：不去背、AI 不畫框');
 });
 console.log(pass + ' passed');
