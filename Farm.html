@@ -4298,7 +4298,7 @@
     CHAT_BUSY = true; var unlock = setTimeout(function () { CHAT_BUSY = false; }, 60000);   /* 萬一一直沒回應，一分鐘後放開 */
     var done = function (reply, mood, delta, summary, scene, card) {
       CHAT_BUSY = false; clearTimeout(unlock);
-      diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
+      diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp(), w: card && card.wear ? String(card.wear).slice(0, 40) : '', d: S.day }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
       var d2 = delta > 0 && skillLv('talk') >= 5 ? delta + 1 : delta;
@@ -4315,7 +4315,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -5236,6 +5236,8 @@
     return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
   }
   /* 聊天時玩家問「某某去哪了」：給每個人此刻實際在哪（伺服器只挑玩家提到的人帶給 AI），答案才會和走過去看到的一樣；還沒登場的人（黃金樓被封前的寶兒、沒見過的溫晚棠）不給，AI 就說不知道，不會劇透 */
+  /* 上一回合結束時她穿著什麼（同一天才算）：脫掉的衣服不會下一句又自己穿回去 */
+  function lastWear(st) { var t = st.mem.turns[st.mem.turns.length - 1]; return t && t.w && t.d === S.day ? t.w : ''; }
   function whereNow(skip) {
     var o = {};
     Object.keys(CAST).forEach(function (k) { if (k !== skip && (!CAST[k].avail || CAST[k].avail())) o[k] = placeShort(k).replace(/^[^\u4e00-\u9fff]+/, '').replace(/妳/g, '玩家').replace(/・/g, '，'); });
