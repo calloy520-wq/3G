@@ -1372,3 +1372,40 @@ test('她們舔玩家的腳：玩家坐著伸腳、身上沒有 licking；舔膝
   assert.strictEqual(kb.action, 'looking at another, target#licking, lying on back, legs up, bent knees');   /* 她說仰躺就仰躺 */
   assert.ok(/legs up/.test(c.farmCardFacts_({ doer: '玩家' }, true, 'Alsea', '我舔她的膝窩')));
 });
+test('審查 PR10-12（2026-12-01）：害羞垂眼不改鏡頭、親妳一下會補吻、從後面梳頭不是背後抱、手環到背後是正面抱', () => {
+  const ctx = load({});
+  /* 推倒時她垂下眼（looking down）：鏡頭仍在上面；只有 looking down at viewer 才改由下往上 */
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, from above, high angle', ['lying on bed, looking down, blushing']), 'close-up, from above');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up', ['standing, looking down, fidgeting']), 'close-up');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, high angle', ['sitting, looking down at viewer']), 'close-up, from below');
+  /* 第一人稱補 incoming kiss：語助詞、舌頭不是身體部位；脖子仍算親身體 */
+  const k = (msg) => ctx.farmKissViewer_({ action: 'leaning forward, looking at viewer' }, false, { msg, card: { doing: '她吻上玩家的唇', refuse: '否' }, reply: '（她吻了上來）' }).action;
+  ['我親妳一下', '我吻妳了', '親妳好不好', '吸她的舌頭', '我親手餵妳點心'].forEach((m) => assert.ok(/^incoming kiss/.test(k(m)), m));
+  ['親她的脖子', '舔妳的下胸', '吻妳的手背'].forEach((m) => assert.ok(!/incoming kiss/.test(k(m)), m));
+  /* 從背後抱：玩家的話要有抱的動詞；手環到她背後是正面擁抱 */
+  const base = { touch: '玩家在她身後替她梳頭', doer: '玩家', bare: '穿著', doing: '坐著', pos: '她坐在鏡前，玩家在她身後', refuse: '否' };
+  assert.ok(!/hug from behind/.test(ctx.farmCardFacts_(base, true, '小紅', '我從後面幫妳梳頭')));
+  assert.strictEqual(ctx.farmCardFacts_(Object.assign({}, base, { touch: '無', doer: '無' }), true, '小紅', '我從背後看著妳'), '');
+  assert.ok(/hug from behind/.test(ctx.farmCardFacts_(Object.assign({}, base, { touch: '玩家在她背後抱住她' }), true, '小紅', '我從背後抱住妳')));
+  assert.ok(/hug from behind/.test(ctx.farmCardFacts_(Object.assign({}, base, { touch: '玩家從身後環抱住她' }), true, '小紅', '抱')));
+  assert.ok(!/hug from behind/.test(ctx.farmCardFacts_({ touch: '玩家雙手環到她背後抱緊她', doer: '互相', bare: '穿著', doing: '兩人相擁', pos: '面前', refuse: '否' }, true, '小紅', '我抱緊妳')));
+  /* 成人模式關閉：不叫導演畫 nude；開啟照舊 */
+  assert.ok(!/nude/.test(ctx.farmCardFacts_({ bare: '全裸', touch: '無' }, false, '小紅', '一起泡湯', false)));
+  assert.ok(/nude/.test(ctx.farmCardFacts_({ bare: '全裸', touch: '無' }, false, '小紅', '一起泡湯', true)));
+  /* 三人：玩家從背後抱她，第三位的一般擁抱不跟著變成從背後 */
+  const o = { action: 'target#hug', player_action: 'source#hug from behind', others: [{ action: 'source#hug, smiling' }] };
+  ctx.farmBackHug_(o);
+  assert.strictEqual(o.action, 'target#hug from behind, back to another');
+  assert.strictEqual(o.others[0].action, 'source#hug, smiling');
+  /* 第一人稱：坐在／躺在鏡頭旁邊會多畫一個人 */
+  assert.strictEqual(ctx.farmNoViewerBody_('sitting next to viewer, pressed close to viewer, smiling, leaning toward viewer'), 'smiling, leaning toward viewer');
+});
+test('審查 PR10-12（2026-12-01）：工寮不壓在大溫泉上；上一回合的穿著只在同一天同一地點接著穿', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const m = /var SHED = \{ x: (\d+), y: (\d+), w: (\d+), h: (\d+)/.exec(html), sp = /SPRING\.x0 = big \? (\d+) : \d+; SPRING\.y0 = big \? (\d+) : \d+; SPRING\.x1 = big \? (\d+) : \d+; SPRING\.y1 = big \? (\d+)/.exec(html);
+  const sh = { x0: +m[1], y0: +m[2], x1: +m[1] + +m[3] - 1, y1: +m[2] + +m[4] }, bg = { x0: +sp[1] - 1, y0: +sp[2] - 1, x1: +sp[3] + 1, y1: +sp[4] + 1 };   /* 工寮含門前小路那一排；溫泉含外圈 */
+  assert.ok(sh.x1 < bg.x0 || sh.x0 > bg.x1 || sh.y1 < bg.y0 || sh.y0 > bg.y1, '工寮和大溫泉重疊');
+  assert.ok(/clearUnderBuildings\(\); if \(M && M\.id === 'farm' && !VISIT\) M = MAPS\.farm;/.test(html), '第四章蓋工寮要收回底下的擺設');
+  assert.ok(/function lastWear\(st, id\) \{[^\n]*t\.d === S\.day && \(!t\.p \|\| t\.p === String\(chatPlace\(id\)\)\.slice\(0, 12\)\)/.test(html));
+  assert.ok(/p: String\(chatPlace\(id\)\)\.slice\(0, 12\) \}\);/.test(html));
+});
