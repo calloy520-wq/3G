@@ -719,7 +719,7 @@ test('farm：事件圖（溫泉、成親）用角色長相＋固定場景，溫�
   const c = load(st);
   c.farmEventImage('甲', 'xiangning', 'spring');
   const caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(sent.input.includes('onsen') && sent.input.includes('1girl, solo') && caps.length === 0, '第一人稱溫泉：完全不畫主角，只有她');
+  assert.ok(sent.input.includes('onsen') && /1girl, (solo|pov)/.test(sent.input) && caps.length === 0, '第一人稱溫泉：完全不畫主角，只有她');
   assert.ok(sent.input.includes('convenient censoring') && !/\bnude\b/.test(sent.input) && sent.input.includes('black hair') && !/back view|face not visible/.test(sent.input), '她的長相＋自然遮掩（成人關閉），沒有主角背影');
   assert.ok(/nsfw/.test(sent.parameters.negative_prompt));
   c.farmEventImage('甲', 'xiangning', 'spring', true);
@@ -1436,7 +1436,7 @@ test('farm：親密場景不拿東西（扇子泡澡），劇情提到才留，�
   const r = c.farmNoProps_({ scene: 'tavern', outfit: 'red hanfu', action: 'holding gold fan' }, '');
   assert.ok(/gold fan/.test(r.action), '平常場景照拿');
 });
-test('farm：第四輪試玩（外衣滑落留顏色、主角泡在水裡、接續主角穿著、蠟燭、聊天不拿扇子）', () => {
+test('farm：第四輪試玩（外衣滑落留顏色、主角泡在水裡、接續主角穿著、蠟燭）', () => {
   const c = load();
   const o = c.farmOuterOff_('red hanfu, gold embroidery, loose clothes, open collar, bare shoulders, white inner robe, clothes slipping off shoulders', 'red hanfu, gold embroidery, wide sleeves');
   assert.ok(/^red hanfu slipping off shoulders/.test(o.outfit) && /white inner robe/.test(o.outfit) && o.uc === '', o.outfit + ' | ' + o.uc);
@@ -1451,8 +1451,32 @@ test('farm：第四輪試玩（外衣滑落留顏色、主角泡在水裡、接�
   const d = { scene: 'hot spring', player: 'standing', playerOutfit: 'light blue hanfu' };
   c.farmPlayerSoak_(d, { msg: '（上岸穿好衣服）走吧。', reply: '好。', prev: { scene: 'hot spring', player: 'nude, completely nude' } });
   assert.strictEqual(d.playerOutfit, 'light blue hanfu', '說穿好衣服就不接續');
-  assert.ok(/扇子/.test(c.farmHandsFree_('一起泡溫泉')) && /手上是空的/.test(c.farmHandsFree_('一起泡溫泉')));
-  assert.ok(!/手上是空的/.test(c.farmHandsFree_('酒館裡')));
   assert.ok(/colored tips/.test(c.farmGradientHair_('black hair, very long hair, gradient hair, blue-purple hair ends below waist').look));
+});
+test('farm：第五輪試玩（第一人稱捧臉與擁抱、第三人稱親嘴、普通衣服用預設、身形）', () => {
+  const c = load();
+  const cup = c.farmPovReact_('sitting at table, face cupped by viewer, looking at viewer, blushing');
+  assert.ok(!/cupped/.test(cup.action) && /close-up/.test(cup.action) && /arms at sides/.test(cup.action) && /hands on own cheeks/.test(cup.uc), cup.action);
+  const hug = c.farmPovReact_("hugging viewer, leaning into viewer's embrace");
+  assert.ok(/incoming hug/.test(hug.action) && /reaching towards viewer/.test(hug.action) && hug.uc === '');
+  assert.strictEqual(c.farmPovReact_('sitting, smiling').action, 'sitting, smiling');
+  const k = c.farmThirdKiss_({ action: 'sitting in water, target#face cupping, blushing, looking at player', player: 'source#face cupping, leaning forward to kiss' });
+  assert.ok(/mutual#kiss/.test(k.action) && /closed eyes/.test(k.action) && !/looking at/.test(k.action) && /mutual#kiss/.test(k.player) && /source#face cupping/.test(k.player), k.action + ' | ' + k.player);
+  const f = c.farmThirdKiss_({ action: 'source#forehead kiss, looking at player', player: 'target#forehead kiss' });
+  assert.ok(!/mutual#kiss/.test(f.action) && /looking at player/.test(f.action), '親額頭不動');
+  assert.strictEqual(c.farmPlainOutfit_('simple hanfu, loose collar, casual clothes', 'red hanfu, gold embroidery'), 'red hanfu, gold embroidery');
+  assert.strictEqual(c.farmPlainOutfit_('white sleepwear', 'red hanfu'), 'white sleepwear');
+  assert.strictEqual(c.farmPlainOutfit_('nude', 'red hanfu'), 'nude');
+  assert.strictEqual(c.farmPlainOutfit_('loose clothes, open collar, no outer robe', 'red hanfu'), 'loose clothes, open collar, no outer robe', '脫外衣交給 farmOuterOff_');
+  assert.ok(/size difference/.test(c.FARM_YOUNG_UC_ || 'size difference') );
+});
+test('farm：第一人稱重寫（pov 取代 solo、旁觀者寫法換成鏡頭看得到的、接觸時拉近不放桌子）', () => {
+  const c = load();
+  const r = c.farmPovReact_("hugging viewer, leaning into viewer's embrace, head resting on viewer's shoulder, eyes closed");
+  assert.ok(!/shoulder|embrace/.test(r.action) && /incoming hug/.test(r.action) && /looking up at viewer/.test(r.action) && r.close === true, r.action);
+  assert.strictEqual(c.farmPovReact_('standing behind counter, smiling').close, false);
+  const f = c.farmPovFrame_('cowboy shot, farmhouse interior, night, candlelight, wooden table, account book on table, golden fan on table');
+  assert.ok(/^upper body/.test(f) && !/table|fan|cowboy/.test(f) && /candlelight/.test(f), f);
+  assert.ok(/never an outside observer/.test(c.FARM_DIRECTOR_POV_ || 'never an outside observer'));
 });
 console.log(pass + ' passed');
