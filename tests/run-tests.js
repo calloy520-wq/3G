@@ -996,7 +996,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
   const vb = c.farmCleanShot_({ scene: 'bed', action: "sitting, holding viewer, patting viewer's back, face buried in viewer chest, arms around viewer, reaching toward viewer, looking at viewer, incoming kiss", others: [{ id: 'doctor', action: 'hands on viewer shoulders, leaning toward viewer' }] }, false);
   assert.strictEqual(vb.action, 'sitting, reaching toward viewer, looking at viewer, incoming kiss');
-  assert.strictEqual(vb.others[0].action, 'leaning toward viewer');
+  assert.strictEqual(vb.others[0].action, 'reaching toward viewer, outstretched hand, leaning toward viewer');
   assert.strictEqual(c.farmCleanShot_({ scene: 'bed', action: 'holding hands, looking at another', player_action: 'source#hug' }, true).action, 'holding hands, looking at another');
   /* 第三人稱每人只留第一個 #，第一人稱不動 */
   const h3 = c.farmCleanShot_({ scene: 'balcony', action: 'embracing, mutual#hug, mutual#kiss', player_action: 'source#kiss, target#hug', others: [{ id: 'doctor', action: 'mutual#hug, source#wave' }] }, true);
@@ -1160,6 +1160,31 @@ test('導演：推倒時上下高度照導演的不拉平；動作裡的角色�
   assert.ok(/sitting, looking back at viewer$/.test(m.chars[1].prompt));
   assert.strictEqual(ctx.farmNoFakeHash_('sitting, hugging#embrace, source#hug, target#1'), 'sitting, source#hug');
   assert.ok(!/facing viewer/.test(ctx.farmImgPrompt_('qianmom', { scene: 'x', action: 'looking at viewer' }, false, null).prompt));
+});
+test('第一人稱鏡頭高低照她的視線（Alsea 同意試）', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, high angle', ['sitting, looking down at viewer']), 'close-up, from below');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, from below', ['lying on back, looking up at viewer']), 'close-up, from above');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, from above', ['lying on bed, looking at viewer']), 'close-up, from above');
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up, from above', scene: 'bedroom', action: 'lap pillow, looking down at viewer' }, false).eyes, 'close-up, from below');
+  assert.strictEqual(ctx.farmCleanShot_({ scene: 'bedroom', action: 'looking down at another', player_action: 'lying' }, true).eyes, undefined);
+});
+test('第一人稱單女：小卡或括號寫到親吻就補 incoming kiss', () => {
+  const ctx = load();
+  const k = (act, card, reply, third, others) => ctx.farmKissViewer_({ action: act, others: others || [] }, third, { card: card, reply: reply }).action;
+  assert.strictEqual(k('lying on side, looking at viewer', null, '好。（她任由妳躺在胸口親吻）'), 'incoming kiss, lying on side, looking at viewer');
+  assert.strictEqual(k('lying, looking at viewer', { doing: '兩人親吻', refuse: '否' }, ''), 'incoming kiss, lying, looking at viewer');
+  assert.strictEqual(k('leaning back', { doing: '躲開親吻', refuse: '是' }, ''), 'leaning back');
+  assert.strictEqual(k('incoming kiss, lying', null, '（親吻）'), 'incoming kiss, lying');
+  assert.strictEqual(k('lying, back to viewer', null, '（她任由妳親吻後頸）'), 'lying, back to viewer');
+  assert.strictEqual(k('lying', null, '親吻（她躺著）'), 'lying');
+  assert.strictEqual(k('lying on back', null, '（任由玩家舔吻她的腹部）'), 'lying on back');
+  assert.strictEqual(k('lying on back', null, '（親吻她的胸口）'), 'lying on back');
+  assert.strictEqual(k('lying on back', null, '（任由小紅在腹部親吻）'), 'lying on back');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（任由玩家親吻）', msg: '我舔她的下胸' }).action, 'lying on back');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（兩人親吻）', msg: '我躺在她胸口上親吻她' }).action, 'incoming kiss, lying on back');
+  assert.strictEqual(k('lying', null, '（親吻）', true), 'lying');
+  assert.strictEqual(k('lying', null, '（親吻）', false, [{ id: 'doctor', action: 'x' }]), 'lying');
 });
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
