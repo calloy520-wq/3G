@@ -1357,4 +1357,45 @@ test('farm：聊天提示詞用文字寫現在是白天還是夜晚', () => {
   assert.ok(/下午，白天/.test(c.farmDayPart_('14:30')) && !/大白天/.test(c.farmDayPart_('14:30')));
   assert.strictEqual(c.farmDayPart_(''), '');
 });
+test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、祕密要看過 60 劇情、條目照進度擋劇透、最多 3 條', () => {
+  const st = farmStubs(); let sent = [];
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { sent.push(JSON.parse(o.payload)); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: '嗯', mood: 'smile', affinity: 1, summary: 's', lines: [{ id: 'xue', reply: '嗯', mood: 'smile', affinity: 1, summary: 'a' }, { id: 'lengyue', reply: '嗯', mood: 'smile', affinity: 1, summary: 'b' }] }) } }] })); } };
+  const c = load(st);
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8');
+  const ids = Object.keys(c.FARM_CAST_ || {}).length ? Object.keys(c.FARM_CAST_) : (src.match(/^  (\w+): \{ name: '/gm) || []).map(x => x.trim().split(':')[0]);
+  assert.strictEqual(ids.length, 20);
+  const ask = (id, msg, ctx) => { sent = []; c.farmChat('小紅', id, msg, ctx); return sent[0].messages; };
+  ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('【人物卡】口吻：') && m[0].content.includes('稱呼（不必每句都叫）'), id + ' 有人物卡'); });
+  let m = ask('hongling', '妳好', { aff: 10 });
+  assert.ok(m[0].content.includes('赤焰槍將，二十多歲。曾率千騎征戰'), '原本的人設還在');
+  assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('怕黑，打了十年仗'), '只帶目前階段，祕密不帶');
+  assert.ok(m[0].content.includes('【世界】亂世'), '世界書核心每次都帶');
+  m = ask('hongling', '妳好', { aff: 100, married: true, h60: true });
+  assert.ok(m[0].content.includes('護短') && !m[0].content.includes('愛理不理') && m[0].content.includes('怕黑，打了十年仗'), '妻子階段＋看過 60 劇情才帶祕密');
+  m = ask('hongling', '妳好', { aff: -15 });
+  assert.ok(m[0].content.includes('口吻：自稱「本將」') && !m[0].content.includes('現在對主角的態度'), '負好感只帶口吻');
+  m = ask('smith', '妳好', { aff: 30, gender: 'm' });
+  assert.ok(m[0].content.includes('叫主角「兄弟」') && m[0].content.includes('他常拿出'), '男主角換稱呼');
+  /* 條目：照進度 */
+  m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: [] });
+  assert.ok(m[1].content.includes('鎮上相關的事') && m[1].content.includes('一個人撐了二十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
+  m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: ['c5', 'qian', '亂寫'] });
+  assert.ok(m[1].content.includes('被官府收走'), '倒台後才帶查封');
+  m = ask('xiangning', '閣裡的老闆娘是誰', { aff: 30, lore: [] });
+  assert.ok(!m[1].content.includes('溫晚棠'), '溫晚棠登場前不提');
+  m = ask('xiangning', '贖身的錢', { aff: 30, lore: ['madam'] });
+  assert.ok(m[1].content.includes('照規矩得付一筆贖身費') && !m[1].content.includes('存成了嫁妝'));
+  m = ask('xiangning', '贖身的錢', { aff: 30, lore: ['madam', 'dowry'] });
+  assert.ok(m[1].content.includes('存成了嫁妝'), '溫晚棠成親後才知道嫁妝');
+  m = ask('xue', '妳好', { aff: 30 });
+  assert.ok(!m[1].content.includes('鎮上相關的事'), '沒提到關鍵字就不帶條目');
+  m = ask('xue', '去海邊還是後山？順便問元宵燈會、成親、借錢、酒館的事', { aff: 30 });
+  assert.strictEqual((m[1].content.split('【鎮上相關的事')[1].split('\n玩家今天')[0].match(/・/g) || []).length <= 3, true, '最多 3 條');
+  assert.strictEqual(c.farmLoreLines_('溫泉', '', []), '', '還沒挖溫泉就沒有溫泉條目');
+  assert.ok(c.farmLoreLines_('', '剛才說到溫泉', ['spring']).includes('自己挖出來'), '最近對話提到也算');
+  /* 群聊：每人帶口吻、世界書核心 */
+  sent = []; c.farmGroupChat('小紅', ['xue', 'lengyue'], '大家好', { xue: { aff: 50 }, lengyue: { aff: 50 } }, {});
+  assert.ok(sent[0].messages[0].content.includes('【世界】亂世') && sent[0].messages[1].content.includes('口吻：話很少、很冷') && !sent[0].messages[1].content.includes('現在對主角的態度'));
+});
 console.log(pass + ' passed');
