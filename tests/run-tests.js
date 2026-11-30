@@ -917,7 +917,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('不在酒館') && !c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('利滾利還不完'), '夜襲後在農場做工，舊條目不再帶');
   assert.strictEqual(c.farmNoKidTalk_('白芷那孩子醫術好，那丫頭今天機靈，別人家的孩子'), '白芷她醫術好，她今天機靈，別人家的孩子');
   assert.strictEqual(c.farmNoKidTalk_('這兩個孩子沒少替妳操心，那群丫頭們真吵'), '她們沒少替妳操心，她們真吵');
-  assert.ok(!/孩子|丫頭/.test(src.match(/const FARM_CARDS_ = \{[\s\S]*?\n\};/)[0] + src.match(/const FARM_LORE_ = \[[\s\S]*?\n\];/)[0] + src.match(/madam: \{ name[\s\S]*?persona: '[^']*'/)[0]), '卡片、條目、溫晚棠人設沒有孩子丫頭');
+  assert.ok(!/孩子|丫頭/.test(src.match(/const FARM_CARDS_ = \{[\s\S]*?\n\};/)[0] + src.match(/const FARM_LORE_ = \[[\s\S]*?\n\];/)[0]), '卡片、條目、溫晚棠人設沒有孩子丫頭');
   /* 群聊：每人帶口吻、世界書核心 */
   sent = []; c.farmGroupChat('小紅', ['xue', 'lengyue'], '大家好', { xue: { aff: 50 }, lengyue: { aff: 50 } }, {});
   assert.ok(sent[0].messages[0].content.includes('【世界】亂世') && sent[0].messages[1].content.includes('口吻：話很少、很冷') && !sent[0].messages[1].content.includes('現在對主角的態度'));

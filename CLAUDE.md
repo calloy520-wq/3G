@@ -24,7 +24,7 @@
 - `tests/run-tests.js`：單元測試。`tools/`：開發工具（`nai-gen.js`、`real-ai.js`、`nai-quota.js`、`pw-play.js`）。
 - `.claspignore` 是白名單，新增要上 GAS 的檔案要加 `!檔名`；**tests/、tools/ 絕對不能推上 GAS**。
 - 美術在 `assets/`（`Farm.html` 從 jsDelivr 載入），`ASSET_VER` 在 repo 永遠維持 `'main'`。
-- 文件：`docs/handoff.md`（交接、工具、提示詞範本）、`docs/cast.md`、`docs/worldbook.md`、`docs/farm-roadmap.md`；技能在 `.claude/skills/`。舊的完整規格與歷史紀錄已刪除，要查請看 git 歷史。
+- 文件：`docs/handoff.md`（交接、工具、提示詞範本）、`docs/cast.md`（角色資料正本在哪）、`docs/farm-roadmap.md`；技能在 `.claude/skills/`。舊的完整規格與歷史紀錄已刪除，要查請看 git 歷史。
 
 ## 技術注意
 - 推送前：`for f in *.js; do node --check $f; done` 與 `node tests/run-tests.js`。
