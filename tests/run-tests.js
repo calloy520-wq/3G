@@ -1564,6 +1564,8 @@ test('farm：親密場景手持物通用規則（藥杵、沒列名的東西都�
   assert.ok(!/pestle|gadget/.test(p.action) && /holding towel/.test(p.action) && /holding hands/.test(p.action) && /pointing/.test(p.action), p.action);
   p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'sleepwear', action: 'holding wooden pestle' }, '她手持藥杵');
   assert.ok(/pestle/.test(p.action), '劇情提到才留');
+  p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'nude', action: 'holding a strange gadget' }, '她從枕下拿出一樣東西');
+  assert.ok(/gadget/.test(p.action), '劇情裡有人拿東西：沒列名的物品照畫，不限制玩家');
   p = c.farmNoProps_({ scene: 'clinic, daytime', outfit: 'white robe', action: 'holding wooden pestle' }, '');
   assert.ok(/pestle/.test(p.action), '平常場景照拿');
 });

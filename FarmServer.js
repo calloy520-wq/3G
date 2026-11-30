@@ -1811,7 +1811,8 @@ function farmNoProps_(parts, story) {
     return t.split(',').map(function (x) { return x.trim(); }).filter(function (x) {
       const m = x.match(FARM_HELD_RE_);
       if (/hair|earring|ornament|ribbon|bow tie|elbow|bowing/i.test(x)) return true;
-      if (!m) return !FARM_HOLD_ANY_RE_.test(x.replace(/^(source|target|mutual)#/i, ''));
+      /* 沒列名的東西：劇情裡有人拿、握、用著東西（玩家自己帶進來的任何物品，含成人用品）就照畫，不擋；只擋導演自己多加的道具 */
+      if (!m) return /拿|握|持|捧|舉|手裡|手上|手中|用|戴上|取出|掏出/.test(st) || !FARM_HOLD_ANY_RE_.test(x.replace(/^(source|target|mutual)#/i, ''));
       const zh = FARM_HELD_ZH_[m[1].toLowerCase()];
       return !!(zh && new RegExp(zh).test(st));
     }).join(', ');
