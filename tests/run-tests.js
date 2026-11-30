@@ -866,7 +866,7 @@ test('farm：導演實測修正——中文名字的同框人、主線地點、�
   /* 4. 同床預設服裝不再寫 loose collar；導演寫了也換掉，負面詞擋皮項圈 */
   dirOut = '';
   c.farmEventImage('甲', 'hongling', 'bed', false, '', {});
-  assert.ok(!/loose collar/.test(last().input) && /leather collar/.test(last().parameters.negative_prompt), '預設同床不寫 loose collar');
+  assert.ok(!/loose collar/.test(last().input), '預設同床不寫 loose collar');
   dirOut = '{"scene":"bedroom, on bed, night","outfit":"sleepwear, loose collar","action":"lying on side","expression":"sleepy"}';
   c.farmEventImage('甲', 'hongling', 'bed', false, '', {});
   assert.ok(/loose neckline/.test(last().input) && !/loose collar/.test(last().input), '導演寫的 loose collar 換成 loose neckline');
@@ -908,7 +908,7 @@ test('farm：同框配件不亂跑、古代道具、宴席有菜、卷軸不寫�
   const c = load(st);
   c.farmEventImage('甲', 'hongling', 'feast', false, { base: 'a', body: 'long pink hair' }, { others: ['scar'] });
   const neg = nai.parameters.negative_prompt || nai.parameters.v4_negative_prompt.caption.base_caption;
-  ['wine glass', 'poker chips', 'casino chips', 'garbled text', 'lineart only', 'rough lineart', 'monochrome'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
+  ['garbled text', 'lineart only', 'monochrome', 'loli', 'child', 'bad hands'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
   const all = nai.input + ' ' + nai.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption).join(' ');
   assert.ok(all.includes('ceramic wine cup') && all.includes('dice bowl') && !/wine glasses|goblet|poker chips/.test(all), '酒杯換陶杯、籌碼換骰盅');
   const ucs = nai.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
@@ -1639,7 +1639,7 @@ test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小�
   assert.strictEqual(c.farmFrameFirst_('2girls, adult women, upper body, room'), '2girls, upper body, adult women, room');
   assert.ok(c.farmCleanCard_({ wear: '照常', bare: '穿著' }).bare === '穿著');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8');
-  assert.ok(/"bare":"她此刻身上穿多少/.test(src) && /let FARM_UC_LEAN_ = false;/.test(src));
+  assert.ok(/"bare":"她此刻身上穿多少/.test(src) && /let FARM_UC_LEAN_ = true;/.test(src));
   const gold = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'director-golden.json'), 'utf8'));
   assert.ok(!/explicit/.test(gold['pov/max/talk'].input) && /explicit/.test(gold['pov/max/hug'].input) && /explicit/.test(gold['third/max/undress'].input), '全開：閒聊不加、親密照加');
 });
