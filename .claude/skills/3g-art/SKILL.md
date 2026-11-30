@@ -233,7 +233,7 @@ node --check Api.js && node tests/run-tests.js
 ## 遊戲內每回合生圖的導演（2026-11-28）
 - `FarmServer.js` 的 `farmDirect_`：先請 AI 讀「玩家的話＋角色回覆＋地點時間」產生 scene／outfit／action／expression／orientation，再由 `farmDrawCast_` 組成：基本詞＋固定長相 look＋服裝＋表情＋動作＋畫面（夜景補暖光）。
 - 本機實測方法：在 scratchpad 寫一支小腳本（scratchpad 每次 session 會清空，沒有就重寫）：用 `vm` 載入 `Api.js`＋`FarmServer.js`，假的 `UrlFetchApp` 用 Node 的 https 真的送到 OpenRouter／NovelAI（金鑰由環境代理帶上），呼叫 `farmChatImage`／`farmEventImage` 跑和遊戲同一套程式。
-- 實測結果：加導演後會出現第一人稱牽手、側身舞劍、捧小雞遞給你這類有互動的構圖；舊做法只會站著看鏡頭。
+- 實測結果（舊，2026-11-28；現在第一人稱不畫玩家的手，只畫她的反應）：加導演後會出現第一人稱牽手、側身舞劍、捧小雞遞給你這類有互動的構圖；舊做法只會站著看鏡頭。
 
 ## 物品圖示（背包、圖鑑、商店）
 - **固定物品**：`assets/icons/i_<物品代號>.webp`（目前 121 張，NovelAI 畫），還要在 `Farm.html` 的 `ITEM_PIC` 清單登記代號才會用圖；沒登記或讀不到就顯示 emoji。從 jsDelivr 的 main 讀，**上線後玩家才看得到**。新增前先看資料夾有沒有，已經有的不要重畫。

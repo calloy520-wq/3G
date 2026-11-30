@@ -2,6 +2,8 @@
 
 > ⚠️ 因本日時段到上限 工作暫停 已於 11:40恢復 修正後發布上線!!!
 
+> 現行定案規則（圖文相符第一、不要太離譜就好、第一人稱只畫她的反應、內部底線不進遊戲）在 `CLAUDE.md` 最上面的「現行定案總覽」與 `.claude/skills/3g-art/SKILL.md`，以那邊為準。
+
 
 來源：`https://docs.novelai.net/en/image/multiplecharacters/`、`/en/image/tags/`、`/en/image/strengthening-weakening/`。遊戲用的是 `nai-diffusion-5-full`（V5）。
 
