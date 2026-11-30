@@ -1180,17 +1180,19 @@ function farmImgOthers_(g, ctx) {
 }
 /* 小卡「誰的頭枕在誰哪裡」（head）：聊天 AI 已經知道，直接用英文告訴導演鏡頭（第一人稱）或頭（第三人稱）放哪，不讓導演照小卡的全身姿勢畫。
    一定要照格式寫出誰枕誰才算（實測只寫「大腿」時 4 次有 3 次其實是她枕玩家）；「她枕玩家」只認大腿（實測親吻、從背後抱時聊天 AI 會亂填「她枕玩家的肩膀」）；她拒絕就不算 */
-function farmHeadPart_(card, pname) {
+function farmHeadPart_(card, pname, msg) {
   const c = card || {}, h = String(c.head || '').split(String(pname || '玩家')).join('玩家');
   if (!h || /^無/.test(h) || c.refuse === '是') return null;
   const her = /^她/.test(h);
   if (!her && !/^(玩家|主角)/.test(h)) return null;
   const part = /腿|膝/.test(h) ? 'lap' : /胸|乳|奶|懷/.test(h) ? 'chest' : /肩/.test(h) ? 'shoulder' : /肚|腹/.test(h) ? 'belly' : /背後|身後|後面/.test(h) ? 'behind' : /背/.test(h) ? 'back' : /脖|頸/.test(h) ? 'neck' : '';
   if (!part || (her && part !== 'lap')) return null;
-  return { her: her, part: part, bury: /埋/.test(h) };
+  /* 趴在她胸口親吻（她仰躺、玩家在上＝鏡頭從上）和頭枕在她胸口抬頭看她（鏡頭從下）是兩種姿勢：寫到親吻就和埋胸一樣不指定鏡頭高低 */
+  const kiss = /吻|親(?!近|密|切|暱|熱|自|手|眼)/.test([msg, c.doing, c.touch].join('；'));
+  return { her: her, part: part, bury: /埋/.test(h) || (part === 'chest' && kiss) };
 }
-function farmHeadFact_(c, third, pname) {
-  const h = farmHeadPart_(c, pname);
+function farmHeadFact_(c, third, pname, msg) {
+  const h = farmHeadPart_(c, pname, msg);
   if (!h) return '';
   const part = h.part;
   if (h.her) return third ? 'Her head rests on the player\'s lap: her action lying on back, head on lap; player_action sitting, lap pillow.'
@@ -1198,7 +1200,7 @@ function farmHeadFact_(c, third, pname) {
   if (third) return part === 'behind' ? '' : 'The player\'s head rests on her ' + part + (part === 'lap' ? ': player_action lying on back, head on lap; her action sitting, lap pillow.' : ': player_action has head on another\'s ' + part + ', the player\'s face at her ' + part + '.');
   return ({
     lap: 'The viewer\'s head lies on her lap: the camera looks straight up at her from her lap (from below, close-up); the picture shows her breasts and face from underneath, she looks down at viewer. Her legs and the bed are out of frame.',
-    chest: h.bury ? 'The viewer\'s face is buried in her chest: extreme close-up, breasts filling view. Only her chest, shoulders and face are in frame; no legs, no whole-body pose.'
+    chest: h.bury ? 'The viewer\'s face is at her chest: extreme close-up. Only her chest, shoulders and face are in frame; no legs, no whole-body pose.'
       : 'The viewer\'s head rests on her chest: the camera is at her chest looking up at her face (extreme close-up, from below, breasts filling view), she looks down at viewer. Only her chest, shoulders and face are in frame; no legs, no whole-body pose.',
     shoulder: 'The viewer\'s head rests on her shoulder: close-up from beside her, her face very near, head tilt toward the camera.',
     belly: 'The viewer\'s head rests on her belly: the camera is at her stomach (from below, close-up), her breasts and face above, she looks down at viewer.',
@@ -1210,8 +1212,8 @@ function farmHeadFact_(c, third, pname) {
 /* 第一人稱：頭枕在哪決定鏡頭高低，導演寫反了就改回來（玩家枕她大腿／胸口／肚子＝鏡頭在下、她低頭看；她枕玩家大腿＝鏡頭在上、她抬頭看）。埋胸不改 */
 function farmHeadAngle_(o, third, ctx) {
   if (!o || third) return o;
-  const h = farmHeadPart_(farmCleanCard_(ctx.card), ctx.pname);
-  if (!h || h.bury || !(h.her || /^(lap|chest|belly)$/.test(h.part))) return o;
+  const h = farmHeadPart_(farmCleanCard_(ctx.card), ctx.pname, ctx.msg);
+  if (!h || /\bincoming kiss\b/i.test(o.action || '') || h.bury || !(h.her || /^(lap|chest|belly)$/.test(h.part))) return o;
   const want = h.her ? 'from above' : 'from below', bad = h.her ? 'from below' : 'from above', gaze = h.her ? 'looking up at viewer' : 'looking down at viewer';
   const eyes = String(o.eyes || '').split(/\s*,\s*/).filter(function (x) { return x && x.toLowerCase() !== bad && !/^looking (up|down)? ?at viewer$/i.test(x); });
   if (eyes.indexOf(want) < 0) eyes.push(want);
@@ -1240,7 +1242,7 @@ function farmCardFacts_(card, third, pname, msg) {
   const sBehind = !no && !front && !pBehind && new RegExp('她(在|從)' + P + '?的?(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all);
   if (pBehind) who = '玩'; else if (sBehind) who = '她';
   return [
-    farmHeadFact_(c, third, pname),
+    farmHeadFact_(c, third, pname, msg),
     c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
     !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.',
     !third || !(pBehind || sBehind) ? '' : pBehind ? 'It is a hug from behind: the player is behind her (player_action: source#hug from behind; her action: target#hug from behind, back to another, not facing another).' : 'It is a hug from behind: she is behind the player (her action: source#hug from behind; player_action: target#hug from behind, back to another, not facing another).'
