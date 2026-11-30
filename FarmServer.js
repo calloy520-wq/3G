@@ -1320,6 +1320,14 @@ function farmHairApart_(chars) {
     info.forEach(function (o, j) { if (j !== i && o.color === info[i].color) o.style.forEach(function (x) { if (info[i].tags.indexOf(x) < 0 && add.indexOf(x) < 0) add.push(x); }); });
     if (add.length) c.uc = [c.uc].concat(add).filter(Boolean).join(', ');
   });
+  /* 進了別人負面的標籤，在主人自己的角色欄加權 1.3（出圖驗證：只放負面時串色沒了，但主人自己的挑染、髮簪也變淡） */
+  chars.forEach(function (c, i) {
+    if (c.male || !info[i].color) return;
+    const shared = info.some(function (o, j) { return j !== i && o.color === info[i].color; });
+    if (!shared) return;
+    const parts = String(c.prompt || '').split(/\s*,\s*/);
+    c.prompt = parts.map(function (x) { return info[i].style.indexOf(x) >= 0 && info.some(function (o, j) { return j !== i && o.color === info[i].color && o.tags.indexOf(x) < 0; }) ? '1.3::' + x + '::' : x; }).join(', ');
+  });
 }
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
