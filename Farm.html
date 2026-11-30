@@ -3868,6 +3868,7 @@
     cloudSave('force'); GEN_TAB = { id: 'qianmom', tab: 'chat' }; openGeneral('qianmom', say);
   }
   function loanMorning() {
+    if (S.loan && !S.loan.late && !CAST.qianmom.avail()) S.loan.day += 1;   /* 黃金樓剛封、她還沒到酒館露面：找不到人還錢，期限跟著順延 */
     if (S.loan && !S.loan.late && loanLeft() < 0) { S.loan.late = 1; addAff('qianmom', -5); giftMemo('qianmom', '（借的錢過了 ' + LOAN_DAYS + ' 天還沒還，逾期了）', '……帳本上那一筆，妳是忘了，還是不打算還了？'); }
   }
   /* ---------- 原本就是一對的戀人：主角要娶就兩個一起娶 ---------- */

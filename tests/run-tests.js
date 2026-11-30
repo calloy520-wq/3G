@@ -527,14 +527,18 @@ test('farm：寄發明附配方——只收有寄的物品、欄位清乾淨、�
   assert.strictEqual(c.farmCleanDefs_(null, items), null);
 });
 
-test('farm：借錢——只有錢夫人借，照好感額度與欠款狀態告訴 AI', () => {
+test('farm：借錢——只送給錢夫人，照好感額度與欠款狀態告訴 AI', () => {
   const c = load(farmStubs());
-  assert.ok(c.farmLoanLine_('casino', null).includes('只有錢夫人'));
+  assert.strictEqual(c.farmLoanLine_('casino', null), '', '其他人不帶借錢規則');
   const a = c.farmLoanLine_('qianmom', { cap: 20000, owe: 0, left: 0 });
   assert.ok(a.includes('一成利') && a.includes('最多可以向你借 20 貫'));
   const b = c.farmLoanLine_('qianmom', { cap: 5000, owe: 5500, left: -3 });
   assert.ok(b.includes('欠你 5500 文') && b.includes('逾期 3 天') && b.includes('還清前不再借'));
   assert.ok(c.farmLoanLine_('qianmom', { cap: 0 }).includes('不肯借'));
+  /* 試玩：她答應延期、抹零、利滾利，遊戲都沒有 */
+  assert.ok(a.includes('不延期') && a.includes('不抹零'));
+  const k = c.farmLoanLine_('qianmom', { broke: true, owe: 5500 });
+  assert.ok(k.includes('周轉不過來') && k.includes('不答應延期'));
 });
 
 test('farm：負好感——敵意只回一句、道歉最多 +3、討厭時聊天最多 +1、妻子最低 0', () => {
@@ -554,6 +558,7 @@ test('farm：負好感——敵意只回一句、道歉最多 +3、討厭時聊�
   x = run('嗯。', -50); assert.ok(x.user.includes('好感度 -30/100'));
   x = run('嗯。', -12, { married: true }); assert.ok(x.user.includes('好感度 0/100')); assert.strictEqual(x.r.affinity, 5);
   x = run('好啊。', 30, { apology: true }); assert.strictEqual(x.r.affinity, 5); assert.ok(!x.sys.includes('在道歉'));
+  x = run('哼，一杯就一杯。（她燕紅綾雙手抱胸）', 30); assert.strictEqual(x.r.reply, '哼，一杯就一杯。（她雙手抱胸）', '試玩：旁白寫成「她＋全名」');
 });
 
 test('farm：武將對話把人設、記憶、最近 6 回合（標成歷史）送給 AI，並驗證回傳', () => {
@@ -889,6 +894,10 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   m = ask('qianmom', '想跟妳借錢', { aff: 30, lore: ['c1'] });
   assert.ok(m[0].content.includes('黃金樓的老闆娘') && !m[0].content.includes('告倒縣令') && !m[0].content.includes('當帳房') && m[0].content.includes('派三娘去談'), '黃金樓被封前的人設不劇透');
   assert.ok(m[1].content.includes('一成利') && !m[1].content.includes('周轉不過來'), '被封前世界書說她肯借');
+  m = ask('xiaotao', '香凝姊在閣裡待多久了', { aff: 30, lore: [] });
+  assert.ok(m[1].content.includes('站了四年'), '試玩：小桃說香凝在閣裡十幾年');
+  m = ask('scar', '錢夫人人怎麼樣', { aff: 30, lore: ['c1', 'c2', 'c3', 'c4'] });
+  assert.ok(m[0].content.includes('對錢夫人沒有怨言'), '試玩：三娘把錢夫人罵成壞人');
   m = ask('xue', '想借錢', { aff: 30, lore: ['c5'] });
   assert.ok(m[1].content.includes('現在鎮上沒有人借錢'), '被封後世界書說借不到');
   m = ask('xiangning', '閣裡的老闆娘是誰', { aff: 30, lore: [] });
