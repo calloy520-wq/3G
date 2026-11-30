@@ -4306,6 +4306,8 @@
   function drawChatImage(id, mood, scene, msg, reply, card, redo) {
     var say = document.getElementById('chatSay'), prevShot = redo ? redo.prev : (CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? shotSameView(CHAT_SHOT[id]) : null);
     var oldBar = document.getElementById('imgRedo'); if (oldBar) oldBar.remove();
+    /* 新的一回合先記成「這一回合」：這張失敗時，🎲／🎬 重畫的是這一回合，不是上一回合 */
+    if (!redo) CHAT_REDO = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, prev: prevShot, direct: null, view: viewMode(), seed: 0 };
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     (function go(tries) { google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
@@ -4317,7 +4319,7 @@
         else pic.querySelector('img').src = res.base64;
         var cp = document.getElementById('chatPic'); if (cp && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id));
       }
-    }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'imgWait', go); var w = document.getElementById('imgWait'); if (w) { w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; w.id = ''; } var cp = document.getElementById('chatPic'); if (cp && cp.tagName !== 'IMG' && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id)); })
+    }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'imgWait', go); var w = document.getElementById('imgWait'); if (w) { w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; w.id = ''; } var cp = document.getElementById('chatPic'); if (!document.getElementById('imgRedo')) { if (cp && cp.tagName !== 'IMG') cp.insertAdjacentHTML('beforeend', redoBar(id)); else if (w) w.insertAdjacentHTML('afterend', redoBar(id)); } })   /* 第一張就失敗（還沒有大圖）：按鈕接在失敗訊息後面 */
       .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null, seed: redo && redo.seed ? redo.seed : 0 }); })(0);
   }
 
