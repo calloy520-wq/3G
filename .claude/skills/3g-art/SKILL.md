@@ -151,8 +151,8 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
 ## 發現問題就即時更新資料（2026-11-29 使用者要求）
 
 - 每次生圖發現新問題（畫錯東西、冒出底、特徵跑掉）並找到解法，**當場**寫進 `docs/handoff.md` 對應的段落（物品圖示寫在 4.5「即時更新區」），不要等做完一批才補。寫法：問題 → 試過什麼 → 最後有效的寫法。
-- 物品圖示放進遊戲用 `tools/icon-put.py`（裁邊、縮 96px、替換、自動登記 `ITEM_PIC`）；自帶一塊底時先用 `tools/strip-backdrop.py` 去掉。
-- 每張圖示給使用者看「左舊右新」比較圖，並附 96px 實際大小。
+- 物品圖示（2026-11-30 起）一律畫圖鑑卡：照 `docs/icon-card.md`，描述寫進 `tools/icon-cards.json`，用 `tools/icon-card-batch.js` 畫、`tools/icon-card-install.py` 縮成 160px 放進 `assets/icons/`。工具 `tool_*` 維持舊透明圖。`tools/icon-put.py`（透明圖示、96px）只用在要畫在地圖上的小物。
+- 每張圖示給使用者看「左舊右新」比較圖，並附遊戲裡實際大小（合成格子 46px）。
 
 ## 給使用者看圖的格式
 

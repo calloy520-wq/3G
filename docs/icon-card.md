@@ -37,7 +37,12 @@
 改了上面任何一項，要一起改 `tests/run-tests.js` 的「圖鑑卡物品描述」測試和本檔。
 
 ## 固定物品圖示重畫（2026-11-30 Alsea 決定全部重畫）
+- 2026-11-30 完成：114 個物品全部換成圖鑑卡（`assets/icons/i_<代號>.webp`，160px、不透明羊皮紙底），總表 `qa/icon-card/sheet-final.jpg`（左舊右新）。全程 V4.5，額度與 Anlas 沒變。
+- **工具不重畫**（Alsea 決定）：鋤頭、水壺、斧頭、十字鎬、釣竿、捕蟲網（`tool_*`）沿用舊的透明圖，前端 `img.icard.itool` 套同一個金框＋羊皮紙漸層底、`contain` 留邊；工作模式按鈕 `work_*` 是介面按鈕，也維持舊圖。`tools/icon-card-install.py` 會自動跳過這兩類。
+- **海邊沙灘上的撿拾物**（貝殼、海帶、海星、珊瑚）畫在地圖上要透明，改用 `assets/props/find_<代號>.webp`（舊的透明圖示），不用圖鑑卡。之後新物品若也要畫在地圖上，另外放一張透明的 `find_` 圖。
+- 新增物品圖示的流程：描述加進 `tools/icon-cards.json` → 找大總管排隊 → `node tools/icon-card-batch.js 資料夾 代號` → 看圖 → `python3 tools/icon-card-install.py 資料夾 代號` → 代號加進 `ITEM_PIC`。
 - 描述表 `tools/icon-cards.json`（127 項：120 個物品 `i_*`＋7 個工作模式 `work_*`），格式同上。
 - `node tools/icon-card-batch.js 輸出資料夾 [代號...] [--dry]`：照遊戲同一套 `FARM_ICON_CARD_`＋`farmIconSpec_` 一張一張畫（嚴格串行，nai-gen.js 每張查額度與 Anlas，出錯就停；已經畫好的跳過，可以接著畫）。要先找大總管排隊。
 - 樣本學到的：寫「cute」時動物做的料理容易畫成一隻可愛動物（蜜汁烤鴨變成鴨子果凍），料理要寫切好、擺盤的樣子（sliced、carved）；礦石要寫「rough rock chunk with … crystals」才不會變成圓球。
+- 正式批次重畫的 10 張學到的：可愛模板會把東西捏成「圓團」。圓的東西要寫出輪廓和紋路：扇貝寫成圓的會變粉紅麻糬（改寫螺旋海螺 `spiral conch seashell, pointed tip, side view`）；茶葉寫 fresh leaves 會變綠色圓球（改成「乾茶葉堆在小青花碟裡」）；爆米花要寫紅白條紋紙桶，不然變成一籠米飯；生肉要寫「切片、紅肉白脂、攤在荷葉上」；鐵礦寫 jagged angular gray rock；米寫「麻布袋、米滿出來」才填得滿畫面；竹籃要寫 open top、arched handle、crisscross weave。
 - 鋤頭（2026-11-30 試 3 次）：V4.5 對「hoe」常畫成斧頭或十字鎬。最接近的寫法是 `hoe, long wooden handle, lying diagonally, flat iron blade on top, blade perpendicular to handle, l shape`（`qa/icon-card/hoe-tries.jpg` 第 1 張）；寫寬方刃朝下、短粗柄反而更像斧頭。

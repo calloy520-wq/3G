@@ -4855,11 +4855,10 @@
   function drawBeachFinds() {
     var bd = beachDay();
     Object.keys(bd.finds).forEach(function (k) {
-      var it = bd.finds[k], x = k % BW, y = Math.floor(k / BW), cx = x * TS + TS / 2, cy = y * TS + TS / 2 + Math.sin(now * 2 + x) * 1.5, im = ITEM_PIC[it] ? itemImgObj(it) : null;
+      var it = bd.finds[k], x = k % BW, y = Math.floor(k / BW), cx = x * TS + TS / 2, cy = y * TS + TS / 2 + Math.sin(now * 2 + x) * 1.5, im = propImg('find_' + it);
       if (im) ctx.drawImage(im, cx - 14, cy - 14, 28, 28); else { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(itemIc(it), cx, cy); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
     });
   }
-  function itemImgObj(k) { var key = 'item_' + k; if (!IMG[key]) { IMG[key] = new Image(); IMG[key].src = SRC[key] || ROOT + 'icons/i_' + k + '.webp'; } return IMG[key].complete && IMG[key].naturalWidth ? IMG[key] : null; }
   function drawTownDeco() {
     if (!M.decoList) return;
     M.decoList.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (d) {

@@ -407,9 +407,9 @@
  },
  "h_roastc": {
   "item": "sugar roasted chestnuts",
-  "look": "glossy dark brown, in a paper cone",
+  "look": "glossy dark brown cracked chestnuts, in a cone shaped brown paper bag",
   "marks": [
-   "cracked shells"
+   "golden chestnut meat showing"
   ]
  },
  "h_saltchick": {
@@ -465,9 +465,9 @@
  },
  "k_basket": {
   "item": "woven bamboo basket",
-  "look": "round, light tan, with handle",
+  "look": "open top round basket with arched handle, light tan crisscross weave",
   "marks": [
-   "neat weave pattern"
+   "visible weave pattern"
   ]
  },
  "k_bowl": {
@@ -605,9 +605,9 @@
  },
  "m_popcorn": {
   "item": "popcorn",
-  "look": "fluffy white, in a woven bamboo basket",
+  "look": "heap of white puffy popped corn kernels, in a red and white striped paper bucket",
   "marks": [
-   "a few kernels spilling"
+   "kernels overflowing"
   ]
  },
  "m_soap": {
@@ -647,10 +647,10 @@
   ]
  },
  "meat_duck": {
-  "item": "raw duck breast meat",
-  "look": "pink butchered cut with skin, on a lotus leaf",
+  "item": "sliced raw duck breast",
+  "look": "red meat slices with white fat layer and skin, fanned out on a lotus leaf",
   "marks": [
-   "fresh"
+   "marbled red meat"
   ]
  },
  "meat_mutton": {
@@ -697,9 +697,10 @@
  },
  "ore_iron": {
   "item": "iron ore",
-  "look": "rough dark rock chunk with silver iron veins",
+  "look": "rough jagged gray rock chunk, angular",
   "marks": [
-   "metallic glints"
+   "shiny silver metallic crystals",
+   "rust orange spots"
   ]
  },
  "ore_jade": {
@@ -738,10 +739,10 @@
   ]
  },
  "rice": {
-  "item": "sack of rice",
-  "look": "small round cloth sack, open top, white rice",
+  "item": "cloth sack of rice",
+  "look": "plump burlap sack, open top, overflowing with white rice grains",
   "marks": [
-   "rice stalk"
+   "rice stalk tied on side"
   ]
  },
  "salt": {
@@ -753,17 +754,16 @@
  },
  "seaweed": {
   "item": "kelp seaweed",
-  "look": "glossy dark green wavy strips",
+  "look": "long wavy dark green ribbon leaves, loosely draped, lying diagonally",
   "marks": [
    "water droplets"
   ]
  },
  "shell": {
-  "item": "seashell",
-  "look": "pastel pink scallop shell, round",
+  "item": "spiral conch seashell",
+  "look": "cream and pink spiral shell with pointed tip, side view",
   "marks": [
-   "ridges",
-   "soft shine"
+   "glossy pink opening"
   ]
  },
  "shrimp": {
@@ -802,10 +802,10 @@
   ]
  },
  "tea": {
-  "item": "tea leaves",
-  "look": "fresh green leaves, small pile in a bamboo tray",
+  "item": "loose dried green tea leaves",
+  "look": "curled dark green tea leaves heaped in a small blue porcelain dish",
   "marks": [
-   "two bright buds"
+   "two fresh green leaves on top"
   ]
  },
  "tool_axe": {
