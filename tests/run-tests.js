@@ -1331,6 +1331,12 @@ test('玩家自己說「我舔她…」＝玩家動手：小卡 doer 填互相�
   const c = load();
   assert.strictEqual(c.farmPlayerDoes_('（兩人全裸）我舔她的屁股', {}), '屁股');
   assert.strictEqual(c.farmPlayerDoes_('我親她', {}), null);   /* 一般親吻照舊 */
+  assert.strictEqual(c.farmPlayerDoes_('舔她屁股', {}), '屁股');   /* 省略主詞＝玩家做 */
+  assert.strictEqual(c.farmPlayerDoes_('全裸 輕輕咬耳朵', {}), '耳朵');
+  assert.strictEqual(c.farmPlayerDoes_('親一下', {}), null);
+  assert.strictEqual(c.farmPlayerDoes_('舔我的手', {}), null);
+  assert.strictEqual(c.farmPlayerDoes_('幫我舔', {}), null);
+  assert.strictEqual(c.farmPlayerDoes_('她咬我', {}), null);
   assert.strictEqual(c.farmPlayerDoes_('我吻妳的嘴唇', {}), null);
   assert.strictEqual(c.farmPlayerDoes_('我要她舔我', {}), null);
   assert.strictEqual(c.farmPlayerDoes_('我咬她的耳朵', { refuse: '是' }), null);
