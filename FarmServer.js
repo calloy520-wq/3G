@@ -1195,6 +1195,8 @@ function farmXY_(v) {
   return ok(x) && ok(y) ? { x: x, y: y } : null;
 }
 /* 組提示詞：固定畫風＋導演寫的＋角色欄外觀 */
+/* 多人座標：y 最多 0.7（太靠下緣的人會被畫小或擠出畫面），不加任何字 */
+function farmImgY_(xy) { return xy ? { x: xy.x, y: Math.min(xy.y, 0.7) } : null; }
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
@@ -1205,10 +1207,10 @@ function farmImgPrompt_(charId, d, third, look) {
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
   const uc = FARM_IMG_YOUNG_UC_;
   if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
-  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: p.xy || null }; });
+  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: farmImgY_(p.xy) }; });
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: d.player_xy || null });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy) });
   }
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
   chars.forEach(function (c) { delete c.look; delete c.male; });

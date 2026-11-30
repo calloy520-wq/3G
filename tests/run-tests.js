@@ -964,6 +964,9 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss', others: [{ id: 'doctor', action: 'incoming kiss' }] }, false, null).uc, Y + ', profile, looking away');
   assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, false, null).uc, Y);
   assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss' }, false, null).uc, Y);
+  /* 多人座標 y 最多 0.7 */
+  const low = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.5 }, others: [{ id: 'doctor', xy: { x: 0.5, y: 0.9 } }] }, false, null);
+  assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.5,"y":0.7}]');
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
 });
