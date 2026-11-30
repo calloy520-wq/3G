@@ -963,7 +963,7 @@ function farmChat(name, genId, message, ctx) {
     '長期記憶：' + (summary || '（還沒有）'),
     '【歷史紀錄：以前已經發生過的對話，由舊到新，不是現在】\n' + (turns.length ? turns.map(function (t, i) { return (i + 1) + '. ' + (t.t ? '[' + t.t + '] ' : '') + '玩家：' + t.u + '／' + g.name + '：' + t.a; }).join('\n') : '（沒有）'),
     lore ? '【鎮上相關的事（背景知識，話題相關才自然帶到，不要硬塞、不要照念）】\n' + lore : '',
-    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（可以自然地注意到）' : '',
+    c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（背景資料，不用特別誇或提）' : '',
     farmStatusLine_(c.status),
     c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 200) + '。' : '',
     c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 500) + (/照常反應/.test(String(c.reality)) ? '。' : '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。') : '',
@@ -1172,6 +1172,7 @@ const FARM_DIRECTOR_RULES_ = [
   'You are the visual director of an ancient-China farming romance game. Read the moment (Traditional Chinese) and describe ONE picture of it as NovelAI Danbooru tags. You decide the composition, framing, pose, expression and outfit yourself.',
   'Everyone is an adult woman over twenty.',
   'SCENE CARD IS FACT. Look at the location, the time and above all HER reply and reaction: draw the moment at the END of her reply. Her reply and the Scene card are the facts; the player\'s line is only an attempt (if she refuses or dodges, draw that). The picture must not contradict her reply.',
+  'HER CLOTHES: default_outfit unless the story changes what SHE wears; clothes mentioned about the player are the player\'s, never hers. Bathing in a hot spring or bath, or naked under the blanket = "nude, completely nude" (bathing adds "wet skin, steam").',
   'VIEW_RULE',
   'Output strictly JSON: {"orientation":"portrait or landscape","scene":"framing, location, time, lighting","outfit":"her clothing","action":"her pose, gesture, gaze","expression":"her expression"EXTRA_KEYS}'
 ].join('\n');
@@ -1193,7 +1194,7 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 const FARM_DIRECTOR_NAI_ = 'NOVELAI FILLING: comma-separated English Danbooru tags only. Each person is drawn from her own character prompt, so keep each person\'s outfit, colors and pose in her own fields and attach colors to items ("light blue hanfu", not "blue"). No names, no people counts (1girl), no hair or eye colors, no {} [] or :: weights: the game adds those. Time of day as light tags ("night, moonlight", "candlelight", "sunset", "morning sunlight"), never clock numbers. Framing tags: close-up, upper body, cowboy shot, full body; angles: from above, from below, from side, from behind. Clothing state with plain tags (nude, completely nude, topless, bare shoulders, open clothes, wrapped in towel, sleepwear). In intimate scenes nobody holds hand props unless the story brings them in.';
 const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the camera is the player\'s eyes. Draw her (and anyone else in the shot), never the player: no hands, arms or body of the player, no "pov hands". Call the player "viewer" (looking at viewer, hugging viewer). What the player does shows only as her reaction.';
 const FARM_DIRECTOR_POV_CONTACT_ = 'Contact between her and someone else in the shot: source#action for the doer, target#action for the receiver, mutual#action for both (the same action on both). Never # tags for the viewer.';
-const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is in the shot too; describe the player only in "player_action" and "player_outfit". Who does what follows the Scene card\'s 主動的人 (the one actually doing it): doer gets source#action, receiver target#action, both mutual#action (the same action on both people, one role per person). The player keeps her own clothes unless the story undresses her.';
+const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is in the shot too; describe the player only in "player_action" and "player_outfit". Who does what follows the Scene card\'s 主動的人 (the one actually doing it): doer gets source#action, receiver target#action, both mutual#action (the same action on both people, one role per person). Example, she combs the player\'s hair: her action "standing behind, source#combing hair", player_action "sitting, facing away, target#combing hair". Only source#, target#, mutual# go before #, never she#, her# or player#. player_outfit is ONE outfit for this moment: the player\'s wardrobe, or what replaces it now (sleepwear, towel, nude), never both mixed.';
 function farmDirectorView_(third, look, nOthers) {
   if (third) return FARM_DIRECTOR_THIRD_ + ' The player is ' + (farmIsMale_(look) ? 'an adult man' : 'an adult woman') + ' (looks added automatically).\n' + FARM_DIRECTOR_NAI_;
   return FARM_DIRECTOR_POV_ + (nOthers ? ' ' + FARM_DIRECTOR_POV_CONTACT_ : '') + '\n' + FARM_DIRECTOR_NAI_;
@@ -1553,7 +1554,7 @@ function farmPairContact_(her, player) {
 function farmNoNames_(t) {
   return String(t || '').replace(FARM_PINYIN_RE_, 'her').replace(/\bher her\b/gi, 'her')
     /* 導演偶爾寫歪互動標籤（player#source#kissing、source#mutual#hug、player_action#x）：只留一個 source#／target#／mutual# */
-    .replace(/\bpov hands?#((?:source|target|mutual)#)?/gi, 'pov hands, ').replace(/\b(player_action|player|heroine|her|she)#/gi, '').replace(/\b(?:source|target|mutual)#((?:source|target|mutual)#)/gi, '$1');
+    .replace(/\bpov hands?#((?:source|target|mutual)#)?/gi, 'pov hands, ').replace(/\b(player_action|player|heroine|her|she)#/gi, '').replace(/\b(?:source|target|mutual)#((?:source|target|mutual)#)/gi, '$1').replace(/_/g, ' ');   /* leaning_into_player 這種底線字換成空白（T05） */
 }
 /* 三人以上臉容易變幼：每個人都擋幼臉，錢寶兒、林翠微、冷月（實測最常變幼）加重 */
 const FARM_YOUNG_UC_ = 'baby face, round face, childlike, loli, aged down, huge eyes, size difference, short stature';   /* playthrough5 07：三人被窩冷月被畫成小小一隻 */
@@ -1871,7 +1872,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   if (/同床|被窩|床上/.test([c.place, c.card && c.card.where].join(' ')) && !FARM_MOVE_RE_.test([c.msg, c.reply].join(' '))) ['indoors', 'on bed', 'bed sheet'].forEach(function (w) { if (String(parts.scene || '').toLowerCase().indexOf(w) < 0) parts.scene = [parts.scene, w].filter(Boolean).join(', '); });
   /* 【兩個視角】小卡說在屋裡，導演卻寫院子、戶外（playthrough6 01）：改成室內 */
   parts.scene = farmIndoorScene_(parts.scene, c.card && c.card.where);
-  parts.outerState = refused ? '' : farmOuterState_([c.msg, c.reply, c.card && c.card.wear, c.card && c.card.doing].join(' '));
+  parts.outerState = refused ? '' : farmOuterState_([c.card && c.card.wear, c.card && c.card.doing].join(' '))   /* 只看小卡的穿著與動作（她叫玩家解外袍不算已經解開，T08） */;
   parts.refused = refused;
   parts.doer = farmCardDoer_(c.card, name, g.name);
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
