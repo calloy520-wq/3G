@@ -955,14 +955,10 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   /* 超精簡負面：基本 5 個＋防幼化；ucBase 取代預設負面 */
   const pl = c.buildNaiPayload_({ prompt: 'x', ucBase: sent.nai.ucBase, uc: sent.nai.uc });
   assert.strictEqual(pl.parameters.negative_prompt, 'worst quality, bad quality, watermark, text, censored, loli, child, childlike, baby face, aged down');
-  /* 多人：每人負面＝防幼化＋同框別人有、她沒有的外觀 */
-  const cast = vm.runInContext('FARM_CAST_', c);
-  const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor' }] }, false, null);
-  const tg = (s) => s.split(', ');
-  const own0 = tg(cast.qianmom.look), own1 = tg(cast.doctor.look);
-  assert.strictEqual(m.chars[0].uc, [vm.runInContext('FARM_IMG_YOUNG_UC_', c)].concat(own1.filter((t) => own0.indexOf(t) < 0)).join(', '));
-  assert.strictEqual(m.chars[1].uc, [vm.runInContext('FARM_IMG_YOUNG_UC_', c)].concat(own0.filter((t) => own1.indexOf(t) < 0)).join(', '));
-  assert.ok(!/black hair/.test(m.chars[0].uc) && /single white streak/.test(m.chars[0].uc) && /mole under eye/.test(m.chars[1].uc), '共有的黑髮不放、各自特徵互放');
+  /* 多人：每人負面只有防幼化（互放特徵試過：特徵不混但各自的招牌特徵也被壓掉，先不用） */
+  const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor', place: 'right' }], place: 'left' }, false, null);
+  assert.ok(m.chars.every((x) => x.uc === vm.runInContext('FARM_IMG_YOUNG_UC_', c)));
+  assert.ok(m.chars.every((x) => !/\b(left|right)\b/.test(x.prompt)), '導演的 place 字不接進角色欄');
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
 });
