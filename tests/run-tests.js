@@ -974,6 +974,21 @@ test('生圖最小版：其他（路人）由導演寫外觀，算進人數，�
   assert.ok(/extras/.test(sent.sys));
 });
 
+test('生圖最小版：導演給每人 xy 座標就原樣放進 centers、開 use_coords；缺一個就關', () => {
+  const { c, sent } = imgCtx({ scene: 'hot spring', xy: '0.3,0.7', action: 'smile', others: [{ id: 'doctor', xy: '0.7,0.5', action: 'wave' }] });
+  c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['doctor'] });
+  assert.strictEqual(JSON.stringify(sent.nai.characters.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.5}]');
+  const ctx = load();
+  const two = [{ prompt: 'a', center: { x: 0.3, y: 0.7 } }, { prompt: 'b', center: { x: 0.7, y: 0.5 } }];
+  const p = ctx.buildNaiPayload_({ prompt: 'x', characters: two });
+  assert.strictEqual(p.parameters.use_coords, true);
+  assert.strictEqual(JSON.stringify(p.parameters.v4_prompt.caption.char_captions[0].centers), '[{"x":0.3,"y":0.7}]');
+  const q = ctx.buildNaiPayload_({ prompt: 'x', characters: [two[0], { prompt: 'b' }] });
+  assert.strictEqual(q.parameters.use_coords, false);
+  assert.strictEqual(c.farmXY_('1.4,0.7'), null);
+  assert.strictEqual(c.farmXY_('0.8,0.5').x, 0.8);
+});
+
 test('生圖最小版：導演失敗時同框的人還在；立繪、Q 版負面詞不看衣服關鍵字加減', () => {
   const { c, sent } = imgCtx(null);
   c.farmChatImage('小紅', 'qianmom', 'shy', 'hot spring', true, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
@@ -982,4 +997,18 @@ test('生圖最小版：導演失敗時同框的人還在；立繪、Q 版負面
   assert.ok(!/\bhat\b|chinese clothes/.test(sent.nai.uc));
   c.farmMakeChibi('小紅', { base: 'a', outfit: 'white sweater, jeans' }, false);
   assert.ok(!/\bhat\b|chinese clothes/.test(sent.nai.uc));
+});
+test('生圖最小版：成人模式關閉時導演被告知不露點，開啟時照劇情；提示詞沒有沒換掉的佔位字', () => {
+  const { c, sent } = imgCtx({ scene: 'hot spring', outfit: 'towel', action: 'smile', expression: 'blush' });
+  c.farmChatImage('小紅', 'qianmom', 'shy', '', false, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
+  assert.ok(/Adult mode is off/.test(sent.sys) && !/Adult mode is on/.test(sent.sys));
+  assert.ok(!/\b(KEYS|OUTPUT|CONTACT)\b|STEP 2 VIEW/.test(sent.sys));
+  c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'third', story: '一起泡湯' });
+  assert.ok(/Adult mode is on/.test(sent.sys) && /THIRD PERSON/.test(sent.sys) && !/\b(KEYS|OUTPUT|CONTACT)\b|STEP 2 VIEW/.test(sent.sys));
+});
+test('生圖最小版：事件導演失敗退回預設畫面，同框的人保留且不超過上限（她＋4）', () => {
+  const { c, sent } = imgCtx(null);
+  c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'pov', story: '一起泡湯', others: ['hongling', 'xue', 'cuiwei', 'seed', 'ranch', 'tavern'] });
+  assert.ok(/^5girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 5);
+  assert.ok(sent.nai.prompt.includes('onsen'));
 });
