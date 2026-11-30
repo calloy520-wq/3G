@@ -974,3 +974,12 @@ test('生圖最小版：其他（路人）由導演寫外觀，算進人數，�
   assert.ok(/extras/.test(sent.sys));
 });
 
+test('生圖最小版：導演失敗時同框的人還在；立繪、Q 版負面詞不看衣服關鍵字加減', () => {
+  const { c, sent } = imgCtx(null);
+  c.farmChatImage('小紅', 'qianmom', 'shy', 'hot spring', true, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
+  assert.ok(/^2girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 2);
+  c.farmPlayerImage('小紅', { base: 'a', outfit: 'white sweater, jeans' }, false, 'stand');
+  assert.ok(!/\bhat\b|chinese clothes/.test(sent.nai.uc));
+  c.farmMakeChibi('小紅', { base: 'a', outfit: 'white sweater, jeans' }, false);
+  assert.ok(!/\bhat\b|chinese clothes/.test(sent.nai.uc));
+});

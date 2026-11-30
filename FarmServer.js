@@ -1045,7 +1045,7 @@ const FARM_PLAYER_LOOKS_ = {
   f: 'long black hair, elegant hair bun, hairpin, purple eyes'
 };
 const FARM_EVENT_SCENES_ = {
-  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning toward viewer, partially submerged', scene: 'upper body, sitting in hot spring, close to viewer, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting', nudeOk: true,
+  spring: { outfit: 'wrapped in towel, bare shoulders', expr: 'blush, shy smile', action: 'wet hair, leaning toward viewer, partially submerged', scene: 'upper body, sitting in hot spring, close to viewer, onsen, thick steam, wet skin, night, lanterns, rocks, soft lighting',
     player: 'sitting beside her in the water, bare shoulders, towel on head, partially submerged, smiling' },
   wedding: { outfit: 'red wedding hanfu, bridal veil, phoenix crown, gold ornaments', expr: 'blush, happy tears, smile', action: 'holding red silk, looking at viewer, slight head tilt', scene: 'upper body, wedding chamber, red candles, warm lighting, bokeh' },
   fishing: { outfit: '', expr: 'smile', action: 'sitting on riverbank, holding fishing rod, looking back over shoulder', scene: 'cowboy shot, riverbank, willow, sunset' },
@@ -1058,7 +1058,7 @@ const FARM_EVENT_SCENES_ = {
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'holding out a red string toward viewer, leaning toward viewer', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
   heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
-  bed: { outfit: 'thin white silk sleepwear, loose neckline, bare shoulders, hair down', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching toward viewer', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere', nudeOk: true, nudeOutfit: 'nude, completely nude, hair down', },
+  bed: { outfit: 'thin white silk sleepwear, loose neckline, bare shoulders', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching toward viewer', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere' },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
 };
 function farmImgQuota_(nm) {
@@ -1069,9 +1069,6 @@ function farmImgQuota_(nm) {
   cache.put(key, String(used + 1), 86400);
 }
 /* 主角的長相：look 可以是造型代號（舊版），或 { base 造型代號, body 外形標籤, outfit 衣服標籤 } */
-/* NovelAI 對某些顏色詞理解不準（gold eyes 常畫成綠、lavender hair 常畫成銀白），換成 Danbooru 標準寫法 */
-const FARM_COLOR_FIX_ = [[/\bgold(en)? eyes\b/gi, 'yellow eyes'], [/\blavender hair\b/gi, 'light purple hair'], [/\bsilver-?white hair\b/gi, 'white hair'], [/\bcrimson eyes\b/gi, 'red eyes']];
-function farmFixColors_(t) { return FARM_COLOR_FIX_.reduce(function (s, r) { return s.replace(r[0], r[1]); }, String(t || '')); }
 /* 男主角：預設 3 種體型，瀏海蓋住眼睛、看不到臉（畫面焦點在女孩們） */
 const FARM_MALE_LOOKS_ = {
   m1: 'short messy black hair, long bangs covering eyes, hair over eyes, sturdy build, broad shoulders, tanned skin',
@@ -1085,8 +1082,8 @@ var FARM_STYLE_ = 'sweet';
 function farmSetStyle_(s) { FARM_STYLE_ = s === 'anime' || s === 'glam' ? 'anime' : 'sweet'; }
 function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
 function farmPlayerBody_(look) {
-  if (farmIsMale_(look)) { const b = farmFixColors_(farmTags_(look.body, 160)) || FARM_MALE_LOOKS_[look.base] || FARM_MALE_LOOKS_.m1; return b.replace(/\b(adult woman|girl|female)\b/gi, '').replace(/^[\s,]+/, '') + (/hair over eyes|covering eyes/.test(b) ? '' : ', hair over eyes, long bangs covering eyes'); }
-  if (look && typeof look === 'object') return farmFixColors_(farmTags_(look.body, 160)) || FARM_PLAYER_LOOKS_[look.base] || FARM_PLAYER_LOOKS_.a;
+  if (farmIsMale_(look)) { const b = farmTags_(look.body, 160) || FARM_MALE_LOOKS_[look.base] || FARM_MALE_LOOKS_.m1; return b.replace(/\b(adult woman|girl|female)\b/gi, '').replace(/^[\s,]+/, '') + (/hair over eyes|covering eyes/.test(b) ? '' : ', hair over eyes, long bangs covering eyes'); }
+  if (look && typeof look === 'object') return farmTags_(look.body, 160) || FARM_PLAYER_LOOKS_[look.base] || FARM_PLAYER_LOOKS_.a;
   return FARM_PLAYER_LOOKS_[look] || FARM_PLAYER_LOOKS_.a;
 }
 /* ===== 生圖（2026-11-30 重寫成最小版本）=====
@@ -1135,7 +1132,7 @@ function farmDirect_(g, ctx, adult) {
     farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : ''
   ].filter(Boolean).join('\n');
   let d = null;
-  try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { temperature: 0.4, maxTokens: others.length > 2 ? 1000 : 600 }); } catch (e) { d = null; }
+  try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
   return farmCleanShot_(d, third);
 }
 /* 導演結果只收固定欄位、只留標籤字元（🎲 重抽時前端送回來的也走這裡） */
@@ -1185,7 +1182,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const c = Object.assign({}, ctx || {}, { mood: mood , pname: farmCleanName_(name) }), third = c.view === 'third';
   let d = farmCleanShot_(c.direct, third) || ((c.reply || c.msg) ? farmDirect_(g, c, adult) : null);
   const fromDirector = !!d;
-  if (!d) d = { scene: farmTags_(scene, 160), expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? '' : 'looking at viewer' };   /* 導演失敗：只畫她平常的樣子 */
+  if (!d) d = { scene: farmTags_(scene, 160), expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? '' : 'looking at viewer', others: (c.others || []).map(function (id) { return { id: id }; }) };   /* 導演失敗：只畫她平常的樣子 */
   d.others = farmDirOthers_(d.others, c.others);
   const out = farmImgDraw_(name, charId, d, third, c.look, adult, c.seed);
   if (fromDirector) out.direct = d;
@@ -1303,7 +1300,7 @@ function farmDescribe(name, kind, text, gender) {
   const isBody = kind === 'body';
   const sys = [
     'Convert the player\'s Traditional Chinese description of ' + (m ? 'his' : 'her') + ' own ' + (isBody ? 'appearance' : 'clothing') + ' into concise English Danbooru tags for NovelAI, comma separated, at most 14 tags.',
-    isBody ? 'Only hair style, hair color, hair length, eyes, face and vibe, body build. No clothing. Keep hair length exact: waist-length or longer = "very long hair", shoulder-length = "medium hair". Keep left/right exactly (e.g. "mole under right eye").' : 'Only clothing, colors, patterns and accessories. No hair or eye color, no body. Always attach the color and style to its garment in ONE tag (e.g. "white off-shoulder knit sweater", "black pleated miniskirt", "brown ankle boots"), never a bare color word as its own tag. Keep length words exact (ankle boots stay ankle boots, short stays short).',
+    isBody ? 'Only hair style, hair color, hair length, eyes, face and vibe, body build. No clothing. Keep hair length exact: waist-length or longer = "very long hair", shoulder-length = "medium hair". Keep left/right exactly (e.g. "mole under right eye"). Write colors the Danbooru way: gold eyes = "yellow eyes", lavender hair = "light purple hair", silver-white hair = "white hair", crimson eyes = "red eyes".' : 'Only clothing, colors, patterns and accessories. No hair or eye color, no body. Always attach the color and style to its garment in ONE tag (e.g. "white off-shoulder knit sweater", "black pleated miniskirt", "brown ankle boots"), never a bare color word as its own tag. Keep length words exact (ankle boots stay ankle boots, short stays short).',
     'Follow her description exactly and literally. She is a time traveler from the modern world, so modern clothing (sweater, pantyhose, jeans, school-style uniform, dress, etc.) is allowed and must stay modern; never convert it into hanfu or ancient style unless she asks for it.',
     m ? 'He is an adult man: never output child or age-down tags; always keep his eyes hidden under his bangs (add "hair over eyes"). No names.' : 'She is an adult woman: never output child or age-down tags. No names.',
     'Output strictly JSON: {"tags":"..."}'
@@ -1331,7 +1328,7 @@ function farmPlayerImage(name, look, adult, pose, style) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls') + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : ''), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls'), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
@@ -1356,7 +1353,7 @@ function farmMakeChibi(name, look, adult) {
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, chibi, super deformed, cute' : '1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
   const img = generateNaiImage_({ model: NAI_MODEL_, prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
-    uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands' + (/\b(hat|cap|hood|beret|helmet|headwear)\b/i.test(outfit || '') ? '' : ', hat') + (outfit && !/hanfu|chinese|ruqun|qipao|cheongsam/i.test(outfit) ? ', hanfu, chinese clothes' : '') });
+    uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands' });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 function farmSetChibi(name, dataUrl, pin) {
