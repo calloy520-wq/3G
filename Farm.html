@@ -3645,13 +3645,13 @@
       wed: { need: function () { return st_('blackSold') >= 30; }, text: '賣給黑街 30 件貨', fee: 0 }, bonus: '黑街收購價從 1.8 倍變 2.5 倍',
       lines: ['……妳要的東西，這裡都有。', '別問來路。'], yes: '……（她第一次摘下了面巾）只為妳。' },
     xiangning: { name: '沈香凝', title: '香凝閣頭牌・琵琶', kind: 'courtesan', where: 'courtesan', at: '頭牌，琵琶冠絕一方', moods: ['smile'], visit: 1500, likes: ['melon', 'bug_firefly', 'wool', 'ore_jade', 'k_hanky'], hates: ['fish_crucian'],
-      wed: { need: function () { return S.rep >= 10; }, text: '聲望 10、贖身費 30000 文', fee: 30000 }, bonus: '每晚彈琴，早上體力 150；溫泉一天可泡兩次',
+      wed: { need: function () { return S.rep >= 10 && heartWed('xiangning'); }, text: '聲望 10、看過她的心事與心意、她喜歡的東西每樣都送過', fee: 0 }, bonus: '每晚彈琴，早上體力 150；溫泉一天可泡兩次',
       lines: ['姑娘……今晚想聽哪一曲？', '一曲琵琶，解千般愁。'], lines2: ['今晚想聽什麼曲子？為妳彈。', '妳來了，琵琶的弦好像也特別亮。'], wifeLines: ['新譜了一首曲子，只彈給妳聽。', '家裡的簷下，比香凝閣的戲台更適合彈琴。'], yes: '這一生的曲子……從今往後，只彈給妳一個人聽。' },
     meier: { name: '蘇媚兒', title: '香凝閣紅牌・舞姬', kind: 'courtesan', where: 'courtesan', at: '舞姬，最會逗人開心', moods: ['smile'], visit: 1000, likes: ['egg', 'melon', 'bug_butterfly', 'k_rouge'], hates: ['fish_carp'],
-      wed: { need: function () { return st_('shipped') >= 10000; }, text: '出貨總額 1 萬文、贖身費 20000 文', fee: 20000 }, bonus: '出貨收入 +15%（她到處幫妳宣傳）',
+      wed: { need: function () { return st_('shipped') >= 10000 && heartWed('meier'); }, text: '出貨總額 1 萬文、看過她的心事與心意、她喜歡的東西每樣都送過', fee: 0 }, bonus: '出貨收入 +15%（她到處幫妳宣傳）',
       lines: ['嘛～妳終於來看人家了！', '今晚要看我跳哪支舞呀？'], lines2: ['嘛～人家等妳好久了！', '今天的新舞步，第一個跳給妳看！'], wifeLines: ['人家今天在家練舞，只給妳一個人看喔～', '嘛～姊姊們都在，好熱鬧，人家最喜歡這個家了！'], yes: '嗚……人家以後只跳給妳一個人看嘛！' },
     lengyue: { name: '冷月', title: '香凝閣紅牌・劍舞', kind: 'courtesan', where: 'courtesan', at: '劍舞，高冷不愛說話', moods: ['smile'], visit: 1200, likes: ['fish_mandarin', 'fish_gold', 'taro', 'k_flute'], hates: ['bug_butterfly'],
-      wed: { need: function () { return st_('fish') >= 20; }, text: '釣過 20 條魚、贖身費 25000 文', fee: 25000 }, bonus: '石頭樹樁一劍就碎（雜物一下清掉）；釣魚變簡單',
+      wed: { need: function () { return st_('fish') >= 20 && heartWed('lengyue'); }, text: '釣過 20 條魚、看過她的心事與心意、她喜歡的東西每樣都送過', fee: 0 }, bonus: '石頭樹樁一劍就碎（雜物一下清掉）；釣魚變簡單',
       lines: ['……有事？', '劍，不是用來取悅人的。'], lines2: ['……來了。', '今天的劍，練得還算順。'], wifeLines: ['……我在。', '有我在，家裡不會有事。'], yes: '……嗯。（她別過臉，耳根紅了）' },
     doctor: { name: '白芷', title: '醫館大夫', kind: 'town', where: 'doctor', moods: ['smile'], likes: ['herb', 'tea', 'm_milktea', 'fish_mandarin', 'honey'], hates: ['bug_cricket'],
       wed: { need: function () { return (S.vigor || 0) >= 1; }, text: '在醫館買過強身散（懂得愛惜身體）', fee: 0 }, bonus: '體力上限 +20；昏倒不收診金',
@@ -3672,7 +3672,7 @@
       wed: { need: function () { return S.smith && S.rep >= 10; }, text: '鐵匠鋪重新開張、聲望 10', fee: 0 }, bonus: '工具升級費用 -30%、礦石少要 1 塊',
       lines: ['哈哈！來啦？爐子正旺著呢！', '我叫劉鐵英！大家叫我劉嫂……我還沒嫁人啦！'], yes: '……哈、哈哈！這、這回可真成了「劉嫂」了！好！這輩子，我替妳打一輩子的鐵！' },
     xiaotao: { name: '小桃', title: '香凝閣侍女', kind: 'maid', where: 'courtesan', at: '端茶送水的侍女', moods: ['smile'], likes: ['egg', 'cucumber', 'cabbage', 'k_sachet'], hates: ['fish_gold'],
-      wed: { need: function () { return true; }, text: '贖身費 3000 文', fee: 3000 }, bonus: '每天早上澆 6 株、餵飽動物，還會做早餐（體力 120）',
+      wed: { need: function () { return heartWed('xiaotao'); }, text: '看過她的心事與心意、她喜歡的東西每樣都送過', fee: 0 }, bonus: '每天早上澆 6 株、餵飽動物，還會做早餐（體力 120）',
       lines: ['是、是的！客官要喝茶嗎？', '小桃什麼都會做的！'], lines2: ['姑、姑娘來了！小桃替您泡茶！', '今天也有好好工作喔！'], wifeLines: ['今天小桃把家裡打掃得亮晶晶的！', '能留在姑娘身邊……小桃好幸福。'], yes: '小、小桃真的可以嗎……我會好好照顧妳的家！' },
     /* 隱藏角色：香凝閣真正的老闆娘，三位紅牌都娶走後才登場（madamIntro） */
     madam: { name: '溫晚棠', title: '香凝閣老闆娘', kind: 'guest', where: 'courtesan', at: '在後樓倚著欄杆搖團扇', moods: ['smile'], likes: ['k_fan', 'bug_firefly', 'k_candle', 'ore_jade'], hates: ['fish_carp'],
@@ -3782,7 +3782,13 @@
   };
   function partnerOf(id) { for (var i = 0; i < COUPLES.length; i++) { var c = COUPLES[i]; if (c[0] === id) return c[1]; if (c[1] === id) return c[0]; } return null; }
   function coupleKey(id) { var p = partnerOf(id); if (!p) return ''; for (var i = 0; i < COUPLES.length; i++) if (COUPLES[i].indexOf(id) >= 0) return COUPLES[i].join('+'); return ''; }
-  /* 兩個都還沒嫁：要一起娶。兩人好感都 100、各自條件、一個同心結＋兩人的贖身費 */
+  /* 香凝閣的姑娘不收贖身費（2026-11-30 Alsea：溫晚棠的規矩是遇到真心的人一文錢都不收），改成證明真心：
+     看過她好感 60、80 兩段個人劇情＋她喜歡的東西每一樣都送過（st.know，送過才揭曉的喜好圖鑑，舊存檔本來就有） */
+  function favGiven(id) { var kn = gstate(id).know || {}; return CAST[id].likes.filter(function (k) { return kn[k]; }).length; }
+  function heartWed(id) { var st = gstate(id); return !!(st.h60 && st.h80 && favGiven(id) >= CAST[id].likes.length); }
+  function heartWedText(id) { var st = gstate(id), kn = st.know || {}; return '真心：心事 ' + (st.h60 ? '✓' : '還沒看') + '、心意 ' + (st.h80 ? '✓' : '還沒看') + '、她喜歡的東西每樣都送過 ' + favGiven(id) + '／' + CAST[id].likes.length + '（' + CAST[id].likes.map(function (k) { return kn[k] ? '✓' + (GOODS[k] ? GOODS[k].name : k) : '❓'; }).join(' ') + '）'; }
+  var HEART_WED = { xiangning: 1, meier: 1, lengyue: 1, xiaotao: 1 };
+  /* 兩個都還沒嫁：要一起娶。兩人好感都 100、各自條件、一個同心結 */
   function coupleWedOk(id) {
     var p = partnerOf(id); if (!p) return false;
     var a = gstate(id), b = gstate(p), ga = CAST[id], gb = CAST[p];
@@ -4153,7 +4159,7 @@
       ((st.married || st.joined) ? mediateHtml(id) : '') + (id === 'qianmom' ? loanHtml() : '') + tasteHtml(id) + storyBook(id) +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
       (canJoin ? '<div class="btns"><button class="main" type="button" data-recruit="' + id + '">邀請' + g.name + '來農場</button></div>' : '') +
-      (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）。婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
+      (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）。' + (HEART_WED[id] ? heartWedText(id) + '。' : '') + '婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
       (CP && !gstate(CP).married && !st.married ? '<p class="pr" style="color:#8b4a6a">💞 ' + g.name + '和' + CAST[CP].name + '原本就是一對（' + COUPLE_INFO[coupleKey(id)].name + '）：要娶就兩個一起娶——兩人好感都 100、各自的條件、一個同心結' + (g.wed.fee + CAST[CP].wed.fee ? '＋兩人的贖身費 ' + fmtMoney(g.wed.fee + CAST[CP].wed.fee) : '') + '。' + CAST[CP].name + '現在好感 ' + gstate(CP).aff + '。' + COUPLE_INFO[coupleKey(id)].bonus + '。</p>' +
         (coupleWedOk(id) ? '<div class="btns"><button class="main" type="button" data-propose2="' + id + '">拿出同心結，向她們倆求婚</button></div>' : '') : '') +
       (wedOk ? '<div class="btns"><button class="main" type="button" data-propose="' + id + '">拿出同心結求婚' + (g.wed.fee ? '（付贖身費 ' + g.wed.fee + ' 文）' : '') + '</button></div>' : '') +
