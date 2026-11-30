@@ -16,6 +16,7 @@
 7. **「上線」才合併 main**：平常在工作分支 commit＋push；上線集中成一批（每次部署一個 GAS 版本，上限 200，她用手機不好刪）。只改文件／tools／技能不要單獨上線。
 8. **機密**：線上 `/exec` 網址、部署 ID、金鑰都不寫進任何檔案；`.clasp.json`、`.clasprc.json` 不進 repo；API Key 只放 GAS 指令碼屬性。
 9. **回報照實說**：沒驗證不說做好了；失敗直接講原因與下一步。改功能順手同步相關文件。開工前先 `git fetch origin main` 並合併。
+10. **規則檔要精簡**（2026-11-30 事故：CLAUDE.md 膨脹到約 105 KB，每個 thread 每一輪都會讀，白白燒掉大量 Claude 額度）：規則檔保持一頁以內，不留歷史紀錄、不開新規則檔，舊內容直接刪。
 
 ## 檔案
 - `Farm.html`＋`FarmServer.js`：三國小農場（首頁；前端全在瀏覽器算，伺服器只管存檔與多人）。`Api.js`：OpenRouter／NovelAI 共用層。`Code.js`／`Index.html`：舊接接樂與 `doGet`。
