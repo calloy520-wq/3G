@@ -911,5 +911,54 @@
   "marks": [
    "little stars"
   ]
+ },
+ "bug_firefly": {
+  "item": "firefly",
+  "look": "small dark body, glowing yellow-green tail",
+  "marks": [
+   "soft glow"
+  ]
+ },
+ "m_zongzi": {
+  "item": "zongzi rice dumpling",
+  "look": "pyramid shape wrapped in green bamboo leaves",
+  "marks": [
+   "tied with string"
+  ]
+ },
+ "m_mooncake": {
+  "item": "mooncake",
+  "look": "round golden-brown pastry",
+  "marks": [
+   "flower pattern on top"
+  ]
+ },
+ "f_tangyuan": {
+  "item": "tangyuan sweet rice balls",
+  "look": "small white round balls in clear syrup, in a celadon bowl",
+  "marks": [
+   "soup spoon"
+  ]
+ },
+ "f_qiaoguo": {
+  "item": "fried pastry knots",
+  "look": "small golden crispy twisted pastries on a plate",
+  "marks": [
+   "sesame seeds"
+  ]
+ },
+ "f_laba": {
+  "item": "laba congee",
+  "look": "thick porridge with red beans, dates and nuts, in a bowl",
+  "marks": [
+   "red jujube on top"
+  ]
+ },
+ "f_niangao": {
+  "item": "nian gao rice cake",
+  "look": "glossy brown sweet sticky rice cake, round, on a plate",
+  "marks": [
+   "red date on top"
+  ]
  }
 }
