@@ -963,7 +963,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(sent.nai.ucBase, vm.runInContext('FARM_IMG_UC_', c));
   /* 超精簡負面：基本 5 個＋防幼化；ucBase 取代預設負面 */
   const pl = c.buildNaiPayload_({ prompt: 'x', ucBase: sent.nai.ucBase, uc: sent.nai.uc });
-  assert.strictEqual(pl.parameters.negative_prompt, vm.runInContext('FARM_IMG_UC_', c) + ', loli, child, childlike, baby face, aged down');
+  assert.strictEqual(pl.parameters.negative_prompt, vm.runInContext('FARM_IMG_UC_', c) + ', loli, child, childlike, baby face, aged down, 1boy, 2girls');
   /* 多人：每人負面只有防幼化（互放特徵試過：特徵不混但各自的招牌特徵也被壓掉，先不用） */
   const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor', place: 'right' }], place: 'left' }, false, null);
   assert.ok(m.chars.every((x) => x.uc === vm.runInContext('FARM_IMG_YOUNG_UC_', c)));
