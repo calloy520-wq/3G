@@ -1,5 +1,8 @@
 # NovelAI 官方文件重點（2026-11-29 主視窗直接讀 docs.novelai.net 整理）
 
+> ⚠️ 因本日時段到上限 工作暫停 已於 11:40恢復 修正後發布上線!!!
+
+
 來源：`https://docs.novelai.net/en/image/multiplecharacters/`、`/en/image/tags/`、`/en/image/strengthening-weakening/`。遊戲用的是 `nai-diffusion-5-full`（V5）。
 
 ## 多人（Multi-Character Prompting）
