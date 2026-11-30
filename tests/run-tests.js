@@ -1169,6 +1169,21 @@ test('第一人稱鏡頭高低照她的視線（Alsea 同意試）', () => {
   assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up, from above', scene: 'bedroom', action: 'lap pillow, looking down at viewer' }, false).eyes, 'close-up, from below');
   assert.strictEqual(ctx.farmCleanShot_({ scene: 'bedroom', action: 'looking down at another', player_action: 'lying' }, true).eyes, undefined);
 });
+test('第一人稱單女：小卡或括號寫到親吻就補 incoming kiss', () => {
+  const ctx = load();
+  const k = (act, card, reply, third, others) => ctx.farmKissViewer_({ action: act, others: others || [] }, third, { card: card, reply: reply }).action;
+  assert.strictEqual(k('lying on side, looking at viewer', null, '好。（她任由妳躺在胸口親吻）'), 'incoming kiss, lying on side, looking at viewer');
+  assert.strictEqual(k('lying, looking at viewer', { doing: '兩人親吻', refuse: '否' }, ''), 'incoming kiss, lying, looking at viewer');
+  assert.strictEqual(k('leaning back', { doing: '躲開親吻', refuse: '是' }, ''), 'leaning back');
+  assert.strictEqual(k('incoming kiss, lying', null, '（親吻）'), 'incoming kiss, lying');
+  assert.strictEqual(k('lying, back to viewer', null, '（她任由妳親吻後頸）'), 'lying, back to viewer');
+  assert.strictEqual(k('lying', null, '親吻（她躺著）'), 'lying');
+  assert.strictEqual(k('lying on back', null, '（任由玩家舔吻她的腹部）'), 'lying on back');
+  assert.strictEqual(k('lying on back', null, '（親吻她的胸口）'), 'lying on back');
+  assert.strictEqual(k('lying on back', null, '（任由小紅在腹部親吻）'), 'lying on back');
+  assert.strictEqual(k('lying', null, '（親吻）', true), 'lying');
+  assert.strictEqual(k('lying', null, '（親吻）', false, [{ id: 'doctor', action: 'x' }]), 'lying');
+});
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
   assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'lying, tongue out, saliva trail, looking at viewer' }, false).action, 'incoming kiss, lying, tongue out, saliva trail, looking at viewer');

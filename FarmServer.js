@@ -1237,7 +1237,18 @@ function farmDirect_(g, ctx, adult) {
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
-  return farmCleanShot_(d, third);
+  return farmKissViewer_(farmCleanShot_(d, third), third, ctx);
+}
+/* 第一人稱只有她一人：小卡或她回覆的括號寫到親吻，導演卻漏了 incoming kiss（實測「躺胸口親吻」只寫抱著看妳）→ 補上。她拒絕、背對鏡頭時不補（Alsea 2026-11-30 同意第一人稱特化） */
+function farmKissViewer_(o, third, ctx) {
+  if (!o || third || (o.others || []).length || !o.action || /\bincoming kiss\b|\bback to viewer\b|\bfacing away\b/i.test(o.action)) return o;
+  const c = farmCleanCard_(ctx.card) || {};
+  if (c.refuse === '是') return o;
+  const paren = (String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join('');
+  /* 親吻身體部位（親吻她的胸口、舔吻腹部）不算嘴對嘴，不補 */
+  const t = [c.doing, c.touch, paren].join(' ').replace(/吻[^，。；、）)]{0,3}(胸|乳|奶|腹|肚|頸|背|腿|手|腳|足|耳|肩|額|臉|腰|鎖骨)/g, '').replace(/(腹|肚|頸|背|腿|手|腳|足|耳|肩|腰)[部上間]?[^，。；、（(]{0,2}吻/g, '');
+  if (/吻/.test(t)) o.action = 'incoming kiss, ' + o.action;
+  return o;
 }
 /* 導演結果只收固定欄位、只留標籤字元（🎲 重抽時前端送回來的也走這裡） */
 /* 導演偶爾寫出假 # 標籤（source#1、target#viewer、hugging#embrace）：# 後面是數字或 viewer／player、或開頭不是 source／target／mutual 的整個標籤拿掉 */
