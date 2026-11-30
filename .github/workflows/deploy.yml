@@ -2,6 +2,13 @@ name: Deploy to Google Apps Script
 on:
   push:
     branches: [main]
+    # 只改文件、技能、開發工具、測試時不部署（不產生 GAS 版本；2026-11-30：直接在 main 改文件錯字一次就多 8 個版本）
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+      - 'tools/**'
+      - 'tests/**'
   workflow_dispatch:
 jobs:
   deploy:
