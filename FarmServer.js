@@ -1586,6 +1586,31 @@ function farmThirdUndress_(parts) {
   if (!/target#\s*undress/i.test(h)) parts.action = (h ? h + ', ' : '') + 'target#undressing, being undressed';
   return parts;
 }
+/* 【只有第三人稱】誰對誰做的根本問題：導演常把接觸寫成一句普通描述（hands on her waist、carrying heroine、hugging player from behind），沒有 #，NovelAI 就自己猜誰主動。
+   通用規則：一方欄位裡「動詞＋對方」而沒有 # 的，補成這一方 source#動作、對方 target#動作（已經有同一動作的 # 就不動） */
+const FARM_CONTACT_VERBS_ = 'hugging|embracing|holding|carrying|lifting|kissing|caressing|stroking|touching|cupping|washing|scrubbing|massaging|feeding|combing|brushing|pulling|pushing|pinning|straddling|leaning on|leaning against|resting on|sitting on|lying on|nuzzling|patting|grabbing|wiping|drying';
+function farmThirdContact_(parts) {
+  const tag = function (v) { return ({ hugging: 'hug', embracing: 'hug', kissing: 'kiss', 'leaning on': 'leaning', 'leaning against': 'leaning', 'resting on': 'leaning' })[v] || v; };
+  const one = function (mine, theirs, other) {
+    const re = new RegExp('^(' + FARM_CONTACT_VERBS_ + ') (?:the |her |his )?(?:' + other + ")(?:'s)?\\b(.*)$", 'i');
+    const add = [];
+    const out = String(mine || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) {
+      if (/#/.test(x)) return x;
+      const m = x.match(re);
+      if (!m) return x;
+      const act = tag(m[1].toLowerCase());
+      if (new RegExp('#\\s*' + act.split(' ')[0], 'i').test(String(mine) + ' ' + String(theirs))) return x;   /* 導演已經標過這個動作 */
+      add.push(act);
+      return 'source#' + act + (m[2] && !/^\s*$/.test(m[2]) ? ', ' + x : '');
+    }).join(', ');
+    return { mine: out, theirs: add.reduce(function (t, act) { return (t ? t + ', ' : '') + 'target#' + act; }, String(theirs || '')) };
+  };
+  const a = one(parts.player, parts.action, 'heroine|her|girl|woman|partner');
+  parts.player = a.mine; parts.action = a.theirs;
+  const b2 = one(parts.action, parts.player, 'player|viewer');
+  parts.action = b2.mine; parts.player = b2.theirs;
+  return parts;
+}
 /* 【只有第三人稱】親嘴要嘴對嘴、兩人閉眼，不看鏡頭（playthrough5 06 親到臉頰、她睜大眼看鏡頭）。親額頭、臉頰、手不算 */
 function farmThirdKiss_(parts) {
   const lips = function (t) { return /\bkiss/i.test(t) && !/(forehead|cheek|hand|neck|shoulder|head|hair|nose|ear)[- ]?kiss|kiss(ing)?[^,]{0,20}(forehead|cheek|hand|neck|shoulder|hair|nose|ear)/i.test(t); };
@@ -1632,6 +1657,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (Array.isArray(parts.others)) parts.others.forEach(function (o) { if (o && FARM_CAST_[o.id]) o.outfit = farmPlainOutfit_(o.outfit, FARM_CAST_[o.id].outfit); });
   if (parts.player) farmThirdKiss_(parts);
   if (parts.player) farmThirdUndress_(parts);
+  if (parts.player) farmThirdContact_(parts);
   const outer = farmOuterOff_(parts.outfit, g.outfit, parts.outerState);
   /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
   const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);

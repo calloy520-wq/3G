@@ -1535,4 +1535,13 @@ test('farm：第八輪試玩（外衣狀態看劇情、捧臉算接觸；一般�
   const o2 = c.farmOuterOff_('white inner robe, loose clothes', 'chinese clothes, red hanfu, gold embroidery', 'partial');
   assert.ok(/open red hanfu/.test(o2.outfit), '導演沒寫外衣也補回來');
 });
+test('farm：第三人稱沒有 # 的接觸補上方向（誰對誰做）', () => {
+  const c = load();
+  const a = c.farmThirdContact_({ action: 'sitting, smiling', player: 'standing behind, hugging heroine from behind' });
+  assert.ok(/source#hug/.test(a.player) && /target#hug/.test(a.action), a.player + ' | ' + a.action);
+  const b = c.farmThirdContact_({ action: "kneeling, washing player's back", player: 'sitting in water' });
+  assert.ok(/source#washing/.test(b.action) && /target#washing/.test(b.player), b.action + ' | ' + b.player);
+  const k = c.farmThirdContact_({ action: 'target#hug, leaning back', player: 'source#hug, hugging heroine' });
+  assert.strictEqual(k.action, 'target#hug, leaning back', '已經標過的不重複');
+});
 console.log(pass + ' passed');
