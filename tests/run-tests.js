@@ -1135,3 +1135,25 @@ test('Farm.html：問人在哪不給還沒登場的人（黃金樓被封前的�
   const field = html.slice(html.indexOf('function fieldHtml('), html.indexOf('function openTools('));
   assert.ok(/class="bagi wrap"/.test(field));
 });
+test('導演：小卡的全裸、誰動手用英文直接講；第一人稱鏡頭高低照她的視線；naked 換成 nude；兩人同一點會分開', () => {
+  const ctx = load();
+  const card = { where: '臥室', doing: '被玩家從背後抱住', touch: '玩家從背後抱住她', wear: '全裸', who: '無', pos: '床上', doer: '無', bare: '全裸', refuse: '否' };
+  assert.ok(/her outfit is nude/.test(ctx.farmCardFacts_(card, false, '小紅')));
+  assert.ok(!/doer/.test(ctx.farmCardFacts_(card, false, '小紅')));
+  assert.ok(/The player is the doer/.test(ctx.farmCardFacts_(card, true, '小紅')));
+  assert.ok(/The player is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '小紅把耳朵貼在她胸前' }), true, '小紅')));
+  assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '她' }), true, '小紅')));
+  assert.ok(/mutual#/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '互相' }), true, '小紅')));
+  assert.strictEqual(ctx.farmCardFacts_(Object.assign({}, card, { touch: '無', bare: '穿著' }), true, '小紅'), '');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, high angle', ['sitting, looking down at viewer']), 'close-up, from below');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, from below', ['lying on back, looking up at viewer']), 'close-up, from above');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, from above', ['lying on bed, looking at viewer']), 'close-up, from above');
+  assert.strictEqual(ctx.farmEyesAngle_('', ['looking at viewer']), '');
+  assert.strictEqual(ctx.farmNude_('naked'), 'nude');
+  assert.strictEqual(ctx.farmNude_('naked towel, red hanfu'), 'naked towel, red hanfu');
+  const d = ctx.farmCleanShot_({ eyes: 'close-up, from above', scene: 'bedroom', outfit: 'naked', action: 'lap pillow, looking down at viewer' }, false);
+  assert.strictEqual(d.outfit, 'nude');
+  assert.strictEqual(d.eyes, 'close-up, from below');
+  const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.7 }, action: 'lying', player_action: 'lying' }, true, 'a');
+  assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
+});

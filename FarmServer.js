@@ -1165,7 +1165,7 @@ const FARM_DIRECTOR_ = [
   'TAGS: every value is short English Danbooru tags (1 to 4 words each), never sentences. Never names, ids, people counts, hair or eye colors (the game adds looks). Time as a word (morning, night).',
   'OUTPUT'
 ].join('\n');
-const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the viewer is the camera and has no body. The story calls the viewer 玩家, 主角, 妳, 你 or a name; you write only "viewer". What she does with the viewer becomes her own pose toward the camera (reaching toward viewer, leaning toward viewer, looking down at viewer); never a viewer body part. Framing by count: 1 person = close-up; 2 or 3 people = upper body, landscape, everyone on the middle row (y 0.5). Her kissing the viewer = incoming kiss, leaning forward, head tilt, half-closed eyes, parted lips; deep kiss adds tongue out, wet lips; never kiss or french kiss alone. When several women kiss the viewer, every one has looking at viewer, facing viewer, incoming kiss in her own action and no contact with each other. Holding hands or touching wrists = reaching toward viewer, outstretched hand; never holding hands or wrist. Face in her chest = from below, breasts filling view. Lap pillow: viewer\'s head on her lap = from below, she looks down at viewer; her head on the viewer\'s lap = from above, she lies on her back looking up at viewer.';
+const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the viewer is the camera and has no body. The story calls the viewer 玩家, 主角, 妳, 你 or a name; you write only "viewer". What she does with the viewer becomes her own pose toward the camera (reaching toward viewer, leaning toward viewer, looking down at viewer); never a viewer body part. Framing by count: 1 person = close-up; 2 or 3 people = upper body, landscape, everyone on the middle row (y 0.5). Her kissing the viewer = incoming kiss, leaning forward, head tilt, half-closed eyes, parted lips; deep kiss adds tongue out, wet lips; never kiss or french kiss alone. When several women kiss the viewer, every one has looking at viewer, facing viewer, incoming kiss in her own action and no contact with each other. Holding hands or touching wrists = reaching toward viewer, outstretched hand; never holding hands or wrist. Face or head on her chest = from below, breasts filling view. Lap pillow: viewer\'s head on her lap = from below, she looks down at viewer; her head on the viewer\'s lap = from above, she lies on her back looking up at viewer.';
 const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: HARD LIMIT: besides her and the player at most 1 more woman ("picked"/"others" hold 1 id), even if more are in the story. the player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人 (no card: whoever reaches out, hugs or leans in); when the player\'s own words say 我 does it, the player is the doer. Hugging from behind: the doer writes source#hug, from behind; the receiver writes target#hug, back to another. Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name. Lap pillow: the one sitting gets sitting, lap pillow; the one lying gets lying on back, head on lap.';
 const FARM_DIRECTOR_CONTACT_ = 'Contact: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action for what the story says they do. Every source#X has one matching target#X. At most one # per person; watching or handing something over gets no #. A pose that is already a tag needs no # (head on another\'s shoulder).';
 const FARM_DIRECTOR_CONTACT_POV_ = '';
@@ -1173,6 +1173,28 @@ const FARM_DIRECTOR_OUT_POV_ = 'Output a single JSON object: {"eyes":"STEP 2 tag
 const FARM_DIRECTOR_OUT_THIRD_ = 'Output a single JSON object: {"orientation":"portrait or landscape","scene":"STEP 5; when the player stares at one body part of hers, framing that shows that part","xy":"x,y","outfit":"her clothes","action":"pose, gaze, # contact","expression":"her expression"KEYS} (the top fields are for the woman in "Her:"). Last check: no value contains player or viewer.';
 function farmImgOthers_(g, ctx) {
   return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);
+}
+/* 場景小卡裡聊天 AI 已經判斷好的選擇題（全裸、誰動手）直接用英文講給導演，不讓導演再從中文句子猜一次。
+   2026-11-30 實測「我從背後抱住她」：小卡寫「主動的人：玩家」導演 8 次有 7 次把 source# 寫反，加這行 8 次全對；全裸偶爾被畫成平常衣服或寫成 naked，加這行都是 nude。
+   誰動手：先看 doer；doer 是「無」就看「接觸」那句開頭是誰 */
+function farmCardFacts_(card, third, pname) {
+  const c = farmCleanCard_(card);
+  if (!c) return '';
+  const t = String(c.touch || '');
+  const who = /^(玩家|她|互相)/.test(c.doer || '') ? c.doer.charAt(0) : !t || /^無/.test(t) ? '' : (t.indexOf('玩家') === 0 || (pname && t.indexOf(pname) === 0)) ? '玩' : /^她/.test(t) ? '她' : /^(兩人|彼此|互相)/.test(t) ? '互' : '';
+  return [
+    c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
+    !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.'
+  ].filter(Boolean).join(' ');
+}
+/* 沒穿衣服統一寫 nude：導演一半機率寫 naked，那不是 Danbooru 標籤，NovelAI 會畫成裹浴巾、披睡袍（naked towel、naked robe 的聯想；「我枕她大腿」那張就是） */
+function farmNude_(t) { return String(t || '').split(/\s*,\s*/).map(function (x) { return /^((fully|completely|totally) )?naked$/i.test(x) ? 'nude' : x; }).join(', '); }
+/* 第一人稱：她看鏡頭的方向決定鏡頭高低（她低頭看妳＝鏡頭在下面；她抬頭看妳＝鏡頭在上面）。導演常把「她低頭看」寫成鏡頭從上往下（實測枕她大腿 6 次有 5 次寫 high angle），照她的視線改回來；low angle／high angle 換成 Danbooru 的 from below／from above */
+function farmEyesAngle_(eyes, acts) {
+  let list = String(eyes || '').split(/\s*,\s*/).filter(Boolean).map(function (x) { return /^low angle$/i.test(x) ? 'from below' : /^high angle$/i.test(x) ? 'from above' : x; });
+  const a = acts.concat(list).join(", "), down = /\blooking down\b/i.test(a), up = /\blooking up\b/i.test(a);
+  if (down !== up) { const want = down ? 'from below' : 'from above', bad = down ? 'from above' : 'from below'; list = list.filter(function (x) { return x.toLowerCase() !== bad; }); if (list.indexOf(want) < 0) list.push(want); }
+  return list.filter(function (x, i) { return list.indexOf(x) === i; }).join(', ');
 }
 /* 導演：讀劇情，回傳 { scene, outfit, action, expression, orientation, others[], player_action, player_outfit }；失敗回 null */
 function farmDirect_(g, ctx, adult) {
@@ -1196,7 +1218,8 @@ function farmDirect_(g, ctx, adult) {
     ctx.pname ? 'In the story and Scene card the ' + (third ? 'player' : 'viewer') + ' is also called ' + String(ctx.pname).slice(0, 20) + ' (that is the ' + (third ? 'player' : 'viewer, the camera, never drawn') + ').' : '',
     ctx.msg ? P + ' says: ' + String(ctx.msg).slice(0, 300) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(-1500) : '',
-    farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : ''
+    farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : '',
+    farmCardFacts_(ctx.card, third, ctx.pname)
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
@@ -1214,12 +1237,13 @@ function farmCleanShot_(v, third) {
   if (!v || typeof v !== 'object' || !(v.scene || v.action || v.eyes)) return null;
   const o = {};
   ['eyes', 'scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmNoFakeHash_(farmTags_(v[k], 300)); if (t) o[k] = t; });
+  ['outfit', 'player_outfit'].forEach(function (k) { if (o[k]) o[k] = farmNude_(o[k]); });
   if (v.orientation === 'landscape') o.orientation = 'landscape';
   const xy = farmXY_(v.xy); if (xy) o.xy = xy;
   const pxy = third && farmXY_(v.player_xy); if (pxy) o.player_xy = pxy;
   if (Array.isArray(v.picked)) o.picked = v.picked.map(function (x) { return farmCastId_(x).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20); }).filter(Boolean).slice(0, FARM_PARTY_MAX_ - 1);
-  if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmNoFakeHash_(farmTags_(x.action, 200)), xy: farmXY_(x.xy) }; });
-  if (!third) { if (o.action) o.action = farmNoViewerBody_(o.action); (o.others || []).forEach(function (x) { x.action = farmNoViewerBody_(x.action); }); }
+  if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmNude_(farmTags_(x.outfit, 200)), expression: farmTags_(x.expression, 100), action: farmNoFakeHash_(farmTags_(x.action, 200)), xy: farmXY_(x.xy) }; });
+  if (!third) { if (o.action) o.action = farmNoViewerBody_(o.action); (o.others || []).forEach(function (x) { x.action = farmNoViewerBody_(x.action); }); const e = farmEyesAngle_(o.eyes, [o.action || ''].concat((o.others || []).map(function (x) { return x.action || ''; }))); if (e) o.eyes = e; }
   if (third) { ['action', 'player_action'].forEach(function (k) { if (o[k]) o[k] = farmOneHash_(o[k]); }); (o.others || []).forEach(function (x) { x.action = farmOneHash_(x.action); }); }
   return o;
 }
@@ -1253,8 +1277,8 @@ function farmImgPrompt_(charId, d, third, look) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
-  /* 兩人上下疊在同一條直線（x 相同、y 不同）會被畫成上下兩格漫畫：改成左右並排、同一高度 */
-  chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1 && c.center.y !== o.center.y) { const y = Math.round((c.center.y + o.center.y) * 5) / 10, x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: y }; o.center = { x: x + 0.1, y: y }; } }); });
+  /* 兩人上下疊在同一條直線（x 相同）會被畫成上下兩格漫畫，導演偶爾還把兩人放在同一點：都改成左右並排、同一高度 */
+  chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const y = Math.round((c.center.y + o.center.y) * 5) / 10, x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: y }; o.center = { x: x + 0.1, y: y }; } }); });
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
   chars.forEach(function (c) { delete c.look; delete c.male; });
   /* 第一人稱多人一起親鏡頭（導演寫了 incoming kiss）：負面擋側臉、看別處，免得她們互親（Alsea 2026-11-30 同意） */
