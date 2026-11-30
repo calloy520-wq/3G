@@ -1406,4 +1406,15 @@ test('farm：playthrough3——上一張光著就接續光著（主角也是）�
   assert.ok(!k2.keepNude, '她披上衣服就不硬留光著');
   assert.ok(/^white inner robe/.test(c.farmOuterOff_('red hanfu, gold embroidery, wide sleeves, white fur shawl, loose clothes, open collar', 'red hanfu, gold embroidery, wide sleeves, white fur shawl').outfit), '脫外衣後補白內衫');
 });
+test('farm：誰對誰做——導演寫 player#source# 時換算到對的那一欄，不會對調', () => {
+  const c = load();
+  const r = c.farmPairContact_('mutual#kiss, player#source#cupping face, her#source#hands on shoulders', 'player#target#cupping face, player#source#kiss, standing close');
+  assert.ok(/target#cupping face/.test(r.her) && /source#hands on shoulders/.test(r.her), '玩家捧她的臉：她是 target');
+  assert.ok(/source#cupping face/.test(r.player) && !/target#cupping face/.test(r.player), '主角那欄改成 source');
+  assert.ok(!/player#|her#/.test(r.her + r.player));
+  assert.strictEqual(c.farmOwnerTags_('player#source#cupping face, looking at viewer', 'pov').text, 'pov hands, cupping face, looking at viewer', '第一人稱：玩家的動作是 pov hands');
+  assert.strictEqual(c.farmOwnerTags_('sitting, source#embrace, target#embrace, source#kiss, target#kiss, leaning', 'her').text, 'sitting, mutual#embrace, mutual#kiss, leaning', '同一欄 source＋target＝mutual');
+  const ok = c.farmPairContact_('source#forehead kiss', 'target#forehead kiss');
+  assert.ok(ok.her === 'source#forehead kiss' && ok.player === 'target#forehead kiss', '本來就對的不動');
+});
 console.log(pass + ' passed');

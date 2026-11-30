@@ -1116,7 +1116,7 @@ const FARM_DIRECTOR_POV_CONTACT_ = 'CONTACT: never # tags for the player or the 
 /* NovelAI 官方說明書重點（docs/novelai-official.md）：每人一個角色提示詞、顏色黏在衣物上、時間寫成光線標籤、人數與加權由程式處理 */
 const FARM_DIRECTOR_NAI_ = 'NOVELAI (official docs): every person is drawn from a separate character prompt, so keep each person\'s outfit, colors and pose inside her own fields and stick the color to the item ("light blue hanfu", "red silk sash", never a bare color word). Never write people counts (1girl, 2girls) or names; the game adds them. Time of day goes in "scene" as light tags ("night, moonlight", "candlelight", "sunset", "morning sunlight"), never clock numbers like 20:00. Plain comma tags only: no {}, [] or :: weights, the game adds weights.';
 const FARM_DIRECTOR_NAI_POV_ = ' The player is the camera: the player\'s sleeves on "pov hands" are added from her wardrobe, so do not invent a color for them.';
-const FARM_DIRECTOR_NAI_THIRD_ = ' The player\'s clothes go only in "player_outfit" with the color of what she wears now (her wardrobe, e.g. "light blue hanfu, white sash"); never put the player\'s colors on the heroine or the heroine\'s on the player.';
+const FARM_DIRECTOR_NAI_THIRD_ = ' The player\'s clothes go only in "player_outfit" with the color of what she wears now (her wardrobe, e.g. "light blue hanfu, white sash"); never put the player\'s colors on the heroine or the heroine\'s on the player. Each # action gets exactly ONE role per person: never write both source#x and target#x in the same field; the doer\'s field gets source#x and the receiver\'s field gets target#x, and only when both do it to each other write mutual#x in both fields.';
 function farmDirectorView_(third, look, nOthers) {
   if (third) return FARM_DIRECTOR_THIRD_CONTACT_ + '\n' + 'THIRD-PERSON: the player (' + (farmIsMale_(look) ? 'an adult man whose bangs hide his face' : 'an adult woman') + ', looks added automatically) is in the shot, interacting as the moment says; describe the player only in "player_action" and "player_outfit". Only whoever the story undresses is undressed: the player stays in her own clothes unless she undressed too, they bathe together or lie naked together.' + '\n' + FARM_DIRECTOR_NAI_ + FARM_DIRECTOR_NAI_THIRD_;
   return FARM_DIRECTOR_POV_ + (nOthers ? '\n' + FARM_DIRECTOR_POV_CONTACT_ : '') + '\n' + FARM_DIRECTOR_NAI_ + FARM_DIRECTOR_NAI_POV_;
@@ -1359,6 +1359,43 @@ function farmSoloKiss_(t) {
 }
 /* 導演把名字寫進動作（being pulled by su meier）：拼音名字、代號換成 her（NovelAI 會把名字當成畫面元素）。英文單字的代號（seed、black、scar、doctor…）不動 */
 const FARM_PINYIN_RE_ = /\b(yan[\s-]?hong[\s-]?ling|hongling|situ[\s-]?xue|lin[\s-]?cui[\s-]?wei|cuiwei|su[\s-]?qing[\s-]?he|qinghe|qin[\s-]?mu[\s-]?ge|muge|gong[\s-]?shu[\s-]?yan|gongshu|cheng[\s-]?wan|liu[\s-]?ru[\s-]?yan|ruyan|yin[\s-]?ling[\s-]?long|linglong|ying[\s-]?niang|shen[\s-]?xiang[\s-]?ning|xiangning|su[\s-]?mei[\s-]?er|meier|leng[\s-]?yue|di[\s-]?san[\s-]?niang|sanniang|qian[\s-]?jin[\s-]?ling|jinling|qianmom|qian[\s-]?bao[\s-]?er|baoer|qiandau|bai[\s-]?zhi|liu[\s-]?tie[\s-]?ying|tieying|xiao[\s-]?tao|wen[\s-]?wan[\s-]?tang|wantang|xue)('s)?\b/gi;
+/* 誰對誰做：導演偶爾在欄位裡寫「player#source#cupping face」（玩家捧她的臉）。以前只把 player# 拿掉，留在她那欄就變成她是 source，方向反了（playthrough2 18）。
+   現在照「這欄是誰的」換算：別人的 source 在自己這欄是 target。mode：'her' 她或同框者的欄、'player' 主角欄（第三人稱）、'pov' 第一人稱她的欄（玩家的動作改成 pov hands） */
+function farmOwnerTags_(t, mode) {
+  const flip = { source: 'target', target: 'source', mutual: 'mutual' }, strong = {};
+  const out = String(t || '').replace(/\b(player_action|player|heroine|her|she)#(source|target|mutual)#\s*([^,]+)/gi, function (m, who, role, act) {
+    const mine = /^player/i.test(who) ? mode === 'player' : mode !== 'player';
+    role = role.toLowerCase(); act = act.trim();
+    if (mode === 'pov' && !mine) return role === 'source' ? 'pov hands, ' + act : role === 'target' ? 'source#' + act : 'mutual#' + act;
+    const r = mine ? role : flip[role];
+    strong[act.toLowerCase()] = r;
+    return r + '#' + act;
+  });
+  /* 同一欄同一個動作又寫 source# 又寫 target#（playthrough3 04～06、09）：兩邊互相做＝mutual#，只留一個 */
+  const seen = {}; String(out).replace(/\b(source|target)#\s*([^,]+)/gi, function (m, r, act) { const k = act.trim().toLowerCase(); seen[k] = (seen[k] || '') + r.toLowerCase()[0]; return m; });
+  let fixed = out;
+  Object.keys(seen).forEach(function (k) {
+    if (!(/s/.test(seen[k]) && /t/.test(seen[k]))) return;
+    let first = true; const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    fixed = fixed.replace(new RegExp('\\b(source|target)#\\s*' + esc + '(?=\\s*(,|$))\\s*,?\\s*', 'gi'), function () { if (first) { first = false; return 'mutual#' + k + ', '; } return ''; });
+    delete strong[k];
+  });
+  return { text: fixed.replace(/,\s*$/, '').replace(/,\s*,/g, ','), strong: strong };
+}
+/* 第三人稱兩個人：同一個動作兩欄都寫 source（或都寫 target）時，以有寫明是誰做的那一欄為準，另一欄換成相對的 */
+function farmPairContact_(her, player) {
+  const a = farmOwnerTags_(her, 'her'), b = farmOwnerTags_(player, 'player');
+  const flip = { source: 'target', target: 'source' };
+  const roles = function (t) { const o = {}; String(t).replace(/\b(source|target)#\s*([^,]+)/gi, function (m, r, act) { o[act.trim().toLowerCase()] = r.toLowerCase(); return m; }); return o; };
+  const ra = roles(a.text), rb = roles(b.text);
+  const set = function (t, act, r) { return t.replace(new RegExp('\\b(source|target)#\\s*' + act.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s*(,|$))', 'i'), r + '#' + act); };
+  Object.keys(ra).forEach(function (act) {
+    if (!rb[act] || rb[act] !== ra[act]) return;
+    if (a.strong[act]) b.text = set(b.text, act, flip[ra[act]]);
+    else if (b.strong[act]) a.text = set(a.text, act, flip[rb[act]]);
+  });
+  return { her: a.text, player: b.text };
+}
 function farmNoNames_(t) {
   return String(t || '').replace(FARM_PINYIN_RE_, 'her').replace(/\bher her\b/gi, 'her')
     /* 導演偶爾寫歪互動標籤（player#source#kissing、source#mutual#hug、player_action#x）：只留一個 source#／target#／mutual# */
@@ -1395,6 +1432,9 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
   parts = Object.assign({}, parts);
+  if (typeof parts.player === 'string' && parts.player) { const pc = farmPairContact_(parts.action, parts.player); parts.action = pc.her; parts.player = pc.player; }
+  else if (typeof parts.action === 'string') parts.action = farmOwnerTags_(parts.action, 'pov').text;
+  if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmOwnerTags_(o.action, 'her').text }); });
   ['action', 'expression', 'scene', 'outfit', 'player', 'playerOutfit'].forEach(function (k) { if (typeof parts[k] === 'string') parts[k] = farmNoNames_(parts[k]); });
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmNoNames_(o.action), expression: farmNoNames_(o.expression), outfit: farmNoNames_(o.outfit) }); });
   const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
