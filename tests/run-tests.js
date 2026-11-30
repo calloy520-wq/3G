@@ -1156,22 +1156,13 @@ test('Farm.html 前端呼叫的後端函式都存在', () => {
   for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
-test('farmHairLook_：導演指定髮型才換掉固定髮型，原髮型進負面詞', () => {
+test('髮型只來自角色欄：導演寫的髮型、瀏海拿掉，不覆蓋也不追加', () => {
   const c = load();
-  const xue = 'long straight silver hair, half updo, white jade hairpin, ice blue eyes';
-  const k = c.farmHairLook_(xue, 'smiling, garden'); assert.strictEqual(k.look, xue); assert.strictEqual(k.uc, '');
-  const r = c.farmHairLook_(xue, 'hair down, wet hair');
-  assert.ok(!/updo/.test(r.look) && /silver hair/.test(r.look) && /hairpin/.test(r.look) && /parted bangs/.test(r.look));
-  assert.ok(/half updo/.test(r.uc) && /blunt bangs/.test(r.uc));
-  const m = c.farmHairLook_('long black hair in elegant high updo with gold hairpins, amber eyes', 'loose hair');
-  assert.ok(/^long black hair,/.test(m.look) && /elegant high updo/.test(m.uc));
-  const h = 'long red hair, high ponytail, swept bangs';
-  assert.strictEqual(c.farmHairLook_(h, 'high ponytail, smile').look, h);
-  assert.ok(!/parted bangs/.test(c.farmHairLook_(h, 'hair down').look));
-  const up = 'long black hair in elegant high updo with gold hairpins';
-  assert.strictEqual(c.farmHairLook_(up, 'hair bun, loose strands').look, up, '盤髮＝髮髻，同一類不換');
-  const x = c.farmHairLook_('long black hair, half updo, gold phoenix hairpin with tassels, red eyes', 'hair down, holding gold phoenix hairpin');
-  assert.ok(!/hairpin|updo/.test(x.look) && !/hairpin/.test(x.uc), '拔簪：頭上的簪子拿掉，但不擋手上的');
+  assert.strictEqual(c.farmNoHairTags_('sitting on left, hair down, wet hair, parted bangs, forehead, smile'), 'sitting on left, wet hair, smile');
+  const xue = 'silver hair, very long hair, half updo, blue eyes, medium breasts';
+  assert.strictEqual(c.farmHairLook_(xue).look, xue);
+  const jin = 'black hair, very long hair, single hair bun, amber eyes';
+  const j = c.farmHairLook_(jin); assert.strictEqual(j.look, jin); assert.strictEqual(j.uc, 'hair down');
 });
 
 test('戀愛尺度：只有 adult === true 才放寬，關閉維持不寫露骨', () => {

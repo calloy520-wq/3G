@@ -1193,7 +1193,7 @@ function farmNightLight_(p) {
 function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 200); }
 
 /* 人稱分兩套（定案）：第一人稱＝玩家的眼睛，只畫她；第三人稱兩人都畫、方向照小卡的主動的人。NovelAI 填法兩邊共用 */
-const FARM_DIRECTOR_NAI_ = 'NOVELAI FILLING: comma-separated English Danbooru tags only. Each person is drawn from her own character prompt, so keep each person\'s outfit, colors and pose in her own fields and attach colors to items ("light blue hanfu", not "blue"). No names, no people counts (1girl), no hair or eye colors, no {} [] or :: weights: the game adds those. Time of day as light tags ("night, moonlight", "candlelight", "sunset", "morning sunlight"), never clock numbers. Framing tags: close-up, upper body, cowboy shot, full body; angles: from above, from below, from side, from behind. Clothing state with plain tags (nude, completely nude, topless, bare shoulders, open clothes, wrapped in towel, sleepwear). In intimate scenes nobody holds hand props unless the story brings them in.';
+const FARM_DIRECTOR_NAI_ = 'NOVELAI FILLING: comma-separated English Danbooru tags only. Each person is drawn from her own character prompt, so keep each person\'s outfit, colors and pose in her own fields and attach colors to items ("light blue hanfu", not "blue"). No names, no people counts (1girl), no hair colors, hairstyles, bangs or eye colors, no {} [] or :: weights: the game adds those. Time of day as light tags ("night, moonlight", "candlelight", "sunset", "morning sunlight"), never clock numbers. Framing tags: close-up, upper body, cowboy shot, full body; angles: from above, from below, from side, from behind. Clothing state with plain tags (nude, completely nude, topless, bare shoulders, open clothes, wrapped in towel, sleepwear). In intimate scenes nobody holds hand props unless the story brings them in.';
 const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the camera is the player\'s eyes. Draw her (and anyone else in the shot), never the player: no hands, arms or body of the player, no "pov hands". Call the player "viewer" (looking at viewer, hugging viewer). What the player does shows only as her reaction.';
 const FARM_DIRECTOR_POV_CONTACT_ = 'Contact between her and someone else in the shot: source#action for the doer, target#action for the receiver, mutual#action for both (the same action on both). Never # tags for the viewer.';
 const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is in the shot too; describe the player only in "player_action" and "player_outfit". Who does what follows the Scene card\'s 主動的人 (the one actually doing it): doer gets source#action, receiver target#action, both mutual#action (the same action on both people, one role per person). Example, she combs the player\'s hair: her action "standing behind, source#combing hair", player_action "sitting, facing away, target#combing hair". Only source#, target#, mutual# go before #, never she#, her# or player#. player_outfit is ONE outfit for this moment: the player\'s wardrobe, or what replaces it now (sleepwear, towel, nude), never both mixed.';
@@ -1418,34 +1418,14 @@ function farmCrossUc_(theirs, own, shapes, crowd) {
   const rank = function (t) { return /\b(hair|eyes)$/.test(t) && !/ornament|hairpin/.test(t) ? 0 : /ornament|hairpin|ribbon|flower|bell|clip|hairband|tassel/.test(t) ? 1 : /hanfu|robe|dress|skirt|sash|shawl|cloak|coat|sleepwear|clothes/.test(t) ? 3 : 2; };
   return bigger.slice(0, 1).concat(out.filter(function (t, i, a) { return a.indexOf(t) === i && !/\bbreasts\b/.test(t); }).map(function (t, i) { return [rank(t), i, t]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; }).slice(0, 32), bigger.slice(1)).join(', ');
 }
-/* 導演指定了髮型（放下頭髮、綁馬尾、盤髮……）時，固定長相裡的髮型換掉，只留髮色、長度、髮質與飾品，原本的髮型改放負面詞 */
-const FARM_HAIRSTYLE_RE_ = /(hair down|loose hair|hair let down|unbound hair|hair up|ponytail|twin ?tails|twintails|updo|\bbuns?\b|hair bun|braids?|braided)/i;
-/* 髮型分類：導演寫 hair bun、角色原本是 high updo 都算「盤起來」，不用換 */
-function farmHairFamily_(t) {
-  t = String(t || '').toLowerCase();
-  return [/hair down|loose hair|let down|unbound/.test(t) ? 'down' : '', /updo|\bbuns?\b|hair up/.test(t) ? 'up' : '', /ponytail/.test(t) ? 'pony' : '', /twin ?tails|twintails/.test(t) ? 'twin' : '', /braid/.test(t) ? 'braid' : ''].filter(Boolean);
+/* 髮型只來自角色欄（FARM_CAST_）：導演在衣服、動作、表情、場景裡寫的髮型、瀏海一律拿掉，不覆蓋也不追加 */
+const FARM_HAIRSTYLE_RE_ = /\b(hair down|loose hair|hair let down|unbound hair|hair up|ponytail|side ponytail|twin ?tails|twintails|updo|half updo|buns?|hair bun|double bun|braids?|braided|side braid|hime cut|chignon|bangs|forehead|sidelocks|hair over (one )?shoulder|hair (tied|pulled) (back|up))\b/i;
+function farmNoHairTags_(s) {
+  return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !FARM_HAIRSTYLE_RE_.test(x.replace(/\d(\.\d+)?::|::/g, '')); }).join(', ');
 }
-function farmHairLook_(look, text) {
-  const t = String(text || '').toLowerCase();
-  /* 拔下髮飾（no hair ornament、手上拿著簪子）：固定長相裡的髮飾拿掉 */
-  const noOrn = /no hair ornament|holding [^,]*(hairpin|hair ornament)|(hairpin|hair ornament) in (her )?hand/.test(t);
-  if (!FARM_HAIRSTYLE_RE_.test(t) && !noOrn) return { look: look, uc: '' };
-  const uc = [];
-  if (noOrn) look = String(look || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) {
-    if (/(hairpin|hair ornament|tiara|hair flower|ribbon|bell)/i.test(x) && !/\bhair\b(?! ornament)/i.test(x.replace(/hair ornaments?|hairpins?|hair flower/ig, ''))) return false;   /* 不放負面詞：她可能正拿在手上 */
-    return true;
-  }).join(', ');
-  const out = String(look || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) {
-    const m = x.match(FARM_HAIRSTYLE_RE_);
-    if (!m || t.indexOf(x.toLowerCase()) >= 0 || t.indexOf(m[0].toLowerCase()) >= 0 || farmHairFamily_(t).indexOf(farmHairFamily_(m[0])[0]) >= 0) return x;   /* 同一類（盤髮＝髮髻）就不換 */
-    const at = x.search(/\s+in\s+/);
-    if (/\bhair\b/.test(x) && at > 0 && /\bhair\b/.test(x.slice(0, at))) { uc.push(x.slice(at).replace(/^\s+in\s+/, '').replace(/\s+with\s+.*$/, '')); return x.slice(0, at); }
-    uc.push(x.replace(/\d(\.\d+)?::|::/g, ''));
-    return '';
-  }).filter(Boolean).join(', ');
-  /* 盤髮、馬尾放下來時 NovelAI 常自己補齊瀏海、臉變幼；原本沒寫瀏海就固定中分露額頭 */
-  const bangs = uc.length && !/bangs/i.test(out) && !/bangs/.test(t);
-  return { look: out + (bangs ? ', parted bangs, forehead' : ''), uc: uc.concat(bangs ? ['blunt bangs'] : []).join(', ') };
+function farmHairLook_(look) {
+  /* 盤髮的人常被畫成放下頭髮（playthrough6 金鈴）：只在負面詞擋 hair down，不加任何正面髮型詞 */
+  return { look: look, uc: /\b(updo|buns?|hair bun|chignon)\b/i.test(look) ? 'hair down' : '' };
 }
 /* 多人同框時把招牌特徵加權（NovelAI V4+ 數字權重 `1.3::tag::`）：痣、眼影、疤、髮型、髮飾、虎牙 1.35，髮色眼色 1.2，避免被同框的人蓋掉或跑到別人身上 */
 const FARM_SIG_RE_ = /(mole|beauty mark|eyeshadow|scar|freckles|fang|streak|twin ?tails|twintails|braid|ponytail|updo|\bbuns?\b|hair ornament|hairpin|tiara|ribbon|bell|bandana)/i;
@@ -1649,6 +1629,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
   parts = Object.assign({}, parts);
+  ['outfit', 'action', 'expression', 'scene'].forEach(function (k) { if (parts[k]) parts[k] = farmNoHairTags_(parts[k]); });   /* 髮型只來自角色欄 */
   /* 視角在這裡決定一次，之後兩條路各走各的（farmPostPov*_／farmPostThird*_），不再用「主角欄是不是空的」到處判斷 */
   const third = parts.view === 'third';   /* 呼叫的人明確給 parts.view；沒給（舊測試直接呼叫）才看主角欄 */
   if (third && !String(parts.player || '').trim()) parts.player = 'standing beside her';
@@ -1670,7 +1651,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* 同框的其他角色（最多 4 位：第一人稱她＋4 位＝5 人；第三人稱再加主角＝6 人） */
   const others = (Array.isArray(parts.others) ? parts.others : []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).slice(0, FARM_PARTY_MAX_ - 1).map(function (o) {
     const c = FARM_CAST_[o.id], nude = FARM_NUDE_RE_.test([o.outfit, o.action].join(' '));
-    const h = farmHairLook_(farmCastLook_(c, nude), [o.outfit, o.action, o.expression].join(', '));
+    o = Object.assign({}, o, { outfit: farmNoHairTags_(o.outfit), action: farmNoHairTags_(o.action), expression: farmNoHairTags_(o.expression) });
+    const h = farmHairLook_(farmCastLook_(c, nude));
     const oo = farmOuterOff_(o.outfit, c.outfit);
     if (FARM_NUDE_RE_.test(oo.outfit)) oo.outfit = oo.outfit.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/towel/i.test(x); }).join(', ');
     const of = farmTags_(farmNudeOutfit_(oo.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult), 160) || c.outfit;
@@ -1688,9 +1670,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   const scene1 = onBed ? scene0.split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return /candle/i.test(x) ? 'warm lantern light' : x; }).concat(['indoors', 'bedroom']).filter(function (x, k, a) { return a.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) === k; }).join(', ') : scene0;   /* 月亮、夜空不擋：Alsea 說可以當成從屋裡往窗外看 */
   /* 屋裡畫成戶外露台（playthrough5 01）：indoor／interior 補上標準標籤 indoors */
   const scene = /\b(indoor|interior|inside)\b/i.test(scene1) && !/\bindoors\b/i.test(scene1) ? scene1.replace(/\bindoor\b/i, 'indoors').replace(/^(?![\s\S]*\bindoors\b)([\s\S]*)$/, '$1, indoors') : scene1;
-  const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
-  /* 盤髮的人常被畫成放下頭髮加瀏海（playthrough6 金鈴 01、03、04、06）：導演沒說放下頭髮就固定盤起、露額頭 */
-  if (!hair.uc && /\b(updo|hair bun|chignon)\b/i.test(hair.look) && !/bangs/i.test(hair.look)) { hair.look += ', hair up, forehead'; hair.uc = 'hair down, blunt bangs, bangs'; }
+  const hair = farmHairLook_(farmCastLook_(g, herNude));
   hair.uc = [hair.uc, farmCastUc_(g, herNude, adult), outer.uc].filter(Boolean).join(', ');
   const her = [hair.look, farmFrameOutfit_(farmTags_(parts.outfit, 160) || g.outfit, scene), farmTags_(parts.expression, 80) || g.expr, farmAncientProps_(farmTags_(parts.action, 160))].filter(Boolean).join(', ');
   const n = 1 + others.length + (third ? 1 : 0);
