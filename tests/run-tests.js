@@ -964,6 +964,10 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss', others: [{ id: 'doctor', action: 'incoming kiss' }] }, false, null).uc, Y + ', profile, looking away');
   assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, false, null).uc, Y);
   assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss' }, false, null).uc, Y);
+  /* 假 # 標籤（# 後面是數字或 viewer／player）整個拿掉，正常的 source#hug 保留 */
+  const cs = c.farmCleanShot_({ scene: 'bed', action: 'leaning forward, source#1, target#viewer, mutual#player', others: [{ id: 'doctor', action: 'source#hug, smile' }] }, false);
+  assert.strictEqual(cs.action, 'leaning forward');
+  assert.strictEqual(cs.others[0].action, 'source#hug, smile');
   /* 多人座標 y 最多 0.7 */
   const low = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.5 }, others: [{ id: 'doctor', xy: { x: 0.5, y: 0.9 } }] }, false, null);
   assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.5,"y":0.7}]');
