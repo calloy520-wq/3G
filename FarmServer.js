@@ -1122,8 +1122,8 @@ function farmPlayerBody_(look) {
 const FARM_IMG_STYLE_ = 'ancient chinese setting';
 /* 畫風尾巴（Alsea 2026-11-30：越少越好）：不用 Api 的共用畫風組與品質詞，只放這幾個 */
 const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', anime: 'anime screencap, cinematic lighting, masterpiece' };
-/* 遊戲聊天圖的基本負面（超精簡）：品質、浮水印文字、馬賽克 */
-const FARM_IMG_UC_ = 'worst quality, bad quality, watermark, text, censored';
+/* 遊戲聊天圖的基本負面（精簡）：品質、浮水印文字、馬賽克、畫風（不要寫實、3D、草稿、黑白）、肢體 */
+const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 const FARM_DIRECTOR_ = [
   'You direct one picture for an ancient-China romance game. Everyone is an adult. Follow the steps, then output JSON.',
