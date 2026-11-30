@@ -1312,3 +1312,18 @@ test('farmTrioHash_：第三人稱三人同一個 mutual# 吻，只留玩家和�
   assert.strictEqual(two.others[0].action, 'mutual#kiss');   /* 她和另一女互吻、玩家沒在吻：不動 */
   assert.strictEqual(c.farmNoNames_('arms around white, arms around another'), 'arms around another, arms around another');
 });
+test('小卡 head：玩家的嘴在她身上（舔、親、咬、聞）時不採用；第三人稱嘴在後腦／後頸／背＝她背對玩家，她轉身就照她的', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, true, 'Alsea', '我舔她的眉毛'), '');
+  assert.strictEqual(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, false, 'Alsea', '我輕咬她的脖子'), '');
+  assert.ok(/head on another's chest/.test(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, true, 'Alsea', '我躺在她胸口，兩人肌膚相親')));
+  const a = ctx.farmRearFix_({ action: 'lying on side, facing another, target#bite', player_action: 'facing another, source#bite' }, true, { msg: '我咬她的後腦勺', reply: '（她縮了縮肩膀）', card: { pos: '兩人面對面' } });
+  assert.strictEqual(a.action, 'lying on side, target#bite, back to another');
+  assert.strictEqual(a.player_action, 'source#bite');
+  const b = ctx.farmRearFix_({ action: 'facing another, target#bite' }, true, { msg: '我咬她的後腦勺', reply: '別鬧。（她轉過身，面對著玩家）' });
+  assert.strictEqual(b.action, 'facing another, target#bite');
+  const c = ctx.farmRearFix_({ action: 'facing another' }, true, { msg: '我親她的後頸', card: { refuse: '是' } });
+  assert.strictEqual(c.action, 'facing another');
+  const d = ctx.farmRearFix_({ action: 'facing viewer' }, false, { msg: '我咬她的後腦勺' });
+  assert.strictEqual(d.action, 'facing viewer');
+});

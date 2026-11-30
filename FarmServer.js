@@ -1180,9 +1180,27 @@ function farmImgOthers_(g, ctx) {
 }
 /* 小卡「誰的頭枕在誰哪裡」（head）：聊天 AI 已經知道，直接用英文告訴導演鏡頭（第一人稱）或頭（第三人稱）放哪，不讓導演照小卡的全身姿勢畫。
    一定要照格式寫出誰枕誰才算（實測只寫「大腿」時 4 次有 3 次其實是她枕玩家）；「她枕玩家」只認大腿（實測親吻、從背後抱時聊天 AI 會亂填「她枕玩家的肩膀」）；她拒絕就不算 */
+const FARM_MOUTH_RE_ = /舔|吻|咬|吸|吮|含|聞|嗅|(?<!相)親(?!近|密|切|暱|熱|自|手|眼|人|愛)/;
+/* 第三人稱：玩家的嘴在她的後腦、後頸、背上＝玩家在她身後、她背對玩家。小卡常寫成面對面，導演照抄 facing another（上線後實測咬後腦勺）。她的回覆寫了轉身就照她的 */
+const FARM_REAR_RE_ = /(舔|吻|咬|吸|吮|聞|嗅|親)[^，。；！？]{0,8}(後腦|後頸|頸後|後背|背部|背上|背脊|脖子後|的背|髮尾)/;
+function farmRear_(ctx) {
+  const c = farmCleanCard_(ctx.card) || {};
+  if (c.refuse === '是' || !FARM_REAR_RE_.test(String(ctx.msg || ''))) return false;
+  return !/轉過身|轉身|回過身|轉過來|轉過頭|回頭/.test((String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join(''));
+}
+function farmRearFix_(o, third, ctx) {
+  if (!o || !third || !farmRear_(ctx)) return o;
+  const a = String(o.action || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(facing another|face to face|looking at another)$/i.test(x); });
+  if (a.indexOf('back to another') < 0) a.push('back to another');
+  o.action = a.join(', ');
+  if (o.player_action) o.player_action = String(o.player_action).split(/\s*,\s*/).filter(function (x) { return x && !/^(facing another|face to face)$/i.test(x); }).join(', ');
+  return o;
+}
 function farmHeadPart_(card, pname, msg) {
   const c = card || {}, h = String(c.head || '').split(String(pname || '玩家')).join('玩家');
   if (!h || /^無/.test(h) || c.refuse === '是') return null;
+  /* 玩家的嘴在她身上某處（舔、親、咬、聞）：頭在哪由那個部位決定，不看這格（上線後實測「舔眉毛」被填成玩家枕她的胸口，導演寫成頭靠在眉毛上、漏了舔） */
+  if (FARM_MOUTH_RE_.test(String(msg || ''))) return null;
   const her = /^她/.test(h);
   if (!her && !/^(玩家|主角)/.test(h)) return null;
   const part = /腿|膝/.test(h) ? 'lap' : /胸|乳|奶|懷/.test(h) ? 'chest' : /肩/.test(h) ? 'shoulder' : /肚|腹/.test(h) ? 'belly' : /背後|身後|後面/.test(h) ? 'behind' : /背/.test(h) ? 'back' : /脖|頸/.test(h) ? 'neck' : '';
@@ -1296,11 +1314,12 @@ function farmDirect_(g, ctx, adult) {
     ctx.msg ? P + ' says: ' + String(ctx.msg).slice(0, 300) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(-1500) : '',
     farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : '',
-    farmCardFacts_(ctx.card, third, ctx.pname, ctx.msg)
+    farmCardFacts_(ctx.card, third, ctx.pname, ctx.msg),
+    third && farmRear_(ctx) ? 'The player is behind her with the mouth at the back of her head, neck or back: her action has back to another (never facing another); player_action names that exact part.' : ''
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
-  return farmHeadAngle_(farmKissViewer_(farmCleanShot_(d, third), third, ctx), third, ctx);
+  return farmRearFix_(farmHeadAngle_(farmKissViewer_(farmCleanShot_(d, third), third, ctx), third, ctx), third, ctx);
 }
 /* 第一人稱只有她一人：小卡或她回覆的括號寫到親吻，導演卻漏了 incoming kiss（實測「躺胸口親吻」只寫抱著看妳）→ 補上。她拒絕、背對鏡頭時不補（Alsea 2026-11-30 同意第一人稱特化） */
 function farmKissViewer_(o, third, ctx) {
