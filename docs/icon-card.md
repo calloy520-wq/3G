@@ -40,3 +40,4 @@
 - 描述表 `tools/icon-cards.json`（127 項：120 個物品 `i_*`＋7 個工作模式 `work_*`），格式同上。
 - `node tools/icon-card-batch.js 輸出資料夾 [代號...] [--dry]`：照遊戲同一套 `FARM_ICON_CARD_`＋`farmIconSpec_` 一張一張畫（嚴格串行，nai-gen.js 每張查額度與 Anlas，出錯就停；已經畫好的跳過，可以接著畫）。要先找大總管排隊。
 - 樣本學到的：寫「cute」時動物做的料理容易畫成一隻可愛動物（蜜汁烤鴨變成鴨子果凍），料理要寫切好、擺盤的樣子（sliced、carved）；礦石要寫「rough rock chunk with … crystals」才不會變成圓球。
+- 鋤頭（2026-11-30 試 3 次）：V4.5 對「hoe」常畫成斧頭或十字鎬。最接近的寫法是 `hoe, long wooden handle, lying diagonally, flat iron blade on top, blade perpendicular to handle, l shape`（`qa/icon-card/hoe-tries.jpg` 第 1 張）；寫寬方刃朝下、短粗柄反而更像斧頭。

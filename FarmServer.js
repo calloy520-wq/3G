@@ -1146,7 +1146,7 @@ function farmSetup() {
 // 圖鑑卡的物品描述（2026-11-29 使用者要求：讓融合導演一次就寫對，規則見 docs/icon-card.md）
 // AI 只填三格：item 本體名詞、look 材質顏色形狀、marks 1～2 個特徵；伺服器組成一句，再套進 FARM_ICON_CARD_ 固定模板
 const FARM_ICON_SPEC_ = '{"item":"成品本體的英文名詞，例 silk sachet","look":"材質、顏色、形狀（英文，10 字內），例 pink embroidered silk, round","marks":["1～2 個最明顯的特徵（英文），例 lotus pattern","green tassel"]}';
-const FARM_ICON_RULE_ = 'icon 只描述成品本身「一樣東西」的外觀，給畫圖鑑卡用（畫風、背景、外框由遊戲固定，你不用寫）：不寫背景、場景、桌子、人、手、文字、外框、光線、畫風，也不寫第二樣東西；食物飲料可以寫裝在什麼器皿裡（例 on a blue porcelain plate、in a celadon bowl）；只寫看得到的東西，不寫味道、用途、心情。';
+const FARM_ICON_RULE_ = 'icon 只描述成品本身「一樣東西」的外觀，給畫圖鑑卡用（畫風、背景、外框由遊戲固定，你不用寫）：不寫背景、場景、桌子、人、手、文字、外框、光線、畫風，也不寫第二樣東西；食物飲料可以寫裝在什麼器皿裡（例 on a blue porcelain plate、in a celadon bowl）；只寫看得到的東西，不寫味道、用途、心情。長的東西（工具、武器、笛子、髮簪、釣竿）在 look 寫 lying diagonally，並寫清楚形狀，例如鋤頭＝long wooden handle, flat iron blade perpendicular to the handle, l shape（不是斧頭）；動物做的料理寫切好擺盤（sliced、carved, on a plate），不然會畫成一隻活的動物；礦石寫 rough rock chunk with … crystals。';
 // 不准出現在物品描述裡的字（背景、人、文字、外框、多個物品、畫風）：模板已經固定這些，AI 寫了會讓圖跑掉
 const FARM_ICON_BAN_RE_ = /\b(backgrounds?|backdrop|scenery|scene|landscape|room|table|tabletop|shelf|counter|people|person|persons|man|men|woman|women|girls?|boys?|hands?|holding|fingers?|text|words?|letters?|writing|labels?|logo|signs?|frames?|framed|border|cards?|many|several|multiple|pile|piles|group|collection|assorted|lighting|watercolor|style|illustration|realistic|photo)\b/gi;
 function farmIconPart_(v) {   /* 逗號分段，含禁字的整段丟掉（不留下斷掉的半句），回傳段落陣列 */
