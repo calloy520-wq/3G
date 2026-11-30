@@ -1443,7 +1443,7 @@ test('farm：親密場景不拿東西（扇子泡澡），劇情提到才留，�
 test('farm：第四輪試玩（外衣滑落留顏色、主角泡在水裡、接續主角穿著、蠟燭）', () => {
   const c = load();
   const o = c.farmOuterOff_('red hanfu, gold embroidery, loose clothes, open collar, bare shoulders, white inner robe, clothes slipping off shoulders', 'red hanfu, gold embroidery, wide sleeves');
-  assert.ok(/^red hanfu slipping off shoulders/.test(o.outfit) && /white inner robe/.test(o.outfit) && o.uc === '', o.outfit + ' | ' + o.uc);
+  assert.ok(/^open red hanfu, red hanfu slipping off shoulders/.test(o.outfit) && /white inner robe/.test(o.outfit) && o.uc === '', o.outfit + ' | ' + o.uc);
   const off = c.farmOuterOff_('loose clothes, open collar, no outer robe', 'red hanfu, gold embroidery, wide sleeves');
   assert.ok(!/red hanfu/.test(off.outfit) && /red hanfu/.test(off.uc), '真的脫掉照舊');
   const a = { scene: 'hot spring, night', player: 'sitting in the hot spring, back to heroine', playerOutfit: 'loose white bath robe' };
@@ -1483,5 +1483,18 @@ test('farm：第一人稱重寫（pov 取代 solo、旁觀者寫法換成鏡頭�
   assert.ok(/^upper body/.test(f) && !/table|fan|cowboy/.test(f) && /candlelight/.test(f), f);
   assert.strictEqual(c.farmOwnerTags_('source#mutual#kiss, closed eyes', 'her').text, 'mutual#kiss, closed eyes');
   assert.ok(/never an outside observer/.test(c.FARM_DIRECTOR_POV_ || 'never an outside observer'));
+});
+test('farm：第六輪試玩（捧臉照表也算接觸、靠肩不是擁抱、外衣還寫著就留、盤髮固定、多餘引號、屋內）', () => {
+  const c = load();
+  const cup = c.farmPovReact_('close-up, face focus, head tilted up, looking at viewer, arms at sides, sitting at wooden table');
+  assert.ok(cup.close === true && /hands on own cheeks/.test(cup.uc) && !/table/.test(cup.action), cup.action);
+  const lean = c.farmPovReact_("leaning on viewer, looking up at viewer, from above, close-up, head resting on viewer's shoulder, arms around viewer");
+  assert.ok(!/arms around viewer|incoming hug/.test(lean.action) && /head tilt/.test(lean.action) && lean.close, lean.action);
+  const o = c.farmOuterOff_('red hanfu, loose clothes, open collar, bare shoulders, white inner robe, thin chemise, clothes around arms', 'chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl');
+  assert.ok(/^open red hanfu, red hanfu slipping off shoulders/.test(o.outfit) && o.uc === '', o.outfit);
+  assert.strictEqual(c.farmStrayQuote_('好。（她微微仰頭回應吻」，）'), '好。（她微微仰頭回應吻）');
+  assert.strictEqual(c.farmStrayQuote_('（她說「好」）'), '（她說「好」）');
+  assert.strictEqual(c.farmIndoorScene_('upper body, courtyard, night', '玩家家中的三合院內'), 'upper body, night, indoors');
+  assert.strictEqual(c.farmIndoorScene_('courtyard, night', '農場院子'), 'courtyard, night');
 });
 console.log(pass + ' passed');

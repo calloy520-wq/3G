@@ -877,6 +877,10 @@ function farmLoanLine_(genId, loan) {
 /* 場景小卡（2026-11-29）：聊天 AI 在同一次回覆裡，用中文寫下「這一刻」的畫面事實，導演把它當事實畫，不再自己猜。
    只寫她回覆裡真的發生的版本：玩家單方面說的動作、地點、脫衣，她沒接受就不算。 */
 const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
+/* 回覆結尾多出來的「」，」（playthrough6 07）：括號裡沒有對應上引號的下引號拿掉 */
+function farmStrayQuote_(t) {
+  return String(t || '').replace(/（[^（）]*）/g, function (m) { return (m.match(/「/g) || []).length >= (m.match(/」/g) || []).length ? m : m.replace(/」[，,。、]?/g, ''); });
+}
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
@@ -953,7 +957,7 @@ function farmChat(name, genId, message, ctx) {
   ].filter(Boolean).join('\n');
 
   const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 1000 });
-  let reply = farmNoKidTalk_(String(out && out.reply || '').trim().slice(0, hlen[1])) || '……';
+  let reply = farmStrayQuote_(farmNoKidTalk_(String(out && out.reply || '').trim().slice(0, hlen[1]))) || '……';
   if (tier === 3 && !sorry) reply = farmOneLine_(reply);   /* 敵意：就算 AI 回太長，也只留第一句 */
   const card = farmCleanCard_(out && out.card);
   /* AI 偶爾忘了括號動作：用場景小卡的動作補一段，讓畫面看得見（敵意只回一句，不補） */
@@ -1017,6 +1021,13 @@ function farmPlayerSoak_(parts, c) {
   }
   const pp = String(prev.player || ''), ps = String(prev.scene || '') + ' ' + String(prev.action || '');
   if (pp && FARM_OUTFIT_CHANGE_RE_.test(pp) && /hot spring|onsen|bath|pool|\bbed\b|futon|blanket|bedroom/i.test(ps) && !dress && !FARM_MOVE_RE_.test([msg, c.reply].join(' ')) && !FARM_NUDE_RE_.test(String(parts.playerOutfit || '')) && !/towel|sleepwear|nightgown|bath ?robe/i.test(String(parts.playerOutfit || ''))) parts.playerOutfit = pp;
+}
+function farmIndoorScene_(scene, where) {
+  const w = String(where || '');
+  if (!/屋內|屋裡|室內|房內|房裡|房間|寢室|臥房|廳|院內/.test(w) || /院子|庭院|戶外|屋外|門口|溫泉|池/.test(w)) return scene;
+  const t = String(scene || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(courtyard|outdoors?|garden|outside|veranda|porch|terrace|balcony)$/i.test(x); });
+  if (!/\bindoors\b/i.test(t.join(', '))) t.push('indoors');
+  return t.join(', ');
 }
 /* 夜裡（19 點～清晨 5 點）一定畫夜景；導演把時間抄成「20 00」NovelAI 讀不懂，拿掉（18 晚上 8 點畫成大白天） */
 function farmNightScene_(scene, time) {
@@ -1395,10 +1406,10 @@ function farmOuterOff_(outfit, def) {
   /* 外衣只是正在滑下來（還掛在身上），導演也還寫著那件外衣：顏色留著，不拿掉、不放負面詞（playthrough4 01 紅外衣整件變白灰）。兩個視角共用 */
   const outerRe = /hanfu|robe|coat|cape|cloak|dress|qipao|cheongsam|jacket|vest/i;
   const outerDef = d0.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && outerRe.test(t) && !inner.test(t); });
-  if (/slipping|sliding|slipped|falling off|off[- ]shoulder|half[- ]undressed|being undressed/i.test(o) && !/no outer|without (the |her )?outer|removed|taken off/i.test(o) && outerDef.some(function (t) { return o.toLowerCase().indexOf(t.toLowerCase()) >= 0; })) {
+  if (/slipping|sliding|slipped|falling off|off[- ]shoulder|half[- ]undressed|being undressed|around (her )?(arms|elbows)|at (her )?elbows|hanging off|draped/i.test(o) && !/no outer|without (the |her )?outer|removed|taken off/i.test(o) && outerDef.some(function (t) { return o.toLowerCase().indexOf(t.toLowerCase()) >= 0; })) {
     const first = outerDef.filter(function (t) { return o.toLowerCase().indexOf(t.toLowerCase()) >= 0; })[0];
     let o2 = o.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t.toLowerCase() !== first.toLowerCase(); });
-    o2.unshift(first + ' slipping off shoulders');
+    o2.unshift('open ' + first, first + ' slipping off shoulders');   /* playthrough6 05：導演寫 clothes around arms 沒寫 slipping，紅外衣又被拿掉：掛在手臂上也算還在身上 */
     if (!inner.test(o2.join(', '))) o2.push('white inner robe');
     return { outfit: o2.join(', '), uc: '' };
   }
@@ -1486,15 +1497,18 @@ function farmPovReact_(action) {
   let a = String(action || ''), uc = '', close = false;
   const drop = function (re) { a = a.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !re.test(x); }).join(', '); };
   const add = function (list) { list.forEach(function (w) { if (a.toLowerCase().indexOf(w) < 0) a += (a ? ', ' : '') + w; }); };
-  if (/\b(face|cheeks?|chin) (is |being )?(cupped|held|cradled|lifted)|cupp(ed|ing) (her )?(face|cheeks?)|cupface/i.test(a)) {
-    drop(/\b(cupp(ed|ing)|cradled)\b|hands? on (own |her )?(face|cheeks?)/i);
+  /* 導演照表寫好的「head tilted up＋arms at sides／face focus」也算被捧臉（playthrough6 01：沒有 cupped 字眼就沒觸發，還是 solo、沒拉近） */
+  if (/\b(face|cheeks?|chin) (is |being )?(cupped|held|cradled|lifted)|cupp(ed|ing) (her )?(face|cheeks?)|cupface/i.test(a) || (/head tilted up|chin lifted/i.test(a) && /arms at sides|face focus/i.test(a))) {
+    drop(/\b(cupp(ed|ing)|cradled)\b|hands? on (own |her )?(face|cheeks?)|^sitting (at|by|behind) [^,]*(table|desk)$/i);
     add(['close-up', 'face focus', 'head tilted up', 'looking at viewer', 'face close to viewer', 'arms at sides']);
     uc = 'hands on own face, hands on own cheeks, hand on own cheek, hand on own face, chin rest, head rest, hands up'; close = true;
   }
   /* 旁觀者才看得到的寫法（頭靠在妳肩上、在妳懷裡）換成鏡頭看得到的 */
   if (/(head|cheek|face) (resting |leaning |nestled )?(on|against|in) viewer'?s? (shoulder|chest|neck|lap)|(in|into) viewer'?s? (arms|embrace)|leaning (on|against|into) viewer/i.test(a)) {
     drop(/(head|cheek|face) (resting |leaning |nestled )?(on|against|in) viewer'?s? (shoulder|chest|neck|lap)|(in|into) viewer'?s? (arms|embrace)/i);
-    add(['leaning on viewer', 'looking up at viewer', 'from above', 'face close to viewer']); close = true;
+    /* 靠在肩上不是撲過來抱（playthrough6 03）：沒寫擁抱就拿掉環抱的手臂 */
+    if (!/\b(hug|hugging|embrac\w*)\b/i.test(a)) drop(/arms? around viewer|reaching towards viewer|outstretched arms/i);
+    add(['leaning on viewer', 'head tilt', 'looking up at viewer', 'from above', 'face close to viewer']); close = true;
   }
   if (/\b(hug|hugging|embrac\w*|cuddl\w*)\b/i.test(a)) { if (!/behind/i.test(a)) add(['incoming hug', 'reaching towards viewer', 'outstretched arms']); add(['face close to viewer']); close = true; }
   if (/\bkiss/i.test(a)) { add(['face close to viewer']); close = true; }
@@ -1578,6 +1592,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* 屋裡畫成戶外露台（playthrough5 01）：indoor／interior 補上標準標籤 indoors */
   const scene = /\b(indoor|interior|inside)\b/i.test(scene1) && !/\bindoors\b/i.test(scene1) ? scene1.replace(/\bindoor\b/i, 'indoors').replace(/^(?![\s\S]*\bindoors\b)([\s\S]*)$/, '$1, indoors') : scene1;
   const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
+  /* 盤髮的人常被畫成放下頭髮加瀏海（playthrough6 金鈴 01、03、04、06）：導演沒說放下頭髮就固定盤起、露額頭 */
+  if (!hair.uc && /\b(updo|hair bun|chignon)\b/i.test(hair.look) && !/bangs/i.test(hair.look)) { hair.look += ', hair up, forehead'; hair.uc = 'hair down, blunt bangs, bangs'; }
   hair.uc = [hair.uc, farmCastUc_(g, herNude, adult), outer.uc].filter(Boolean).join(', ');
    /* 只有第一人稱（主角沒入鏡）：吻的對象是鏡頭；第三人稱不碰 */
   const heat = farmHeat_(parts.heat, adult);
@@ -1694,6 +1710,8 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const guardText = [c.reply, farmCardText_(c.card), heatOn || saidBare ? c.msg : ''].join(' ');
   const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;
   if (d && (saidBare || keptBare) && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
+  /* 【兩個視角】小卡寫外衣只是滑到肩頭、手臂（還在身上）：補上 slipping，farmOuterOff_ 才會留住外衣顏色 */
+  if (d && d.outfit && /外衣[^，。]{0,6}(滑|褪|落|敞)[^，。]{0,6}(肩|臂|手|腰)|半褪|半敞/.test(String(c.card && c.card.wear || '')) && !FARM_NUDE_RE_.test(String(d.outfit)) && !/slipping|around (her )?arms/i.test(String(d.outfit))) d.outfit = String(d.outfit) + ', clothes slipping off shoulders';
   /* 只有第一人稱：大膽／全開脫外衣不要停在薄內衫（01、06、11 三級一樣）；第三人稱不碰 */
   const heatLv = farmHeat_(c.heat, adult);
   if (d && !third && heatLv !== 'std' && /\b(chemise|inner robe|undergarment|loose clothes|off-shoulder)\b/i.test(String(d.outfit || '')) && !/\b(topless|nude|naked)\b/i.test(String(d.outfit || ''))) {
@@ -1723,6 +1741,8 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   parts.scene = farmNightScene_(parts.scene, c.time);
   /* 在床上（同床、被窩）：補室內與床，不然會畫成戶外露台（playthrough3 08）。兩個視角共用 */
   if (/同床|被窩|床上/.test([c.place, c.card && c.card.where].join(' ')) && !FARM_MOVE_RE_.test([c.msg, c.reply].join(' '))) ['indoors', 'on bed', 'bed sheet'].forEach(function (w) { if (String(parts.scene || '').toLowerCase().indexOf(w) < 0) parts.scene = [parts.scene, w].filter(Boolean).join(', '); });
+  /* 【兩個視角】小卡說在屋裡，導演卻寫院子、戶外（playthrough6 01）：改成室內 */
+  parts.scene = farmIndoorScene_(parts.scene, c.card && c.card.where);
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   if (!third) parts.action = farmPovNoBody_(parts.action);   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
