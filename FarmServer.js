@@ -586,7 +586,7 @@ const FARM_CARDS_ = {
     harem: '不太說話，但會不動聲色地幫姊妹們辦好各種小事',
     voice: '話極少，一句多半不到十個字，有時用「……」起頭，只講結論、不解釋，帶暗示。不問別人來路，也不說自己的。',
     likes: '喜歡：錢和信用、螢火蟲、鱖魚、金鯉、竹紙燈籠、松露這類稀罕貨、守口如瓶的人。討厭：多嘴、失信、雞蛋。',
-    ties: '蒙著面巾，沒人知道她的來歷。狄三娘常在黑街口。鎮上弄不到的東西她都弄得到。',
+    ties: '蒙著面巾，沒人知道她的來歷。狄三娘以前常在黑街口。鎮上弄不到的東西她都弄得到。',
     secret: '只在主角面前摘過面巾；送了一輩子貨都是送到別人家門口，她想有一盞為自己留的燈。',
     call: { new: '不叫稱呼，只說「妳」', friend: '不叫稱呼，只說「妳」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '只談買賣。', friend: '會多說半句提醒，價錢悄悄給好一點。', close: '主角來了她會放下手上的事，偶爾問一句私事。', wife: '話還是少，但家裡的小事她都不動聲色辦好；送完貨就回家。' } },
@@ -1170,7 +1170,7 @@ const FARM_DIRECTOR_ = [
   'OUTPUT'
 ].join('\n');
 const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the viewer is the camera and has no body. The story calls the viewer 玩家, 主角, 妳, 你 or a name; you write only "viewer". What she does with the viewer becomes her own pose toward the camera (reaching toward viewer, leaning toward viewer, looking down at viewer); never a viewer body part. Framing by count: 1 person = close-up; 2 or 3 people = upper body, landscape, everyone on the middle row (y 0.5). Her kissing the viewer = incoming kiss, leaning forward, head tilt, half-closed eyes, parted lips; deep kiss adds tongue out, wet lips; only when the words literally say 舌吻 or 口水 and she kisses the viewer = incoming kiss, leaning forward, half-closed eyes, tongue out, saliva trail, all together (tongue out never without incoming kiss). never kiss or french kiss alone. When several women kiss the viewer, every one has looking at viewer, facing viewer, incoming kiss in her own action and no contact with each other. Holding hands or touching wrists = reaching toward viewer, outstretched hand; never holding hands or wrist. Camera height follows where the viewer is: she lies on her back with the viewer on top of her (lying on her chest, kissing her from above) = from above, she looks up at viewer, and a kiss still gets incoming kiss; the viewer lies below her (head on her lap, she sits over the viewer) = from below, she looks down at viewer. Face in her chest = breasts filling view. The viewer behind her (her back, nape or back of head) = from behind, back to viewer, the back of her head near the camera; never looking at viewer unless she turns (looking back). The viewer\'s mouth or eyes on her legs or feet = from below, legs and feet in the foreground, leg up toward the camera, foreshortening (her face small behind them); on her armpit = arm up, armpit; on her cheek, neck, fingers or body (not her lips) = no incoming kiss. The viewer smelling her (聞, 嗅) = extreme close-up of that part, she reacts (blushing, looking at viewer). Only when the story says she sits on the viewer\'s face: from below, facesitting. She sits on the viewer\'s neck or shoulders: from below, sitting on shoulders, never facesitting. Lap pillow: viewer\'s head on her lap = from below, she looks down at viewer; her head on the viewer\'s lap = from above, she lies on her back looking up at viewer.';
-const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: HARD LIMIT: besides her and the player at most 1 more woman ("picked"/"others" hold 1 id), even if more are in the story. the player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人 (no card: whoever reaches out, hugs or leans in); when the player\'s own words say 我 does it, the player is the doer. Hugging from behind: the doer writes source#hug from behind; the receiver writes target#hug from behind, back to another. Never the bare tag from behind (that is a camera angle). Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name. Kneeling or sitting astride someone\'s waist (跪坐, 跨坐) = straddling, knees on both sides, facing each other, the one on top higher. Smelling (聞, 嗅): the one smelling gets sniffing, eyes closed, leaning in. At most two people share one # action: with three people kissing, only the player and one woman get mutual#french kiss; the third person gets leaning in, tongue out and no # at all. Lap pillow: the one sitting gets sitting, lap pillow; the one lying gets lying on back, head on lap. Only when the player\'s words or her reply literally say 舌吻, 唇舌 or 口水: both actions get all three tags mutual#french kiss, tongue, saliva trail; any other kiss stays mutual#kiss.';
+const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: HARD LIMIT: besides her and the player at most 1 more woman ("picked"/"others" hold 1 id), even if more are in the story. the player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人 (no card: whoever reaches out, hugs or leans in); when the player\'s own words say 我 does it, the player is the doer. Hugging from behind: the doer writes source#hug from behind; the receiver writes target#hug from behind, back to another. Never the bare tag from behind (that is a camera angle). Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name. Kneeling or sitting astride someone\'s waist (跪坐, 跨坐) = straddling, knees on both sides, facing each other, the one on top higher. Smelling (聞, 嗅): the one smelling gets sniffing, eyes closed, leaning in. At most two people share one # action: with three people kissing (any kiss), only the player and one woman get the mutual# kiss tag (mutual#kiss, or mutual#french kiss when the tongue-kiss rule applies); the third person gets leaning in, tongue out and no # at all. Lap pillow: the one sitting gets sitting, lap pillow; the one lying gets lying on back, head on lap. Only when the player\'s words or her reply literally say 舌吻, 唇舌 or 口水: both actions get all three tags mutual#french kiss, tongue, saliva trail; any other kiss stays mutual#kiss.';
 const FARM_DIRECTOR_CONTACT_ = 'Contact: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action for what the story says they do. Every source#X has one matching target#X. At most one # per person; watching or handing something over gets no #. A pose that is already a tag needs no # (head on another\'s shoulder).';
 const FARM_DIRECTOR_CONTACT_POV_ = 'Contact between two women in the picture: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action. No # for anything done with the viewer. Two women whom the story says kiss each other while the viewer watches: each gets facing another, mutual#kiss (舌吻 or 口水 adds tongue, saliva trail), never incoming kiss or looking at viewer.';
 const FARM_DIRECTOR_OUT_POV_ = 'Output a single JSON object: {"eyes":"STEP 2 tags: distance, angle; when the viewer stares at, kisses or licks one body part, framing focused on that exact spot in plain words (between breasts, under breasts, upper abdomen), not the whole chest","orientation":"portrait or landscape","scene":"STEP 5, no kiss words: kisses go in each action","xy":"x,y","outfit":"her clothes","action":"her pose as the viewer sees it (legs and body only as the story states; no legs apart or spread legs unless it says so), then her gaze (looking at viewer, facing viewer when she faces the camera)","expression":"her expression"KEYS} (the top fields are for the woman in "Her:")';
@@ -1258,6 +1258,14 @@ function farmCardFacts_(card, third, pname, msg) {
 }
 /* 動作標籤裡的角色代號（hugging doctor from behind）換成 another：NovelAI 看不懂代號，還可能真的畫出一個大夫 */
 function farmNoIds_(t, ids) { return ids.length ? String(t || '').replace(new RegExp('\\b(' + ids.join('|') + ')\\b', 'gi'), 'another') : String(t || ''); }
+/* 導演偶爾把名字翻成拼音或英文寫進 tag（facing qian jinling、embracing white zhi）：facing／embracing／hugging 後面不是常見受詞就換成 another */
+function farmNoNames_(t) {
+  return String(t || '').split(/\s*,\s*/).map(function (x) {
+    const m = x.match(/^((?:\S+#)?(?:facing|embracing|hugging|arms around) )(.+?)( from behind)?$/i);
+    if (!m || /^(another|viewer|the |each other|camera|away|forward|up|down|left|right|side|own |pillow|knees|legs|arms?|waist|neck|shoulders?|tightly|her |him|from )/i.test(m[2])) return x;
+    return m[1] + 'another' + (m[3] || '');
+  }).join(', ');
+}
 /* 第一人稱：她看鏡頭的方向決定鏡頭高低（她低頭看妳＝鏡頭在下面；她抬頭看妳＝鏡頭在上面）。導演常把「她低頭看」寫成鏡頭從上往下（實測枕她大腿 6 次有 5 次寫 high angle），照她的視線改回來；low angle／high angle 換成 Danbooru 的 from below／from above */
 function farmEyesAngle_(eyes, acts) {
   let list = String(eyes || '').split(/\s*,\s*/).filter(Boolean).map(function (x) { return /^low angle$/i.test(x) ? 'from below' : /^high angle$/i.test(x) ? 'from above' : x; });
@@ -1325,11 +1333,12 @@ function farmBackHug_(o) {
   const ppl = [{ o: o, k: 'action' }, { o: o, k: 'player_action' }].concat((o.others || []).map(function (x) { return { o: x, k: 'action' }; }));
   const tags = function (p) { return String(p.o[p.k] || '').split(/\s*,\s*/).filter(Boolean); };
   /* 跨坐、壓在上面時不可能從背後抱：導演自己寫了也改回一般擁抱（2026-11-30「我跪坐在她腰際」被畫成背後抱） */
-  const astride = ppl.some(function (p) { return tags(p).some(function (x) { return /straddl|on top|kneeling on another|lying on another/i.test(x); }); });
+  const astride = ppl.some(function (p) { return tags(p).some(function (x) { return /straddl|on top|kneeling on another|lying on (another|chest|front|stomach)|head on another\'s (chest|breasts)|face in another\'s (chest|breasts)/i.test(x); }); });
   if (astride) { ppl.forEach(function (p) { if (p.o[p.k]) p.o[p.k] = tags(p).map(function (x) { return x.replace(/^((source|target|mutual)#hug(ging)?) from behind$/i, '$1'); }).filter(function (x) { return !/^(from behind|back to another|hug(ging)? from behind|back hug)$/i.test(x); }).join(', '); }); return; }
   const behind = ppl.some(function (p) { const t = tags(p); return t.some(function (x) { return /^source#hug(ging)? from behind$/i.test(x); }) || (t.some(function (x) { return /^source#hug/i.test(x); }) && t.some(function (x) { return /^(hug(ging)? )?from behind$|^behind another$|^back hug$/i.test(x); })); });
   ppl.forEach(function (p) {
     let t = tags(p).filter(function (x) { return !/^from behind$/i.test(x); });
+    if (!behind) t = t.map(function (x) { return /^(hug(ging)?|embrac(e|ing)) from behind$/i.test(x) ? 'hug' : x; }).filter(function (x, i, a) { return a.indexOf(x) === i; });   /* 沒有人是 source#hug：單獨的 hug from behind 只是導演順手寫的，改回一般擁抱 */
     if (behind) {
       const src = t.some(function (x) { return /^source#hug/i.test(x); }), tgt = t.some(function (x) { return /^target#hug/i.test(x); });
       t = t.map(function (x) { return /^(source|target)#hug(ging)?( from behind)?$/i.test(x) ? x.split('#')[0].toLowerCase() + '#hug from behind' : x; });
@@ -1338,6 +1347,13 @@ function farmBackHug_(o) {
     }
     if (p.o[p.k]) p.o[p.k] = t.join(', ');
   });
+}
+/* 第三人稱三人同一個 mutual# 吻：NovelAI 只會把兩人配成一對，第三人常被合併或多畫一人。留玩家和她共用，第三人改湊近（2026-12-01 回歸：一般「三個互相親吻」導演 3/3 寫三個 mutual#kiss） */
+function farmTrioHash_(o) {
+  const pick = function (t) { const m = String(t || '').match(/(?:^|,\s*)(mutual#[^,]*kiss[^,]*)/i); return m ? m[1].toLowerCase() : ''; };
+  const k = pick(o.action);
+  if (!k || pick(o.player_action) !== k) return;
+  (o.others || []).forEach(function (x) { if (pick(x.action) !== k) return; x.action = String(x.action).split(/\s*,\s*/).map(function (y) { return y.toLowerCase() === k ? (/french/.test(k) ? 'leaning in, tongue out' : 'leaning in') : y; }).join(', '); });
 }
 function farmCleanShot_(v, third) {
   if (Array.isArray(v)) v = v[0];   /* 導演偶爾回一個陣列（把背景人物拆成第二張），只取第一張 */
@@ -1352,7 +1368,7 @@ function farmCleanShot_(v, third) {
   /* 第一人稱只有她一個人、寫了 tongue out 卻沒寫 incoming kiss：補上 incoming kiss，不然像吐舌頭（Alsea 2026-11-30 同意，只限單女；多人照導演寫的） */
   if (!third) { if (o.action) o.action = farmNoViewerBody_(o.action); if (!(o.others || []).length && o.action && /\btongue out\b/i.test(o.action) && !/\bincoming kiss\b/i.test(o.action) && !/#/.test(o.action)) o.action = 'incoming kiss, ' + o.action; (o.others || []).forEach(function (x) { x.action = farmNoViewerBody_(x.action); }); const e = farmEyesAngle_(o.eyes, [o.action || ''].concat((o.others || []).map(function (x) { return x.action || ''; }))); if (e) o.eyes = e; }
   if (third) { ['action', 'player_action'].forEach(function (k) { if (o[k]) o[k] = farmOneHash_(o[k]); }); (o.others || []).forEach(function (x) { x.action = farmOneHash_(x.action); }); }
-  if (third) farmBackHug_(o);
+  if (third) { farmTrioHash_(o); farmBackHug_(o); }
   return o;
 }
 /* 導演給的 NovelAI 座標（教的是 5×5 格），原樣照用，只擋 0～1 以外與空值；接受 "0.1,0.7"、"(0.1, 0.7)"、[0.1,0.7]、{x,y} */
@@ -1393,7 +1409,7 @@ function farmImgPrompt_(charId, d, third, look) {
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
   const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
   const ids = [charId].concat((d.others || []).map(function (o) { return o && o.id; }).filter(function (x) { return x && FARM_CAST_[x]; }));
-  [her].concat(others).forEach(function (p) { p.action = farmNoIds_(p.action, ids); });
+  [her].concat(others).forEach(function (p) { p.action = farmNoNames_(farmNoIds_(p.action, ids)); });
   const male = third && farmIsMale_(look);
   const girls = 1 + others.length + (third && !male ? 1 : 0), boys = male ? 1 : 0, n = girls + boys;
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */

@@ -1120,12 +1120,15 @@
   var SHOP = { x: 9, y: 3, w: 2, h: 2 };
   var COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
   var BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
+  /* 工寮（2026-11-30 Alsea 決定加）：主線第四章後，三娘和破廟姊妹們住在農場旁的這裡；牧場南邊、樹林北邊 */
+  var SHED = { x: 28, y: 13, w: 4, h: 2, door: { x: 29, y: 14 } };
+  function shedOn(st) { return !!(st || story()).guards; }
   var HOUSE_DOOR = { x: 3, y: 4 };
   var MAPS = {};
   function fidx(x, y) { return y * FW + x; }
   function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-  function buildFarm(houseLv) {
+  function buildFarm(houseLv, shed) {
     var W = FW, H = FH, t = [], signs = {}, warps = {}, x, y;
     function set(x, y, v) { t[y * W + x] = v; }
     function get(x, y) { return t[y * W + x]; }
@@ -1174,7 +1177,12 @@
     warps[fidx(39, 21)] = { to: 'hill', name: '後山' }; warps[fidx(39, 22)] = { to: 'hill', name: '後山' };
     set(37, 20, 'n'); signs[fidx(37, 20)] = '往後山：礦脈、藥草、山中小潭';
     set(SPRING.x0 - 1, SPRING.y1 + 2, 'n'); signs[fidx(SPRING.x0 - 1, SPRING.y1 + 2)] = '樹林深處冒著熱氣……挖開就是溫泉。挖好後一天能泡一次，傍晚鎮上的人也會來泡';
-    return { id: 'farm', name: '自家農場', w: W, h: H, tiles: t, signs: signs, warps: warps, outdoor: true };
+    var bld = {};
+    if (shed) {   /* 工寮：點牆或門口都打開工寮；門口前鋪一條小路接到農場中間的路 */
+      for (y = SHED.y; y < SHED.y + SHED.h; y++) for (x = SHED.x; x < SHED.x + SHED.w; x++) { set(x, y, 'Q'); bld[fidx(x, y)] = 'shed'; }
+      for (x = 22; x <= SHED.door.x; x++) set(x, SHED.y + SHED.h, 'p');
+    }
+    return { id: 'farm', name: '自家農場', w: W, h: H, tiles: t, signs: signs, warps: warps, bld: bld, shed: !!shed, outdoor: true };
   }
 
   /* 後山（從農場樹林東邊出去）：礦脈 I（十字鎬，每條每天 3 下）、藥草叢 Y（每天採一次）、山中小潭（釣魚、裝水） */
@@ -1856,7 +1864,7 @@
     S.money += total; addStat('rent', total);
     return '🏮 收租：' + deedCount() + ' 間，' + fmtMoney(total);
   }
-  /* 破廟姊妹們（第四章後）：每天的工作由妳指派，在黑街找三娘或選單「姊妹們」 */
+  /* 破廟姊妹們（第四章後）：每天的工作由妳指派，到農場的工寮找三娘或選單「姊妹們」 */
   var SIS_JOBS = {
     farm: { name: '下田', desc: '每天澆 12 株、清 4 處雜物' },
     weave: { name: '織布編蓆', desc: '每天萬能布料 1 匹、草料 2 份' },
@@ -1864,6 +1872,10 @@
     shop: { name: '顧店', desc: '所有店鋪客人 +15%' },
     gather: { name: '上山採集', desc: '每天草藥 2 株、木料 3 塊' }
   };
+  function openShed(say) {
+    if (!shedOn()) return;
+    showPanel('<h2>🛖 工寮</h2><p class="pr">' + esc(say || '三娘和破廟的姊妹們住在這裡。門口曬著衣服，灶上溫著一鍋湯。') + '</p><div class="btns"><button class="main" type="button" data-sisters="1">安排姊妹們的工作</button></div>' + genRows('shed') + '<div class="btns"><button type="button" data-close>離開</button></div>', true);
+  }
   function openSisters(msg) {
     if (!story().guards) return showPanel('<h2>破廟姊妹們</h2><p>還沒有認識她們。</p><div class="btns"><button type="button" data-close>關閉</button></div>');
     var cur = SIS_JOBS[S.sisJob] ? S.sisJob : 'farm';
@@ -2237,6 +2249,7 @@
       { who: 'mayor', t: '手令我先收著。縣衙是縣令的地盤，告到那裡也是白告……得另尋更大的門路。' }
     ], function () {
       st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
+      MAPS.farm = buildFarm(S.houseLv || 1, true); if (M && M.id === 'farm' && !VISIT) M = MAPS.farm;   /* 工寮蓋好了 */
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘帶廟裡的姊妹們來農場做工');
       banner('📜 第四章完成', '破廟姊妹們來幫工：選單→姊妹們，指派她們的工作');
       storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（破廟的姊妹們住進農場旁的工寮，每天幫妳工作：下田、織布、做飯、顧店、採集，由妳指派（選單→姊妹們）。可以和三娘聊天、邀請、甚至結婚了。）');
@@ -2366,7 +2379,7 @@
   };
   function buildAll() {
     var lv = S.houseLv || 1, hr = HOUSE_ROWS[lv]; setSpringRect();
-    MAPS.farm = buildFarm(lv);
+    MAPS.farm = buildFarm(lv, shedOn());
     MAPS.village = buildVillage();
     MAPS.hill = buildHill();
     MAPS.beach = buildBeach();
@@ -2615,6 +2628,7 @@
     var t = getT(tx, ty);
     if (M.id === 'farm' && t === 'H') { tx = houseDoor(world().houseLv).x; ty = houseDoor(world().houseLv).y; }
     if (M.id === 'farm' && t === 'K') { var b = tx >= BARN.x ? BARN.door : COOP.door; tx = b.x; ty = b.y; }
+    if (t === 'Q' && M.id === 'farm' && M.shed) { tx = SHED.door.x; ty = SHED.door.y; }
     if (t === 'Q' && M.bld && M.id === 'village') {   /* 點到店的牆面（不是門口那排）：改成走到門口，不然四周都是牆會說走不過去 */
       var qb = TOWN_BUILDINGS.filter(function (b) { return b.id === M.bld[idx(tx, ty)]; })[0];
       if (qb) { tx = qb.x + Math.floor(qb.w / 2); ty = qb.y + bldH(qb) - 1; }
@@ -3209,6 +3223,7 @@
   }
   /* ---------- 鎮上的店家（立繪＋選單） ---------- */
   var NPC = {
+    shed: { name: '工寮', title: '農場旁的工寮', lines: ['……'] },   /* 不是店：只給「人在哪」用標題；點工寮走 openShed */
     seed: { name: '蘇青禾', title: '青禾種子鋪', lines: ['今天想種點什麼呢？', '這季的種子都在這裡了。', '記得每天澆水，作物才會長大喔。'], lines2: ['新進了一批種子，第一個給妳挑。', '田邊的花開了嗎？我好想去看看。'], wifeLines: ['我在田邊又種了一排花，等妳回來一起看。', '今天的菜，是我們一起種的那一畦喔。'] },
     ranch: { name: '秦牧歌', title: '牧歌商行', lines: ['要不要養隻雞？每天都會下蛋喔！', '動物每天要放草料，摸摸牠們會更親人！', '牛和羊住牛棚，雞住雞舍。'], lines2: ['小福今天又長高了，要不要來看看？', '妳家的雞是不是很乖？摸摸牠們會更親人喔！'], wifeLines: ['動物們我都餵好了，妳就別操心啦。', '我給家裡每個人都取了暱稱……妳的是秘密！'] },
     carpenter: { name: '公輸妍', title: '公輸木匠鋪', lines: ['木料石料帶來，什麼都能蓋。', '房子太小了吧？交給我。'], lines2: ['房子哪裡要修？說一聲就好。', '哼，我做的家具，妳家擺得還算有品味。'], wifeLines: ['我把床腳又修了一下，以後不會吱吱響了。', '……房子是我蓋的，以後也由我來顧。不准嫌棄。'] },
@@ -3228,6 +3243,7 @@
   }
   function openNpc(id, say) {
     if (LOTS[id]) return openLot(id);
+    if (id === 'shed') return openShed(say);
     if (!NPC[id]) return;
     if (!say && storyCheck('npc:' + id)) return;
     if (id === 'casino') return openDice(say);
@@ -3296,7 +3312,6 @@
     if (id === 'mayor' && (stp === 'c6_deeds' || stp === 'end')) body = deedRows() + body;
     if (id === 'mayor' && stp === 'c5_case') body = '<div class="btns"><button class="main" type="button" data-storyact="c5"' + (S.money >= 5000 && gstate('mayor').aff >= 40 ? '' : ' disabled') + '>繳 5 貫保證金，請里長寫信（好感 ' + gstate('mayor').aff + '／40）</button></div>' + body;
     if (id === 'black') body = haggleBtn(id, true) + body;
-    if (id === 'black' && story().guards) body += '<div class="btns"><button type="button" data-sisters="1">找三娘安排姊妹們的工作</button></div>';
     body += genRows(id);
     showPanel(npcHead(id, say) + '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
   }
@@ -3752,7 +3767,7 @@
     doctor: { name: '白芷', title: '醫館大夫', kind: 'town', where: 'doctor', moods: ['smile'], likes: ['herb', 'tea', 'm_milktea', 'fish_mandarin', 'honey'], hates: ['bug_cricket'],
       wed: { need: function () { return (S.vigor || 0) >= 1; }, text: '在醫館買過強身散（懂得愛惜身體）', fee: 0 }, bonus: '體力上限 +20；昏倒不收診金',
       lines: ['……妳又來了。坐下，伸手。', '身子是自己的，要好好疼惜。'], yes: '……往後，妳的身子就交給我照顧了。不准再熬夜，聽到沒有？' },
-    scar: { name: '狄三娘', title: '刀疤三娘', kind: 'guest', where: 'black', at: '在黑街口發呆', moods: ['smile'], likes: ['m_zongzi', 'egg', 'cabbage', 'fish_carp', 'meat_pork'], hates: ['bug_cricket'],
+    scar: { name: '狄三娘', title: '刀疤三娘', kind: 'guest', get where() { return S && S.story && S.story.guards ? 'shed' : 'black'; }, get at() { return S && S.story && S.story.guards ? '在工寮門口縫衣裳' : '在黑街口發呆'; }, moods: ['smile'], likes: ['m_zongzi', 'egg', 'cabbage', 'fish_carp', 'meat_pork'], hates: ['bug_cricket'],
       avail: function () { return !!story().step && story().step.indexOf('c1') !== 0; },
       wed: { need: function () { return !!story().guards; }, text: '主線第四章後（姊妹們有了著落）', fee: 0 }, bonus: '姊妹們幹活效果加倍',
       lines: ['……幹嘛？我現在不用替人跑腿了。', '姊妹們今天吃飽了，謝啦。'], lines2: ['喲，老闆娘！姊妹們今天幹活可賣力了。', '有什麼粗活儘管丟給老娘！'], wifeLines: ['姊妹們都說，家裡有妳在才像個家。', '……老娘今天燉了湯，給妳留了一大碗。'], yes: '……老娘這輩子，沒想過會有人要我。……好。以後姊妹們也有家、也有……妳了。' },
@@ -5641,7 +5656,7 @@
     google.script.run.withSuccessHandler(function (res) {
       var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
       if (!d) return showPanel('<h2>找不到這座農場</h2><div class="btns"><button type="button" data-close>關閉</button></div>');
-      var map = buildFarm(d.houseLv); map.name = owner + '的農場';
+      var map = buildFarm(d.houseLv, shedOn(d.story || {})); map.name = owner + '的農場';
       VISIT = { owner: owner, data: d, map: map, lastFetch: now, busy: false, helped: {} };
       veil.hidden = true;
       if (P.job) cancelAuto(true);
@@ -5702,7 +5717,7 @@
       if (VISIT !== v) return;
       var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
       if (!d) return;
-      if (d.houseLv !== v.data.houseLv) { var map = buildFarm(d.houseLv); map.name = v.map.name; v.map = map; M = map; }
+      if (d.houseLv !== v.data.houseLv || shedOn(d.story || {}) !== v.map.shed) { var map = buildFarm(d.houseLv, shedOn(d.story || {})); map.name = v.map.name; v.map = map; M = map; }
       Object.keys(v.helped).forEach(function (k) {
         var pl = d.plots[k];
         if (v.helped[k] === 'water' && pl && pl.till && pl.crop) pl.wet = true;
@@ -6318,7 +6333,7 @@
   }
   function drawBarnLike(b, label, roof) {
     var x = b.x * TS, y = b.y * TS, w = b.w * TS, h = b.h * TS, dx = b.door.x * TS;
-    var bim = bldImg(b === COOP ? 'coop' : 'barn'); if (bim) return drawBldImage(b.x, b.y, b.w, b.h, bim);
+    var bim = bldImg(b === COOP ? 'coop' : b === SHED ? 'shed' : 'barn'); if (bim) return drawBldImage(b.x, b.y, b.w, b.h, bim);
     ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + 6, y + h - 6, w - 4, 10);
     ctx.fillStyle = '#9a6a3c'; ctx.fillRect(x + 8, y + 46, w - 16, h - 52);
     ctx.fillStyle = 'rgba(70,45,22,0.35)'; for (var i = 0; i < w / 12; i++) ctx.fillRect(x + 10 + i * 12, y + 46, 2, h - 52);
@@ -6640,7 +6655,7 @@
     if (M.outdoor) {
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawFarmTile(x, y);
       if (M.id === 'farm') {
-        drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate(); drawDecor(false);
+        drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); if (M.shed) drawBarnLike(SHED, '工寮', '#6b5b48'); drawGate(); drawDecor(false);
         drawSpringBig(); drawTechProps(); drawAnimals(); drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
       } else if (M.id === 'village') { drawVillage(); drawFestDeco(); drawFestCenter(); drawTownDeco(); drawTechProps(); drawWalkers(); drawSceneDoors(); }

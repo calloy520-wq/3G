@@ -1197,6 +1197,15 @@ test('從背後抱偵測：跪坐、跨坐、面對面不算', () => {
   ctx.farmBackHug_(o);
   assert.strictEqual(o.action, 'lying on back, target#hug');
   assert.strictEqual(o.player_action, 'straddling, source#hug');
+  const o2 = { action: 'lying on back, eyes closed, mutual#kiss, hug from behind', player_action: 'lying on side, facing another, mutual#kiss, hug from behind' };
+  ctx.farmBackHug_(o2);
+  assert.strictEqual(o2.action, 'lying on back, eyes closed, mutual#kiss, hug');
+  const o3 = { action: 'lying on back, target#hug from behind, kiss, back to another', player_action: 'lying on chest, head on another\'s chest, source#hug from behind, kiss' };
+  ctx.farmBackHug_(o3);
+  assert.strictEqual(o3.action, 'lying on back, target#hug, kiss');
+  const o4 = { action: 'sitting, target#hug from behind, back to another', player_action: 'sitting, source#hug from behind' };
+  ctx.farmBackHug_(o4);
+  assert.strictEqual(o4.player_action, 'sitting, source#hug from behind');
 });
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
@@ -1276,4 +1285,30 @@ test('小卡 head（誰的頭枕在誰哪裡）：照格式才算、她枕玩家
   assert.ok(/collarbone/.test(ctx.farmCardFacts_({ head: '玩家枕她的脖子' }, false, 'Alsea', '我的頭靠在她頸邊，往下看她的身體')));
   const d = ctx.farmHeadAngle_({ action: 'sitting, looking at another' }, true, { card: { head: '玩家枕她的大腿' } });
   assert.strictEqual(d.action, 'sitting, looking at another');
+});
+test('Farm.html：第四章後農場有工寮，三娘住工寮（人在哪、聊天地點、工寮面板），之前在黑街', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/get where\(\) \{ return S && S\.story && S\.story\.guards \? 'shed' : 'black'; \}/.test(html));
+  assert.ok(/MAPS\.farm = buildFarm\(lv, shedOn\(\)\)/.test(html));
+  assert.ok(/st\.guards = 1;[^\n]*\n\s*MAPS\.farm = buildFarm\(S\.houseLv \|\| 1, true\)/.test(html));
+  assert.ok(/shed: \{ name: '工寮', title: '農場旁的工寮'/.test(html));
+  assert.ok(/if \(id === 'shed'\) return openShed\(say\);/.test(html));
+  assert.ok(!/id === 'black' && story\(\)\.guards/.test(html));
+});
+test('farmNoNames_：拼音／英文名字寫進 facing/embracing/hugging 換成 another', () => {
+  const c = load();
+  assert.strictEqual(c.farmNoNames_('facing qian jinling, embracing white zhi, source#hugging doctor from behind, hugging own knees, facing viewer, facing each other, hugging pillow'), 'facing another, embracing another, source#hugging another from behind, hugging own knees, facing viewer, facing each other, hugging pillow');
+});
+test('farmTrioHash_：第三人稱三人同一個 mutual# 吻，只留玩家和她，第三人改湊近', () => {
+  const c = load();
+  const o = { action: 'sitting, mutual#kiss', player_action: 'sitting, mutual#kiss', others: [{ action: 'sitting, mutual#kiss' }] };
+  c.farmTrioHash_(o);
+  assert.strictEqual(o.others[0].action, 'sitting, leaning in');
+  const f = { action: 'mutual#french kiss, tongue', player_action: 'mutual#french kiss', others: [{ action: 'mutual#french kiss, saliva trail' }] };
+  c.farmTrioHash_(f);
+  assert.strictEqual(f.others[0].action, 'leaning in, tongue out, saliva trail');
+  const two = { action: 'mutual#kiss', player_action: 'hugging', others: [{ action: 'mutual#kiss' }] };
+  c.farmTrioHash_(two);
+  assert.strictEqual(two.others[0].action, 'mutual#kiss');   /* 她和另一女互吻、玩家沒在吻：不動 */
+  assert.strictEqual(c.farmNoNames_('arms around white, arms around another'), 'arms around another, arms around another');
 });
