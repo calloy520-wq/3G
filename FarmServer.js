@@ -477,7 +477,7 @@ const FARM_LORE_ = [
   { n: '穿越者的新奇貨', w: 'always', k: ['穿越', '家鄉', '以前', '新奇', '奶茶', '蛋塔', '火鍋', '爆米花'], t: '主角會做鎮上沒見過的東西：珍珠奶茶、蛋塔、爆米花、麻辣火鍋，還懂堆肥、水車、新的記帳法。鎮民覺得稀奇又好用，不追問她從哪學的。她說的「手機」「公司」「加班」這類詞，大家聽不懂。' },
   { n: '錢與物價', w: 'always', k: ['錢', '貫', '文', '貴', '便宜', '價'], t: '一貫＝一千文。一碗茶二十文，一串糖葫蘆三十文，一隻雞六百文，求婚用的同心結三貫（香凝閣有賣），一間鋪面十幾到五十貫。五十貫對普通人家是天大的數目。' },
   { n: '借錢（黃金樓被封後）', w: 'c5', k: ['借錢', '借', '利息', '欠'], t: '以前鎮上肯借錢的只有錢金鈴。黃金樓被查封後她自己也周轉不過來，現在鎮上沒有人借錢（誰都不借，也不拿私房錢給人）；里長墊的安家錢是另一回事，不算利息。' },
-  { n: '借錢', w: '!c5', k: ['借錢', '借', '利息', '欠'], t: '鎮上肯借錢的只有錢金鈴本人（私人借的，她不是錢莊，跟萬利錢莊無關）：一成利、三十天還、一次一筆，交情夠才借。其他人都不借錢，也不拿私房錢給人，玩家開口就叫她去找錢金鈴。里長墊的安家錢是另一回事，不算利息。' },
+  { n: '借錢', w: '!c5', k: ['借錢', '借', '利息', '欠'], t: '鎮上肯借錢的只有錢金鈴本人（私人借的，她不是錢莊，跟萬利錢莊無關）：一成利、三十天還、一次一筆，交情夠才借。其他人（包括金骰坊的尹玲瓏、酒館的柳如煙）都不借錢，也不拿私房錢給人，玩家開口就叫她去找錢金鈴。里長墊的安家錢是另一回事，不算利息。' },
   { n: '成親', w: 'always', k: ['成親', '嫁', '娶', '求婚', '同心結', '婚'], t: '求婚要帶同心結。成親那天鳳冠霞帔、紅燭高照。一家可以娶好幾位，新人進門大家真心歡迎。原本就是一對的戀人，要娶得兩個一起娶。' },
   { n: '節慶', w: 'always', k: ['節', '過年', '新春', '元宵', '燈會', '燈謎', '端午', '七夕', '中秋', '臘八', '除夕'], t: '節慶都在廣場過：正月初一新春（紅包）、正月十五元宵燈會（晚上猜燈謎、吃湯圓）、五月初五端午（粽子）、五月二十七夕（巧果）、八月十五中秋（月餅）、臘月初八臘八（臘八粥）、臘月三十除夕（年糕）。' },
   { n: '近況・買地風波', w: 'c1', k: ['買地', '三娘', '錢夫人', '那塊地'], t: '錢夫人派三娘來買主角的地，三娘三招輸給燕紅綾。主角沒賣地，反而請錢夫人隨時來梨樹下喝茶，還分糧給破廟的姊妹。' },
@@ -880,6 +880,13 @@ const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境
 function farmStrayQuote_(t) {
   return String(t || '').replace(/（[^（）]*）/g, function (m) { return (m.match(/「/g) || []).length >= (m.match(/」/g) || []).length ? m : m.replace(/」[，,。、]?/g, ''); });
 }
+/* 小卡 doing 補成括號旁白：最多 80 字、太長切在最後一個逗號，玩家／主角換成妳（你），開頭的「她」和結尾句號拿掉 */
+function farmDoingText_(doing, gender) {
+  const raw = String(doing || '').replace(/[\u0000-\u001f<>（）]/g, ' ').replace(/\s+/g, ' ').trim();
+  let t = raw.slice(0, 80);
+  if (raw.length > 80) t = t.replace(/[，、；][^，、；]*$/, '');
+  return farmYouWords_(t, gender).replace(/^她/, '').replace(/[。．.]+$/, '');
+}
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
@@ -915,7 +922,7 @@ function farmWhereLine_(genId, msg, where, here) {
     return FARM_CAST_[id].name + '：' + w + (core && H.indexOf(core) >= 0 ? '（就在你身邊不遠，玩家也看得到她：要說她就在這兒，指給玩家看）' : ''); });
   const unknown = hit.filter(function (id) { return !W[id]; }).map(function (id) { return FARM_CAST_[id].name; });
   return '【玩家提到的人此刻實際在哪（遊戲判定，玩家問起就照這個答）】' + (known.length ? known.join('；') + '。只能說她在這裡（可以說「應該在…」），不要說成別的地方，也不要編她在做什麼、為什麼去。' : '') +
-    (unknown.length ? unknown.join('、') + '此刻在哪你不知道，就說不知道或沒看到，不要猜。' : '');
+    (unknown.length ? unknown.join('、') + '此刻在哪、最近常去哪你都不知道，就說不知道或沒看到，不要猜，也不要編她常往誰那裡跑。' : '');
 }
 /* 玩家的短句怎麼讀（2026-11-30 導演測試：「全裸我躺在她大腿」被當成只有玩家全裸、叫玩家穿衣服；「她躺在我大腿」被看反） */
 /* 她答應了，括號卻只寫低頭臉紅，圖就畫成沒做（2026-11-30 試玩：白芷答應接吻 4 次只 1 次寫到親）：答應就寫她正在做那件事 */
@@ -984,7 +991,8 @@ function farmChat(name, genId, message, ctx) {
   if (tier === 3 && !sorry) reply = farmOneLine_(reply);   /* 敵意：就算 AI 回太長，也只留第一句 */
   const card = farmCleanCard_(out && out.card);
   /* AI 偶爾忘了括號動作：用場景小卡的動作補一段，讓畫面看得見（敵意只回一句，不補） */
-  if (tier !== 3 && !/（[^）]+）/.test(reply) && card && card.doing) reply = (reply + '（她' + card.doing.replace(/^她/, '') + '）').slice(0, hlen[1] + 40);
+  /* 2026-12-01 回歸：AI 九成都不自己寫括號、全靠這裡補，所以補的這段也要像正式旁白：玩家換成妳／你，用小卡原文（不被 40 字截斷，超過 80 字切在逗號） */
+  if (tier !== 3 && !/（[^）]+）/.test(reply) && card && card.doing) reply = reply + '（她' + farmDoingText_(out.card.doing, c.gender) + '）';
   reply = reply.split('她' + g.name).join('她');   /* 括號旁白偶爾寫成「她劉鐵英雙手叉腰」 ；小卡動作補進來時也會這樣 */
   const mood = moods.indexOf(out && out.mood) >= 0 ? out.mood : 'smile';
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -1083,7 +1091,7 @@ function farmYouWords_(t, gender) {
 function farmNoKidTalk_(t) {
   return String(t || '').replace(/^([（(][^）)]*[）)])?\s*(那|這)(個)?(孩子|丫頭片子|丫頭|小鬼)[，,！!]\s*/, '$1')   /* 開頭拿來叫人的「這丫頭，」直接拿掉（以前會變成「她，」） */
     .replace(/(妳|你)這(個)?(壞心眼的|傻|小|壞|瘋|野|臭)?(孩子|丫頭片子|丫頭|小鬼|小傢伙|小妹妹|娃兒)/g, function (m, a, b, adj) { return a + '這' + (!adj || adj === '小' ? '' : adj.length === 1 ? adj : adj.replace(/的$/, '') + '的') + '傢伙'; })
-    .replace(/(那|這)(兩|三|四|五|幾|些|群)?(個|位)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, n, b, c, d) { return n || d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
+    .replace(/(那|這)(兩|三|四|五|幾|些|群)?(個|位)?(小|臭)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, n, b, x, c, d) { return n || d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/的(小丫頭|臭丫頭)/g, '的傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
 }
 /* 把主角說小的稱呼換掉再交給導演：角色叫主角「孩子」時，生圖 AI 的安全機制會把整段親密場景當成跟小孩有關而拒絕（白芷溫泉那句連拒 3 次） */
 function farmAdultWords_(t) {

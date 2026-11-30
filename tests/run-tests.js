@@ -941,6 +941,15 @@ test('farm：回覆顯示前換掉幕後用詞（玩家／主角 → 妳、男�
   const c = load();
   assert.strictEqual(c.farmYouWords_('（她被玩家捧著臉，靠在主角懷裡）嗯。', 'f'), '（她被妳捧著臉，靠在妳懷裡）嗯。');
   assert.strictEqual(c.farmYouWords_('（靠在主角懷裡）', 'm'), '（靠在你懷裡）');
+  /* 說別人「那小丫頭」不變成「那妳這傢伙」（2026-12-01 回歸） */
+  assert.strictEqual(c.farmNoKidTalk_('妳問那小丫頭做什麼？'), '妳問她做什麼？');
+  assert.strictEqual(c.farmNoKidTalk_('問起那個小丫頭呀'), '問起她呀');
+  assert.strictEqual(c.farmNoKidTalk_('外地來的小丫頭'), '外地來的傢伙');
+  assert.strictEqual(c.farmNoKidTalk_('小丫頭，過來'), '妳這傢伙，過來');
+  /* 小卡動作補成括號：玩家換成妳、太長切在逗號、拿掉開頭她和句號 */
+  assert.strictEqual(c.farmDoingText_('她站在櫃檯後，笑著看著玩家。', 'f'), '站在櫃檯後，笑著看著妳');
+  assert.strictEqual(c.farmDoingText_('坐著看主角', 'm'), '坐著看你');
+  { const long = '她坐在長凳上，' + '腿上枕著玩家的頭'.repeat(10) + '，一隻手最終輕輕搭在'; const t = c.farmDoingText_(long, 'f'); assert.ok(t.length <= 80 && !/搭在$/.test(t) && !/玩家/.test(t), t); }
   assert.strictEqual(c.farmYouWords_('讓你靠個夠，你們都睡吧', 'f'), '讓妳靠個夠，妳們都睡吧'); assert.strictEqual(c.farmYouWords_('讓你靠個夠', 'm'), '讓你靠個夠');
   assert.strictEqual(c.farmNoKidTalk_('這丫頭，又來鬧我。'), '又來鬧我。');
   assert.strictEqual(c.farmNoKidTalk_('妳這瘋丫頭又胡說，妳這傻孩子，妳這壞心眼的丫頭'), '妳這瘋傢伙又胡說，妳這傻傢伙，妳這壞心眼的傢伙');
