@@ -1160,7 +1160,7 @@ function farmXY_(v) {
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, place: d.place || '', outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
-  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, place: o.place || '', outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
+  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).slice(0, FARM_PARTY_MAX_ - 1).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, place: o.place || '', outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
   /* 其他（路人、沒有角色欄的人）：外觀由導演寫；總人數不超過同框上限（第三人稱多主角一位） */
   const room = Math.max(0, FARM_PARTY_MAX_ - 1 - others.length);
   const extras = (d.extras || []).slice(0, room);
