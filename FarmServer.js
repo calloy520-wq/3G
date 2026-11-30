@@ -528,7 +528,7 @@ const FARM_CAST_ = {
     ucN: 'baby face, round face, huge eyes, petite, red hair, blonde hair, twin braids, 1.3::large breasts::, huge breasts' },
   madam: { name: '溫晚棠', moods: ['smile'], seed: 70505,
     harem: '嘴上嫌吵，其實最照顧家裡每一個人；把香凝、媚兒、冷月當自己帶大的妹妹，看她們過得好就安心',
-    persona: '香凝閣真正的老闆娘，二十八、九歲的成年女子，平常待在後樓不見客。冷豔、話少帶刺、愛試探人，其實很溫柔，只是不太會說軟話。年輕時在別的樓裡當過頭牌，存了十年錢替自己贖身，買下香凝閣，立下規矩：姑娘只賣藝，遇到真心的人，照規矩收了贖身費就放她走、絕不留人。沈香凝家道中落是她接來的（閣名為香凝而改），冷月受傷倒在後巷是她撿回來的，蘇媚兒街頭賣藝被欺負是她帶回來的。三人都嫁給主角後她才露面，試探主角只是想確定三個妹妹跟對了人。手上總拿著團扇。',
+    persona: '香凝閣真正的老闆娘，二十八、九歲的成年女子，平常待在後樓不見客。冷豔、話少帶刺、愛試探人，其實很溫柔，只是不太會說軟話。年輕時在別的樓裡當過頭牌，存了十年錢替自己贖身，買下香凝閣，立下規矩：姑娘只賣藝，遇到真心的人一文錢都不收、放她走。沈香凝家道中落是她接來的（閣名為香凝而改），冷月受傷倒在後巷是她撿回來的，蘇媚兒街頭賣藝被欺負是她帶回來的。三人都嫁給主角後她才露面，試探主角只是想確定三個妹妹跟對了人。手上總拿著團扇。',
     look: 'mature adult woman, white hair, silver hair, very long hair, straight hair, red spider lily hair flowers on both sides of head, red tassel hair ornament, red eyes, tsurime, red eyeshadow, large breasts',
     outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves, holding round hand fan',
     expr: 'cold smile' },
@@ -724,8 +724,42 @@ const FARM_CARDS_ = {
 const FARM_VARY_RULE_ = '寫法要有變化：括號動作照當下的地點、話題和她的心情寫，不要和歷史紀錄裡她前幾次的動作一樣（上次搖扇子、坐在桌邊，這次就寫別的）；招牌配件和小動作（扇子、算盤、兵器、樂器、鈴鐺）偶爾才提，泡澡、溫泉、被窩、床上的時候手上不拿東西，也不要寫出「沒拿扇子」「把扇子放在一邊」這種話，直接不提那樣東西；口頭禪偶爾才用，不要每句都說；每次的結尾也要不同，不要老是催玩家進屋、休息、別著涼。所有人都是成年人：提到任何角色都叫名字，不要用孩子、丫頭、小姑娘、小鬼這類把人說小的稱呼。';
 /* 每個人是做什麼的（一句話）：聊天時列在妻子名單後面，角色提到別人才不會講錯行當（實測錢金鈴說獵戶林翠微「在房裡縫補衣物」） */
 const FARM_ROLE_ = { hongling: '槍將，愛喝酒', xue: '軍師，愛讀書聽曲', cuiwei: '獵戶弓手，常跑後山', seed: '種子鋪老闆娘，愛花草', ranch: '牧歌商行老闆，照顧動物', carpenter: '木匠', mayor: '里長', tavern: '醉月酒館老闆娘', casino: '金骰坊莊家', black: '黑街商人，話很少', xiangning: '琵琶名手', meier: '舞姬', lengyue: '劍舞、劍客', xiaotao: '原香凝閣侍女，勤快', doctor: '醫館大夫', smith: '鐵匠', scar: '破廟姊妹們的大姊頭', qianmom: '管帳，寶兒的養母', qiandau: '錢金鈴的養女，愛做點心', madam: '香凝閣老闆娘' };
+/* 她最近幾句裡一再出現的人名、話題（2026-11-30 試聊：錢金鈴 7 句有 4 句提白芷、3 句提明天農活扣工錢）。
+   通用做法，不寫死字：看最近 5 句她說的話（去掉括號動作、玩家名字），同一個詞出現在 2 句以上就列出來；
+   鎮上的人名直接算，其他用 2～3 個字的片段、含虛字的不算；玩家這句話自己提到的不擋。最多 5 個。 */
+const FARM_TOPIC_SKIP_ = '的了是我妳你她他它們在不有這那就也都要會能可以嗎呢吧啊呀哦喔啦嘛著過得很還和跟與把被給讓對到說想看來去上下裡個一麼什沒好才又再只但卻而且若如果因為所已經真太最更多少些點兒子誰怎樣該當做事時候此其之';
+const FARM_TOPIC_BLAND_ = ['今天', '明天', '今晚', '現在', '姑娘', '小姐', '公子', '農場', '知道', '喜歡', '覺得', '東西', '身邊', '心裡', '眼睛'];
+function farmRecentTopics_(turns, playerName, msg) {
+  const said = (Array.isArray(turns) ? turns : []).slice(-5).map(function (t) { return String(t && t.a || '').replace(/（[^）]*）/g, '').split(String(playerName || '\u0000')).join('，'); }).filter(Boolean);
+  if (said.length < 2) return [];
+  const m = String(msg || ''), out = [];
+  const seen = function (w) { return said.filter(function (x) { return x.indexOf(w) >= 0; }).length; };
+  const add = function (w, n) { if (m.indexOf(w) < 0 && !out.some(function (o) { return o.w.indexOf(w) >= 0 || w.indexOf(o.w) >= 0; })) out.push({ w: w, n: n }); };
+  const names = [];
+  Object.keys(FARM_CAST_).forEach(function (id) {
+    const nm = String(FARM_CAST_[id].name || ''); if (!nm) return;
+    names.push(nm);
+    const n = Math.max(seen(nm), nm.length >= 3 ? seen(nm.slice(1)) : 0);   /* 也認只叫名字（翠微、金鈴） */
+    if (n >= 2 && m.indexOf(nm.slice(nm.length >= 3 ? 1 : 0)) < 0) add(nm, n + 10);
+  });
+  const cnt = {};
+  said.forEach(function (x, i) {
+    x.split(/[，。！？、…～「」：；\s!?,.—]+/).forEach(function (cl) {
+      for (let n = 3; n >= 2; n--) for (let a = 0; a + n <= cl.length; a++) {
+        const g = cl.substr(a, n);
+        if (/[^\u4e00-\u9fff]/.test(g) || g.split('').some(function (ch) { return FARM_TOPIC_SKIP_.indexOf(ch) >= 0; })) continue;
+        (cnt[g] = cnt[g] || {})[i] = 1;
+      }
+    });
+  });
+  Object.keys(cnt).map(function (g) { return { g: g, n: Object.keys(cnt[g]).length }; })
+    .filter(function (x) { return x.n >= 2 && FARM_TOPIC_BLAND_.indexOf(x.g) < 0 && !names.some(function (nm) { return nm.indexOf(x.g) >= 0 || x.g.indexOf(nm.slice(-2)) >= 0; }); })
+    .sort(function (x, y) { return y.n - x.n || y.g.length - x.g.length; })
+    .forEach(function (x) { add(x.g, x.n); });
+  return out.sort(function (x, y) { return y.n - x.n; }).slice(0, 5).map(function (o) { return o.w; });
+}
 /* 把她最近幾次的括號動作列出來，要 AI 這次寫不一樣的（光寫規則擋不住照抄歷史紀錄） */
-function farmRecentActs_(turns, playerName) {
+function farmRecentActs_(turns, playerName, msg) {
   const last = (Array.isArray(turns) ? turns : []).slice(-3), acts = [];
   last.forEach(function (t) { (String(t && t.a || '').match(/（[^）]{2,60}）/g) || []).slice(-1).forEach(function (m) { acts.push(m.slice(1, -1)); }); });
   /* 她說的話（去掉括號、玩家名字）裡，兩次以上出現的同一段字（4 個字以上） */
@@ -741,9 +775,11 @@ function farmRecentActs_(turns, playerName) {
     });
   }
   const words = ['帳', '扇', '算盤', '劍', '琵琶', '鈴鐺', '著涼', '歇息', '進屋'].filter(function (w) { return String(last.length && last[last.length - 1].a || '').indexOf(w) >= 0; });   /* 上一句出現過，這一句就不要：最多隔句出現 */
-  if (!acts.length && !rep.length && !words.length) return '';
+  const topics = farmRecentTopics_(turns, playerName, msg).filter(function (t) { return !rep.some(function (r) { return r.indexOf(t) >= 0; }) && words.indexOf(t) < 0; });
+  if (!acts.length && !rep.length && !words.length && !topics.length) return '';
   return '【避免重複】' + (acts.length ? '她前幾次的動作是：' + acts.join('／') + '。這次的括號動作換一個不一樣的姿勢和動作，不要照上面的句型。' : '') +
     (rep.length ? '她前幾次已經說過：「' + rep.join('」「') + '」，這次不要再說同樣的話。' : '') +
+    (topics.length ? '她最近幾句一直提到：' + topics.join('、') + '。這次不要再提這些人和這些事，換別的話題；只有玩家這句話自己問到才可以說。' : '') +
     (words.length ? '上一句已經出現「' + words.join('、') + '」，這次整句回覆（含括號）都不要出現這些字，也不要寫「沒拿」「不提」，直接聊別的。' : '') + '說話的開頭和結尾也不要和前幾次一樣。';
 }
 const FARM_CARD_HEAD_ = '【人物卡：這是她的底色，不是每句都要表現。口頭禪、比喻、喜好、招牌話三四句出現一次就好；同一個話題、同一句話不要連續出現，玩家聊什麼就接什麼】';
@@ -948,7 +984,7 @@ function farmChat(name, genId, message, ctx) {
     farmStatusLine_(c.status),
     c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 200) + '。' : '',
     c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 500) + (/照常反應/.test(String(c.reality)) ? '。' : '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。') : '',
-    tier === 3 ? '' : farmRecentActs_(turns, nm),
+    tier === 3 ? '' : farmRecentActs_(turns, nm, msg),
     farmCoupleLine_(genId, c.partner),
     farmLoanLine_(genId, c.loan),
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',

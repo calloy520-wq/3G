@@ -1401,6 +1401,10 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(m[1].content.includes('不要照念這句'), '後宮態度不要照念');
   const ra = c.farmRecentActs_([{ a: '小紅，錢家的女人從不爭寵，這筆帳我記著。（她笑）' }, { a: '小紅，放心，錢家的女人從不爭寵。這筆帳划算。（她點頭）' }], '小紅');
   assert.ok(ra.includes('「錢家的女人從不爭寵」') && ra.includes('上一句已經出現「帳」') && !ra.includes('小紅'), '重複的招牌話和話題會被點名：' + ra);
+  const tp = [{ a: '小紅，白芷今早送了藥茶來。（她笑）' }, { a: '明天的農活別耽誤，不然扣工錢。（她點頭）' }, { a: '白芷說妳氣色好多了。（她看妳）' }, { a: '明天還有農活，早起的人沒有工錢扣。（她靠窗）' }];
+  const rt = c.farmRecentActs_(tp, '小紅', '妳在想什麼');
+  assert.ok(/一直提到：[^。]*白芷/.test(rt) && /一直提到：[^。]*農活/.test(rt) && /一直提到：[^。]*工錢/.test(rt) && rt.includes('只有玩家這句話自己問到才可以說'), '一再提到的人名、話題列進避免重複：' + rt);
+  assert.ok(!/一直提到：[^。]*白芷/.test(c.farmRecentActs_(tp, '小紅', '白芷今天來過嗎')), '玩家自己問到的人不擋');
   assert.ok(m[1].content.includes('林翠微（獵戶弓手，常跑後山；第 5 天成親）'), '妻子名單帶行當');
   assert.ok(!ask('xue', '妳好', { aff: 30 })[1].content.includes('【避免重複】'), '沒有歷史就不列');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('黑街口') && !c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('工寮'), '夜襲前三娘在黑街口');
