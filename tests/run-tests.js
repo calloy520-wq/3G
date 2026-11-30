@@ -1398,4 +1398,12 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   sent = []; c.farmGroupChat('小紅', ['xue', 'lengyue'], '大家好', { xue: { aff: 50 }, lengyue: { aff: 50 } }, {});
   assert.ok(sent[0].messages[0].content.includes('【世界】亂世') && sent[0].messages[1].content.includes('口吻：話很少、很冷') && !sent[0].messages[1].content.includes('現在對主角的態度'));
 });
+test('farm：playthrough3——上一張光著就接續光著（主角也是）、外衣脫掉補白內衫、主角欄用負數加權擋別人的月牙', () => {
+  const c = load();
+  const k = c.farmKeepScene_({ prev: { scene: 'hot spring, night', outfit: 'nude, completely nude', player: 'nude, completely nude' }, msg: '（捧著妳的臉，深深地吻妳）', reply: '（她閉上眼回吻）', card: { where: '溫泉池裡', wear: '只穿著貼身裡衣' }, place: '溫泉' });
+  assert.ok(k.keepNude === true && k.keepNudePlayer === true && /光著/.test(k.card.wear), '還在池子裡、沒說穿衣：兩人都接續光著');
+  const k2 = c.farmKeepScene_({ prev: { scene: 'hot spring', outfit: 'nude', player: 'nude' }, msg: '起來吧', reply: '（她披上外衣）', card: { where: '溫泉池邊', wear: '外衣' }, place: '溫泉' });
+  assert.ok(!k2.keepNude, '她披上衣服就不硬留光著');
+  assert.ok(/^white inner robe/.test(c.farmOuterOff_('red hanfu, gold embroidery, wide sleeves, white fur shawl, loose clothes, open collar', c.FARM_CAST_.qianmom.outfit).outfit), '脫外衣後補白內衫');
+});
 console.log(pass + ' passed');

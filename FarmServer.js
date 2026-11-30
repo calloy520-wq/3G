@@ -1347,6 +1347,8 @@ function farmOuterOff_(outfit, def) {
   const keep = /inner|chemise|sash|belt|chinese clothes|ribbon|jewel|earring|necklace|bracelet|armlet|anklet/i;
   const drop = String(def || '').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && !keep.test(t); });
   const left = o.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && drop.map(function (x) { return x.toLowerCase(); }).indexOf(t.toLowerCase()) < 0; });
+  /* 外衣拿掉後沒剩任何衣物名稱（只有 loose clothes、open collar）：NovelAI 會自己挑顏色（04 紅漢服變粉紅），補上白色內衫 */
+  if (!/robe|chemise|dudou|undershirt|sleepwear|nightgown|towel|dress|hanfu|shirt|skirt|underwear|bra\b|lingerie|apron|swimsuit/i.test(left.join(', ')) && !FARM_NUDE_RE_.test(left.join(', '))) left.unshift('white inner robe');
   return { outfit: left.join(', '), uc: drop.filter(function (t) { return /hanfu|robe|coat|cape|cloak|dress|qipao|cheongsam|jacket|vest|armor|collar|sleeves|trim|crop top/i.test(t); }).join(', ') };
 }
 /* 第一人稱的吻（對象是鏡頭）：Alsea 看過覺得伸舌頭湊向鏡頭可以，舌頭照留；只補靠近鏡頭、閉眼、臉紅，讓它更像在親。兩人都入鏡（# 互動標籤）不動 */
@@ -1435,7 +1437,9 @@ function farmDrawCast_(name, charId, parts, adult) {
     const people = [{ look: hair.look, sig: hair.look + ', ' + (farmTags_(parts.outfit, 160) || g.outfit), hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
       const grad = farmGradientHair_(farmPlayerBody_(parts.look)), pb = grad.look;
-      people.push({ male: male, wlook: pb, gradUc: grad.uc, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
+      /* 別人的招牌髮飾形狀跑到主角頭上（playthrough3 09：冷月的月牙畫在主角頭上）：照 NovelAI 說明用負數加權直接從主角這一欄拿掉 */
+      const notMine = people.map(function (q) { return (String(q.look || '').match(/\b(crescent|butterfly|lotus|plum blossom|peony|spider lily|phoenix)\b/i) || [])[1]; }).filter(function (sh, i, a) { return sh && a.indexOf(sh) === i && pb.toLowerCase().indexOf(sh.toLowerCase()) < 0; }).map(function (sh) { return '-1::' + sh.toLowerCase() + ' hair ornament::'; }).join(', ');
+      people.push({ male: male, wlook: pb, gradUc: grad.uc, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) + (notMine ? ', ' + notMine : '') });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
     chars = people.map(function (p, i) {
@@ -1534,6 +1538,8 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   if (third && parts.others) parts.others.forEach(function (o) { o.action = String(o.action || '').replace(/,?\s*pov hands/gi, ''); });
   parts.heat = c.heat;
   parts.scene = farmNightScene_(parts.scene, c.time);
+  /* 在床上（同床、被窩）：補室內與床，不然會畫成戶外露台（playthrough3 08）。兩個視角共用 */
+  if (/同床|被窩|床上/.test([c.place, c.card && c.card.where].join(' ')) && !FARM_MOVE_RE_.test([c.msg, c.reply].join(' '))) ['indoors', 'on bed', 'bed sheet'].forEach(function (w) { if (String(parts.scene || '').toLowerCase().indexOf(w) < 0) parts.scene = [parts.scene, w].filter(Boolean).join(', '); });
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   if (!third) parts.action = farmPovSleeve_(parts.action, c.look, saidBare || /同床|被窩|溫泉|泡湯|泡澡/.test(String(c.place || '')));   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
   const out = farmDrawCast_(name, charId, parts, adult);
