@@ -1558,6 +1558,16 @@ function farmPovFrame_(scene) {
   if (!/close-up|upper body|portrait|face focus/i.test(t)) t = 'upper body' + (t ? ', ' + t : '');
   return t;
 }
+/* 【只有第三人稱】玩家替她脫衣，導演卻只在主角欄寫「hands undressing heroine」沒有 #（playthrough7 01 畫成主角被脫）：
+   補成主角 source#undressing、她 target#undressing，主角自己衣服穿好 */
+function farmThirdUndress_(parts) {
+  const re = /(?:^|,\s*)(?:hands? )?(undressing|untying|unfastening|disrobing|removing|taking off|pulling (?:off|down)|opening)[^,#]*(heroine|her\b|sash|robe|clothes|belt)[^,#]*/i;
+  const p = String(parts.player || ''), h = String(parts.action || '');
+  if (/source#\s*undress/i.test(p) || /source#\s*undress/i.test(h) || !re.test(p)) return parts;
+  parts.player = (p.replace(re, '').replace(/^[\s,]+|[\s,]+$/g, '') + ', source#undressing, fully clothed').replace(/^[\s,]+/, '');
+  if (!/target#\s*undress/i.test(h)) parts.action = (h ? h + ', ' : '') + 'target#undressing, being undressed';
+  return parts;
+}
 /* 【只有第三人稱】親嘴要嘴對嘴、兩人閉眼，不看鏡頭（playthrough5 06 親到臉頰、她睜大眼看鏡頭）。親額頭、臉頰、手不算 */
 function farmThirdKiss_(parts) {
   const lips = function (t) { return /\bkiss/i.test(t) && !/(forehead|cheek|hand|neck|shoulder|head|hair|nose|ear)[- ]?kiss|kiss(ing)?[^,]{0,20}(forehead|cheek|hand|neck|shoulder|hair|nose|ear)/i.test(t); };
@@ -1603,6 +1613,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   parts.outfit = farmPlainOutfit_(parts.outfit, g.outfit);
   if (Array.isArray(parts.others)) parts.others.forEach(function (o) { if (o && FARM_CAST_[o.id]) o.outfit = farmPlainOutfit_(o.outfit, FARM_CAST_[o.id].outfit); });
   if (parts.player) farmThirdKiss_(parts);
+  if (parts.player) farmThirdUndress_(parts);
   const outer = farmOuterOff_(parts.outfit, g.outfit);
   /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
   const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);
@@ -1624,7 +1635,9 @@ function farmDrawCast_(name, charId, parts, adult) {
   let povUc = '', povClose = false;
   if (!parts.player) { const pr = farmPovReact_(farmSoloKiss_(parts.action)); parts.action = pr.action; povUc = pr.uc; povClose = pr.close; if (povClose) parts.scene = farmPovFrame_(parts.scene); }
   const scene0 = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
-  const scene1 = /\bbed\b|futon|blanket/i.test(scene0) && /candle/i.test(scene0) && !/bedside|candlestick|candle stand/i.test(scene0) ? scene0 + ', candlestick on bedside table' : scene0;
+  /* 床上場景（playthrough7 07、08）：寫 candlelight NovelAI 就把蠟燭擺上床、背景畫成露天夜空 → 燭光改成燈籠暖光，補室內牆面；負面詞擋蠟燭、花瓣、夜空 */
+  const onBed = /\bbed\b|futon|blanket/i.test(scene0);
+  const scene1 = onBed ? scene0.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/moonlight|night sky|starry|sky lantern/i.test(x); }).map(function (x) { return /candle/i.test(x) ? 'warm lantern light' : x; }).filter(function (x, k, a) { return a.indexOf(x) === k; }).concat(['indoors', 'bedroom', 'wooden wall']).filter(function (x, k, a) { return a.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) === k; }).join(', ') : scene0;
   /* 屋裡畫成戶外露台（playthrough5 01）：indoor／interior 補上標準標籤 indoors */
   const scene = /\b(indoor|interior|inside)\b/i.test(scene1) && !/\bindoors\b/i.test(scene1) ? scene1.replace(/\bindoor\b/i, 'indoors').replace(/^(?![\s\S]*\bindoors\b)([\s\S]*)$/, '$1, indoors') : scene1;
   const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
@@ -1639,7 +1652,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame') + (heat === 'max' ? ', convenient censoring, steam censor, light censor, blanket censor, hair censor' : '');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame') + (heat === 'max' ? ', convenient censoring, steam censor, light censor, blanket censor, hair censor' : '') + (onBed ? ', candle, candles, petals, outdoors, night sky, starry sky, sky lantern, moon' : '');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -1652,6 +1665,8 @@ function farmDrawCast_(name, charId, parts, adult) {
       const grad = farmGradientHair_(farmPlayerBody_(parts.look)), pb = grad.look;
       /* 冷月的月牙：主角欄擋（第 4 輪）畫到主角頭上、負數加權 -1 兩次結果一次沒人有（playthrough4 08）、一次又在主角頭上（playthrough5 07），沒有用，拿掉。要另外排圖比對寫法 */
       const notMine = '';
+      /* 主角的銀髮簪被畫成藍髮帶（playthrough7 02）：有髮簪、沒寫髮帶就擋髮帶 */
+      if (/hairpin|hair stick/i.test(pb) && !/ribbon|hairband|headband/i.test(pb)) grad.uc = [grad.uc, 'hairband, headband, hair ribbon, hair bow'].filter(Boolean).join(', ');
       people.push({ male: male, wlook: pb, gradUc: grad.uc, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) + (notMine ? ', ' + notMine : '') });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */

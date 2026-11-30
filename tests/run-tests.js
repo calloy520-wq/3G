@@ -1501,4 +1501,18 @@ test('farm：第六輪試玩（捧臉照表也算接觸、靠肩不是擁抱、�
   assert.strictEqual(c.farmIndoorScene_('upper body, courtyard, night', '玩家家中的三合院內'), 'upper body, night, indoors');
   assert.strictEqual(c.farmIndoorScene_('courtyard, night', '農場院子'), 'courtyard, night');
 });
+test('farm：第七輪試玩（第三人稱誰替誰脫衣、床上不放蠟燭不露天）', () => {
+  const c = load();
+  const u = c.farmThirdUndress_({ action: 'leaning into player, source#embrace', player: 'target#embrace, hands undressing heroine, looking at heroine' });
+  assert.ok(/source#undressing/.test(u.player) && !/hands undressing/.test(u.player) && /target#undressing/.test(u.action) && /target#embrace/.test(u.player), u.player + ' | ' + u.action);
+  const k = c.farmThirdUndress_({ action: 'source#undressing', player: 'target#undressing, standing' });
+  assert.strictEqual(k.player, 'target#undressing, standing', '她替主角脫不動');
+  let sent = null; const st = farmStubs();
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u2, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c2 = load(st);
+  c2.farmDrawCast_('甲', 'qianmom', { scene: 'cowboy shot, bedroom, night, candlelight, canopy bed, on bed', outfit: 'sleepwear', action: 'lying on bed' }, true);
+  assert.ok(sent && !/candle/.test(sent.input) && /warm lantern light/.test(sent.input) && /wooden wall/.test(sent.input) && /night sky/.test(sent.parameters.negative_prompt), sent && sent.input);
+});
 console.log(pass + ' passed');
