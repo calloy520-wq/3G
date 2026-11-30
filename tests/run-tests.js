@@ -1515,4 +1515,24 @@ test('farm：第七輪試玩（第三人稱誰替誰脫衣、床上不放蠟燭�
   c2.farmDrawCast_('甲', 'qianmom', { scene: 'cowboy shot, bedroom, night, candlelight, canopy bed, on bed', outfit: 'sleepwear', action: 'lying on bed' }, true);
   assert.ok(sent && !/candle/.test(sent.input) && /warm lantern light/.test(sent.input) && /wooden wall/.test(sent.input) && /night sky/.test(sent.parameters.negative_prompt), sent && sent.input);
 });
+test('farm：第八輪試玩（屋內夜晚不畫夜空、外衣狀態看劇情、捧臉算接觸）', () => {
+  let sent = null; const st = farmStubs();
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u2, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmDrawCast_('甲', 'qianmom', { scene: 'upper body, indoors, farmhouse, night, candlelight, warm lighting', action: 'sitting at table, holding writing brush, looking at viewer' }, true);
+  assert.ok(!/\bnight\b|farmhouse|moonlight/.test(sent.input) && /wooden wall/.test(sent.input) && /lamplight/.test(sent.input) && /candlelight/.test(sent.input) && /night sky/.test(sent.parameters.negative_prompt), sent.input);
+  c.farmDrawCast_('甲', 'qianmom', { scene: 'cowboy shot, hot spring edge, night, moonlight, steam', action: 'standing' }, true);
+  assert.ok(/\bnight\b/.test(sent.input) && /moonlight/.test(sent.input) && !/wooden wall/.test(sent.input), '戶外照舊');
+  c.farmDrawCast_('甲', 'qianmom', { scene: 'outdoor, farmhouse porch, night, moonlight', action: 'close-up, face focus, head tilted, looking at viewer, face close to viewer' }, true);
+  assert.ok(/1girl, pov/.test(sent.input), sent.input);
+  assert.strictEqual(c.farmOuterState_('（從背後替妳解開衣帶，讓外衣從肩上滑下來） 農家衣，外衣正在滑落'), 'partial');
+  assert.strictEqual(c.farmOuterState_('把妳的衣服一件一件脫下來 外袍已褪去，僅剩單薄貼身衣物'), 'off');
+  assert.strictEqual(c.farmOuterState_('今天帳算得順利嗎'), '');
+  const o = c.farmOuterOff_('red hanfu, gold embroidery, loose clothes, open collar, bare shoulders', 'chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl', 'partial');
+  assert.ok(/^open red hanfu, red hanfu slipping off shoulders/.test(o.outfit) && /white inner robe/.test(o.outfit) && o.uc === '', o.outfit);
+  const o2 = c.farmOuterOff_('white inner robe, loose clothes', 'chinese clothes, red hanfu, gold embroidery', 'partial');
+  assert.ok(/open red hanfu/.test(o2.outfit), '導演沒寫外衣也補回來');
+});
 console.log(pass + ' passed');
