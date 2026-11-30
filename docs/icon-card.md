@@ -23,8 +23,9 @@
 逗號分段裡只要有禁字（background、table、girl、hand、text、frame、multiple…）整段丟掉；本體本身是禁字就留空，畫圖時改用中文名稱請 AI 照同一套格式補寫。舊存檔裡的一句英文 `iconEn` 也走同一套清理。
 
 ## 固定模板（只換 `{item}`）
-- 正面：`no humans, still life, single object, centered, close-up, {item}, object focus, large object filling the frame, light parchment background, soft watercolor wash background, ethereal, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background`
-- 負面：`people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped, small object, empty space`
+- 正面：`no humans, still life, single object, centered, close-up, {item}, object focus, large object filling the frame, cute, kawaii item illustration, rounded shapes, soft plump shapes, soft rich colors, subtle glossy highlight, light parchment background, soft watercolor wash background, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background`
+- 負面：`people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped, small object, empty space, face, eyes, mouth, anthropomorphic, sharp edges`
+- 「可愛小物插畫感」（圓潤、柔和飽滿、淡淡高光）是 2026-11-30 使用者要求加的；負面詞擋 face／eyes／anthropomorphic，免得物品長出臉。
 - 「物品畫大」是 2026-11-29 對照後加的：不加的話物品在合成格子裡太小。對照圖 `/mnt/project-files/qa/icon-card/sheet-icon-card-big.jpg`。
 
 ## 前端
