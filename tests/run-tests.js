@@ -885,6 +885,12 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(m[1].content.includes('鎮上相關的事') && m[1].content.includes('一個人撐了二十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
   m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: ['c5', 'qian', '亂寫'] });
   assert.ok(m[1].content.includes('被官府收走'), '倒台後才帶查封');
+  assert.ok(m[0].content.includes('如今在醉月酒館當帳房'), '支線後用原本的人設');
+  m = ask('qianmom', '想跟妳借錢', { aff: 30, lore: ['c1'] });
+  assert.ok(m[0].content.includes('黃金樓的老闆娘') && !m[0].content.includes('告倒縣令') && !m[0].content.includes('當帳房') && m[0].content.includes('派三娘去談'), '黃金樓被封前的人設不劇透');
+  assert.ok(m[1].content.includes('一成利') && !m[1].content.includes('周轉不過來'), '被封前世界書說她肯借');
+  m = ask('xue', '想借錢', { aff: 30, lore: ['c5'] });
+  assert.ok(m[1].content.includes('現在鎮上沒有人借錢'), '被封後世界書說借不到');
   m = ask('xiangning', '閣裡的老闆娘是誰', { aff: 30, lore: [] });
   assert.ok(!m[1].content.includes('溫晚棠'), '溫晚棠登場前不提');
   m = ask('xiangning', '贖身的錢', { aff: 30, lore: ['madam'] });
