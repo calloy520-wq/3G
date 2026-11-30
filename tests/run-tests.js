@@ -1182,9 +1182,21 @@ test('第一人稱單女：小卡或括號寫到親吻就補 incoming kiss', () 
   assert.strictEqual(k('lying on back', null, '（親吻她的胸口）'), 'lying on back');
   assert.strictEqual(k('lying on back', null, '（任由小紅在腹部親吻）'), 'lying on back');
   assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（任由玩家親吻）', msg: '我舔她的下胸' }).action, 'lying on back');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying', others: [] }, false, { card: null, reply: '（親吻）', msg: '我舔她的劍突' }).action, 'lying');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying', others: [] }, false, { card: null, reply: '（親吻）', msg: '我親她的嘴' }).action, 'incoming kiss, lying');
   assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（兩人親吻）', msg: '我躺在她胸口上親吻她' }).action, 'incoming kiss, lying on back');
   assert.strictEqual(k('lying', null, '（親吻）', true), 'lying');
   assert.strictEqual(k('lying', null, '（親吻）', false, [{ id: 'doctor', action: 'x' }]), 'lying');
+});
+test('從背後抱偵測：跪坐、跨坐、面對面不算', () => {
+  const ctx = load();
+  const card = { where: '臥室', doing: '跪坐在她的腰際', touch: '小紅跪坐在她的腰際，雙手從她身後環抱住她', wear: '全裸', who: '無', pos: '兩人身體緊密貼合', doer: '無', bare: '全裸', refuse: '否' };
+  assert.ok(!/from behind/.test(ctx.farmCardFacts_(card, true, '小紅', '我跪坐在她腰際')));
+  assert.ok(/from behind/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '小紅從背後抱住她', doing: '被抱', pos: '床上' }), true, '小紅', '我從背後抱住她')));
+  const o = { action: 'lying on back, target#hug from behind, back to another', player_action: 'straddling, source#hug from behind' };
+  ctx.farmBackHug_(o);
+  assert.strictEqual(o.action, 'lying on back, target#hug');
+  assert.strictEqual(o.player_action, 'straddling, source#hug');
 });
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
