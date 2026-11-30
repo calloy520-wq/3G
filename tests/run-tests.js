@@ -1426,4 +1426,23 @@ test('farm：親密場景不拿東西（扇子泡澡），劇情提到才留，�
   const r = c.farmNoProps_({ scene: 'tavern', outfit: 'red hanfu', action: 'holding gold fan' }, '');
   assert.ok(/gold fan/.test(r.action), '平常場景照拿');
 });
+test('farm：第四輪試玩（外衣滑落留顏色、主角泡在水裡、接續主角穿著、蠟燭、聊天不拿扇子）', () => {
+  const c = load();
+  const o = c.farmOuterOff_('red hanfu, gold embroidery, loose clothes, open collar, bare shoulders, white inner robe, clothes slipping off shoulders', 'red hanfu, gold embroidery, wide sleeves');
+  assert.ok(/^red hanfu slipping off shoulders/.test(o.outfit) && /white inner robe/.test(o.outfit) && o.uc === '', o.outfit + ' | ' + o.uc);
+  const off = c.farmOuterOff_('loose clothes, open collar, no outer robe', 'red hanfu, gold embroidery, wide sleeves');
+  assert.ok(!/red hanfu/.test(off.outfit) && /red hanfu/.test(off.uc), '真的脫掉照舊');
+  const a = { scene: 'hot spring, night', player: 'sitting in the hot spring, back to heroine', playerOutfit: 'loose white bath robe' };
+  c.farmPlayerSoak_(a, { msg: '（泡在溫泉裡，背對著妳）幫我擦擦背吧。', reply: '（她坐在池邊替玩家擦背）', place: '在玩家的農場' });
+  assert.strictEqual(a.playerOutfit, 'nude, completely nude');
+  const b = { scene: 'hot spring, night', player: 'leaning on her shoulder', playerOutfit: 'light blue hanfu, wet clothes' };
+  c.farmPlayerSoak_(b, { msg: '（轉過來靠在妳肩上）親我額頭一下嘛。', reply: '（她俯身親了一下）', place: '在玩家的農場', prev: { scene: 'hot spring, night', player: 'nude, completely nude' } });
+  assert.strictEqual(b.playerOutfit, 'nude, completely nude', '接續上一張');
+  const d = { scene: 'hot spring', player: 'standing', playerOutfit: 'light blue hanfu' };
+  c.farmPlayerSoak_(d, { msg: '（上岸穿好衣服）走吧。', reply: '好。', prev: { scene: 'hot spring', player: 'nude, completely nude' } });
+  assert.strictEqual(d.playerOutfit, 'light blue hanfu', '說穿好衣服就不接續');
+  assert.ok(/扇子/.test(c.farmHandsFree_('一起泡溫泉')) && /手上是空的/.test(c.farmHandsFree_('一起泡溫泉')));
+  assert.ok(!/手上是空的/.test(c.farmHandsFree_('酒館裡')));
+  assert.ok(/colored tips/.test(c.farmGradientHair_('black hair, very long hair, gradient hair, blue-purple hair ends below waist').look));
+});
 console.log(pass + ' passed');

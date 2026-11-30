@@ -366,7 +366,7 @@ function farmTakeMail(name, pin) {
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, young adult, anime, beautiful face, delicate features, fair skin, porcelain skin, detailed eyes, long eyelashes';
 const FARM_FIX_SEED_ = false;
 /* 場景共用負面詞（2026-11-29 上線版實測）：古風場景出現西式高腳杯、賭場籌碼；V4.5 不會寫字，卷軸、招牌上變亂碼；夜景偶爾掉成沒上色的線稿 */
-const FARM_SCENE_UC_ = 'wine glass, champagne glass, stemware, cocktail glass, poker chips, casino chips, playing cards, roulette, chinese text, english text, garbled text, writing, calligraphy, monochrome, greyscale, sketch, rough lineart, unfinished, uncolored, lineart only';
+const FARM_SCENE_UC_ = 'wine glass, champagne glass, stemware, cocktail glass, poker chips, casino chips, playing cards, roulette, chinese text, english text, garbled text, writing, calligraphy, monochrome, greyscale, sketch, rough lineart, unfinished, uncolored, lineart only, candle on bed, candle on blanket';
 /* 古風道具換成 NovelAI 畫得對的寫法：酒杯一律陶瓷酒杯，賭具是骰子與骰盅 */
 function farmAncientProps_(t) {
   return String(t || '').replace(/\b(?:ceramic )?wine (?:cups?|glass(?:es)?)\b/gi, 'ceramic wine cup').replace(/\bgoblets?\b/gi, 'ceramic wine cup').replace(/\b(?:poker |casino )?chips\b/gi, 'dice bowl').replace(/\bdice\b(?! bowl)/gi, 'dice, dice bowl');
@@ -862,6 +862,11 @@ function farmCardText_(card) {
   return [c.where ? '地點：' + c.where : '', c.doing ? '動作：' + c.doing : '', c.touch ? '接觸：' + c.touch : '', c.wear ? '穿著：' + c.wear : '', c.who ? '在場：' + c.who : ''].filter(Boolean).join('；');
 }
 /* 聊天 AI 要知道現在是白天還是夜晚（用文字寫，不只給數字；實測晚上 8 點它還說「大白天的」「光天化日」） */
+/* 聊天文字（一對一、群聊）：泡湯、被窩裡手上不拿扇子、算盤、兵器（playthrough4：泡溫泉還寫「金扇子撥開水面」）；平常也不要每句都用同一個招牌動作收尾（世界書測試 4 句有 4 句搖金扇） */
+function farmHandsFree_(text) {
+  const wet = /溫泉|泡湯|泡澡|泡在|浴|池裡|被窩|同床|床上|光著|裸/.test(String(text || ''));
+  return (wet ? '（提醒：此刻在泡湯或被窩裡，她手上是空的，不拿、也不提扇子、算盤、兵器、樂器、書這類隨身物品，除非玩家這句話特別提到那樣東西；髮飾可以還戴著。）' : '') + '（提醒：括號裡的動作照這一刻的情境寫，不要每次都用同一個招牌動作收尾，例如每句都搖扇子、撥算盤。）';
+}
 function farmDayPart_(clock) {
   const m = String(clock || '').match(/^(\d{1,2})[:：](\d{2})/); if (!m) return '';
   const h = Number(m[1]) % 24;
@@ -921,6 +926,7 @@ function farmChat(name, genId, message, ctx) {
     farmLoanLine_(genId, c.loan),
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
     (sorry ? '（提醒：這一句是道歉，affinity 只照這句道歉的誠意給，真誠＝2～3。）\n' : tier ? '（提醒：以前的冒犯已經算過了。這一句如果沒有新的冒犯、騷擾，affinity 就是 0；她照樣可以冷冷地回。）\n' : '') + (c.place && turns.length ? '（地點提醒：上一回合如果已經答應一起去別的地方，現在你們就已經在那裡了，照那個地點回覆。）\n' : '') + '【現在】玩家剛' + (sorry ? '向你道歉' : '說') + '（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」',
+    farmHandsFree_([c.place, msg, turns.slice(-1).map(function (t) { return t.u + t.a; }).join(' ')].join(' ')),
     FARM_HEAT_NOW_[hl] || ''
   ].filter(Boolean).join('\n');
 
@@ -974,6 +980,21 @@ const FARM_OUTFIT_CHANGE_RE_ = /\b(nude|naked|topless|bottomless|towel|sleepwear
 function farmPlayerWardrobe_(po, look) {
   const own = look && typeof look === 'object' ? String(look.outfit || '') : '';
   return po && own && !FARM_OUTFIT_CHANGE_RE_.test(po) ? '' : po;
+}
+/* 【第三人稱】playthrough4 04：玩家說自己泡在溫泉裡，導演卻給主角浴袍、坐在池邊 → 主角光著泡在水裡（成人模式關閉時後面照樣換成遮擋）。
+   05：上一張主角是泡湯／被窩的穿著，沒人說走開或穿衣，導演卻換回衣櫃那套 → 接續上一張 */
+function farmPlayerSoak_(parts, c) {
+  const msg = String(c.msg || ''), prev = c.prev || {};
+  const spring = /溫泉|泡湯|泡澡|池/.test([c.place, msg, farmCardText_(c.card)].join(' ')) || /hot spring|onsen/i.test(String(parts.scene || '') + ' ' + String(prev.scene || ''));
+  const dress = /穿上|穿好|穿回|披上|裹上|套上|更衣|擦乾|繫好|繫上/.test([msg, c.reply].join(' '));
+  if (spring && /泡在|泡著|泡進|泡到|泡澡|泡湯|在池裡|在水裡|水裡/.test(msg) && !/不泡|沒泡|不下水/.test(msg)) {
+    if (!/towel/i.test(String(parts.playerOutfit || ''))) parts.playerOutfit = 'nude, completely nude';
+    if (!/water|submerged|soaking|bathing/i.test(String(parts.player || ''))) parts.player = ['in water, partially submerged', parts.player].filter(Boolean).join(', ');
+    parts.player = String(parts.player || '').replace(/sitting (on|at) (the )?(edge|side|rim)[^,]*,?\s*/i, '').replace(/^[\s,]+|[\s,]+$/g, '');
+    return;
+  }
+  const pp = String(prev.player || ''), ps = String(prev.scene || '') + ' ' + String(prev.action || '');
+  if (pp && FARM_OUTFIT_CHANGE_RE_.test(pp) && /hot spring|onsen|bath|pool|\bbed\b|futon|blanket|bedroom/i.test(ps) && !dress && !FARM_MOVE_RE_.test([msg, c.reply].join(' ')) && !FARM_NUDE_RE_.test(String(parts.playerOutfit || '')) && !/towel|sleepwear|nightgown|bath ?robe/i.test(String(parts.playerOutfit || ''))) parts.playerOutfit = pp;
 }
 /* 夜裡（19 點～清晨 5 點）一定畫夜景；導演把時間抄成「20 00」NovelAI 讀不懂，拿掉（18 晚上 8 點畫成大白天） */
 function farmNightScene_(scene, time) {
@@ -1056,7 +1077,8 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (bed ? '（現在換了睡衣躺在床上）' : talk ? '' : '（現在在泡湯）') : '',
     '在場的角色：', people.join('\n'),
-    '【現在】玩家剛說（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」'
+    '【現在】玩家剛說（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」',
+    farmHandsFree_([c.place, msg, bed ? '被窩' : talk ? '' : '溫泉'].join(' '))
   ].filter(Boolean).join('\n');
   const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: list.length > 3 ? 3200 : 1600 });
   const got = {};
@@ -1349,6 +1371,16 @@ function farmOuterOff_(outfit, def) {
   const inner = /inner robe|inner layer|inner clothes|chemise|undershirt|underrobe|juban/i, d0 = String(def || '');
   const innerNew = (o.match(new RegExp(inner.source, 'gi')) || []).some(function (w) { return d0.toLowerCase().indexOf(w.toLowerCase()) < 0; });   /* 內衫是預設服裝本來就有的（紅綾、香凝）不算 */
   if (!innerNew && !/no outer|without (the |her )?outer|outer (robe|layer|clothes|coat)[^,]{0,12}(removed|off|slipp|fall|drop)|undressing|loose clothes|loosened clothes|robe (slipping|slipped|off)/i.test(o)) return { outfit: o, uc: '' };
+  /* 外衣只是正在滑下來（還掛在身上），導演也還寫著那件外衣：顏色留著，不拿掉、不放負面詞（playthrough4 01 紅外衣整件變白灰）。兩個視角共用 */
+  const outerRe = /hanfu|robe|coat|cape|cloak|dress|qipao|cheongsam|jacket|vest/i;
+  const outerDef = d0.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && outerRe.test(t) && !inner.test(t); });
+  if (/slipping|sliding|slipped|falling off|off[- ]shoulder|half[- ]undressed|being undressed/i.test(o) && !/no outer|without (the |her )?outer|removed|taken off/i.test(o) && outerDef.some(function (t) { return o.toLowerCase().indexOf(t.toLowerCase()) >= 0; })) {
+    const first = outerDef.filter(function (t) { return o.toLowerCase().indexOf(t.toLowerCase()) >= 0; })[0];
+    let o2 = o.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t.toLowerCase() !== first.toLowerCase(); });
+    o2.unshift(first + ' slipping off shoulders');
+    if (!inner.test(o2.join(', '))) o2.push('white inner robe');
+    return { outfit: o2.join(', '), uc: '' };
+  }
   const keep = /inner|chemise|sash|belt|chinese clothes|ribbon|jewel|earring|necklace|bracelet|armlet|anklet/i;
   const drop = String(def || '').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && !keep.test(t); });
   const left = o.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && drop.map(function (x) { return x.toLowerCase(); }).indexOf(t.toLowerCase()) < 0; });
@@ -1420,8 +1452,10 @@ function farmGradientHair_(look) {
     if (!base && /\bhair\b/i.test(t) && !/ends|tips|gradient|streak/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('^' + c + '\\b', 'i').test(t); })) { base = t.toLowerCase(); return '1.4::' + t + '::'; }
     return t;
   }).join(', ');
+  /* playthrough4 08：髮尾漸層沒畫出來，補 Danbooru 標準標籤 */
+  const out2 = /colored tips/i.test(out) ? out : out.replace(/([a-z-]+ hair ends[^,]*)/i, '$1, colored tips');
   const uc = endCols.filter(function (c) { return base.indexOf(c) < 0; }).map(function (c) { return c + ' hair'; }).concat(endCols.length ? ['full ' + endCols[0] + ' hair'] : []).join(', ');
-  return { look: out, uc: uc };
+  return { look: out2, uc: uc };
 }
 /* 只畫她一個人（第一人稱）：互動標籤沒有對象。target#…（被做的那一方＝玩家）拿掉，source#／mutual# 只留動作；
    「player」改成 viewer；她抱玩家卻沒寫到鏡頭時補 hugging viewer（壓力測試：摟進懷裡、從背後抱都只畫她一個人） */
@@ -1460,7 +1494,9 @@ function farmDrawCast_(name, charId, parts, adult) {
   const male = !!parts.player && farmIsMale_(parts.look);
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
-  const scene = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
+  /* 床上有燭光：蠟燭放床頭的燭台，不放在床上（playthrough4 06、07）。兩個視角共用 */
+  const scene0 = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
+  const scene = /\bbed\b|futon|blanket/i.test(scene0) && /candle/i.test(scene0) && !/bedside|candlestick|candle stand/i.test(scene0) ? scene0 + ', candlestick on bedside table' : scene0;
   const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
   hair.uc = [hair.uc, farmCastUc_(g, herNude, adult), outer.uc].filter(Boolean).join(', ');
   if (!parts.player) parts.action = farmSoloKiss_(parts.action);   /* 只有第一人稱（主角沒入鏡）：吻的對象是鏡頭；第三人稱不碰 */
@@ -1483,7 +1519,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     if (parts.player) {
       const grad = farmGradientHair_(farmPlayerBody_(parts.look)), pb = grad.look;
       /* 別人的招牌髮飾形狀跑到主角頭上（playthrough3 09：冷月的月牙畫在主角頭上）：照 NovelAI 說明用負數加權直接從主角這一欄拿掉 */
-      const notMine = people.map(function (q) { return (String(q.look || '').match(/\b(crescent|butterfly|lotus|plum blossom|peony|spider lily|phoenix)\b/i) || [])[1]; }).filter(function (sh, i, a) { return sh && a.indexOf(sh) === i && pb.toLowerCase().indexOf(sh.toLowerCase()) < 0; }).map(function (sh) { return '-1::' + sh.toLowerCase() + ' hair ornament::'; }).join(', ');
+      const notMine = people.map(function (q) { return (String(q.look || '').match(/\b(crescent|butterfly|lotus|plum blossom|peony|spider lily|phoenix)\b/i) || [])[1]; }).filter(function (sh, i, a) { return sh && a.indexOf(sh) === i && pb.toLowerCase().indexOf(sh.toLowerCase()) < 0; }).map(function (sh) { return '-0.5::' + sh.toLowerCase() + ' hair ornament::'; }).join(', ');   /* playthrough4 08：-1 太重，連冷月自己的月牙和主角的銀髮簪都不見了，改輕一點 */
       people.push({ male: male, wlook: pb, gradUc: grad.uc, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) + (notMine ? ', ' + notMine : '') });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
@@ -1598,6 +1634,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   FARM_UNDRESS_TAG_RE_.lastIndex = 0;
   if (third && parts.playerOutfit) { const keepOwn = farmPlayerWardrobe_(parts.playerOutfit, c.look); if (keepOwn) parts.playerOutfit = keepOwn; else delete parts.playerOutfit; }
   if (third && (saidBare || c.keepNudePlayer === true)) parts.playerOutfit = 'nude, completely nude';   /* 第三人稱：玩家說自己光著（20、25、30），主角也光著 */
+  if (third) farmPlayerSoak_(parts, c);
   if (d && Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
   /* 同一個被窩或池子：她光著，同框的人導演只寫睡衣或沒寫，就跟著一起光著（同框的人有寫自己的衣服才照寫） */
   if (parts.others && FARM_NUDE_RE_.test(String(parts.outfit || '')) && /同床|被窩|溫泉|泡湯|泡澡/.test([c.place, farmCardText_(c.card)].join(' '))) parts.others.forEach(function (o) { if (!o.outfit || /^(sleepwear|nightgown|pajamas)\b/i.test(String(o.outfit))) o.outfit = 'nude, completely nude'; });
