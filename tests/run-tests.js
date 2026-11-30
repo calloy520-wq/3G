@@ -950,7 +950,19 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const r = c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: '一起泡吧', reply: '好啊', view: 'pov' });
   const g = vm.runInContext('FARM_CAST_', c).qianmom;
   assert.strictEqual(sent.nai.prompt, '1girl, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down, anime painting, pastel colors, masterpiece');
-  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_UC_', c) + ', ' + vm.runInContext('FARM_IMG_YOUNG_UC_', c) + ', huge breasts, flat chest');
+  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_YOUNG_UC_', c));
+  assert.strictEqual(sent.nai.ucBase, 'worst quality, bad quality, watermark, text, censored');
+  /* 超精簡負面：基本 5 個＋防幼化；ucBase 取代預設負面 */
+  const pl = c.buildNaiPayload_({ prompt: 'x', ucBase: sent.nai.ucBase, uc: sent.nai.uc });
+  assert.strictEqual(pl.parameters.negative_prompt, 'worst quality, bad quality, watermark, text, censored, loli, child, childlike, baby face, aged down');
+  /* 多人：每人負面＝防幼化＋同框別人有、她沒有的外觀 */
+  const cast = vm.runInContext('FARM_CAST_', c);
+  const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor' }] }, false, null);
+  const tg = (s) => s.split(', ');
+  const own0 = tg(cast.qianmom.look), own1 = tg(cast.doctor.look);
+  assert.strictEqual(m.chars[0].uc, [vm.runInContext('FARM_IMG_YOUNG_UC_', c)].concat(own1.filter((t) => own0.indexOf(t) < 0)).join(', '));
+  assert.strictEqual(m.chars[1].uc, [vm.runInContext('FARM_IMG_YOUNG_UC_', c)].concat(own0.filter((t) => own1.indexOf(t) < 0)).join(', '));
+  assert.ok(!/black hair/.test(m.chars[0].uc) && /single white streak/.test(m.chars[0].uc) && /mole under eye/.test(m.chars[1].uc), '共有的黑髮不放、各自特徵互放');
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
 });

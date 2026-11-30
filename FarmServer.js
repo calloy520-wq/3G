@@ -1122,10 +1122,8 @@ function farmPlayerBody_(look) {
 const FARM_IMG_STYLE_ = 'ancient chinese setting';
 /* 畫風尾巴（Alsea 2026-11-30：越少越好）：不用 Api 的共用畫風組與品質詞，只放這幾個 */
 const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', anime: 'anime screencap, cinematic lighting, masterpiece' };
-const FARM_IMG_UC_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, monochrome, sketch';
-/* 胸部大小（Alsea 2026-11-30：大家不能一樣大）：照角色欄寫的大小，各自負面詞擋掉別的大小 */
-const FARM_BUST_UC_ = { small: 'medium breasts, large breasts, huge breasts', medium: 'large breasts, huge breasts', large: 'huge breasts, flat chest', huge: 'small breasts, medium breasts' };
-function farmBustUc_(look) { const m = String(look || '').match(/\b(small|medium|large|huge) breasts/); return m ? FARM_BUST_UC_[m[1]] : ''; }
+/* 遊戲聊天圖的基本負面（超精簡）：品質、浮水印文字、馬賽克 */
+const FARM_IMG_UC_ = 'worst quality, bad quality, watermark, text, censored';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 const FARM_DIRECTOR_ = [
   'You direct one picture for an ancient-China romance game. Everyone is an adult. Follow the steps, then output JSON.',
@@ -1205,19 +1203,27 @@ function farmImgPrompt_(charId, d, third, look) {
   const girls = 1 + others.length + (third && !male ? 1 : 0), boys = male ? 1 : 0, n = girls + boys;
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
   const line = function (p) { return [p.look, p.outfit, p.expression, p.place, p.action].filter(Boolean).join(', '); };
-  const uc = FARM_IMG_UC_ + ', ' + FARM_IMG_YOUNG_UC_ + (n === 1 && farmBustUc_(her.look) ? ', ' + farmBustUc_(her.look) : '');
+  const uc = FARM_IMG_YOUNG_UC_;
   if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
-  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), uc: [FARM_IMG_YOUNG_UC_, farmBustUc_(p.look)].filter(Boolean).join(', '), center: p.xy || null }; });
+  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: p.xy || null }; });
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_place, d.player_action].filter(Boolean).join(', '), uc: male ? '' : [FARM_IMG_YOUNG_UC_, farmBustUc_(farmPlayerBody_(look))].filter(Boolean).join(', '), center: d.player_xy || null });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_place, d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: d.player_xy || null });
   }
+  /* 每個人的負面：防幼化＋同框其他人有、她沒有的外觀特徵（防特徵混到別人身上） */
+  const tags = function (s) { return String(s || '').split(/\s*,\s*/).filter(Boolean); };
+  chars.forEach(function (c, i) {
+    const own = tags(c.look), cross = [];
+    chars.forEach(function (o, j) { if (j !== i) tags(o.look).forEach(function (t) { if (own.indexOf(t) < 0 && cross.indexOf(t) < 0) cross.push(t); }); });
+    c.uc = (c.male ? [] : [FARM_IMG_YOUNG_UC_]).concat(cross).join(', ');
+  });
+  chars.forEach(function (c) { delete c.look; delete c.male; });
   return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc };
 }
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
   const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape';
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (c) { return c.prompt; }).join(' | ') : p.prompt };
 }
 /* 每回合生圖。🎲 重抽：ctx.direct＝上一張的導演結果（不再問導演、換種子）；🎬 重構：不帶 direct、ctx.seed＝上一張的種子（重新問導演） */

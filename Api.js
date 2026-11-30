@@ -228,7 +228,7 @@ function buildNaiPayload_(params) {
   const text = v45 ? '' : String(params.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
   if (text) prompt = prompt + ', text, chinese text, Text: ' + text;
   const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless' : '';
-  let uc = [NAI_DEFAULT_UC_, sfwUc, params.uc].filter(Boolean).join(', ');
+  let uc = [typeof params.ucBase === 'string' ? params.ucBase : NAI_DEFAULT_UC_, sfwUc, params.uc].filter(Boolean).join(', ');   /* ucBase：呼叫端自帶的基本負面（遊戲聊天圖用超精簡版） */
   if (text) uc = uc.split(/\s*,\s*/).filter(function (t) { return t !== 'text' && t !== 'signature'; }).join(', ');
 
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
