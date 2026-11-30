@@ -1674,6 +1674,12 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (Array.isArray(parts.others)) parts.others.forEach(function (o) { if (o && FARM_CAST_[o.id]) o.outfit = farmPlainOutfit_(o.outfit, FARM_CAST_[o.id].outfit); });
   /* 她拒絕了（parts.refused）：程式不補「成功」的接觸（親嘴、脫衣、擁抱方向），照導演寫的她的版本畫 */
   if (parts.player && !parts.refused) { farmThirdKiss_(parts); farmThirdUndress_(parts); farmThirdContact_(parts); }
+  /* 圖文相符：她拒絕時，玩家那欄「做成功了」的接觸（source#…）和她那欄對應的 target#… 拿掉；她自己做的動作（推開、擋住）照留。只在她拒絕時作用 */
+  if (parts.player && parts.refused) {
+    const dropTag = function (t, re) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !re.test(x); }).join(', '); };
+    parts.player = dropTag(parts.player, /^(source|mutual)#|^hands? (inside|under|on her)|^(groping|grabbing|undressing|pinning|tearing|ripping)\b/i);
+    parts.action = dropTag(parts.action, /^mutual#|^target#(?!.*(push|block|slap|stop|refus|dodg))/i);
+  }
   const outer = farmOuterOff_(parts.outfit, g.outfit, parts.outerState);
   /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
   const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);
@@ -1691,6 +1697,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   const male = !!parts.player && farmIsMale_(parts.look);
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
+  /* 全開的 nsfw, explicit：她拒絕而且這張沒有人裸時不加（她說衣服穿得好好的，圖卻露胸＝圖文不符）；其他情況照舊 */
+  const hotOn = farmHeat_(parts.heat, adult) === 'max' && !(parts.refused && !nudeOn);
   /* 床上有燭光：蠟燭放床頭的燭台，不放在床上（playthrough4 06、07）。兩個視角共用 */
   let povUc = '', povClose = false;
   if (!parts.player && !parts.refused) { const pr = farmPovReact_(farmSoloKiss_(parts.action)); parts.action = pr.action; povUc = pr.uc; povClose = pr.close; if (povClose) parts.scene = farmPovFrame_(parts.scene); }
@@ -1720,7 +1728,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     const girls = n - (male ? 1 : 0);
     const base = male ? ['1boy', farmGirlsTag_(girls), 'hetero', 'adult man, adult women, anime, beautiful face'].join(', ') :
       n === 2 && parts.player && !parts.refused ? FARM_COUPLE_BASE_ : farmGirlsTag_(n) + ', adult women, anime, beautiful face, detailed eyes, long eyelashes' + (n >= 3 ? ', same height, mature female' : '');
-    prompt = [nudeOn || heat === 'max' ? 'nsfw' : '', heat === 'max' ? 'explicit' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
+    prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     const people = [{ look: hair.look, sig: hair.look + ', ' + (farmTags_(parts.outfit, 160) || g.outfit), hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
       const grad = farmGradientHair_(farmPlayerBody_(parts.look)), pb = grad.look;
@@ -1751,7 +1759,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
-    prompt = [nudeOn || heat === 'max' ? 'nsfw' : '', heat === 'max' ? 'explicit' : '', povClose ? FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov') : FARM_LOOK_BASE_, farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
+    prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', povClose ? FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov') : FARM_LOOK_BASE_, farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (parts.player ? '' : ', ' + FARM_POV_UC_ + (povUc ? ', ' + povUc : '')) + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };

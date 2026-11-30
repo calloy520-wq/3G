@@ -1568,4 +1568,18 @@ test('farm：圖文相符（她拒絕就不畫成成功、走了不沿用擁抱�
   const k = c.farmThirdKiss_({ action: 'leaning back, target#hand over mouth', player: 'source#hand over mouth, reaching for a kiss' });
   assert.ok(!/mutual#kiss/.test(k.action) && !/mutual#kiss/.test(k.player), '只是想親、沒親到，不補成親嘴');
 });
+test('farm：她拒絕時不畫玩家得手、全開也不硬加 explicit；她願意時照舊', () => {
+  const st = farmStubs(); let sent = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  const mk = (refused, outfit) => ({ scene: 'room, night', outfit: outfit, action: 'pushing her away, source#pushing away, target#groping', expression: 'angry', player: 'source#groping, hand inside collar, target#pushing away', playerOutfit: 'light blue hanfu', playerLook: { base: 'a', body: 'long black hair' }, heat: 'max', refused: refused });
+  c.farmDrawCast_('甲', 'doctor', mk(true, 'white robe'), true);
+  let caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(!/explicit/.test(sent.input) && !/groping|hand inside collar/.test(caps.join(' | ')) && /pushing away/.test(caps[0]), sent.input + ' || ' + caps.join(' | '));
+  c.farmDrawCast_('甲', 'doctor', mk(false, 'white robe'), true);
+  caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(/nsfw, explicit/.test(sent.input) && /groping/.test(caps.join(' | ')), '她沒拒絕：全開照舊，一個字都不拿掉');
+});
 console.log(pass + ' passed');
