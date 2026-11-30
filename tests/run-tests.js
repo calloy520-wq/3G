@@ -567,7 +567,7 @@ test('farm：武將對話把人設、記憶、最近 6 回合（標成歷史）�
   st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '```json\n{"reply":"哼，算你有眼光。","mood":"shy","affinity":9,"summary":"玩家請本將喝酒","scene":"tavern, sitting, holding cup<script>"}\n```' } }] })); } };
   const c = load(st);
   const r = c.farmChat('小紅', 'hongling', '一起喝一杯吧', { summary: '初次見面', turns: [{ u: 'a', a: 'b' }, { u: 'c', a: 'd' }, { u: 'e', a: 'f' }, { u: 'g', a: 'h' }, { u: 'i', a: 'j' }, { u: 'k', a: 'l' }, { u: 'm', a: 'n', t: '正月初三 午時' }], aff: 30, date: '建安元年 春 第 3 日' });
-  assert.strictEqual(r.reply, '哼，算你有眼光。'); assert.strictEqual(r.mood, 'shy'); assert.strictEqual(r.affinity, 5); assert.strictEqual(r.summary, '玩家請本將喝酒');
+  assert.strictEqual(r.reply, '哼，算妳有眼光。', '女主角：漏寫的「你」改成「妳」'); assert.strictEqual(r.mood, 'shy'); assert.strictEqual(r.affinity, 5); assert.strictEqual(r.summary, '玩家請本將喝酒');
   assert.ok(!/[<>]/.test(r.scene) && r.scene.startsWith('tavern, sitting'));
   const sys = sent.messages[0].content, user = sent.messages[1].content;
   assert.ok(sys.includes('燕紅綾') && sys.includes('成年'));
@@ -941,6 +941,7 @@ test('farm：回覆顯示前換掉幕後用詞（玩家／主角 → 妳、男�
   const c = load();
   assert.strictEqual(c.farmYouWords_('（她被玩家捧著臉，靠在主角懷裡）嗯。', 'f'), '（她被妳捧著臉，靠在妳懷裡）嗯。');
   assert.strictEqual(c.farmYouWords_('（靠在主角懷裡）', 'm'), '（靠在你懷裡）');
+  assert.strictEqual(c.farmYouWords_('讓你靠個夠，你們都睡吧', 'f'), '讓妳靠個夠，妳們都睡吧'); assert.strictEqual(c.farmYouWords_('讓你靠個夠', 'm'), '讓你靠個夠');
   assert.strictEqual(c.farmNoKidTalk_('這丫頭，又來鬧我。'), '又來鬧我。');
   assert.ok(/寶兒她|她/.test(c.farmNoKidTalk_('寶兒那孩子最近很乖。')));
 });
