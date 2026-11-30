@@ -1405,6 +1405,9 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   const rt = c.farmRecentActs_(tp, '小紅', '妳在想什麼');
   assert.ok(/一直提到：[^。]*白芷/.test(rt) && /一直提到：[^。]*農活/.test(rt) && /一直提到：[^。]*工錢/.test(rt) && rt.includes('只有玩家這句話自己問到才可以說'), '一再提到的人名、話題列進避免重複：' + rt);
   assert.ok(!/一直提到：[^。]*白芷/.test(c.farmRecentActs_(tp, '小紅', '白芷今天來過嗎')), '玩家自己問到的人不擋');
+  assert.ok(/一直提到：[^。]*白芷/.test(c.farmRecentActs_([{ a: '白芷剛送了藥茶來。（她笑）' }], '小紅', '妳好')), '上一句才提過的人，這句先不提');
+  assert.strictEqual(c.farmHaremText_('優雅地說「錢家的女人從不爭寵」，真心把大家當一家人'), '真心把大家當一家人');
+  assert.ok(!ask('qianmom', '妳好', { aff: 100, married: true, spouses: [{ id: 'qianmom', day: 3 }, { id: 'cuiwei', day: 5 }] })[0].content.includes('從不爭寵'), '後宮招牌話不送給 AI');
   assert.ok(m[1].content.includes('林翠微（獵戶弓手，常跑後山；第 5 天成親）'), '妻子名單帶行當');
   assert.ok(!ask('xue', '妳好', { aff: 30 })[1].content.includes('【避免重複】'), '沒有歷史就不列');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('黑街口') && !c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('工寮'), '夜襲前三娘在黑街口');
