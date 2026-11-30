@@ -1244,6 +1244,8 @@ function farmKissViewer_(o, third, ctx) {
   if (!o || third || (o.others || []).length || !o.action || /\bincoming kiss\b|\bback to viewer\b|\bfacing away\b/i.test(o.action)) return o;
   const c = farmCleanCard_(ctx.card) || {};
   if (c.refuse === '是') return o;
+  /* 玩家自己的話已經指明身體部位（舔下胸、親脖子）：那是親身體，不補吻 */
+  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?[^，。；！？]{0,4}(胸|乳|奶|腹|肚|頸|脖|背|腿|手|腳|足|耳|肩|額|臉|頰|腰|鎖骨|後腦|頭髮|屁股|臀)/.test(String(ctx.msg || ''))) return o;
   const paren = (String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join('');
   /* 親吻身體部位（親吻她的胸口、舔吻腹部）不算嘴對嘴，不補 */
   const t = [c.doing, c.touch, paren].join(' ').replace(/吻[^，。；、）)]{0,3}(胸|乳|奶|腹|肚|頸|背|腿|手|腳|足|耳|肩|額|臉|腰|鎖骨)/g, '').replace(/(腹|肚|頸|背|腿|手|腳|足|耳|肩|腰)[部上間]?[^，。；、（(]{0,2}吻/g, '');

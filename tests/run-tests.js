@@ -1181,6 +1181,8 @@ test('第一人稱單女：小卡或括號寫到親吻就補 incoming kiss', () 
   assert.strictEqual(k('lying on back', null, '（任由玩家舔吻她的腹部）'), 'lying on back');
   assert.strictEqual(k('lying on back', null, '（親吻她的胸口）'), 'lying on back');
   assert.strictEqual(k('lying on back', null, '（任由小紅在腹部親吻）'), 'lying on back');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（任由玩家親吻）', msg: '我舔她的下胸' }).action, 'lying on back');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（兩人親吻）', msg: '我躺在她胸口上親吻她' }).action, 'incoming kiss, lying on back');
   assert.strictEqual(k('lying', null, '（親吻）', true), 'lying');
   assert.strictEqual(k('lying', null, '（親吻）', false, [{ id: 'doctor', action: 'x' }]), 'lying');
 });
