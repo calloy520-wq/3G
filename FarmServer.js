@@ -731,7 +731,7 @@ const FARM_TOPIC_SKIP_ = '的了是我妳你她他它們在不有這那就也都
 const FARM_TOPIC_BLAND_ = ['今天', '明天', '今晚', '現在', '姑娘', '小姐', '公子', '農場', '知道', '喜歡', '覺得', '東西', '身邊', '心裡', '眼睛'];
 function farmRecentTopics_(turns, playerName, msg) {
   const said = (Array.isArray(turns) ? turns : []).slice(-5).map(function (t) { return String(t && t.a || '').replace(/（[^）]*）/g, '').split(String(playerName || '\u0000')).join('，'); }).filter(Boolean);
-  if (said.length < 2) return [];
+  if (!said.length) return [];
   const m = String(msg || ''), out = [];
   const seen = function (w) { return said.filter(function (x) { return x.indexOf(w) >= 0; }).length; };
   const add = function (w, n) { if (m.indexOf(w) < 0 && !out.some(function (o) { return o.w.indexOf(w) >= 0 || w.indexOf(o.w) >= 0; })) out.push({ w: w, n: n }); };
@@ -740,7 +740,8 @@ function farmRecentTopics_(turns, playerName, msg) {
     const nm = String(FARM_CAST_[id].name || ''); if (!nm) return;
     names.push(nm);
     const n = Math.max(seen(nm), nm.length >= 3 ? seen(nm.slice(1)) : 0);   /* 也認只叫名字（翠微、金鈴） */
-    if (n >= 2 && m.indexOf(nm.slice(nm.length >= 3 ? 1 : 0)) < 0) add(nm, n + 10);
+    const lastHit = said[said.length - 1].indexOf(nm.length >= 3 ? nm.slice(1) : nm) >= 0;   /* 上一句才提過她，這一句就先不提（最多隔句一次） */
+    if ((n >= 2 || lastHit) && m.indexOf(nm.slice(nm.length >= 3 ? 1 : 0)) < 0) add(nm, n + 10);
   });
   const cnt = {};
   said.forEach(function (x, i) {
@@ -783,6 +784,8 @@ function farmRecentActs_(turns, playerName, msg) {
     (words.length ? '上一句已經出現「' + words.join('、') + '」，這次整句回覆（含括號）都不要出現這些字，也不要寫「沒拿」「不提」，直接聊別的。' : '') + '說話的開頭和結尾也不要和前幾次一樣。';
 }
 const FARM_CARD_HEAD_ = '【人物卡：這是她的底色，不是每句都要表現。口頭禪、比喻、喜好、招牌話三四句出現一次就好；同一個話題、同一句話不要連續出現，玩家聊什麼就接什麼】';
+/* 後宮態度送給 AI 前拿掉引號裡的招牌話（「錢家的女人從不爭寵」每幾句就被照念），只留態度描述 */
+function farmHaremText_(t) { const s = String(t || '').replace(/[^，；。]*「[^」]*」[，、；]?/g, ''); return s || String(t || ''); }
 const FARM_HAREM_NOTE_ = '（這是她的態度，用自己的話、看場合表現，不要照念這句，也不用每次都提）';
 function farmStage_(c, aff) { return c && c.married ? 'wife' : aff >= 60 ? 'close' : aff >= 25 ? 'friend' : 'new'; }
 /* 男主角：卡片裡對主角的稱呼與第二人稱跟著換 */
@@ -962,8 +965,8 @@ function farmChat(name, genId, message, ctx) {
   const others = spouses.filter(function (x) { return x.id !== genId; });
   const order = spouses.map(function (x) { return x.id; }).indexOf(genId);
   let love = '玩家' + (spouses.length ? '已婚，妻子共 ' + spouses.length + ' 位：' + spouses.map(function (x, i) { return '第' + (i + 1) + '位 ' + x.name + '（' + (FARM_ROLE_[x.id] ? FARM_ROLE_[x.id] + '；' : '') + '第 ' + x.day + ' 天成親）'; }).join('、') : '目前單身') + '。';
-  if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在。' + FARM_HARMONY_ + '你的個性：' + g.harem + FARM_HAREM_NOTE_ + '。' : '');
-  else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + g.harem + FARM_HAREM_NOTE_ + '。';
+  if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在。' + FARM_HARMONY_ + '你的個性：' + farmHaremText_(g.harem) + FARM_HAREM_NOTE_ + '。' : '');
+  else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + farmHaremText_(g.harem) + FARM_HAREM_NOTE_ + '。';
   const lore = farmLoreLines_(msg, turns.slice(-2).map(function (t) { return t.u + t.a; }).join(' ') + ' ' + String(c.place || ''), c.lore);
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona + farmCardLine_(genId, c, aff, c.gender),
@@ -1132,7 +1135,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   const people = list.map(function (id) {
     const g = FARM_CAST_[id], x = cs[id] || {}, aff = Math.max(x.married || x.joined ? 0 : -30, Math.min(100, Math.round(Number(x.aff) || 0)));
     const turns = (Array.isArray(x.turns) ? x.turns : []).slice(-3).map(function (t) { return (t && t.t ? '[' + String(t.t).slice(0, 20) + '] ' : '') + '玩家：' + String(t && t.u || '').slice(0, 120) + '／' + g.name + '：' + String(t && t.a || '').slice(0, 120); }).join('；');
-    return '【' + id + '】' + g.name + '：' + g.persona + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + g.harem + FARM_HAREM_NOTE_ + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
+    return '【' + id + '】' + g.name + '：' + g.persona + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + farmHaremText_(g.harem) + FARM_HAREM_NOTE_ + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
   });
   const system = [
     bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
