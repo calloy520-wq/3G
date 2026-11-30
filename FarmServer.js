@@ -433,8 +433,8 @@ const FARM_CAST_ = {
   tavern: { name: '柳如煙', moods: ['smile'], seed: 4444,
     harem: '看得很開，笑主角好福氣，常替姊妹們斟茶聊天',
     persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
-    look: 'black hair, long hair, wavy hair, side ponytail, hair over shoulder, purple eyes, mole under eye, large breasts',
-    outfit: 'chinese clothes, teal hanfu, gold trim, off shoulder, bare shoulders',
+    look: 'black hair, very long hair, wavy hair, half updo, purple eyes, mole under eye, large breasts',
+    outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
     expr: 'smile',
     ucC: 'purple hair, blue hair, blunt bangs, mole on breast',
     ucN: 'purple hair, blue hair, blunt bangs, mole on breast, 1.4::huge breasts::, gigantic breasts' },
@@ -895,7 +895,7 @@ function farmLoanLine_(genId, loan) {
 }
 /* 場景小卡（2026-11-29）：聊天 AI 在同一次回覆裡，用中文寫下「這一刻」的畫面事實，導演把它當事實畫，不再自己猜。
    只寫她回覆裡真的發生的版本：玩家單方面說的動作、地點、脫衣，她沒接受就不算。 */
-const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）","doer":"這一刻是誰的手在動、誰在做這個動作，只寫四選一：「玩家」／「她」／「互相」／「無」。看她回覆裡實際動手的人，不是誰開口要求（玩家請她梳頭、按肩，她動手替玩家梳、按＝她；她抱住玩家＝她；玩家替她梳頭、玩家摸她、她只是任由玩家做＝玩家；兩人相擁、接吻＝互相）","bare":"她此刻身上穿多少，只寫三選一：「穿著」（衣服、睡衣好好穿著）／「半脫」（衣服敞開、滑落、只剩內衣肚兜或浴巾）／「全裸」","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
+const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）","pos":"每個人在畫面裡的位置與朝向，說清楚誰在左、誰在中間、誰在右、誰在前面，誰挨著誰（例：她在左邊靠著池邊，白芷在中間，柳如煙在右邊潑水）；只有她一個人寫「無」","doer":"這一刻是誰的手在動、誰在做這個動作，只寫四選一：「玩家」／「她」／「互相」／「無」。看她回覆裡實際動手的人，不是誰開口要求（玩家請她梳頭、按肩，她動手替玩家梳、按＝她；她抱住玩家＝她；玩家替她梳頭、玩家摸她、她只是任由玩家做＝玩家；兩人相擁、接吻＝互相）","bare":"她此刻身上穿多少，只寫三選一：「穿著」（衣服、睡衣好好穿著）／「半脫」（衣服敞開、滑落、只剩內衣肚兜或浴巾）／「全裸」","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
 /* 回覆結尾多出來的「」，」（playthrough6 07）：括號裡沒有對應上引號的下引號拿掉 */
 function farmStrayQuote_(t) {
   return String(t || '').replace(/（[^（）]*）/g, function (m) { return (m.match(/「/g) || []).length >= (m.match(/」/g) || []).length ? m : m.replace(/」[，,。、]?/g, ''); });
@@ -903,13 +903,13 @@ function farmStrayQuote_(t) {
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
-  ['where', 'doing', 'touch', 'wear', 'who', 'doer', 'bare', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40); if (t) o[k] = t; });
+  ['where', 'doing', 'touch', 'wear', 'who', 'pos', 'doer', 'bare', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, k === 'pos' ? 80 : 40); if (t) o[k] = t; });
   return Object.keys(o).length ? o : null;
 }
 function farmCardText_(card) {
   const c = farmCleanCard_(card);
   if (!c) return '';
-  return [c.where ? '地點：' + c.where : '', c.doing ? '動作：' + c.doing : '', c.touch ? '接觸：' + c.touch : '', /^(玩家|她|互相)/.test(c.doer || '') ? '主動的人：' + c.doer : '', c.wear ? '穿著：' + c.wear : '', c.who ? '在場：' + c.who : ''].filter(Boolean).join('；');
+  return [c.where ? '地點：' + c.where : '', c.doing ? '動作：' + c.doing : '', c.touch ? '接觸：' + c.touch : '', /^(玩家|她|互相)/.test(c.doer || '') ? '主動的人：' + c.doer : '', c.wear ? '穿著：' + c.wear : '', c.who ? '在場：' + c.who : '', c.pos && !/^無/.test(c.pos) ? '位置：' + c.pos : ''].filter(Boolean).join('；');
 }
 /* 聊天 AI 要知道現在是白天還是夜晚（用文字寫，不只給數字；實測晚上 8 點它還說「大白天的」「光天化日」） */
 function farmDayPart_(clock) {
@@ -1139,7 +1139,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     farmPlayerRule_(c.gender, false) + '所有登場人物都是成年人。',
     farmWorld_(c.gender),
     '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；' + FARM_VARY_RULE_ + '每人 1～2 句、不超過 60 字' + '；括號裡的動作旁白用「她」，不要寫「我」。' + FARM_ROMANCE_RULE_(c.adult, c.gender, c.heat) + '不要跳出角色，不要說自己是 AI。',
-    '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，400 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（' + (talk ? '地點、姿勢、動作' : 'hot spring, steam, night...') + '），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '"}。lines 每位角色各一則，依說話順序排列。'
+    '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，400 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（' + (talk ? '地點、姿勢、動作' : 'hot spring, steam, night...') + '），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '","pos":"每個人在畫面裡的位置，用中文說清楚誰在左、誰在中間、誰在右、誰在前面，誰挨著誰"}。lines 每位角色各一則，依說話順序排列。'
   ].join('\n');
   const user = [
     '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock) + '玩家名字：' + nm + '。',
@@ -1162,7 +1162,8 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   const order = (Array.isArray(out && out.lines) ? out.lines : []).map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
   lines.sort(function (a, b) { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-  return { lines: lines, scene: scene };
+  const pos = String(out && out.pos || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80);
+  return { lines: lines, scene: scene, pos: pos };
 }
 
 // ---------- 生圖導演：讀這一刻（地點、時間、她的回覆與反應），自己決定畫面，照 NovelAI 的填法寫標籤 ----------
@@ -1173,6 +1174,7 @@ const FARM_DIRECTOR_RULES_ = [
   'Everyone is an adult woman over twenty.',
   'SCENE CARD IS FACT. Look at the location, the time and above all HER reply and reaction: draw the moment at the END of her reply. Her reply and the Scene card are the facts; the player\'s line is only an attempt (if she refuses or dodges, draw that). The picture must not contradict her reply.',
   'HER CLOTHES: default_outfit unless the story changes what SHE wears; clothes mentioned about the player are the player\'s, never hers. Bathing in a hot spring or bath, or naked under the blanket = "nude, completely nude" (bathing adds "wet skin, steam").',
+  'POSITIONS: when several people are in the shot, follow the Scene card\'s 位置 and put each person\'s place in her own action (on left, in center, on right, in foreground, in background, next to ...).',
   'VIEW_RULE',
   'Output strictly JSON: {"orientation":"portrait or landscape","scene":"framing, location, time, lighting","outfit":"her clothing","action":"her pose, gesture, gaze","expression":"her expression"EXTRA_KEYS}'
 ].join('\n');
@@ -1738,9 +1740,6 @@ function farmDrawCast_(name, charId, parts, adult) {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov'), farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
   prompt = farmFrameFirst_(prompt);
-  /* 三人以上（橫圖）每人排在固定位置，由左到右，特徵比較不會跑到別人身上（溫泉三人實測） */
-  const slots = { 3: [0.1, 0.5, 0.9], 4: [0.1, 0.3, 0.7, 0.9], 5: [0.1, 0.3, 0.5, 0.7, 0.9] }[chars ? chars.length : 0];   /* NovelAI 的位置格子只有 0.1／0.3／0.5／0.7／0.9 */
-  if (slots) chars.forEach(function (c, i) { c.center = { x: slots[i], y: 0.5 }; });
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (third ? '' : ', ' + FARM_POV_UC_ + '') + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: Number(parts.seed) > 0 ? Math.floor(Number(parts.seed)) : FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }

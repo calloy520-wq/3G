@@ -5235,7 +5235,7 @@
     if (!msg) return toast('先打一句話');
     if (ids.length < (bed ? 1 : 2)) return openGroupChat();
     var btn = panel.querySelector('[data-gchat]'); if (btn) { btn.disabled = true; btn.textContent = '大家想了想……'; }
-    var done = function (lines, scene) {
+    var done = function (lines, scene, pos) {
       GROUP.log.push({ who: 'me', t: keepNi(msg) });
       var gotAff = [];
       lines.forEach(function (l) {
@@ -5256,13 +5256,14 @@
         }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'gWait', go); var gw = document.getElementById('gWait'); if (gw) gw.textContent = '（圖沒畫出來）'; })
           .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, PARTY_MAX).map(function (l) { return l.id; }),
             /* 接續上一張：群聊自己的上一張；睡前聊聊的第一張接同床事件圖（睡衣、臥房），沒有就給預設的被窩 */
+            card: pos ? { pos: pos } : null,
             prev: shotSameView(GROUP.shot) || (bed ? (EV_SHOT && EV_SHOT.ev === 'bed' && EV_SHOT.day === S.day ? EV_SHOT.shot : { scene: 'bedroom, on bed, under blanket, night, candlelight', outfit: 'sleepwear', action: 'lying in bed together' }) : null) }); })(0);
       }
     };
     if (!HAS_GAS) { setTimeout(function () { done(ids.map(function (id) { var g = CAST[id]; return { id: id, reply: WALK_SAY.spa[Math.floor(Math.random() * WALK_SAY.spa.length)] + '（試玩版沒有連 AI）', mood: 'smile', affinity: 1, summary: gstate(id).mem.summary }; }), ''); }, 300); return; }
     var ctxs = {}; ids.forEach(function (id) { var st = gstate(id); ctxs[id] = { summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married }; });
     var d = dateParts();
-    google.script.run.withSuccessHandler(function (res) { done(res && res.lines || [], res && res.scene); })
+    google.script.run.withSuccessHandler(function (res) { done(res && res.lines || [], res && res.scene, res && res.pos); })
       .withFailureHandler(function (err) { openGroupChat('（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
       .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, place: bed ? '玩家家裡的臥房，夜裡同床' : GROUP_KIND === 'feast' ? '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, clock: clockText(), wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), heat: heatSel(), gender: S.avatar.gender });
   }

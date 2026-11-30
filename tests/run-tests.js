@@ -1603,14 +1603,3 @@ test('farm：重新導演沿用種子、多人第一人稱拿掉沒人做的 tar
   assert.ok(/1girl/.test(nai.input) && nai.parameters.v4_prompt.caption.char_captions.length === 0, '沒給 view 就是第一人稱，不看主角欄');
 });
 
-test('NovelAI：三人以上每人排固定位置（use_coords），兩人不開', () => {
-  const st = farmStubs(); let nai = null;
-  st.PropertiesService = props({ NAI_API_KEY: 'n' });
-  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
-  st.UrlFetchApp = { fetch: (u, o) => { nai = JSON.parse(o.payload); return resp(200, ''); } };
-  const c = load(st);
-  c.farmDrawCast_('甲', 'qianmom', { view: 'pov', scene: 'hot spring', action: 'smile', others: [{ id: 'doctor', action: 'smile' }, { id: 'tavern', action: 'smile' }] }, true);
-  assert.ok(nai.parameters.use_coords === true && nai.parameters.v4_prompt.caption.char_captions.map(x => x.centers[0].x).join() === '0.1,0.5,0.9');
-  c.farmDrawCast_('甲', 'qianmom', { view: 'pov', scene: 'room', action: 'smile', others: [{ id: 'doctor', action: 'smile' }] }, true);
-  assert.ok(nai.parameters.use_coords === false);
-});
