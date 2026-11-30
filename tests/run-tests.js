@@ -968,7 +968,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(pl.parameters.negative_prompt, vm.runInContext('FARM_IMG_UC_', c) + ', loli, child, childlike, baby face, aged down, 1boy, 2girls');
   /* 多人：每人負面只有防幼化（互放特徵試過：特徵不混但各自的招牌特徵也被壓掉，先不用） */
   const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor', place: 'right' }], place: 'left' }, false, null);
-  assert.ok(m.chars.every((x) => x.uc === vm.runInContext('FARM_IMG_YOUNG_UC_', c)));
+  assert.ok(m.chars.every((x) => x.uc.indexOf(vm.runInContext('FARM_IMG_YOUNG_UC_', c)) === 0));
   assert.ok(m.chars.every((x) => !/\b(left|right)\b/.test(x.prompt)), '導演的 place 字不接進角色欄');
   /* 第一人稱多人親鏡頭才擋側臉、看別處；單人、第三人稱、沒親吻都不加 */
   const Y = vm.runInContext('FARM_IMG_YOUNG_UC_', c);
@@ -996,7 +996,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
   const vb = c.farmCleanShot_({ scene: 'bed', action: "sitting, holding viewer, patting viewer's back, face buried in viewer chest, arms around viewer, reaching toward viewer, looking at viewer, incoming kiss", others: [{ id: 'doctor', action: 'hands on viewer shoulders, leaning toward viewer' }] }, false);
   assert.strictEqual(vb.action, 'sitting, reaching toward viewer, looking at viewer, incoming kiss');
-  assert.strictEqual(vb.others[0].action, 'leaning toward viewer');
+  assert.strictEqual(vb.others[0].action, 'reaching toward viewer, outstretched hand, leaning toward viewer');
   assert.strictEqual(c.farmCleanShot_({ scene: 'bed', action: 'holding hands, looking at another', player_action: 'source#hug' }, true).action, 'holding hands, looking at another');
   /* 第三人稱每人只留第一個 #，第一人稱不動 */
   const h3 = c.farmCleanShot_({ scene: 'balcony', action: 'embracing, mutual#hug, mutual#kiss', player_action: 'source#kiss, target#hug', others: [{ id: 'doctor', action: 'mutual#hug, source#wave' }] }, true);
@@ -1012,7 +1012,7 @@ test('生圖最小版：第三人稱多人每人一欄，主角欄＝主角外�
   c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: '泡湯', reply: '嗯', view: 'third', others: ['doctor'], look: { gender: 'f', base: 'a', body: 'black hair, amber eyes', outfit: 'blue hanfu' } });
   assert.strictEqual(sent.nai.prompt, '3girls, adult women, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', cowboy shot, hot spring, anime painting, pastel colors, masterpiece');
   assert.strictEqual(sent.nai.characters.length, 3);
-  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, ' + vm.runInContext('FARM_CAST_', c).doctor.look + ', nude, calm, on right');
+  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, black hair, 1.3::single white streak::, 1.3::low bun::, grey eyes, huge breasts, nude, calm, on right');   /* 同框另一位也是黑髮：招牌髮型加權 */
   assert.strictEqual(sent.nai.characters[2].prompt, 'girl, black hair, amber eyes, nude, in center, relaxing');
   assert.ok(/THIRD PERSON/.test(sent.sys) && /player_action/.test(sent.sys));
 });
@@ -1181,8 +1181,22 @@ test('第一人稱單女：小卡或括號寫到親吻就補 incoming kiss', () 
   assert.strictEqual(k('lying on back', null, '（任由玩家舔吻她的腹部）'), 'lying on back');
   assert.strictEqual(k('lying on back', null, '（親吻她的胸口）'), 'lying on back');
   assert.strictEqual(k('lying on back', null, '（任由小紅在腹部親吻）'), 'lying on back');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（任由玩家親吻）', msg: '我舔她的下胸' }).action, 'lying on back');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying', others: [] }, false, { card: null, reply: '（親吻）', msg: '我舔她的劍突' }).action, 'lying');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying', others: [] }, false, { card: null, reply: '（親吻）', msg: '我親她的嘴' }).action, 'incoming kiss, lying');
+  assert.strictEqual(ctx.farmKissViewer_({ action: 'lying on back', others: [] }, false, { card: null, reply: '（兩人親吻）', msg: '我躺在她胸口上親吻她' }).action, 'incoming kiss, lying on back');
   assert.strictEqual(k('lying', null, '（親吻）', true), 'lying');
   assert.strictEqual(k('lying', null, '（親吻）', false, [{ id: 'doctor', action: 'x' }]), 'lying');
+});
+test('從背後抱偵測：跪坐、跨坐、面對面不算', () => {
+  const ctx = load();
+  const card = { where: '臥室', doing: '跪坐在她的腰際', touch: '小紅跪坐在她的腰際，雙手從她身後環抱住她', wear: '全裸', who: '無', pos: '兩人身體緊密貼合', doer: '無', bare: '全裸', refuse: '否' };
+  assert.ok(!/from behind/.test(ctx.farmCardFacts_(card, true, '小紅', '我跪坐在她腰際')));
+  assert.ok(/from behind/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '小紅從背後抱住她', doing: '被抱', pos: '床上' }), true, '小紅', '我從背後抱住她')));
+  const o = { action: 'lying on back, target#hug from behind, back to another', player_action: 'straddling, source#hug from behind' };
+  ctx.farmBackHug_(o);
+  assert.strictEqual(o.action, 'lying on back, target#hug');
+  assert.strictEqual(o.player_action, 'straddling, source#hug');
 });
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
@@ -1217,4 +1231,21 @@ test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；�
   assert.strictEqual(e.player_action, 'facing another, mutual#kiss');
   const f = ctx.farmCleanShot_({ scene: 'bedroom', action: 'sitting, target#hug', player_action: 'sitting, source#hug' }, true);
   assert.strictEqual(f.action, 'sitting, target#hug');
+});
+test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的角色負面；髮色不同不動', () => {
+  const ctx = load(), Y = 'loli, child, childlike, baby face, aged down';
+  const look = { gender: 'f', body: 'black hair, very long hair, blue-purple hair ends, amber eyes, large breasts, silver hairpin' };
+  const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
+  assert.strictEqual(p.chars[0].uc, Y + ', very long hair, blue-purple hair ends, silver hairpin');
+  assert.strictEqual(p.chars[1].uc, Y + ', single hair bun');
+  assert.ok(/^girl, black hair, 1\.3::single hair bun::, amber eyes, mole under eye, large breasts/.test(p.chars[0].prompt));
+  assert.ok(/^girl, black hair, 1\.3::very long hair::, 1\.3::blue-purple hair ends::, amber eyes, large breasts, 1\.3::silver hairpin::/.test(p.chars[1].prompt));
+  const q = ctx.farmImgPrompt_('casino', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
+  assert.strictEqual(q.chars[0].uc, Y);
+  assert.strictEqual(q.chars[1].uc, Y);
+  assert.ok(!/::/.test(q.chars[0].prompt + q.chars[1].prompt));
+  const r = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', others: [{ id: 'doctor', action: 'sitting' }, { id: 'meier', action: 'sitting' }] }, false, null);
+  assert.strictEqual(r.chars[0].uc, Y + ', single white streak, low bun');
+  assert.strictEqual(r.chars[1].uc, Y + ', single hair bun');
+  assert.strictEqual(r.chars[2].uc, Y);
 });
