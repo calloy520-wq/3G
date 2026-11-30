@@ -527,9 +527,9 @@ test('farm：寄發明附配方——只收有寄的物品、欄位清乾淨、�
   assert.strictEqual(c.farmCleanDefs_(null, items), null);
 });
 
-test('farm：借錢——只有錢夫人借，照好感額度與欠款狀態告訴 AI', () => {
+test('farm：借錢——只送給錢夫人，照好感額度與欠款狀態告訴 AI', () => {
   const c = load(farmStubs());
-  assert.ok(c.farmLoanLine_('casino', null).includes('只有錢夫人'));
+  assert.strictEqual(c.farmLoanLine_('casino', null), '', '其他人不帶借錢規則');
   const a = c.farmLoanLine_('qianmom', { cap: 20000, owe: 0, left: 0 });
   assert.ok(a.includes('一成利') && a.includes('最多可以向你借 20 貫'));
   const b = c.farmLoanLine_('qianmom', { cap: 5000, owe: 5500, left: -3 });
