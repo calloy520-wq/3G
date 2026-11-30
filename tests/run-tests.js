@@ -1687,4 +1687,16 @@ test('farm：重畫不再問導演、黑髮兩人同框擋棕髮、第一人稱�
   const lie = c.farmPovReact_('hugging viewer, lying in bed', '').action, up = c.farmPovReact_('hugging viewer, standing', '').action;
   assert.ok(!/incoming hug/.test(lie) && /on side, facing viewer/.test(lie) && /incoming hug/.test(up), '躺著抱不用 incoming hug；站著照舊');
 });
+test('farm：第三人稱站位——做的人不能隔著桌子，推拿梳頭擦背做的人站後面、被做的人坐著背對', () => {
+  const c = load({});
+  const p1 = c.farmThirdStance_({ action: 'sitting at wooden table, source#massaging, looking at player', player: 'sitting on stool, target#massaging, relaxed posture' });
+  assert.ok(!/sitting at wooden table/.test(p1.action) && /source#massaging/.test(p1.action) && /standing behind/.test(p1.action), '她是做的人：拿掉坐在桌邊、補站在後面');
+  assert.ok(/sitting on stool/.test(p1.player) && /facing away/.test(p1.player) && /target#massaging/.test(p1.player) && !/standing behind/.test(p1.player), '主角被按：坐著、背對');
+  const p2 = c.farmThirdStance_({ action: 'sitting in water, target#washing back', player: 'kneeling, source#washing back' });
+  assert.ok(/standing behind/.test(p2.player) && !/kneeling/.test(p2.player) && /facing away/.test(p2.action), '主角替她擦背：方向反過來也成立');
+  const p3 = c.farmThirdStance_({ action: 'standing, mutual#hug, smile', player: 'mutual#hug' });
+  assert.ok(p3.action === 'standing, mutual#hug, smile' && p3.player === 'mutual#hug', '一般擁抱不動');
+  const p4 = c.farmThirdStance_({ action: 'sitting behind counter, source#holding hands', player: 'target#holding hands, standing' });
+  assert.ok(!/counter/.test(p4.action) && !/standing behind/.test(p4.action) && /standing/.test(p4.player), '隔著櫃台牽手：只拿掉櫃台');
+});
 console.log(pass + ' passed');

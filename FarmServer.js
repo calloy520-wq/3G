@@ -1239,7 +1239,7 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 
 /* 導演分兩套（2026-11-30 Alsea）：共用規則一樣，視角規則各自獨立、只載入那一套。
    改第一人稱只動 FARM_DIRECTOR_POV_，改第三人稱只動 FARM_DIRECTOR_THIRD_，另一邊不受影響 */
-const FARM_DIRECTOR_THIRD_CONTACT_ = 'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #; the same action tag goes on both people (her "source#forehead kiss", player "target#forehead kiss"), never a body part alone after #. Get the direction right: the doer is whoever does the verb in her reply and the card (她替妳擦背 = she scrubs the player\'s back even if the player asked for it). A kiss on the lips: both get "mutual#kiss, closed eyes"; in third person nobody looks at the viewer during contact.';
+const FARM_DIRECTOR_THIRD_CONTACT_ = 'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #; the same action tag goes on both people (her "source#forehead kiss", player "target#forehead kiss"), never a body part alone after #. Get the direction right: the doer is whoever does the verb in her reply and the card (她替妳擦背 = she scrubs the player\'s back even if the player asked for it). A kiss on the lips: both get "mutual#kiss, closed eyes"; in third person nobody looks at the viewer during contact. The poses must make the action possible: for anything done to the other one\'s back, shoulders or hair (massage, combing hair, washing the back), the doer is "standing behind" and the receiver is "sitting, facing away"; the doer never stays "sitting at table".';
 const FARM_DIRECTOR_POV_ = 'FIRST-PERSON: the camera is the player\'s eyes. The player is present but NEVER drawn: no hands, arms, sleeves or legs in the frame, no pov hands, not even in the bath or bed. Write only what those eyes SEE of her, never an outside observer\'s description (not "head resting on viewer\'s shoulder", not "in viewer\'s embrace", not "face cupped by viewer"). No # tags for the player. She looks at viewer unless the moment says otherwise. When they touch, frame it close (close-up or upper body) with nothing between her and the camera (no table). Pick her action from this list instead of inventing a sentence: hug (either one hugs) = "incoming hug, reaching towards viewer, outstretched arms, face close to viewer"; she hugs from behind = "hugging viewer from behind, face close to viewer"; kiss on the lips = "incoming kiss, closed eyes, face close to viewer"; she kisses the forehead = "incoming kiss, leaning over viewer, from below"; her face is cupped or chin lifted = "close-up, face focus, head tilted up, looking at viewer, arms at sides" (never her own hands on her face); she leans on the player = "leaning on viewer, looking up at viewer, from above, close-up"; lying together = "lying, on side, facing viewer, pov across bed, face close to viewer"; she washes the player = "holding wet cloth, reaching towards viewer"; her sash is untied = "robe slipping off shoulders, looking back at viewer"; her waist is held = "leaning back toward viewer, blush". GENERAL RULE for anything the player does to her (touching, stroking, kissing her body, anything not listed): do not draw the player; draw HER REACTION as written in her reply: her expression (blush, flushed face, half-closed eyes, parted lips, biting lip, trembling, moaning...), her body response (arched back, shiver, squirming, leaning into the touch, clutching the sheets...) and where she looks. Never write what the player does, not even passively (no "touched by viewer", "being kissed", "waist held", "hand on her cheek"): ignore what the player does completely and write only what SHE does and how she responds. Her reaction is the picture.';
 const FARM_DIRECTOR_POV_CONTACT_ = 'CONTACT: never # tags for the player or the viewer (write "kissing viewer", "hugging viewer"). Only contact between her and someone else in the shot uses source#tag / target#tag / mutual#tag, the same action on both.';
 /* NovelAI 官方說明書重點（.claude/skills/3g-art/SKILL.md 最後一節）：每人一個角色提示詞、顏色黏在衣物上、時間寫成光線標籤、人數與加權由程式處理 */
@@ -1369,7 +1369,7 @@ const FARM_IMG_DAILY_MAX_ = 0;   /* 0 = 不限張數（NovelAI 仍是一次一�
 const FARM_HAND_UC_ = 'bad hands, extra hands, extra arms, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, deformed hands, bad anatomy';
 /* 主負面詞精簡版（2026-11-30 試驗用，預設關；要 Alsea 看過新舊對照圖才決定換不換）：只留成年外觀、手、寫實、文字、線稿這幾類，拿掉一張圖一張圖累積的小修（高腳杯、籌碼、項圈、簾子、額頭紅點、床上蠟燭…）。開發工具用環境變數 UC_LEAN=1 打開 */
 let FARM_UC_LEAN_ = true;
-const FARM_UC_LEAN_TEXT_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, childish, round face, loli, child, aged down, muscular, tan, dark skin, chinese text, garbled text, monochrome, sketch, lineart only';
+const FARM_UC_LEAN_TEXT_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, childish, round face, loli, child, aged down, muscular, tan, dark skin, chinese text, garbled text, monochrome, sketch, lineart only, forehead mark, bindi';   /* 額頭紅點又冒出來（verify-3b4d86e E），單獨加回 */
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
    第三人稱事件圖照這個畫主角（眼色照 assets/hero 立繪，不寫的話每張亂給） */
@@ -1759,8 +1759,35 @@ function farmPostThirdTags_(parts) {
 }
 /* 第三人稱②：她沒拒絕 → 補齊親嘴、脫衣、一般接觸的方向；她拒絕 → 主角欄「得手了」的接觸和她欄對應的 target# 拿掉，她自己推開、擋住的動作照留。
    主角欄被清空時補回站姿，主角一定留在畫面裡（不會掉到第一人稱那條路） */
+/* 【只有第三人稱】方向標對了圖還是畫反（verify-3b4d86e A1：白芷 source#massaging 卻寫她坐在桌邊，NovelAI 就讓坐在後面的主角去按她）：
+   光標 source#／target# 不夠，兩人的站位也要對得上。做的人如果還寫著坐在桌邊、櫃台後，這個姿勢碰不到對方 → 拿掉；
+   推拿、梳頭、擦背這類對著背、肩、頭髮做的事，做的人補「站在後面」，被做的人補「坐著、背對她」 */
+const FARM_BEHIND_ACT_RE_ = /massag|comb(ing)? (her |the )?hair|brush(ing)? (her |the )?hair|braid(ing)? (her |the )?hair|tying (her |the )?hair|wash(ing)? (her |the |player'?s? )?back|scrub(bing)? (her |the |player'?s? )?back|back scrub|drying (her |the )?hair|hug(ging)? from behind|back hug/i;
+function farmThirdStance_(parts) {
+  const tags = function (t) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); };
+  let her = tags(parts.action), pl = tags(parts.player);
+  const src = function (a) { return a.filter(function (x) { return /^source#/i.test(x); }).map(function (x) { return x.replace(/^source#/i, ''); }); };
+  const fix = function (doer, recv) {
+    const acts = src(doer);
+    if (!acts.length) return null;
+    /* 做的人隔著桌子、櫃台碰不到人 */
+    let d = doer.filter(function (x) { return !/^(sitting|seated|standing) (at|behind|by) [^,]*(table|desk|counter)$/i.test(x); }), r = recv.slice();
+    if (acts.some(function (a) { return FARM_BEHIND_ACT_RE_.test(a); })) {
+      d = d.filter(function (x) { return !/^(sitting|seated|kneeling|lying)\b/i.test(x) && !/^(facing|in front of)\b/i.test(x); });
+      if (!d.some(function (x) { return /behind/i.test(x); })) d.push('standing behind');
+      r = r.filter(function (x) { return !/^(standing|facing (her|heroine|player)|looking at (her|heroine|player))\b/i.test(x) && !/behind/i.test(x); });
+      if (!r.some(function (x) { return /^(sitting|seated|kneeling|lying)\b/i.test(x); })) r.push('sitting');
+      if (!r.some(function (x) { return /facing away|back turned|from behind/i.test(x); })) r.push('facing away');
+    }
+    return { d: d, r: r };
+  };
+  const a = fix(her, pl); if (a) { her = a.d; pl = a.r; }
+  const b = fix(pl, her); if (b && !(a && src(her).some(function (x) { return FARM_BEHIND_ACT_RE_.test(x); }))) { pl = b.d; her = b.r; }
+  parts.action = her.join(', '); parts.player = pl.join(', ');
+  return parts;
+}
 function farmPostThirdFix_(parts) {
-  if (!parts.refused) { farmThirdKiss_(parts); farmThirdUndress_(parts); farmThirdContact_(parts); }
+  if (!parts.refused) { farmThirdKiss_(parts); farmThirdUndress_(parts); farmThirdContact_(parts); farmThirdStance_(parts); }
   else {
     const dropTag = function (t, re) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !re.test(x); }).join(', '); };
     parts.player = dropTag(parts.player, /^(source|mutual)#|^hands? (inside|under|on her)|^(groping|grabbing|undressing|pinning|tearing|ripping)\b/i);

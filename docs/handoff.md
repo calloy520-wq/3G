@@ -13,8 +13,8 @@
   2. 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（已從 `tools/nai-gen.js` 拿掉）。
   2b. **絕對不碰任何要錢的功能**（2026-11-29 23:29 使用者規定）：去背只能在 V5 用官方提示詞 `2.1::transparent background::`；NovelAI Director Tools 的 Remove Background、Upscale、Enhance、Inpaint、底圖改圖、Vibe Transfer 等扣點功能一律禁止，使用者同意也不用。程式只准呼叫 `ai/generate-image`（免費範圍參數）和 `user/data`（查額度）。2026-11-29 檢查過：程式、tools、技能都沒有呼叫扣點功能；遊戲 Q 版去背是瀏覽器本機處理（`shrinkChibi`），不花錢。
   3. 出現扣點或 402 立刻全部停工，等使用者親口說恢復。
-  4. 2026-11-29 恢復後改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`），只由美術一組畫；Bug 修正組暫不生圖。
-  5. 2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數），剩下的立繪改由「美術三」用 **V5 Full**（遊戲預設 `nai-diffusion-5-full`）畫；舊美術 thread 停止生圖。排隊照舊，一次只放行一組。
+  4. （當時的安排，已被下面「現行」取代）2026-11-29 恢復後先改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`）。
+  5. （當時的安排）2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數）。**現行（2026-11-30）**：聊天圖、事件圖、立繪、圖鑑卡一律 **V4.5 Full**；只有要透明背景的（Q 版、地圖小物）才用 V5 Full；誰要生圖都先跟大總管排隊，一次只放行一組、一次一張。
   6. **真正的原因補充（2026-11-29 19:18 使用者截圖）**：Opus 的免費 V5 生圖有**使用量上限**（每天回補約 11%，約 190 張），用完就**自動改扣 Anlas**；一萬點很可能是今天大量生圖把免費額度用光後被扣的。目前免費 0%＋額外用量 98%（約 1,695 張，1% ≈ 17 張）。
   7. **遊戲線上生圖改模型（2026-11-29 使用者決定）**：聊天圖 `farmChatImage`、事件圖 `farmEventImage`、主角立繪 `farmPlayerImage` 用 **V4.5 Full**（`NAI_MODEL_V45_`）；Q 版 `farmMakeChibi` 要透明背景，維持 **V5 Full**；發明圖示 `farmInventIcon` 改成**圖鑑卡**（V4.5 Full、不去背，固定模板 `FARM_ICON_CARD_`，外框由 CSS `img.icard` 套）。`buildNaiPayload_` 的 `model` 參數指定（V4.5 拿掉 V5 專用的 complexity 標籤與畫面文字、params_version 3）。所有 V5 請求送出前 `naiQuotaOk_` 讀 `image.novelai.net/user/data` 的剩餘使用量（快取 5 分鐘），估計不到 200 張或讀不到就不送、回「今天生圖額度不足」（Q 版用預設造型、圖示用 emoji）。
   7. **生圖前一定檢查剩餘量**：`tools/nai-quota.js` 讀 `image.novelai.net/user/data` 的 `subscription.usage`（`percent` 免費、`purchasedPercent` 額外），`nai-gen.js`、`real-ai.js` 每張送出前自動檢查：剩餘估計低於 **200 張**（環境變數 `NAI_MIN_IMAGES`）就拒絕送出；送出後 Anlas 變少就報錯停工。`node tools/nai-quota.js` 可隨時查。美術每批回報「這批幾張、累計幾張、剩約幾張」，低於 200 張全部停工、交給使用者決定。

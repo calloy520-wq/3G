@@ -19,8 +19,8 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
   2. 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（已從 `tools/nai-gen.js` 拿掉）。
   2b. **絕對不碰任何要錢的功能**（2026-11-29 23:29 使用者規定）：去背只能在 V5 用官方提示詞 `2.1::transparent background::`；NovelAI Director Tools 的 Remove Background、Upscale、Enhance、Inpaint、底圖改圖、Vibe Transfer 等扣點功能一律禁止，使用者同意也不用。程式只准呼叫 `ai/generate-image`（免費範圍參數）和 `user/data`（查額度）。2026-11-29 檢查過：程式、tools、技能都沒有呼叫扣點功能；遊戲 Q 版去背是瀏覽器本機處理（`shrinkChibi`），不花錢。
   3. 出現扣點或 402 立刻全部停工，等使用者親口說恢復。
-  4. 2026-11-29 恢復後改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`），只由美術一組畫；Bug 修正組暫不生圖。
-  5. 2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數），剩下的立繪改由「美術三」用 **V5 Full**（遊戲預設 `nai-diffusion-5-full`）畫；舊美術 thread 停止生圖。排隊照舊，一次只放行一組。
+  4. （當時的安排，已被下面「現行」取代）2026-11-29 恢復後先改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`）。
+  5. （當時的安排）2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數）。**現行（2026-11-30）**：聊天圖、事件圖、立繪、圖鑑卡一律 **V4.5 Full**；只有要透明背景的（Q 版、地圖小物）才用 V5 Full；誰要生圖都先跟大總管排隊，一次只放行一組、一次一張。
   6. **真正的原因補充（2026-11-29 19:18 使用者截圖）**：Opus 的免費 V5 生圖有**使用量上限**（每天回補約 11%，約 190 張），用完就**自動改扣 Anlas**；一萬點很可能是今天大量生圖把免費額度用光後被扣的。目前免費 0%＋額外用量 98%（約 1,695 張，1% ≈ 17 張）。
   7. **生圖前一定檢查剩餘量**：`tools/nai-quota.js` 讀 `image.novelai.net/user/data` 的 `subscription.usage`（`percent` 免費、`purchasedPercent` 額外），`nai-gen.js`、`real-ai.js` 每張送出前自動檢查：剩餘估計低於 **200 張**（環境變數 `NAI_MIN_IMAGES`）就拒絕送出；送出後 Anlas 變少就報錯停工。`node tools/nai-quota.js` 可隨時查。美術每批回報「這批幾張、累計幾張、剩約幾張」，低於 200 張全部停工、交給使用者決定。
 - 遊戲本身（`buildNaiPayload_`）沒有送透明背景參數，玩家生圖不受影響。
@@ -56,7 +56,7 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 - **畫不好是我的問題**：同一個要求畫不出來就換寫法（加權、換同義標籤、調 `--scale`、換 seed、換構圖），持續試到使用者滿意或使用者喊停；每次回報試了什麼。
 - **使用者說好就是好**：使用者覺得可以的圖，不要再挑剔要求重畫；我看到的問題（手、臉、四肢）照實講一句，決定權在使用者。
 
-僅有的邊界（專案規則，跟畫風無關）：所有人物都是成年人；裸露只在使用者明確要求開成人模式（`--adult`）時才畫，關閉時照下方規則是「性感不露點」；不在免費範圍外花 Anlas。除此之外的畫風、題材、服裝、性感程度都照使用者要求。
+僅有的三條固定邊界（專案規則，跟畫風無關；寫法同 `CLAUDE.md`「配合使用者」第 9 條）：所有人物都是成年人；裸露只在使用者明確要求開成人模式（`--adult`）時才畫，關閉時照下方規則是「性感不露點」；不在免費範圍外花 Anlas。除此之外的畫風、題材、服裝、性感程度都照使用者要求。
 
 ## 工具參數速查（`tools/nai-gen.js`）
 
@@ -98,7 +98,7 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 
 0. **配合使用者**：使用者的判斷就是標準（畫風、尺度、好不好看），說可以就是可以；不要自行加負面詞或收緊成人關閉模式，要收緊先問。使用者定下的新偏好要寫回本技能。
 
-1. **一次只生一張，生完立刻給使用者看**（用 SendUserFile，`display: render`），再生下一張。不要一口氣生好幾張才給。
+1. **一次只生一張，生完立刻給使用者看**（用訊息附件），再生下一張。不要一口氣生好幾張才給。
 2. **免費範圍**：`buildNaiPayload_` 會強制一次 1 張、steps ≤ 28、像素量 ≤ 1024×1024、不用底圖。不要繞過它直接組請求。
 3. **登場人物全部是成年人**：正面提示詞一定寫 `adult woman`（男性角色寫 `adult man`）。
 4. **預設成人模式關閉＝性感但不露點**（不加 `--adult`）。浴巾、乳溝、露肩、開衩、泳裝都可以。
@@ -122,7 +122,7 @@ node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
   --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <髮色髮型>, <眼睛>, <表情>, <兵器與姿勢>, <服裝>, cowboy shot, <背景>"
 ```
 
-生完用 Read 看一下（臉有沒有崩、手有沒有怪、有沒有意外裸露），再用 SendUserFile 給使用者，並簡短說明這張的設定與觀察。
+生完用 Read 看一下（臉有沒有崩、手有沒有怪、有沒有意外裸露），再用訊息附件給使用者，並簡短說明這張的設定與觀察。
 
 先用 `--dry` 可以只看最終提示詞與負面詞，不花任何額度。
 
@@ -301,7 +301,7 @@ node --check Api.js && node tests/run-tests.js
 - 設計過但不用的：梅紫孔雀款（撞錢金鈴）、溫柔藍髮款、爽朗金辮款（檔案在同一資料夾）。
 
 ## NovelAI 官方文件重點（原 本檔最後的「NovelAI 官方文件重點」，2026-11-30 併入）
-來源：`https://docs.novelai.net/en/image/multiplecharacters/`、`/en/image/tags/`、`/en/image/strengthening-weakening/`。遊戲用的是 `nai-diffusion-5-full`（V5）。
+來源：`https://docs.novelai.net/en/image/multiplecharacters/`、`/en/image/tags/`、`/en/image/strengthening-weakening/`。遊戲的聊天圖、事件圖、立繪、圖鑑卡用 `nai-diffusion-4-5-full`（V4.5），只有 Q 版用 `nai-diffusion-5-full`（V5）；下面標「只有 V5」的不適用 V4.5。
 
 ### 多人（Multi-Character Prompting）
 - **V5 最多 22 個角色**（V4 是 6 個）。分成一個 base prompt＋每人一個 character prompt，目的是「讓資訊不要互相洩漏」。
