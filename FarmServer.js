@@ -1114,7 +1114,7 @@ const FARM_DIRECTOR_THIRD_CONTACT_ = 'CONTACT: when both people are drawn, mark 
 const FARM_DIRECTOR_POV_ = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. No # tags for the player. Her contact with the player is seen from the player\'s eyes and MUST show in her action, close-up: hug = "hugging viewer, arms around viewer, face close to viewer"; hug from behind = "hugging viewer from behind, chin on viewer\'s shoulder, face close to viewer"; kiss on the lips = "incoming kiss, leaning toward viewer, closed eyes"; kiss on the forehead = "incoming kiss, kissing viewer\'s forehead, leaning toward viewer"; she washes or scrubs the player = "washing viewer, holding wet cloth toward viewer". The player\'s own touch on her = "pov hands" (e.g. "pov hands, hand on her cheek").';
 const FARM_DIRECTOR_POV_CONTACT_ = 'CONTACT: never # tags for the player or the viewer (write "kissing viewer", "hugging viewer"). Only contact between her and someone else in the shot uses source#tag / target#tag / mutual#tag, the same action on both.';
 /* NovelAI 官方說明書重點（docs/novelai-official.md）：每人一個角色提示詞、顏色黏在衣物上、時間寫成光線標籤、人數與加權由程式處理 */
-const FARM_DIRECTOR_NAI_ = 'NOVELAI (official docs): every person is drawn from a separate character prompt, so keep each person\'s outfit, colors and pose inside her own fields and stick the color to the item ("light blue hanfu", "red silk sash", never a bare color word). Never write people counts (1girl, 2girls) or names; the game adds them. Time of day goes in "scene" as light tags ("night, moonlight", "candlelight", "sunset", "morning sunlight"), never clock numbers like 20:00. Plain comma tags only: no {}, [] or :: weights, the game adds weights.';
+const FARM_DIRECTOR_NAI_ = 'NOVELAI (official docs): every person is drawn from a separate character prompt, so keep each person\'s outfit, colors and pose inside her own fields and stick the color to the item ("light blue hanfu", "red silk sash", never a bare color word). Never write people counts (1girl, 2girls) or names; the game adds them. Time of day goes in "scene" as light tags ("night, moonlight", "candlelight", "sunset", "morning sunlight"), never clock numbers like 20:00. Plain comma tags only: no {}, [] or :: weights, the game adds weights. In intimate scenes (bath, hot spring, bed, under the blanket, nude) nobody holds anything: no fan, flute, weapon, book or other hand prop unless the story itself brings it in; keep only small worn items that identify her (hair ornament).';
 const FARM_DIRECTOR_NAI_POV_ = ' The player is the camera: the player\'s sleeves on "pov hands" are added from her wardrobe, so do not invent a color for them.';
 const FARM_DIRECTOR_NAI_THIRD_ = ' The player\'s clothes go only in "player_outfit" with the color of what she wears now (her wardrobe, e.g. "light blue hanfu, white sash"); never put the player\'s colors on the heroine or the heroine\'s on the player. Each # action gets exactly ONE role per person: never write both source#x and target#x in the same field; the doer\'s field gets source#x and the receiver\'s field gets target#x, and only when both do it to each other write mutual#x in both fields.';
 function farmDirectorView_(third, look, nOthers) {
@@ -1539,6 +1539,27 @@ function farmKeepOrnament_(parts, story) {
   (parts.others || []).forEach(function (o) { if (o) ['outfit', 'action', 'expression'].forEach(function (k) { o[k] = strip(o[k]); }); });
   return parts;
 }
+/* 親密場景（泡澡、溫泉、被窩、床上、裸身）不拿東西（Alsea 2026-11-30：錢金鈴拿著扇子泡澡很怪）：手持物品（扇子、笛子、兵器、書、算盤…）拿掉，
+   劇情自己提到那樣東西才留；髮飾這類戴在身上、認得出是誰的小配件不動。兩個視角共用 */
+const FARM_HELD_RE_ = /\b(fan|flute|sword|spear|blade|dagger|saber|halberd|bow|quiver|whip|book|scroll|abacus|ledger|brush|pipa|guqin|zither|lute|instrument|umbrella|parasol|pipe|hammer|tongs|hoe|basket|medicine box|dice|weapon)s?\b/i;
+const FARM_HELD_ZH_ = { fan: '扇', flute: '笛|簫', sword: '劍', spear: '槍|矛', blade: '刀', dagger: '匕首|刀', saber: '刀', halberd: '戟', bow: '弓', quiver: '箭', whip: '鞭', book: '書|冊', scroll: '卷|信', abacus: '算盤', ledger: '帳', brush: '筆', pipa: '琵琶', guqin: '琴', zither: '琴|箏', lute: '琵琶|琴', instrument: '琴|琵琶|笛|簫', umbrella: '傘', parasol: '傘', pipe: '煙', hammer: '鎚|錘', tongs: '鉗', hoe: '鋤', basket: '籃|簍', 'medicine box': '藥箱', dice: '骰', weapon: '兵器|武器|劍|槍|刀' };
+function farmNoProps_(parts, story) {
+  const all = [parts.scene, parts.outfit, parts.action].join(' ');
+  if (!(FARM_NUDE_RE_.test(all) || /hot spring|onsen|bath|\bbed\b|futon|under (the )?blanket|towel|sleepwear|nightgown/i.test(all))) return parts;
+  const st = String(story || '');
+  const strip = function (t) {
+    if (typeof t !== 'string') return t;
+    return t.split(',').map(function (x) { return x.trim(); }).filter(function (x) {
+      const m = x.match(FARM_HELD_RE_);
+      if (!m || /hair|earring|ornament|ribbon|bow tie|elbow|bowing/i.test(x)) return true;
+      const zh = FARM_HELD_ZH_[m[1].toLowerCase()];
+      return !!(zh && new RegExp(zh).test(st));
+    }).join(', ');
+  };
+  ['outfit', 'action', 'player'].forEach(function (k) { parts[k] = strip(parts[k]); });
+  (parts.others || []).forEach(function (o) { if (o) { o.outfit = strip(o.outfit); o.action = strip(o.action); } });
+  return parts;
+}
 function farmChatImage(name, charId, mood, scene, adult, ctx) {
   farmSetStyle_(ctx && ctx.style);
   const g = FARM_CAST_[charId];
@@ -1581,6 +1602,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   /* 在床上（同床、被窩）：補室內與床，不然會畫成戶外露台（playthrough3 08）。兩個視角共用 */
   if (/同床|被窩|床上/.test([c.place, c.card && c.card.where].join(' ')) && !FARM_MOVE_RE_.test([c.msg, c.reply].join(' '))) ['indoors', 'on bed', 'bed sheet'].forEach(function (w) { if (String(parts.scene || '').toLowerCase().indexOf(w) < 0) parts.scene = [parts.scene, w].filter(Boolean).join(', '); });
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
+  farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   if (!third) parts.action = farmPovSleeve_(parts.action, c.look, saidBare || /同床|被窩|溫泉|泡湯|泡澡/.test(String(c.place || '')));   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
   const out = farmDrawCast_(name, charId, parts, adult);
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }), player: farmTags_(parts.playerOutfit, 80) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
@@ -1620,6 +1642,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   }
   parts.heat = c.heat;
   farmKeepOrnament_(parts, [c.story, c.msg, c.reply, ev.title, ev.text].join(' '));
+  farmNoProps_(parts, [c.story, c.msg, c.reply, ev.title, ev.text].join(' '));
   const out = farmDrawCast_(name, charId, parts, adult);
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }) };   /* 同床後的睡前聊聊接續用 */
   return out;

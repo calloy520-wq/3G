@@ -1417,4 +1417,13 @@ test('farm：誰對誰做——導演寫 player#source# 時換算到對的那一
   const ok = c.farmPairContact_('source#forehead kiss', 'target#forehead kiss');
   assert.ok(ok.her === 'source#forehead kiss' && ok.player === 'target#forehead kiss', '本來就對的不動');
 });
+test('farm：親密場景不拿東西（扇子泡澡），劇情提到才留，髮飾不動', () => {
+  const c = load();
+  const p = c.farmNoProps_({ scene: 'hot spring, night', outfit: 'nude, completely nude', action: 'sitting in water, holding gold fan, looking at viewer, gold hair ornament', others: [{ id: 'xue', outfit: 'nude', action: 'holding sword, smiling' }] }, '（她靠著妳）');
+  assert.strictEqual(p.action, 'sitting in water, looking at viewer, gold hair ornament'); assert.strictEqual(p.others[0].action, 'smiling');
+  const q = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'sleepwear', action: 'lying on bed, holding round hand fan' }, '她拿扇子替妳搧風');
+  assert.ok(/hand fan/.test(q.action), '劇情提到扇子就留');
+  const r = c.farmNoProps_({ scene: 'tavern', outfit: 'red hanfu', action: 'holding gold fan' }, '');
+  assert.ok(/gold fan/.test(r.action), '平常場景照拿');
+});
 console.log(pass + ' passed');
