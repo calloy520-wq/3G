@@ -1,7 +1,7 @@
 # 桃源鎮角色表（全部是成年女性，名字皆原創）
 
 
-長相提示詞與 seed 的正本在 `FarmServer.js` 的 `FARM_CAST_`（每回合生圖也用它）；立繪在 `assets/npc/`、`assets/portraits/`。
+長相提示詞與 seed 的**唯一標準**在 `FarmServer.js` 的 `FARM_CAST_`（每回合生圖也用它；只寫髮色、髮型、眼色、胸部大小，最多一個身上特徵，不寫髮飾、武器、道具），其他文件不另寫外觀；立繪在 `assets/npc/`、`assets/portraits/`。
 遊戲規則（出沒地點、喜好、結婚條件、婚後加成）在 `Farm.html` 的 `CAST`。
 
 | 角色 | 身分 | 在哪裡 | 結婚條件（另需好感 100＋同心結 3000 文） | 婚後加成 |
@@ -60,7 +60,5 @@
 
 ## 隱藏角色：青樓老闆娘（2026-11-29 外型定案，名字、劇情待定）
 - 香凝閣真正的老闆娘，三位青樓姑娘（沈香凝、冷月、蘇媚兒）都被娶走後才出現。成年女性，成熟但年輕美麗（不要畫老）。
-- 外型：銀白直長髮、頭兩側紅色彼岸花加紅流蘇髮飾、紅眼、上挑眼、紅眼影、大胸（large，跟錢金鈴同級）；紅黑交領長衫（黑外袍、紅內衫、金繡、露乳溝）、手持團扇；冷豔微笑。
+- 外型：白色直長髮、紅眼、大胸（large）。外觀以 `FARM_CAST_` 為準，不寫髮飾、道具。
 - 立繪（V4.5 Full 淡水彩背景）：`/mnt/project-files/qa/portraits-v45/madam/madam-final-{clothed,nude}.png`，提示詞在同名 .txt。
-- 外型提示詞：`mature female, young adult, white hair, silver hair, very long hair, straight hair, red spider lily, hair flower, multiple hair flowers, red flowers on both sides of head, red tassel hair ornament, red eyes, tsurime, red eyeshadow, large breasts`；服裝 `chinese clothes, red and black hanfu, black outer robe, red inner robe, gold embroidery, cleavage, wide sleeves, holding hand fan, round fan`；表情 `cold smile, closed mouth`。
-- 跟尹玲瓏（銀髮雙丸子、黑旗袍）要分開：老闆娘是放下的直長髮、紅彼岸花、紅黑漢服。

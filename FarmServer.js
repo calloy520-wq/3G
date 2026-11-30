@@ -482,7 +482,7 @@ const FARM_CAST_ = {
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給大家，像大姊頭一樣照顧所有人',
     persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去）。姊妹們欠縣城萬利錢莊（縣令表親開的）五十貫高利貸，她為了還債什麼活都接；錢夫人答應替她還債，她才替錢夫人來談買主角的地，被燕紅綾打敗、被主角感化，錢莊逼她砸店時倒戈，帶姊妹們到主角農場做工，錢莊的借據後來被州府判作廢。粗聲粗氣、自稱「老娘」、嘴硬心軟、講義氣；其實很怕別人對她好，一被誇就臉紅。',
     look: 'dark red hair, high ponytail, yellow eyes, scar on cheek, large breasts',
-    outfit: 'red bandana around neck, chinese clothes, black hanfu, crossed collar, short sleeves, torn clothes, red trim, bandaged arm, black sash',
+    outfit: 'chinese clothes, black hanfu, crossed collar, short sleeves, torn clothes, red trim, black sash',
     expr: 'confident smile',
     ucC: 'masculine, broad shoulders, thick scar, purple hair',
     ucN: 'masculine, broad shoulders, thick scar, purple hair, 1.4::huge breasts::, gigantic breasts' },
@@ -530,7 +530,7 @@ const FARM_CAST_ = {
     harem: '嘴上嫌吵，其實最照顧家裡每一個人；把香凝、媚兒、冷月當自己帶大的妹妹，看她們過得好就安心',
     persona: '香凝閣真正的老闆娘，二十八、九歲的成年女子，平常待在後樓不見客。冷豔、話少帶刺、愛試探人，其實很溫柔，只是不太會說軟話。年輕時在別的樓裡當過頭牌，存了十年錢替自己贖身，買下香凝閣，立下規矩：姑娘只賣藝，遇到真心的人一文錢都不收、放她走。沈香凝家道中落是她接來的（閣名為香凝而改），冷月受傷倒在後巷是她撿回來的，蘇媚兒街頭賣藝被欺負是她帶回來的。三人都嫁給主角後她才露面，試探主角只是想確定三個妹妹跟對了人。手上總拿著團扇。',
     look: 'white hair, very long hair, straight hair, red eyes, large breasts',
-    outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves, holding round hand fan',
+    outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves',
     expr: 'cold smile' },
 
 };
