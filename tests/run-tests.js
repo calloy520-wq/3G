@@ -364,6 +364,8 @@ test('farm：幫忙先記成待處理，主人在自己農場時會收到通知�
 
 test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，表情會同步', () => {
   const c = load(farmStubs());
+  c.farmSave('小藍', JSON.stringify({ v: 3, money: 500, bag: { radish: 3 }, mat: { wood: 5 } }), 0);
+  c.farmSave('小紅', JSON.stringify({ v: 3, money: 10, bag: { cabbage: 2, egg: 2, fish_gold: 1 }, seeds: { melon: 1 } }), 0);
   c.farmSendGift('小藍', '小紅', { 'bag.radish': 3, 'mat.wood': 0, 'hack': 9 });
   c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 });
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false).mail, true);
@@ -372,13 +374,24 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(JSON.stringify(box[0].items), '{"bag.radish":3}');
   assert.strictEqual(box[1].type, 'offer');
   assert.strictEqual(c.farmTakeMail('小紅').length, 0);
-  c.farmAnswerOffer('小紅', box[1], true);
-  c.farmAnswerOffer('小紅', { from: '小藍', give: { 'mat.wood': 5 }, want: { 'bag.cabbage': 2 } }, false);
+  /* 偽造回覆：改內容只認伺服器記的；沒有記錄的不寄 */
+  const r1 = c.farmAnswerOffer('小紅', { id: box[1].id, from: '小藍', give: { money: 99999 }, want: { 'bag.cabbage': 1 } }, true);
+  assert.strictEqual(r1.ok, true); assert.strictEqual(r1.give['mat.wood'], 5);
+  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], true).gone, true, '同一筆不能回覆兩次');
+  assert.strictEqual(c.farmAnswerOffer('小紅', { id: 'fake1', from: '小藍', give: { money: 99999 }, want: {} }, false).gone, true, '偽造的邀請不會退回東西');
+  c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 });
+  const box2 = c.farmTakeMail('小紅');
+  assert.strictEqual(c.farmAnswerOffer('小綠', box2[0], false).gone, true, '不是收件人不能回覆');
+  c.farmAnswerOffer('小紅', box2[0], false);
   const back = c.farmTakeMail('小藍');
+  assert.strictEqual(back.length, 2);
   assert.strictEqual(back[0].type, 'traded'); assert.strictEqual(back[0].items['bag.cabbage'], 2);
   assert.strictEqual(back[1].type, 'returned'); assert.strictEqual(back[1].items['mat.wood'], 5);
   assert.throws(() => c.farmSendGift('小紅', '小紅', { money: 1 }), /自己/);
   assert.throws(() => c.farmSendGift('小紅', '小藍', { hack: 1 }), /沒有選/);
+  assert.throws(() => c.farmSendGift('小紅', '小藍', { money: 99999 }), /不夠/, '存檔裡沒那麼多錢不能寄');
+  assert.throws(() => c.farmSendGift('沒存檔的人', '小藍', { money: 1 }), /存檔/);
+  assert.throws(() => c.farmOffer('小紅', '小藍', { money: 99999 }, { 'mat.wood': 1 }), /不夠/);
   assert.strictEqual(c.farmSendGift('小紅', '小藍', { 'bag.egg': 2, 'bag.fish_gold': 1, 'seeds.melon': 1, 'bag.Bad-Key': 3 }).ok, true);
   const mail = c.farmTakeMail('小藍');
   assert.strictEqual(JSON.stringify(mail[mail.length - 1].items), '{"bag.egg":2,"bag.fish_gold":1,"seeds.melon":1}');

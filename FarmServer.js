@@ -244,10 +244,24 @@ function farmCleanDefs_(defs, items) {
   });
   return n ? out : null;
 }
+/* 寄出去的東西要真的在寄件人雲端存檔裡（防止用開發者工具憑空寄錢寄東西）；前端送出前會先存檔 */
+function farmOwns_(name, items) {
+  const sh = farmSheet_(), row = farmFindRow_(sh, name);
+  if (!row) throw new Error('找不到妳的存檔');
+  let S = null;
+  try { S = JSON.parse(farmReadRow_(sh, row).json); } catch (e) { S = null; }
+  if (!S) throw new Error('讀不到妳的存檔');
+  Object.keys(items).forEach(function (k) {
+    const p = k.split('.'), have = Number(p.length === 1 ? S[k] : (S[p[0]] || {})[p[1]]) || 0;
+    if (have < items[k]) throw new Error('存檔裡的東西不夠（剛拿到的話等幾秒存好檔再送）');
+  });
+}
 function farmSendGift(from, to, items, defs) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   if (f === t) throw new Error('不能送給自己');
-  const it = farmCleanItems_(items), mail = { type: 'gift', from: f, items: it }, dd = farmCleanDefs_(defs, it);
+  const it = farmCleanItems_(items);
+  farmOwns_(f, it);
+  const mail = { type: 'gift', from: f, items: it }, dd = farmCleanDefs_(defs, it);
   if (dd) mail.defs = dd;
   return farmPushMail_(t, mail);
 }
@@ -257,15 +271,28 @@ function farmOffer(from, to, give, want, defs) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   if (f === t) throw new Error('不能跟自己交易');
   const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-  const g = farmCleanItems_(give), mail = { type: 'offer', id: id, from: f, give: g, want: farmCleanItems_(want) }, dd = farmCleanDefs_(defs, g);
+  const g = farmCleanItems_(give), w = farmCleanItems_(want);
+  farmOwns_(f, g);
+  const mail = { type: 'offer', id: id, from: f, give: g, want: w }, dd = farmCleanDefs_(defs, g);
   if (dd) mail.defs = dd;
+  /* 伺服器自己記住這筆交易（誰提的、給誰、內容），回覆時只認這份，不認前端送回來的 */
+  PropertiesService.getScriptProperties().setProperty('offer:' + id, JSON.stringify({ from: f, to: t, give: g, want: w, t: Date.now() }));
   return farmPushMail_(t, mail);
 }
 
 function farmAnswerOffer(name, offer, accept, defs) {
-  const n = farmCleanName_(name), proposer = farmCleanName_(offer && offer.from);
-  if (accept) { const w = farmCleanItems_(offer.want), mail = { type: 'traded', from: n, items: w, id: offer.id }, dd = farmCleanDefs_(defs, w); if (dd) mail.defs = dd; return farmPushMail_(proposer, mail); }
-  return farmPushMail_(proposer, { type: 'returned', from: n, items: farmCleanItems_(offer.give), id: offer.id });
+  const n = farmCleanName_(name), id = String(offer && offer.id || '').replace(/[^a-z0-9]/g, '').slice(0, 30);
+  const props = PropertiesService.getScriptProperties();
+  let o = null;
+  try { o = JSON.parse(props.getProperty('offer:' + id) || 'null'); } catch (e) { o = null; }
+  if (!id || !o || o.to !== n) return { ok: false, gone: true };   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
+  if (accept) {
+    farmOwns_(n, o.want);
+    const mail = { type: 'traded', from: n, items: o.want, id: id }, dd = farmCleanDefs_(defs, o.want); if (dd) mail.defs = dd;
+    farmPushMail_(o.from, mail);
+  } else farmPushMail_(o.from, { type: 'returned', from: n, items: o.give, id: id });
+  props.deleteProperty('offer:' + id);
+  return { ok: true, give: o.give, want: o.want };
 }
 
 function farmTakeMail(name) {

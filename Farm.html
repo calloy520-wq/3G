@@ -176,6 +176,7 @@
   .gfaces { display: flex; gap: 8px; justify-content: center; margin: 4px 0 6px; }
   .gface { text-align: center; flex: 1 1 0; min-width: 0; max-width: 30%; }
   .gface img { width: 100%; max-width: 110px; }
+  .gface img.portrait { aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 4%; border-radius: 50%; max-width: 84px; border: 2px solid #b58a4a; background: #fbf3e2; }
   .gface b { display: block; font-size: 14px; white-space: nowrap; } .gface small { display: block; font-size: 10px; white-space: nowrap; overflow: hidden; }
   /* 群聊下方「一對一」的人名：一排放得下，不折行；太窄就橫向捲動 */
   .gone { flex-wrap: nowrap !important; overflow-x: auto; gap: 4px; justify-content: flex-start; }
@@ -2305,6 +2306,8 @@
     if (!d || typeof d !== 'object' || !d.plots) return null;
     var f = freshState();
     ['day', 'minutes', 'money', 'stamina', 'water', 'shipped'].forEach(function (k) { if (typeof d[k] !== 'number' || !isFinite(d[k])) d[k] = f[k]; });
+    if (d.money < 0) d.money = 0;   /* 壞掉或被改過的存檔：錢不能是負的、好感夾在範圍內 */
+    if (d.gen && typeof d.gen === 'object') Object.keys(d.gen).forEach(function (id) { var st = d.gen[id]; if (!st || typeof st !== 'object') return; var lo = st.married || st.joined ? 0 : -30, a = Number(st.aff); st.aff = isFinite(a) ? Math.max(lo, Math.min(100, Math.round(a))) : 0; });
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (!d.known || typeof d.known !== 'object') d.known = {};
@@ -2985,7 +2988,7 @@
     if (b.dataset.gchat) return groupChat();
     if (b.dataset.scene) { closePanel(); return playScene(b.dataset.scene); }
     if (b.dataset.replay) { closePanel(); return replayScene(b.dataset.replay); }
-    if (b.dataset.hallscene) { closePanel(); return playHall(b.dataset.hallscene); }
+    if (b.dataset.hallscene) { closePanel(); return b.dataset.hallscene === hallScene() ? playHall(b.dataset.hallscene) : toast('這段劇情現在還看不到'); }   /* 只能播現在輪到的那一場 */
     if (b.dataset.artstyle) { try { localStorage.setItem('farm_style', b.dataset.artstyle); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.view) { try { localStorage.setItem('farm_view', b.dataset.view); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
@@ -4103,7 +4106,9 @@
     if (ci) ci.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatGeneral(id); } });
     if (first) cloudSave('force');
   }
+  var CHAT_BUSY = false;   /* 回覆回來前不再送（Enter 連按、按鈕 disabled 擋不住鍵盤） */
   function chatGeneral(id, sorry, preset) {
+    if (CHAT_BUSY) return;
     var inp = document.getElementById('chatIn'), msg = preset ? preset.msg : (inp && inp.value || '').trim();
     var g = CAST[id], st = gstate(id), T = affTier(st.aff);
     sorry = !!sorry && T > 0;
@@ -4113,7 +4118,9 @@
     if (!sorry && T === 3 && st.brushDay === S.day) return toast('她不想再理妳了，今天只能道歉');
     if (sorry && T === 3 && st.sorryDay === S.day) return toast('今天已經道歉過了，明天再試');
     var btn = panel.querySelector(sorry ? '[data-sorry]' : '[data-chat]'); if (btn) { btn.disabled = true; btn.textContent = g.name + '想了想……'; }
+    CHAT_BUSY = true; var unlock = setTimeout(function () { CHAT_BUSY = false; }, 60000);   /* 萬一一直沒回應，一分鐘後放開 */
     var done = function (reply, mood, delta, summary, scene, card) {
+      CHAT_BUSY = false; clearTimeout(unlock);
       diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
@@ -4130,7 +4137,7 @@
     if (!HAS_GAS) { setTimeout(function () { done(g.lines[Math.floor(Math.random() * g.lines.length)] + '（試玩版沒有連 AI，上線後就能自由對話、每回合生圖）', 'smile', 1, st.mem.summary, ''); }, 300); return; }
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
-      .withFailureHandler(function (err) { openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
+      .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
       .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : '') });
   }
   /* 戀人互通記憶：跟 A 聊天時，把玩家最近跟另一半 B 一對一聊的內容帶給 A（三人聊天 A 本來就在場，不重複帶） */
@@ -4720,7 +4727,7 @@
     ctx.drawImage(im, sx, sy, sw, sw, bx - r, by - size, size, size); ctx.restore();
     ctx.strokeStyle = '#b58a4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by - r, r, 0, Math.PI * 2); ctx.stroke();
   }
-  function faceAttr(id) { var f = genImg(id, 'smile'); return f ? ' onerror="this.onerror=null;this.src=\'' + f + '\'"' : ' onerror="this.style.visibility=\'hidden\'"'; }
+  function faceAttr(id) { var f = genImg(id, 'smile'); return f ? ' onerror="this.onerror=null;this.className=\'portrait\';this.src=\'' + f + '\'"' : ' onerror="this.style.visibility=\'hidden\'"'; }
   function crewIds() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && (st.joined || st.married) && !isMgr(id) && !atPost(id); }); }
   function crewPts(id) { var g = CAST[id], st = gstate(id); return g.join ? g.join.pts * (st.married ? 1.5 : 1) : 0; }
   function crewCanWork(id) { var st = gstate(id); return (st.joined || st.married) && CAST[id].join && (st.work || 'auto') !== 'rest' && (st.used || 0) < crewPts(id); }
@@ -5501,22 +5508,24 @@
     if (qty(g.k) < g.n) return toast(ITEM_NAME[g.k] + '不夠');
     var items = {}; items[g.k] = g.n;
     showPanel('<h2>送禮中…</h2>');
-    google.script.run.withSuccessHandler(function () {
+    syncThen(function () { google.script.run.withSuccessHandler(function () {
       addQty(g.k, -g.n); refreshHud(); cloudSave('force');
       showPanel('<h2>送出了</h2><p>送給' + esc(to) + '：' + esc(itemsText(items)) + '。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
       myEmote = { e: 'heart', until: now + 3 }; PRES.lastSend = 0;
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items, invDefsFor(items));
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items, invDefsFor(items)); });
   }
+  /* 先把存檔存上雲端再寄（伺服器會照雲端存檔核對東西夠不夠） */
+  function syncThen(fn) { cloudSave('force'); var t0 = Date.now(); (function w() { if (!CLOUD.busy || Date.now() - t0 > 8000) return fn(); setTimeout(w, 200); })(); }
   function sendOffer(to) {
     var g = readDeal('tGive', 'tGiveQty'), w = readDeal('tWant', 'tWantQty');
     if (!g.n || !w.n) return toast('數量要大於 0');
     if (qty(g.k) < g.n) return toast(ITEM_NAME[g.k] + '不夠');
     var give = {}, want = {}; give[g.k] = g.n; want[w.k] = w.n;
     showPanel('<h2>送出交易邀請…</h2>');
-    google.script.run.withSuccessHandler(function () {
+    syncThen(function () { google.script.run.withSuccessHandler(function () {
       addQty(g.k, -g.n); refreshHud(); cloudSave('force');
       showPanel('<h2>邀請送出了</h2><p>妳出 ' + esc(itemsText(give)) + '，想換' + esc(to) + '的 ' + esc(itemsText(want)) + '。</p><p>妳的東西先交給交易所保管：對方接受就會收到換來的東西，拒絕就退回給妳。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want, invDefsFor(give));
+    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want, invDefsFor(give)); });
   }
   /* 收信：禮物、交易完成、退回直接入帳；交易邀請存進自己的存檔，等回覆（不會因為關網頁而遺失） */
   var mailBusy = false;
@@ -5555,13 +5564,15 @@
     var o = S.inbox[0]; if (!o) return closePanel();
     if (accept && !Object.keys(o.want).every(function (k) { return qty(k) >= o.want[k]; })) return toast('東西不夠');
     showPanel('<h2>回覆中…</h2>');
-    google.script.run.withSuccessHandler(function () {
+    syncThen(function () { google.script.run.withSuccessHandler(function (r) {
       S.inbox.shift();
+      if (r && r.gone) { refreshHud(); cloudSave('force'); return showPanel('<h2>這筆交易已經失效</h2><p>交易所找不到這筆邀請（可能已經回覆過，或是很久以前的），就先收起來了。</p><div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>'); }
+      if (r && r.give) { o.give = r.give; o.want = r.want; }   /* 以交易所記的內容為準 */
       if (accept) { var gv = takeDefs(o.defs, o.give); Object.keys(o.want).forEach(function (k) { addQty(k, -o.want[k]); }); Object.keys(gv).forEach(function (k) { if (ITEM_NAME[k]) addQty(k, gv[k]); }); }
       refreshHud(); cloudSave('force');
       showPanel('<h2>' + (accept ? '交易完成' : '已婉拒') + '</h2><p>' + (accept ? '妳得到 ' + esc(itemsText(o.give)) + '，' + esc(o.from) + '會收到 ' + esc(itemsText(o.want)) + '。' : esc(o.from) + '的東西會退回給他。') + '</p>' +
         '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>');
-    }).withFailureHandler(function () { showPanel('<h2>連線失敗</h2><p>交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept, accept ? invDefsFor(o.want) : null);
+    }).withFailureHandler(function (err) { showPanel('<h2>沒回覆成功</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '。交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept, accept ? invDefsFor(o.want) : null); });
   }
 
   /* ---------- HUD ---------- */
