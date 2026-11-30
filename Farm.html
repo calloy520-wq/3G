@@ -2918,7 +2918,7 @@
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
-    if (b.dataset.redo) { var rd = CHAT_REDO; if (!rd || document.getElementById('imgWait')) return; return drawChatImage(rd.id, rd.mood, rd.scene, rd.msg, rd.reply, rd.card, { prev: rd.prev, direct: b.dataset.redo === 'seed' ? rd.direct : null }); }
+    if (b.dataset.redo) { var rd = CHAT_REDO; if (!rd || document.getElementById('imgWait')) return; return drawChatImage(rd.id, rd.mood, rd.scene, rd.msg, rd.reply, rd.card, { prev: shotSameView(rd.prev), direct: b.dataset.redo === 'seed' && rd.view === viewMode() ? rd.direct : null }); }
     if (b.dataset.sleep) { closePanel(); return newDay(false); }
     if (b.dataset.bedpick) { var bp = b.dataset.bedpick, bi = BED_PICK.indexOf(bp); if (bi >= 0) BED_PICK.splice(bi, 1); else if (BED_PICK.length < PARTY_MAX) BED_PICK.push(bp); else toast('最多 ' + PARTY_MAX + ' 位'); return openBed(); }
     if (b.dataset.bedwith) {
@@ -3098,7 +3098,6 @@
     }
     if (b.dataset.imgtoggle) { setImgOn(!imgOn()); return openImgSettings(); }
     if (b.dataset.adult === 'ask') return showPanel('<h2>開啟成人模式？</h2><p>開啟後，聊天與事件生圖不再排除裸露內容。請確認妳已年滿 18 歲，並且在私人場合遊玩。</p><div class="btns"><button type="button" data-imgset="1">取消</button><button class="main" type="button" data-adult="on">我已滿 18 歲，開啟</button></div>');
-    if (b.dataset.heat) { S.heat = b.dataset.heat; cloudSave('force'); toast('尺度：' + HEATS.filter(function (h) { return h[0] === S.heat; })[0][1]); return openImgSettings(); }
     if (b.dataset.adult === 'on') { setAdult(true); toast('成人模式已開啟'); return openImgSettings(); }
     if (b.dataset.adult === 'off') { setAdult(false); toast('成人模式已關閉'); return openImgSettings(); }
     if (b.dataset.imgclear) { imgClear(); toast('本機圖片已清除'); return openImgSettings(); }
@@ -4301,14 +4300,16 @@
   function naiRetry(tries, waitId, again) { var w = document.getElementById(waitId); if (w) w.textContent = '（排隊中，稍等一下再畫…）'; setTimeout(function () { again(tries + 1); }, 3000 + Math.floor(Math.random() * 4000)); }
   /* 聊天圖下面的兩顆按鈕：🎲 重畫＝同一份導演結果換種子（構圖不滿意）；🎬 重新導演＝導演重新讀這回合（圖文不符）。只記最近一張，不存檔 */
   var CHAT_REDO = null;
+  /* 人稱換了：上一張只接地點、穿著、在場的人，姿勢和主角欄是另一個人稱的，不帶 */
+  function shotSameView(sh) { return !sh || sh.view === viewMode() ? sh : { scene: sh.scene, outfit: sh.outfit, who: sh.who, day: sh.day }; }
   function redoBar(id) { return CHAT_REDO && CHAT_REDO.id === id ? '<div id="imgRedo" style="margin-top:4px"><button type="button" data-redo="seed" style="font-size:12px;padding:3px 8px">🎲 重畫</button> <button type="button" data-redo="dir" style="font-size:12px;padding:3px 8px">🎬 重新導演</button></div>' : ''; }
   function drawChatImage(id, mood, scene, msg, reply, card, redo) {
-    var say = document.getElementById('chatSay'), prevShot = redo ? redo.prev : (CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? CHAT_SHOT[id] : null);
+    var say = document.getElementById('chatSay'), prevShot = redo ? redo.prev : (CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? shotSameView(CHAT_SHOT[id]) : null);
     var oldBar = document.getElementById('imgRedo'); if (oldBar) oldBar.remove();
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     (function go(tries) { google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); CHAT_REDO = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, prev: prevShot, direct: res.direct || null }; if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, action: res.shot.action, who: res.shot.who, player: res.shot.player, day: S.day };
+      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); CHAT_REDO = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, prev: prevShot, direct: res.direct || null, view: viewMode() }; if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, action: res.shot.action, who: res.shot.who, player: res.shot.player, day: S.day, view: viewMode() };
       var w = document.getElementById('imgWait'); if (w) w.remove();
       var pic = document.getElementById('chatPic');
       if (pic && !veil.hidden && panel.querySelector('[data-chat="' + id + '"]')) {
@@ -4407,8 +4408,7 @@
     return notes.join('；');
   }
   /* 尺度膠囊：只在成人模式開啟時有效，存在存檔（S.heat），關閉時一律當標準 */
-  var HEATS = [['std', '🌸 標準', '照對話如實畫（預設）'], ['bold', '🔥 大膽', '曖昧時往露骨那邊畫，鏡頭更近、更撩人'], ['max', '💋 全開', '親密場面畫到最露骨，聊天也不淡出帶過']];
-  function heatSel() { return adultOn() && S && ['bold', 'max'].indexOf(S.heat) >= 0 ? S.heat : 'std'; }
+  function heatSel() { return 'std'; }   /* 大膽／全開已移除（Alsea 2026-11-30），舊存檔的 S.heat 留著不用 */
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
   /* 生圖畫風：甜美（預設）／動畫截圖風（anime），只存在這台裝置；舊版選過的華麗（glam）當成動畫 */
@@ -4702,8 +4702,7 @@
   }
   function openImgSettings() {
     var adultHtml = '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><details class="tip"><summary>❓ 差在哪</summary><p class="pr">關閉（預設）：聊天是曖昧戀愛，圖性感但不露點。開啟：兩情相悅時聊天可以寫親密情節，生圖不再排除裸露。<b>只玩文字也有影響。</b>只存在這台裝置。</p></details>' +
-      '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div>' +
-      (adultOn() ? '<h3>尺度（聊天和圖都跟著）</h3><div class="btns heat">' + HEATS.map(function (h) { return '<button type="button" data-heat="' + h[0] + '"' + (heatSel() === h[0] ? ' class="main"' : '') + '>' + h[1] + '</button>'; }).join('') + '</div><p class="pr">' + HEATS.filter(function (h) { return h[0] === heatSel(); })[0][2] + '。所有角色都是成年人。</p>' : '');
+      '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div>';
     var lookHtml = '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3>';
     showPanel('<h2>生圖與成人設定</h2>' + (imgOn() ? '' : adultHtml) + '<h3>每回合生圖：' + (imgOn() ? '開' : '關') + '</h3><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
@@ -5252,12 +5251,12 @@
         var w = document.getElementById('groupPic'); if (w) w.insertAdjacentHTML('beforeend', '<p class="pr" id="gWait">（畫圖中，約 10～20 秒）</p>');
         var d0 = dateParts();
         (function go(tries) { google.script.run.withSuccessHandler(function (res) {
-          if (!res || !res.base64) return; GROUP.img = res.base64; GROUP.shot = res.shot || null; imgStore(lines[0].id, res.base64);
+          if (!res || !res.base64) return; GROUP.img = res.base64; GROUP.shot = res.shot ? Object.assign({ view: viewMode() }, res.shot) : null; imgStore(lines[0].id, res.base64);
           if (!veil.hidden && panel.querySelector('[data-gchat]')) openGroupChat();
         }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'gWait', go); var gw = document.getElementById('gWait'); if (gw) gw.textContent = '（圖沒畫出來）'; })
           .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, PARTY_MAX).map(function (l) { return l.id; }),
             /* 接續上一張：群聊自己的上一張；睡前聊聊的第一張接同床事件圖（睡衣、臥房），沒有就給預設的被窩 */
-            prev: GROUP.shot || (bed ? (EV_SHOT && EV_SHOT.ev === 'bed' && EV_SHOT.day === S.day ? EV_SHOT.shot : { scene: 'bedroom, on bed, under blanket, night, candlelight', outfit: 'sleepwear', action: 'lying in bed together' }) : null) }); })(0);
+            prev: shotSameView(GROUP.shot) || (bed ? (EV_SHOT && EV_SHOT.ev === 'bed' && EV_SHOT.day === S.day ? EV_SHOT.shot : { scene: 'bedroom, on bed, under blanket, night, candlelight', outfit: 'sleepwear', action: 'lying in bed together' }) : null) }); })(0);
       }
     };
     if (!HAS_GAS) { setTimeout(function () { done(ids.map(function (id) { var g = CAST[id]; return { id: id, reply: WALK_SAY.spa[Math.floor(Math.random() * WALK_SAY.spa.length)] + '（試玩版沒有連 AI）', mood: 'smile', affinity: 1, summary: gstate(id).mem.summary }; }), ''); }, 300); return; }
