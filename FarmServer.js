@@ -912,7 +912,7 @@ function farmWhereLine_(genId, msg, where, here) {
   }).slice(0, 3);
   if (!hit.length) return '';
   const known = hit.filter(function (id) { return W[id]; }).map(function (id) { const w = String(W[id]).replace(/[\u0000-\u001f<>【】]/g, ' ').slice(0, 40), core = w.split('，')[0];
-    return FARM_CAST_[id].name + '：' + w + (core && H.indexOf(core) >= 0 ? '（跟你在同一個地方：她就在這裡，抬頭就看得到）' : ''); });
+    return FARM_CAST_[id].name + '：' + w + (core && H.indexOf(core) >= 0 ? '（就在你身邊不遠，玩家也看得到她：要說她就在這兒，指給玩家看）' : ''); });
   const unknown = hit.filter(function (id) { return !W[id]; }).map(function (id) { return FARM_CAST_[id].name; });
   return '【玩家提到的人此刻實際在哪（遊戲判定，玩家問起就照這個答）】' + (known.length ? known.join('；') + '。只能說她在這裡（可以說「應該在…」），不要說成別的地方，也不要編她在做什麼、為什麼去。' : '') +
     (unknown.length ? unknown.join('、') + '此刻在哪你不知道，就說不知道或沒看到，不要猜。' : '');
