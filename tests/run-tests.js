@@ -1268,6 +1268,12 @@ test('小卡 head（誰的頭枕在誰哪裡）：照格式才算、她枕玩家
   const k = ctx.farmHeadAngle_({ eyes: 'close-up, from above', action: 'lying on back, looking at viewer' }, false, { msg: '我躺在她胸口上親吻她', card: { head: '玩家枕她的胸口' } });
   assert.strictEqual(k.eyes, 'close-up, from above');
   assert.ok(!/from below/.test(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, false, 'Alsea', '我躺在她胸口上親吻她')));
+  assert.ok(/toward her feet/.test(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, false, 'Alsea', '我枕在她胸口，往下看她的身體')));
+  assert.strictEqual(ctx.farmHeadAngle_({ eyes: 'close-up, from above', action: 'lying on back' }, false, { msg: '枕在她胸口看著她的肚子', card: { head: '玩家枕她的胸口' } }).eyes, 'close-up, from above');
+  const n = ctx.farmHeadAngle_({ eyes: 'close-up, from below', action: 'lying on back, looking down at viewer' }, false, { msg: '我的頭靠在她頸邊，往下看她的身體', card: { head: '玩家枕她的脖子' } });
+  assert.strictEqual(n.eyes, 'close-up, from above');
+  assert.strictEqual(n.action, 'lying on back');
+  assert.ok(/collarbone/.test(ctx.farmCardFacts_({ head: '玩家枕她的脖子' }, false, 'Alsea', '我的頭靠在她頸邊，往下看她的身體')));
   const d = ctx.farmHeadAngle_({ action: 'sitting, looking at another' }, true, { card: { head: '玩家枕她的大腿' } });
   assert.strictEqual(d.action, 'sitting, looking at another');
 });
