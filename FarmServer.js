@@ -1422,7 +1422,7 @@ const FARM_PINYIN_RE_ = /\b(yan[\s-]?hong[\s-]?ling|hongling|situ[\s-]?xue|lin[\
    現在照「這欄是誰的」換算：別人的 source 在自己這欄是 target。mode：'her' 她或同框者的欄、'player' 主角欄（第三人稱）、'pov' 第一人稱她的欄（玩家的動作改成 pov hands） */
 function farmOwnerTags_(t, mode) {
   const flip = { source: 'target', target: 'source', mutual: 'mutual' }, strong = {};
-  const out = String(t || '').replace(/\b(player_action|player|heroine|her|she)#(source|target|mutual)#\s*([^,]+)/gi, function (m, who, role, act) {
+  const out = String(t || '').replace(/\b(?:source|target)#mutual#|\bmutual#(?:source|target)#/gi, 'mutual#').replace(/\b(player_action|player|heroine|her|she)#(source|target|mutual)#\s*([^,]+)/gi, function (m, who, role, act) {
     const mine = /^player/i.test(who) ? mode === 'player' : mode !== 'player';
     role = role.toLowerCase(); act = act.trim();
     if (mode === 'pov' && !mine) return role === 'source' ? '' : role === 'target' ? 'source#' + act : 'mutual#' + act;   /* 第一人稱不畫玩家：玩家做的動作不寫 */

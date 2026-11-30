@@ -1481,6 +1481,7 @@ test('farm：第一人稱重寫（pov 取代 solo、旁觀者寫法換成鏡頭�
   assert.strictEqual(c.farmPovReact_('standing behind counter, smiling').close, false);
   const f = c.farmPovFrame_('cowboy shot, farmhouse interior, night, candlelight, wooden table, account book on table, golden fan on table');
   assert.ok(/^upper body/.test(f) && !/table|fan|cowboy/.test(f) && /candlelight/.test(f), f);
+  assert.strictEqual(c.farmOwnerTags_('source#mutual#kiss, closed eyes', 'her').text, 'mutual#kiss, closed eyes');
   assert.ok(/never an outside observer/.test(c.FARM_DIRECTOR_POV_ || 'never an outside observer'));
 });
 console.log(pass + ' passed');
