@@ -1096,15 +1096,17 @@ const FARM_IMG_STYLE_ = 'anime, beautiful face, detailed eyes, ancient chinese s
 const FARM_IMG_UC_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, monochrome, sketch';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 const FARM_DIRECTOR_ = [
-  'You are the picture director of an ancient-China farming romance game. Read the moment (Traditional Chinese) and describe ONE picture of it. You decide framing, pose, expression and clothes.',
-  'Everyone is an adult woman over twenty.',
-  'Facts: her reply and the Scene card (where, what she wears, where each person stands). Draw the moment at the END of her reply. The picture must not contradict her reply: if she refuses or dodges, draw that.',
-  'VIEW',
-  'Write comma-separated English Danbooru tags. Do not write names, people counts, hair colors, hairstyles or eye colors: the game adds each person\'s looks. Each person\'s clothes, pose and place (on left, in center, on right) go in her own fields. Contact between two people in the picture: source#action on the one doing it, target#action on the one receiving it, mutual#action when both do it; write it exactly like "source#hug", with nothing before the #.',
-  'Output only JSON: {"orientation":"portrait or landscape","scene":"framing, place, time, light","outfit":"her clothes","action":"her pose, gaze, place in the picture","expression":"her expression"KEYS}'
+  'You are the picture director of an ancient-China farming romance game. Everyone is an adult woman over twenty. Work in these steps, then output the JSON.',
+  'STEP 1 READ: read the story (Traditional Chinese): her reply and the Scene card are the facts (place, what each person wears, where each person is). Draw the moment at the END of her reply. Never contradict it: if she refuses or dodges, draw that.',
+  'STEP 2 VIEW',
+  'STEP 3 COUNT: count the people in the picture.',
+  'STEP 4 EACH PERSON, one by one: her clothes, her pose and gaze, her expression, her place in the picture (on left, in center, on right, in front, in back), and what she does to another person in the picture or what another person in the picture does to her: source#action on the one doing it, target#action on the one receiving it, mutual#action when both do it, written exactly like "source#hug" with nothing before the #.',
+  'STEP 5 SCENE: framing, place, time, light for the whole picture.',
+  'Tags: comma-separated English Danbooru tags. No names, no people counts, no hair colors, hairstyles or eye colors: the game adds each person\'s looks.',
+  'Output only JSON: {"orientation":"portrait or landscape","scene":"STEP 5","outfit":"her clothes","action":"her pose, gaze, place, contact","expression":"her expression"KEYS}'
 ].join('\n');
-const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the camera is the player\'s eyes. Draw only her and anyone else in the shot, never the player or the player\'s hands. Call the player "viewer" (looking at viewer). What the player does shows only as her reaction. Never write the viewer\'s body (viewer\'s shoulders, hands, lap): it is not in the picture. Someone the story puts behind the viewer or touching the viewer is drawn in front, facing the viewer (reaching toward viewer, leaning toward viewer).';
-const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is in the picture. Write the player\'s pose in "player_action" and clothes in "player_outfit". Who acts follows the Scene card\'s 主動的人.';
+const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the camera is the player\'s eyes. Ignore everything about the player (the player, 玩家, 主角, 妳, 你, or the player\'s name): the player\'s body, clothes, position and actions are not in the picture. Focus only on the other people\'s reactions. Something the player does to her is written only as her own reaction (blush, eyes closed, leaning forward, tilting head), never "by viewer" or "to viewer", never the player\'s hands or body. The only allowed word for the player is "looking at viewer".';
+const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is one of the people in the picture. Write the player\'s pose, place and contact in "player_action" and the player\'s clothes in "player_outfit". Who acts follows the Scene card\'s 主動的人.';
 function farmImgOthers_(g, ctx) {
   return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);
 }
@@ -1112,7 +1114,7 @@ function farmImgOthers_(g, ctx) {
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), ev = ctx.event || null;
   const keys = (third ? ',"player_action":"...","player_outfit":"..."' : '') + (others.length ? ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']' : '');
-  const sys = FARM_DIRECTOR_.replace('VIEW', third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '');
+  const sys = FARM_DIRECTOR_.replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '');
   const user = [
     'Her: ' + g.name + '. ' + g.persona,
     'Her usual clothes: ' + g.outfit,
