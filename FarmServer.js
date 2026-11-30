@@ -996,7 +996,7 @@ function farmChat(name, genId, message, ctx) {
   ].filter(Boolean).join('\n');
 
   const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 1000 });
-  let reply = farmStrayQuote_(farmNoKidTalk_(String(out && out.reply || '').trim().slice(0, hlen[1]))) || '……';
+  let reply = farmYouWords_(farmStrayQuote_(farmNoKidTalk_(String(out && out.reply || '').trim().slice(0, hlen[1]))), c.gender) || '……';
   if (tier === 3 && !sorry) reply = farmOneLine_(reply);   /* 敵意：就算 AI 回太長，也只留第一句 */
   const card = farmCleanCard_(out && out.card);
   /* AI 偶爾忘了括號動作：用場景小卡的動作補一段，讓畫面看得見（敵意只回一句，不補） */
@@ -1185,7 +1185,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     const id = toId(l && l.id);
     if (list.indexOf(id) < 0 || got[id]) return;
     let delta = Math.round(Number(l.affinity)); if (!isFinite(delta)) delta = 1;
-    got[id] = { id: id, reply: farmNoKidTalk_(String(l.reply || '').trim().slice(0, { bold: 220, max: 320 }[farmHeat_(c.heat, c.adult)] || 160)) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
+    got[id] = { id: id, reply: farmYouWords_(farmNoKidTalk_(String(l.reply || '').trim().slice(0, { bold: 220, max: 320 }[farmHeat_(c.heat, c.adult)] || 160)), c.gender) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
   });
   const lines = list.map(function (id) { return got[id] || { id: id, reply: '（笑著往妳身邊靠了靠）', mood: 'smile', affinity: 1, summary: String(cs[id] && cs[id].summary || '').slice(0, 400) }; });
   const order = (Array.isArray(out && out.lines) ? out.lines : []).map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
@@ -1283,8 +1283,13 @@ function farmDirect_(g, ctx, adult) {
 }
 
 /* 聊天文字：AI 偶爾還是叫主角「妳這孩子」「傻丫頭」，顯示前換成大人之間的說法（只換對主角的稱呼，說別人家孩子的不動） */
+/* 回覆顯示前把幕後用詞換掉（playthrough13：括號裡寫「她被玩家捧著臉」「靠在主角懷裡」）：玩家／主角 → 妳（男主角 → 你）。提示詞裡用「玩家」稱呼是必要的，所以在出口統一換 */
+function farmYouWords_(t, gender) {
+  const you = gender === 'm' ? '你' : '妳';
+  return String(t || '').replace(/(男|女)?(玩家|主角)(本人|自己)?/g, you);
+}
 function farmNoKidTalk_(t) {
-  return String(t || '')
+  return String(t || '').replace(/^([（(][^）)]*[）)])?\s*(那|這)(個)?(孩子|丫頭片子|丫頭|小鬼)[，,！!]\s*/, '$1')   /* 開頭拿來叫人的「這丫頭，」直接拿掉（以前會變成「她，」） */
     .replace(/(妳|你)這(個)?(壞心眼的|傻|小|壞)?(孩子|丫頭片子|丫頭|小鬼|小傢伙|小妹妹|娃兒)/g, function (m, a, b, adj) { return a + '這' + (adj && adj !== '小' ? adj.replace(/的$/, '') + '的' : '') + '傢伙'; })
     .replace(/(那|這)(兩|三|四|五|幾|些|群)?(個|位)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, n, b, c, d) { return n || d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
 }

@@ -1588,4 +1588,11 @@ test('farm：第一人稱完全不寫玩家的動作（被動寫法也拿掉）�
   assert.ok(!/touched|cupped|being kissed|waist held|caressed/.test(a), a);
   assert.ok(/blush/.test(a) && /trembling/.test(a) && /arched back/.test(a) && /hugging viewer/.test(a) && /kissing viewer/.test(a) && /leaning on viewer/.test(a) && /biting lip/.test(a), a);
 });
+test('farm：回覆顯示前換掉幕後用詞（玩家／主角 → 妳、男主角 → 你），開頭「這丫頭，」不變成「她，」', () => {
+  const c = load();
+  assert.strictEqual(c.farmYouWords_('（她被玩家捧著臉，靠在主角懷裡）嗯。', 'f'), '（她被妳捧著臉，靠在妳懷裡）嗯。');
+  assert.strictEqual(c.farmYouWords_('（靠在主角懷裡）', 'm'), '（靠在你懷裡）');
+  assert.strictEqual(c.farmNoKidTalk_('這丫頭，又來鬧我。'), '又來鬧我。');
+  assert.ok(/寶兒她|她/.test(c.farmNoKidTalk_('寶兒那孩子最近很乖。')));
+});
 console.log(pass + ' passed');
