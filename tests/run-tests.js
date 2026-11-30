@@ -1370,6 +1370,21 @@ test('farm：聊天提示詞用文字寫現在是白天還是夜晚', () => {
   assert.ok(/下午，白天/.test(c.farmDayPart_('14:30')) && !/大白天/.test(c.farmDayPart_('14:30')));
   assert.strictEqual(c.farmDayPart_(''), '');
 });
+test('farm：每位角色喜歡的禮物至少 5 樣，而且都是遊戲裡有的東西、不在自己討厭的清單裡', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const rows = html.match(/likes: \[[^\]]*\], hates: \[[^\]]*\]/g) || [];
+  assert.strictEqual(rows.length, 20, '20 位都有喜好');
+  rows.forEach((r) => {
+    const likes = r.match(/likes: \[([^\]]*)\]/)[1].replace(/'/g, '').split(', '), hates = r.match(/hates: \[([^\]]*)\]/)[1].replace(/'/g, '').split(', ');
+    assert.ok(likes.length >= 5, '至少 5 樣：' + r);
+    likes.forEach((k) => {
+      assert.ok(hates.indexOf(k) < 0, k + ' 同時在喜歡和討厭');
+      const id = k.replace(/^[khm]_/, '');
+      assert.ok(new RegExp("\\b" + (/^[khm]_/.test(k) ? id : k) + ":\\s*\\{\\s*name|'" + k + "', '|GOODS\\." + k + " = ").test(html), '遊戲裡找不到 ' + k);
+    });
+  });
+});
+
 test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、祕密要看過 60 劇情、條目照進度擋劇透、最多 3 條', () => {
   const st = farmStubs(); let sent = [];
   st.PropertiesService = props({ OAPIKEY: 'k' });
