@@ -50,6 +50,7 @@
 - `Farm.html`／`FarmServer.js`：三國小農場（首頁；伺服器檔不能叫 Farm.js，GAS 會跟 Farm.html 撞名）。前端全部在瀏覽器算（零延遲），`FarmServer.js` 只負責雲端存檔與多人同步。接接樂改用 `?game=catch` 開。
 - `Code.js`／`Index.html`：舊小遊戲「星塵接接樂」與 `doGet` 入口（預設開 Farm，`?game=catch` 開接接樂）。
 - **說明文件整併（2026-11-30 Alsea 同意）**：規則只看兩份＝本檔（入口）＋`.claude/skills/3g-art/SKILL.md`（生圖）。其他：`docs/handoff.md`（交接＋簡報）、`docs/farm-roadmap.md`（進度）、`docs/cast.md`、`docs/worldbook.md`、`docs/character-cards.md`、`docs/icon-card.md`、`docs/director-history.md`（導演修正歷史）、兩個流程技能。舊試玩報告、大總管與修 bug 舊紀錄、城鎮改造舊計畫在 `docs/archive/`（不再當規則看）。新規則不要再開新檔，寫進本檔或 3g-art。
+- `docs/reference/`：**參考資料，不是規則**。`ai-gas-handbook.md`＝Alsea 2026-11-30 從另一個專案帶來的「AI 與 GAS 平衡設計說明書」原文；`handbook-review.md`＝審查對照本專案的結果（沒做值得做／衝突／不適用），Alsea 挑了才做。
 - `docs/icon-card.md`：智能合成圖鑑卡規則（融合 AI 輸出格式、固定模板、CSS 外框）。
 - `docs/farm-roadmap.md`：農場路線圖（目前做到哪、下一步）；`docs/cast.md`：全鎮角色表。
 - `docs/handoff.md`：**交接文件＋全隊專案簡報**（2026-11-30 合成一份，每個 thread 開工先讀）：遊戲、架構、生圖管線、分工、工作方式、上線流程、開發工具（`tools/nai-gen.js`、`tools/real-ai.js` 真 AI 測試、`tools/pw-play.js` 本機開遊戲截圖）、所有畫風與生圖提示詞範本、未完成事項。新接手先讀這份。
