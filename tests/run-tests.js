@@ -1036,3 +1036,10 @@ test('生圖座標：導演的 xy 括號也認得、空值不當 0、少一人�
   assert.strictEqual(pay3.parameters.use_coords, false);
   assert.ok(pay3.parameters.characterPrompts.every((x) => x.center.x === 0.5 && x.center.y === 0.5));
 });
+test('Farm.html：聊天圖失敗時 🎲／🎬 重畫的是這一回合，第一張就失敗也有按鈕', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const fn = html.slice(html.indexOf('function drawChatImage('), html.indexOf('/* ---------- 每回合生圖'));
+  assert.ok(/if \(!redo\) CHAT_REDO = \{ id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card/.test(fn));
+  assert.ok(fn.indexOf('if (!redo) CHAT_REDO') < fn.indexOf('google.script.run'));
+  assert.ok(/else if \(w\) w\.insertAdjacentHTML\('afterend', redoBar\(id\)\)/.test(fn));
+});
