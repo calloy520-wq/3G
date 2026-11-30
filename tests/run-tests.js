@@ -1286,3 +1286,12 @@ test('小卡 head（誰的頭枕在誰哪裡）：照格式才算、她枕玩家
   const d = ctx.farmHeadAngle_({ action: 'sitting, looking at another' }, true, { card: { head: '玩家枕她的大腿' } });
   assert.strictEqual(d.action, 'sitting, looking at another');
 });
+test('Farm.html：第四章後農場有工寮，三娘住工寮（人在哪、聊天地點、工寮面板），之前在黑街', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/get where\(\) \{ return S && S\.story && S\.story\.guards \? 'shed' : 'black'; \}/.test(html));
+  assert.ok(/MAPS\.farm = buildFarm\(lv, shedOn\(\)\)/.test(html));
+  assert.ok(/st\.guards = 1;[^\n]*\n\s*MAPS\.farm = buildFarm\(S\.houseLv \|\| 1, true\)/.test(html));
+  assert.ok(/shed: \{ name: '工寮', title: '農場旁的工寮'/.test(html));
+  assert.ok(/if \(id === 'shed'\) return openShed\(say\);/.test(html));
+  assert.ok(!/id === 'black' && story\(\)\.guards/.test(html));
+});
