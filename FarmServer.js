@@ -1685,8 +1685,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* 床上場景（playthrough7 07、08）：寫 candlelight NovelAI 就把蠟燭擺上床、背景畫成露天夜空 → 燭光改成燈籠暖光，補室內牆面；負面詞擋蠟燭、花瓣、夜空 */
   const onBed = /\bbed\b|futon|blanket/i.test(scene0);
   /* 屋內＋夜晚一般化（playthrough8 01～03 桌邊、臥房都畫成戶外夜空）：根因是 night、moonlight、farmhouse 這些詞會叫出天空和屋子外觀。屋內就拿掉，改室內燈光，補牆面 */
-  const inRoom = onBed;   /* 一般屋內（桌邊、廳裡）背景偏戶外 Alsea 看過說可以（2026-11-30），不處理；只處理床上 */
-  const scene1 = inRoom ? scene0.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/moonlight|moon\b|night sky|dark sky|starry|sky lantern|^farmhouse$|^house$|^night$|^midnight$/i.test(x); }).map(function (x) { return onBed && /candle/i.test(x) ? 'warm lantern light' : /^(farmhouse|house) interior$/i.test(x) ? 'room' : x; }).concat(['indoors', 'room', 'wooden wall'], onBed ? ['bedroom'] : [], /\b(night|midnight|moonlight|dark)\b/i.test(scene0) ? ['lamplight', 'dim lighting'] : []).filter(function (x, k, a) { return a.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) === k; }).join(', ') : scene0;
+  const scene1 = onBed ? scene0.split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return /candle/i.test(x) ? 'warm lantern light' : x; }).concat(['indoors', 'bedroom']).filter(function (x, k, a) { return a.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) === k; }).join(', ') : scene0;   /* 月亮、夜空不擋：Alsea 說可以當成從屋裡往窗外看 */
   /* 屋裡畫成戶外露台（playthrough5 01）：indoor／interior 補上標準標籤 indoors */
   const scene = /\b(indoor|interior|inside)\b/i.test(scene1) && !/\bindoors\b/i.test(scene1) ? scene1.replace(/\bindoor\b/i, 'indoors').replace(/^(?![\s\S]*\bindoors\b)([\s\S]*)$/, '$1, indoors') : scene1;
   const hair = farmHairLook_(farmCastLook_(g, herNude), [parts.outfit, parts.action, parts.expression, parts.scene].join(', '));
@@ -1701,7 +1700,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame') + (heat === 'max' ? ', convenient censoring, steam censor, light censor, blanket censor, hair censor' : '') + (onBed ? ', candle, candles, petals' : '') + (inRoom ? ', outdoors, sky, night sky, starry sky, sky lantern, moon, veranda, porch, balcony, eaves, rooftop, garden' : '');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame') + (heat === 'max' ? ', convenient censoring, steam censor, light censor, blanket censor, hair censor' : '') + (onBed ? ', candle, candles, petals' : '');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */

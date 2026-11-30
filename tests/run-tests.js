@@ -1516,7 +1516,7 @@ test('farm：第七輪試玩（第三人稱誰替誰脫衣、床上不放蠟燭�
   st.UrlFetchApp = { fetch: (u2, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
   const c2 = load(st);
   c2.farmDrawCast_('甲', 'qianmom', { scene: 'cowboy shot, bedroom, night, candlelight, canopy bed, on bed', outfit: 'sleepwear', action: 'lying on bed' }, true);
-  assert.ok(sent && !/candle/.test(sent.input) && /warm lantern light/.test(sent.input) && /wooden wall/.test(sent.input) && /night sky/.test(sent.parameters.negative_prompt), sent && sent.input);
+  assert.ok(sent && !/candle/.test(sent.input) && /warm lantern light/.test(sent.input) && /bedroom/.test(sent.input) && !/night sky/.test(sent.parameters.negative_prompt), sent && sent.input);
 });
 test('farm：第八輪試玩（外衣狀態看劇情、捧臉算接觸；一般屋內背景不動）', () => {
   let sent = null; const st = farmStubs();
