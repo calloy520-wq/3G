@@ -1265,6 +1265,27 @@ function farmPlayerDoes_(msg, card) {
   return r[3] || '';
 }
 const FARM_BUTT_RE_ = /^(屁股|臀|翹臀|股溝|屁屁)/;
+const FARM_KNEEPIT_RE_ = /^(膝窩|膝蓋後|膝後|腿彎|膕)/;   /* NovelAI 認不得膝窩：兩人側躺貼著會被畫成舔胸部，改她趴著、小腿抬起來 */
+/* 她（們）舔玩家的腳：玩家坐著把腳伸出去，她跪在前面捧著腳舔；被舔的玩家身上不放 licking（2026-12-01 批量出圖：玩家掛了 licking 看不出是誰伸腳） */
+function farmLickMyFoot_(ctx) {
+  const c = farmCleanCard_(ctx.card) || {};
+  if (c.refuse === '是') return false;
+  return /舔[舐弄著]{0,2}我的?[^，。；！？]{0,2}(腳|足)/.test(String(ctx.msg || '')) || /舔[舐弄著]{0,2}玩家的?[^，。；]{0,2}(腳|足)/.test([c.touch, c.doing].join('；'));
+}
+function farmFootFix_(o, third, ctx) {
+  if (!o || !farmLickMyFoot_(ctx)) return o;
+  const tags = function (t) { return String(t || '').split(/\s*,\s*/).filter(Boolean); };
+  const lick = function (t) { const a = tags(t).map(function (x) { return x.replace(/^(source|target|mutual)#/i, ''); }).filter(function (x) { return !/^(lying on back|straddling|on top|standing|incoming kiss|kiss|french kiss|tongue out)$/i.test(x); });
+    ['kneeling', 'holding another\'s foot', 'licking foot'].forEach(function (x) { if (!third && x === 'holding another\'s foot') return; if (a.indexOf(x) < 0) a.push(x); }); return a.join(', '); };
+  o.action = lick(o.action);
+  (o.others || []).forEach(function (x) { x.action = lick(x.action); });
+  if (third) {
+    const p = tags(o.player_action).map(function (x) { return x.replace(/^(source|target|mutual)#/i, ''); }).filter(function (x) { return !/lick|^kneeling$|^lying/i.test(x); });
+    ['sitting', 'foot out', 'presenting foot'].forEach(function (x) { if (p.indexOf(x) < 0) p.push(x); });
+    o.player_action = p.join(', ');
+  } else if (!/\bfrom above\b/i.test(o.eyes || '')) o.eyes = [o.eyes, 'from above'].filter(Boolean).join(', ');
+  return o;
+}
 /* 場景小卡裡聊天 AI 已經判斷好的選擇題（全裸、誰動手）直接用英文講給導演，不讓導演再從中文句子猜一次。
    2026-11-30 實測「我從背後抱住她」：小卡寫「主動的人：玩家」導演 8 次有 7 次把 source# 寫反，加這行 8 次全對；全裸偶爾被畫成平常衣服或寫成 naked，加這行都是 nude。
    誰動手：先看 doer；doer 是「無」就看「接觸」那句開頭是誰 */
@@ -1286,6 +1307,8 @@ function farmCardFacts_(card, third, pname, msg) {
   if (pdo !== null && !sBehind) who = '玩';   /* 玩家自己說是他動手：不管小卡 doer 填什麼 */
   return [
     farmHeadFact_(c, third, pname, msg),
+    farmLickMyFoot_({ msg: msg, card: card }) ? (third ? 'They lick the player\'s foot: player_action sitting, foot out, presenting foot (no licking tag on the player); each woman licking: kneeling in front of the player, holding another\'s foot, licking foot, no #.' : 'She licks the viewer\'s foot: her action kneeling low, licking foot, looking up at viewer; camera from above.') : '',
+    pdo !== null && FARM_KNEEPIT_RE_.test(pdo) ? (third ? 'The player\'s mouth is at the back of her knee: her action lying on stomach, legs up, bent knees, back to another (never lying on side, never chest); player_action behind her legs, face at another\'s knee.' : 'The viewer\'s mouth is at the back of her knee: her action lying on stomach, legs up, bent knees, looking back at viewer; camera from behind.') : '',
     pdo !== null && FARM_BUTT_RE_.test(pdo) ? (third ? 'The player\'s mouth is at her buttocks: her action lying on stomach, ass, back to another (never lying on back, never on top of the player); player_action behind her, face at another\'s ass.' : 'The viewer\'s mouth is at her buttocks: her action lying on stomach, ass, looking back at viewer (never lying on back); camera from behind.') : '',
     c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
     !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.',
@@ -1337,7 +1360,7 @@ function farmDirect_(g, ctx, adult) {
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
-  return farmDoerFix_(farmRearFix_(farmHeadAngle_(farmKissViewer_(farmCleanShot_(d, third), third, ctx), third, ctx), third, ctx), third, ctx);
+  return farmFootFix_(farmDoerFix_(farmRearFix_(farmHeadAngle_(farmKissViewer_(farmCleanShot_(d, third), third, ctx), third, ctx), third, ctx), third, ctx), third, ctx);
 }
 /* 保險：玩家自己說是他動手（farmPlayerDoes_），第三人稱導演還是把 source# 給她、寫成 mutual#：改成玩家 source#、她 target#。
    部位是屁股：她拿掉仰躺、跨坐、在上面，改趴著、背對玩家（2026-12-01 批量測試：舔屁股被畫成她仰躺或她跨坐在玩家身上） */
@@ -1353,13 +1376,24 @@ function farmDoerFix_(o, third, ctx) {
       o.player_action = swap(swap(o.player_action, 'target', 'source'), 'mutual', 'source');
     }
   }
-  if (FARM_BUTT_RE_.test(part)) {
-    const bad = /^(lying on back|on back|straddling|on top|girl on top|cowgirl position|sitting on (another|face|viewer)|facesitting|facing another|facing viewer|spread legs|looking (down|up) at viewer)$/i;
-    const a = tags(o.action).filter(function (x) { return !bad.test(x.replace(/^(source|target|mutual)#/i, '')); });
+  const knee = FARM_KNEEPIT_RE_.test(part);
+  /* 膝窩：她的回覆括號寫仰躺就照仰躺（圖文相符），改成仰躺抬腿、玩家在她腿邊；其餘一律趴著抬小腿 */
+  if (knee && /仰躺|仰臥|平躺/.test((String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join(''))) {
+    const b = tags(o.action).filter(function (x) { return !/^(lying on (side|stomach)|on stomach|back to another|looking back at (another|viewer)|all fours|on all fours|bent over|licking (breast|nipple|chest)s?)$/i.test(x.replace(/^(source|target|mutual)#/i, '')); });
+    ['lying on back', 'legs up', 'bent knees'].forEach(function (x) { if (b.indexOf(x) < 0) b.push(x); });
+    if (!third && o.eyes) o.eyes = tags(o.eyes).filter(function (x) { return !/^from behind$/i.test(x); }).join(', ');   /* 仰躺時鏡頭不是從背後 */
+    o.action = b.join(', ');
+    if (third && o.player_action) o.player_action = tags(o.player_action).filter(function (x) { return !/breast|chest|nipple|^lying on (side|back)$/i.test(x); }).join(', ');
+    return o;
+  }
+  if (FARM_BUTT_RE_.test(part) || knee) {
+    const bad = /^(lying on back|on back|straddling|on top|girl on top|cowgirl position|sitting on (another|face|viewer)|facesitting|facing another|facing viewer|spread legs|looking (down|up) at viewer|looking at another)$/i;
+    let a = tags(o.action).filter(function (x) { return !bad.test(x.replace(/^(source|target|mutual)#/i, '')); });
     const pose = a.some(function (x) { return /^(lying on (side|stomach)|on stomach|all fours|on all fours|bent over|kneeling|top-down bottom-up)$/i.test(x); });   /* 導演寫了側躺、趴、跪趴就照它（她回覆常寫側躺） */
-    (pose ? [] : ['lying on stomach']).concat([third ? 'back to another' : 'looking back at viewer']).forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); });
+    if (knee) a = a.filter(function (x) { return !/^(lying on side|on side|kneeling|all fours|on all fours|bent over|licking (breast|nipple|chest)s?)$/i.test(x.replace(/^(source|target|mutual)#/i, '')); });   /* 膝窩一律趴著抬小腿 */
+    ((pose && !knee) ? [] : ['lying on stomach']).concat(knee ? ['legs up', 'bent knees'] : [], [third ? 'back to another' : 'looking back at viewer']).forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); });
     o.action = a.join(', ');
-    if (third && o.player_action) o.player_action = tags(o.player_action).filter(function (x) { return !/^(lying on back|lying under another|facing another)$/i.test(x); }).join(', ');
+    if (third && o.player_action) o.player_action = tags(o.player_action).filter(function (x) { return !/^(lying on back|lying under another|facing another|lying on side)$/i.test(x) && !(knee && /breast|chest|nipple/i.test(x)); }).join(', ');
   }
   return o;
 }

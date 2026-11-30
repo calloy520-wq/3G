@@ -1354,3 +1354,21 @@ test('玩家自己說「我舔她…」＝玩家動手：小卡 doer 填互相�
   assert.strictEqual(p.action, 'lying on stomach, looking back at viewer');
   assert.strictEqual(c.farmDoerFix_({ action: 'lying on side, looking down at viewer' }, false, { msg: '我舔她的屁股' }).action, 'lying on side, looking back at viewer');   /* 她回覆寫側躺：照側躺 */
 });
+test('她們舔玩家的腳：玩家坐著伸腳、身上沒有 licking；舔膝窩：她趴著抬小腿', () => {
+  const c = load();
+  assert.strictEqual(c.farmPlayerDoes_('兩人舔我腳背', {}), null);
+  const o = c.farmFootFix_({ action: 'kneeling, source#licking', player_action: 'sitting, target#licking another\'s foot', others: [{ action: 'lying on back, licking' }] }, true, { msg: '（全裸）兩人舔我腳背' });
+  assert.strictEqual(o.action, 'kneeling, licking, holding another\'s foot, licking foot');
+  assert.strictEqual(o.others[0].action, 'licking, kneeling, holding another\'s foot, licking foot');
+  assert.strictEqual(o.player_action, 'sitting, foot out, presenting foot');
+  const p = c.farmFootFix_({ action: 'incoming kiss, kneeling', eyes: 'close-up' }, false, { msg: '舔我的腳' });
+  assert.strictEqual(p.action, 'kneeling, licking foot');
+  assert.strictEqual(p.eyes, 'close-up, from above');
+  assert.strictEqual(c.farmFootFix_({ action: 'sitting' }, true, { msg: '舔我的腳', card: { refuse: '是' } }).action, 'sitting');
+  const k = c.farmDoerFix_({ action: 'lying on side, target#licking', player_action: 'lying on side, licking breasts, source#licking' }, true, { msg: '舔她的膝窩' });
+  assert.strictEqual(k.action, 'target#licking, lying on stomach, legs up, bent knees, back to another');
+  assert.strictEqual(k.player_action, 'source#licking');
+  const kb = c.farmDoerFix_({ action: 'lying on side, looking at another, target#licking' }, true, { msg: '舔她的膝窩', reply: '（她仰躺在床上，雙腿微屈）' });
+  assert.strictEqual(kb.action, 'looking at another, target#licking, lying on back, legs up, bent knees');   /* 她說仰躺就仰躺 */
+  assert.ok(/legs up/.test(c.farmCardFacts_({ doer: '玩家' }, true, 'Alsea', '我舔她的膝窩')));
+});
