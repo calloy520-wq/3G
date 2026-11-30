@@ -1387,7 +1387,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   m = ask('xiangning', '贖身的錢', { aff: 30, lore: ['madam'] });
   assert.ok(m[1].content.includes('照規矩得付一筆贖身費') && !m[1].content.includes('存成了嫁妝'));
   m = ask('xiangning', '贖身的錢', { aff: 30, lore: ['madam', 'dowry'] });
-  assert.ok(m[1].content.includes('存成了嫁妝'), '溫晚棠成親後才知道嫁妝');
+  assert.ok(!m[1].content.includes('嫁妝') && !m[1].content.includes('一文沒動'), '遊戲不退贖身費，聊天也不提存成嫁妝');
   m = ask('xue', '妳好', { aff: 30 });
   assert.ok(!m[1].content.includes('鎮上相關的事'), '沒提到關鍵字就不帶條目');
   m = ask('xue', '去海邊還是後山？順便問元宵燈會、成親、借錢、酒館的事', { aff: 30 });
