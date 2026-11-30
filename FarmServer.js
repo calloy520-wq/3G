@@ -1589,6 +1589,31 @@ function farmThirdUndress_(parts) {
   if (!/target#\s*undress/i.test(h)) parts.action = (h ? h + ', ' : '') + 'target#undressing, being undressed';
   return parts;
 }
+/* 【只有第三人稱】誰對誰做的根本問題：導演常把接觸寫成一句普通描述（hands on her waist、carrying heroine、hugging player from behind），沒有 #，NovelAI 就自己猜誰主動。
+   通用規則：一方欄位裡「動詞＋對方」而沒有 # 的，補成這一方 source#動作、對方 target#動作（已經有同一動作的 # 就不動） */
+const FARM_CONTACT_VERBS_ = 'hugging|embracing|holding|carrying|lifting|kissing|caressing|stroking|touching|cupping|washing|scrubbing|massaging|feeding|combing|brushing|pulling|pushing|pinning|straddling|leaning on|leaning against|resting on|sitting on|lying on|nuzzling|patting|grabbing|wiping|drying';
+function farmThirdContact_(parts) {
+  const tag = function (v) { return ({ hugging: 'hug', embracing: 'hug', kissing: 'kiss', 'leaning on': 'leaning', 'leaning against': 'leaning', 'resting on': 'leaning' })[v] || v; };
+  const one = function (mine, theirs, other) {
+    const re = new RegExp('^(' + FARM_CONTACT_VERBS_ + ') (?:the |her |his )?(?:' + other + ")(?:'s)?\\b(.*)$", 'i');
+    const add = [];
+    const out = String(mine || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) {
+      if (/#/.test(x)) return x;
+      const m = x.match(re);
+      if (!m) return x;
+      const act = tag(m[1].toLowerCase());
+      if (new RegExp('#\\s*' + act.split(' ')[0], 'i').test(String(mine) + ' ' + String(theirs))) return x;   /* 導演已經標過這個動作 */
+      add.push(act);
+      return 'source#' + act + (m[2] && !/^\s*$/.test(m[2]) ? ', ' + x : '');
+    }).join(', ');
+    return { mine: out, theirs: add.reduce(function (t, act) { return (t ? t + ', ' : '') + 'target#' + act; }, String(theirs || '')) };
+  };
+  const a = one(parts.player, parts.action, 'heroine|her|girl|woman|partner');
+  parts.player = a.mine; parts.action = a.theirs;
+  const b2 = one(parts.action, parts.player, 'player|viewer');
+  parts.action = b2.mine; parts.player = b2.theirs;
+  return parts;
+}
 /* 【只有第三人稱】親嘴要嘴對嘴、兩人閉眼，不看鏡頭（playthrough5 06 親到臉頰、她睜大眼看鏡頭）。親額頭、臉頰、手不算 */
 function farmThirdKiss_(parts) {
   const lips = function (t) { return /\bkiss/i.test(t) && !/(forehead|cheek|hand|neck|shoulder|head|hair|nose|ear)[- ]?kiss|kiss(ing)?[^,]{0,20}(forehead|cheek|hand|neck|shoulder|hair|nose|ear)/i.test(t); };
@@ -1635,6 +1660,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (Array.isArray(parts.others)) parts.others.forEach(function (o) { if (o && FARM_CAST_[o.id]) o.outfit = farmPlainOutfit_(o.outfit, FARM_CAST_[o.id].outfit); });
   if (parts.player) farmThirdKiss_(parts);
   if (parts.player) farmThirdUndress_(parts);
+  if (parts.player) farmThirdContact_(parts);
   const outer = farmOuterOff_(parts.outfit, g.outfit, parts.outerState);
   /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
   const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);
@@ -1659,7 +1685,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* 床上場景（playthrough7 07、08）：寫 candlelight NovelAI 就把蠟燭擺上床、背景畫成露天夜空 → 燭光改成燈籠暖光，補室內牆面；負面詞擋蠟燭、花瓣、夜空 */
   const onBed = /\bbed\b|futon|blanket/i.test(scene0);
   /* 屋內＋夜晚一般化（playthrough8 01～03 桌邊、臥房都畫成戶外夜空）：根因是 night、moonlight、farmhouse 這些詞會叫出天空和屋子外觀。屋內就拿掉，改室內燈光，補牆面 */
-  const inRoom = onBed || (/\b(indoors?|interior|inside|bedroom|room|tavern|shop|kitchen|study|hall)\b/i.test(scene0) && !/\b(outdoors?|courtyard|porch|veranda|garden|street|hot spring|onsen|field|forest|riverside|beach|mountain|rooftop)\b/i.test(scene0));
+  const inRoom = onBed;   /* 一般屋內（桌邊、廳裡）背景偏戶外 Alsea 看過說可以（2026-11-30），不處理；只處理床上 */
   const scene1 = inRoom ? scene0.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/moonlight|moon\b|night sky|dark sky|starry|sky lantern|^farmhouse$|^house$|^night$|^midnight$/i.test(x); }).map(function (x) { return onBed && /candle/i.test(x) ? 'warm lantern light' : /^(farmhouse|house) interior$/i.test(x) ? 'room' : x; }).concat(['indoors', 'room', 'wooden wall'], onBed ? ['bedroom'] : [], /\b(night|midnight|moonlight|dark)\b/i.test(scene0) ? ['lamplight', 'dim lighting'] : []).filter(function (x, k, a) { return a.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) === k; }).join(', ') : scene0;
   /* 屋裡畫成戶外露台（playthrough5 01）：indoor／interior 補上標準標籤 indoors */
   const scene = /\b(indoor|interior|inside)\b/i.test(scene1) && !/\bindoors\b/i.test(scene1) ? scene1.replace(/\bindoor\b/i, 'indoors').replace(/^(?![\s\S]*\bindoors\b)([\s\S]*)$/, '$1, indoors') : scene1;

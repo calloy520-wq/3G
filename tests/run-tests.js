@@ -1518,14 +1518,14 @@ test('farm：第七輪試玩（第三人稱誰替誰脫衣、床上不放蠟燭�
   c2.farmDrawCast_('甲', 'qianmom', { scene: 'cowboy shot, bedroom, night, candlelight, canopy bed, on bed', outfit: 'sleepwear', action: 'lying on bed' }, true);
   assert.ok(sent && !/candle/.test(sent.input) && /warm lantern light/.test(sent.input) && /wooden wall/.test(sent.input) && /night sky/.test(sent.parameters.negative_prompt), sent && sent.input);
 });
-test('farm：第八輪試玩（屋內夜晚不畫夜空、外衣狀態看劇情、捧臉算接觸）', () => {
+test('farm：第八輪試玩（外衣狀態看劇情、捧臉算接觸；一般屋內背景不動）', () => {
   let sent = null; const st = farmStubs();
   st.PropertiesService = props({ NAI_API_KEY: 'n' });
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
   st.UrlFetchApp = { fetch: (u2, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
   const c = load(st);
   c.farmDrawCast_('甲', 'qianmom', { scene: 'upper body, indoors, farmhouse, night, candlelight, warm lighting', action: 'sitting at table, holding writing brush, looking at viewer' }, true);
-  assert.ok(!/\bnight\b|farmhouse|moonlight/.test(sent.input) && /wooden wall/.test(sent.input) && /lamplight/.test(sent.input) && /candlelight/.test(sent.input) && /night sky/.test(sent.parameters.negative_prompt), sent.input);
+  assert.ok(/\bnight\b/.test(sent.input) && /candlelight/.test(sent.input) && !/wooden wall/.test(sent.input), '一般屋內不動（Alsea 說背景可以）');
   c.farmDrawCast_('甲', 'qianmom', { scene: 'cowboy shot, hot spring edge, night, moonlight, steam', action: 'standing' }, true);
   assert.ok(/\bnight\b/.test(sent.input) && /moonlight/.test(sent.input) && !/wooden wall/.test(sent.input), '戶外照舊');
   c.farmDrawCast_('甲', 'qianmom', { scene: 'outdoor, farmhouse porch, night, moonlight', action: 'close-up, face focus, head tilted, looking at viewer, face close to viewer' }, true);
@@ -1537,5 +1537,14 @@ test('farm：第八輪試玩（屋內夜晚不畫夜空、外衣狀態看劇情�
   assert.ok(/^open red hanfu, red hanfu slipping off shoulders/.test(o.outfit) && /white inner robe/.test(o.outfit) && o.uc === '', o.outfit);
   const o2 = c.farmOuterOff_('white inner robe, loose clothes', 'chinese clothes, red hanfu, gold embroidery', 'partial');
   assert.ok(/open red hanfu/.test(o2.outfit), '導演沒寫外衣也補回來');
+});
+test('farm：第三人稱沒有 # 的接觸補上方向（誰對誰做）', () => {
+  const c = load();
+  const a = c.farmThirdContact_({ action: 'sitting, smiling', player: 'standing behind, hugging heroine from behind' });
+  assert.ok(/source#hug/.test(a.player) && /target#hug/.test(a.action), a.player + ' | ' + a.action);
+  const b = c.farmThirdContact_({ action: "kneeling, washing player's back", player: 'sitting in water' });
+  assert.ok(/source#washing/.test(b.action) && /target#washing/.test(b.player), b.action + ' | ' + b.player);
+  const k = c.farmThirdContact_({ action: 'target#hug, leaning back', player: 'source#hug, hugging heroine' });
+  assert.strictEqual(k.action, 'target#hug, leaning back', '已經標過的不重複');
 });
 console.log(pass + ' passed');
