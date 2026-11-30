@@ -1080,7 +1080,7 @@ function farmYouWords_(t, gender) {
 }
 function farmNoKidTalk_(t) {
   return String(t || '').replace(/^([（(][^）)]*[）)])?\s*(那|這)(個)?(孩子|丫頭片子|丫頭|小鬼)[，,！!]\s*/, '$1')   /* 開頭拿來叫人的「這丫頭，」直接拿掉（以前會變成「她，」） */
-    .replace(/(妳|你)這(個)?(壞心眼的|傻|小|壞)?(孩子|丫頭片子|丫頭|小鬼|小傢伙|小妹妹|娃兒)/g, function (m, a, b, adj) { return a + '這' + (adj && adj !== '小' ? adj.replace(/的$/, '') + '的' : '') + '傢伙'; })
+    .replace(/(妳|你)這(個)?(壞心眼的|傻|小|壞|瘋|野|臭)?(孩子|丫頭片子|丫頭|小鬼|小傢伙|小妹妹|娃兒)/g, function (m, a, b, adj) { return a + '這' + (!adj || adj === '小' ? '' : adj.length === 1 ? adj : adj.replace(/的$/, '') + '的') + '傢伙'; })
     .replace(/(那|這)(兩|三|四|五|幾|些|群)?(個|位)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, n, b, c, d) { return n || d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
 }
 /* 把主角說小的稱呼換掉再交給導演：角色叫主角「孩子」時，生圖 AI 的安全機制會把整段親密場景當成跟小孩有關而拒絕（白芷溫泉那句連拒 3 次） */
