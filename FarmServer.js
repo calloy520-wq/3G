@@ -1217,7 +1217,7 @@ function farmHeadAngle_(o, third, ctx) {
   if (!o || third) return o;
   const h = farmHeadPart_(farmCleanCard_(ctx.card), ctx.pname, ctx.msg);
   if (h && h.down) {   /* 往下看她的身體：臉不在畫面裡，不留由下往上與看鏡頭 */
-    o.eyes = String(o.eyes || '').split(/\s*,\s*/).filter(function (x) { return x && !/^from below$/i.test(x) && !/^looking /i.test(x); }).concat(/\bfrom above\b/i.test(o.eyes || '') ? [] : ['from above']).join(', ');
+    o.eyes = String(o.eyes || '').split(/\s*,\s*/).filter(function (x) { return x && !/^from below$/i.test(x) && !/^looking /i.test(x); }).concat(/\bfrom above\b/i.test(o.eyes || '') ? [] : ['from above']).concat(/head out of frame/i.test(o.eyes || '') ? [] : ['head out of frame', 'navel']).join(', ');
     o.action = String(o.action || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(looking (up |down )?at viewer|facing viewer)$/i.test(x); }).join(', ');
     return o;
   }
