@@ -69,6 +69,7 @@ const used = {
 };
 
 const payload = ctx.buildNaiPayload_({
+  model: typeof pick('model') === 'string' ? pick('model') : undefined,   /* 模型交給 buildNaiPayload_ 組，V4.5 才不會帶到 V5 專用的 complexity 標籤與格式編號 */
   prompt,
   uc: typeof used.uc === 'string' ? used.uc : '',
   characters: typeof used.chars === 'string' ? JSON.parse(used.chars) : undefined,
@@ -99,7 +100,8 @@ console.log('prompt:', payload.input);
 console.log('uc:', p.negative_prompt);
 if (opt.dry) process.exit(0);
 const quota = require('./nai-quota');
-quota.guard('before');   /* 剩餘使用量低於 200 張或 Anlas 被扣就拒絕送出 */
+const V45 = /4-5/.test(String(payload.model));   /* V4.5 不吃 V5 使用量，不用每張查（2026-11-30 Alsea） */
+if (!V45) quota.guard('before');   /* 剩餘使用量低於 200 張或 Anlas 被扣就拒絕送出 */
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nai-'));
 const req = path.join(tmp, 'req.json');
@@ -120,5 +122,5 @@ fs.rmSync(tmp, { recursive: true, force: true });
 const side = opt.out.replace(/\.[^./]+$/, '') + '.json';
 Object.keys(used).forEach(k => used[k] === undefined && delete used[k]);
 fs.writeFileSync(side, JSON.stringify({ args: used, final: { prompt: payload.input, uc: p.negative_prompt, width: p.width, height: p.height } }, null, 2));
-quota.guard('after');
+if (!V45) quota.guard('after');
 console.log('saved', path.resolve(opt.out), '（參數：' + path.resolve(side) + '）');
