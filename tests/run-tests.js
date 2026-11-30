@@ -943,7 +943,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const { c, sent } = imgCtx(dir);
   const r = c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: '一起泡吧', reply: '好啊', view: 'pov' });
   const g = vm.runInContext('FARM_CAST_', c).qianmom;
-  assert.strictEqual(sent.nai.prompt, '1girl, pov, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down');
+  assert.strictEqual(sent.nai.prompt, '1girl, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down');
   assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_UC_', c) + ', ' + vm.runInContext('FARM_IMG_YOUNG_UC_', c));
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
@@ -964,5 +964,13 @@ test('生圖最小版：🎲 重抽用上一張的導演結果不問導演；�
   assert.ok(!sent.sys && /old pose/.test(sent.nai.prompt) && !sent.nai.seed);
   c.farmChatImage('小紅', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi', view: 'pov', seed: 1234 });
   assert.ok(sent.sys && /new pose/.test(sent.nai.prompt) && sent.nai.seed === 1234);
+});
+
+test('生圖最小版：其他（路人）由導演寫外觀，算進人數，第一人稱不寫 pov', () => {
+  const { c, sent } = imgCtx({ scene: 'tavern', action: 'on left, pouring wine', extras: [{ gender: 'boy', look: 'old man, grey beard', outfit: 'brown robe', action: 'on right, drunk, laughing', expression: 'grin' }] });
+  c.farmChatImage('小紅', 'hongling', 'smile', '', false, { msg: 'hi', reply: 'hi', view: 'pov' });
+  assert.ok(/^1boy, 1girl, adult man, adult women,/.test(sent.nai.prompt) && !/\bpov\b/.test(sent.nai.prompt));
+  assert.strictEqual(sent.nai.characters[1].prompt, 'boy, adult man, old man, grey beard, brown robe, grin, on right, drunk, laughing');
+  assert.ok(/extras/.test(sent.sys));
 });
 
