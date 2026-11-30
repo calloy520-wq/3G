@@ -1100,15 +1100,17 @@ const FARM_DIRECTOR_ = [
   'STEP 1 READ: read the story (Traditional Chinese): her reply and the Scene card are the facts (place, what each person wears, where each person is). Draw the moment at the END of her reply. Never contradict it: if she refuses or dodges, draw that.',
   'STEP 2 VIEW',
   'STEP 3 COUNT: count the people in the picture.',
-  'STEP 4 EACH PERSON, one by one: her clothes, her pose and gaze, her expression, her place in the picture (on left, in center, on right, in front, in back), and what she does to another person in the picture or what another person in the picture does to her: source#action on the one doing it, target#action on the one receiving it, mutual#action when both do it, written exactly like "source#hug" with nothing before the #. Anyone else in the story who is not one of the named characters (a shopkeeper, a guard, a passer-by; never the player or viewer) goes in "extras": you describe her or his looks yourself, plus the same fields.',
+  'STEP 4 EACH PERSON, one by one: her clothes, her pose and gaze, her expression, her place in the picture (on left, in center, on right, in front, in back), and CONTACT Anyone else in the story who is not one of the named characters (a shopkeeper, a guard, a passer-by; never the player or viewer) goes in "extras": you describe her or his looks yourself, plus the same fields.',
   'STEP 5 SCENE: framing, place, time, light for the whole picture.',
-  'Tags: short comma-separated English Danbooru tags (1 to 4 words each), not sentences. No names, no people counts, no hair colors, hairstyles or eye colors: the game adds each person\'s looks.',
+  'Tags: short comma-separated English Danbooru tags (1 to 4 words each) in every field, never sentences. No names, no people counts, no hair colors, hairstyles or eye colors: the game adds each person\'s looks. Time as a word (morning, daytime, evening, night), never clock numbers. Clothes are real tags (nude, naked towel, open robe, sleepwear...), never "none".',
   'OUTPUT'
 ].join('\n');
-const FARM_DIRECTOR_POV_ = 'FIRST PERSON: in this picture the one you call "the viewer" is the camera. The story text calls the viewer 玩家, 主角, 妳, 你 or by name; in every field you write only "viewer" (never player, him, her, or a name for the viewer). The viewer has no body in the picture. Describe only what the viewer sees, not the action itself: how close she is, the angle, which part of her fills the view, her face and expression. No action words that need a second body (hug, kiss, embrace, cuddle, being held, massage, mutual, #); something touching the viewer becomes a direction toward the viewer (reaching toward viewer, leaning toward viewer, looking down at viewer). Examples: the viewer\'s face pressed into her chest = extreme close-up, from below, breasts filling view, looking down at viewer. A deep kiss = extreme close-up, face very close, eyes half closed, tongue out. Rubbing her shoulders from behind = from behind, back, nape, shoulders, looking back at viewer. # contact tags only between two other people who are both drawn.';
+const FARM_DIRECTOR_POV_ = 'FIRST PERSON: in this picture the one you call "the viewer" is the camera. The story text calls the viewer 玩家, 主角, 妳, 你 or by name; in every field you write only "viewer" (never player, him, her, or a name for the viewer). The viewer has no body in the picture. Describe only what the viewer sees, not the action itself: how close she is, the angle, which part of her fills the view, her face and expression. No action words that need a second body (hug, kiss, embrace, cuddle, being held, massage, mutual, #); something touching the viewer becomes a direction toward the viewer (reaching toward viewer, leaning toward viewer, looking down at viewer). Examples: the viewer\'s face pressed into her chest = extreme close-up, from below, breasts filling view, looking down at viewer. A deep kiss = extreme close-up, face very close, eyes half closed, tongue out. Rubbing her shoulders from behind = from behind, back, nape, shoulders, looking back at viewer. The viewer is not a person in the picture: never put # on anything to do with the viewer (no viewer#, she#, mutual#, toward viewer#). Someone the story puts behind or beside the viewer is drawn in front of the camera, facing it (her place in the picture: on left, on right, in front). # contact tags only between two other people who are both drawn.';
 const FARM_DIRECTOR_OUT_POV_ = 'Output only JSON, "eyes" first: {"eyes":"STEP 2 as short tags: distance, angle, what fills the view (e.g. extreme close-up, from below, breasts filling view)","orientation":"portrait or landscape","scene":"STEP 5","outfit":"her clothes","action":"her pose as the viewer sees it, short tags","expression":"her expression"KEYS}';
 const FARM_DIRECTOR_OUT_THIRD_ = 'Output only JSON, every value short comma-separated tags (1 to 4 words each), never sentences: {"orientation":"portrait or landscape","scene":"STEP 5 tags","outfit":"her clothes","action":"her pose, gaze, place, # contact","expression":"her expression"KEYS}';
-const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is one of the people in the picture (count the player in STEP 3). Write the player\'s pose, place and contact in "player_action" and the player\'s clothes in "player_outfit". Who acts follows the Scene card\'s 主動的人. Example action: "standing in center, smiling, source#holding hands"; player_action: "sitting on left, looking at her, target#holding hands".';
+const FARM_DIRECTOR_CONTACT_ = 'what she does to another person in the picture or what another person in the picture does to her: source#action on the one doing it, target#action on the one receiving it, mutual#action when both do it, written exactly like "source#hug" with nothing before the # and the same action word after it on both people (source#hug on one, target#hug on the other). Before the # only source, target or mutual. # only for a real touch (hug, kiss, holding hands, massage, leaning on shoulder, carrying); looking, talking, waving or pulling away are plain tags, not #.';
+const FARM_DIRECTOR_CONTACT_POV_ = 'contact only between two other people who are both drawn (source#hug on the one doing it, target#hug on the one receiving it, nothing before the #). Anything between her and the viewer is never a # tag and never an action that needs a second body: write it as a direction toward the viewer (reaching toward viewer, leaning toward viewer, looking up at viewer).';
+const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is one of the people in the picture (count the player in STEP 3). Write the player\'s pose, place and contact in "player_action" and the player\'s clothes in "player_outfit". Who acts follows the Scene card\'s 主動的人. Example action: "standing in center, smiling, source#holding hands"; player_action: "sitting on left, looking at her, target#holding hands". The picture AI does not know who "the player" is: inside tags never write player, viewer or a name; the player is just another person, so her gaze is "looking at another" and contact with the player is source#action / target#action (the doer gets source#).';
 function farmImgOthers_(g, ctx) {
   return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);
 }
@@ -1117,7 +1119,7 @@ function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), ev = ctx.event || null, P = third ? 'Player' : 'Viewer (the camera)';
   const keys = (third ? ',"player_action":"player pose, place, # contact, short tags","player_outfit":"player clothes, short tags"' : '') + ',"extras":[{"gender":"girl or boy","look":"looks: age, hair, build","outfit":"...","action":"...","expression":"..."}] (empty [] if nobody else)' + (others.length ? ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']' : '');
   const out = third ? FARM_DIRECTOR_OUT_THIRD_ : FARM_DIRECTOR_OUT_POV_;
-  const sys = FARM_DIRECTOR_.replace('OUTPUT', out).replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '');
+  const sys = FARM_DIRECTOR_.replace('OUTPUT', out).replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('CONTACT', third ? FARM_DIRECTOR_CONTACT_ : FARM_DIRECTOR_CONTACT_POV_).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '');
   const user = [
     'Her: ' + g.name + '. ' + g.persona,
     'Her usual clothes: ' + g.outfit,
@@ -1127,6 +1129,7 @@ function farmDirect_(g, ctx, adult) {
     Array.isArray(ctx.turns) && ctx.turns.length ? 'Earlier chat: ' + ctx.turns.slice(-3).map(function (t) { return P + ': ' + String(t && t.u || '').slice(0, 160) + ' / Her: ' + String(t && t.a || '').slice(0, 200); }).join(' ; ') : '',
     ctx.prev && !ev ? 'Previous picture: ' + [ctx.prev.scene, ctx.prev.outfit, ctx.prev.action].filter(Boolean).map(function (x) { return farmTags_(x, 160); }).join(' / ') : '',
     'Place: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
+    ctx.pname ? 'In the story and Scene card the ' + (third ? 'player' : 'viewer') + ' is also called ' + String(ctx.pname).slice(0, 20) + ' (that is the ' + (third ? 'player' : 'viewer, the camera, never drawn') + ').' : '',
     ctx.msg ? P + ' says: ' + String(ctx.msg).slice(0, 300) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(-1500) : '',
     farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : ''
@@ -1179,7 +1182,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   farmSetStyle_(ctx && ctx.style);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
-  const c = Object.assign({}, ctx || {}, { mood: mood }), third = c.view === 'third';
+  const c = Object.assign({}, ctx || {}, { mood: mood , pname: farmCleanName_(name) }), third = c.view === 'third';
   let d = farmCleanShot_(c.direct, third) || ((c.reply || c.msg) ? farmDirect_(g, c, adult) : null);
   const fromDirector = !!d;
   if (!d) d = { scene: farmTags_(scene, 160), expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? '' : 'looking at viewer' };   /* 導演失敗：只畫她平常的樣子 */
@@ -1196,7 +1199,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   if (!ev) throw new Error('沒有這個場景');
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
-  const c = Object.assign({}, ctx || {}, { event: ev, look: look }), third = c.view === 'third';
+  const c = Object.assign({}, ctx || {}, { event: ev, look: look , pname: farmCleanName_(name) }), third = c.view === 'third';
   const d = farmDirect_(g, c, adult) || { scene: ev.scene, outfit: ev.outfit, expression: ev.expr, action: third ? '' : ev.action, player_action: third ? ev.player || '' : '', others: (c.others || []).map(function (id) { return { id: id }; }) };
   d.others = farmDirOthers_(d.others, c.others);
   const out = farmImgDraw_(name, charId, d, third, look, adult, 0);
