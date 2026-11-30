@@ -915,7 +915,7 @@ function farmLoanLine_(genId, loan) {
 }
 /* 場景小卡（2026-11-29）：聊天 AI 在同一次回覆裡，用中文寫下「這一刻」的畫面事實，導演把它當事實畫，不再自己猜。
    只寫她回覆裡真的發生的版本：玩家單方面說的動作、地點、脫衣，她沒接受就不算。 */
-const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）","bare":"她此刻身上穿多少，只寫三選一：「穿著」（衣服、睡衣好好穿著）／「半脫」（衣服敞開、滑落、只剩內衣肚兜或浴巾）／「全裸」","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
+const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）","doer":"這一刻是誰的手在動、誰在做這個動作，只寫四選一：「玩家」／「她」／「互相」／「無」。看她回覆裡實際動手的人，不是誰開口要求（玩家請她梳頭、按肩，她動手替玩家梳、按＝她；她抱住玩家＝她；玩家替她梳頭、玩家摸她、她只是任由玩家做＝玩家；兩人相擁、接吻＝互相）","bare":"她此刻身上穿多少，只寫三選一：「穿著」（衣服、睡衣好好穿著）／「半脫」（衣服敞開、滑落、只剩內衣肚兜或浴巾）／「全裸」","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
 /* 回覆結尾多出來的「」，」（playthrough6 07）：括號裡沒有對應上引號的下引號拿掉 */
 function farmStrayQuote_(t) {
   return String(t || '').replace(/（[^（）]*）/g, function (m) { return (m.match(/「/g) || []).length >= (m.match(/」/g) || []).length ? m : m.replace(/」[，,。、]?/g, ''); });
@@ -923,13 +923,13 @@ function farmStrayQuote_(t) {
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
-  ['where', 'doing', 'touch', 'wear', 'who', 'bare', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40); if (t) o[k] = t; });
+  ['where', 'doing', 'touch', 'wear', 'who', 'doer', 'bare', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40); if (t) o[k] = t; });
   return Object.keys(o).length ? o : null;
 }
 function farmCardText_(card) {
   const c = farmCleanCard_(card);
   if (!c) return '';
-  return [c.where ? '地點：' + c.where : '', c.doing ? '動作：' + c.doing : '', c.touch ? '接觸：' + c.touch : '', c.wear ? '穿著：' + c.wear : '', c.who ? '在場：' + c.who : ''].filter(Boolean).join('；');
+  return [c.where ? '地點：' + c.where : '', c.doing ? '動作：' + c.doing : '', c.touch ? '接觸：' + c.touch : '', /^(玩家|她|互相)/.test(c.doer || '') ? '主動的人：' + c.doer : '', c.wear ? '穿著：' + c.wear : '', c.who ? '在場：' + c.who : ''].filter(Boolean).join('；');
 }
 /* 聊天 AI 要知道現在是白天還是夜晚（用文字寫，不只給數字；實測晚上 8 點它還說「大白天的」「光天化日」） */
 function farmDayPart_(clock) {
@@ -1755,6 +1755,21 @@ function farmPostPovFix_(parts) {
 /* 第三人稱①：她和主角兩欄的 # 標籤對齊（誰做的就是 source） */
 function farmPostThirdTags_(parts) {
   const pc = farmPairContact_(parts.action, parts.player); parts.action = pc.her; parts.player = pc.player;
+  /* 誰是做的人以聊天 AI 在小卡回報的為準（verify-6220c53 梳頭：玩家替她梳，導演卻把 source# 寫在她那欄）：
+     同一個動作兩欄一邊 source 一邊 target、方向跟小卡相反時對調；其他標籤不動 */
+  /* 她拒絕時不動（推開和被摸本來就是兩個方向）；小卡說的那個人自己欄位已經有 source#（導演分得清楚）也不動 */
+  /* 導演寫成 source 的那一欄手上拿著工具、或已經站在對方身後（真的是她在做）時也不動：聊天 AI 有時把「開口要求的人」填成做的人 */
+  const realDoer = /\bholding\b(?! hands)|\bstanding behind\b|\bkneeling behind\b/i;
+  if ((parts.doer === 'player' || parts.doer === 'her') && !parts.refused && !/\bsource#/i.test(String(parts.doer === 'player' ? parts.player : parts.action)) && !realDoer.test(String(parts.doer === 'player' ? parts.action : parts.player))) {
+    const acts = function (t, role) { const o = []; String(t || '').replace(new RegExp('\\b' + role + '#\\s*([^,]+)', 'gi'), function (m, a) { o.push(a.trim().toLowerCase()); return m; }); return o; };
+    const wrongSrc = parts.doer === 'player' ? 'action' : 'player', wrongTgt = parts.doer === 'player' ? 'player' : 'action';
+    const tg = acts(parts[wrongTgt], 'target');
+    acts(parts[wrongSrc], 'source').filter(function (a) { return tg.indexOf(a) >= 0; }).forEach(function (a) {
+      const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      parts[wrongSrc] = String(parts[wrongSrc]).replace(new RegExp('\\bsource#\\s*' + esc + '(?=\\s*(,|$))', 'i'), 'target#' + a);
+      parts[wrongTgt] = String(parts[wrongTgt]).replace(new RegExp('\\btarget#\\s*' + esc + '(?=\\s*(,|$))', 'i'), 'source#' + a);
+    });
+  }
   return parts;
 }
 /* 第三人稱②：她沒拒絕 → 補齊親嘴、脫衣、一般接觸的方向；她拒絕 → 主角欄「得手了」的接觸和她欄對應的 target# 拿掉，她自己推開、擋住的動作照留。
@@ -1906,6 +1921,17 @@ function farmDrawCast_(name, charId, parts, adult) {
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
+/* 誰主動：先看小卡 doer（玩家／她／互相／無），沒有這格（舊前端）才看 touch 開頭寫的是誰 */
+function farmCardDoer_(card, playerName, herName) {
+  const f = String(card && card.doer || '').trim();
+  if (/^(玩家|主角)/.test(f)) return 'player';
+  if (/^她/.test(f)) return 'her';
+  if (f) return '';
+  const t = String(card && card.touch || '').trim(), pn = String(playerName || '').trim(), hn = String(herName || '').trim();
+  if (/^(玩家|主角)/.test(t) || (pn && t.indexOf(pn) === 0)) return /互相|彼此/.test(t) ? '' : 'player';
+  if (/^她/.test(t) || (hn && t.indexOf(hn) === 0)) return /互相|彼此/.test(t) ? '' : 'her';
+  return '';
+}
 /* 前端送回來的導演結果只收固定欄位、只留標籤字元（跟導演回傳走同一套後續檢查） */
 function farmCleanDirect_(v, third) {
   if (!v || typeof v !== 'object' || !(v.scene || v.action)) return null;
@@ -2038,6 +2064,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   parts.scene = farmIndoorScene_(parts.scene, c.card && c.card.where);
   parts.outerState = refused ? '' : farmOuterState_([c.msg, c.reply, c.card && c.card.wear, c.card && c.card.doing].join(' '));
   parts.refused = refused;
+  parts.doer = farmCardDoer_(c.card, name, g.name);
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   parts.view = third ? 'third' : 'pov';

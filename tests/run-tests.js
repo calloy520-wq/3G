@@ -1699,4 +1699,17 @@ test('farm：第三人稱站位——做的人不能隔著桌子，推拿梳頭�
   const p4 = c.farmThirdStance_({ action: 'sitting behind counter, source#holding hands', player: 'target#holding hands, standing' });
   assert.ok(!/counter/.test(p4.action) && !/standing behind/.test(p4.action) && /standing/.test(p4.player), '隔著櫃台牽手：只拿掉櫃台');
 });
+test('farm：第三人稱做的人以小卡 doer 為準——導演寫反就對調，她拒絕或導演已分清楚就不動', () => {
+  const c = load({});
+  assert.ok(c.farmCardDoer_({ doer: '玩家' }) === 'player' && c.farmCardDoer_({ doer: '她' }) === 'her' && c.farmCardDoer_({ doer: '互相' }) === '' && c.farmCardDoer_({ touch: '玩家幫白芷梳頭' }) === 'player' && c.farmCardDoer_({ touch: '白芷替小紅推拿' }, '小紅', '白芷') === 'her' && c.farmCardDoer_({ touch: '無' }) === '');
+  const p = c.farmPostThirdTags_({ doer: 'player', action: 'sitting at vanity, facing away, hands folded on lap, source#combing hair', player: 'target#combing hair, holding wooden comb' });
+  assert.ok(/target#combing hair/.test(p.action) && /source#combing hair/.test(p.player), '玩家替她梳頭：對調');
+  const st = c.farmThirdStance_(p);
+  assert.ok(/standing behind/.test(st.player) && /sitting at vanity/.test(st.action) && !/standing behind/.test(st.action), '站位補在主角身上');
+  const q = c.farmPostThirdTags_({ doer: 'her', refused: true, action: 'source#pushing away, target#groping', player: 'source#groping' });
+  assert.ok(/target#groping/.test(q.action) && /source#groping/.test(q.player), '她拒絕：不對調');
+  const r = c.farmPostThirdTags_({ doer: 'her', action: 'source#massage, standing behind', player: 'target#massage, sitting' });
+  assert.ok(/source#massage/.test(r.action) && /target#massage/.test(r.player), '本來就對：不動');
+  assert.ok(/主動的人：玩家/.test(c.farmCardText_({ touch: '玩家替她梳頭', doer: '玩家' })));
+});
 console.log(pass + ' passed');
