@@ -49,7 +49,7 @@
 
 ## 部署
 - push 到 `main` 才會部署（GitHub Actions：語法檢查＋測試 → 把 `Farm.html` 的 `ASSET_VER` 從 `main` 換成這次的 commit 編號 → `clasp push --force` → `clasp deploy -i <部署ID>`，網址不變）。圖片網址因此是 `cdn.jsdelivr.net/gh/calloy520-wq/3G@<commit>/assets/`，新圖上線當下就讀得到、不會被 jsDelivr 暫存的舊 main 卡住；repo 裡的 `ASSET_VER` 永遠維持 `'main'`（本機測試用），不要手動改。
-- 每次部署產生一個 GAS 版本，上限 200。**平常在工作分支累積，使用者說「上線」才合併 main。**
+- 每次部署產生一個 GAS 版本，上限 200。只改 `*.md`、`docs/`、`.claude/`、`tools/`、`tests/` 的 push 不會部署（`deploy.yml` 的 `paths-ignore`，2026-11-30 加：Alsea 在 main 直接改文件錯字，8 次 push 就多了 8 個版本，到 03:42 UTC 約 32 個；這條規則要等下次上線進 main 才生效）。**平常在工作分支累積，使用者說「上線」才合併 main。**
 - **上線要盡量集中**（2026-11-29 使用者要求）：使用者多用手機，不方便到 GAS 刪舊版本，所以小改動（文件、設定、單一小修）先在工作分支累積，湊成一批再建議上線；只改文件、tools、技能這類不影響遊戲的東西不要單獨上線。到 2026-11-30 已部署約 24 次（最後一次 2026-11-30 01:25 UTC：導演分第一／第三人稱兩套、尺度膠囊拉開差距、說光著就畫光著、交易同時答應上鎖、生圖排隊重試、動作方向修正、聊天地點顯示溫泉／臥房；PIN 仍關著）。
 - 憑證在 GitHub Secrets（`CLASPRC_JSON`、`SCRIPT_ID`、`DEPLOY_ID` 網頁部署 ID），不需要看；部署 ID 不可寫進 repo 或文件。`.clasp.json`、`.clasprc.json` 不可進 repo。
 
