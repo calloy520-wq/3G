@@ -1120,6 +1120,29 @@ test('farm：錢金鈴實測修正——內衫滑到腰不補抹胸、冷月保�
   assert.ok(/topless/.test(nb.input) && /bandeau/.test(nb.parameters.negative_prompt || JSON.stringify(nb.parameters.v4_negative_prompt)), '內衫滑到腰：補 topless、擋抹胸');
 });
 
+test('farm：成人模式尺度膠囊——標準／大膽／全開，只載入那一級、關閉成人模式一律標準、存進存檔', () => {
+  const run = (adult, heat) => {
+    const st = farmStubs(); const calls = [];
+    st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+    st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+    st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: '（她靠過來）嗯。', mood: 'shy', affinity: 1, summary: 's', scene: 'bedroom, night', outfit: 'sleepwear', action: 'lying in bed', expression: 'blush' }) } }] })); return resp(200, ''); } };
+    const c = load(st);
+    c.farmChat('甲', 'doctor', '抱抱', { adult, heat });
+    c.farmChatImage('甲', 'doctor', 'shy', '', adult, { msg: '抱抱', reply: '（她靠過來）嗯。', place: '臥房', heat });
+    const or = calls.filter(x => /openrouter/.test(x.u)).map(x => x.body.messages[0].content);
+    const nai = calls.filter(x => /novelai/.test(x.u)).pop().body;
+    return { chat: or[0], dir: or[1], input: nai.input, neg: JSON.stringify(nai.parameters.v4_negative_prompt) };
+  };
+  const std = run(true, 'std'), bold = run(true, 'bold'), max = run(true, 'max'), off = run(false, 'max');
+  assert.ok(!/HEAT:/.test(std.dir) && !/尺度：/.test(std.chat) && !/seductive|explicit/.test(std.input), '標準＝現在的版本，不加東西');
+  assert.ok(/HEAT: BOLD/.test(bold.dir) && !/HEAT: FULL/.test(bold.dir) && /尺度：大膽/.test(bold.chat) && /seductive, sultry, flushed face/.test(bold.input), '大膽：只載入大膽那一級');
+  assert.ok(/HEAT: FULL/.test(max.dir) && !/HEAT: BOLD/.test(max.dir) && /尺度：全開/.test(max.chat) && /nsfw, explicit/.test(max.input) && /convenient censoring/.test(max.neg), '全開：nsfw explicit、擋遮擋');
+  assert.ok(/loli/.test(max.neg) && /loli/.test(bold.neg), '每一級都擋幼態');
+  assert.ok(!/HEAT:/.test(off.dir) && !/尺度：/.test(off.chat) && !/explicit/.test(off.input), '成人模式關閉：尺度一律當標準');
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(html.includes("if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';") && html.includes('function heatSel()') && (html.match(/heat: heatSel\(\)/g) || []).length === 5, '存進存檔（migrate 預設標準）、聊天／生圖／群聊都帶尺度');
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
