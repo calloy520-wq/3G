@@ -1184,4 +1184,14 @@ test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；�
   assert.ok(/Both do it/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '兩人相擁', doing: '坐著', pos: '床邊' }), true, 'Alsea')));
   assert.ok(!/from behind/.test(ctx.farmCardFacts_(card, false, 'Alsea')));
   assert.strictEqual(ctx.farmNoViewerBody_('lying on bed, arms embracing viewer from behind, looking at viewer, back hug, embracing waist, leaning toward viewer, facing viewer, feet toward viewer, clinging to viewer, hugging pillow, hugging from behind, looking over shoulder at viewer'), 'lying on bed, looking at viewer, leaning toward viewer, facing viewer, feet toward viewer, hugging pillow, hugging from behind, looking over shoulder at viewer');
+});test('導演：第三人稱從背後抱寫成 source#hug from behind，被抱的人背對、不寫 facing another；角色欄不留單獨的 from behind', () => {
+  const ctx = load();
+  const d = ctx.farmCleanShot_({ scene: 'bedroom', action: 'facing another, looking at another, target#hug', player_action: 'source#hug, from behind, looking at another' }, true);
+  assert.strictEqual(d.player_action, 'source#hug from behind, looking at another');
+  assert.strictEqual(d.action, 'looking at another, target#hug from behind, back to another');
+  const e = ctx.farmCleanShot_({ scene: 'bedroom', action: 'facing another, mutual#kiss', player_action: 'facing another, mutual#kiss, from behind' }, true);
+  assert.strictEqual(e.action, 'facing another, mutual#kiss');
+  assert.strictEqual(e.player_action, 'facing another, mutual#kiss');
+  const f = ctx.farmCleanShot_({ scene: 'bedroom', action: 'sitting, target#hug', player_action: 'sitting, source#hug' }, true);
+  assert.strictEqual(f.action, 'sitting, target#hug');
 });
