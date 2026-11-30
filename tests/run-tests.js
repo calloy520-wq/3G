@@ -416,6 +416,13 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(back.length, 2);
   assert.strictEqual(back[0].type, 'traded'); assert.strictEqual(back[0].items['bag.cabbage'], 2);
   assert.strictEqual(back[1].type, 'returned'); assert.strictEqual(back[1].items['mat.wood'], 5);
+  /* 東西不夠：交易不會被吃掉，放回去之後還能婉拒（先上鎖領走、失敗再放回） */
+  c.farmOffer('小藍', '小紅', { 'bag.radish': 0, 'money': 1 }, { 'bag.fish_gold': 9 });
+  const bx = c.farmTakeMail('小紅').filter(m => m.type === 'offer').pop();
+  assert.throws(() => c.farmAnswerOffer('小紅', bx, true));
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).ok, true, '答應失敗後交易還在，可以婉拒');
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).gone, true);
+  c.farmTakeMail('小藍');
   assert.throws(() => c.farmSendGift('小紅', '小紅', { money: 1 }), /自己/);
   assert.throws(() => c.farmSendGift('小紅', '小藍', { hack: 1 }), /沒有選/);
   assert.throws(() => c.farmSendGift('小紅', '小藍', { money: 99999 }), /不夠/, '存檔裡沒那麼多錢不能寄');
@@ -1141,6 +1148,14 @@ test('farm：成人模式尺度膠囊——標準／大膽／全開，只載入�
   assert.ok(!/HEAT:/.test(off.dir) && !/尺度：/.test(off.chat) && !/explicit/.test(off.input), '成人模式關閉：尺度一律當標準');
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(html.includes("if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';") && html.includes('function heatSel()') && (html.match(/heat: heatSel\(\)/g) || []).length === 5, '存進存檔（migrate 預設標準）、聊天／生圖／群聊都帶尺度');
+});
+
+test('farm：第一人稱互動看得到——她抱妳、親額頭補上鏡頭，target# 那一方（玩家）拿掉', () => {
+  const c = load(farmStubs());
+  assert.strictEqual(c.farmPovContact_('source#hug, target#patting back, arms around player'), 'hug, arms around viewer');
+  assert.strictEqual(c.farmPovContact_('source#hug, smiling'), 'hug, smiling, hugging viewer, arms around viewer, face close to viewer');
+  assert.ok(/hugging viewer from behind/.test(c.farmPovContact_('source#hug from behind, chin resting on shoulder')), '從背後抱');
+  assert.ok(!/#|player/.test(c.farmPovContact_("source#kissing, target#forehead, player's shoulder")), '沒有 # 也沒有 player');
 });
 
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {

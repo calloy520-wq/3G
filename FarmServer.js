@@ -320,15 +320,23 @@ function farmAnswerOffer(name, offer, accept, defs, pin) {
   farmPinOk_(farmCleanName_(name), pin);
   const n = farmCleanName_(name), id = String(offer && offer.id || '').replace(/[^a-z0-9]/g, '').slice(0, 30);
   const props = PropertiesService.getScriptProperties();
-  let o = null;
-  try { o = JSON.parse(props.getProperty('offer:' + id) || 'null'); } catch (e) { o = null; }
-  if (!id || !o || o.to !== n) return { ok: false, gone: true };   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
-  if (accept) {
-    farmOwns_(n, o.want);
-    const mail = { type: 'traded', from: n, items: o.want, id: id }, dd = farmCleanDefs_(defs, o.want); if (dd) mail.defs = dd;
-    farmPushMail_(o.from, mail);
-  } else farmPushMail_(o.from, { type: 'returned', from: n, items: o.give, id: id });
-  props.deleteProperty('offer:' + id);
+  /* 先上鎖把這筆交易「領走」（讀到就刪），兩台裝置同時按答應只有一台領得到（壓力測試：沒上鎖時 3/3 次重複給錢） */
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  let o = null, raw = null;
+  try {
+    raw = props.getProperty('offer:' + id);
+    try { o = JSON.parse(raw || 'null'); } catch (e) { o = null; }
+    if (!id || !o || o.to !== n) return { ok: false, gone: true };   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
+    props.deleteProperty('offer:' + id);
+  } finally { lock.releaseLock(); }
+  try {
+    if (accept) {
+      farmOwns_(n, o.want);
+      const mail = { type: 'traded', from: n, items: o.want, id: id }, dd = farmCleanDefs_(defs, o.want); if (dd) mail.defs = dd;
+      farmPushMail_(o.from, mail);
+    } else farmPushMail_(o.from, { type: 'returned', from: n, items: o.give, id: id });
+  } catch (e) { props.setProperty('offer:' + id, raw); throw e; }   /* 東西不夠之類的錯誤：交易放回去，之後還能回覆 */
   return { ok: true, give: o.give, want: o.want };
 }
 
@@ -785,7 +793,7 @@ const FARM_DIRECTOR_RULES_ = [
   'SCENE CARD IS FACT: draw the moment at the END of her reply. Her reply and the Scene card (where she is, what she does, who touches whom, what she wears) are the facts. The player\'s line is only an attempt: if she refuses, dodges or corrects it, draw her version; place, undressing or bed never come from the player\'s words alone. An intimate gesture she accepts is drawn with her reaction.',
   'CONTINUITY: Location is only where the chat began. If the conversation or card shows they already moved (hot spring, home, bed, river), draw the new place; otherwise keep the place, outfit state and time of the previous picture.',
   'NATURAL, ALIVE POSE: her face and body language are the subject, props and scenery are atmosphere. A lively pose that fits her personality (never stiff and straight-on), three-quarter or side view. Framing "cowboy shot" or "upper body", close-up for tender moments; her face unblocked and any touch inside the frame.',
-  'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #.',
+  'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #; the same action tag goes on both people (her "source#forehead kiss", player "target#forehead kiss"), never a body part alone after #. Get the direction right: the doer is whoever does the verb in her reply and the card (她替妳擦背 = she scrubs the player\'s back even if the player asked for it).',
   'VIEW_RULE',
   'OUTFIT: default_outfit unless the moment changes it (sleepwear in bed unless naked, apron cooking, wedding clothes at a wedding). ADULT_RULE.',
   'UNDRESS LEVEL: match exactly how far she is undressed now, never more or less. One accessory off (hat, shoes, hairpin) = only that item. Outer robe off = only the inner layer ("white inner robe, thin chemise"). Loosened = "loose clothes, open collar, bare shoulders". Slipped to the waist = "topless, clothes around waist, bare back". Only underwear = only that (e.g. "red dudou, bare shoulders"). Nothing on, even under a blanket = "nude, completely nude".',
@@ -820,7 +828,7 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third' || !!ctx.withPlayer;
   const others = (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);   /* 同框最多再 4 位：第一人稱看到 5 人、第三人稱連主角 6 人 */
-  const pov = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. Use "pov hands" only when the player\'s hand touches her.';
+  const pov = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. No # tags for the player. Her contact with the player is seen from the player\'s eyes and MUST show in her action, close-up: hug = "hugging viewer, arms around viewer, face close to viewer"; hug from behind = "hugging viewer from behind, chin on viewer\'s shoulder, face close to viewer"; kiss on the forehead = "incoming kiss, kissing viewer\'s forehead, leaning toward viewer"; she washes or scrubs the player = "washing viewer, holding wet cloth toward viewer". The player\'s own touch on her = "pov hands" (e.g. "pov hands, hand on her cheek").';
   const tp = 'THIRD-PERSON: the player (' + (farmIsMale_(ctx.look) ? 'an adult man whose bangs hide his face' : 'an adult woman') + ', looks added automatically) is in the shot, interacting as the moment says; describe the player only in "player_action" and "player_outfit". Only whoever the story undresses is undressed: the player stays in her own clothes unless she undressed too, they bathe together or lie naked together.';
   let extra = '';
   if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player wears now"';
@@ -1073,6 +1081,14 @@ function farmGradientHair_(look) {
   const uc = endCols.filter(function (c) { return base.indexOf(c) < 0; }).map(function (c) { return c + ' hair'; }).concat(endCols.length ? ['full ' + endCols[0] + ' hair'] : []).join(', ');
   return { look: out, uc: uc };
 }
+/* 只畫她一個人（第一人稱）：互動標籤沒有對象。target#…（被做的那一方＝玩家）拿掉，source#／mutual# 只留動作；
+   「player」改成 viewer；她抱玩家卻沒寫到鏡頭時補 hugging viewer（壓力測試：摟進懷裡、從背後抱都只畫她一個人） */
+function farmPovContact_(t) {
+  let s = String(t || '').replace(/\btarget#[^,]*,?\s*/gi, '').replace(/\b(source|mutual)#/gi, '')
+    .replace(/\b(the )?player's\b/gi, "viewer's").replace(/\b(the )?player\b/gi, 'viewer').replace(/,\s*,/g, ',').replace(/^[\s,]+|[\s,]+$/g, '');
+  if (/\b(hug|hugging|embrac\w*|cuddl\w*)\b/i.test(s) && !/viewer/i.test(s)) s += /behind/i.test(s) ? ', hugging viewer from behind, face close to viewer' : ', hugging viewer, arms around viewer, face close to viewer';
+  return s;
+}
 function farmDrawCast_(name, charId, parts, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
@@ -1136,7 +1152,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
-    prompt = [nudeOn || heat === 'max' ? 'nsfw' : '', heat === 'max' ? 'explicit' : '', FARM_LOOK_BASE_, her.replace(/\b(source|target|mutual)#/g, ''), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
+    prompt = [nudeOn || heat === 'max' ? 'nsfw' : '', heat === 'max' ? 'explicit' : '', FARM_LOOK_BASE_, farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
