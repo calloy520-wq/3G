@@ -198,6 +198,7 @@
   .albumbtn { padding: 0; border: none; background: none; width: 100%; display: block; }
   .album img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 5px; border: 1.5px solid #d4bf94; cursor: zoom-in; }
   .bagi { background: #f6edd6; border: 1px solid #d4bf94; border-radius: 4px; padding: 2px 8px; font-size: 14px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+  .bagi.wrap { white-space: normal; }   /* 田裡那行字比較長：手機上換行，不要被切成「…」 */
   button.bagi.eat { background: #fff3d6; border-color: #c98a3a; color: var(--ink); cursor: pointer; font-family: inherit; min-height: 30px; }
   .panel button.bagi.eat { flex: 0 0 auto; padding: 2px 8px; font-weight: 400; font-size: 14px; }   /* 不要被 .panel button 的 flex:1 撐開擠扁 */
   .leave { text-align: center; padding: 6px 4px 2px; }
@@ -890,7 +891,7 @@
     var g = {};
     Object.keys(S.plots || {}).forEach(function (pk) { var pl = S.plots[pk]; if (!pl || !pl.crop) return; var o = g[pl.crop] = g[pl.crop] || { n: 0, ready: 0, min: 99, dry: 0 }; o.n++; if (plotReady(pl)) o.ready++; else { o.min = Math.min(o.min, daysLeft(pl)); if (!pl.wet) o.dry++; } });
     var ks = Object.keys(g); if (!ks.length) return '';
-    return '<h3>🌾 田裡</h3><div class="bagl">' + ks.map(function (k) { var o = g[k]; return '<span class="bagi">' + itemPic(k, true) + ' ' + CROPS[k].name + ' <b>' + o.n + '</b> 株・' + (o.ready ? '<b style="color:#b8860b">' + o.ready + ' 株可收成</b>' + (o.ready < o.n ? '，其他 ' : '') : '') + (o.ready < o.n ? '最快 ' + o.min + ' 天' : '') + (o.dry ? '・<span style="color:#3a78a8">💧' + o.dry + ' 株沒澆</span>' : '') + '</span>'; }).join('') + '</div><p class="pr">每天澆水才會長一天，點田裡的作物也能看還要幾天。</p>';
+    return '<h3>🌾 田裡</h3><div class="bagl">' + ks.map(function (k) { var o = g[k]; return '<span class="bagi wrap">' + itemPic(k, true) + ' ' + CROPS[k].name + ' <b>' + o.n + '</b> 株・' + (o.ready ? '<b style="color:#b8860b">' + o.ready + ' 株可收成</b>' + (o.ready < o.n ? '，其他 ' : '') : '') + (o.ready < o.n ? '最快 ' + o.min + ' 天' : '') + (o.dry ? '・<span style="color:#3a78a8">💧' + o.dry + ' 株沒澆</span>' : '') + '</span>'; }).join('') + '</div><p class="pr">每天澆水才會長一天，點田裡的作物也能看還要幾天。</p>';
   }
   function openTools(msg) {
     var items = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; }).map(function (k) { return k === 'duck_fat' ? '<button type="button" class="bagi eat" data-release="1">' + itemPic(k, true) + ' 胖鴨 <b>' + S.bag[k] + '</b> 🏡放養</button>' : GOODS[k].stam ? '<button type="button" class="bagi eat" data-eat="' + k + '">' + itemPic(k, true) + ' ' + GOODS[k].name + ' <b>' + S.bag[k] + '</b> 🍴吃</button>' : '<span class="bagi">' + itemPic(k, true) + ' ' + GOODS[k].name + ' <b>' + S.bag[k] + '</b></span>'; }).join('');
@@ -5234,10 +5235,10 @@
     if (g.post && !g.post()) return '在桃源鎮街上，黃金樓門口';
     return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
   }
-  /* 聊天時玩家問「某某去哪了」：給每個人此刻實際在哪（伺服器只挑玩家提到的人帶給 AI），答案才會和走過去看到的一樣 */
+  /* 聊天時玩家問「某某去哪了」：給每個人此刻實際在哪（伺服器只挑玩家提到的人帶給 AI），答案才會和走過去看到的一樣；還沒登場的人（黃金樓被封前的寶兒、沒見過的溫晚棠）不給，AI 就說不知道，不會劇透 */
   function whereNow(skip) {
     var o = {};
-    Object.keys(CAST).forEach(function (k) { if (k !== skip) o[k] = placeShort(k).replace(/^[^\u4e00-\u9fff]+/, '').replace(/妳/g, '玩家').replace(/・/g, '，'); });
+    Object.keys(CAST).forEach(function (k) { if (k !== skip && (!CAST[k].avail || CAST[k].avail())) o[k] = placeShort(k).replace(/^[^\u4e00-\u9fff]+/, '').replace(/妳/g, '玩家').replace(/・/g, '，'); });
     return o;
   }
   function placeShort(id) {

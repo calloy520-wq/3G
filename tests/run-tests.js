@@ -1125,3 +1125,11 @@ test('Farm.html：聊天圖失敗時 🎲／🎬 重畫的是這一回合，第�
   assert.ok(fn.indexOf('if (!redo) CHAT_REDO') < fn.indexOf('google.script.run'));
   assert.ok(/else if \(w\) w\.insertAdjacentHTML\('afterend', redoBar\(id\)\)/.test(fn));
 });
+test('Farm.html：問人在哪不給還沒登場的人（黃金樓被封前的寶兒不劇透）；背包田裡那行手機上會換行', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const fn = html.slice(html.indexOf('function whereNow('), html.indexOf('function placeShort('));
+  assert.ok(/k !== skip && \(!CAST\[k\]\.avail \|\| CAST\[k\]\.avail\(\)\)/.test(fn));
+  assert.ok(/\.bagi\.wrap \{ white-space: normal; \}/.test(html));
+  const field = html.slice(html.indexOf('function fieldHtml('), html.indexOf('function openTools('));
+  assert.ok(/class="bagi wrap"/.test(field));
+});
