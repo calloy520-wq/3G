@@ -19,7 +19,7 @@
 - `marks`：1～2 個最明顯的特徵，多的丟掉。
 - 不寫：背景、場景、桌子、人、手、文字、外框、光線、畫風、第二樣東西、味道、用途。
 
-伺服器組出來：`pink embroidered silk, round silk sachet, lotus pattern, green tassel`（最多 80 字）。
+伺服器組出來：`pink embroidered silk, round silk sachet, lotus pattern, green tassel`（最多 100 字，整段放得下才放、不切半個字）。
 逗號分段裡只要有禁字（background、table、girl、hand、text、frame、multiple…）整段丟掉；本體本身是禁字就留空，畫圖時改用中文名稱請 AI 照同一套格式補寫。舊存檔裡的一句英文 `iconEn` 也走同一套清理。
 
 ## 固定模板（只換 `{item}`）

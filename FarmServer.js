@@ -239,7 +239,7 @@ function farmCleanDefs_(defs, items) {
     }).filter(Boolean);
     const kind = ['food', 'drink', 'craft', 'gift'].indexOf(d.kind) >= 0 ? d.kind : 'craft';
     out[id] = { id: id, name: txt(d.name, 8) || '自創小物', ic: txt(d.ic, 4) || '✨', desc: txt(d.desc, 40), kind: kind, sell: Math.max(1, Math.min(50000, Math.floor(Number(d.sell) || 10))),
-      stam: kind === 'food' || kind === 'drink' ? Math.max(0, Math.min(80, Math.floor(Number(d.stam) || 0))) : 0, iconEn: String(d.iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').slice(0, 80), recipes: recipes };
+      stam: kind === 'food' || kind === 'drink' ? Math.max(0, Math.min(80, Math.floor(Number(d.stam) || 0))) : 0, iconEn: String(d.iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').slice(0, 100), recipes: recipes };
     n++;
   });
   return n ? out : null;
@@ -1067,7 +1067,7 @@ function farmIconPart_(v, max) {   /* 逗號分段，含禁字的整段丟掉（
   return String(v || '').toLowerCase().replace(/[^a-z0-9 ,'-]/g, ' ').split(',').map(function (t) { return t.replace(/\s+/g, ' ').trim(); })
     .filter(function (t) { FARM_ICON_BAN_RE_.lastIndex = 0; return t && !FARM_ICON_BAN_RE_.test(t); }).join(', ').slice(0, max).replace(/[ ,]+$/, '').trim();
 }
-// 物件 {item, look, marks} 或舊存檔的一句英文 → 一句乾淨的物品描述（最多 80 字）
+// 物件 {item, look, marks} 或舊存檔的一句英文 → 一句乾淨的物品描述（最多 100 字，整段放得下才放）
 function farmIconSpec_(v) {
   if (v && typeof v === 'object') {
     const item = farmIconPart_(v.item, 40).replace(/,/g, ' ').trim();
@@ -1075,9 +1075,13 @@ function farmIconSpec_(v) {
     const lk = farmIconPart_(v.look, 40).split(', ').filter(Boolean);
     const put = lk.filter(function (t) { return /^(on|in|inside|with) /.test(t); }), look = lk.filter(function (t) { return put.indexOf(t) < 0; }).join(', ');   /* 「裝在盤子上」這類放在本體後面 */
     const marks = (Array.isArray(v.marks) ? v.marks : [v.marks]).slice(0, 2).map(function (m) { return farmIconPart_(m, 30).replace(/,/g, ' ').trim(); }).filter(Boolean);
-    return [(look ? look + ' ' : '') + item].concat(put, marks).join(', ').replace(/\s+/g, ' ').slice(0, 80).replace(/[ ,]+$/, '');
+    let out = ((look ? look + ' ' : '') + item).replace(/\s+/g, ' ').slice(0, 80);
+    put.concat(marks).forEach(function (t) { if (out.length + t.length + 2 <= 100) out += ', ' + t; });   /* 整段放得下才放，不切半個字 */
+    return out;
   }
-  return farmIconPart_(v, 80);
+  let out = '';
+  farmIconPart_(v, 400).split(', ').forEach(function (t) { if (t && (out ? out.length + t.length + 2 : t.length) <= 100) out = out ? out + ', ' + t : t; });
+  return out;
 }
 // 玩家用中文描述自己的外形或衣服 → AI 轉成英文標籤（只轉一次，存進存檔）。成年女性，擋掉幼化標籤
 const FARM_CHILD_TAG_RE_ = /\b(loli|lolita|child|children|kid|kids|shota|toddler|young girl|little girl|underage|teen|teenager|elementary|kindergarten)\w*\b/gi;
