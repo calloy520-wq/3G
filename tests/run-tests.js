@@ -773,7 +773,7 @@ test('farm：多人同框最多 5 位角色（第一人稱 5 人、第三人稱�
   const six = ['meier', 'xue', 'cuiwei', 'seed', 'ranch', 'hongling'];
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: six });
   let caps = sent.parameters.v4_prompt.caption.char_captions;
-  assert.ok(caps.length === 5 && /(^|, )5girls, (upper body, |cowboy shot, |close-up, )?adult women, anime/.test(sent.input) && sent.parameters.width === 1216, '第一人稱：她＋4 位＝5 人（多給的截掉）、橫圖');
+  assert.ok(caps.length === 5 && /(^|, )5girls, pov, (upper body, |cowboy shot, |close-up, )?adult women, anime/.test(sent.input) && sent.parameters.width === 1216, '第一人稱：她＋4 位＝5 人（多給的截掉）、橫圖');
   assert.ok(caps.every(x => !x.char_caption.includes('long pink hair')), '第一人稱沒有主角');
   let uc = sent.parameters.negative_prompt;
   assert.ok(uc.includes('6+girls') && uc.includes('extra person') && uc.includes('realistic') && uc.includes('childish') && uc.includes('round face'), '5 人擋 6+girls、extra person，照原本寫法擋寫實、幼態');
@@ -866,7 +866,7 @@ test('farm：導演實測修正——中文名字的同框人、主線地點、�
   /* 4. 同床預設服裝不再寫 loose collar；導演寫了也換掉，負面詞擋皮項圈 */
   dirOut = '';
   c.farmEventImage('甲', 'hongling', 'bed', false, '', {});
-  assert.ok(!/loose collar/.test(last().input) && /leather collar/.test(last().parameters.negative_prompt), '預設同床不寫 loose collar');
+  assert.ok(!/loose collar/.test(last().input), '預設同床不寫 loose collar');
   dirOut = '{"scene":"bedroom, on bed, night","outfit":"sleepwear, loose collar","action":"lying on side","expression":"sleepy"}';
   c.farmEventImage('甲', 'hongling', 'bed', false, '', {});
   assert.ok(/loose neckline/.test(last().input) && !/loose collar/.test(last().input), '導演寫的 loose collar 換成 loose neckline');
@@ -908,7 +908,7 @@ test('farm：同框配件不亂跑、古代道具、宴席有菜、卷軸不寫�
   const c = load(st);
   c.farmEventImage('甲', 'hongling', 'feast', false, { base: 'a', body: 'long pink hair' }, { others: ['scar'] });
   const neg = nai.parameters.negative_prompt || nai.parameters.v4_negative_prompt.caption.base_caption;
-  ['wine glass', 'poker chips', 'casino chips', 'garbled text', 'lineart only', 'rough lineart', 'monochrome'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
+  ['garbled text', 'lineart only', 'monochrome', 'loli', 'child', 'bad hands'].forEach(w => assert.ok(neg.includes(w), '負面詞有 ' + w));
   const all = nai.input + ' ' + nai.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption).join(' ');
   assert.ok(all.includes('ceramic wine cup') && all.includes('dice bowl') && !/wine glasses|goblet|poker chips/.test(all), '酒杯換陶杯、籌碼換骰盅');
   const ucs = nai.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
@@ -1370,6 +1370,21 @@ test('farm：聊天提示詞用文字寫現在是白天還是夜晚', () => {
   assert.ok(/下午，白天/.test(c.farmDayPart_('14:30')) && !/大白天/.test(c.farmDayPart_('14:30')));
   assert.strictEqual(c.farmDayPart_(''), '');
 });
+test('farm：每位角色喜歡的禮物至少 5 樣，而且都是遊戲裡有的東西、不在自己討厭的清單裡', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const rows = html.match(/likes: \[[^\]]*\], hates: \[[^\]]*\]/g) || [];
+  assert.strictEqual(rows.length, 20, '20 位都有喜好');
+  rows.forEach((r) => {
+    const likes = r.match(/likes: \[([^\]]*)\]/)[1].replace(/'/g, '').split(', '), hates = r.match(/hates: \[([^\]]*)\]/)[1].replace(/'/g, '').split(', ');
+    assert.ok(likes.length >= 5, '至少 5 樣：' + r);
+    likes.forEach((k) => {
+      assert.ok(hates.indexOf(k) < 0, k + ' 同時在喜歡和討厭');
+      const id = k.replace(/^[khm]_/, '');
+      assert.ok(new RegExp("\\b" + (/^[khm]_/.test(k) ? id : k) + ":\\s*\\{\\s*name|'" + k + "', '|GOODS\\." + k + " = ").test(html), '遊戲裡找不到 ' + k);
+    });
+  });
+});
+
 test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、祕密要看過 60 劇情、條目照進度擋劇透、最多 3 條', () => {
   const st = farmStubs(); let sent = [];
   st.PropertiesService = props({ OAPIKEY: 'k' });
@@ -1630,7 +1645,7 @@ test('farm：導演固定輸出對照（40 組：兩個視角 × 標準／全開
   /* 第一人稱一律沒有主角欄、沒有玩家動作 */
   Object.keys(got).filter(k => /^pov\//.test(k)).forEach(k => assert.ok(got[k].chars.length === 0 && !/by viewer|pov hands/.test(got[k].input), k));
 });
-test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小卡 bare、全開閒聊不加 explicit、主負面精簡版預設關', () => {
+test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小卡 bare、全開閒聊不加 explicit、主負面精簡版已啟用', () => {
   const c = load({});
   const long = 'A'.repeat(300) + 'B'.repeat(2000) + 'C'.repeat(1300);
   const ht = c.farmHeadTail_(long, 300, 1300);
@@ -1639,7 +1654,7 @@ test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小�
   assert.strictEqual(c.farmFrameFirst_('2girls, adult women, upper body, room'), '2girls, upper body, adult women, room');
   assert.ok(c.farmCleanCard_({ wear: '照常', bare: '穿著' }).bare === '穿著');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8');
-  assert.ok(/"bare":"她此刻身上穿多少/.test(src) && /let FARM_UC_LEAN_ = false;/.test(src));
+  assert.ok(/"bare":"她此刻身上穿多少/.test(src) && /let FARM_UC_LEAN_ = true;/.test(src));
   const gold = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'director-golden.json'), 'utf8'));
   assert.ok(!/explicit/.test(gold['pov/max/talk'].input) && /explicit/.test(gold['pov/max/hug'].input) && /explicit/.test(gold['third/max/undress'].input), '全開：閒聊不加、親密照加');
 });
@@ -1657,5 +1672,59 @@ test('Farm.html：研發短戲每樣都有、研發後地圖小物（TECH_PROPS�
   assert.ok(html.includes('festBlock(x, y) || techPropAt(x, y)) return false') && html.includes('var tprop = techPropAt(f.x, f.y); if (tprop) return toast(tprop.say)'), '擋路＋點了有說明');
   assert.ok(html.includes("(M.id === 'farm' ? world().tech : S.tech)"), '拜訪別人農場看主人的發明，不存檔');
   assert.ok((html.match(/drawTechProps\(\);/g) || []).length === 2, '農場與鎮上都畫');
+});
+test('farm：重畫不再問導演、黑髮兩人同框擋棕髮、第一人稱固定 pov、特寫不寫鞋裙、躺著抱不撲過來', () => {
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => {
+    calls.push({ u, body: JSON.parse(o.payload) });
+    if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: '{"orientation":"portrait","scene":"cowboy shot, clinic, day","outfit":"white hanfu, black sash, cloth shoes","action":"standing, looking at viewer","expression":"smile","player_action":"standing beside her","player_outfit":"same"}' } }] }));
+    return resp(200, '');
+  } };
+  const c = load(st);
+  const ctx = { msg: '白大夫好', reply: '（抬頭微笑）來了？', place: '白芷醫館', time: '午' };
+  const r = c.farmChatImage('甲', 'doctor', 'smile', '', true, ctx);
+  const nOr = calls.filter(x => /openrouter/.test(x.u)).length;
+  assert.ok(nOr === 1 && r.direct && r.direct.scene === 'cowboy shot, clinic, day', '第一次問導演，並把導演結果回給前端');
+  const nai1 = calls.filter(x => /novelai/.test(x.u) && x.body.input).pop().body;
+  assert.ok(/^1girl, pov, cowboy shot,/.test(nai1.input) && !/solo/.test(nai1.input) && !/cloth shoes/.test(nai1.input), '第一人稱固定 pov、七分身不寫鞋子');
+  const r2 = c.farmChatImage('甲', 'doctor', 'smile', '', true, Object.assign({}, ctx, { direct: r.direct }));
+  assert.ok(calls.filter(x => /openrouter/.test(x.u)).length === nOr && r2.direct.scene === r.direct.scene, '重畫：帶著導演結果就不再問導演');
+  assert.ok(c.farmCleanDirect_({ scene: 'room<script>', action: 'x', evil: 'y' }, false).scene === 'room script' && c.farmCleanDirect_({ evil: 1 }, false) === null && !('player_action' in c.farmCleanDirect_({ scene: 'a', player_action: 'b' }, false)));
+  /* 第三人稱兩人：黑髮的白芷和黑髮主角都擋棕髮 */
+  c.farmChatImage('甲', 'doctor', 'smile', '', true, Object.assign({}, ctx, { view: 'third', look: { base: 'a', body: 'short black hair, bob cut, brown eyes' } }));
+  const nai3 = calls.filter(x => /novelai/.test(x.u) && x.body.input).pop().body;
+  const ucs = nai3.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
+  assert.ok(ucs.length === 2 && ucs.every(u => /brown hair, dark brown hair/.test(u)) && /^2girls, cowboy shot/.test(nai3.input) && !/pov/.test(nai3.input), '兩人同框黑髮擋棕髮；第三人稱不加 pov');
+  assert.strictEqual(c.farmFrameOutfit_('white hanfu, long skirt, cloth shoes', 'close-up, room'), 'white hanfu');
+  assert.strictEqual(c.farmFrameOutfit_('white hanfu, long skirt, cloth shoes', 'full body, room'), 'white hanfu, long skirt, cloth shoes');
+  const lie = c.farmPovReact_('hugging viewer, lying in bed', '').action, up = c.farmPovReact_('hugging viewer, standing', '').action;
+  assert.ok(!/incoming hug/.test(lie) && /on side, facing viewer/.test(lie) && /incoming hug/.test(up), '躺著抱不用 incoming hug；站著照舊');
+});
+test('farm：第三人稱站位——做的人不能隔著桌子，推拿梳頭擦背做的人站後面、被做的人坐著背對', () => {
+  const c = load({});
+  const p1 = c.farmThirdStance_({ action: 'sitting at wooden table, source#massaging, looking at player', player: 'sitting on stool, target#massaging, relaxed posture' });
+  assert.ok(!/sitting at wooden table/.test(p1.action) && /source#massaging/.test(p1.action) && /standing behind/.test(p1.action), '她是做的人：拿掉坐在桌邊、補站在後面');
+  assert.ok(/sitting on stool/.test(p1.player) && /facing away/.test(p1.player) && /target#massaging/.test(p1.player) && !/standing behind/.test(p1.player), '主角被按：坐著、背對');
+  const p2 = c.farmThirdStance_({ action: 'sitting in water, target#washing back', player: 'kneeling, source#washing back' });
+  assert.ok(/standing behind/.test(p2.player) && !/kneeling/.test(p2.player) && /facing away/.test(p2.action), '主角替她擦背：方向反過來也成立');
+  const p3 = c.farmThirdStance_({ action: 'standing, mutual#hug, smile', player: 'mutual#hug' });
+  assert.ok(p3.action === 'standing, mutual#hug, smile' && p3.player === 'mutual#hug', '一般擁抱不動');
+  const p4 = c.farmThirdStance_({ action: 'sitting behind counter, source#holding hands', player: 'target#holding hands, standing' });
+  assert.ok(!/counter/.test(p4.action) && !/standing behind/.test(p4.action) && /standing/.test(p4.player), '隔著櫃台牽手：只拿掉櫃台');
+});
+test('farm：第三人稱做的人以小卡 doer 為準——導演寫反就對調，她拒絕或導演已分清楚就不動', () => {
+  const c = load({});
+  assert.ok(c.farmCardDoer_({ doer: '玩家' }) === 'player' && c.farmCardDoer_({ doer: '她' }) === 'her' && c.farmCardDoer_({ doer: '互相' }) === '' && c.farmCardDoer_({ touch: '玩家幫白芷梳頭' }) === 'player' && c.farmCardDoer_({ touch: '白芷替小紅推拿' }, '小紅', '白芷') === 'her' && c.farmCardDoer_({ touch: '無' }) === '');
+  const p = c.farmPostThirdTags_({ doer: 'player', action: 'sitting at vanity, facing away, hands folded on lap, source#combing hair', player: 'target#combing hair, holding wooden comb' });
+  assert.ok(/target#combing hair/.test(p.action) && /source#combing hair/.test(p.player), '玩家替她梳頭：對調');
+  const st = c.farmThirdStance_(p);
+  assert.ok(/standing behind/.test(st.player) && /sitting at vanity/.test(st.action) && !/standing behind/.test(st.action), '站位補在主角身上');
+  const q = c.farmPostThirdTags_({ doer: 'her', refused: true, action: 'source#pushing away, target#groping', player: 'source#groping' });
+  assert.ok(/target#groping/.test(q.action) && /source#groping/.test(q.player), '她拒絕：不對調');
+  const r = c.farmPostThirdTags_({ doer: 'her', action: 'source#massage, standing behind', player: 'target#massage, sitting' });
+  assert.ok(/source#massage/.test(r.action) && /target#massage/.test(r.player), '本來就對：不動');
+  assert.ok(/主動的人：玩家/.test(c.farmCardText_({ touch: '玩家替她梳頭', doer: '玩家' })));
 });
 console.log(pass + ' passed');

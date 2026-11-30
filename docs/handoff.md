@@ -1,130 +1,11 @@
-# 交接文件（給下一個接手的 Claude／開發者）
+# 交接文件（工具與提示詞範本）
 
-> ⚠️ 因本日時段到上限 工作暫停 已於 11:40恢復 修正後發布上線!!!
+規則只看根目錄 `CLAUDE.md`。這份只放「用什麼工具、怎麼測、畫風提示詞範本」；舊的專案簡報、視窗分工、事故紀錄、待辦等完整原文在 `docs/archive/handoff-full.md`。
 
-
-最後更新：2026-11-29。專案規則以根目錄 `CLAUDE.md` 為準（很長，先讀完）；這份是「怎麼做事、用什麼工具、畫風提示詞」的實務整理。
-
-## ⚠️ 事故紀錄：NovelAI 扣點（2026-11-29）
-- **損失**：使用者 Alsea 帳號約 **10,000 Anlas** 被扣光（18:41 UTC 剩 8 點）。
-- **原因**：① 多個 thread（美術、美術二，Bug 修正做導演對照時也在畫）**同時生圖**；NovelAI 免費額度一個帳號同一時間只算一張，重疊的請求每張收費（約 20～30 Anlas，被拒時回 402「要 30 點」）。② 美術曾經**一次送出四個平行請求**。③ 嫌疑：開發工具 `tools/nai-gen.js` 當時會自動送官方透明背景參數 `tag_hint_transparent_background`、`straight_alpha`（事後單張帶參數的請求沒扣點，主因判斷是同時生圖，但一律拿掉）。
-- **新規定（使用者定案）**：
-  1. **整個專案同一時間只能有一個 NovelAI 請求**：不同 thread、不同工具（nai-gen.js、real-ai.js、遊戲測試）都算；嚴格一張畫完才送下一張，不准用 `&`、迴圈平行或兩個 thread 同時畫。要生圖由大總管排隊放行。
-  2. 透明背景**只用提示詞** `2.1::transparent background::`，絕不送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（已從 `tools/nai-gen.js` 拿掉）。
-  2b. **絕對不碰任何要錢的功能**（2026-11-29 23:29 使用者規定）：去背只能在 V5 用官方提示詞 `2.1::transparent background::`；NovelAI Director Tools 的 Remove Background、Upscale、Enhance、Inpaint、底圖改圖、Vibe Transfer 等扣點功能一律禁止，使用者同意也不用。程式只准呼叫 `ai/generate-image`（免費範圍參數）和 `user/data`（查額度）。2026-11-29 檢查過：程式、tools、技能都沒有呼叫扣點功能；遊戲 Q 版去背是瀏覽器本機處理（`shrinkChibi`），不花錢。
-  3. 出現扣點或 402 立刻全部停工，等使用者親口說恢復。
-  4. 2026-11-29 恢復後改用 **V4.5 Full**（`--model nai-diffusion-4-5-full`），只由美術一組畫；Bug 修正組暫不生圖。
-  5. 2026-11-29 19:00 使用者買了 V5 額外使用量（看不到點數），剩下的立繪改由「美術三」用 **V5 Full**（遊戲預設 `nai-diffusion-5-full`）畫；舊美術 thread 停止生圖。排隊照舊，一次只放行一組。
-  6. **真正的原因補充（2026-11-29 19:18 使用者截圖）**：Opus 的免費 V5 生圖有**使用量上限**（每天回補約 11%，約 190 張），用完就**自動改扣 Anlas**；一萬點很可能是今天大量生圖把免費額度用光後被扣的。目前免費 0%＋額外用量 98%（約 1,695 張，1% ≈ 17 張）。
-  7. **遊戲線上生圖改模型（2026-11-29 使用者決定）**：聊天圖 `farmChatImage`、事件圖 `farmEventImage`、主角立繪 `farmPlayerImage` 用 **V4.5 Full**（`NAI_MODEL_V45_`）；Q 版 `farmMakeChibi` 要透明背景，維持 **V5 Full**；發明圖示 `farmInventIcon` 改成**圖鑑卡**（V4.5 Full、不去背，固定模板 `FARM_ICON_CARD_`，外框由 CSS `img.icard` 套）。`buildNaiPayload_` 的 `model` 參數指定（V4.5 拿掉 V5 專用的 complexity 標籤與畫面文字、params_version 3）。所有 V5 請求送出前 `naiQuotaOk_` 讀 `image.novelai.net/user/data` 的剩餘使用量（快取 5 分鐘），估計不到 200 張或讀不到就不送、回「今天生圖額度不足」（Q 版用預設造型、圖示用 emoji）。
-  7. **生圖前一定檢查剩餘量**：`tools/nai-quota.js` 讀 `image.novelai.net/user/data` 的 `subscription.usage`（`percent` 免費、`purchasedPercent` 額外），`nai-gen.js`、`real-ai.js` 每張送出前自動檢查：剩餘估計低於 **200 張**（環境變數 `NAI_MIN_IMAGES`）就拒絕送出；送出後 Anlas 變少就報錯停工。`node tools/nai-quota.js` 可隨時查。美術每批回報「這批幾張、累計幾張、剩約幾張」，低於 200 張全部停工、交給使用者決定。
-- 遊戲本身（`buildNaiPayload_`）沒有送透明背景參數，玩家生圖不受影響。
-
-## 0. 全隊專案簡報（原 `docs/project-brief.md`，2026-11-30 併入）
-**每個 thread 開工前必讀**：`CLAUDE.md`（完整規格）→ `docs/handoff.md`（工具與提示詞範本）→ 自己負責的程式區塊。這份是地圖，細節以 CLAUDE.md 和程式為準。
-
-### 1. 遊戲是什麼
-- 古風三國田園遊戲（像《礦物鎮》），主角是穿越到「桃源鎮」的成年女子（可選男主角），欠里長安家錢 1 萬文，種田、養動物、釣魚、採集、合成、開店，跟鎮上 19 位成年女性角色聊天（AI）、交往、結婚（可多位）。
-- 主線六章：錢夫人想買地 → 還債開店 → 試吃會收服錢寶兒 → 萬利錢莊夜襲 → 縣令新商稅 → 收購地契成為鎮主。壞人只有鏡頭外的縣令與萬利錢莊。
-- 地圖：農場 40×30（家、田、牧場、溫泉、老梨樹）、鎮上 58×30（十字路口＋節慶廣場）、後山、海邊；屋內、雞舍、牛棚。
-- 多人：在鎮上看得到其他玩家、可拜訪別人農場、送禮交易走信箱。
-- 使用者 Alsea 一個人開發、多用手機，不一定懂技術：**用白話繁中回報**，圖由她看過說好才算數。
-
-### 2. 架構
-| 檔案 | 做什麼 |
-|---|---|
-| `Farm.html`（約 6200 行） | 整個遊戲前端：畫面、規則、存檔升級 `migrate()`、角色遊戲資料 `CAST`、衣服 `OUTFITS`、物品 `GOODS`… 全在瀏覽器算 |
-| `FarmServer.js` | 伺服器：雲端存檔（試算表 `Farm_Save`）、多人同步、AI 聊天 `farmChat`／`farmGroupChat`、生圖 `farmChatImage`／`farmEventImage`／`farmPlayerImage`／`farmMakeChibi`、智能合成 `farmInvent`、角色長相 `FARM_CAST_` |
-| `Api.js` | 共用：OpenRouter（`google/gemini-3.1-flash-lite`）、NovelAI 請求 `buildNaiPayload_`（強制免費範圍）、畫風組 `ART_STYLE_PRESETS_` |
-| `tests/run-tests.js` | 64 個單元測試（假 GAS，不呼叫真 API） |
-| `tools/` | 開發工具（**絕不推上 GAS**）：`nai-gen.js` 直接生圖、`real-ai.js` 用遊戲函式真呼叫 AI／生圖、`pw-play.js` 開遊戲截圖、`img-card.py` 圖卡 |
-| `assets/` | 美術圖（jsDelivr 從 GitHub 載入）：`npc/` 立繪、`chibi/` Q 版、`bld/` 建築、`props/` 地圖小物、`icons/` 物品圖示 … |
-
-部署：只有合併到 `main` 才上線（GitHub Actions 自動測試＋`clasp push`＋deploy）。**使用者說「上線」才合併，而且要湊成一批**（GAS 版本上限 200、她用手機不好刪舊版）。
-
-### 3. 生圖流程（美術、測試必懂）
-遊戲裡的角色圖不是手寫提示詞，而是這條管線產生的：
-1. **生圖導演 `farmDirect_`**：AI 讀「玩家的話＋角色回覆＋地點時間＋最近劇情」，決定構圖、姿勢、服裝、表情、直橫、同框的人。規則：人物優先、姿勢要活、第一人稱（玩家是鏡頭，不畫主角、不寫主角的動作，只畫她的反應）、她的回覆才是真相。
-2. **`farmGuardShot_`**：硬檢查，裸露／睡衣只有劇情真的提到（脫、浴、溫泉、床）才保留，否則退回預設服裝。
-3. **`farmDrawCast_`**：組合 `FARM_CAST_` 的固定長相 `look`（V4.5 定稿；裸體場景換 `nudeBust`、負面詞 `ucN`，穿衣用 `ucC`）＋導演的服裝表情動作 → NovelAI。多人時用角色提示詞分開描述，`farmCrossUc_` 互擋別人特徵（髮色、眼色、痣、胸部大小只擋比自己大的）、`farmWeightLook_` 加權、`farmHairLook_` 換髮型、`farmCountUc_` 擋多一人。
-4. **成人模式**（玩家開關，伺服器只認 `adult === true`）：關閉＝性感不露點（`farmNudeOutfit_` 換成 `convenient censoring`、負面詞擋 nude/nipples）；開啟＝前面補 `nsfw`、不擋裸露。兩者都擋馬賽克、開啟時擋幼態。
-5. **畫風只有兩種**：🌸 甜美 `sweet`（預設）、🎬 動畫 `anime`（`farmSetStyle_`）。`Api.js` 裡其他畫風組（painterly、glam 等）是開發工具用，**遊戲裡沒有**，不要拿來當遊戲畫風。
-
-**測遊戲角色圖的正確做法**：用遊戲自己的函式跑，例如
-`node tools/real-ai.js out.png farmEventImage 測試 xue spring false '' '{}'`
-（參數依序是玩家名、角色代號、事件、adult、外形、ctx），或 `farmChatImage`。送出的請求會存在 `$OUTDIR/last-nai.json` 可檢查。`tools/nai-gen.js` 手寫提示詞只用在**新素材**（立繪重畫、地圖小物、建築、圖示）或使用者指定特殊畫風時。
-
-**交圖前自查**：手指、四肢數量、臉、畫風；**裸體或半裸的人物一定要數身體部位**（兩邊胸部、兩手兩腳），少一個多一個都算失敗，重畫再交。
-
-### 4. 角色（全部成年女性、名字原創；長相正本在 `FARM_CAST_`）
-| 代號 | 名字 | 身分 | 長相重點 | 胸 |
-|---|---|---|---|---|
-| hongling | 燕紅綾 | 赤焰槍將 | 紅色高馬尾、金頭冠、橘眼 | large |
-| xue | 司徒雪 | 白衣軍師 | 銀直長髮半盤、白玉簪、冰藍眼 | medium |
-| cuiwei | 林翠微 | 翠羽弓手 | 棕高馬尾、綠緞帶、綠眼、白皙 | medium |
-| seed | 蘇青禾 | 種子鋪 | 二十出頭鵝蛋臉、棕低馬尾、綠眼、花飾 | medium |
-| ranch | 秦牧歌 | 牧場商行 | 二十出頭、橘短髮側辮、琥珀眼 | medium |
-| carpenter | 公輸妍 | 木匠 | 黑高髻、木簪、銳利黑眼 | medium |
-| mayor | 程婉 | 里長 | 深綠髮髻、玉簪、琥珀眼 | large |
-| tavern | 柳如煙 | 酒館 | 黑波浪髮鬆髻、紫眼、眼下痣 | large |
-| casino | 尹玲瓏 | 骰坊 | 銀髮雙丸子、金眼 | large |
-| black | 影娘 | 黑街 | 深紫長髮、發光紫眼 | medium |
-| xiangning | 沈香凝 | 香凝閣頭牌 | 黑長髮、金鳳步搖、紅眼紅眼影、眼下痣 | large |
-| meier | 蘇媚兒 | 舞姬 | 粉波浪側馬尾、金鈴、金眼 | large |
-| lengyue | 冷月 | 劍舞 | 極長黑直髮、銀月簪、紫眼 | small |
-| xiaotao | 小桃 | 侍女 | 二十出頭、桃色側辮、粉緞帶、棕眼 | medium |
-| scar | 狄三娘 | 刀疤三娘 | 二十五六、暗紅高馬尾、左頰淡疤、纖細 | large |
-| qianmom | 錢金鈴 | 錢夫人 | 成熟豐滿、黑高髻金簪、琥珀眼、眼下痣 | large |
-| qiandau | 錢寶兒 | 傲嬌大小姐 | 二十出頭、黑雙馬尾金緞帶、琥珀眼、小虎牙 | medium |
-| doctor | 白芷 | 女大夫 | 黑髮一縷白、低鬆髻、灰眼 | huge |
-| smith | 劉鐵英 | 鐵匠 | 深棕亂低馬尾、紅頭巾、琥珀眼 | large |
-
-戀人組（要娶一起娶）：劉鐵英×公輸妍、冷月×蘇媚兒、柳如煙×尹玲瓏、白芷×林翠微。蘇青禾、秦牧歌、小桃、錢寶兒畫成「明顯成年、二十出頭」（`early twenties, oval face`，負面詞擋 baby face、round face、child、loli）。
-
-### 5. 固定規則（違反就是錯）
-1. **使用者的決定就是規格**，不自己收緊、不偷偷降級；判斷好不好以她為準。
-2. 全員成年；成人模式照玩家開關。
-3. NovelAI 只用免費範圍（一次 1 張、≤1024×1024 像素量、steps ≤28、無底圖）。**整個專案同一時間只能一個 NovelAI 請求**（跨 thread 也算，要生圖先跟大總管排隊）；透明背景只用提示詞 `2.1::transparent background::`，不送任何額外參數。2026-11-29 起全面停工，等 Alsea 親口說恢復。
-4. 玩家存檔不能壞：新欄位走 `migrate()`，不換存檔 key。
-5. 推送前 `node --check *.js` ＋ `node tests/run-tests.js`；`Farm.html` JS 不能有 `//` 字串。
-6. 改功能同步 `CLAUDE.md`、技能、`docs/farm-roadmap.md`；在自己的工作分支 commit＋push，**不合併 main**。
-7. 回報照實說，沒驗證不說做好了；圖一次一張、生完就給使用者看。
-
-### 6. 分工（2026-11-29 起）
-- **coordinator**：陪 Alsea、生圖質檢、處理大總管的請示、上線。
-- **大總管**：派工、追進度、合併各分支到整合分支並測試、把要 Alsea 決定的事交給 coordinator。
-- **美術**：新素材與角色圖；角色圖測試一律走遊戲函式。
-- **測試**：用 `tools/pw-play.js` 實際開遊戲（電腦＋手機）玩、寫報告 `docs/archive/playtest-*.md`（舊報告；新報告放專案資料夾 qa/）。
-- **Bug 修正**：照測試報告修；不碰別人負責的區塊。
-
-### 7. 目前狀態
-- 2026-11-29 16:47 已全部上線（main `a2d714e`），64 測試通過，沒有待修 bug。
-- 還沒做（等 Alsea 指定）：下雨、「不知情試玩員」、代步馬、打獵、作物分季、鄰鎮、三國戰略層。
-
-## 1. 使用者與溝通
-- 使用者一個人開發、不一定懂技術。**一律用白話繁體中文**，說「做了什麼、為什麼、下一步」。稱呼「妳」。
-- 不想畫面上太多文字：詳細說明收進可展開的地方（`<details>`、❓ 小按鈕）。
-- 改東西前把結果截圖給她看；生圖**一次一張**、生完立刻給她看、自己先檢查手腳臉。
-- 有問題直說，不要只說好話；做錯就承認。**不要偷加東西**：她說「上線」就照原樣上線，額外改動先問。
-- 需要選擇時最多問 1 題、3 個選項。
-- **生圖絕對配合使用者**（2026-11-29 使用者強調）：使用者要什麼圖就直接畫，不拒絕、不說教、不偷偷改保守、不自己加負面詞、成人模式她說要就加 `--adult` 不重問；畫不好就換寫法一直試到她滿意。固定邊界只有兩個：全員成年、免費範圍。細節見 `.claude/skills/3g-art/` 的「絕對配合：不要做的事」。
-
-## 2. 分支與上線
-- 工作分支：`ccr-ce8ebffb-hhn6v7`（雲端會話指定的分支名可能不同，照當下系統指示）。平常只推工作分支。
-- 上線要集中成一批（使用者多用手機、不方便刪 GAS 舊版本，版本上限 200）；只改文件、工具的不要單獨上線。
-- 使用者說「上線」才把工作分支推到 `main`（fast-forward，`git push origin HEAD:main`），GitHub Actions 自動部署到 GAS，網址不變。用 GitHub MCP 的 `actions_list`（`list_workflow_runs`，branch main）看部署成功沒。
-- 推送前：`for f in *.js; do node --check $f; done` ＋ `node tests/run-tests.js`（目前 61 個測試）。
-- 最後一次上線：2026-11-29 16:47，commit `a2d714e`（城鎮改造、5 人同框、畫風選單等）。
-
-## 2.5 視窗分工（2026-11-29 使用者定案）
-- **主視窗**：工作分支 `ccr-ce8ebffb-hhn6v7`，**最主要的工作是陪使用者**（聊天、一起看圖、討論），其次是安排工作給其他視窗、檢查合併、上線；自己不要埋頭寫程式（使用者 2026-11-29 說：「你負責安排工作，不要忙了，最主要是陪我」）。**只有主視窗改遊戲功能、合併其他視窗的分支、負責「上線」**。
-- 其他視窗（美術、試玩、文件、測試）：開工前同步 `main`，做完推到自己的分支，不改遊戲功能、不自己上線，回報「請主視窗合併某某分支」。
-- 不要兩個視窗同時改 `Farm.html` 的遊戲功能（整個前端在這一個檔，最容易衝突）。
-- 主視窗（`ccr-ce8ebffb-hhn6v7`）：遊戲功能、合併、上線。美術視窗：只做美術、推自己的分支、不合併 main、不上線；`Farm.html` 只動 `ITEM_PIC` 與顯示圖示必要的小改動；主視窗在改的創角／衣服（`openModernDesign`、`resetStarter`、`farmDescribe`、`farmPlayerImage`）不碰。每張圖透明背景、一次一張、使用者說好才收；一批做完回報分支、圖片清單、`Farm.html` 改了哪幾行。
-
-- **主控視窗**（2026-11-29 開）：安排所有工作視窗、整合分支，真正需要使用者決定的才傳給主視窗問；交接見 `docs/archive/coordinator.md`。
-- **修 bug 視窗**（2026-11-29 開）：照試玩報告修 bug，交接見 `docs/archive/bugfix-window.md`。
-- **城鎮設計視窗**（2026-11-29 開）：專門重排鎮上地圖，交接見 `docs/archive/town-redesign.md`；這段時間主視窗不改鎮上地圖相關程式。
+## 要點
+- 和 Alsea 溝通：白話繁體中文，說做了什麼、為什麼、下一步；選擇最多問 1 題 3 選項；詳細說明收進可展開處，不要畫面太多字。
+- 架構：`Farm.html`（前端全在瀏覽器）＋`FarmServer.js`（存檔、AI、多人）＋`Api.js`（OpenRouter／NovelAI）。分支：平常推工作分支，「上線」才 `git push origin HEAD:main`（fast-forward），用 GitHub Actions 看部署。
+- 角色長相正本在 `FARM_CAST_`；全部成年、名字原創。
 
 ## 3. 開發工具（都在 `tools/`，不會推上 GAS）
 | 工具 | 用途 |
@@ -160,19 +41,6 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
 角色長相、服裝、seed 在 `FarmServer.js` 的 `FARM_CAST_`（look／outfit／expr／seed，2026-11-29 換成 V4.5 定稿；另有 `nudeBust` 裸體胸部大小、`ucC`／`ucN` 穿衣／裸體各自的負面詞，`farmDrawCast_` 依服裝是否裸體自動切換）。同角色保持一致就固定 seed（遊戲預設隨機，`FARM_FIX_SEED_` 開關）。
-
-### 4.3 「華麗光澤」畫風（2026-11-29 試做，使用者喜歡，尚未進遊戲）
-使用者給的參考圖：暗背景、逆光、皮膚與金屬有光澤、線條細、細節多、成熟的臉。實測最接近的寫法：
-```
---style official
-正面加：beautiful face, detailed eyes, long eyelashes, rim lighting, glowing light particles, shiny skin, detailed hair strands, sharp focus, intricate details, high contrast（夜景再加 dark background, bokeh, cinematic lighting）
-負面：3d, photorealistic, ugly face, bad hands, extra fingers, child, loli, aged down, petite, size difference, extra person
-```
-- `--style painterly` 會變厚塗、邊緣糊，不像參考圖。
-- 光澤畫風會把人畫得比較成熟；年輕感角色（蘇青禾、秦牧歌、小桃、錢寶兒）用甜美畫風比較像本人。
-- 胸部寫 large breasts 時這個畫風會誇張，要收一級（medium）。
-- 盤髮傾向：司徒雪的半披髮常被畫成髮髻。
-- 曾做成玩家可選（✨ 華麗，`glam`）；2026-11-29 換成「🎬 動畫」（`anime`），選單現在是 🌸 甜美（預設）／🎬 動畫，只影響新畫的聊天圖、事件圖、「現在的我」。
 
 ### 4.4 多人同框
 - 2026-11-29 人數上限實測（成人模式關閉、溫泉、甜美）：**6 人穩**（同設定 3 個 seed：6006／7117／8228 每張 6 人都在、沒重複、沒少人、臉手正常），只有小特徵會漏或跳到隔壁（銀髮偏米色、橘髮偏棕、白芷那撮白變成髮帶、蘇媚兒的金鈴鐺跑到秦牧歌頭上）；**19 人不行**（只畫出約 16 人、綠髮重複、後排小人臉偏幼）。6 人寫法：主提示詞 `6girls, multiple girls, adult women, mature female, same height, group, ...`，負面詞 `7girls, extra person, size difference, petite`，每人 `--chars` 寫完整長相、uc 擋其他 5 人的髮色；挑髮色差最大的組合最穩。浴巾常畫成無肩帶連身裙。
@@ -252,14 +120,6 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 建築：`buildNaiPayload_` 的 `text` 可放中文招牌（`Text:` 在提示詞最後）。
 - 成人模式：關閉＝性感不露點（`stripNudeTags_`＋負面詞擋裸露，`convenient censoring`）；開啟＝主提示詞前補 `nsfw`、不擋裸露，兩種都擋馬賽克與幼態詞。
 
-## 4.5 看圖與改導演的定案規則（2026-11-30 Alsea 定案，回頭先讀這段）
-1. **第一優先是圖文相符**：她拒絕就不能畫成成功；說要走就不能還抱著；她說穿著衣服就照她穿。只有圖和文字明確矛盾才算錯、才要修。
-2. **標準是「不要太離譜就好」**：生圖本來就隨機。髮色、髮型、特徵大致對就好；室內畫出月亮、夜空可以（當成往窗外看）；同住的妻子在家穿得少或全裸不算錯。不為單張圖的小偏差硬調程式。
-3. **第一人稱＝玩家的眼睛**：只畫她。提示詞完全不寫玩家做了什麼（連 touched by viewer、being kissed 這種被動寫法也不寫），只寫她自己的動作和反應（臉紅、咬唇、顫抖、往懷裡靠）。不畫玩家的手。她主動的動作（抱鏡頭、親鏡頭）照寫。
-4. **親密場景（床、泡澡、裸身）**：拿掉導演自己多加的手持道具（扇子、藥杵、笛子…）；劇情提到的、玩家帶進來的東西照畫。只擋道具，不擋裸體、動作、尺度。
-5. **多人同框**：每個人的負面詞放其他人的特徵（髮色、眼色、髮飾、衣服顏色），並注意總長度上限（負面詞合計約 510 token，估算）。6 人同框目前只穩定畫出 4～5 人，5 人以內沒問題。
-6. **內部底線不進遊戲**：我們自己（Claude 各 thread）出圖時不畫的東西，只限內部生圖，**絕不寫進遊戲程式**。線上成人模式全開照玩家對話如實畫，只擋幼臉（維持成年）。全開時對好感低的角色強來也可能成功，這是 Alsea 的決定，不要改。**任何會收緊線上尺度的改動，先問 Alsea。**
-
 ## 5. 測試方法
 - **單元測試**：`node tests/run-tests.js`。
 - **畫面**：寫一個小腳本用 `tools/pw-play.js` 開遊戲 → `page.evaluate` 呼叫 `window.__T.<函式>` → 截圖 → 自己看圖再給使用者。手機用 `phone: true`（之前沒補 viewport meta 時，手機截圖是錯的）。
@@ -267,7 +127,3 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - **真 AI**：`tools/real-ai.js`，會花使用者的 OpenRouter／NovelAI 額度，先說清楚。
 - 測完把 `.farm-test.html` 刪掉（pw-play 的 close() 會刪）。
 
-## 6. 還沒做／討論中
-1. 「不知情試玩員」：派一個不看程式、不知道設定的 AI，只靠截圖操作，從創角玩到還債，記錄看不懂卡住的地方（可接真 AI 聊天，成人模式關閉）。使用者有興趣，還沒派。
-3. 下雨：討論過基本版（每個玩家自己的天數算天氣、Q 版一把傘、導演知道下雨），還沒做。
-5. 殺價：3 回合＋3 顆耐心，要三招全失敗才會被氣走，「保留一半」幾乎不會觸發；使用者決定維持 3 顆。
