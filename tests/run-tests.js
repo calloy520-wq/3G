@@ -1056,7 +1056,7 @@ test('farm：事件圖導演——劇情原文給導演、事件規則蓋過聊�
   assert.ok(nai[1].includes('long pink hair') && nai[1].includes('nude') && !nai[1].includes('jeans'), '第三人稱聊天圖：主角服裝照導演（泡澡就不穿毛衣牛仔褲）');
 });
 
-test('farm：第三人稱實測修正——手不碰胸、三人以上擋幼臉、主角漸層髮、髮飾形狀、拼音名字、主角不跟著脫、5 人＋主角 6 欄', () => {
+test('farm：第三人稱實測修正——三人以上擋幼臉、主角漸層髮、髮飾形狀、拼音名字、主角不跟著脫、5 人＋主角 6 欄', () => {
   const mk = (dirJson) => {
     const st = farmStubs(); const calls = [];
     st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
@@ -1067,13 +1067,11 @@ test('farm：第三人稱實測修正——手不碰胸、三人以上擋幼臉�
   const look = { base: 'a', body: 'black hair, very long hair, gradient hair, blue-purple hair ends below waist, amber eyes, large breasts, silver hairpin, adult woman', outfit: 'light blue hanfu' };
   const nai = (calls) => calls.filter(x => /novelai/.test(x.u)).pop().body.parameters;
   /* 三人被窩：媚兒＋冷月＋主角 */
-  let r = mk({ scene: 'bedroom, night', outfit: 'nude', action: 'lying in bed, pulling lengyue close, hand on her breast, mutual#hug', expression: 'blush', player_action: 'hugging su meier, groping her chest, mutual#hug', player_outfit: 'nude', others: [{ id: 'lengyue', outfit: 'nude', action: 'being pulled by su meier, mutual#hug', expression: 'shy' }] });
+  let r = mk({ scene: 'bedroom, night', outfit: 'nude', action: 'lying in bed, pulling lengyue close, mutual#hug', expression: 'blush', player_action: 'hugging su meier, mutual#hug', player_outfit: 'nude', others: [{ id: 'lengyue', outfit: 'nude', action: 'being pulled by su meier, mutual#hug', expression: 'shy' }] });
   r.c.farmChatImage('甲', 'meier', 'shy', '', true, { view: 'third', look, others: ['lengyue'], place: '玩家家的大床上，夜裡三人一起', msg: '三個人光溜溜地抱在一起', reply: '一起歇息吧', card: { where: '大床上', wear: '無（赤身裸體）' } });
   let p = nai(r.calls), cp = p.characterPrompts;
   const all = cp.map(x => x.prompt).join(' | ');
   assert.ok(!/meier|lengyue/i.test(all), '拼音名字拿掉：' + all);
-  assert.ok(!/grop|hand on her breast/i.test(all), '摸胸的動作拿掉');
-  assert.ok(/groping/.test(p.v4_negative_prompt.caption.base_caption) && /hand on another's chest/.test(p.v4_negative_prompt.caption.base_caption), '多人負面詞擋摸胸');
   assert.ok(cp.every(x => /baby face/.test(x.uc) && /round face/.test(x.uc)), '三人以上每人都擋幼臉');
   assert.ok(/1\.3::baby face::/.test(cp[1].uc) && !/1\.3::baby face::/.test(cp[0].uc), '冷月加重、媚兒一般');
   assert.ok(/1\.35::black hair::/.test(cp[1].prompt), '三人以上髮色加重');

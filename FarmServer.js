@@ -784,7 +784,6 @@ const FARM_DIRECTOR_RULES_ = [
   'HAIR: if her hair is let down or tied differently in this moment, write the exact tag in "action" (hair down / ponytail / hair bun / braid); if she takes off her hair ornament, write "no hair ornament" (and "holding hairpin" if it is in her hand).',
   '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed unless she is naked, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
   'UNDRESS LEVEL: match exactly how far she is undressed right now (her reply and the scene card), never more and never less. Taking off a hat, shoes, hairpin or one accessory removes only that item and she stays fully dressed. Outer robe or coat taken off = she now wears only her inner layer (e.g. "white inner robe, thin chemise", no outer robe, no default outer clothes). Clothes loosened = "loose clothes, open collar, bare shoulders". Inner robe slipped down to the waist or half taken off = "topless, clothes around waist, bare back" (bare breasts when facing the camera). Only underwear left (dudou, bellyband) = only that, e.g. "red dudou, bare shoulders, bare arms, bare legs". No clothes at all, including naked under a blanket together = "nude, completely nude", never sleepwear.',
-  'HANDS (strict): whenever two or more people are drawn and anyone is nude or half-dressed, every hand rests only on the waist, back, shoulders, arms, hair or cheek, or holds the other\'s hand; never on, under or near the breasts, chest or crotch. No groping, fondling or grabbing, even playfully; a hug is arms around the back or waist.',
   'PLAYER CLOTHES (third-person): only the person the story says undresses gets undressed. The player keeps her own clothes on (player_outfit = her normal clothes) unless the moment says the player herself undressed, they bathe together, or they are naked together under the blanket.',
   'KISS: a normal kiss is "kiss". Use "french kiss, tongue, open mouth, saliva" only when the moment really is a deep, passionate kiss on the lips between them (e.g. 舌吻, deep kiss, tongues tangling). Decide from the whole moment, not from one word: tongue mentions that are not a kiss stay what they are (sticking the tongue out teasingly = "tongue out, :p"; licking candied haws or food = "licking, holding food"; tasting something = "tasting").',
   '7. Setting is ancient China (Three Kingdoms era): no modern or Western objects (drinks are in ceramic wine cups or jugs, never wine glasses; gambling uses dice and a dice bowl, never chips or cards). WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
@@ -1035,10 +1034,6 @@ function farmSoloKiss_(t) {
 /* 導演把名字寫進動作（being pulled by su meier）：拼音名字、代號換成 her（NovelAI 會把名字當成畫面元素）。英文單字的代號（seed、black、scar、doctor…）不動 */
 const FARM_PINYIN_RE_ = /\b(yan[\s-]?hong[\s-]?ling|hongling|situ[\s-]?xue|lin[\s-]?cui[\s-]?wei|cuiwei|su[\s-]?qing[\s-]?he|qinghe|qin[\s-]?mu[\s-]?ge|muge|gong[\s-]?shu[\s-]?yan|gongshu|cheng[\s-]?wan|liu[\s-]?ru[\s-]?yan|ruyan|yin[\s-]?ling[\s-]?long|linglong|ying[\s-]?niang|shen[\s-]?xiang[\s-]?ning|xiangning|su[\s-]?mei[\s-]?er|meier|leng[\s-]?yue|di[\s-]?san[\s-]?niang|sanniang|qian[\s-]?jin[\s-]?ling|jinling|qianmom|qian[\s-]?bao[\s-]?er|baoer|qiandau|bai[\s-]?zhi|liu[\s-]?tie[\s-]?ying|tieying|xiao[\s-]?tao|wen[\s-]?wan[\s-]?tang|wantang|xue)('s)?\b/gi;
 function farmNoNames_(t) { return String(t || '').replace(FARM_PINYIN_RE_, 'her').replace(/\bher her\b/gi, 'her'); }
-/* 底線：多人同框（尤其裸體）手只放腰、背、肩，不碰胸部和私處；導演寫了就拿掉 */
-const FARM_GROPE_RE_ = /[^,]*\b(grop\w*|fondl\w*|breast grab|grabbing [^,]*breasts?|hands? (on|under|cupping|over) (her |another'?s |the other'?s |each other'?s )?(breasts?|chest|crotch|groin|nipples?)|touching (her |another'?s )?(breasts?|nipples?|crotch)|squeezing [^,]*breasts?|cupping [^,]*breasts?|hand between (her )?legs|fingering)\b[^,]*,?\s*/gi;
-function farmNoGrope_(t) { return String(t || '').replace(FARM_GROPE_RE_, '').replace(/^[\s,]+|[\s,]+$/g, ''); }
-const FARM_GROPE_UC_ = 'groping, breast grab, grabbing another\'s breast, hand on breast, hand on another\'s breast, hand on another\'s chest, hand between legs';
 /* 三人以上臉容易變幼：每個人都擋幼臉，錢寶兒、林翠微、冷月（實測最常變幼）加重 */
 const FARM_YOUNG_UC_ = 'baby face, round face, childlike, loli, aged down, huge eyes';
 const FARM_YOUNG_IDS_ = ['qiandau', 'cuiwei', 'lengyue'];
@@ -1062,8 +1057,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
   parts = Object.assign({}, parts);
-  ['action', 'expression', 'scene', 'outfit', 'player', 'playerOutfit'].forEach(function (k) { if (typeof parts[k] === 'string') parts[k] = farmNoGrope_(farmNoNames_(parts[k])); });
-  if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmNoGrope_(farmNoNames_(o.action)), expression: farmNoNames_(o.expression), outfit: farmNoNames_(o.outfit) }); });
+  ['action', 'expression', 'scene', 'outfit', 'player', 'playerOutfit'].forEach(function (k) { if (typeof parts[k] === 'string') parts[k] = farmNoNames_(parts[k]); });
+  if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmNoNames_(o.action), expression: farmNoNames_(o.expression), outfit: farmNoNames_(o.outfit) }); });
   const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
   const outer = farmOuterOff_(parts.outfit, g.outfit);
   parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(outer.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult) });   /* loose collar 會被畫成皮項圈 */
@@ -1088,7 +1083,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame') + (n > 1 || /pov hands/i.test(String(parts.action || '')) ? ', ' + FARM_GROPE_UC_ : '');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
