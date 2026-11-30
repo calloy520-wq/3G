@@ -395,7 +395,7 @@ const FARM_CAST_ = {
     outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
     expr: 'smile' },
   casino: { name: '尹玲瓏', moods: ['smile'],
-    look: 'silver hair, double bun, yellow eyes, medium breasts',
+    look: 'silver hair, very long hair, double bun, yellow eyes, medium breasts',
     outfit: 'chinese clothes, black chinese dress, mandarin collar, chinese knot buttons, gold dragon embroidery, wide sleeves',
     expr: 'smug, smile' },
   black: { name: '影娘', moods: ['smile'],
