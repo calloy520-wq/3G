@@ -1582,4 +1582,10 @@ test('farm：她拒絕時不畫玩家得手、全開也不硬加 explicit；她�
   caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(/nsfw, explicit/.test(sent.input) && /groping/.test(caps.join(' | ')), '她沒拒絕：全開照舊，一個字都不拿掉');
 });
+test('farm：第一人稱完全不寫玩家的動作（被動寫法也拿掉），她的反應與她主動的動作照留', () => {
+  const c = load();
+  const a = c.farmPovNoPlayerAct_('blush, touched by viewer, face cupped, being kissed, waist held, cheek caressed by player, trembling, arched back, hugging viewer, kissing viewer, leaning on viewer, biting lip, looking at viewer');
+  assert.ok(!/touched|cupped|being kissed|waist held|caressed/.test(a), a);
+  assert.ok(/blush/.test(a) && /trembling/.test(a) && /arched back/.test(a) && /hugging viewer/.test(a) && /kissing viewer/.test(a) && /leaning on viewer/.test(a) && /biting lip/.test(a), a);
+});
 console.log(pass + ' passed');
