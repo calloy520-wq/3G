@@ -638,6 +638,31 @@
       { who: 'black', t: '（沉默了一會兒）……每天留一盤給我。價錢妳說。' }
     ]
   };
+  /* 研發後地圖上多出來的東西：發明代號 → 放在哪張地圖哪一格（w 佔幾格寬、sc 圖寬幾格、dy 圖往下移幾格）。
+     不存檔，照 S.tech 決定有沒有（拜訪別人農場看主人的）；圖 assets/props/<k>.webp，沒圖畫 emoji。加新的只要加一行 */
+  var TECH_PROPS = {
+    waterwheel: { map: 'farm', x: 10, y: 26, w: 2, sc: 2.6, dy: 0.8, k: 'r_waterwheel', ic: '🎡', say: '🎡 水車轉個不停，每天早上把田裡的作物澆好' },
+    compost:    { map: 'farm', x: 20, y: 10, w: 1, sc: 1.25, dy: 0, k: 'r_compost', ic: '🍂', say: '🍂 堆肥堆冒著熱氣。澆過水的作物有時一晚長兩天' },
+    abacus:     { map: 'farm', x: 12, y: 7, w: 1, sc: 1.15, dy: 0, k: 'r_abacus', ic: '🧮', say: '🧮 帳桌上擺著算盤和兩本帳，出貨、開店都多賺一點' },
+    ad:         { map: 'village', x: 30, y: 16, w: 1, sc: 1.5, dy: 0, k: 'r_ad', ic: '📣', say: '📣 妳立的招牌。路過的人都會停下來看，店裡客人變多了' }
+  };
+  function techPropList() {
+    if (!M || !M.outdoor) return [];
+    var t = (M.id === 'farm' ? world().tech : S.tech) || {};
+    return Object.keys(TECH_PROPS).filter(function (k) { return TECH_PROPS[k].map === M.id && t[k]; }).map(function (k) { return TECH_PROPS[k]; });
+  }
+  function techPropAt(x, y) { var L = techPropList(); for (var i = 0; i < L.length; i++) if (y === L[i].y && x >= L[i].x && x < L[i].x + L[i].w) return L[i]; return null; }
+  function techPropBox(d) {   /* 圖在畫面上的位置（世界座標），點圖和畫圖共用 */
+    var im = propImg(d.k), w = TS * d.sc, h = im ? w * im.naturalHeight / im.naturalWidth : TS, cx = (d.x + d.w / 2) * TS, by = (d.y + 1 + d.dy) * TS + 2;
+    return { im: im, x: cx - w / 2, y: by - h, w: w, h: h, cx: cx, by: by };
+  }
+  function drawTechProps() {
+    techPropList().forEach(function (d) {
+      var b = techPropBox(d);
+      if (b.im) { if (!d.dy) { ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.ellipse(b.cx, b.by - 4, b.w * 0.36, 6, 0, 0, Math.PI * 2); ctx.fill(); } ctx.drawImage(b.im, b.x, b.y, b.w, b.h); }
+      else { ctx.font = Math.round(TS * 0.8) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(d.ic, b.cx, (d.y + 1) * TS - 8); ctx.textAlign = 'left'; }
+    });
+  }
   function researchScene(k, done) { var L = RESEARCH_SCENE[k]; if (!L) return done(); cutscene(L.slice(), done); }
   /* 錯過節慶時鎮民寄來的節慶食物（只能吃、送、賣，沒有配方） */
   GOODS.f_tangyuan = { name: '湯圓', sell: 60, kind: 'dish', stam: 25 };
@@ -2357,7 +2382,7 @@
   function festBlock(x, y) { return !!(M && M.id === 'village' && y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && festToday()); }
   function walkable(x, y) {
     var t = getT(x, y);
-    if (festBlock(x, y)) return false;
+    if (festBlock(x, y) || techPropAt(x, y)) return false;
     if (M && M.deco && M.deco[y * M.w + x] !== undefined && !M.decoList[M.deco[y * M.w + x]].flat && !(M.decoList[M.deco[y * M.w + x]].stall && !stallOpen())) return false;   /* 晚上收攤就整個收走、可以走過去 */   /* 攤子、小物擋路（長板凳可以走過去） */
     if (t === 'Y' && M && M.id === 'hill' && hillDay().herb[y * HW + x]) return true;   /* 採過的藥草叢可以踩過去，明天長回來 */
     if (!(t === 'g' || t === 'p' || t === 'q' || t === 's' || t === 'b' || t === 'G' || t === 'F' || t === 'A' || t === 'a')) return false;
@@ -2605,7 +2630,7 @@
       var lf = row.filter(function (b) { return b.x + b.w <= tx; }).sort(function (a, b) { return b.x - a.x; })[0], rt = row.filter(function (b) { return b.x > tx; }).sort(function (a, b) { return a.x - b.x; })[0];
       return toast('這是民宅' + (lf || rt ? '（' + [lf ? '左邊' + lf.label : '', rt ? '右邊' + rt.label : ''].filter(Boolean).join('、') + '）' : '') + '・里長府在北邊大街盡頭');
     }
-    if ((dk !== undefined && !(M.decoList[dk].stall && !stallOpen())) || festBlock(tx, ty)) { if (!goDo(tx, ty)) toast('走不過去'); return; }
+    if ((dk !== undefined && !(M.decoList[dk].stall && !stallOpen())) || festBlock(tx, ty) || techPropAt(tx, ty)) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     var actable = hasDebris || t === 's' || 'SXLnwEBUkCTNRZMQVJhIY'.indexOf(t) >= 0;
     if (actable) { if (!goDo(tx, ty)) toast('走不過去'); return; }
     if (walkable(tx, ty)) { var p2 = bfs(P.x, P.y, function (x, y) { return x === tx && y === ty; }); if (p2) { P.path = p2; P.after = null; } }
@@ -2630,6 +2655,7 @@
     if (t === 's') return fieldAction(f.x, f.y);
     if (!VISIT && getT(P.x, P.y) === 's' && 'SXLnwEBUkCTNRZMQVJhIYPZ'.indexOf(t) < 0) return fieldAction(P.x, P.y);   /* 前面沒東西可做、腳下是田：處理腳下這格 */
     if (M.id === 'village' && festToday() && f.x >= FEST_AT.x - 1 && f.x <= FEST_AT.x + 2 && f.y >= FEST_AT.y - 1 && f.y <= FEST_AT.y + 1) return openFestival();   /* 點廣場中間的節慶攤（元宵晚上是燈謎攤） */
+    var tprop = techPropAt(f.x, f.y); if (tprop) return toast(tprop.say);   /* 研發後多出來的水車、堆肥堆、帳桌、招牌 */
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined && M.decoList[M.deco[idx(f.x, f.y)]].stall && !stallOpen()) { /* 收攤的位置是空地 */ } else
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined) return tapDeco(M.decoList[M.deco[idx(f.x, f.y)]]);
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
@@ -4907,7 +4933,7 @@
     if (mode === 'animal') return { x: (PASTURE.x0 + PASTURE.x1) / 2, y: PASTURE.y1 - 2, icon: '🐔' };
     return { x: houseDoor(S.houseLv).x + 2 + (i % 4), y: 6, icon: mode === 'rest' ? '💤' : '' };
   }
-  function walkableOn(x, y) { var t = MAPS.farm.tiles[y * MAPS.farm.w + x]; return t === 'g' || t === 'p' || t === 's'; }
+  function walkableOn(x, y) { var t = MAPS.farm.tiles[y * MAPS.farm.w + x]; if (M && M.id === 'farm' && techPropAt(x, y)) return false; return t === 'g' || t === 'p' || t === 's'; }
   function crewFindTask(id, c) {
     var mode = gstate(id).work || 'auto', want = { auto: ['harvest', 'water', 'clear'], field: ['harvest', 'water'], clear: ['clear'] }[mode];
     if (!want) return null;
@@ -5100,6 +5126,7 @@
     if (w.spot === 'spa') return getT(x, y) === 'h' && (S.spring < 3 || (x > SPRING.x0 && x < SPRING.x1 && y > SPRING.y0 && y < SPRING.y1));   /* 大溫泉：只站池子中間，不坐到石頭上 */
     var t = getT(x, y); if ((w.where === 'village' || w.where === 'beach') && M.deco && M.deco[y * M.w + x] !== undefined) return false;
     if (w.where === 'village' && festBlock(x, y)) return false;
+    if (w.where === M.id && techPropAt(x, y)) return false;
     if (w.where === 'beach') return t === 'a';
     return w.where === 'village' ? (t === 'p' || t === 'g' || t === 'q') : (t === 'g' || t === 'p');
   }
@@ -6316,6 +6343,7 @@
       var im = townDecoImg(d), w = TS * (d.sc || 1), h = im ? w * im.naturalHeight / im.naturalWidth : TS, cx = (d.x + (d.w || 1) / 2) * TS, by = (d.y + 1) * TS + 2;
       if (wx >= cx - w / 2 && wx <= cx + w / 2 && wy >= by - h && wy <= by && (!best || d.y > best.y)) best = { x: d.x, y: d.y };
     });
+    techPropList().forEach(function (d) { var b = techPropBox(d); if (wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= Math.min(b.y + b.h, (d.y + 1) * TS + 2) && (!best || d.y > best.y)) best = { x: d.x, y: d.y }; });
     if (!best && M.id === 'village' && festToday() && wx >= (FEST_AT.x - 0.7) * TS && wx <= (FEST_AT.x + 1.7) * TS && wy >= (FEST_AT.y - 1.6) * TS && wy <= (FEST_AT.y + 1) * TS) best = { x: FEST_AT.x, y: FEST_AT.y };
     return best;
   }
@@ -6588,9 +6616,9 @@
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawFarmTile(x, y);
       if (M.id === 'farm') {
         drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate(); drawDecor(false);
-        drawSpringBig(); drawAnimals(); drawFarmCompanions(); drawWalkers();
+        drawSpringBig(); drawTechProps(); drawAnimals(); drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
-      } else if (M.id === 'village') { drawVillage(); drawFestDeco(); drawFestCenter(); drawTownDeco(); drawWalkers(); drawSceneDoors(); }
+      } else if (M.id === 'village') { drawVillage(); drawFestDeco(); drawFestCenter(); drawTownDeco(); drawTechProps(); drawWalkers(); drawSceneDoors(); }
       else if (M.id === 'hill') { drawHillBig(); drawWalkers(); }
       else if (M.id === 'beach') { BEACH_SPOTS.forEach(function (sp) { drawGather(sp[1], sp[2]); }); drawBeachFinds(); drawTownDeco(); drawWalkers(); }
     } else {

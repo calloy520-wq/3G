@@ -103,6 +103,10 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 角色提示詞正式結構：`v4_prompt.caption.char_captions[] = { char_caption, centers: [{x,y}] }`，`use_coords: true` 才會照 centers 排位置（多人想指定站位時用）。
 - 節慶擺設 `assets/props/f_newyear|f_dragon|f_qixi|f_moon|f_laba|f_eve.webp`：中秋會自己多畫一個大月亮 → 負面詞 `1.4::moon::, full moon, sky`；春聯要加重 `1.4::two long vertical red couplet paper scrolls on the wall on the left and right of the door::` 才會出現（字是假字，地圖上看不出）。
 
+### 4.6.3 研發後的地圖小物（2026-11-30，`assets/props/r_*.webp`）
+- 寫法同 4.6.2（`--style none --scale 7 --seed 9202 --model nai-diffusion-5-full`），四樣都一張就過：水車（`front view of the wheel face`，負面詞加 `river, pond, water surface, mill house`）、堆肥堆、帳桌、招牌（`--text "新貨"` 兩個字寫對）。完整參數在專案資料夾 `qa/research-props/*.json`。
+- 轉檔注意：V5 透明底有 alpha=1 的雜點，`getbbox()` 會裁不掉邊，要先把 alpha 小於 16 的當成透明再算外框。
+
 ### 4.7 動物
 ```
 --size square --style flat --scale 7 --seed 9901
