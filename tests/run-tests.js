@@ -1258,3 +1258,22 @@ test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的�
   assert.strictEqual(r.chars[1].uc, Y + ', single hair bun');
   assert.strictEqual(r.chars[2].uc, Y);
 });
+test('小卡 head（誰的頭枕在誰哪裡）：照格式才算、她枕玩家只認大腿、拒絕不算；第一人稱鏡頭高低照它改', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.farmCleanCard_({ head: '玩家枕她的大腿' }).head, '玩家枕她的大腿');
+  assert.ok(/from below/.test(ctx.farmCardFacts_({ head: 'Alsea枕她的大腿' }, false, 'Alsea')));
+  assert.ok(/player_action lying on back, head on lap/.test(ctx.farmCardFacts_({ head: '玩家枕她的雙腿' }, true, 'Alsea')));
+  assert.ok(/from above/.test(ctx.farmCardFacts_({ head: '她枕玩家的大腿' }, false, 'Alsea')));
+  ['大腿', '無', '她枕玩家的肩膀', ''].forEach(h => assert.strictEqual(ctx.farmCardFacts_({ head: h }, false, 'Alsea'), ''));
+  assert.strictEqual(ctx.farmCardFacts_({ head: '玩家枕她的胸口', refuse: '是' }, false, 'Alsea'), '');
+  const a = ctx.farmHeadAngle_({ eyes: 'extreme close-up, from above', action: 'lying on back, looking at viewer' }, false, { card: { head: '玩家枕她的胸口' } });
+  assert.strictEqual(a.eyes, 'extreme close-up, from below');
+  assert.strictEqual(a.action, 'lying on back, looking down at viewer');
+  const b = ctx.farmHeadAngle_({ eyes: 'close-up, from below', action: 'lying on back, looking down at viewer' }, false, { card: { head: '她枕玩家的大腿' } });
+  assert.strictEqual(b.eyes, 'close-up, from above');
+  assert.strictEqual(b.action, 'lying on back, looking up at viewer');
+  const c = ctx.farmHeadAngle_({ eyes: 'extreme close-up, from above', action: 'lying on back, looking at viewer' }, false, { card: { head: '玩家埋在她的胸口' } });
+  assert.strictEqual(c.eyes, 'extreme close-up, from above');
+  const d = ctx.farmHeadAngle_({ action: 'sitting, looking at another' }, true, { card: { head: '玩家枕她的大腿' } });
+  assert.strictEqual(d.action, 'sitting, looking at another');
+});
