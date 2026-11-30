@@ -784,9 +784,11 @@ const FARM_DIRECTOR_RULES_ = [
   'HAIR: if her hair is let down or tied differently in this moment, write the exact tag in "action" (hair down / ponytail / hair bun / braid); if she takes off her hair ornament, write "no hair ornament" (and "holding hairpin" if it is in her hand).',
   '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed unless she is naked, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
   'UNDRESS LEVEL: match exactly how far she is undressed right now (her reply and the scene card), never more and never less. Taking off a hat, shoes, hairpin or one accessory removes only that item and she stays fully dressed. Outer robe or coat taken off = she now wears only her inner layer (e.g. "white inner robe, thin chemise", no outer robe, no default outer clothes). Clothes loosened = "loose clothes, open collar, bare shoulders". Inner robe slipped down to the waist or half taken off = "topless, clothes around waist, bare back" (bare breasts when facing the camera). Only underwear left (dudou, bellyband) = only that, e.g. "red dudou, bare shoulders, bare arms, bare legs". No clothes at all, including naked under a blanket together = "nude, completely nude", never sleepwear.',
+  'HANDS (strict): whenever two or more people are drawn and anyone is nude or half-dressed, every hand rests only on the waist, back, shoulders, arms, hair or cheek, or holds the other\'s hand; never on, under or near the breasts, chest or crotch. No groping, fondling or grabbing, even playfully; a hug is arms around the back or waist.',
+  'PLAYER CLOTHES (third-person): only the person the story says undresses gets undressed. The player keeps her own clothes on (player_outfit = her normal clothes) unless the moment says the player herself undressed, they bathe together, or they are naked together under the blanket.',
   'KISS: a normal kiss is "kiss". Use "french kiss, tongue, open mouth, saliva" only when the moment really is a deep, passionate kiss on the lips between them (e.g. 舌吻, deep kiss, tongues tangling). Decide from the whole moment, not from one word: tongue mentions that are not a kiss stay what they are (sticking the tongue out teasingly = "tongue out, :p"; licking candied haws or food = "licking, holding food"; tasting something = "tasting").',
   '7. Setting is ancient China (Three Kingdoms era): no modern or Western objects (drinks are in ceramic wine cups or jugs, never wine glasses; gambling uses dice and a dice bowl, never chips or cards). WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
-  '8. Do NOT write character names, count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
+  '8. Do NOT write character names (no Chinese, pinyin or ids; say "her", "the other woman"), count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
   'Output strictly JSON: {"orientation":"portrait or landscape (landscape for wide scenery or 3+ people)","scene":"framing + location + time + lighting tags","outfit":"her final clothing tags","action":"her pose, gesture, gaze, props","expression":"her facial expression tags"EXTRA_KEYS}'
 ].join('\n');
 
@@ -939,7 +941,12 @@ function farmCrossUc_(theirs, own) {
   String(theirs || '').toLowerCase().split(',').reduce(function (all, t) { return all.concat(t.split(/\s+(?:in|with)\s+(?:an?\s+)?/)); }, []).map(function (t) { return t.trim(); }).forEach(function (t) {
     if (!t || mine.indexOf(t) >= 0) return;
     const cs = colorsOf(t);
-    if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) { out.push(t); return; }
+    if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) {
+      /* 髮飾加重，並把形狀單獨擋（冷月的 silver crescent hair ornament 原本就在主角負面詞裡，主角的 silver hairpin 還是被畫成新月：同是銀色，NovelAI 只看形狀） */
+      out.push('1.3::' + t + '::');
+      (t.match(/\b(crescent|moon|star|butterfly|lotus|plum blossom|peony|jingle bell|bell)\b/) || []).slice(1, 2).forEach(function (sh) { if (mine.indexOf(sh) < 0) out.push(sh + ' hair ornament'); });
+      return;
+    }
     if (/\beyes\b/.test(t)) { cs.forEach(function (c) { if (myEyes.indexOf(c) < 0) out.push(c + ' eyes'); }); return; }
     if (/\bhair\b/.test(t) && cs.length) { cs.forEach(function (c) { if (myHair.indexOf(c) < 0) out.push(c + ' hair'); }); return; }
     if (/mole|beauty mark/.test(t) && /mole|beauty mark/.test(mine)) return;   /* 自己也有痣：不擋別人的痣，不然兩個人的痣互相抵消 */
@@ -981,12 +988,14 @@ function farmHairLook_(look, text) {
 }
 /* 多人同框時把招牌特徵加權（NovelAI V4+ 數字權重 `1.3::tag::`）：痣、眼影、疤、髮型、髮飾、虎牙 1.35，髮色眼色 1.2，避免被同框的人蓋掉或跑到別人身上 */
 const FARM_SIG_RE_ = /(mole|beauty mark|eyeshadow|scar|freckles|fang|streak|twin ?tails|twintails|braid|ponytail|updo|\bbuns?\b|hair ornament|hairpin|tiara|ribbon|bell|bandana)/i;
-function farmWeightLook_(look) {
+function farmWeightLook_(look, strong) {
   return String(look || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {
+    if (strong && /^1\.2::[^:]*\b(hair|eyes)::$/i.test(t)) return t.replace(/^1\.2::/, '1.35::');   /* 定稿本來寫 1.2::black hair:: 的也加重 */
     if (/::/.test(t) || /^(adult|mature|girl|tall|slender|curvy|lazy|playful|calm)/i.test(t)) return t;
+    if (/hair (ends|tips)\b/i.test(t)) return t;   /* 漸層末端不加權，不然整頭被染成末端的顏色 */
     if (/mole|beauty mark/i.test(t)) return '1.6::' + t + '::';   /* 痣很小，人多時最容易消失，加更重 */
     if (FARM_SIG_RE_.test(t)) return '1.35::' + t + '::';
-    if (/\b(hair|eyes)\b/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(t); })) return '1.2::' + t + '::';
+    if (/\b(hair|eyes)\b/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(t); })) return (strong ? '1.35::' : '1.2::') + t + '::';   /* 三人以上髮色眼色最容易跑掉（冷月變綠黑髮藍眼），加重 */
     return t;
   }).join(', ');
 }
@@ -1023,11 +1032,38 @@ function farmSoloKiss_(t) {
   if (!/\bkiss/i.test(s) || /#\s*(french )?kiss/i.test(s)) return s;
   return s + ['leaning toward viewer', 'closed eyes', 'blush'].filter(function (w) { return s.toLowerCase().indexOf(w) < 0; }).map(function (w) { return ', ' + w; }).join('');
 }
+/* 導演把名字寫進動作（being pulled by su meier）：拼音名字、代號換成 her（NovelAI 會把名字當成畫面元素）。英文單字的代號（seed、black、scar、doctor…）不動 */
+const FARM_PINYIN_RE_ = /\b(yan[\s-]?hong[\s-]?ling|hongling|situ[\s-]?xue|lin[\s-]?cui[\s-]?wei|cuiwei|su[\s-]?qing[\s-]?he|qinghe|qin[\s-]?mu[\s-]?ge|muge|gong[\s-]?shu[\s-]?yan|gongshu|cheng[\s-]?wan|liu[\s-]?ru[\s-]?yan|ruyan|yin[\s-]?ling[\s-]?long|linglong|ying[\s-]?niang|shen[\s-]?xiang[\s-]?ning|xiangning|su[\s-]?mei[\s-]?er|meier|leng[\s-]?yue|di[\s-]?san[\s-]?niang|sanniang|qian[\s-]?jin[\s-]?ling|jinling|qianmom|qian[\s-]?bao[\s-]?er|baoer|qiandau|bai[\s-]?zhi|liu[\s-]?tie[\s-]?ying|tieying|xiao[\s-]?tao|wen[\s-]?wan[\s-]?tang|wantang|xue)('s)?\b/gi;
+function farmNoNames_(t) { return String(t || '').replace(FARM_PINYIN_RE_, 'her').replace(/\bher her\b/gi, 'her'); }
+/* 底線：多人同框（尤其裸體）手只放腰、背、肩，不碰胸部和私處；導演寫了就拿掉 */
+const FARM_GROPE_RE_ = /[^,]*\b(grop\w*|fondl\w*|breast grab|grabbing [^,]*breasts?|hands? (on|under|cupping|over) (her |another'?s |the other'?s |each other'?s )?(breasts?|chest|crotch|groin|nipples?)|touching (her |another'?s )?(breasts?|nipples?|crotch)|squeezing [^,]*breasts?|cupping [^,]*breasts?|hand between (her )?legs|fingering)\b[^,]*,?\s*/gi;
+function farmNoGrope_(t) { return String(t || '').replace(FARM_GROPE_RE_, '').replace(/^[\s,]+|[\s,]+$/g, ''); }
+const FARM_GROPE_UC_ = 'groping, breast grab, grabbing another\'s breast, hand on breast, hand on another\'s breast, hand on another\'s chest, hand between legs';
+/* 三人以上臉容易變幼：每個人都擋幼臉，錢寶兒、林翠微、冷月（實測最常變幼）加重 */
+const FARM_YOUNG_UC_ = 'baby face, round face, childlike, loli, aged down, huge eyes';
+const FARM_YOUNG_IDS_ = ['qiandau', 'cuiwei', 'lengyue'];
+/* 漸層髮（主角 black hair ... blue-purple hair ends）：底色加重、漸層那段不加權，負面詞擋整頭變成漸層的顏色 */
+function farmGradientHair_(look) {
+  const L = String(look || '');
+  const ends = L.match(/([a-z-]+) hair ends\b/i) || L.match(/\bgradient hair\b/i) && L.match(/([a-z-]+) (?:hair )?tips\b/i);
+  if (!ends) return { look: L, uc: '' };
+  const endCols = FARM_COLORS_.filter(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(ends[1]); });
+  let base = '';
+  const out = L.split(',').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {
+    if (!base && /\bhair\b/i.test(t) && !/ends|tips|gradient|streak/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('^' + c + '\\b', 'i').test(t); })) { base = t.toLowerCase(); return '1.4::' + t + '::'; }
+    return t;
+  }).join(', ');
+  const uc = endCols.filter(function (c) { return base.indexOf(c) < 0; }).map(function (c) { return c + ' hair'; }).concat(endCols.length ? ['full ' + endCols[0] + ' hair'] : []).join(', ');
+  return { look: out, uc: uc };
+}
 function farmDrawCast_(name, charId, parts, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
+  parts = Object.assign({}, parts);
+  ['action', 'expression', 'scene', 'outfit', 'player', 'playerOutfit'].forEach(function (k) { if (typeof parts[k] === 'string') parts[k] = farmNoGrope_(farmNoNames_(parts[k])); });
+  if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmNoGrope_(farmNoNames_(o.action)), expression: farmNoNames_(o.expression), outfit: farmNoNames_(o.outfit) }); });
   const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
   const outer = farmOuterOff_(parts.outfit, g.outfit);
   parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(outer.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult) });   /* loose collar 會被畫成皮項圈 */
@@ -1037,7 +1073,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     const h = farmHairLook_(farmCastLook_(c, nude), [o.outfit, o.action, o.expression].join(', '));
     const oo = farmOuterOff_(o.outfit, c.outfit);
     const of = farmTags_(farmNudeOutfit_(oo.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult), 160) || c.outfit;
-    return { look: h.look, sig: h.look + ', ' + of, hairUc: [h.uc, farmCastUc_(c, nude, adult), oo.uc].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, of, farmTags_(o.expression, 80) || c.expr, farmAncientProps_(farmTags_(o.action, 160))].filter(Boolean).join(', ') };
+    return { id: o.id, look: h.look, sig: h.look + ', ' + of, hairUc: [h.uc, farmCastUc_(c, nude, adult), oo.uc].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, of, farmTags_(o.expression, 80) || c.expr, farmAncientProps_(farmTags_(o.action, 160))].filter(Boolean).join(', ') };
   });
   const male = !!parts.player && farmIsMale_(parts.look);
   const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
@@ -1052,7 +1088,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame');
+  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame') + (n > 1 || /pov hands/i.test(String(parts.action || '')) ? ', ' + FARM_GROPE_UC_ : '');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -1062,8 +1098,8 @@ function farmDrawCast_(name, charId, parts, adult) {
     prompt = [nudeOn ? 'nsfw' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     const people = [{ look: hair.look, sig: hair.look + ', ' + (farmTags_(parts.outfit, 160) || g.outfit), hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
-      const pb = farmPlayerBody_(parts.look);
-      people.push({ male: male, wlook: pb, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
+      const grad = farmGradientHair_(farmPlayerBody_(parts.look)), pb = grad.look;
+      people.push({ male: male, wlook: pb, gradUc: grad.uc, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
     chars = people.map(function (p, i) {
@@ -1071,7 +1107,8 @@ function farmDrawCast_(name, charId, parts, adult) {
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.sig || q.look; }).join(', ');
       /* 自己沒有痣、同框有人有痣（或是主角）：加重擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
       const noMole = !/mole|beauty mark/i.test(p.look) && (/mole|beauty mark/i.test(theirs) || p.wlook) ? '1.3::mole::, 1.3::mole under eye::, beauty mark, mole on breast, mole on body' : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look), noMole, p.hairUc || '', p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
+      const id = i === 0 ? charId : p.id, young = n >= 3 && !p.male ? (FARM_YOUNG_IDS_.indexOf(id) >= 0 ? '1.3::baby face::, 1.3::childlike::, 1.2::loli::, ' : '') + FARM_YOUNG_UC_ : '';
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look), noMole, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
@@ -1103,6 +1140,15 @@ function farmGuardShot_(d, reply, place, def) {
   if (!sleepOk) { d.scene = String(d.scene || '').replace(/\b(bedroom|on bed|in bed|bed sheets?|canopy bed|bed)\b,?\s*/gi, ''); d.action = String(d.action || '').replace(/\b(lying in bed|in bed|on bed|straddling[^,]*|pinning[^,]*)\b,?\s*/gi, ''); }
   return d;
 }
+/* 第三人稱主角的衣服：只有她脫的時候主角照穿（實測：她內衫滑到腰、主角從背後親，主角也被畫成裸體）。
+   主角可以裸的情況：一起泡湯、兩人光著在被窩、或主角自己說脫了／大家一起光著 */
+const FARM_UNDRESS_TAG_RE_ = /\b(completely nude|nude|naked|topless|bottomless|no clothes|undressing|undressed|clothes around waist|bare back|bare chest)\b,?\s*/gi;
+function farmPlayerBareOk_(text, place, cardText) {
+  const t = String(text || ''), w = String(place || '') + ' ' + String(cardText || '');
+  if (/溫泉|泡湯|泡澡|浴池|浴桶|洗澡|沐浴|共浴/.test(w)) return true;
+  if (/穿著：\s*(無(?!變|異|改)|全裸|赤裸|一絲不掛|光著|光溜溜|沒穿|未著寸縷)/.test(cardText) && /被窩|床|同床/.test(w)) return true;
+  return /(我|自己)[^。！？]{0,6}(脫光|脫掉|脫下|光著|赤裸|寬衣)|(兩人|兩個人|三個人|大家|一起|彼此|我們|妳我|你我)[^。！？]{0,8}(光著|光溜溜|赤裸|一絲不掛|裸|脫|泡|洗澡|沐浴)/.test(t) || /泡湯|泡澡|共浴/.test(t);
+}
 function farmChatImage(name, charId, mood, scene, adult, ctx) {
   farmSetStyle_(ctx && ctx.style);
   const g = FARM_CAST_[charId];
@@ -1115,6 +1161,12 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   if (third && d) d.action = String(d.action || '').replace(/,?\s*pov hands/gi, '');   /* 第三人稱主角入鏡，沒有「鏡頭的手」 */
   if (third) { parts.player = farmTags_(String(d && d.player_action || '').replace(/,?\s*pov hands/gi, ''), 160) || 'standing beside her, smiling'; parts.look = c.look; const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(d && d.outfit || ''))); if (po) parts.playerOutfit = po; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
   if (third && fb && !d) parts.playerOutfit = /nude/.test(fb.outfit) ? 'nude, completely nude' : /towel/.test(fb.outfit) ? 'wrapped in towel, bare shoulders' : parts.playerOutfit;   /* 導演失敗：主角也照溫泉／被窩 */
+  if (third && parts.playerOutfit && FARM_UNDRESS_TAG_RE_.test(parts.playerOutfit) && !farmPlayerBareOk_([c.msg, c.reply].join(' '), c.place, farmCardText_(c.card))) {
+    FARM_UNDRESS_TAG_RE_.lastIndex = 0;
+    const kept = String(parts.playerOutfit).replace(FARM_UNDRESS_TAG_RE_, '').replace(/^[\s,]+|[\s,]+$/g, '');
+    if (kept && !/\b(bare|wet skin)\b/i.test(kept)) parts.playerOutfit = kept; else delete parts.playerOutfit;   /* 沒剩衣服就穿衣櫃那套 */
+  }
+  FARM_UNDRESS_TAG_RE_.lastIndex = 0;
   if (d && Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
   /* 同一個被窩或池子：她光著，同框的人導演只寫睡衣或沒寫，就跟著一起光著（同框的人有寫自己的衣服才照寫） */
   if (parts.others && FARM_NUDE_RE_.test(String(parts.outfit || '')) && /同床|被窩|溫泉|泡湯|泡澡/.test([c.place, farmCardText_(c.card)].join(' '))) parts.others.forEach(function (o) { if (!o.outfit || /^(sleepwear|nightgown|pajamas)\b/i.test(String(o.outfit))) o.outfit = 'nude, completely nude'; });
