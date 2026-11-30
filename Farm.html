@@ -3728,8 +3728,9 @@
       wed: { need: function () { return !!story().guards; }, text: '主線第四章後（姊妹們有了著落）', fee: 0 }, bonus: '姊妹們幹活效果加倍',
       lines: ['……幹嘛？我現在不用替人跑腿了。', '姊妹們今天吃飽了，謝啦。'], lines2: ['喲，老闆娘！姊妹們今天幹活可賣力了。', '有什麼粗活儘管丟給老娘！'], wifeLines: ['姊妹們都說，家裡有妳在才像個家。', '……老娘今天燉了湯，給妳留了一大碗。'], yes: '……老娘這輩子，沒想過會有人要我。……好。以後姊妹們也有家、也有……妳了。' },
     qianmom: { name: '錢金鈴', title: '錢夫人', kind: 'guest', where: 'tavern', at: '在酒館櫃檯幫忙記帳', moods: ['smile'], likes: ['ore_jade', 'm_milktea', 'm_eggtart', 'melon', 'k_teapot'], hates: ['fish_crucian'],
-      avail: function () { return !!story().qianFell; },
-      wed: { need: function () { return S.rep >= 40; }, text: '收留錢家之後、聲望 40', fee: 0 }, bonus: '所有店鋪收入 +20%（二十年的生意經）',
+      avail: function () { return !qianDown() || !!story().qianFell; }, post: function () { return !!story().qianFell; },
+      lines0: ['黃金樓的帳，一文都不會錯。', '……有事？我忙得很。', '手頭緊可以開口。交情夠了，我才借。'],
+      wed: { need: function () { return !!story().qianFell && S.rep >= 40; }, text: '收留錢家之後、聲望 40', fee: 0 }, bonus: '所有店鋪收入 +20%（二十年的生意經）',
       lines: ['……看我笑話來的？', '帳目我已經對好了。哼，柳老闆的帳亂得一塌糊塗。'], lines2: ['帳目我替妳看過了，這個月賺得不錯。', '梨樹開花了，什麼時候一起去坐坐？'], wifeLines: ['家裡的帳，我管；妳，就負責好好過日子。', '寶兒今天又跟我搶著幫妳夾菜，真是的。'], yes: '……我錢金鈴這輩子，算盤從沒打錯過。這一次，我把自己也算給妳了。' },
     qiandau: { name: '錢寶兒', title: '錢家大小姐', kind: 'guest', where: 'tavern', at: '在酒館端盤子（很不情願）', moods: ['smile'], likes: ['m_eggtart', 'm_milktea', 'm_popcorn', 'bug_butterfly', 'h_jam'], hates: ['fish_crucian', 'bug_cricket'],
       avail: function () { return !!story().qianFell; },
@@ -3754,7 +3755,7 @@
     casino: ['fish'], black: ['fish', 'mine'], xiangning: ['water'], meier: ['harvest'], lengyue: ['clear', 'fish'], xiaotao: ['water', 'harvest'] };
   GEN_IDS.forEach(function (id) {
     var g = CAST[id]; if (g.join) return;
-    g.join = { need: function () { return true; }, text: '沒有其他條件', pts: g.kind === 'town' ? 7 : 9, skill: JOIN_SKILL[id] || ['harvest'],
+    g.join = { need: function () { return !g.post || g.post(); }, text: g.post ? '她現在要顧黃金樓，走不開' : '沒有其他條件', pts: g.kind === 'town' ? 7 : 9, skill: JOIN_SKILL[id] || ['harvest'],
       helpText: '有空就來農場幫忙' + (g.kind === 'town' ? '（店照常開）' : '') + '，擅長' + (JOIN_SKILL[id] || ['harvest']).map(function (t) { return { harvest: '收成', water: '澆水', clear: '開墾', mine: '挖礦', fish: '釣魚', feed: '餵動物', collect: '收蛋奶毛' }[t]; }).join('、') };
   });
   var RING_PRICE = 3000;
@@ -3801,7 +3802,10 @@
   }
   /* 向錢夫人借錢：好感越高借越多，一成利（成親免利息），30 天內還；一次只能借一筆，逾期好感 -5、不能再借 */
   var LOAN_DAYS = 30;
-  function qianBroke() { return !!(S.story && S.story.qianFell); }   /* 錢家被查封：借不出錢，只能還 */
+  /* 錢夫人：開局就在街上（可聊天、借錢）；第五章黃金樓被封後先消失，看完支線才到酒館 */
+  function qianDown() { var s = S.story || {}; return !!s.qianFell || s.step === 'c6_deeds' || s.step === 'end'; }
+  var QIAN_SPOT = { x: 33, y: 12, r: 2, at: '搖著金扇子在街上巡鋪子' };
+  function qianBroke() { return qianDown(); }   /* 錢家被查封：借不出錢，只能還 */
   function loanCap() { var st = gstate('qianmom'); if (affTier(st.aff) || qianBroke()) return 0; return st.married || st.aff >= 80 ? 50000 : st.aff >= 50 ? 20000 : st.aff >= 20 ? 5000 : 0; }
   function loanLeft() { return S.loan ? S.loan.day + LOAN_DAYS - S.day : 0; }
   function loanText() { return S.loan ? '欠錢夫人 ' + fmtMoney(S.loan.owe) + (loanLeft() >= 0 ? '（還剩 ' + loanLeft() + ' 天）' : '（已經逾期 ' + (-loanLeft()) + ' 天）') : ''; }
@@ -3959,7 +3963,7 @@
   }
   /* 店家選單裡「在場的人」：武將、香凝閣的姑娘 */
   function genRows(where) {
-    var list = GEN_IDS.filter(function (id) { var g = CAST[id], st = gstate(id); return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && !st.joined && (!st.married || atPost(id)); });
+    var list = GEN_IDS.filter(function (id) { var g = CAST[id], st = gstate(id); return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && (!g.post || g.post()) && !st.joined && (!st.married || atPost(id)); });
     var outs = list.filter(isOut); list = list.filter(function (id) { return !isOut(id); });
     var owner = CAST[where] && CAST[where].kind === 'town' ? where : null;
     var html = owner ? '<h3>' + ({ mayor: '里長', doctor: '大夫' }[owner] || '老闆') + '</h3><div class="row"><span class="nm">' + CAST[owner].name + '<br><span class="pr">' + (gstate(owner).met ? hearts(gstate(owner).aff) : '還不太熟') + '</span></span><button type="button" data-general="' + owner + '">聊聊</button></div>' : '';
@@ -4020,7 +4024,7 @@
   }
   /* 「在場的人」：不是同伴；妻子裡只有香凝閣三位紅牌真的搬走，其他人白天（7～18 點）照常在原地、晚上回家 */
   function atPost(id) { var g = CAST[id], st = gstate(id); return !!(st.married && !st.joined && g.kind !== 'courtesan' && g.kind !== 'town' && S.minutes >= 420 && S.minutes < 1080); }
-  function atPlace(id, where) { var g = CAST[id], st = gstate(id); return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && !st.joined && (!st.married || atPost(id)) && !isOut(id); }
+  function atPlace(id, where) { var g = CAST[id], st = gstate(id); return g.where === where && g.kind !== 'town' && (!g.avail || g.avail()) && (!g.post || g.post()) && !st.joined && (!st.married || atPost(id)) && !isOut(id); }
   function drawSceneMark(bx, top) {   /* 金色「！」：有劇情可以看 */
     var y = top - 20 - Math.abs(Math.sin(now * 3)) * 3;
     ctx.fillStyle = 'rgba(255,248,225,0.97)'; ctx.strokeStyle = '#c8961e'; ctx.lineWidth = 2;
@@ -4155,7 +4159,7 @@
     return true;
   }
   /* 個人劇情提到主線的事：主線還沒走到就先不播（三娘的心事在工寮、程婉的心意提到告縣令） */
-  var HEART_GATE = { 'scar:60': [function () { return !!story().guards; }, '主線第四章後'], 'mayor:80': [function () { return ['c6_deeds', 'end'].indexOf(story().step) >= 0; }, '主線第五章後'] };
+  var HEART_GATE = { 'qianmom:60': [function () { return !!story().qianFell; }, '支線「梨樹下的母女」後'], 'scar:60': [function () { return !!story().guards; }, '主線第四章後'], 'mayor:80': [function () { return ['c6_deeds', 'end'].indexOf(story().step) >= 0; }, '主線第五章後'] };
   function heartGate(id, lv) { var G = HEART_GATE[id + ':' + lv]; return G && !G[0]() ? G[1] : ''; }
   function heartCheck(id, dry) {
     var H = HEART[id], st = gstate(id); if (!H || CUT) return false;
@@ -4180,6 +4184,7 @@
     var g = CAST[id], st = gstate(id), T = affTier(st.aff);
     if (T) return COLD_LINES[T][Math.floor(Math.random() * COLD_LINES[T].length)];
     var L = st.married && g.wifeLines ? g.wifeLines : (st.aff >= 60 || st.joined) && g.lines2 ? g.lines2 : g.lines;
+    if (g.lines0 && g.post && !g.post()) L = g.lines0;
     return L[Math.floor(Math.random() * L.length)];
   }
   var CHAT_SHOT = {};   /* 每個人上一張聊天圖的地點與穿著（同一天內接續用，不存檔） */
@@ -4201,7 +4206,8 @@
     var T = affTier(st.aff), brush = T === 3 && st.brushDay === S.day;
     if (g.visit && st.paidDay !== S.day && !st.married) return openNpc(g.where, g.name + '今晚的牌，要先點了才能見喔。');
     if (first) {   /* 新手試玩：第一次見面就說「咦，是妳呀」像老朋友，改成初次見面的招呼 */
-      st.met = true; say = say || '（' + g.name + '打量了妳一眼）妳就是鎮南茅草屋新來的姑娘吧？我叫' + g.name + '，初次見面。';
+      st.met = true; if (id === 'qianmom' && !say) say = '（她收起金扇子，打量了妳一眼）鎮南那塊地的新住戶？黃金樓，錢金鈴。';
+      say = say || '（' + g.name + '打量了妳一眼）妳就是鎮南茅草屋新來的姑娘吧？我叫' + g.name + '，初次見面。';
       var nyf = festToday(); if (nyf && nyf.key === 'newyear' && festDone('newyear')) { addAff(id, 3); toast('🧧 互相拜了個年，' + g.name + '好感 +3'); }
     }
     var img = chatPortrait(id, mood || (st.married ? 'laugh' : 'smile'));
@@ -5072,6 +5078,7 @@
     GEN_IDS.forEach(function (id) {
       var g = CAST[id], st = gstate(id);
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
+      if (id === 'qianmom' && !qianDown()) return out.push({ id: id, where: 'village', spot: QIAN_SPOT });   /* 黃金樓還在：白天都在街上 */
       if (id === 'hongling' && /^c1/.test(story().step || '')) return;   /* 第一章她在酒館等妳送吃的，不出門 */
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
       if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 3 ? 0.55 : S.spring >= 2 ? 0.3 : 0.18) && spa < (S.spring >= 3 ? 12 : 3)) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
@@ -5193,6 +5200,7 @@
     if (w && w.where === 'village') return '在桃源鎮街上和玩家偶遇（' + (w.spot.at || '在街上') + '）';
     if (atPost(id)) return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮') + '（她已經是玩家的妻子，白天照常在這裡，晚上回家）';
     if (gstate(id).married || gstate(id).joined) return '在玩家的農場';
+    if (g.post && !g.post()) return '在桃源鎮街上，黃金樓門口';
     return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
   }
   function placeShort(id) {
@@ -5210,6 +5218,7 @@
     if (atPost(id)) return '📍 ' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮') + '・白天在這裡';
     if (st.married) return '🏠 妳家・' + (S.minutes >= 1200 ? '夜裡在家' : '在家');
     if (st.joined) return '🌾 妳的農場・幫忙中';
+    if (g.post && !g.post()) return '🏮 桃源鎮街上・黃金樓門口';
     return '📍 ' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
   }
   /* ---------- 溫泉群聊：同一個頻道，一次和泡湯中的人一起說話（一對一保留） ---------- */
