@@ -1470,7 +1470,9 @@ function farmCastLook_(c, nude) {
 }
 /* 角色自己的負面詞：裸體用 ucN、穿衣用 ucC；成人模式開啟的裸體再擋頭髮遮胸（關閉時正要靠頭髮、蒸氣遮，不能擋） */
 function farmCastUc_(c, nude, adult) {
-  return [nude ? c.ucN : c.ucC, nude && adult === true ? 'hair censor, hair over breasts' : ''].filter(Boolean).join(', ');
+  /* 黑髮的人單人也會畫成棕髮、夜景變藍髮（柳如煙 2026-11-30）：一律擋 */
+  const dark = /\bblack hair\b/i.test(c.look) ? 'brown hair, dark blue hair' : '';
+  return [nude ? c.ucN : c.ucC, dark, nude && adult === true ? 'hair censor, hair over breasts' : ''].filter(Boolean).join(', ');
 }
 /* 負面詞裡跟正面提示詞重複的拿掉（例：導演寫 side ponytail，就不能再被林翠微的 side ponytail 負面詞擋掉） */
 function farmUcMinus_(uc, prompt) {
