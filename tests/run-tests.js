@@ -1394,6 +1394,16 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.strictEqual((m[1].content.split('【鎮上相關的事')[1].split('\n玩家今天')[0].match(/・/g) || []).length <= 3, true, '最多 3 條');
   assert.strictEqual(c.farmLoreLines_('溫泉', '', []), '', '還沒挖溫泉就沒有溫泉條目');
   assert.ok(c.farmLoreLines_('', '剛才說到溫泉', ['spring']).includes('自己挖出來'), '最近對話提到也算');
+  /* 試聊回饋（2026-11-30）：不要每句照抄、三娘在哪、不用孩子丫頭 */
+  m = ask('qianmom', '妳好', { aff: 100, married: true, spouses: [{ id: 'qianmom', day: 3 }, { id: 'cuiwei', day: 5 }], turns: [{ u: 'a', a: '嗯。（她坐在桌邊輕搖金扇）' }, { u: 'b', a: '好。（她坐在石椅上，手持金扇輕搖）' }] });
+  assert.ok(m[0].content.includes('寫法要有變化') && m[0].content.includes('泡澡、溫泉、被窩、床上的時候手上不拿東西') && m[0].content.includes('不要用孩子、丫頭'), '變化規則');
+  assert.ok(m[1].content.includes('【避免重複】她前幾次的動作是：她坐在桌邊輕搖金扇／她坐在石椅上，手持金扇輕搖') && m[1].content.includes('不要再寫到扇'), '列出前幾次的動作');
+  assert.ok(m[1].content.includes('林翠微（獵戶弓手，常跑後山；第 5 天成親）'), '妻子名單帶行當');
+  assert.ok(!ask('xue', '妳好', { aff: 30 })[1].content.includes('【避免重複】'), '沒有歷史就不列');
+  assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('黑街口') && !c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('工寮'), '夜襲前三娘在黑街口');
+  assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('不在酒館') && !c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('利滾利還不完'), '夜襲後在農場做工，舊條目不再帶');
+  assert.strictEqual(c.farmNoKidTalk_('白芷那孩子醫術好，那丫頭今天機靈，別人家的孩子'), '白芷她醫術好，她今天機靈，別人家的孩子');
+  assert.ok(!/孩子|丫頭/.test(src.match(/const FARM_CARDS_ = \{[\s\S]*?\n\};/)[0] + src.match(/const FARM_LORE_ = \[[\s\S]*?\n\];/)[0] + src.match(/madam: \{ name[\s\S]*?persona: '[^']*'/)[0]), '卡片、條目、溫晚棠人設沒有孩子丫頭');
   /* 群聊：每人帶口吻、世界書核心 */
   sent = []; c.farmGroupChat('小紅', ['xue', 'lengyue'], '大家好', { xue: { aff: 50 }, lengyue: { aff: 50 } }, {});
   assert.ok(sent[0].messages[0].content.includes('【世界】亂世') && sent[0].messages[1].content.includes('口吻：話很少、很冷') && !sent[0].messages[1].content.includes('現在對主角的態度'));
