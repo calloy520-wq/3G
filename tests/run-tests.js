@@ -1643,4 +1643,19 @@ test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小�
   const gold = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'director-golden.json'), 'utf8'));
   assert.ok(!/explicit/.test(gold['pov/max/talk'].input) && /explicit/.test(gold['pov/max/hug'].input) && /explicit/.test(gold['third/max/undress'].input), '全開：閒聊不加、親密照加');
 });
+test('Farm.html：研發短戲每樣都有、研發後地圖小物（TECH_PROPS）對得上發明、有圖、接進擋路與點擊', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const block = (name) => { const i = html.indexOf('var ' + name + ' = {'); return html.slice(i, html.indexOf('\n  };', i)); };
+  const keys = (b) => (b.match(/^    ([a-z0-9]+): *[\{\[]/gm) || []).map((x) => x.trim().split(':')[0]);
+  const techs = keys(block('TECHS')), recipes = keys(block('RECIPES')), scenes = keys(block('RESEARCH_SCENE')), props = block('TECH_PROPS');
+  assert.ok(techs.length === 4 && recipes.length === 8, '發明 4 樣、配方 8 樣');
+  techs.concat(recipes).forEach((k) => assert.ok(scenes.indexOf(k) >= 0, '研發短戲少了 ' + k));
+  const pk = keys(props);
+  pk.forEach((k) => assert.ok(techs.indexOf(k) >= 0, '地圖小物對不上發明 ' + k));
+  (props.match(/k: '([a-z_0-9]+)'/g) || []).forEach((m) => { const f = m.slice(4, -1); assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'props', f + '.webp')), '少了圖 ' + f); });
+  assert.ok(pk.indexOf('waterwheel') >= 0 && /waterwheel: \{ map: 'farm'/.test(props), '水車在農場');
+  assert.ok(html.includes('festBlock(x, y) || techPropAt(x, y)) return false') && html.includes('var tprop = techPropAt(f.x, f.y); if (tprop) return toast(tprop.say)'), '擋路＋點了有說明');
+  assert.ok(html.includes("(M.id === 'farm' ? world().tech : S.tech)"), '拜訪別人農場看主人的發明，不存檔');
+  assert.ok((html.match(/drawTechProps\(\);/g) || []).length === 2, '農場與鎮上都畫');
+});
 console.log(pass + ' passed');
