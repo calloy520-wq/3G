@@ -959,6 +959,11 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor', place: 'right' }], place: 'left' }, false, null);
   assert.ok(m.chars.every((x) => x.uc === vm.runInContext('FARM_IMG_YOUNG_UC_', c)));
   assert.ok(m.chars.every((x) => !/\b(left|right)\b/.test(x.prompt)), '導演的 place 字不接進角色欄');
+  /* 第一人稱多人親鏡頭才擋側臉、看別處；單人、第三人稱、沒親吻都不加 */
+  const Y = vm.runInContext('FARM_IMG_YOUNG_UC_', c);
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss', others: [{ id: 'doctor', action: 'incoming kiss' }] }, false, null).uc, Y + ', profile, looking away');
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, false, null).uc, Y);
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss' }, false, null).uc, Y);
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
 });

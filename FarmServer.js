@@ -1212,7 +1212,9 @@ function farmImgPrompt_(charId, d, third, look) {
   }
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
   chars.forEach(function (c) { delete c.look; delete c.male; });
-  return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc };
+  /* 第一人稱多人一起親鏡頭（導演寫了 incoming kiss）：負面擋側臉、看別處，免得她們互親（Alsea 2026-11-30 同意） */
+  const groupKiss = !third && [her].concat(others).some(function (p) { return /\bincoming kiss\b/.test(p.action); });
+  return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc + (groupKiss ? ', profile, looking away' : '') };
 }
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
