@@ -1547,4 +1547,12 @@ test('farm：第三人稱沒有 # 的接觸補上方向（誰對誰做）', () =
   const k = c.farmThirdContact_({ action: 'target#hug, leaning back', player: 'source#hug, hugging heroine' });
   assert.strictEqual(k.action, 'target#hug, leaning back', '已經標過的不重複');
 });
+test('farm：圖文相符（她拒絕就不畫成成功、走了不沿用擁抱）', () => {
+  const c = load();
+  assert.ok(c.farmRefused_('（她伸手按住妳的嘴唇，往後退了半步）還不到時候。', null));
+  assert.ok(c.farmRefused_('好。', { touch: '她擋開玩家，沒有抱到' }));
+  assert.ok(!c.farmRefused_('（她閉上眼回吻妳）', { touch: '互相親吻' }));
+  const k = c.farmThirdKiss_({ action: 'leaning back, target#hand over mouth', player: 'source#hand over mouth, reaching for a kiss' });
+  assert.ok(!/mutual#kiss/.test(k.action) && !/mutual#kiss/.test(k.player), '只是想親、沒親到，不補成親嘴');
+});
 console.log(pass + ' passed');

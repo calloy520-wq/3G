@@ -1069,6 +1069,11 @@ function farmOuterState_(text) {
   if (/滑落|滑下|滑到|滑至|滑開|半褪|半敞|半解|解開|鬆開|敞開|掛在|垂在|拉開|扯開|鬆了/.test(t)) return 'partial';
   return '';
 }
+/* 她拒絕、躲開、推開、擋住（只看她的回覆和小卡，不看玩家的話） */
+function farmRefused_(reply, card) {
+  const t = [reply, card && card.doing, card && card.touch].join(' ');
+  return /躲開|閃開|避開|推開|擋開|擋住|拍開|撥開|按住妳的(嘴|唇|手)|按住玩家|抵住|後退|退了|退開|別過(臉|頭)|偏過頭|背過身|抽回|掙開|沒(有)?(抱|親|碰|摸|脫|讓)|不行|不可以|別鬧|還不到時候|住手|放開我|拒絕|不要這樣|回妳自己/.test(t);
+}
 function farmIndoorScene_(scene, where) {
   const w = String(where || '');
   if (!/屋內|屋裡|室內|房內|房裡|房間|寢室|臥房|廳|院內/.test(w) || /院子|庭院|戶外|屋外|門口|溫泉|池/.test(w)) return scene;
@@ -1569,7 +1574,7 @@ function farmPovReact_(action) {
   }
   if (/\b(hug|hugging|embrac\w*|cuddl\w*)\b/i.test(a)) { if (!/behind/i.test(a)) add(['incoming hug', 'reaching towards viewer', 'outstretched arms']); add(['face close to viewer']); close = true; }
   if (/\bkiss/i.test(a)) { add(['face close to viewer']); close = true; }
-  if (/\blying\b/i.test(a) && /viewer|beside|together|next to/i.test(a) && !/on back/i.test(a)) { add(['on side', 'facing viewer', 'pov across bed']); close = true; }
+  if (/\blying\b/i.test(a) && /viewer|beside|together|next to/i.test(a) && !/on back|back to viewer|facing away|no contact/i.test(a)) { add(['on side', 'facing viewer', 'pov across bed']); close = true; }
   if (/viewer/i.test(a)) close = close || /(touching|holding|washing|pulling|leaning|reaching|nuzzl|sitting on) |close to viewer/i.test(a);
   return { action: a, uc: uc, close: close };
 }
@@ -1616,7 +1621,7 @@ function farmThirdContact_(parts) {
 }
 /* 【只有第三人稱】親嘴要嘴對嘴、兩人閉眼，不看鏡頭（playthrough5 06 親到臉頰、她睜大眼看鏡頭）。親額頭、臉頰、手不算 */
 function farmThirdKiss_(parts) {
-  const lips = function (t) { return /\bkiss/i.test(t) && !/(forehead|cheek|hand|neck|shoulder|head|hair|nose|ear)[- ]?kiss|kiss(ing)?[^,]{0,20}(forehead|cheek|hand|neck|shoulder|hair|nose|ear)/i.test(t); };
+  const lips = function (t) { t = String(t).replace(/(reaching|leaning|trying|about|going|attempting|moving)[^,]*\bkiss[^,]*/gi, function (m) { return /leaning forward to kiss|leaning in to kiss/i.test(m) ? m : ''; }); return /\bkiss/i.test(t) && !/(forehead|cheek|hand|neck|shoulder|head|hair|nose|ear)[- ]?kiss|kiss(ing)?[^,]{0,20}(forehead|cheek|hand|neck|shoulder|hair|nose|ear)/i.test(t); };
   const h = String(parts.action || ''), p = String(parts.player || '');
   if (!lips(h) && !lips(p)) return parts;
   const fix = function (t) {
@@ -1658,9 +1663,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
   parts.outfit = farmPlainOutfit_(parts.outfit, g.outfit);
   if (Array.isArray(parts.others)) parts.others.forEach(function (o) { if (o && FARM_CAST_[o.id]) o.outfit = farmPlainOutfit_(o.outfit, FARM_CAST_[o.id].outfit); });
-  if (parts.player) farmThirdKiss_(parts);
-  if (parts.player) farmThirdUndress_(parts);
-  if (parts.player) farmThirdContact_(parts);
+  /* 她拒絕了（parts.refused）：程式不補「成功」的接觸（親嘴、脫衣、擁抱方向），照導演寫的她的版本畫 */
+  if (parts.player && !parts.refused) { farmThirdKiss_(parts); farmThirdUndress_(parts); farmThirdContact_(parts); }
   const outer = farmOuterOff_(parts.outfit, g.outfit, parts.outerState);
   /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
   const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);
@@ -1680,7 +1684,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
   /* 床上有燭光：蠟燭放床頭的燭台，不放在床上（playthrough4 06、07）。兩個視角共用 */
   let povUc = '', povClose = false;
-  if (!parts.player) { const pr = farmPovReact_(farmSoloKiss_(parts.action)); parts.action = pr.action; povUc = pr.uc; povClose = pr.close; if (povClose) parts.scene = farmPovFrame_(parts.scene); }
+  if (!parts.player && !parts.refused) { const pr = farmPovReact_(farmSoloKiss_(parts.action)); parts.action = pr.action; povUc = pr.uc; povClose = pr.close; if (povClose) parts.scene = farmPovFrame_(parts.scene); }
   const scene0 = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
   /* 床上場景（playthrough7 07、08）：寫 candlelight NovelAI 就把蠟燭擺上床、背景畫成露天夜空 → 燭光改成燈籠暖光，補室內牆面；負面詞擋蠟燭、花瓣、夜空 */
   const onBed = /\bbed\b|futon|blanket/i.test(scene0);
@@ -1804,7 +1808,10 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const third = c.view === 'third';
   const heatOn = farmHeat_(c.heat, adult) !== 'std';
   /* 玩家明說光著（在被窩、池子裡）：每一級都算，蓋過上一張的睡衣或衣服（Alsea：光著不寫光著還能寫什麼）。大膽／全開另外連玩家說的脫衣也算 */
-  const saidBare = /光著|光溜溜|赤裸|裸身|裸著|一絲不掛|脫光/.test(String(c.msg || '')) && /被窩|床|臥房|同床|溫泉|泡湯|泡澡|浴/.test([c.place, c.msg, farmCardText_(c.card)].join(' '));
+  const saidBareP = /光著|光溜溜|赤裸|裸身|裸著|一絲不掛|脫光/.test(String(c.msg || '')) && /被窩|床|臥房|同床|溫泉|泡湯|泡澡|浴/.test([c.place, c.msg, farmCardText_(c.card)].join(' '));
+  /* 圖文相符（Alsea 2026-11-30：不能她拒絕了畫面卻成功）：她在回覆或小卡裡拒絕、躲開、推開時，玩家說的「光著」只算玩家自己的，不套到她身上；接觸動作也不由程式補成成功 */
+  const refused = farmRefused_(c.reply, c.card);
+  const saidBare = saidBareP && !refused;
   const keptBare = c.keepNude === true;   /* 上一張光著、沒穿回去（farmKeepScene_） */
   const guardText = [c.reply, farmCardText_(c.card), heatOn || saidBare ? c.msg : ''].join(' ');
   const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;
@@ -1830,7 +1837,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   }
   FARM_UNDRESS_TAG_RE_.lastIndex = 0;
   if (third && parts.playerOutfit) { const keepOwn = farmPlayerWardrobe_(parts.playerOutfit, c.look); if (keepOwn) parts.playerOutfit = keepOwn; else delete parts.playerOutfit; }
-  if (third && (saidBare || c.keepNudePlayer === true)) parts.playerOutfit = 'nude, completely nude';   /* 第三人稱：玩家說自己光著（20、25、30），主角也光著 */
+  if (third && (saidBareP || c.keepNudePlayer === true)) parts.playerOutfit = 'nude, completely nude';   /* 第三人稱：玩家說自己光著（20、25、30），主角也光著 */
   if (third) farmPlayerSoak_(parts, c);
   if (d && Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
   /* 同一個被窩或池子：她光著，同框的人導演只寫睡衣或沒寫，就跟著一起光著（同框的人有寫自己的衣服才照寫） */
@@ -1842,7 +1849,8 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   if (/同床|被窩|床上/.test([c.place, c.card && c.card.where].join(' ')) && !FARM_MOVE_RE_.test([c.msg, c.reply].join(' '))) ['indoors', 'on bed', 'bed sheet'].forEach(function (w) { if (String(parts.scene || '').toLowerCase().indexOf(w) < 0) parts.scene = [parts.scene, w].filter(Boolean).join(', '); });
   /* 【兩個視角】小卡說在屋裡，導演卻寫院子、戶外（playthrough6 01）：改成室內 */
   parts.scene = farmIndoorScene_(parts.scene, c.card && c.card.where);
-  parts.outerState = farmOuterState_([c.msg, c.reply, c.card && c.card.wear, c.card && c.card.doing].join(' '));
+  parts.outerState = refused ? '' : farmOuterState_([c.msg, c.reply, c.card && c.card.wear, c.card && c.card.doing].join(' '));
+  parts.refused = refused;
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   if (!third) parts.action = farmPovNoBody_(parts.action);   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
