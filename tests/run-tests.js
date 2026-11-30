@@ -789,7 +789,7 @@ test('farm：男主角——聊天稱呼換成公子／你、生圖 1boy＋瀏�
   c.farmChatImage('甲', 'hongling', 'smile', '', false, { view: 'third', look: { gender: 'm', base: 'm3', body: '', outfit: 'robe' }, msg: 'hi', reply: 'hi' });
   const ci = calls.filter(x => /novelai/.test(x.u)).pop().body;
   const caps = ci.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(ci.input.includes('1boy, 1girl') && caps[1].startsWith('boy, adult man') && caps[1].includes('short stature') && !/,\s*boy,\s*male/.test(ci.parameters.negative_prompt));
+  assert.ok(ci.input.includes('1boy, 1girl') && caps[1].startsWith('boy, ') && ci.input.includes('adult man') && caps[1].includes('short stature') && !/,\s*boy,\s*male/.test(ci.parameters.negative_prompt));
 });
 
 test('farm：玩家不能冒充系統或替角色寫結果（【】換掉、規則寫進提示詞）', () => {
@@ -943,7 +943,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const { c, sent } = imgCtx(dir);
   const r = c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: '一起泡吧', reply: '好啊', view: 'pov' });
   const g = vm.runInContext('FARM_CAST_', c).qianmom;
-  assert.strictEqual(sent.nai.prompt, '1girl, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down');
+  assert.strictEqual(sent.nai.prompt, '1girl, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down, anime painting, pastel colors, masterpiece');
   assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_UC_', c) + ', ' + vm.runInContext('FARM_IMG_YOUNG_UC_', c));
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
@@ -952,10 +952,10 @@ test('生圖最小版：第三人稱多人每人一欄，主角欄＝主角外�
   const dir = { scene: 'cowboy shot, hot spring', outfit: 'nude', action: 'on left, smiling', expression: 'smile', player_action: 'in center, relaxing', player_outfit: 'nude', others: [{ id: '白芷', outfit: 'nude', action: 'on right', expression: 'calm' }, { id: 'nobody', action: 'x' }] };
   const { c, sent } = imgCtx(dir);
   c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: '泡湯', reply: '嗯', view: 'third', others: ['doctor'], look: { gender: 'f', base: 'a', body: 'black hair, amber eyes', outfit: 'blue hanfu' } });
-  assert.strictEqual(sent.nai.prompt, '3girls, adult women, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', cowboy shot, hot spring');
+  assert.strictEqual(sent.nai.prompt, '3girls, adult women, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', cowboy shot, hot spring, anime painting, pastel colors, masterpiece');
   assert.strictEqual(sent.nai.characters.length, 3);
-  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, adult woman, ' + vm.runInContext('FARM_CAST_', c).doctor.look + ', nude, calm, on right');
-  assert.strictEqual(sent.nai.characters[2].prompt, 'girl, adult woman, black hair, amber eyes, nude, in center, relaxing');
+  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, ' + vm.runInContext('FARM_CAST_', c).doctor.look + ', nude, calm, on right');
+  assert.strictEqual(sent.nai.characters[2].prompt, 'girl, black hair, amber eyes, nude, in center, relaxing');
   assert.ok(/THIRD PERSON/.test(sent.sys) && /player_action/.test(sent.sys));
 });
 test('生圖最小版：🎲 重抽用上一張的導演結果不問導演；🎬 重構重新問導演、沿用種子', () => {
@@ -970,7 +970,7 @@ test('生圖最小版：其他（路人）由導演寫外觀，算進人數，�
   const { c, sent } = imgCtx({ scene: 'tavern', action: 'on left, pouring wine', extras: [{ gender: 'boy', look: 'old man, grey beard', outfit: 'brown robe', action: 'on right, drunk, laughing', expression: 'grin' }] });
   c.farmChatImage('小紅', 'hongling', 'smile', '', false, { msg: 'hi', reply: 'hi', view: 'pov' });
   assert.ok(/^1boy, 1girl, adult man, adult women,/.test(sent.nai.prompt) && !/\bpov\b/.test(sent.nai.prompt));
-  assert.strictEqual(sent.nai.characters[1].prompt, 'boy, adult man, old man, grey beard, brown robe, grin, on right, drunk, laughing');
+  assert.strictEqual(sent.nai.characters[1].prompt, 'boy, old man, grey beard, brown robe, grin, on right, drunk, laughing');
   assert.ok(/extras/.test(sent.sys));
 });
 

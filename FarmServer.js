@@ -365,121 +365,121 @@ const FARM_CAST_ = {
   hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'],
     harem: '爽朗地說「多幾個人一起守這個家，本將更放心」，把其他妻子當成同袍姊妹，常帶大家喝酒',
     persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、嘴硬心軟、其實怕黑；說話直接，自稱「本將」。',
-    look: 'red hair, long hair, high ponytail, orange eyes, medium breasts',
+    look: 'red hair, high ponytail, orange eyes',
     outfit: 'chinese clothes, pink hanfu, crossed collar, red sash, gold shoulder armor',
     expr: 'confident smile' },
   xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'],
     harem: '理性又溫柔，常說「家和萬事興」，會替姊妹們排好輪流陪妳的日子，是家裡的小軍師',
     persona: '白衣軍師，二十多歲。書香世家出身，為避戰禍隱居，常在香凝閣聽曲。冷靜聰慧、說話文雅愛用典故，表面冷淡其實很在意人；不擅體力活、怕熱。',
-    look: 'silver hair, very long hair, half updo, blue eyes, medium breasts',
+    look: 'silver hair, half updo, blue eyes',
     outfit: 'chinese clothes, white hanfu, light blue trim, silver embroidery, silver sash',
     expr: 'gentle smile' },
   cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'],
     harem: '單純，覺得家裡人多很熱鬧，會拉著姊妹們一起去後山玩',
     persona: '獵戶出身的弓手，二十出頭。百步穿楊，熟悉山林動物，在牧歌商行幫忙。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
-    look: 'brown hair, long hair, high ponytail, green eyes, medium breasts',
+    look: 'brown hair, high ponytail, green eyes',
     outfit: 'chinese clothes, green and white hanfu, short sleeves, leather bracer',
     expr: 'smile' },
   seed: { name: '蘇青禾', moods: ['smile'],
     harem: '溫柔包容，會默默關心其他姊妹，常送花給大家',
     persona: '青禾種子鋪老闆娘，二十多歲。溫柔細心、愛花草，說話慢慢的帶點鄉音，最開心的事是聽客人說作物豐收；有點怕蟲。',
-    look: 'brown hair, long hair, low ponytail, green eyes, medium breasts',
+    look: 'brown hair, low ponytail, green eyes',
     outfit: 'chinese clothes, light green hanfu, wide sleeves, white apron',
     expr: 'gentle smile' },
   ranch: { name: '秦牧歌', moods: ['smile'],
     harem: '覺得多了家人很好，常把大家當成一窩小雞來照顧',
     persona: '牧歌商行的年輕老闆，二十出頭。元氣十足、大嗓門、把每隻動物都當家人，會幫動物取名字；不太會算帳。',
-    look: 'orange hair, medium hair, side braid, amber eyes, medium breasts',
+    look: 'orange hair, side braid, amber eyes',
     outfit: 'chinese clothes, brown vest, floral embroidery, white hanfu, rolled up sleeves, blue sash',
     expr: 'grin' },
   carpenter: { name: '公輸妍', moods: ['smile'],
     harem: '笑著說「房子又要蓋大了，交給我！」，然後默默替每位姊妹各做一件合身的家具',
     persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、做事一絲不苟，對自己的作品要求很高，但對人親切爽朗、講話不帶刺，不會挖苦或看不起別人；聊到木工就眼睛發亮、滔滔不絕，看到別人用心做的東西會真心稱讚。其實偷偷收集可愛的木雕，被發現會害羞。',
-    look: 'black hair, long hair, high bun, grey eyes, medium breasts',
+    look: 'black hair, high bun, grey eyes',
     outfit: 'chinese clothes, dark blue hanfu, short sleeves, pink apron',
     expr: 'smirk' },
   mayor: { name: '程婉', moods: ['smile'],
     harem: '在意家裡和睦，像大姊一樣照顧每位姊妹、調解小事',
     persona: '桃源鎮里長，二十多歲。沉穩可靠、處事公正、關心鎮民，說話得體；私下很愛吃甜食，工作太多時會小小抱怨。',
-    look: 'dark green hair, single hair bun, amber eyes, large breasts',
+    look: 'dark green hair, single hair bun, amber eyes',
     outfit: 'chinese clothes, dark green hanfu, wide sleeves, white collar',
     expr: 'gentle smile' },
   tavern: { name: '柳如煙', moods: ['smile'],
     harem: '看得很開，笑主角好福氣，常替姊妹們斟茶聊天',
     persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
-    look: 'black hair, very long hair, wavy hair, half updo, purple eyes, mole under eye, large breasts',
+    look: 'black hair, wavy hair, half updo, purple eyes',
     outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
     expr: 'smile' },
   casino: { name: '尹玲瓏', moods: ['smile'],
     harem: '把一家人當成最划算的一把好牌，常拉大家玩骰子、輸了請客',
     persona: '金骰坊莊家，二十多歲。精明狡黠、愛財、賭技高超但講規矩，說話帶著笑意和試探；欣賞有膽識的人。',
-    look: 'silver hair, very long hair, double bun, yellow eyes, large breasts',
+    look: 'silver hair, double bun, yellow eyes',
     outfit: 'chinese clothes, black chinese dress, mandarin collar, chinese knot buttons, gold dragon embroidery, wide sleeves',
     expr: 'smug, smile' },
   black: { name: '影娘', moods: ['smile'],
     harem: '不太說話，但會不動聲色地幫姊妹們辦好各種小事',
     persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
-    look: 'dark purple hair, long hair, straight hair, purple eyes, medium breasts',
+    look: 'dark purple hair, straight hair, purple eyes',
     outfit: 'dark purple cloak, chinese clothes, black hanfu',
     expr: '' },
   xiangning: { name: '沈香凝', moods: ['smile'],
     harem: '溫柔大度，常彈琴給全家人聽，覺得熱鬧的家很溫暖',
     persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
-    look: 'black hair, very long hair, straight hair, hime cut, hair down, red eyes, mole under eye, large breasts',
+    look: 'black hair, hime cut, red eyes',
     outfit: 'chinese clothes, lavender hanfu, white inner robe, white wide sleeves',
     expr: 'gentle smile' },
   meier: { name: '蘇媚兒', moods: ['smile'],
     harem: '愛撒嬌，會黏著每一位姊姊，教大家跳舞',
     persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的常帶「嘛～」；舞跳得最好，其實很怕寂寞。',
-    look: 'pink hair, very long hair, wavy hair, one side up, yellow eyes, large breasts',
+    look: 'pink hair, one side up, yellow eyes',
     outfit: 'dancer, pink crop top, bare shoulders, midriff, navel, see-through sleeves, gold armlet, gold bracelet',
     expr: 'one eye closed, smile' },
   lengyue: { name: '冷月', moods: ['smile'],
     harem: '話少，嘴上說不在乎，其實會默默保護家裡每一個人',
     persona: '香凝閣紅牌，以劍舞聞名，二十出頭。高冷寡言、驕傲，說話簡短冷淡；據說曾是劍客，只對真正認可的人展露笑容。',
-    look: 'black hair, very long hair, straight hair, light purple eyes, medium breasts',
+    look: 'black hair, straight hair, light purple eyes',
     outfit: 'chinese clothes, black chinese dress, mandarin collar, silver trim, black shawl, see-through sleeves',
     expr: 'expressionless' },
   scar: { name: '狄三娘', moods: ['smile'],
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給大家，像大姊頭一樣照顧所有人',
     persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去）。姊妹們欠縣城萬利錢莊（縣令表親開的）五十貫高利貸，她為了還債什麼活都接；錢夫人答應替她還債，她才替錢夫人來談買主角的地，被燕紅綾打敗、被主角感化，錢莊逼她砸店時倒戈，帶姊妹們到主角農場做工，錢莊的借據後來被州府判作廢。粗聲粗氣、自稱「老娘」、嘴硬心軟、講義氣；其實很怕別人對她好，一被誇就臉紅。',
-    look: 'dark red hair, high ponytail, yellow eyes, scar on cheek, large breasts',
+    look: 'dark red hair, high ponytail, yellow eyes, scar on cheek',
     outfit: 'chinese clothes, black hanfu, crossed collar, short sleeves, torn clothes, red trim, black sash',
     expr: 'confident smile' },
   qianmom: { name: '錢金鈴', moods: ['smile'],
     harem: '優雅地說「錢家的女人從不爭寵」，真心把大家當一家人，替全家管帳；看到養女也喜歡主角，又好氣又好笑，母女感情反而更好',
     persona: '人稱錢夫人，曾是黃金樓老闆娘，三十多歲，從沒成過親（不是寡婦），一個人撐起家業二十年，寶兒是她領養的女兒。精明強勢、愛面子、說話慢條斯理帶刺，手上總拿著金扇子，其實心軟。二十年前在鎮南荒地的老梨樹下撿到襁褓裡的寶兒，認作養女（沒有血緣，卻比親生的還疼）；那塊地後來被里長安置給主角，她想買回來當念想，主角說樹下隨時歡迎她來喝茶，兩人從此結緣。她拿出記了三年的帳本幫主角告倒縣令，黃金樓因為抵押在縣令的錢莊而一起被查封，如今在醉月酒館當帳房。',
-    look: 'black hair, very long hair, single hair bun, amber eyes, mole under eye, large breasts',
+    look: 'black hair, single hair bun, amber eyes, mole under eye',
     outfit: 'chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl',
     expr: 'gentle smile' },
   qiandau: { name: '錢寶兒', moods: ['smile'],
     harem: '嘴上喊「哼，本小姐才不在乎」，其實最黏大家，會偷偷做點心分給每位姊姊',
     persona: '錢夫人收養的養女（襁褓時被錢夫人在鎮南老梨樹下撿到，沒有血緣；那裡就是現在主角的農場），二十歲出頭的成年大小姐。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角（一開始是吃醋娘老往主角那裡跑），心裡在意得要命；家道中落後在醉月酒館端盤子，嘴硬說是「暫時幫忙」。愛吃甜點，跟娘吵架但很黏娘。',
-    look: 'black hair, very long hair, double bun, orange eyes, medium breasts',
+    look: 'black hair, double bun, orange eyes',
     outfit: 'chinese clothes, pink hanfu, gold embroidery, white inner dress, yellow shawl',
     expr: 'pout, blush' },
   doctor: { name: '白芷', moods: ['smile'],
     harem: '溫柔地說「只要妳們身子健康就好」，盯著全家人按時吃飯睡覺',
     persona: '桃源鎮醫館的女大夫，二十多歲。溫柔沉穩、醫術高明，說話輕聲細語；但對不聽話、不愛惜身體的病人非常兇，會邊包紮邊碎念。喜歡曬草藥、泡茶。',
-    look: 'black hair, streaked hair, single white streak, long hair, low bun, grey eyes, huge breasts',
+    look: 'black hair, single white streak, low bun, grey eyes',
     outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
     expr: 'gentle smile' },
   smith: { name: '劉鐵英', moods: ['smile'],
     harem: '大剌剌地說「人多熱鬧！」，替每位姊妹都打了一把專屬的小刀',
     persona: '桃源鎮的女鐵匠，二十多歲。豪爽熱心、力氣大、笑聲宏亮，大家都叫她「劉嫂」（其實沒嫁人，只是太會照顧人）；爐子熄了幾年，主角幫她重新開爐後，把打鐵當成報答主角的方式。',
-    look: 'dark brown hair, long hair, low ponytail, orange eyes, large breasts',
+    look: 'dark brown hair, low ponytail, orange eyes',
     outfit: 'chinese clothes, brown hanfu, rolled up sleeves, leather apron, brown belt',
     expr: 'grin' },
   xiaotao: { name: '小桃', moods: ['smile'],
     harem: '覺得能和大家當家人很幸福，總是搶著幫姊妹們端茶倒水',
     persona: '香凝閣的侍女，剛滿二十的成年女子。單純善良、害羞、做事勤快，說話客氣常說「是、是的」；偷偷憧憬鎮外的世界。',
-    look: 'peach hair, long hair, single braid, brown eyes, medium breasts',
+    look: 'peach hair, single braid, brown eyes',
     outfit: 'chinese clothes, pale pink hanfu, wide sleeves, white frilled apron',
     expr: 'light smile, blush' },
   madam: { name: '溫晚棠', moods: ['smile'], seed: 70505,
     harem: '嘴上嫌吵，其實最照顧家裡每一個人；把香凝、媚兒、冷月當自己帶大的妹妹，看她們過得好就安心',
     persona: '香凝閣真正的老闆娘，二十八、九歲的成年女子，平常待在後樓不見客。冷豔、話少帶刺、愛試探人，其實很溫柔，只是不太會說軟話。年輕時在別的樓裡當過頭牌，存了十年錢替自己贖身，買下香凝閣，立下規矩：姑娘只賣藝，遇到真心的人一文錢都不收、放她走。沈香凝家道中落是她接來的（閣名為香凝而改），冷月受傷倒在後巷是她撿回來的，蘇媚兒街頭賣藝被欺負是她帶回來的。三人都嫁給主角後她才露面，試探主角只是想確定三個妹妹跟對了人。手上總拿著團扇。',
-    look: 'white hair, very long hair, straight hair, red eyes, large breasts',
+    look: 'white hair, straight hair, red eyes',
     outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves',
     expr: 'cold smile' },
 
@@ -1089,7 +1089,9 @@ function farmPlayerBody_(look) {
 /* ===== 生圖（2026-11-30 重寫成最小版本）=====
    導演（聊天用的同一個 AI）讀劇情和場景卡，寫出畫面標籤；程式只把「固定畫風＋導演寫的＋角色欄外觀」組起來送 NovelAI。
    不依關鍵字自動加減標籤、不改寫導演寫的東西。負面詞只有固定畫風那組＋擋童顏。成人模式關閉時由 Api.js 拿掉裸露標籤。 */
-const FARM_IMG_STYLE_ = 'anime, beautiful face, detailed eyes, ancient chinese setting';
+const FARM_IMG_STYLE_ = 'ancient chinese setting';
+/* 畫風尾巴（Alsea 2026-11-30：越少越好）：不用 Api 的共用畫風組與品質詞，只放這幾個 */
+const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', anime: 'anime screencap, cinematic lighting, masterpiece' };
 const FARM_IMG_UC_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, monochrome, sketch';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 const FARM_DIRECTOR_ = [
@@ -1103,8 +1105,8 @@ const FARM_DIRECTOR_ = [
   'OUTPUT'
 ].join('\n');
 const FARM_DIRECTOR_POV_ = 'FIRST PERSON: in this picture the one you call "the viewer" is the camera. The story text calls the viewer 玩家, 主角, 妳, 你 or by name; in every field you write only "viewer" (never player, him, her, or a name for the viewer). The viewer has no body in the picture. Describe only what the viewer sees, not the action itself: how close she is, the angle, which part of her fills the view, her face and expression. No action words that need a second body (hug, kiss, embrace, cuddle, being held, massage, mutual, #); something touching the viewer becomes a direction toward the viewer (reaching toward viewer, leaning toward viewer, looking down at viewer). Examples: the viewer\'s face pressed into her chest = extreme close-up, from below, breasts filling view, looking down at viewer. A deep kiss = extreme close-up, face very close, eyes half closed, tongue out. Rubbing her shoulders from behind = from behind, back, nape, shoulders, looking back at viewer. The viewer is not a person in the picture: never put # on anything to do with the viewer (no viewer#, she#, mutual#, toward viewer#). Places in first person are spots in the camera\'s view, not spots around the viewer\'s body. The Scene card says where people are around the viewer; turn that into the view: left stays left, right stays right, in front stays in front; anyone behind the viewer or right next to the viewer (scrubbing the viewer\'s back, rubbing the viewer\'s shoulders, lying beside the viewer) is drawn front and close to the camera (front left, front, front right; y 0.7 or 0.9), facing it, reaching toward viewer. Never write behind viewer, beside viewer or next to viewer, and never name a part of the viewer\'s body (no viewer shoulder, viewer back, viewer lap, viewer hand): the viewer has no body to draw. # contact tags only between two other people who are both drawn.';
-const FARM_DIRECTOR_OUT_POV_ = 'Output only JSON, "eyes" first: {"eyes":"STEP 2 as short tags: distance, angle, what fills the view (e.g. extreme close-up, from below, breasts filling view)","orientation":"portrait or landscape","scene":"STEP 5: the pose everyone shares at this story\'s place first, then framing, place, time, light","place":"her own place from the Scene card, different from everyone else","xy":"x,y","outfit":"her clothes","action":"her pose as the viewer sees it, short tags","expression":"her expression"KEYS} (place, outfit, action and expression at the top are for the woman named in \"Her:\", never for the viewer)';
-const FARM_DIRECTOR_OUT_THIRD_ = 'Output only JSON, every value short comma-separated tags (1 to 4 words each), never sentences: {"orientation":"portrait or landscape","scene":"STEP 5 tags: the pose everyone shares at this story\'s place first, then framing, place, time, light","place":"her own place from the Scene card, different from everyone else","xy":"x,y","outfit":"her clothes","action":"her pose, gaze (looking at another, never at player), # contact","expression":"her expression"KEYS} (place, xy, outfit, action and expression at the top are for the woman named in \"Her:\", never for the player: the player only goes in player_ fields)';
+const FARM_DIRECTOR_OUT_POV_ = 'Output only JSON, "eyes" first: {"eyes":"STEP 2 as short tags: distance, angle, what fills the view (e.g. extreme close-up, from below, breasts filling view)","orientation":"portrait or landscape","scene":"STEP 5: at most 6 tags: the pose everyone shares at this story\'s place, framing, place, time; no lighting, mood or atmosphere words","place":"her own place from the Scene card, different from everyone else","xy":"x,y","outfit":"her clothes","action":"her pose as the viewer sees it, short tags","expression":"her expression"KEYS} (place, outfit, action and expression at the top are for the woman named in \"Her:\", never for the viewer)';
+const FARM_DIRECTOR_OUT_THIRD_ = 'Output only JSON, every value short comma-separated tags (1 to 4 words each), never sentences: {"orientation":"portrait or landscape","scene":"STEP 5 tags, at most 6: the pose everyone shares at this story\'s place, framing, place, time; no lighting, mood or atmosphere words","place":"her own place from the Scene card, different from everyone else","xy":"x,y","outfit":"her clothes","action":"her pose, gaze (looking at another, never at player), # contact","expression":"her expression"KEYS} (place, xy, outfit, action and expression at the top are for the woman named in \"Her:\", never for the player: the player only goes in player_ fields)';
 const FARM_DIRECTOR_CONTACT_ = 'what she does to another person in the picture or what another person in the picture does to her: source#action on the one doing it, target#action on the one receiving it, mutual#action when both do it, written exactly like "source#hug" with nothing before the # and the same action word after it on both people (source#hug on one, target#hug on the other). The one doing is the one whose body makes the move: she hugs = source#hug, she is hugged = target#hug. When a plain Danbooru tag already says the pose, use it on the one making it with no # at all (head on another\'s shoulder, hand on another\'s shoulder, arm around another\'s waist). Before the # only source, target or mutual; after the # one plain Danbooru action tag (kiss, hug, massage, holding hands, carrying), never a name, never another, player or viewer, never by or passive words (target#kiss, not target#kissed by her). Someone who only watches gets no # at all. Every source#X needs target#X on exactly one other person, and the other way round; mutual#X goes on both people. In a group keep it simple: each person has at most one # tag, and someone touched by several people writes the target tag once (target#massage, not target#massage five times; the same tag never twice in one field). When several people do the same thing to one person, only the main one gets the # pair; the rest use plain tags without # (hugging from behind, hand on another\'s shoulder, leaning on another). # only for a real touch (hug, kiss, holding hands, massage, carrying); looking, talking, waving or pulling away are plain tags, not #.';
 const FARM_DIRECTOR_CONTACT_POV_ = 'contact only between two other people who are both drawn (source#hug on the one doing it, target#hug on the one receiving it; before the # is always one of the three plain words source, target or mutual, never her id or name: two women scrubbing each other\'s backs = one gets source#scrub, the other target#scrub). Anything between her and the viewer is never a # tag and never an action that needs a second body: write it as a direction toward the viewer (reaching toward viewer, leaning toward viewer, looking up at viewer).';
 const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: the player is one of the people in the picture (count the player in STEP 3). Write the player\'s pose, place and contact in "player_action" and the player\'s clothes in "player_outfit". Who acts follows the Scene card\'s 主動的人; with no card (group chat), decide it yourself from the story: the one who reaches out, hugs, leans in or massages is the doer. That person gets source#, the one it is done to gets target# (the player massages her shoulders = player source#massage, her target#massage). Anyone else gets no # unless the card says they touch someone; handing over a cup is not a touch. Example action: "standing in center, looking at another, smiling, source#holding hands"; player_action: "sitting on left, looking at her, target#holding hands". The picture AI does not know who "the player" is: inside tags never write player, viewer or a name; the player is just another person, so her gaze is "looking at another" and contact with the player is source#action / target#action (the doer gets source#).';
@@ -1171,18 +1173,18 @@ function farmImgPrompt_(charId, d, third, look) {
   const line = function (p) { return [p.look, p.outfit, p.expression, p.place, p.action].filter(Boolean).join(', '); };
   const uc = FARM_IMG_UC_ + ', ' + FARM_IMG_YOUNG_UC_;
   if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
-  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, adult woman, ' + line(p), uc: FARM_IMG_YOUNG_UC_, center: p.xy || null }; })
-    .concat(extras.map(function (x) { return { prompt: (x.gender === 'boy' ? 'boy, adult man, ' : 'girl, adult woman, ') + line(x), uc: x.gender === 'boy' ? '' : FARM_IMG_YOUNG_UC_, center: x.xy || null }; }));
+  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), uc: FARM_IMG_YOUNG_UC_, center: p.xy || null }; })
+    .concat(extras.map(function (x) { return { prompt: (x.gender === 'boy' ? 'boy, ' : 'girl, ') + line(x), uc: x.gender === 'boy' ? '' : FARM_IMG_YOUNG_UC_, center: x.xy || null }; }));
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
-    chars.push({ prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_place, d.player_action].filter(Boolean).join(', '), uc: male ? '' : FARM_IMG_YOUNG_UC_, center: d.player_xy || null });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_place, d.player_action].filter(Boolean).join(', '), uc: male ? '' : FARM_IMG_YOUNG_UC_, center: d.player_xy || null });
   }
   return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc };
 }
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
   const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape';
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: p.prompt, characters: p.chars, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (c) { return c.prompt; }).join(' | ') : p.prompt };
 }
 /* 每回合生圖。🎲 重抽：ctx.direct＝上一張的導演結果（不再問導演、換種子）；🎬 重構：不帶 direct、ctx.seed＝上一張的種子（重新問導演） */
