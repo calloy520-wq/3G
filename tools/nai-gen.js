@@ -69,6 +69,7 @@ const used = {
 };
 
 const payload = ctx.buildNaiPayload_({
+  model: typeof pick('model') === 'string' ? pick('model') : undefined,   /* 模型交給 buildNaiPayload_ 組，V4.5 才不會帶到 V5 專用的 complexity 標籤與格式編號 */
   prompt,
   uc: typeof used.uc === 'string' ? used.uc : '',
   characters: typeof used.chars === 'string' ? JSON.parse(used.chars) : undefined,

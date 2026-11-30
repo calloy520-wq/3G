@@ -1630,7 +1630,7 @@ test('farm：導演固定輸出對照（40 組：兩個視角 × 標準／全開
   /* 第一人稱一律沒有主角欄、沒有玩家動作 */
   Object.keys(got).filter(k => /^pov\//.test(k)).forEach(k => assert.ok(got[k].chars.length === 0 && !/by viewer|pov hands/.test(got[k].input), k));
 });
-test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小卡 bare、全開閒聊不加 explicit、主負面精簡版預設關', () => {
+test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小卡 bare、全開閒聊不加 explicit、主負面精簡版已啟用', () => {
   const c = load({});
   const long = 'A'.repeat(300) + 'B'.repeat(2000) + 'C'.repeat(1300);
   const ht = c.farmHeadTail_(long, 300, 1300);
