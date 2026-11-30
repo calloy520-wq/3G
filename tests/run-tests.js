@@ -988,9 +988,9 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.8,"y":0.7}]');
   const low3 = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.9 }, player_xy: { x: 0.7, y: 0.3 } }, true, null);
   assert.strictEqual(JSON.stringify(low3.chars.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.5}]');   /* 第三人稱 y 至少 0.5 */
-  /* 同一條直線上下疊的兩人改成左右並排 */
+  /* 同一條直線上下疊的兩人左右錯開、高度照導演的（推倒要分得出誰在上面） */
   const st = c.farmImgPrompt_('qianmom', { xy: { x: 0.5, y: 0.3 }, player_xy: { x: 0.5, y: 0.7 } }, true, null);
-  assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.6},{"x":0.6,"y":0.6}]');
+  assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.5},{"x":0.6,"y":0.7}]');
   /* 新寫法：for／behind／with／against viewer、cuddling viewer 也拿掉；看著、朝向鏡頭保留 */
   assert.strictEqual(c.farmNoViewerBody_('sitting, lap pillow for viewer, lying behind viewer, cuddling viewer, cheek to cheek with viewer, leaning against viewer, looking down at viewer, leaning toward viewer'), 'sitting, looking down at viewer, leaning toward viewer');
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
@@ -1136,4 +1136,28 @@ test('Farm.html：問人在哪不給還沒登場的人（黃金樓被封前的�
   assert.ok(/\.bagi\.wrap \{ white-space: normal; \}/.test(html));
   const field = html.slice(html.indexOf('function fieldHtml('), html.indexOf('function openTools('));
   assert.ok(/class="bagi wrap"/.test(field));
+});
+test('導演：小卡的全裸、誰動手用英文直接講；兩人同一點會分開', () => {
+  const ctx = load();
+  const card = { where: '臥室', doing: '被玩家從背後抱住', touch: '玩家從背後抱住她', wear: '全裸', who: '無', pos: '床上', doer: '無', bare: '全裸', refuse: '否' };
+  assert.ok(/her outfit is nude/.test(ctx.farmCardFacts_(card, false, '小紅')));
+  assert.ok(!/doer/.test(ctx.farmCardFacts_(card, false, '小紅')));
+  assert.ok(/The player is the doer/.test(ctx.farmCardFacts_(card, true, '小紅')));
+  assert.ok(/The player is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '小紅把耳朵貼在她胸前' }), true, '小紅')));
+  assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '她' }), true, '小紅')));
+  assert.ok(/mutual#/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '互相' }), true, '小紅')));
+  assert.strictEqual(ctx.farmCardFacts_(Object.assign({}, card, { touch: '無', bare: '穿著' }), true, '小紅'), '');
+  const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.7 }, action: 'lying', player_action: 'lying' }, true, 'a');
+  assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
+});
+test('導演：推倒時上下高度照導演的不拉平；動作裡的角色代號換成 another', () => {
+  const ctx = load();
+  const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.5 }, action: 'lying on back', player_action: 'on top' }, true, 'a');
+  assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
+  assert.ok(p.chars[0].center.y > p.chars[1].center.y);
+  const m = ctx.farmImgPrompt_('cuiwei', { scene: 'hot spring', action: 'hugging doctor from behind, looking at viewer', others: [{ id: 'doctor', action: 'sitting, looking back at viewer' }, { id: 'xue', action: 'looking at viewer, facing viewer' }] }, false, null);
+  assert.ok(/hugging another from behind, looking at viewer$/.test(m.chars[0].prompt));
+  assert.ok(/sitting, looking back at viewer$/.test(m.chars[1].prompt));
+  assert.strictEqual(ctx.farmNoFakeHash_('sitting, hugging#embrace, source#hug, target#1'), 'sitting, source#hug');
+  assert.ok(!/facing viewer/.test(ctx.farmImgPrompt_('qianmom', { scene: 'x', action: 'looking at viewer' }, false, null).prompt));
 });
