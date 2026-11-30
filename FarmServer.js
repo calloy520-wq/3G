@@ -1126,34 +1126,34 @@ const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', an
 const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 const FARM_DIRECTOR_ = [
-  'Direct one picture as a single JSON object for an ancient-China romance game; everyone is an adult.',
-  'STEP 1 READ: the story is Traditional Chinese. Base actions on the end of her reply and the Scene card; intimacy the viewer or player starts is happening unless she clearly refuses it (then draw the refusal). Take the location only from the Place line.',
+  'You direct one picture for an ancient-China romance game. Everyone is an adult. Follow the steps, then output JSON.',
+  'STEP 1 READ: the story is Traditional Chinese. Her reply and the Scene card are the facts, but the location comes only from the Place line; ignore places in the dialogue or Scene card. Draw the moment at the END of her reply and never contradict it (she refuses = draw the refusal).',
   'STEP 2 VIEW',
-  'STEP 3 EACH PERSON: outfit, pose, gaze and expression; held items only when the story says she holds one now. CONTACT',
-  'STEP 4 SCENE: up to 6 tags: framing, place, time, lighting only. Outfit and pose fit the place (bed: lying, sleepwear; bath: nude or towel) unless the story says otherwise.',
-  'PLACES: each person a unique "x,y" (0.1, 0.3, 0.5, 0.7 or 0.9; x left to right, y back to front) from the Scene card, unless STEP 2 fixes the row.',
-  'TAGS: short English Danbooru tags (1 to 4 words each), never sentences; no names, ids, headcounts, hair or eye colors.',
+  'STEP 3 PEOPLE: draw only the people in the output.',
+  'STEP 4 EACH PERSON: clothes, pose, gaze, expression. Something in her hand (fan, cup, book, weapon) only if the story says she holds it now. CONTACT',
+  'STEP 5 SCENE: at most 6 tags: framing, place, time, lighting. Poses, contact and kisses go in each person\'s action, never in the scene. Clothes and poses fit the place (bed: lying, sleepwear; bath: nude or towel) unless the story says otherwise.',
+  'PLACES: each person her own spot from the Scene card as "xy" "x,y", each 0.1, 0.3, 0.5, 0.7 or 0.9 (x left to right, y back to front). No two people share xy.',
+  'TAGS: every value is short English Danbooru tags (1 to 4 words each), never sentences. Never names, ids, people counts, hair or eye colors (the game adds looks). Time as a word (morning, night).',
   'OUTPUT'
 ].join('\n');
-const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the viewer is the camera and has no body. The story calls the viewer 玩家, 主角, 妳, 你 or a name; you write only "viewer". What she does with the viewer becomes her own pose toward the camera (reaching toward viewer, leaning toward viewer, looking down at viewer); never a viewer body part. Framing: 1 person = close-up; 2 or 3 people = upper body, landscape, everyone on y 0.5 in one horizontal line, overriding front or back positions in the Scene card. Her kissing the viewer = incoming kiss, leaning forward, head tilt, half-closed eyes, parted lips; deep kiss adds tongue out, wet lips; never kiss or french kiss alone. When several women kiss the viewer, every one has looking at viewer, facing viewer, incoming kiss in her own action and no contact with each other. Holding hands or touching wrists = reaching toward viewer, outstretched hand; never holding hands or wrist. Face in her chest = from below, breasts filling view.';
-const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: draw only people physically at the Place line; besides her and the player at most 1 more woman ("picked"/"others" hold 1 id). The player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人. Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name.';
-const FARM_DIRECTOR_CONTACT_ = 'Contact: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action (kiss, hug, massage, holding hands). Strictly one # per person; onlookers get none.';
+const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the viewer is the camera and has no body. The story calls the viewer 玩家, 主角, 妳, 你 or a name; you write only "viewer". What she does with the viewer becomes her own pose toward the camera (reaching toward viewer, leaning toward viewer, looking down at viewer); never a viewer body part. Framing by count: 1 person = close-up; 2 or 3 people = upper body, landscape, everyone on the middle row (y 0.5). Her kissing the viewer = incoming kiss, leaning forward, head tilt, half-closed eyes, parted lips; deep kiss adds tongue out, wet lips; never kiss or french kiss alone. When several women kiss the viewer, every one has looking at viewer, facing viewer, incoming kiss in her own action and no contact with each other. Holding hands or touching wrists = reaching toward viewer, outstretched hand; never holding hands or wrist. Face in her chest = from below, breasts filling view.';
+const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: HARD LIMIT: besides her and the player at most 1 more woman ("picked"/"others" hold 1 id), even if more are in the story. the player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人 (no card: whoever reaches out, hugs or leans in). Example: the player rubs her shoulders = player_action source#massage, her action target#massage. Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name.';
+const FARM_DIRECTOR_CONTACT_ = 'Contact: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action (kiss, hug, massage, holding hands). Every source#X has one matching target#X. At most one # per person; watching or handing something over gets no #. A pose that is already a tag needs no # (head on another\'s shoulder).';
 const FARM_DIRECTOR_CONTACT_POV_ = '';
-const FARM_DIRECTOR_OUT_POV_ = 'Output a single JSON object: {"eyes":"STEP 2 framing, angle","orientation":"portrait or landscape","scene":"STEP 4 tags","xy":"x,y","outfit":"her clothes","action":"her pose as the viewer sees it, then her gaze (looking at viewer when she faces the camera)","expression":"her expression"KEYS} (the top fields are for the woman in "Her:")';
-const FARM_DIRECTOR_OUT_THIRD_ = 'Output a single JSON object: {"orientation":"portrait or landscape","scene":"STEP 4 tags","xy":"x,y","outfit":"her clothes","action":"pose, gaze, # contact","expression":"her expression"KEYS} (the top fields are for the woman in "Her:"). Last check: no value contains player or viewer.';
+const FARM_DIRECTOR_OUT_POV_ = 'Output a single JSON object: {"eyes":"STEP 2 tags: distance, angle","orientation":"portrait or landscape","scene":"STEP 5, no kiss words: kisses go in each action","xy":"x,y","outfit":"her clothes","action":"her pose as the viewer sees it, then her gaze (looking at viewer when she faces the camera)","expression":"her expression"KEYS} (the top fields are for the woman in "Her:")';
+const FARM_DIRECTOR_OUT_THIRD_ = 'Output a single JSON object: {"orientation":"portrait or landscape","scene":"STEP 5","xy":"x,y","outfit":"her clothes","action":"pose, gaze, # contact","expression":"her expression"KEYS} (the top fields are for the woman in "Her:"). Last check: no value contains player or viewer.';
 function farmImgOthers_(g, ctx) {
   return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);
 }
 /* 導演：讀劇情，回傳 { scene, outfit, action, expression, orientation, others[], player_action, player_outfit }；失敗回 null */
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), room = farmImgRoom_(third), ev = ctx.event || null, P = third ? 'Player' : 'Viewer (the camera)';
-  const XY = !third && others.length ? 'x,0.5' : 'x,y';   /* 第一人稱多人：用輸出格式教導演排成一排 */
   const keys = (third ? ',"player_xy":"x,y","player_action":"pose, gaze, # contact","player_outfit":"player clothes"' : '')
     + (others.length > room ? ',"picked":[' + Array(room).fill('"id"').join(',') + '] (exactly ' + room + (room === 1 ? ' id' : ' ids') + ', no more, only from these others: ' + others.join(', ') + ' (' + g.name + ' is always drawn, never list her): the ones most involved now, touching, touched or talking most; the rest are not drawn)' : '')
     + (!others.length ? '' : others.length > room
-      ? ',"others":[{"id":"picked id","xy":"' + XY + '","outfit":"...","action":"...","expression":"..."}] (one entry per picked id)'
-      : ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","name":"' + FARM_CAST_[id].name + '","xy":"' + XY + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + '] (exactly ' + others.length + ' entries, keep every one)');
-  const out = (third ? FARM_DIRECTOR_OUT_THIRD_ : FARM_DIRECTOR_OUT_POV_).replace('"xy":"x,y"', '"xy":"' + XY + '"').replace('STEP 2 framing', XY === 'x,0.5' ? 'upper body' : 'STEP 2 framing');
+      ? ',"others":[{"id":"picked id","xy":"x,y","outfit":"...","action":"...","expression":"..."}] (one entry per picked id)'
+      : ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","name":"' + FARM_CAST_[id].name + '","xy":"x,y","outfit":"...","action":"...","expression":"..."}'; }).join(',') + '] (exactly ' + others.length + ' entries, keep every one)');
+  const out = (third ? FARM_DIRECTOR_OUT_THIRD_ : FARM_DIRECTOR_OUT_POV_).replace('"xy":"x,y"', '"xy":"x,y"');
   const sys = FARM_DIRECTOR_.replace('OUTPUT', out).replace('STEP 2 VIEW', 'STEP 2 ' + (third ? FARM_DIRECTOR_THIRD_ : FARM_DIRECTOR_POV_)).replace('CONTACT', third ? FARM_DIRECTOR_CONTACT_ : FARM_DIRECTOR_CONTACT_POV_).replace('KEYS', keys) + (adult === true ? '\nAdult mode is on (players are 18+): draw intimacy and nudity as the story goes.' : '\nAdult mode is off: sexy is fine but no nudity; never nude, naked, topless or nipples.');
   const user = [
     'Her: ' + g.name,   /* 人設不給導演：導演只看劇情畫，人設裡的道具、習慣不會被畫進去 */
@@ -1202,7 +1202,7 @@ function farmXY_(v) {
 }
 /* 組提示詞：固定畫風＋導演寫的＋角色欄外觀 */
 /* 多人座標：y 最多 0.7（太靠下緣的人會被畫小或擠出畫面），不加任何字 */
-function farmImgY_(xy, third) { return xy ? { x: Math.min(Math.max(xy.x, 0.2), 0.8), y: third ? Math.min(xy.y, 0.7) : 0.5 } : null; }   /* 太靠邊的人會被畫小或多出人；第三人稱 y 最多 0.7，第一人稱多人一律中間一排 */
+function farmImgY_(xy) { return xy ? { x: Math.min(Math.max(xy.x, 0.2), 0.8), y: Math.min(xy.y, 0.7) } : null; }   /* 太靠邊或太低的人會被畫小或多出人 */
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
@@ -1213,10 +1213,10 @@ function farmImgPrompt_(charId, d, third, look) {
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
   const uc = FARM_IMG_YOUNG_UC_;
   if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
-  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: farmImgY_(p.xy, third) }; });
+  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: farmImgY_(p.xy) }; });
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy) });
   }
   /* 兩人上下疊在同一條直線（x 相同、y 不同）會被畫成上下兩格漫畫：改成左右並排、同一高度 */
   chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1 && c.center.y !== o.center.y) { const y = Math.round((c.center.y + o.center.y) * 5) / 10, x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: y }; o.center = { x: x + 0.1, y: y }; } }); });
