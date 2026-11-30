@@ -1389,7 +1389,7 @@
   function saveInvPics() { try { localStorage.setItem(invPicKey(), JSON.stringify(INV_PIC)); } catch (e) { /* 存不下就只留雲端 */ } }
   var ICON_BUSY = {};
   function drawInventIcon(x, manual) {
-    if (!HAS_GAS || !x || (!x.iconEn && !manual) || ICON_BUSY[x.id]) return;
+    if (!HAS_GAS || !x || (!x.iconEn && !x.name && !manual) || ICON_BUSY[x.id]) return;   /* 沒有英文外觀時伺服器會照中文名稱補寫 */
     ICON_BUSY[x.id] = 1;
     var fail = function (m) { delete ICON_BUSY[x.id]; if (manual) toast(m || '圖沒畫出來，稍後再試'); refreshRecipeHead(x.id); };
     google.script.run.withSuccessHandler(function (r) {
