@@ -13,7 +13,7 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 2. 中文逐項翻成標籤，一項不漏；漏了就往前挪、加權（`1.3::標籤::`）或調 `--scale`（5 預設，要求多用 6～7，別超過 8）。
 3. 「這張好，只改 X」→ `--from 上一張.json` 沿用 seed 與參數。畫不好就換寫法（加權、同義標籤、seed、構圖），同一做法失敗不超過兩次。
 4. 成人模式關閉＝性感不露點（不加 `--adult`）；使用者明說開才加 `--adult`，同一次不重問。
-5. 圖存 scratchpad，不進 repo；定案的圖才轉 WebP 放 `assets/`。成人模式的圖不進 repo、不放 Drive。
+5. 圖存 scratchpad，不進 repo；定案的圖才轉 WebP 放 `assets/`。成人模式的圖不進 repo；使用者明說「放」時才上傳 Drive 私人資料夾「三國小農場_生圖」（不開分享），不自動放。
 6. 透明背景素材：提示詞 `2.1::transparent background::`（V5），畫風用 `--style none`。備案：白底生圖後 `python3 tools/cutout-white.py 輸入.png 輸出.webp`。
 
 ## 工具參數速查（`tools/nai-gen.js`）
