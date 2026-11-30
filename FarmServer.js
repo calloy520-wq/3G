@@ -477,7 +477,7 @@ const FARM_LORE_ = [
   { n: '穿越者的新奇貨', w: 'always', k: ['穿越', '家鄉', '以前', '新奇', '奶茶', '蛋塔', '火鍋', '爆米花'], t: '主角會做鎮上沒見過的東西：珍珠奶茶、蛋塔、爆米花、麻辣火鍋，還懂堆肥、水車、新的記帳法。鎮民覺得稀奇又好用，不追問她從哪學的。她說的「手機」「公司」「加班」這類詞，大家聽不懂。' },
   { n: '錢與物價', w: 'always', k: ['錢', '貫', '文', '貴', '便宜', '價'], t: '一貫＝一千文。一碗茶二十文，一串糖葫蘆三十文，一隻雞六百文，求婚用的同心結三貫（香凝閣有賣），一間鋪面十幾到五十貫。五十貫對普通人家是天大的數目。' },
   { n: '借錢（黃金樓被封後）', w: 'c5', k: ['借錢', '借', '利息', '欠'], t: '以前鎮上肯借錢的只有錢金鈴。黃金樓被查封後她自己也周轉不過來，現在鎮上沒有人借錢（誰都不借，也不拿私房錢給人）；里長墊的安家錢是另一回事，不算利息。' },
-  { n: '借錢', w: '!c5', k: ['借錢', '借', '利息', '欠'], t: '鎮上肯借錢的只有錢金鈴本人（私人借的，她不是錢莊，跟萬利錢莊無關）：一成利、三十天還、一次一筆，交情夠才借。其他人都不借錢，也不拿私房錢給人，玩家開口就叫她去找錢金鈴。里長墊的安家錢是另一回事，不算利息。' },
+  { n: '借錢', w: '!c5', k: ['借錢', '借', '利息', '欠'], t: '鎮上肯借錢的只有錢金鈴本人（私人借的，她不是錢莊，跟萬利錢莊無關）：一成利、三十天還、一次一筆，交情夠才借。其他人（包括金骰坊的尹玲瓏、酒館的柳如煙）都不借錢，也不拿私房錢給人，玩家開口就叫她去找錢金鈴。里長墊的安家錢是另一回事，不算利息。' },
   { n: '成親', w: 'always', k: ['成親', '嫁', '娶', '求婚', '同心結', '婚'], t: '求婚要帶同心結。成親那天鳳冠霞帔、紅燭高照。一家可以娶好幾位，新人進門大家真心歡迎。原本就是一對的戀人，要娶得兩個一起娶。' },
   { n: '節慶', w: 'always', k: ['節', '過年', '新春', '元宵', '燈會', '燈謎', '端午', '七夕', '中秋', '臘八', '除夕'], t: '節慶都在廣場過：正月初一新春（紅包）、正月十五元宵燈會（晚上猜燈謎、吃湯圓）、五月初五端午（粽子）、五月二十七夕（巧果）、八月十五中秋（月餅）、臘月初八臘八（臘八粥）、臘月三十除夕（年糕）。' },
   { n: '近況・買地風波', w: 'c1', k: ['買地', '三娘', '錢夫人', '那塊地'], t: '錢夫人派三娘來買主角的地，三娘三招輸給燕紅綾。主角沒賣地，反而請錢夫人隨時來梨樹下喝茶，還分糧給破廟的姊妹。' },
@@ -875,10 +875,17 @@ function farmLoanLine_(genId, loan) {
 }
 /* 場景小卡（2026-11-29）：聊天 AI 在同一次回覆裡，用中文寫下「這一刻」的畫面事實，導演把它當事實畫，不再自己猜。
    只寫她回覆裡真的發生的版本：玩家單方面說的動作、地點、脫衣，她沒接受就不算。 */
-const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸寫成完整一句：誰用哪裡對誰的哪裡做什麼（例：她把頭靠在玩家肩上；玩家從背後抱住她；兩人牽手）；沒有接觸寫「無」","wear":"她身上實際的衣物：還穿著自己平常那套就寫「平常的衣服」（不要自己編顏色款式）；換了、脫了、只剩什麼才寫出來（例：換了睡袍；只裹著浴巾；什麼都沒穿泡在水裡）","who":"除了她和玩家，畫面裡還有誰（寫名字或身分，例：白芷、兩個賭客；沒有寫「無」）","pos":"每個人（她、玩家、其他在場的人）各在哪裡、面向誰：誰在左、誰在中間、誰在右、誰在前面後面，誰挨著誰（例：她坐在左邊靠著池邊，玩家在右邊面向她，白芷在她身後）","head":"誰的頭（臉）枕著、靠著或埋在對方身上哪裡，照格式寫「玩家枕她的＋部位」或「她枕玩家的＋部位」（例：玩家枕她的大腿；玩家枕她的胸口；她枕玩家的肩膀）；玩家在她身後就寫「玩家在她背後」；頭沒有貼著對方就寫「無」","doer":"這一刻是誰的手在動、誰在做這個動作，只寫四選一：「玩家」／「她」／「互相」／「無」。看她回覆裡實際動手的人，不是誰開口要求（玩家請她梳頭、按肩，她動手替玩家梳、按＝她；她抱住玩家＝她；玩家替她梳頭、玩家摸她、她只是任由玩家做＝玩家；兩人相擁、接吻＝互相）","bare":"她此刻身上穿多少，只寫三選一：「穿著」（衣服、睡衣好好穿著）／「半脫」（衣服敞開、滑落、只剩內衣肚兜或浴巾）／「全裸」。玩家的話寫了衣服都脫了、脫在地上或全裸（沒說是誰的就是兩人都是），她又沒拒絕，就是「全裸」，不要折衷寫半脫","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內；地點和衣著延續上一回合，這回合明確改變才改；每一格都要照說明填出具體內容，不准空白、不准只填一兩個字，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
+const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸寫成完整一句：誰用哪裡對誰的哪裡做什麼（例：她把頭靠在玩家肩上；玩家從背後抱住她；兩人牽手）；沒有接觸寫「無」","wear":"她身上實際的衣物：還穿著自己平常那套就寫「平常的衣服」（不要自己編顏色款式）；換了、脫了、只剩什麼才寫出來（例：換了睡袍；只裹著浴巾；什麼都沒穿泡在水裡）","who":"除了她和玩家，畫面裡還有誰（寫名字或身分，例：白芷、兩個賭客；沒有寫「無」）","pos":"每個人（她、玩家、其他在場的人）各在哪裡、面向誰：誰在左、誰在中間、誰在右、誰在前面後面，誰挨著誰（例：她坐在左邊靠著池邊，玩家在右邊面向她，白芷在她身後）","head":"誰的頭（臉）枕著、靠著或埋在對方身上哪裡，照格式寫「玩家枕她的＋部位」或「她枕玩家的＋部位」（例：玩家枕她的大腿；玩家枕她的胸口；她枕玩家的肩膀）；玩家在她身後就寫「玩家在她背後」；頭沒有貼著對方就寫「無」","doer":"這一刻是誰的手在動、誰在做這個動作，只寫四選一：「玩家」／「她」／「互相」／「無」。看她回覆裡實際動手的人，不是誰開口要求（玩家請她梳頭、按肩，她動手替玩家梳、按＝她；她抱住玩家＝她；玩家替她梳頭、玩家摸她、她只是任由玩家做＝玩家；玩家的話說是玩家自己對她做（我舔她、我咬她、我摸她…），她沒拒絕＝玩家；兩人相擁、接吻＝互相）","bare":"她此刻身上穿多少，只寫三選一：「穿著」（衣服、睡衣好好穿著）／「半脫」（衣服敞開、滑落、只剩內衣肚兜或浴巾）／「全裸」。玩家的話寫了衣服都脫了、脫在地上或全裸（沒說是誰的就是兩人都是），她又沒拒絕，就是「全裸」，不要折衷寫半脫","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內；地點和衣著延續上一回合，這回合明確改變才改；每一格都要照說明填出具體內容，不准空白、不准只填一兩個字，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
 /* 回覆結尾多出來的「」，」（playthrough6 07）：括號裡沒有對應上引號的下引號拿掉 */
 function farmStrayQuote_(t) {
   return String(t || '').replace(/（[^（）]*）/g, function (m) { return (m.match(/「/g) || []).length >= (m.match(/」/g) || []).length ? m : m.replace(/」[，,。、]?/g, ''); });
+}
+/* 小卡 doing 補成括號旁白：最多 80 字、太長切在最後一個逗號，玩家／主角換成妳（你），開頭的「她」和結尾句號拿掉 */
+function farmDoingText_(doing, gender) {
+  const raw = String(doing || '').replace(/[\u0000-\u001f<>（）]/g, ' ').replace(/\s+/g, ' ').trim();
+  let t = raw.slice(0, 80);
+  if (raw.length > 80) t = t.replace(/[，、；][^，、；]*$/, '');
+  return farmYouWords_(t, gender).replace(/^她/, '').replace(/[。．.]+$/, '');
 }
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
@@ -915,12 +922,12 @@ function farmWhereLine_(genId, msg, where, here) {
     return FARM_CAST_[id].name + '：' + w + (core && H.indexOf(core) >= 0 ? '（就在你身邊不遠，玩家也看得到她：要說她就在這兒，指給玩家看）' : ''); });
   const unknown = hit.filter(function (id) { return !W[id]; }).map(function (id) { return FARM_CAST_[id].name; });
   return '【玩家提到的人此刻實際在哪（遊戲判定，玩家問起就照這個答）】' + (known.length ? known.join('；') + '。只能說她在這裡（可以說「應該在…」），不要說成別的地方，也不要編她在做什麼、為什麼去。' : '') +
-    (unknown.length ? unknown.join('、') + '此刻在哪你不知道，就說不知道或沒看到，不要猜。' : '');
+    (unknown.length ? unknown.join('、') + '此刻在哪、最近常去哪你都不知道，就說不知道或沒看到，不要猜，也不要編她常往誰那裡跑。' : '');
 }
 /* 玩家的短句怎麼讀（2026-11-30 導演測試：「全裸我躺在她大腿」被當成只有玩家全裸、叫玩家穿衣服；「她躺在我大腿」被看反） */
 /* 她答應了，括號卻只寫低頭臉紅，圖就畫成沒做（2026-11-30 試玩：白芷答應接吻 4 次只 1 次寫到親）：答應就寫她正在做那件事 */
 const FARM_DO_RULE_ = '她答應玩家要做的事時，括號就寫她此刻正在做那件事本身（玩家說的動作用同一個動詞寫出來，衣服、地點跟著變），不要只寫準備、低頭、臉紅、岔開話題；拒絕時括號寫拒絕的動作。';
-const FARM_SHORT_READ_ = '\n【怎麼讀玩家這句】玩家的話常常很短，照字面讀，先讀懂再回：「我」是玩家，「她」是你（群聊看前後文指誰）；誰躺在誰身上、誰抱誰、誰坐誰腿上，主詞是誰就是誰，不要對調。沒寫是誰的穿著或脫衣狀態（全裸、裸體、衣服都脫了、衣服脫在地上、只穿某件衣服；括號裡的也算），指的是此刻你們兩個都這樣：你也已經是這個樣子，回覆、括號動作和場景小卡的 wear 都照這樣寫，不要把它當成只有玩家，也不要叫玩家穿衣服、蓋被子或怕她著涼。口水、舌頭、舔這類字照字面讀，是嘴對嘴的親密動作（給你口水＝舌吻時餵口水），不是比喻嘴甜或說話，回覆別說成她的嘴會說話。玩家寫你的動作，是她希望你這樣做：你願意就照做，不願意才照個性拒絕。玩家要你做一個看得見的動作或姿勢（展示什麼、給她看、轉一圈、擺個姿勢），你願意的話，括號動作和場景小卡的 doing 就寫你正在做的那個具體姿勢：身體朝向她、怎麼站或坐、手放在哪、她看得到什麼；不要只寫躺著看她、摸她的臉或抱住她，那等於沒照做';
+const FARM_SHORT_READ_ = '\n【怎麼讀玩家這句】玩家的話常常很短，照字面讀，先讀懂再回：「我」是玩家，「她」是你（群聊看前後文指誰）；誰躺在誰身上、誰抱誰、誰坐誰腿上，主詞是誰就是誰，不要對調。沒寫主詞的動作句（舔她屁股、咬耳朵、摸頭髮、聞頭髮）是玩家正在對你做，不是要你對玩家做；只有寫了「你」「妳」當主詞或「幫我、替我」才是你做。沒寫是誰的穿著或脫衣狀態（全裸、裸體、衣服都脫了、衣服脫在地上、只穿某件衣服；括號裡的也算），指的是此刻你們兩個都這樣：你也已經是這個樣子，回覆、括號動作和場景小卡的 wear 都照這樣寫，不要把它當成只有玩家，也不要叫玩家穿衣服、蓋被子或怕她著涼。口水、舌頭、舔這類字照字面讀，是嘴對嘴的親密動作（給你口水＝舌吻時餵口水），不是比喻嘴甜或說話，回覆別說成她的嘴會說話。玩家寫你的動作，是她希望你這樣做：你願意就照做，不願意才照個性拒絕。玩家要你做一個看得見的動作或姿勢（展示什麼、給她看、轉一圈、擺個姿勢），你願意的話，括號動作和場景小卡的 doing 就寫你正在做的那個具體姿勢：身體朝向她、怎麼站或坐、手放在哪、她看得到什麼；不要只寫躺著看她、摸她的臉或抱住她，那等於沒照做';
 function farmChat(name, genId, message, ctx) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[genId];
@@ -984,7 +991,8 @@ function farmChat(name, genId, message, ctx) {
   if (tier === 3 && !sorry) reply = farmOneLine_(reply);   /* 敵意：就算 AI 回太長，也只留第一句 */
   const card = farmCleanCard_(out && out.card);
   /* AI 偶爾忘了括號動作：用場景小卡的動作補一段，讓畫面看得見（敵意只回一句，不補） */
-  if (tier !== 3 && !/（[^）]+）/.test(reply) && card && card.doing) reply = (reply + '（她' + card.doing.replace(/^她/, '') + '）').slice(0, hlen[1] + 40);
+  /* 2026-12-01 回歸：AI 九成都不自己寫括號、全靠這裡補，所以補的這段也要像正式旁白：玩家換成妳／你，用小卡原文（不被 40 字截斷，超過 80 字切在逗號） */
+  if (tier !== 3 && !/（[^）]+）/.test(reply) && card && card.doing) reply = reply + '（她' + farmDoingText_(out.card.doing, c.gender) + '）';
   reply = reply.split('她' + g.name).join('她');   /* 括號旁白偶爾寫成「她劉鐵英雙手叉腰」 ；小卡動作補進來時也會這樣 */
   const mood = moods.indexOf(out && out.mood) >= 0 ? out.mood : 'smile';
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -1083,7 +1091,7 @@ function farmYouWords_(t, gender) {
 function farmNoKidTalk_(t) {
   return String(t || '').replace(/^([（(][^）)]*[）)])?\s*(那|這)(個)?(孩子|丫頭片子|丫頭|小鬼)[，,！!]\s*/, '$1')   /* 開頭拿來叫人的「這丫頭，」直接拿掉（以前會變成「她，」） */
     .replace(/(妳|你)這(個)?(壞心眼的|傻|小|壞|瘋|野|臭)?(孩子|丫頭片子|丫頭|小鬼|小傢伙|小妹妹|娃兒)/g, function (m, a, b, adj) { return a + '這' + (!adj || adj === '小' ? '' : adj.length === 1 ? adj : adj.replace(/的$/, '') + '的') + '傢伙'; })
-    .replace(/(那|這)(兩|三|四|五|幾|些|群)?(個|位)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, n, b, c, d) { return n || d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
+    .replace(/(那|這)(兩|三|四|五|幾|些|群)?(個|位)?(小|臭)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, n, b, x, c, d) { return n || d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/的(小丫頭|臭丫頭)/g, '的傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
 }
 /* 把主角說小的稱呼換掉再交給導演：角色叫主角「孩子」時，生圖 AI 的安全機制會把整段親密場景當成跟小孩有關而拒絕（白芷溫泉那句連拒 3 次） */
 function farmAdultWords_(t) {
@@ -1153,7 +1161,7 @@ const FARM_IMG_STYLE_ = 'ancient chinese setting';
 /* 畫風尾巴（Alsea 2026-11-30：越少越好）：不用 Api 的共用畫風組與品質詞，只放這幾個 */
 const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', anime: 'anime screencap, cinematic lighting, masterpiece' };
 /* 遊戲聊天圖的基本負面（精簡）：品質、浮水印文字、馬賽克、畫風（不要寫實、3D、草稿、黑白）、肢體 */
-const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy';
+const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy, bad hands, bad feet, extra toes, extra limbs, deformed, fused fingers';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 /* 聊天 AI 與導演用的模型（OpenRouter 名稱）。要升級只改這兩行 */
 const FARM_CHAT_MODEL_ = 'google/gemini-3.1-flash-lite';
@@ -1170,7 +1178,7 @@ const FARM_DIRECTOR_ = [
   'OUTPUT'
 ].join('\n');
 const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the viewer is the camera and has no body. The story calls the viewer 玩家, 主角, 妳, 你 or a name; you write only "viewer". What she does with the viewer becomes her own pose toward the camera (reaching toward viewer, leaning toward viewer, looking down at viewer); never a viewer body part. Framing by count: 1 person = close-up; 2 or 3 people = upper body, landscape, everyone on the middle row (y 0.5). Her kissing the viewer = incoming kiss, leaning forward, head tilt, half-closed eyes, parted lips; deep kiss adds tongue out, wet lips; only when the words literally say 舌吻 or 口水 and she kisses the viewer = incoming kiss, leaning forward, half-closed eyes, tongue out, saliva trail, all together (tongue out never without incoming kiss). never kiss or french kiss alone. When several women kiss the viewer, every one has looking at viewer, facing viewer, incoming kiss in her own action and no contact with each other. Holding hands or touching wrists = reaching toward viewer, outstretched hand; never holding hands or wrist. Camera height follows where the viewer is: she lies on her back with the viewer on top of her (lying on her chest, kissing her from above) = from above, she looks up at viewer, and a kiss still gets incoming kiss; the viewer lies below her (head on her lap, she sits over the viewer) = from below, she looks down at viewer. Face in her chest = breasts filling view. The viewer behind her (her back, nape or back of head) = from behind, back to viewer, the back of her head near the camera; never looking at viewer unless she turns (looking back). The viewer\'s mouth or eyes on her legs or feet = from below, legs and feet in the foreground, leg up toward the camera, foreshortening (her face small behind them); on her armpit = arm up, armpit; on her cheek, neck, fingers or body (not her lips) = no incoming kiss. The viewer smelling her (聞, 嗅) = extreme close-up of that part, she reacts (blushing, looking at viewer). Only when the story says she sits on the viewer\'s face: from below, facesitting. She sits on the viewer\'s neck or shoulders: from below, sitting on shoulders, never facesitting. Lap pillow: viewer\'s head on her lap = from below, she looks down at viewer; her head on the viewer\'s lap = from above, she lies on her back looking up at viewer.';
-const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: HARD LIMIT: besides her and the player at most 1 more woman ("picked"/"others" hold 1 id), even if more are in the story. the player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人 (no card: whoever reaches out, hugs or leans in); when the player\'s own words say 我 does it, the player is the doer. Hugging from behind: the doer writes source#hug from behind; the receiver writes target#hug from behind, back to another. Never the bare tag from behind (that is a camera angle). Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name. Kneeling or sitting astride someone\'s waist (跪坐, 跨坐) = straddling, knees on both sides, facing each other, the one on top higher. Smelling (聞, 嗅): the one smelling gets sniffing, eyes closed, leaning in. At most two people share one # action: with three people kissing, only the player and one woman get mutual#french kiss; the third person gets leaning in, tongue out and no # at all. Lap pillow: the one sitting gets sitting, lap pillow; the one lying gets lying on back, head on lap. Only when the player\'s words or her reply literally say 舌吻, 唇舌 or 口水: both actions get all three tags mutual#french kiss, tongue, saliva trail; any other kiss stays mutual#kiss.';
+const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: HARD LIMIT: besides her and the player at most 1 more woman ("picked"/"others" hold 1 id), even if more are in the story. the player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人 (no card: whoever reaches out, hugs or leans in); when the player\'s own words say 我 does it, the player is the doer. Hugging from behind: the doer writes source#hug from behind; the receiver writes target#hug from behind, back to another. Never the bare tag from behind (that is a camera angle). Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name. Kneeling or sitting astride someone\'s waist (跪坐, 跨坐) = straddling, knees on both sides, facing each other, the one on top higher. Smelling (聞, 嗅): the one smelling gets sniffing, eyes closed, leaning in. At most two people share one # action: with three people kissing (any kiss), only the player and one woman get the mutual# kiss tag (mutual#kiss, or mutual#french kiss when the tongue-kiss rule applies); the third person gets leaning in, tongue out and no # at all. Lap pillow: the one sitting gets sitting, lap pillow; the one lying gets lying on back, head on lap. Only when the player\'s words or her reply literally say 舌吻, 唇舌 or 口水: both actions get all three tags mutual#french kiss, tongue, saliva trail; any other kiss stays mutual#kiss.';
 const FARM_DIRECTOR_CONTACT_ = 'Contact: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action for what the story says they do. Every source#X has one matching target#X. At most one # per person; watching or handing something over gets no #. A pose that is already a tag needs no # (head on another\'s shoulder).';
 const FARM_DIRECTOR_CONTACT_POV_ = 'Contact between two women in the picture: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action. No # for anything done with the viewer. Two women whom the story says kiss each other while the viewer watches: each gets facing another, mutual#kiss (舌吻 or 口水 adds tongue, saliva trail), never incoming kiss or looking at viewer.';
 const FARM_DIRECTOR_OUT_POV_ = 'Output a single JSON object: {"eyes":"STEP 2 tags: distance, angle; when the viewer stares at, kisses or licks one body part, framing focused on that exact spot in plain words (between breasts, under breasts, upper abdomen), not the whole chest","orientation":"portrait or landscape","scene":"STEP 5, no kiss words: kisses go in each action","xy":"x,y","outfit":"her clothes","action":"her pose as the viewer sees it (legs and body only as the story states; no legs apart or spread legs unless it says so), then her gaze (looking at viewer, facing viewer when she faces the camera)","expression":"her expression"KEYS} (the top fields are for the woman in "Her:")';
@@ -1180,9 +1188,27 @@ function farmImgOthers_(g, ctx) {
 }
 /* 小卡「誰的頭枕在誰哪裡」（head）：聊天 AI 已經知道，直接用英文告訴導演鏡頭（第一人稱）或頭（第三人稱）放哪，不讓導演照小卡的全身姿勢畫。
    一定要照格式寫出誰枕誰才算（實測只寫「大腿」時 4 次有 3 次其實是她枕玩家）；「她枕玩家」只認大腿（實測親吻、從背後抱時聊天 AI 會亂填「她枕玩家的肩膀」）；她拒絕就不算 */
+const FARM_MOUTH_RE_ = /舔|吻|咬|吸|吮|含|聞|嗅|(?<!相)親(?!近|密|切|暱|熱|自|手|眼|人|愛)/;
+/* 第三人稱：玩家的嘴在她的後腦、後頸、背上＝玩家在她身後、她背對玩家。小卡常寫成面對面，導演照抄 facing another（上線後實測咬後腦勺）。她的回覆寫了轉身就照她的 */
+const FARM_REAR_RE_ = /(舔|吻|咬|吸|吮|聞|嗅|親)[^，。；！？]{0,8}(後腦|後頸|頸後|後背|背部|背上|背脊|脖子後|的背|髮尾)/;
+function farmRear_(ctx) {
+  const c = farmCleanCard_(ctx.card) || {};
+  if (c.refuse === '是' || !FARM_REAR_RE_.test(String(ctx.msg || ''))) return false;
+  return !/轉過身|轉身|回過身|轉過來|轉過頭|回頭/.test((String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join(''));
+}
+function farmRearFix_(o, third, ctx) {
+  if (!o || !third || !farmRear_(ctx)) return o;
+  const a = String(o.action || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(facing another|face to face|looking at another)$/i.test(x); });
+  if (a.indexOf('back to another') < 0) a.push('back to another');
+  o.action = a.join(', ');
+  if (o.player_action) o.player_action = String(o.player_action).split(/\s*,\s*/).filter(function (x) { return x && !/^(facing another|face to face)$/i.test(x); }).join(', ');
+  return o;
+}
 function farmHeadPart_(card, pname, msg) {
   const c = card || {}, h = String(c.head || '').split(String(pname || '玩家')).join('玩家');
   if (!h || /^無/.test(h) || c.refuse === '是') return null;
+  /* 玩家的嘴在她身上某處（舔、親、咬、聞）：頭在哪由那個部位決定，不看這格（上線後實測「舔眉毛」被填成玩家枕她的胸口，導演寫成頭靠在眉毛上、漏了舔） */
+  if (FARM_MOUTH_RE_.test(String(msg || ''))) return null;
   const her = /^她/.test(h);
   if (!her && !/^(玩家|主角)/.test(h)) return null;
   const part = /腿|膝/.test(h) ? 'lap' : /胸|乳|奶|懷/.test(h) ? 'chest' : /肩/.test(h) ? 'shoulder' : /肚|腹/.test(h) ? 'belly' : /背後|身後|後面/.test(h) ? 'behind' : /背/.test(h) ? 'back' : /脖|頸/.test(h) ? 'neck' : '';
@@ -1232,10 +1258,46 @@ function farmHeadAngle_(o, third, ctx) {
   }
   return o;
 }
+/* 玩家自己說「我舔她…」「我咬她…」「我摸她…」＝玩家動手（2026-12-01 批量測試：小卡 doer 常填互相、無，導演照抄，誰對誰做整個顛倒）。
+   親、吻只有指明她身上嘴唇以外的部位才算（一般接吻照舊互相）；「我要她、讓她、請她…」是她做；她拒絕不算。回傳她身上的部位（可能是空字串）或 null */
+const FARM_PDO_VERB_ = '舔|咬|吸|吮|含|聞|嗅|摸|撫|揉|捏|搓|按|蹭|親|吻';
+function farmPlayerDoes_(msg, card) {
+  const c = farmCleanCard_(card) || {};
+  const m = String(msg || '').replace(/[（(][^）)]*[）)]/g, '');
+  if (c.refuse === '是' || /我[^，。；！？]{0,3}(要|讓|請|叫|求|等|看|想看)她/.test(m)) return null;
+  /* 「我舔她的X」，或省略主詞的「舔她X」「輕輕舔X」（句首、標點後的動作句預設是玩家做；後面接我、自己就不算） */
+  const r = m.match(new RegExp('我(?!們)[^，。；！？她]{0,6}?(' + FARM_PDO_VERB_ + ')[舐吻咬弄著了]{0,2}(她|妳|你)(?!們)的?([\\u4e00-\\u9fff]{0,4})')) ||
+    m.match(new RegExp('(?:^|[，。；！？、\\s])[^，。；！？、\\s她我妳你]{0,4}?(' + FARM_PDO_VERB_ + ')[舐吻咬弄著了]{0,2}(她|妳|你)?(?!們)的?(?![我自])([\\u4e00-\\u9fff]{0,4})'));
+  if (!r) return null;
+  if (/^[親吻]$/.test(r[1]) && (!r[3] || /^(嘴|唇|小嘴|一|下|個|口|了|著|親|吻|她|妳)/.test(r[3]))) return null;
+  return r[3] || '';
+}
+const FARM_BUTT_RE_ = /^(屁股|臀|翹臀|股溝|屁屁)/;
+const FARM_KNEEPIT_RE_ = /^(膝窩|膝蓋後|膝後|腿彎|膕)/;   /* NovelAI 認不得膝窩：兩人側躺貼著會被畫成舔胸部，改她趴著、小腿抬起來 */
+/* 她（們）舔玩家的腳：玩家坐著把腳伸出去，她跪在前面捧著腳舔；被舔的玩家身上不放 licking（2026-12-01 批量出圖：玩家掛了 licking 看不出是誰伸腳） */
+function farmLickMyFoot_(ctx) {
+  const c = farmCleanCard_(ctx.card) || {};
+  if (c.refuse === '是') return false;
+  return /舔[舐弄著]{0,2}我的?[^，。；！？]{0,2}(腳|足)/.test(String(ctx.msg || '')) || /舔[舐弄著]{0,2}玩家的?[^，。；]{0,2}(腳|足)/.test([c.touch, c.doing].join('；'));
+}
+function farmFootFix_(o, third, ctx) {
+  if (!o || !farmLickMyFoot_(ctx)) return o;
+  const tags = function (t) { return String(t || '').split(/\s*,\s*/).filter(Boolean); };
+  const lick = function (t) { const a = tags(t).map(function (x) { return x.replace(/^(source|target|mutual)#/i, ''); }).filter(function (x) { return !/^(lying on back|straddling|on top|standing|incoming kiss|kiss|french kiss|tongue out)$/i.test(x); });
+    ['kneeling', 'holding another\'s foot', 'licking foot'].forEach(function (x) { if (!third && x === 'holding another\'s foot') return; if (a.indexOf(x) < 0) a.push(x); }); return a.join(', '); };
+  o.action = lick(o.action);
+  (o.others || []).forEach(function (x) { x.action = lick(x.action); });
+  if (third) {
+    const p = tags(o.player_action).map(function (x) { return x.replace(/^(source|target|mutual)#/i, ''); }).filter(function (x) { return !/lick|^kneeling$|^lying/i.test(x); });
+    ['sitting', 'foot out', 'presenting foot'].forEach(function (x) { if (p.indexOf(x) < 0) p.push(x); });
+    o.player_action = p.join(', ');
+  } else if (!/\bfrom above\b/i.test(o.eyes || '')) o.eyes = [o.eyes, 'from above'].filter(Boolean).join(', ');
+  return o;
+}
 /* 場景小卡裡聊天 AI 已經判斷好的選擇題（全裸、誰動手）直接用英文講給導演，不讓導演再從中文句子猜一次。
    2026-11-30 實測「我從背後抱住她」：小卡寫「主動的人：玩家」導演 8 次有 7 次把 source# 寫反，加這行 8 次全對；全裸偶爾被畫成平常衣服或寫成 naked，加這行都是 nude。
    誰動手：先看 doer；doer 是「無」就看「接觸」那句開頭是誰 */
-function farmCardFacts_(card, third, pname, msg) {
+function farmCardFacts_(card, third, pname, msg, adult) {
   const c = farmCleanCard_(card);
   if (!c) return '';
   const t = String(c.touch || ''), P = '(?:玩家' + (pname ? '|' + String(pname).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '') + ')';
@@ -1246,22 +1308,35 @@ function farmCardFacts_(card, third, pname, msg) {
   /* 從背後抱：玩家自己說「我從背後／後面…」，或小卡寫「玩家在身後環抱她」＝玩家抱；小卡寫「她在玩家身後抱」＝她抱。她拒絕就不算 */
   const all = [t, c.pos, c.doing].join('；'), no = c.refuse === '是';
   const front = new RegExp('正面|面對面|面向' + P + '|跨坐|跪坐|騎在|壓在').test(all + '；' + String(msg || ''));   /* 跨坐、跪坐、壓在身上都是面對面 */   /* 她轉過來面對玩家了：照她的回覆，不照玩家原本說的 */
-  const pBehind = !no && !front && (/我[^，。；）)]{0,3}從(背後|身後|後面|後方)/.test(String(msg || '')) || new RegExp('(?<![在從到於向])' + P + '(在|從)?[^，。；]{0,6}(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all));
+  const pBehind = !no && !front && (/我[^，。；）)]{0,3}從(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)/.test(String(msg || '')) || new RegExp('(?<![在從到於向])' + P + '(在|從)?(?:(?!手|臂)[^，。；]){0,6}(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all));   /* 「玩家雙手環到她背後抱緊」是正面抱：手伸到背後不算 */
   const sBehind = !no && !front && !pBehind && new RegExp('她(在|從)' + P + '?的?(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all);
   if (pBehind) who = '玩'; else if (sBehind) who = '她';
+  const pdo = farmPlayerDoes_(msg, card);
+  if (pdo !== null && !sBehind) who = '玩';   /* 玩家自己說是他動手：不管小卡 doer 填什麼 */
   return [
     farmHeadFact_(c, third, pname, msg),
-    c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
+    farmLickMyFoot_({ msg: msg, card: card }) ? (third ? 'They lick the player\'s foot: player_action sitting, foot out, presenting foot (no licking tag on the player); each woman licking: kneeling in front of the player, holding another\'s foot, licking foot, no #.' : 'She licks the viewer\'s foot: her action kneeling low, licking foot, looking up at viewer; camera from above.') : '',
+    pdo !== null && FARM_KNEEPIT_RE_.test(pdo) ? (third ? 'The player\'s mouth is at the back of her knee: her action lying on stomach, legs up, bent knees, back to another (never lying on side, never chest); player_action behind her legs, face at another\'s knee.' : 'The viewer\'s mouth is at the back of her knee: her action lying on stomach, legs up, bent knees, looking back at viewer; camera from behind.') : '',
+    pdo !== null && FARM_BUTT_RE_.test(pdo) ? (third ? 'The player\'s mouth is at her buttocks: her action lying on stomach, ass, back to another (never lying on back, never on top of the player); player_action behind her, face at another\'s ass.' : 'The viewer\'s mouth is at her buttocks: her action lying on stomach, ass, looking back at viewer (never lying on back); camera from behind.') : '',
+    c.bare === '全裸' && adult !== false ? 'She wears nothing now: her outfit is nude.' : '',   /* 成人模式關閉不叫導演畫 nude（跟系統的不露點打架，nude 又會被拿掉、只剩沒衣服的空欄） */
     !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.',
     !third || !(pBehind || sBehind) ? '' : pBehind ? 'It is a hug from behind: the player is behind her (player_action: source#hug from behind; her action: target#hug from behind, back to another, not facing another).' : 'It is a hug from behind: she is behind the player (her action: source#hug from behind; player_action: target#hug from behind, back to another, not facing another).'
   ].filter(Boolean).join(' ');
 }
 /* 動作標籤裡的角色代號（hugging doctor from behind）換成 another：NovelAI 看不懂代號，還可能真的畫出一個大夫 */
 function farmNoIds_(t, ids) { return ids.length ? String(t || '').replace(new RegExp('\\b(' + ids.join('|') + ')\\b', 'gi'), 'another') : String(t || ''); }
+/* 導演偶爾把名字翻成拼音或英文寫進 tag（facing qian jinling、embracing white zhi）：facing／embracing／hugging 後面不是常見受詞就換成 another */
+function farmNoNames_(t) {
+  return String(t || '').split(/\s*,\s*/).map(function (x) {
+    const m = x.match(/^((?:\S+#)?(?:facing|embracing|hugging|arms around) )(.+?)( from behind)?$/i);
+    if (!m || /^(another|viewer|the |each other|camera|away|forward|up|down|left|right|side|own |pillow|knees|legs|arms?|waist|neck|shoulders?|tightly|her |him|from )/i.test(m[2])) return x;
+    return m[1] + 'another' + (m[3] || '');
+  }).join(', ');
+}
 /* 第一人稱：她看鏡頭的方向決定鏡頭高低（她低頭看妳＝鏡頭在下面；她抬頭看妳＝鏡頭在上面）。導演常把「她低頭看」寫成鏡頭從上往下（實測枕她大腿 6 次有 5 次寫 high angle），照她的視線改回來；low angle／high angle 換成 Danbooru 的 from below／from above */
 function farmEyesAngle_(eyes, acts) {
   let list = String(eyes || '').split(/\s*,\s*/).filter(Boolean).map(function (x) { return /^low angle$/i.test(x) ? 'from below' : /^high angle$/i.test(x) ? 'from above' : x; });
-  const a = acts.concat(list).join(", "), down = /\blooking down\b/i.test(a), up = /\blooking up\b/i.test(a);
+  const a = acts.concat(list).join(", "), down = /\blooking down at viewer\b/i.test(a), up = /\blooking up at viewer\b/i.test(a);   /* 只認看鏡頭的視線：害羞垂下眼（looking down）不代表鏡頭在下面（2026-12-01 審查：推倒時她垂眼，鏡頭被改成由下往上） */
   if (down !== up) { const want = down ? 'from below' : 'from above', bad = down ? 'from above' : 'from below'; list = list.filter(function (x) { return x.toLowerCase() !== bad; }); if (list.indexOf(want) < 0) list.push(want); }
   return list.filter(function (x, i) { return list.indexOf(x) === i; }).join(', ');
 }
@@ -1288,11 +1363,47 @@ function farmDirect_(g, ctx, adult) {
     ctx.msg ? P + ' says: ' + String(ctx.msg).slice(0, 300) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(-1500) : '',
     farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : '',
-    farmCardFacts_(ctx.card, third, ctx.pname, ctx.msg)
+    farmCardFacts_(ctx.card, third, ctx.pname, ctx.msg, adult === true),
+    third && farmRear_(ctx) ? 'The player is behind her with the mouth at the back of her head, neck or back: her action has back to another (never facing another); player_action names that exact part.' : ''
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
-  return farmHeadAngle_(farmKissViewer_(farmCleanShot_(d, third), third, ctx), third, ctx);
+  return farmFootFix_(farmDoerFix_(farmRearFix_(farmHeadAngle_(farmKissViewer_(farmCleanShot_(d, third), third, ctx), third, ctx), third, ctx), third, ctx), third, ctx);
+}
+/* 保險：玩家自己說是他動手（farmPlayerDoes_），第三人稱導演還是把 source# 給她、寫成 mutual#：改成玩家 source#、她 target#。
+   部位是屁股：她拿掉仰躺、跨坐、在上面，改趴著、背對玩家（2026-12-01 批量測試：舔屁股被畫成她仰躺或她跨坐在玩家身上） */
+function farmDoerFix_(o, third, ctx) {
+  if (!o) return o;
+  const part = farmPlayerDoes_(ctx.msg, ctx.card);
+  if (part === null) return o;
+  const tags = function (t) { return String(t || '').split(/\s*,\s*/).filter(Boolean); };
+  if (third) {
+    const swap = function (t, from, to) { return tags(t).map(function (x) { return x.replace(new RegExp('^' + from + '#', 'i'), to + '#'); }).join(', '); };
+    if (/(^|,\s*)(source|mutual)#/i.test(o.action || '') || /(^|,\s*)(target|mutual)#/i.test(o.player_action || '')) {
+      o.action = swap(swap(o.action, 'source', 'target'), 'mutual', 'target');
+      o.player_action = swap(swap(o.player_action, 'target', 'source'), 'mutual', 'source');
+    }
+  }
+  const knee = FARM_KNEEPIT_RE_.test(part);
+  /* 膝窩：她的回覆括號寫仰躺就照仰躺（圖文相符），改成仰躺抬腿、玩家在她腿邊；其餘一律趴著抬小腿 */
+  if (knee && /仰躺|仰臥|平躺/.test((String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join(''))) {
+    const b = tags(o.action).filter(function (x) { return !/^(lying on (side|stomach)|on stomach|back to another|looking back at (another|viewer)|all fours|on all fours|bent over|licking (breast|nipple|chest)s?)$/i.test(x.replace(/^(source|target|mutual)#/i, '')); });
+    ['lying on back', 'legs up', 'bent knees'].forEach(function (x) { if (b.indexOf(x) < 0) b.push(x); });
+    if (!third && o.eyes) o.eyes = tags(o.eyes).filter(function (x) { return !/^from behind$/i.test(x); }).join(', ');   /* 仰躺時鏡頭不是從背後 */
+    o.action = b.join(', ');
+    if (third && o.player_action) o.player_action = tags(o.player_action).filter(function (x) { return !/breast|chest|nipple|^lying on (side|back)$/i.test(x); }).join(', ');
+    return o;
+  }
+  if (FARM_BUTT_RE_.test(part) || knee) {
+    const bad = /^(lying on back|on back|straddling|on top|girl on top|cowgirl position|sitting on (another|face|viewer)|facesitting|facing another|facing viewer|spread legs|looking (down|up) at viewer|looking at another)$/i;
+    let a = tags(o.action).filter(function (x) { return !bad.test(x.replace(/^(source|target|mutual)#/i, '')); });
+    const pose = a.some(function (x) { return /^(lying on (side|stomach)|on stomach|all fours|on all fours|bent over|kneeling|top-down bottom-up)$/i.test(x); });   /* 導演寫了側躺、趴、跪趴就照它（她回覆常寫側躺） */
+    if (knee) a = a.filter(function (x) { return !/^(lying on side|on side|kneeling|all fours|on all fours|bent over|licking (breast|nipple|chest)s?)$/i.test(x.replace(/^(source|target|mutual)#/i, '')); });   /* 膝窩一律趴著抬小腿 */
+    ((pose && !knee) ? [] : ['lying on stomach']).concat(knee ? ['legs up', 'bent knees'] : [], [third ? 'back to another' : 'looking back at viewer']).forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); });
+    o.action = a.join(', ');
+    if (third && o.player_action) o.player_action = tags(o.player_action).filter(function (x) { return !/^(lying on back|lying under another|facing another|lying on side)$/i.test(x) && !(knee && /breast|chest|nipple/i.test(x)); }).join(', ');
+  }
+  return o;
 }
 /* 第一人稱只有她一人：小卡或她回覆的括號寫到親吻，導演卻漏了 incoming kiss（實測「躺胸口親吻」只寫抱著看妳）→ 補上。她拒絕、背對鏡頭時不補（Alsea 2026-11-30 同意第一人稱特化） */
 function farmKissViewer_(o, third, ctx) {
@@ -1300,8 +1411,8 @@ function farmKissViewer_(o, third, ctx) {
   const c = farmCleanCard_(ctx.card) || {};
   if (c.refuse === '是') return o;
   /* 玩家自己的話已經指明身體部位（舔下胸、親脖子）：那是親身體，不補吻 */
-  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?(她|妳|你)的?(?!的|嘴|唇|小嘴)[\u4e00-\u9fff]/.test(String(ctx.msg || ''))) return o;
-  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?[^，。；！？]{0,4}(胸|乳|奶|腹|肚|頸|脖|背|腿|手|指|趾|腳|足|耳|肩|額|臉|頰|腰|腋|鎖骨|後腦|頭髮|屁股|臀)/.test(String(ctx.msg || ''))) return o;
+  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?(她|妳|你)的?(?!的|嘴|唇|小嘴|舌|一|了|吧|嗎|呢|啊|呀|嘛|喔|哦|好|下|個|口|幾|兩)[\u4e00-\u9fff]/.test(String(ctx.msg || ''))) return o;   /* 「親妳一下」「吻妳了」「吸她的舌頭」是嘴對嘴，不算身體部位 */
+  if (/(舔|(?<!母|父)親(?!手|自|眼|口說)|吻|咬|吸|含|聞)[吻舐弄咬]?[^，。；！？]{0,4}(胸|乳|奶|腹|肚|頸|脖|背|腿|手|指|趾|腳|足|耳|肩|額|臉|頰|腰|腋|鎖骨|後腦|頭髮|屁股|臀)/.test(String(ctx.msg || ''))) return o;
   const paren = (String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join('');
   /* 親吻身體部位（親吻她的胸口、舔吻腹部）不算嘴對嘴，不補 */
   const t = [c.doing, c.touch, paren].join(' ').replace(/吻[^，。；、）)]{0,3}(胸|乳|奶|腹|肚|頸|背|腿|手|腳|足|耳|肩|額|臉|腰|鎖骨)/g, '').replace(/(腹|肚|頸|背|腿|手|腳|足|耳|肩|腰)[部上間]?[^，。；、（(]{0,2}吻/g, '');
@@ -1314,7 +1425,7 @@ function farmNoFakeHash_(t) { return String(t || '').split(/\s*,\s*/).filter(fun
 /* 第一人稱：玩家是鏡頭沒有身體。帶 viewer 的標籤只留看、面向、朝向鏡頭（結尾 at／toward／to viewer，或 facing／back to viewer），光禿禿的 hugging／embracing 也拿掉（取自 Fable 審視第三輪）。導演寫的「玩家的肩膀／背／胸口」「抱著、摸著玩家」會讓 NovelAI 多畫一個人或多出手，整個標籤拿掉（Alsea 2026-11-30 同意） */
 function farmNoViewerBody_(t) {
   return String(t || '').split(/\s*,\s*/).map(function (x) { return /\b(strok|patt?|pet|ruffl|caress|touch|smooth|massag)\w*\b.*\bviewer'?s?\s+(hair|head|scalp)\b|\b(head ?pat|headpat)\w*\b.*\bviewer\b/i.test(x) || /\b(fingers?|hands?|fingertips?)\b.*\bviewer\b|\btouching viewer'?s?\s+(lips?|mouth|face|cheeks?)\b/i.test(x) ? 'reaching toward viewer, outstretched hand' : x; }).join(', ').split(/\s*,\s*/)   /* 她摸玩家的頭／頭髮：改成她伸手向鏡頭，不整句刪掉（摸頭會不見） */
-    .filter(function (x) { return x && !(/\bviewer\b/i.test(x) && !/^(facing|facing away from|back to) viewer$/i.test(x) && !/\b(at|toward|towards|to) viewer$/i.test(x)) && !/^(back hug|hug|hugging|embrace|embracing|cuddling)( (waist|tightly|close))?$/i.test(x) && !/^(clinging|pressed|close|next|holding on) to viewer$/i.test(x) && !/viewer'?s?\s+(shoulders?|back|head|chest|waist|lap|face|neck|hands?|arms?|wrists?|body|hair|cheeks?|temples?|forehead|legs?|thighs?|knees?|scalp|clavicle|collarbone|lips?|mouth|skin)\b/i.test(x) && !/^(holding|hugging|embracing|patting|stroking|caressing|carrying|pulling|pushing)\b.*\bviewer\b/i.test(x) && !/\b(around|on|for|behind|with|against|beside|under|on top of|by) viewer\b/i.test(x) && !/^(cuddling|rubbing|pressing|nuzzling|snuggling|lying on|sitting on|straddling)\b.*\bviewer\b/i.test(x) && !/\b(touching|embracing|hugging|massaging|holding|straddling) viewer\b/i.test(x); })
+    .filter(function (x) { return x && !(/\bviewer\b/i.test(x) && !/^(facing|facing away from|back to) viewer$/i.test(x) && !/\b(at|toward|towards|to) viewer$/i.test(x)) && !/^(back hug|hug|hugging|embrace|embracing|cuddling)( (waist|tightly|close))?$/i.test(x) && !/^(clinging|pressed|close|next|holding on) to viewer$|\b(next|pressed close|clinging|snuggled up) to viewer$/i.test(x) && !/viewer'?s?\s+(shoulders?|back|head|chest|waist|lap|face|neck|hands?|arms?|wrists?|body|hair|cheeks?|temples?|forehead|legs?|thighs?|knees?|scalp|clavicle|collarbone|lips?|mouth|skin)\b/i.test(x) && !/^(holding|hugging|embracing|patting|stroking|caressing|carrying|pulling|pushing)\b.*\bviewer\b/i.test(x) && !/\b(around|on|for|behind|with|against|beside|under|on top of|by) viewer\b/i.test(x) && !/^(cuddling|rubbing|pressing|nuzzling|snuggling|lying on|sitting on|straddling)\b.*\bviewer\b/i.test(x) && !/\b(touching|embracing|hugging|massaging|holding|straddling) viewer\b/i.test(x); })
     .filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ');
 }
 /* 第三人稱每人只留第一個 #，其餘拿掉前綴只留動作詞 */
@@ -1333,27 +1444,37 @@ function farmBackHug_(o) {
     if (!behind) t = t.map(function (x) { return /^(hug(ging)?|embrac(e|ing)) from behind$/i.test(x) ? 'hug' : x; }).filter(function (x, i, a) { return a.indexOf(x) === i; });   /* 沒有人是 source#hug：單獨的 hug from behind 只是導演順手寫的，改回一般擁抱 */
     if (behind) {
       const src = t.some(function (x) { return /^source#hug/i.test(x); }), tgt = t.some(function (x) { return /^target#hug/i.test(x); });
-      t = t.map(function (x) { return /^(source|target)#hug(ging)?( from behind)?$/i.test(x) ? x.split('#')[0].toLowerCase() + '#hug from behind' : x; });
+      const mine = t.some(function (x) { return /^source#hug(ging)? from behind$/i.test(x); }) || (src && tags(p).some(function (x) { return /^(hug(ging)? )?from behind$|^behind another$|^back hug$/i.test(x); }));
+      t = t.map(function (x) { return /^target#hug(ging)?( from behind)?$/i.test(x) || (mine && /^source#hug(ging)?( from behind)?$/i.test(x)) ? x.split('#')[0].toLowerCase() + '#hug from behind' : x; });   /* 三人時第三位的一般擁抱不跟著變成從背後抱 */
       if (src) t = t.filter(function (x) { return !/^(hug(ging)? from behind|back hug)$/i.test(x); });
       if (tgt) { t = t.filter(function (x) { return !/^facing another$/i.test(x); }); if (t.indexOf('back to another') < 0) t.push('back to another'); }
     }
     if (p.o[p.k]) p.o[p.k] = t.join(', ');
   });
 }
+/* 第三人稱三人同一個 mutual# 吻：NovelAI 只會把兩人配成一對，第三人常被合併或多畫一人。留玩家和她共用，第三人改湊近（2026-12-01 回歸：一般「三個互相親吻」導演 3/3 寫三個 mutual#kiss） */
+function farmTrioHash_(o) {
+  const pick = function (t) { const m = String(t || '').match(/(?:^|,\s*)(mutual#[^,]*kiss[^,]*)/i); return m ? m[1].toLowerCase() : ''; };
+  const k = pick(o.action);
+  if (!k || pick(o.player_action) !== k) return;
+  (o.others || []).forEach(function (x) { if (pick(x.action) !== k) return; x.action = String(x.action).split(/\s*,\s*/).map(function (y) { return y.toLowerCase() === k ? (/french/.test(k) ? 'leaning in, tongue out' : 'leaning in') : y; }).join(', '); });
+}
+/* 沒穿衣服統一寫 nude：導演常寫 naked，那不是 Danbooru 標籤，NovelAI 會畫成裹浴巾、披睡袍（Alsea 2026-12-01 同意） */
+function farmNude_(t) { return String(t || '').split(/\s*,\s*/).map(function (x) { return /^((fully|completely|totally) )?naked$/i.test(x) ? 'nude' : x; }).join(', '); }
 function farmCleanShot_(v, third) {
   if (Array.isArray(v)) v = v[0];   /* 導演偶爾回一個陣列（把背景人物拆成第二張），只取第一張 */
   if (!v || typeof v !== 'object' || !(v.scene || v.action || v.eyes)) return null;
   const o = {};
-  ['eyes', 'scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmNoFakeHash_(farmTags_(v[k], 300)); if (t) o[k] = t; });
+  ['eyes', 'scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmNude_(farmNoFakeHash_(farmTags_(v[k], 300))); if (t) o[k] = t; });
   if (v.orientation === 'landscape') o.orientation = 'landscape';
   const xy = farmXY_(v.xy); if (xy) o.xy = xy;
   const pxy = third && farmXY_(v.player_xy); if (pxy) o.player_xy = pxy;
   if (Array.isArray(v.picked)) o.picked = v.picked.map(function (x) { return farmCastId_(x).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20); }).filter(Boolean).slice(0, FARM_PARTY_MAX_ - 1);
-  if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmNoFakeHash_(farmTags_(x.action, 200)), xy: farmXY_(x.xy) }; });
+  if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmNude_(farmTags_(x.outfit, 200)), expression: farmTags_(x.expression, 100), action: farmNude_(farmNoFakeHash_(farmTags_(x.action, 200))), xy: farmXY_(x.xy) }; });
   /* 第一人稱只有她一個人、寫了 tongue out 卻沒寫 incoming kiss：補上 incoming kiss，不然像吐舌頭（Alsea 2026-11-30 同意，只限單女；多人照導演寫的） */
   if (!third) { if (o.action) o.action = farmNoViewerBody_(o.action); if (!(o.others || []).length && o.action && /\btongue out\b/i.test(o.action) && !/\bincoming kiss\b/i.test(o.action) && !/#/.test(o.action)) o.action = 'incoming kiss, ' + o.action; (o.others || []).forEach(function (x) { x.action = farmNoViewerBody_(x.action); }); const e = farmEyesAngle_(o.eyes, [o.action || ''].concat((o.others || []).map(function (x) { return x.action || ''; }))); if (e) o.eyes = e; }
   if (third) { ['action', 'player_action'].forEach(function (k) { if (o[k]) o[k] = farmOneHash_(o[k]); }); (o.others || []).forEach(function (x) { x.action = farmOneHash_(x.action); }); }
-  if (third) farmBackHug_(o);
+  if (third) { farmTrioHash_(o); farmBackHug_(o); }
   return o;
 }
 /* 導演給的 NovelAI 座標（教的是 5×5 格），原樣照用，只擋 0～1 以外與空值；接受 "0.1,0.7"、"(0.1, 0.7)"、[0.1,0.7]、{x,y} */
@@ -1394,7 +1515,7 @@ function farmImgPrompt_(charId, d, third, look) {
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
   const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
   const ids = [charId].concat((d.others || []).map(function (o) { return o && o.id; }).filter(function (x) { return x && FARM_CAST_[x]; }));
-  [her].concat(others).forEach(function (p) { p.action = farmNoIds_(p.action, ids); });
+  [her].concat(others).forEach(function (p) { p.action = farmNoNames_(farmNoIds_(p.action, ids)); });
   const male = third && farmIsMale_(look);
   const girls = 1 + others.length + (third && !male ? 1 : 0), boys = male ? 1 : 0, n = girls + boys;
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
