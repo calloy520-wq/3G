@@ -1161,6 +1161,13 @@ test('導演：推倒時上下高度照導演的不拉平；動作裡的角色�
   assert.strictEqual(ctx.farmNoFakeHash_('sitting, hugging#embrace, source#hug, target#1'), 'sitting, source#hug');
   assert.ok(!/facing viewer/.test(ctx.farmImgPrompt_('qianmom', { scene: 'x', action: 'looking at viewer' }, false, null).prompt));
 });
+test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'lying, tongue out, saliva trail, looking at viewer' }, false).action, 'incoming kiss, lying, tongue out, saliva trail, looking at viewer');
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'incoming kiss, tongue out' }, false).action, 'incoming kiss, tongue out');
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'tongue out', others: [{ id: 'doctor', action: 'tongue out' }] }, false).action, 'tongue out');
+  assert.strictEqual(ctx.farmCleanShot_({ scene: 'bedroom', action: 'tongue out', player_action: 'sitting' }, true).action, 'tongue out');
+});
 test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；第一人稱帶 viewer 的標籤只留看／面向／朝向', () => {
   const ctx = load();
   const card = { where: '臥房', doing: '她仰頭靠在玩家肩窩', touch: '玩家從背後抱住她，兩人身體緊貼', wear: '全裸', who: '無', pos: '她坐在床邊，玩家在身後環抱著她', doer: '互相', bare: '全裸', refuse: '否' };
