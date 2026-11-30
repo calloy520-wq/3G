@@ -1270,11 +1270,12 @@ function farmBackHug_(o) {
   const ppl = [{ o: o, k: 'action' }, { o: o, k: 'player_action' }].concat((o.others || []).map(function (x) { return { o: x, k: 'action' }; }));
   const tags = function (p) { return String(p.o[p.k] || '').split(/\s*,\s*/).filter(Boolean); };
   /* 跨坐、壓在上面時不可能從背後抱：導演自己寫了也改回一般擁抱（2026-11-30「我跪坐在她腰際」被畫成背後抱） */
-  const astride = ppl.some(function (p) { return tags(p).some(function (x) { return /straddl|on top|kneeling on another|lying on another/i.test(x); }); });
+  const astride = ppl.some(function (p) { return tags(p).some(function (x) { return /straddl|on top|kneeling on another|lying on (another|chest|front|stomach)|head on another\'s (chest|breasts)|face in another\'s (chest|breasts)/i.test(x); }); });
   if (astride) { ppl.forEach(function (p) { if (p.o[p.k]) p.o[p.k] = tags(p).map(function (x) { return x.replace(/^((source|target|mutual)#hug(ging)?) from behind$/i, '$1'); }).filter(function (x) { return !/^(from behind|back to another|hug(ging)? from behind|back hug)$/i.test(x); }).join(', '); }); return; }
   const behind = ppl.some(function (p) { const t = tags(p); return t.some(function (x) { return /^source#hug(ging)? from behind$/i.test(x); }) || (t.some(function (x) { return /^source#hug/i.test(x); }) && t.some(function (x) { return /^(hug(ging)? )?from behind$|^behind another$|^back hug$/i.test(x); })); });
   ppl.forEach(function (p) {
     let t = tags(p).filter(function (x) { return !/^from behind$/i.test(x); });
+    if (!behind) t = t.map(function (x) { return /^(hug(ging)?|embrac(e|ing)) from behind$/i.test(x) ? 'hug' : x; }).filter(function (x, i, a) { return a.indexOf(x) === i; });   /* 沒有人是 source#hug：單獨的 hug from behind 只是導演順手寫的，改回一般擁抱 */
     if (behind) {
       const src = t.some(function (x) { return /^source#hug/i.test(x); }), tgt = t.some(function (x) { return /^target#hug/i.test(x); });
       t = t.map(function (x) { return /^(source|target)#hug(ging)?( from behind)?$/i.test(x) ? x.split('#')[0].toLowerCase() + '#hug from behind' : x; });

@@ -1197,6 +1197,15 @@ test('從背後抱偵測：跪坐、跨坐、面對面不算', () => {
   ctx.farmBackHug_(o);
   assert.strictEqual(o.action, 'lying on back, target#hug');
   assert.strictEqual(o.player_action, 'straddling, source#hug');
+  const o2 = { action: 'lying on back, eyes closed, mutual#kiss, hug from behind', player_action: 'lying on side, facing another, mutual#kiss, hug from behind' };
+  ctx.farmBackHug_(o2);
+  assert.strictEqual(o2.action, 'lying on back, eyes closed, mutual#kiss, hug');
+  const o3 = { action: 'lying on back, target#hug from behind, kiss, back to another', player_action: 'lying on chest, head on another\'s chest, source#hug from behind, kiss' };
+  ctx.farmBackHug_(o3);
+  assert.strictEqual(o3.action, 'lying on back, target#hug, kiss');
+  const o4 = { action: 'sitting, target#hug from behind, back to another', player_action: 'sitting, source#hug from behind' };
+  ctx.farmBackHug_(o4);
+  assert.strictEqual(o4.player_action, 'sitting, source#hug from behind');
 });
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
