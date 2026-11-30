@@ -1180,6 +1180,8 @@ function farmDirect_(g, ctx, adult) {
 /* 導演結果只收固定欄位、只留標籤字元（🎲 重抽時前端送回來的也走這裡） */
 /* 導演偶爾寫出假 # 標籤（source#1、target#viewer）：# 後面是數字或 viewer／player 的整個標籤拿掉 */
 function farmNoFakeHash_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(source|target|mutual)#(\d+|viewer|player)$/i.test(x); }).join(', '); }
+/* 第一人稱：玩家是鏡頭沒有身體。導演寫的「玩家的肩膀／背／胸口」「抱著、摸著玩家」會讓 NovelAI 多畫一個人或多出手，整個標籤拿掉（Alsea 2026-11-30 同意） */
+function farmNoViewerBody_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !/viewer'?s?\s+(shoulders?|back|head|chest|waist|lap|face|neck|hands?|arms?|wrists?|body|hair|cheeks?)\b/i.test(x) && !/^(holding|hugging|embracing|patting|stroking|caressing|carrying|pulling|pushing)\b.*\bviewer\b/i.test(x) && !/\b(around|on) viewer\b/i.test(x); }).join(', '); }
 /* 第三人稱每人只留第一個 #，其餘拿掉前綴只留動作詞 */
 function farmOneHash_(t) { let seen = false; return String(t || '').split(/\s*,\s*/).map(function (x) { if (!/^(source|target|mutual)#/i.test(x)) return x; if (seen) return x.replace(/^(source|target|mutual)#/i, ''); seen = true; return x; }).join(', '); }
 function farmCleanShot_(v, third) {
@@ -1192,6 +1194,7 @@ function farmCleanShot_(v, third) {
   const pxy = third && farmXY_(v.player_xy); if (pxy) o.player_xy = pxy;
   if (Array.isArray(v.picked)) o.picked = v.picked.map(function (x) { return farmCastId_(x).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20); }).filter(Boolean).slice(0, FARM_PARTY_MAX_ - 1);
   if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmNoFakeHash_(farmTags_(x.action, 200)), xy: farmXY_(x.xy) }; });
+  if (!third) { if (o.action) o.action = farmNoViewerBody_(o.action); (o.others || []).forEach(function (x) { x.action = farmNoViewerBody_(x.action); }); }
   if (third) { ['action', 'player_action'].forEach(function (k) { if (o[k]) o[k] = farmOneHash_(o[k]); }); (o.others || []).forEach(function (x) { x.action = farmOneHash_(x.action); }); }
   return o;
 }
