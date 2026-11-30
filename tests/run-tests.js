@@ -1181,7 +1181,7 @@ test('farm：尺度膠囊拉開差距——大膽主動撩；玩家明說光著�
   assert.ok(!/completely nude/.test(off.input) && /convenient censoring/.test(off.input), '成人模式關閉：光著照樣用遮擋');
   assert.ok(/completely nude/.test(max.input) && !/sleepwear/.test(max.input), '全開：玩家說光著就光著，蓋過睡衣');
   assert.ok(/completely nude/.test(bold.input), '大膽：玩家說的光著也算');
-  assert.ok(/pov hands, (bare arms, )?touching waist/.test(max.input) && !/hands#/.test(max.input), 'pov hands# 寫歪的修好');
+  assert.ok(!/pov hands/.test(max.input) && !/hands#/.test(max.input), '第一人稱不畫玩家的手，pov hands# 也拿掉');
   assert.ok(/主動撩/.test(bold.chat) && /露骨/.test(max.chat) && !/尺度/.test(std.chat), '聊天三級文字不同');
 });
 
@@ -1342,8 +1342,8 @@ test('farm：圖 18／114 修正——夜裡不畫白天、玩家衣服用衣櫃
   assert.ok(/sunlight/.test(c.farmNightScene_('garden, sunlight', '夏天 10:00')), '白天不動');
   assert.strictEqual(c.farmPlayerWardrobe_('simple chinese farm clothes', { outfit: 'light blue hanfu' }), '', '普通衣服改用衣櫃那套（有顏色）');
   assert.ok(/nude/.test(c.farmPlayerWardrobe_('nude', { outfit: 'light blue hanfu' })), '光著照導演');
-  assert.ok(/light blue sleeves/.test(c.farmPovSleeve_('pov hands, touching cheek', { outfit: 'light blue hanfu, white sash' }, false)), '第一人稱袖子跟玩家衣服顏色');
-  assert.ok(/pov hands, bare arms, touching/.test(c.farmPovSleeve_('pov hands#touching waist', {}, true)), '光著是手臂、# 寫歪也修好');
+  assert.strictEqual(c.farmPovNoBody_('looking at viewer, pov hands, hand on her cheek, viewer\'s arm around waist, blush'), 'looking at viewer, blush', '第一人稱：玩家的手、手臂都不入鏡');
+  assert.strictEqual(c.farmPovNoBody_('hugging viewer, pov hands#touching waist, kissing viewer\'s forehead'), 'hugging viewer, touching waist, kissing viewer\'s forehead', '她對鏡頭的動作照留');
   const k = c.farmKeepScene_({ prev: { scene: 'hot spring, steam', outfit: 'nude' }, msg: '好舒服', reply: '（她靠著妳）', card: { where: '農場', wear: '農家衣' }, place: '在玩家的農場' });
   assert.ok(/溫泉/.test(k.card.where) && /光著/.test(k.card.wear), '沒說走開就留在溫泉、光著');
   const p = c.farmKeepOrnament_({ action: 'lying on bed, hair down, no hair ornament', others: [{ id: 'lengyue', action: 'hair down, no hair ornament' }] }, '三個人抱在一起');
@@ -1412,7 +1412,7 @@ test('farm：誰對誰做——導演寫 player#source# 時換算到對的那一
   assert.ok(/target#cupping face/.test(r.her) && /source#hands on shoulders/.test(r.her), '玩家捧她的臉：她是 target');
   assert.ok(/source#cupping face/.test(r.player) && !/target#cupping face/.test(r.player), '主角那欄改成 source');
   assert.ok(!/player#|her#/.test(r.her + r.player));
-  assert.strictEqual(c.farmOwnerTags_('player#source#cupping face, looking at viewer', 'pov').text, 'pov hands, cupping face, looking at viewer', '第一人稱：玩家的動作是 pov hands');
+  assert.strictEqual(c.farmOwnerTags_('player#source#cupping face, looking at viewer', 'pov').text, 'looking at viewer', '第一人稱：玩家做的動作不寫（不畫玩家）');
   assert.strictEqual(c.farmOwnerTags_('sitting, source#embrace, target#embrace, source#kiss, target#kiss, leaning', 'her').text, 'sitting, mutual#embrace, mutual#kiss, leaning', '同一欄 source＋target＝mutual');
   const ok = c.farmPairContact_('source#forehead kiss', 'target#forehead kiss');
   assert.ok(ok.her === 'source#forehead kiss' && ok.player === 'target#forehead kiss', '本來就對的不動');
