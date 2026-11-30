@@ -457,7 +457,7 @@ const FARM_CAST_ = {
   xiangning: { name: '沈香凝', moods: ['smile'], seed: 4444,
     harem: '溫柔大度，常彈琴給全家人聽，覺得熱鬧的家很溫暖',
     persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
-    look: 'black hair, very long hair, half updo, red eyes, mole under eye, large breasts',
+    look: 'black hair, very long hair, straight hair, hime cut, hair down, red eyes, mole under eye, large breasts',
     outfit: 'chinese clothes, crimson hanfu, white inner robe, white wide sleeves',
     expr: 'gentle smile',
     ucC: 'blunt bangs, purple hair, mole on breast',
