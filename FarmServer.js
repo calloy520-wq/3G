@@ -1083,8 +1083,8 @@ const FARM_EVENT_SCENES_ = {
   mining: { outfit: '', expr: 'determined, sweat', action: 'holding pickaxe over shoulder, wiping sweat', scene: 'cowboy shot, mountain cave, lantern light, crystals' },
   duel: { outfit: '', expr: 'fierce, confident smile', action: 'swinging spear, dynamic pose, hair flowing in wind, from below', scene: 'cowboy shot, ancient town street, dust, dramatic lighting, motion lines, daytime' },
   defend: { outfit: '', expr: 'serious, glaring', action: 'holding weapon, battle stance, dynamic pose, hair flowing', scene: 'cowboy shot, night, moonlight, lanterns, ancient town street, dramatic lighting' },
-  feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, banquet table, many dishes of food, ceramic wine cups, red lanterns, crowd in background, daytime, bokeh' },
-  lantern: { outfit: 'festive red hanfu, hair ornaments', expr: 'gentle smile, blush', action: 'holding a rabbit-shaped paper lantern, looking back at viewer', scene: 'upper body, lantern festival, night, many glowing paper lanterns, crowd bokeh, warm light' },
+  feast: { outfit: '', expr: 'happy, laughing', action: 'holding a plate of food, waving, looking at viewer', scene: 'cowboy shot, town plaza, festival, banquet table, many dishes of food, ceramic wine cups, red lanterns, daytime, bokeh' },
+  lantern: { outfit: 'festive red hanfu, hair ornaments', expr: 'gentle smile, blush', action: 'holding a rabbit-shaped paper lantern, looking back at viewer', scene: 'upper body, lantern festival, night, many glowing paper lanterns, bokeh, warm light' },
   moon: { outfit: '', expr: 'soft smile, blush', action: 'sitting, holding half a mooncake toward viewer', scene: 'upper body, night, huge full moon, courtyard, osmanthus tree, moonlight, warm lantern light' },
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'holding out a red string toward viewer, leaning toward viewer', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
@@ -1219,7 +1219,8 @@ function farmImgPrompt_(charId, d, third, look) {
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
   const uc = FARM_IMG_YOUNG_UC_ + (third ? '' : ', 1boy, ' + (girls + 1) + 'girls');   /* 第一人稱擋多出來的人：負面放 1boy 和比實際多一位的人數（Alsea 2026-11-30） */
-  if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
+  /* 單人圖加 solo：市集、溫泉不會冒出背景路人（Alsea 2026-11-30） */
+  if (n === 1) return { prompt: [count, 'solo', 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
   const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: farmImgY_(p.xy) }; });
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
