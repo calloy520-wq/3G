@@ -913,10 +913,10 @@
   ]
  },
  "bug_firefly": {
-  "item": "firefly",
-  "look": "small dark body, glowing yellow-green tail",
+  "item": "firefly insect",
+  "look": "small black beetle with six legs and two antennae, wings open, glowing yellow-green tail",
   "marks": [
-   "soft glow"
+   "tiny sparkles around"
   ]
  },
  "m_zongzi": {
