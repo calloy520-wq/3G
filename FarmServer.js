@@ -1188,8 +1188,10 @@ function farmHeadPart_(card, pname, msg) {
   const part = /腿|膝/.test(h) ? 'lap' : /胸|乳|奶|懷/.test(h) ? 'chest' : /肩/.test(h) ? 'shoulder' : /肚|腹/.test(h) ? 'belly' : /背後|身後|後面/.test(h) ? 'behind' : /背/.test(h) ? 'back' : /脖|頸/.test(h) ? 'neck' : '';
   if (!part || (her && part !== 'lap')) return null;
   /* 趴在她胸口親吻（她仰躺、玩家在上＝鏡頭從上）和頭枕在她胸口抬頭看她（鏡頭從下）是兩種姿勢：寫到親吻就和埋胸一樣不指定鏡頭高低 */
-  const kiss = /吻|親(?!近|密|切|暱|熱|自|手|眼)/.test([msg, c.doing, c.touch].join('；'));
-  return { her: her, part: part, bury: /埋/.test(h) || (part === 'chest' && kiss) };
+  const kiss = /吻|(?<!相)親(了|著|上|她|妳|你|一下|嘴|個)/.test([msg, c.doing, c.touch].join('；'));
+  /* 枕在她胸口／頸邊／肩上、視線往下沿著她的身體看（看肚子、腿）：鏡頭在胸口朝腳的方向，不是看她的臉 */
+  const down = !her && /^(chest|neck|shoulder)$/.test(part) && /(往下|向下|朝下|順著)[^，。；]{0,4}看|看(著|向)?(她|妳|你)的?(肚|腹|腰|腿|大腿|身體|身子|腳)/.test(String(msg || ''));
+  return { her: her, part: part, down: down, bury: down || /埋/.test(h) || (part === 'chest' && kiss) };
 }
 function farmHeadFact_(c, third, pname, msg) {
   const h = farmHeadPart_(c, pname, msg);
@@ -1197,6 +1199,7 @@ function farmHeadFact_(c, third, pname, msg) {
   const part = h.part;
   if (h.her) return third ? 'Her head rests on the player\'s lap: her action lying on back, head on lap; player_action sitting, lap pillow.'
     : 'Her head rests on the viewer\'s lap: the camera looks down at her face from above, close-up; she looks up at viewer.';
+  if (h.down && !third) return 'The viewer\'s head rests ' + (part === 'chest' ? 'on her chest' : 'at her ' + part) + ' and looks down along her body: the camera is at her ' + (part === 'chest' ? 'chest' : 'collarbone') + ' pointing toward her feet (from above). The picture is her body stretching away from the camera: ' + (part === 'chest' ? '' : 'breasts, ') + 'stomach, navel, then thighs; her face is out of frame, so no gaze tag.';
   if (third) return part === 'behind' ? '' : 'The player\'s head rests on her ' + part + (part === 'lap' ? ': player_action lying on back, head on lap; her action sitting, lap pillow.' : ': player_action has head on another\'s ' + part + ', the player\'s face at her ' + part + '.');
   return ({
     lap: 'The viewer\'s head lies on her lap: the camera looks straight up at her from her lap (from below, close-up); the picture shows her breasts and face from underneath, she looks down at viewer. Her legs and the bed are out of frame.',
@@ -1213,6 +1216,11 @@ function farmHeadFact_(c, third, pname, msg) {
 function farmHeadAngle_(o, third, ctx) {
   if (!o || third) return o;
   const h = farmHeadPart_(farmCleanCard_(ctx.card), ctx.pname, ctx.msg);
+  if (h && h.down) {   /* 往下看她的身體：臉不在畫面裡，不留由下往上與看鏡頭 */
+    o.eyes = String(o.eyes || '').split(/\s*,\s*/).filter(function (x) { return x && !/^from below$/i.test(x) && !/^looking /i.test(x); }).concat(/\bfrom above\b/i.test(o.eyes || '') ? [] : ['from above']).join(', ');
+    o.action = String(o.action || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(looking (up |down )?at viewer|facing viewer)$/i.test(x); }).join(', ');
+    return o;
+  }
   if (!h || /\bincoming kiss\b/i.test(o.action || '') || h.bury || !(h.her || /^(lap|chest|belly)$/.test(h.part))) return o;
   const want = h.her ? 'from above' : 'from below', bad = h.her ? 'from below' : 'from above', gaze = h.her ? 'looking up at viewer' : 'looking down at viewer';
   const eyes = String(o.eyes || '').split(/\s*,\s*/).filter(function (x) { return x && x.toLowerCase() !== bad && !/^looking (up|down)? ?at viewer$/i.test(x); });
