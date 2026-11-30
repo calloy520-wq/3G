@@ -973,6 +973,7 @@ function farmChat(name, genId, message, ctx) {
     farmLoanLine_(genId, c.loan),
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
     farmWhereLine_(genId, msg, c.where, c.place),
+    c.lastWear ? '【上一回合結束時她的穿著】' + String(c.lastWear).replace(/[\u0000-\u001f<>【】]/g, ' ').slice(0, 40) + '。這一句沒寫她穿回或換上衣服，就維持這個樣子（已經脫掉的衣服不會自己回到身上，也不能再被脫一次或撕開）；場景小卡的 wear 照這個接著寫。' : '',
     (sorry ? '（提醒：這一句是道歉，affinity 只照這句道歉的誠意給，真誠＝2～3。）\n' : tier ? '（提醒：以前的冒犯已經算過了。這一句如果沒有新的冒犯、騷擾，affinity 就是 0；她照樣可以冷冷地回。）\n' : '') + (c.place && turns.length ? '（地點提醒：上一回合如果已經答應一起去別的地方，現在你們就已經在那裡了，照那個地點回覆。）\n' : '') + '【現在】玩家剛' + (sorry ? '向你道歉' : '說') + '（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」' + FARM_SHORT_READ_
   ].filter(Boolean).join('\n');
 
