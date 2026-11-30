@@ -1179,5 +1179,5 @@ test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；�
   assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: 'Alsea的頭枕在她腿上，她梳理頭髮', doer: '她' }), true, 'Alsea')));
   assert.ok(/Both do it/.test(ctx.farmCardFacts_(Object.assign({}, card, { touch: '兩人相擁' }), true, 'Alsea')));
   assert.ok(!/from behind/.test(ctx.farmCardFacts_(card, false, 'Alsea')));
-  assert.strictEqual(ctx.farmNoViewerBody_('lying on bed, arms embracing viewer from behind, looking at viewer, back hug, embracing waist, leaning toward viewer, facing viewer, feet toward viewer, clinging to viewer, hugging pillow, looking over shoulder at viewer'), 'lying on bed, looking at viewer, leaning toward viewer, facing viewer, feet toward viewer, hugging pillow, looking over shoulder at viewer');
+  assert.strictEqual(ctx.farmNoViewerBody_('lying on bed, arms embracing viewer from behind, looking at viewer, back hug, embracing waist, leaning toward viewer, facing viewer, feet toward viewer, clinging to viewer, hugging pillow, hugging from behind, looking over shoulder at viewer'), 'lying on bed, looking at viewer, leaning toward viewer, facing viewer, feet toward viewer, hugging pillow, hugging from behind, looking over shoulder at viewer');
 });
