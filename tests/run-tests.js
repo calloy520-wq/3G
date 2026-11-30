@@ -1595,4 +1595,27 @@ test('farm：回覆顯示前換掉幕後用詞（玩家／主角 → 妳、男�
   assert.strictEqual(c.farmNoKidTalk_('這丫頭，又來鬧我。'), '又來鬧我。');
   assert.ok(/寶兒她|她/.test(c.farmNoKidTalk_('寶兒那孩子最近很乖。')));
 });
+test('farm：導演分開呼叫——第一人稱沒有玩家欄位、第三人稱才有；整理也分兩條路', () => {
+  const mk = (json) => { const st = farmStubs(); const seen = []; st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+    st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+    st.UrlFetchApp = { fetch: (u, o) => { const b = JSON.parse(o.payload); if (/openrouter/.test(u)) { seen.push(b.messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: json } }] })); } seen.nai = b; return resp(200, ''); } };
+    return { c: load(st), seen }; };
+  const g = { name: 'x', persona: 'p', outfit: 'red hanfu', expr: 'smile' };
+  let m = mk('{"scene":"room","action":"blush","player_action":"source#hug","player_outfit":"blue hanfu"}');
+  const dp = m.c.farmDirectPov_(g, { msg: 'a', reply: 'b' }, true);
+  assert.ok(!/player_action|player_outfit|THIRD-PERSON/.test(m.seen[0]) && /FIRST-PERSON/.test(m.seen[0]), '第一人稱說明書沒有玩家欄位、沒有第三人稱規則');
+  assert.ok(dp && !('player_action' in dp) && !('player_outfit' in dp), '第一人稱：AI 多寫的玩家欄位丟掉');
+  const dt = m.c.farmDirectThird_(g, { msg: 'a', reply: 'b', look: { base: 'a' } }, true);
+  assert.ok(/player_action/.test(m.seen[1]) && /THIRD-PERSON/.test(m.seen[1]) && !/FIRST-PERSON/.test(m.seen[1]), '第三人稱說明書只有第三人稱規則');
+  assert.ok(dt && dt.player_action === 'source#hug');
+  m.c.farmDirect_(g, { msg: 'a', reply: 'b', view: 'third' }, true); m.c.farmDirect_(g, { msg: 'a', reply: 'b' }, true);
+  assert.ok(/THIRD-PERSON/.test(m.seen[2]) && /FIRST-PERSON/.test(m.seen[3]), '入口只負責轉給其中一個');
+  /* 第三人稱她拒絕、主角欄被清空：主角仍在畫面裡，不會掉到第一人稱那條路 */
+  m.c.farmDrawCast_('甲', 'doctor', { scene: 'room', outfit: 'white robe', action: 'source#pushing away', player: 'source#groping', playerOutfit: 'light blue hanfu', look: { base: 'a' }, refused: true }, true);
+  const caps = m.seen.nai.parameters.v4_prompt.caption.char_captions;
+  assert.ok(caps.length === 2 && /2girls/.test(m.seen.nai.input) && !/pov hands/.test(m.seen.nai.parameters.negative_prompt), '兩人都在、沒有第一人稱的擋手詞');
+  /* 第一人稱：沒有主角欄、有擋手詞、只有她 */
+  m.c.farmDrawCast_('甲', 'doctor', { scene: 'room', outfit: 'white robe', action: 'blush, touched by viewer, trembling' }, true);
+  assert.ok(/1girl/.test(m.seen.nai.input) && !/touched by viewer/.test(m.seen.nai.input) && /trembling/.test(m.seen.nai.input) && /pov hands/.test(m.seen.nai.parameters.negative_prompt));
+});
 console.log(pass + ' passed');

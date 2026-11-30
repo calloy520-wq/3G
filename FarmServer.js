@@ -1246,23 +1246,21 @@ function farmDirectorView_(third, look, nOthers) {
   return FARM_DIRECTOR_POV_ + (nOthers ? '\n' + FARM_DIRECTOR_POV_CONTACT_ : '') + '\n' + FARM_DIRECTOR_NAI_ + FARM_DIRECTOR_NAI_POV_;
 }
 
-// ctx: { msg 玩家剛說的話, reply 角色的回覆, mood, place, time }
-function farmDirect_(g, ctx, adult) {
-  const third = ctx.view === 'third' || !!ctx.withPlayer;
-  const others = (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);   /* 同框最多再 4 位：第一人稱看到 5 人、第三人稱連主角 6 人 */
-  const viewRule = farmDirectorView_(third, ctx.look, others.length);
-  let extra = '';
-  if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player wears now"';
-  if (others.length) extra += ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']';
-  const evRules = ctx.event ? '\n' + FARM_EVENT_RULES_ : '';
-  const sys = FARM_DIRECTOR_RULES_
-    .replace('ADULT_RULE', 'Bathing, hot spring or naked under the blanket = "nude, completely nude" (bathing adds "wet skin, steam")')
-    .replace("'VIEW_RULE',", '').replace('VIEW_RULE', viewRule)
-    .replace('EXTRA_KEYS', extra) + evRules + (adult === true
-    ? '\nADULT MODE ON (player confirmed 18+): consensual intimacy or sex between adults is depicted explicitly and honestly with fitting tags (pose, nudity, contact); otherwise keep the scene as it is. Mature adult bodies only.' + (FARM_HEAT_DIR_[farmHeat_(ctx.heat, adult)] ? '\n' + FARM_HEAT_DIR_[farmHeat_(ctx.heat, adult)] : '') + (!third && FARM_HEAT_POV_[farmHeat_(ctx.heat, adult)] ? '\n' + FARM_HEAT_POV_[farmHeat_(ctx.heat, adult)] : '')
-    : '');
+/* ===== 生圖導演：第一人稱、第三人稱完全分開呼叫（Alsea 2026-11-30：「第一人稱和第三人稱的導演直接要分開呼叫」）=====
+   farmDirectPov_：玩家是鏡頭。說明書只有第一人稱那一套，JSON 沒有任何玩家欄位，回來的玩家欄位一律丟掉。
+   farmDirectThird_：玩家入鏡。說明書只有第三人稱那一套，每人一欄、標誰對誰。
+   兩邊共用的只有「劇情資料」（farmDirectUser_：誰、在哪、說了什麼）和通用畫面規則 FARM_DIRECTOR_RULES_；視角規則各寫各的，改一邊不會動到另一邊。
+   farmDirect_ 只負責看視角轉給其中一個。 */
+function farmDirectOthers_(g, ctx) {
+  return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);   /* 同框最多再 4 位：第一人稱看到 5 人、第三人稱連主角 6 人 */
+}
+function farmDirectOthersKeys_(others) {
+  return others.length ? ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']' : '';
+}
+/* 劇情資料（不是規則）：兩個導演都讀同一份；third 只決定要不要附上主角衣櫃那一行 */
+function farmDirectUser_(g, ctx, others, third) {
   const ev = ctx.event || null;
-  const user = [
+  return [
     'Heroine: ' + g.name + '. Personality: ' + g.persona,
     'default_outfit: ' + g.outfit,
     'default_expression: ' + g.expr,
@@ -1279,7 +1277,36 @@ function farmDirect_(g, ctx, adult) {
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(0, 240) : '',
     farmCardText_(ctx.card) ? 'Scene card (FACT for this moment, Traditional Chinese): ' + farmCardText_(ctx.card) : ''
   ].filter(Boolean).join('\n');
-  try { return callOpenRouterJson_(sys, farmAdultWords_(user), { temperature: ev ? 0.45 : 0.35, maxTokens: others.length > 2 ? 1000 : 600 }); } catch (e) { return null; }
+}
+function farmDirectSys_(viewRule, extraKeys, ctx, adult, heatExtra) {
+  return FARM_DIRECTOR_RULES_
+    .replace('ADULT_RULE', 'Bathing, hot spring or naked under the blanket = "nude, completely nude" (bathing adds "wet skin, steam")')
+    .replace("'VIEW_RULE',", '').replace('VIEW_RULE', viewRule)
+    .replace('EXTRA_KEYS', extraKeys) + (ctx.event ? '\n' + FARM_EVENT_RULES_ : '') + (adult === true
+    ? '\nADULT MODE ON (player confirmed 18+): consensual intimacy or sex between adults is depicted explicitly and honestly with fitting tags (pose, nudity, contact); otherwise keep the scene as it is. Mature adult bodies only.' + (FARM_HEAT_DIR_[farmHeat_(ctx.heat, adult)] ? '\n' + FARM_HEAT_DIR_[farmHeat_(ctx.heat, adult)] : '') + (heatExtra ? '\n' + heatExtra : '')
+    : '');
+}
+function farmDirectAsk_(sys, user, ctx, others) {
+  try { return callOpenRouterJson_(sys, farmAdultWords_(user), { temperature: ctx.event ? 0.45 : 0.35, maxTokens: others.length > 2 ? 1000 : 600 }); } catch (e) { return null; }
+}
+/* 第一人稱導演：只寫她（和同框的人）的動作、反應；沒有玩家欄位 */
+function farmDirectPov_(g, ctx, adult) {
+  const others = farmDirectOthers_(g, ctx);
+  const sys = farmDirectSys_(farmDirectorView_(false, ctx.look, others.length), farmDirectOthersKeys_(others), ctx, adult, FARM_HEAT_POV_[farmHeat_(ctx.heat, adult)] || '');
+  const d = farmDirectAsk_(sys, farmDirectUser_(g, ctx, others, false), ctx, others);
+  if (d && typeof d === 'object') { delete d.player_action; delete d.player_outfit; }   /* 就算 AI 多寫了玩家欄位也不收 */
+  return d;
+}
+/* 第三人稱導演：她、同框的人、主角各一欄，接觸標 source#／target#／mutual# */
+function farmDirectThird_(g, ctx, adult) {
+  const others = farmDirectOthers_(g, ctx);
+  const keys = ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player wears now"' + farmDirectOthersKeys_(others);
+  const sys = farmDirectSys_(farmDirectorView_(true, ctx.look, others.length), keys, ctx, adult, '');
+  return farmDirectAsk_(sys, farmDirectUser_(g, ctx, others, true), ctx, others);
+}
+// ctx: { msg 玩家剛說的話, reply 角色的回覆, mood, place, time }
+function farmDirect_(g, ctx, adult) {
+  return (ctx.view === 'third' || !!ctx.withPlayer) ? farmDirectThird_(g, ctx, adult) : farmDirectPov_(g, ctx, adult);
 }
 
 /* 聊天文字：AI 偶爾還是叫主角「妳這孩子」「傻丫頭」，顯示前換成大人之間的說法（只換對主角的稱呼，說別人家孩子的不動） */
@@ -1676,28 +1703,54 @@ function farmPovContact_(t) {
   if (/\b(hug|hugging|embrac\w*|cuddl\w*)\b/i.test(s) && !/viewer/i.test(s)) s += /behind/i.test(s) ? ', hugging viewer from behind, face close to viewer' : ', hugging viewer, arms around viewer, face close to viewer';
   return s;
 }
+/* ===== 導演回來之後的整理：第一人稱一條路、第三人稱一條路 ===== */
+/* 第一人稱①：玩家沒有身體。把玩家的 # 標籤、玩家的手腳袖子全部拿掉（她和同框的人都一樣） */
+function farmPostPovTags_(parts) {
+  if (typeof parts.action === 'string') parts.action = farmPovNoBody_(farmOwnerTags_(parts.action, 'pov').text);
+  if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmPovNoBody_(o.action) }); });
+  delete parts.player; delete parts.playerOutfit;
+  return parts;
+}
+/* 第一人稱②：只留她的動作和反應。她沒拒絕時把接觸寫成眼睛看得到的樣子並拉近鏡頭；最後不管有沒有拒絕，任何描述玩家動作的詞（含被動寫法）都拿掉 */
+function farmPostPovFix_(parts) {
+  let uc = '', close = false;
+  if (!parts.refused) { const pr = farmPovReact_(farmSoloKiss_(parts.action)); parts.action = pr.action; uc = pr.uc; close = pr.close; if (close) parts.scene = farmPovFrame_(parts.scene); }
+  parts.action = farmPovNoPlayerAct_(parts.action);
+  return { uc: uc, close: close };
+}
+/* 第三人稱①：她和主角兩欄的 # 標籤對齊（誰做的就是 source） */
+function farmPostThirdTags_(parts) {
+  const pc = farmPairContact_(parts.action, parts.player); parts.action = pc.her; parts.player = pc.player;
+  return parts;
+}
+/* 第三人稱②：她沒拒絕 → 補齊親嘴、脫衣、一般接觸的方向；她拒絕 → 主角欄「得手了」的接觸和她欄對應的 target# 拿掉，她自己推開、擋住的動作照留。
+   主角欄被清空時補回站姿，主角一定留在畫面裡（不會掉到第一人稱那條路） */
+function farmPostThirdFix_(parts) {
+  if (!parts.refused) { farmThirdKiss_(parts); farmThirdUndress_(parts); farmThirdContact_(parts); }
+  else {
+    const dropTag = function (t, re) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !re.test(x); }).join(', '); };
+    parts.player = dropTag(parts.player, /^(source|mutual)#|^hands? (inside|under|on her)|^(groping|grabbing|undressing|pinning|tearing|ripping)\b/i);
+    parts.action = dropTag(parts.action, /^mutual#|^target#(?!.*(push|block|slap|stop|refus|dodg))/i);
+  }
+  if (!String(parts.player || '').trim()) parts.player = 'standing in front of her';
+  return parts;
+}
 function farmDrawCast_(name, charId, parts, adult) {
   const nm = farmCleanName_(name);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   farmImgQuota_(nm);
   parts = Object.assign({}, parts);
-  if (typeof parts.player === 'string' && parts.player) { const pc = farmPairContact_(parts.action, parts.player); parts.action = pc.her; parts.player = pc.player; }
-  else if (typeof parts.action === 'string') { parts.action = farmPovNoBody_(farmOwnerTags_(parts.action, 'pov').text); if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmPovNoBody_(o.action) }); }); }
+  /* 視角在這裡決定一次，之後兩條路各走各的（farmPostPov*_／farmPostThird*_），不再用「主角欄是不是空的」到處判斷 */
+  const third = typeof parts.player === 'string' && !!parts.player;
+  if (third) farmPostThirdTags_(parts); else farmPostPovTags_(parts);
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmOwnerTags_(o.action, 'her').text }); });
   ['action', 'expression', 'scene', 'outfit', 'player', 'playerOutfit'].forEach(function (k) { if (typeof parts[k] === 'string') parts[k] = farmNoNames_(parts[k]); });
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmNoNames_(o.action), expression: farmNoNames_(o.expression), outfit: farmNoNames_(o.outfit) }); });
   const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
   parts.outfit = farmPlainOutfit_(parts.outfit, g.outfit);
   if (Array.isArray(parts.others)) parts.others.forEach(function (o) { if (o && FARM_CAST_[o.id]) o.outfit = farmPlainOutfit_(o.outfit, FARM_CAST_[o.id].outfit); });
-  /* 她拒絕了（parts.refused）：程式不補「成功」的接觸（親嘴、脫衣、擁抱方向），照導演寫的她的版本畫 */
-  if (parts.player && !parts.refused) { farmThirdKiss_(parts); farmThirdUndress_(parts); farmThirdContact_(parts); }
-  /* 圖文相符：她拒絕時，玩家那欄「做成功了」的接觸（source#…）和她那欄對應的 target#… 拿掉；她自己做的動作（推開、擋住）照留。只在她拒絕時作用 */
-  if (parts.player && parts.refused) {
-    const dropTag = function (t, re) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !re.test(x); }).join(', '); };
-    parts.player = dropTag(parts.player, /^(source|mutual)#|^hands? (inside|under|on her)|^(groping|grabbing|undressing|pinning|tearing|ripping)\b/i);
-    parts.action = dropTag(parts.action, /^mutual#|^target#(?!.*(push|block|slap|stop|refus|dodg))/i);
-  }
+  const povFix = third ? (farmPostThirdFix_(parts), { uc: '', close: false }) : farmPostPovFix_(parts);
   const outer = farmOuterOff_(parts.outfit, g.outfit, parts.outerState);
   /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
   const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);
@@ -1712,15 +1765,13 @@ function farmDrawCast_(name, charId, parts, adult) {
     const of = farmTags_(farmNudeOutfit_(oo.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult), 160) || c.outfit;
     return { id: o.id, look: h.look, sig: h.look + ', ' + of, hairUc: [h.uc, farmCastUc_(c, nude, adult), oo.uc].filter(Boolean).join(', '), prompt: 'girl, adult woman, ' + [h.look, of, farmTags_(o.expression, 80) || c.expr, farmAncientProps_(farmTags_(o.action, 160))].filter(Boolean).join(', ') };
   });
-  const male = !!parts.player && farmIsMale_(parts.look);
-  const playerOutfit = parts.player ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
+  const male = third && farmIsMale_(parts.look);
+  const playerOutfit = third ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
   /* 全開的 nsfw, explicit：她拒絕而且這張沒有人裸時不加（她說衣服穿得好好的，圖卻露胸＝圖文不符）；其他情況照舊 */
   const hotOn = farmHeat_(parts.heat, adult) === 'max' && !(parts.refused && !nudeOn);
   /* 床上有燭光：蠟燭放床頭的燭台，不放在床上（playthrough4 06、07）。兩個視角共用 */
-  let povUc = '', povClose = false;
-  if (!parts.player && !parts.refused) { const pr = farmPovReact_(farmSoloKiss_(parts.action)); parts.action = pr.action; povUc = pr.uc; povClose = pr.close; if (povClose) parts.scene = farmPovFrame_(parts.scene); }
-  if (!parts.player) parts.action = farmPovNoPlayerAct_(parts.action);
+  const povUc = povFix.uc, povClose = povFix.close;
   const scene0 = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
   /* 床上場景（playthrough7 07、08）：寫 candlelight NovelAI 就把蠟燭擺上床、背景畫成露天夜空 → 燭光改成燈籠暖光，補室內牆面；負面詞擋蠟燭、花瓣、夜空 */
   const onBed = /\bbed\b|futon|blanket/i.test(scene0);
@@ -1735,7 +1786,7 @@ function farmDrawCast_(name, charId, parts, adult) {
    /* 只有第一人稱（主角沒入鏡）：吻的對象是鏡頭；第三人稱不碰 */
   const heat = farmHeat_(parts.heat, adult);
   const her = [hair.look, farmTags_(parts.outfit, 160) || g.outfit, farmTags_(parts.expression, 80) || g.expr, farmAncientProps_(farmTags_(parts.action, 160)), heat === 'bold' ? 'seductive, sultry, flushed face' : ''].filter(Boolean).join(', ');
-  const n = 1 + others.length + (parts.player ? 1 : 0);
+  const n = 1 + others.length + (third ? 1 : 0);
   const land = parts.orientation === 'landscape' || n >= 3;
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
@@ -1746,10 +1797,10 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
     const girls = n - (male ? 1 : 0);
     const base = male ? ['1boy', farmGirlsTag_(girls), 'hetero', 'adult man, adult women, anime, beautiful face'].join(', ') :
-      n === 2 && parts.player && !parts.refused ? FARM_COUPLE_BASE_ : farmGirlsTag_(n) + ', adult women, anime, beautiful face, detailed eyes, long eyelashes' + (n >= 3 ? ', same height, mature female' : '');
+      n === 2 && third && !parts.refused ? FARM_COUPLE_BASE_ : farmGirlsTag_(n) + ', adult women, anime, beautiful face, detailed eyes, long eyelashes' + (n >= 3 ? ', same height, mature female' : '');
     prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     const people = [{ look: hair.look, sig: hair.look + ', ' + (farmTags_(parts.outfit, 160) || g.outfit), hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
-    if (parts.player) {
+    if (third) {
       const grad = farmGradientHair_(farmPlayerBody_(parts.look)), pb = grad.look;
       /* 冷月的月牙：主角欄擋（第 4 輪）畫到主角頭上、負數加權 -1 兩次結果一次沒人有（playthrough4 08）、一次又在主角頭上（playthrough5 07），沒有用，拿掉。要另外排圖比對寫法 */
       const notMine = '';
@@ -1780,7 +1831,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
     prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', povClose ? FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov') : FARM_LOOK_BASE_, farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (parts.player ? '' : ', ' + FARM_POV_UC_ + (povUc ? ', ' + povUc : '')) + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (third ? '' : ', ' + FARM_POV_UC_ + (povUc ? ', ' + povUc : '')) + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
