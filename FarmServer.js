@@ -1136,11 +1136,11 @@ const FARM_DIRECTOR_ = [
   'OUTPUT'
 ].join('\n');
 const FARM_DIRECTOR_POV_ = 'FIRST PERSON: the viewer is the camera and has no body. The story calls the viewer 玩家, 主角, 妳, 你 or a name; you write only "viewer". What she does with the viewer becomes her own pose toward the camera (reaching toward viewer, leaning toward viewer, looking down at viewer); never a viewer body part. Framing: 1 person = close-up; 2 or 3 people = upper body, landscape, everyone on y 0.5 in one horizontal line, overriding front or back positions in the Scene card. Her kissing the viewer = incoming kiss, leaning forward, head tilt, half-closed eyes, parted lips; deep kiss adds tongue out, wet lips; never kiss or french kiss alone. When several women kiss the viewer, every one has looking at viewer, facing viewer, incoming kiss in her own action and no contact with each other. Holding hands or touching wrists = reaching toward viewer, outstretched hand; never holding hands or wrist. Face in her chest = from below, breasts filling view.';
-const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON CAST: draw only people physically at the Place line; besides her and the player at most 1 more woman ("picked"/"others" hold 1 id). The player is drawn in the player_ fields and is "another" inside tags; who acts follows the Scene card\'s 主動的人.';
-const FARM_DIRECTOR_CONTACT_ = 'Contact: the doer gets source#X, the receiver target#X, or both mutual#X; X is one Danbooru action; strictly one # per person, onlookers none.';
+const FARM_DIRECTOR_THIRD_ = 'THIRD PERSON: draw only people physically at the Place line; besides her and the player at most 1 more woman ("picked"/"others" hold 1 id). The player is one of the people drawn, written in the player_ fields. Who acts follows the Scene card\'s 主動的人. Inside tags the player is "another": write looking at another, never looking at player, never viewer or a name.';
+const FARM_DIRECTOR_CONTACT_ = 'Contact: the doer gets source#X, the receiver target#X, both at once mutual#X; X is one Danbooru action (kiss, hug, massage, holding hands). Strictly one # per person; onlookers get none.';
 const FARM_DIRECTOR_CONTACT_POV_ = '';
 const FARM_DIRECTOR_OUT_POV_ = 'Output a single JSON object: {"eyes":"STEP 2 framing, angle","orientation":"portrait or landscape","scene":"STEP 4 tags","xy":"x,y","outfit":"her clothes","action":"her pose as the viewer sees it, then her gaze (looking at viewer when she faces the camera)","expression":"her expression"KEYS} (the top fields are for the woman in "Her:")';
-const FARM_DIRECTOR_OUT_THIRD_ = 'Output a single JSON object: {"orientation":"portrait or landscape","scene":"STEP 4 tags","xy":"x,y","outfit":"her clothes","action":"pose, gaze, # contact","expression":"her expression"KEYS} (the top fields are for the woman in "Her:")';
+const FARM_DIRECTOR_OUT_THIRD_ = 'Output a single JSON object: {"orientation":"portrait or landscape","scene":"STEP 4 tags","xy":"x,y","outfit":"her clothes","action":"pose, gaze, # contact","expression":"her expression"KEYS} (the top fields are for the woman in "Her:"). Last check: no value contains player or viewer.';
 function farmImgOthers_(g, ctx) {
   return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);
 }
@@ -1218,6 +1218,8 @@ function farmImgPrompt_(charId, d, third, look) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
+  /* 兩人上下疊在同一條直線（x 相同、y 不同）會被畫成上下兩格漫畫：改成左右並排、同一高度 */
+  chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1 && c.center.y !== o.center.y) { const y = Math.round((c.center.y + o.center.y) * 5) / 10, x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: y }; o.center = { x: x + 0.1, y: y }; } }); });
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
   chars.forEach(function (c) { delete c.look; delete c.male; });
   /* 第一人稱多人一起親鏡頭（導演寫了 incoming kiss）：負面擋側臉、看別處，免得她們互親（Alsea 2026-11-30 同意） */

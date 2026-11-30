@@ -975,6 +975,9 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.8,"y":0.5}]');
   const low3 = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.9 }, player_xy: { x: 0.7, y: 0.3 } }, true, null);
   assert.strictEqual(JSON.stringify(low3.chars.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.3}]');
+  /* 同一條直線上下疊的兩人改成左右並排 */
+  const st = c.farmImgPrompt_('qianmom', { xy: { x: 0.5, y: 0.3 }, player_xy: { x: 0.5, y: 0.7 } }, true, null);
+  assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.5},{"x":0.6,"y":0.5}]');
   /* 第三人稱每人只留第一個 #，第一人稱不動 */
   const h3 = c.farmCleanShot_({ scene: 'balcony', action: 'embracing, mutual#hug, mutual#kiss', player_action: 'source#kiss, target#hug', others: [{ id: 'doctor', action: 'mutual#hug, source#wave' }] }, true);
   assert.strictEqual(h3.action, 'embracing, mutual#hug, kiss');
