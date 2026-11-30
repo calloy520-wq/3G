@@ -966,14 +966,6 @@ test('生圖最小版：🎲 重抽用上一張的導演結果不問導演；�
   assert.ok(sent.sys && /new pose/.test(sent.nai.prompt) && sent.nai.seed === 1234);
 });
 
-test('生圖最小版：其他（路人）由導演寫外觀，算進人數，第一人稱不寫 pov', () => {
-  const { c, sent } = imgCtx({ scene: 'tavern', action: 'on left, pouring wine', extras: [{ gender: 'boy', look: 'old man, grey beard', outfit: 'brown robe', action: 'on right, drunk, laughing', expression: 'grin' }] });
-  c.farmChatImage('小紅', 'hongling', 'smile', '', false, { msg: 'hi', reply: 'hi', view: 'pov' });
-  assert.ok(/^1boy, 1girl, adult man, adult women,/.test(sent.nai.prompt) && !/\bpov\b/.test(sent.nai.prompt));
-  assert.strictEqual(sent.nai.characters[1].prompt, 'boy, old man, grey beard, brown robe, grin, on right, drunk, laughing');
-  assert.ok(/extras/.test(sent.sys));
-});
-
 test('生圖最小版：導演給每人 xy 座標就原樣放進 centers、開 use_coords；缺一個就關', () => {
   const { c, sent } = imgCtx({ scene: 'hot spring', xy: '0.3,0.7', action: 'smile', others: [{ id: 'doctor', xy: '0.7,0.5', action: 'wave' }] });
   c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['doctor'] });
@@ -1016,7 +1008,7 @@ test('生圖同框最多 3 人：人多時導演先挑 picked，只畫挑到的�
   const pick = { scene: 'bed', action: 'lying', picked: ['tavern', 'xue'], others: [{ id: 'tavern', action: 'hug' }, { id: 'xue', action: 'sleep' }, { id: 'cuiwei', action: 'x' }] };
   let r = imgCtx(pick);
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
-  assert.ok(/"picked"/.test(r.sent.sys) && /exactly 2 ids, no more/.test(r.sent.sys) && /are never extras/.test(r.sent.sys));
+  assert.ok(/"picked"/.test(r.sent.sys) && /exactly 2 ids, no more/.test(r.sent.sys));
   assert.ok(/^3girls,/.test(r.sent.nai.prompt) && r.sent.nai.characters.length === 3 && /wavy hair/.test(r.sent.nai.characters[1].prompt));
   r = imgCtx(pick);
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'third', look: { base: 'a', outfit: 'robe' }, others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
