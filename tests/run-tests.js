@@ -1312,6 +1312,18 @@ test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動�
   assert.ok(/pastel colors/.test(s.input));
 });
 
+test('farm：親密場景手持物通用規則（藥杵、沒列名的東西都拿掉；劇情提到才留；毛巾被子牽手不算）', () => {
+  const c = load(farmStubs());
+  let p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'nude', action: 'standing, holding wooden pestle, holding a strange gadget, holding towel, holding hands, pointing' }, '她指著門口');
+  assert.ok(!/pestle|gadget/.test(p.action) && /holding towel/.test(p.action) && /holding hands/.test(p.action) && /pointing/.test(p.action), p.action);
+  p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'sleepwear', action: 'holding wooden pestle' }, '她手持藥杵');
+  assert.ok(/pestle/.test(p.action), '劇情提到才留');
+  p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'nude', action: 'holding a strange gadget' }, '她從枕下拿出一樣東西');
+  assert.ok(/gadget/.test(p.action), '劇情裡有人拿東西：沒列名的物品照畫，不限制玩家');
+  p = c.farmNoProps_({ scene: 'clinic, daytime', outfit: 'white robe', action: 'holding wooden pestle' }, '');
+  assert.ok(/pestle/.test(p.action), '平常場景照拿');
+});
+
 test('生圖模型：聊天／事件／立繪／發明圖鑑卡用 V4.5，Q 版用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
   const c0 = load({});
   const p5 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶' }), p45 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶', model: 'nai-diffusion-4-5-full' }), bad = c0.buildNaiPayload_({ prompt: 'cat', model: 'nai-diffusion-9' });
@@ -1557,15 +1569,3 @@ test('farm：圖文相符（她拒絕就不畫成成功、走了不沿用擁抱�
   assert.ok(!/mutual#kiss/.test(k.action) && !/mutual#kiss/.test(k.player), '只是想親、沒親到，不補成親嘴');
 });
 console.log(pass + ' passed');
-
-test('farm：親密場景手持物通用規則（藥杵、沒列名的東西都拿掉；劇情提到才留；毛巾被子牽手不算）', () => {
-  const c = load(farmStubs());
-  let p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'nude', action: 'standing, holding wooden pestle, holding a strange gadget, holding towel, holding hands, pointing' }, '她指著門口');
-  assert.ok(!/pestle|gadget/.test(p.action) && /holding towel/.test(p.action) && /holding hands/.test(p.action) && /pointing/.test(p.action), p.action);
-  p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'sleepwear', action: 'holding wooden pestle' }, '她手持藥杵');
-  assert.ok(/pestle/.test(p.action), '劇情提到才留');
-  p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'nude', action: 'holding a strange gadget' }, '她從枕下拿出一樣東西');
-  assert.ok(/gadget/.test(p.action), '劇情裡有人拿東西：沒列名的物品照畫，不限制玩家');
-  p = c.farmNoProps_({ scene: 'clinic, daytime', outfit: 'white robe', action: 'holding wooden pestle' }, '');
-  assert.ok(/pestle/.test(p.action), '平常場景照拿');
-});
