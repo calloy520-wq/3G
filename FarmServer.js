@@ -433,7 +433,7 @@ const FARM_CAST_ = {
   tavern: { name: '柳如煙', moods: ['smile'], seed: 4444,
     harem: '看得很開，笑主角好福氣，常替姊妹們斟茶聊天',
     persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
-    look: 'black hair, very long hair, wavy hair, half updo, purple eyes, mole under eye, large breasts',
+    look: 'black hair, long hair, wavy hair, side ponytail, hair over shoulder, purple eyes, mole under eye, large breasts',
     outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
     expr: 'smile',
     ucC: 'purple hair, blue hair, blunt bangs, mole on breast',
