@@ -1618,4 +1618,16 @@ test('farm：導演分開呼叫——第一人稱沒有玩家欄位、第三人�
   m.c.farmDrawCast_('甲', 'doctor', { scene: 'room', outfit: 'white robe', action: 'blush, touched by viewer, trembling' }, true);
   assert.ok(/1girl/.test(m.seen.nai.input) && !/touched by viewer/.test(m.seen.nai.input) && /trembling/.test(m.seen.nai.input) && /pov hands/.test(m.seen.nai.parameters.negative_prompt));
 });
+test('farm：導演固定輸出對照（40 組：兩個視角 × 標準／全開 × 10 種情況），最後送給 NovelAI 的提示詞要跟存檔一字不差', () => {
+  const got = require('./director-golden.js').run(require('path').join(__dirname, '..', 'FarmServer.js'));
+  const want = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'director-golden.json'), 'utf8'));
+  const bad = Object.keys(want).filter(k => JSON.stringify(want[k]) !== JSON.stringify(got[k]));
+  assert.deepStrictEqual(bad, [], '這幾組的提示詞變了（故意改的話：node tests/director-golden.js > tests/director-golden.json，並在回報說明）');
+  /* 半推半就（小卡 refuse：否）不算拒絕：接觸與全開標籤照畫 */
+  assert.ok(/explicit/.test(got['third/max/coy'].input) && /neck kiss/.test(got['third/max/coy'].chars.join(' ')));
+  /* 真的拒絕：主角還在畫面裡、沒有得手的接觸 */
+  assert.ok(got['third/max/refuse-grope'].chars.length === 2 && !/groping/.test(got['third/max/refuse-grope'].chars.join(' ')) && !/explicit/.test(got['third/max/refuse-grope'].input));
+  /* 第一人稱一律沒有主角欄、沒有玩家動作 */
+  Object.keys(got).filter(k => /^pov\//.test(k)).forEach(k => assert.ok(got[k].chars.length === 0 && !/by viewer|pov hands/.test(got[k].input), k));
+});
 console.log(pass + ' passed');

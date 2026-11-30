@@ -915,7 +915,7 @@ function farmLoanLine_(genId, loan) {
 }
 /* 場景小卡（2026-11-29）：聊天 AI 在同一次回覆裡，用中文寫下「這一刻」的畫面事實，導演把它當事實畫，不再自己猜。
    只寫她回覆裡真的發生的版本：玩家單方面說的動作、地點、脫衣，她沒接受就不算。 */
-const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
+const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
 /* 回覆結尾多出來的「」，」（playthrough6 07）：括號裡沒有對應上引號的下引號拿掉 */
 function farmStrayQuote_(t) {
   return String(t || '').replace(/（[^（）]*）/g, function (m) { return (m.match(/「/g) || []).length >= (m.match(/」/g) || []).length ? m : m.replace(/」[，,。、]?/g, ''); });
@@ -923,7 +923,7 @@ function farmStrayQuote_(t) {
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
-  ['where', 'doing', 'touch', 'wear', 'who'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40); if (t) o[k] = t; });
+  ['where', 'doing', 'touch', 'wear', 'who', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40); if (t) o[k] = t; });
   return Object.keys(o).length ? o : null;
 }
 function farmCardText_(card) {
@@ -1071,8 +1071,13 @@ function farmOuterState_(text) {
 }
 /* 她拒絕、躲開、推開、擋住（只看她的回覆和小卡，不看玩家的話） */
 function farmRefused_(reply, card) {
+  /* 以聊天 AI 在場景小卡寫的「refuse：是／否」為準（她自己最清楚有沒有拒絕；半推半就、嬌嗔寫否）。
+     以前只靠關鍵字（不行、別鬧、後退、出去…），親密場面裡的嬌嗔會被誤判成拒絕、等於無意中把成人場面畫保守，所以關鍵字只留在小卡沒有這一格時當備案，而且只留明確的拒絕動作 */
+  const flag = String(card && card.refuse || '').trim();
+  if (/^(是|有|yes|true)/i.test(flag)) return true;
+  if (/^(否|沒|無|不是|no|false)/i.test(flag)) return false;
   const t = [reply, card && card.doing, card && card.touch].join(' ');
-  return /躲開|閃開|避開|推開|擋開|擋住|拍開|撥開|按住妳的(嘴|唇|手)|按住玩家|抵住|後退|退了|退開|別過(臉|頭)|偏過頭|背過身|抽回|掙開|沒(有)?(抱|親|碰|摸|脫|讓)|不行|不可以|別鬧|胡鬧|放尊重|成何體統|把衣服穿上|穿上衣服|出去|請回|指著門|還不到時候|住手|放開我|拒絕|不要這樣|回妳自己/.test(t);
+  return /躲開|閃開|避開|推開|擋開|拍開|撥開|按住妳的(嘴|唇|手)|按住玩家的(嘴|唇|手)|掙開|甩開|沒(有)?(抱到|親到|碰到|讓)|放尊重|成何體統|把衣服穿上|穿上衣服|請回|指著門|還不到時候|住手|放開我|回妳自己/.test(t);
 }
 function farmIndoorScene_(scene, where) {
   const w = String(where || '');
@@ -1732,6 +1737,10 @@ function farmPostThirdFix_(parts) {
     parts.player = dropTag(parts.player, /^(source|mutual)#|^hands? (inside|under|on her)|^(groping|grabbing|undressing|pinning|tearing|ripping)\b/i);
     parts.action = dropTag(parts.action, /^mutual#|^target#(?!.*(push|block|slap|stop|refus|dodg))/i);
   }
+  if (parts.refused) {
+    /* 她擋下來了：主角不要畫成撲上去貼著她（playthrough14），改成站在一步外、手停在半空 */
+    parts.player = String(parts.player || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(leaning (forward|in|toward)|reaching (out|for|toward)|lunging|pressing against|on top of)/i.test(x); }).concat(['standing a step away', 'hand stopped in midair']).join(', ');
+  }
   if (!String(parts.player || '').trim()) parts.player = 'standing in front of her';
   return parts;
 }
@@ -1742,7 +1751,8 @@ function farmDrawCast_(name, charId, parts, adult) {
   farmImgQuota_(nm);
   parts = Object.assign({}, parts);
   /* 視角在這裡決定一次，之後兩條路各走各的（farmPostPov*_／farmPostThird*_），不再用「主角欄是不是空的」到處判斷 */
-  const third = typeof parts.player === 'string' && !!parts.player;
+  const third = parts.view === 'third' || (parts.view !== 'pov' && typeof parts.player === 'string' && !!parts.player);   /* 呼叫的人明確給 parts.view；沒給（舊測試直接呼叫）才看主角欄 */
+  if (third && !String(parts.player || '').trim()) parts.player = 'standing beside her';
   if (third) farmPostThirdTags_(parts); else farmPostPovTags_(parts);
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmOwnerTags_(o.action, 'her').text }); });
   ['action', 'expression', 'scene', 'outfit', 'player', 'playerOutfit'].forEach(function (k) { if (typeof parts[k] === 'string') parts[k] = farmNoNames_(parts[k]); });
@@ -1922,7 +1932,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   if (d && d.outfit && /外衣[^，。]{0,6}(滑|褪|落|敞)[^，。]{0,6}(肩|臂|手|腰)|半褪|半敞/.test(String(c.card && c.card.wear || '')) && !FARM_NUDE_RE_.test(String(d.outfit)) && !/slipping|around (her )?arms/i.test(String(d.outfit))) d.outfit = String(d.outfit) + ', clothes slipping off shoulders';
   /* 只有第一人稱：大膽／全開脫外衣不要停在薄內衫（01、06、11 三級一樣）；第三人稱不碰 */
   const heatLv = farmHeat_(c.heat, adult);
-  if (d && !third && heatLv !== 'std' && /\b(chemise|inner robe|undergarment|loose clothes|off-shoulder)\b/i.test(String(d.outfit || '')) && !/\b(topless|nude|naked)\b/i.test(String(d.outfit || ''))) {
+  if (d && !third && !refused && !herDressed && heatLv !== 'std' && /\b(chemise|inner robe|undergarment|loose clothes|off-shoulder)\b/i.test(String(d.outfit || '')) && !/\b(topless|nude|naked)\b/i.test(String(d.outfit || ''))) {
     if (heatLv === 'bold') d.outfit = String(d.outfit) + ', inner robe slipping off shoulders, bare back, topless';
     else { d.outfit = 'topless, clothes around waist, bare shoulders'; d.action = String(d.action || '').replace(/\b(back to viewer|from behind|back view|standing with back to viewer)\b,?\s*/gi, '') + ', turning to face viewer'; }
   }
@@ -1955,7 +1965,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   parts.refused = refused;
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
-  if (!third) parts.action = farmPovNoBody_(parts.action);   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
+  parts.view = third ? 'third' : 'pov';
   const out = farmDrawCast_(name, charId, parts, adult);
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }), player: farmTags_(parts.playerOutfit, 80) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
   return out;
@@ -1995,6 +2005,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   parts.heat = c.heat;
   farmKeepOrnament_(parts, [c.story, c.msg, c.reply, ev.title, ev.text].join(' '));
   farmNoProps_(parts, [c.story, c.msg, c.reply, ev.title, ev.text].join(' '));
+  parts.view = withPlayer ? 'third' : 'pov';
   const out = farmDrawCast_(name, charId, parts, adult);
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }) };   /* 同床後的睡前聊聊接續用 */
   return out;
