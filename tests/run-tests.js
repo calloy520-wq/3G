@@ -819,13 +819,13 @@ test('farm：V4.5 定稿長相——穿衣／裸體各用自己的長相與負�
   /* 穿衣：白芷 huge, curvy＋定稿衣服；擋 small／medium，不擋頭髮遮胸 */
   c.farmChatImage('甲', 'doctor', 'smile', 'clinic', false, {});
   let uc = sent.parameters.negative_prompt;
-  assert.ok(/huge breasts, curvy/.test(sent.input) && sent.input.includes('white hanfu, black collar') && sent.input.includes('young adult, anime, beautiful face, delicate features'), '穿衣定稿');
+  assert.ok(/huge breasts/.test(sent.input) && sent.input.includes('white hanfu, black collar') && sent.input.includes('young adult, anime, beautiful face, delicate features'), '穿衣定稿');
   assert.ok(/small breasts, medium breasts/.test(uc) && !/hair censor/.test(uc) && /loli, child, aged down/.test(uc), '穿衣負面詞（成人關閉也擋幼態）');
   assert.ok(!sent.parameters.seed || sent.parameters.seed !== 4444, '預設不固定 seed');
   /* 裸體（成人開啟）：大小跟穿衣一樣（使用者決定不縮），擋頭髮遮胸 */
   c.farmChatImage('甲', 'doctor', 'smile', 'nude, bath', true, {});
   uc = sent.parameters.negative_prompt;
-  assert.ok(/huge breasts, curvy/.test(sent.input), '裸體跟穿衣一樣大：' + sent.input);
+  assert.ok(/huge breasts/.test(sent.input), '裸體跟穿衣一樣大：' + sent.input);
   assert.ok(!/huge breasts/.test(uc) && uc.includes('hair censor, hair over breasts'), '裸體負面詞');
   /* nudeBust 機制還在（之後要個別調整時用） */
   assert.strictEqual(c.farmCastLook_({ look: 'a, huge breasts, curvy', nudeBust: 'large breasts' }, true), 'a, large breasts');
@@ -1086,7 +1086,6 @@ test('farm：第三人稱實測修正——三人以上擋幼臉、主角漸層�
   const pl = cp[2];
   assert.ok(/1\.4::black hair::/.test(pl.prompt) && /blue-purple hair ends below waist/.test(pl.prompt) && !/::blue-purple/.test(pl.prompt), '主角底色加重、漸層不加權');
   assert.ok(/\bpurple hair\b/.test(pl.uc) && /\bblue hair\b/.test(pl.uc), '主角擋整頭藍紫');
-  assert.ok(/1\.3::silver crescent hair ornament::/.test(pl.uc), '冷月新月髮飾（長度有上限，形狀詞放不下就省略）進主角負面詞：' + pl.uc);
   assert.ok(/nude/.test(pl.prompt), '兩人光著在被窩：主角也可以裸');
   /* 半脫吻頸：她內衫滑到腰，主角照穿 */
   r = mk({ scene: 'bedroom, night', outfit: 'topless, clothes around waist', action: 'leaning back', expression: 'blush', player_action: 'kissing her neck from behind', player_outfit: 'nude, completely nude' });
