@@ -1177,18 +1177,24 @@ function farmImgOthers_(g, ctx) {
 /* 場景小卡裡聊天 AI 已經判斷好的選擇題（全裸、誰動手）直接用英文講給導演，不讓導演再從中文句子猜一次。
    2026-11-30 實測「我從背後抱住她」：小卡寫「主動的人：玩家」導演 8 次有 7 次把 source# 寫反，加這行 8 次全對；全裸偶爾被畫成平常衣服或寫成 naked，加這行都是 nude。
    誰動手：先看 doer；doer 是「無」就看「接觸」那句開頭是誰 */
-function farmCardFacts_(card, third, pname) {
+function farmCardFacts_(card, third, pname, msg) {
   const c = farmCleanCard_(card);
   if (!c) return '';
-  const t = String(c.touch || '');
-  /* 「接觸」那句開頭寫明誰做的（玩家從背後抱住她）比 doer 那格可靠：實測 doer 會填成「互相」或「無」，導演就寫成面對面互抱 */
-  const subj = !t || /^無/.test(t) ? '' : /^玩家(?!的)/.test(t) || (pname && t.indexOf(pname) === 0 && t.charAt(pname.length) !== '的') ? '玩' : /^她(?!的|與|和|跟)/.test(t) ? '她' : '';
-  const who = subj || (/^(玩家|她|互相)/.test(c.doer || '') ? c.doer.charAt(0) : /^(兩人|彼此|互相)/.test(t) ? '互' : '');
-  const behind = third && /從(背後|身後|後面|後方)[^，。；]{0,4}抱/.test(t);
+  const t = String(c.touch || ''), P = '(?:玩家' + (pname ? '|' + String(pname).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '') + ')';
+  /* 誰動手：doer 那格和「接觸」句開頭的人，兩個不打架才講；打架就不講，讓導演照劇情自己讀（實測 46 個從背後抱，doer 只有 4 個填對；接觸句開頭也會是「她將背部緊貼玩家」這種被抱的人） */
+  const subj = !t || /^無/.test(t) ? '' : new RegExp('^' + P + '(?!的)').test(t) ? '玩' : /^她(?!的|與|和|跟)/.test(t) ? '她' : /^(兩人|彼此|互相)/.test(t) ? '互' : '';
+  const d = /^(玩家|她|互相)/.test(c.doer || '') ? c.doer.charAt(0) : '';
+  let who = d && subj && d !== subj ? '' : d || subj;
+  /* 從背後抱：玩家自己說「我從背後／後面…」，或小卡寫「玩家在身後環抱她」＝玩家抱；小卡寫「她在玩家身後抱」＝她抱。她拒絕就不算 */
+  const all = [t, c.pos, c.doing].join('；'), no = c.refuse === '是';
+  const front = new RegExp('正面|面對面|面向' + P).test(all);   /* 她轉過來面對玩家了：照她的回覆，不照玩家原本說的 */
+  const pBehind = !no && (!front && /我[^，。；）)]{0,3}從(背後|身後|後面|後方)/.test(String(msg || '')) || new RegExp('(?<![在從到於向])' + P + '(在|從)?[^，。；]{0,6}(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all));
+  const sBehind = !no && !pBehind && new RegExp('她(在|從)' + P + '?的?(背後|身後|後面|後方)[^，。；]{0,8}(抱|環|擁|摟)').test(all);
+  if (pBehind) who = '玩'; else if (sBehind) who = '她';
   return [
     c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
     !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.',
-    behind ? 'It is a hug from behind: the doer also writes from behind, the receiver back to another.' : ''
+    !third || !(pBehind || sBehind) ? '' : pBehind ? 'It is a hug from behind: the player is behind her (player_action: source#hug, from behind; her action: target#hug, back to another).' : 'It is a hug from behind: she is behind the player (her action: source#hug, from behind; player_action: target#hug, back to another).'
   ].filter(Boolean).join(' ');
 }
 /* 第一人稱多人：看著鏡頭的人補 facing viewer（導演只有一半機率寫；沒寫時三個人躺床上容易畫成彼此相擁、不對鏡頭）。回頭看、背對的不補 */
@@ -1227,7 +1233,7 @@ function farmDirect_(g, ctx, adult) {
     ctx.msg ? P + ' says: ' + String(ctx.msg).slice(0, 300) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(-1500) : '',
     farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : '',
-    farmCardFacts_(ctx.card, third, ctx.pname)
+    farmCardFacts_(ctx.card, third, ctx.pname, ctx.msg)
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
