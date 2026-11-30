@@ -1176,6 +1176,8 @@ function farmDirect_(g, ctx, adult) {
 /* 導演結果只收固定欄位、只留標籤字元（🎲 重抽時前端送回來的也走這裡） */
 /* 導演偶爾寫出假 # 標籤（source#1、target#viewer）：# 後面是數字或 viewer／player 的整個標籤拿掉 */
 function farmNoFakeHash_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(source|target|mutual)#(\d+|viewer|player)$/i.test(x); }).join(', '); }
+/* 第三人稱每人只留第一個 #，其餘拿掉前綴只留動作詞 */
+function farmOneHash_(t) { let seen = false; return String(t || '').split(/\s*,\s*/).map(function (x) { if (!/^(source|target|mutual)#/i.test(x)) return x; if (seen) return x.replace(/^(source|target|mutual)#/i, ''); seen = true; return x; }).join(', '); }
 function farmCleanShot_(v, third) {
   if (Array.isArray(v)) v = v[0];   /* 導演偶爾回一個陣列（把背景人物拆成第二張），只取第一張 */
   if (!v || typeof v !== 'object' || !(v.scene || v.action || v.eyes)) return null;
@@ -1186,6 +1188,7 @@ function farmCleanShot_(v, third) {
   const pxy = third && farmXY_(v.player_xy); if (pxy) o.player_xy = pxy;
   if (Array.isArray(v.picked)) o.picked = v.picked.map(function (x) { return farmCastId_(x).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20); }).filter(Boolean).slice(0, FARM_PARTY_MAX_ - 1);
   if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmNoFakeHash_(farmTags_(x.action, 200)), xy: farmXY_(x.xy) }; });
+  if (third) { ['action', 'player_action'].forEach(function (k) { if (o[k]) o[k] = farmOneHash_(o[k]); }); (o.others || []).forEach(function (x) { x.action = farmOneHash_(x.action); }); }
   return o;
 }
 /* 導演給的 NovelAI 座標（教的是 5×5 格），原樣照用，只擋 0～1 以外與空值；接受 "0.1,0.7"、"(0.1, 0.7)"、[0.1,0.7]、{x,y} */
@@ -1199,7 +1202,7 @@ function farmXY_(v) {
 }
 /* 組提示詞：固定畫風＋導演寫的＋角色欄外觀 */
 /* 多人座標：y 最多 0.7（太靠下緣的人會被畫小或擠出畫面），不加任何字 */
-function farmImgY_(xy) { return xy ? { x: Math.min(Math.max(xy.x, 0.2), 0.8), y: Math.min(xy.y, 0.7) } : null; }   /* 太靠邊或太低的人會被畫小或多出人 */
+function farmImgY_(xy, third) { return xy ? { x: Math.min(Math.max(xy.x, 0.2), 0.8), y: third ? Math.min(xy.y, 0.7) : 0.5 } : null; }   /* 太靠邊的人會被畫小或多出人；第三人稱 y 最多 0.7，第一人稱多人一律中間一排 */
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
@@ -1210,10 +1213,10 @@ function farmImgPrompt_(charId, d, third, look) {
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
   const uc = FARM_IMG_YOUNG_UC_;
   if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
-  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: farmImgY_(p.xy) }; });
+  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: farmImgY_(p.xy, third) }; });
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy) });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
   chars.forEach(function (c) { delete c.look; delete c.male; });
@@ -1223,7 +1226,7 @@ function farmImgPrompt_(charId, d, third, look) {
 }
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
-  const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape';
+  const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape' || (!third && !!p.chars);   /* 第一人稱 2 人以上一律橫圖 */
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (c) { return c.prompt; }).join(' | ') : p.prompt };
 }

@@ -970,9 +970,16 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(cs.others[0].action, 'source#hug, smile');
   /* 導演回陣列時取第一個 */
   assert.strictEqual(c.farmCleanShot_([{ scene: 'balcony', action: 'mutual#kiss' }, { scene: 'indoor', action: 'playing pipa' }], true).action, 'mutual#kiss');
-  /* 多人座標 y 最多 0.7 */
-  const low = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.5 }, others: [{ id: 'doctor', xy: { x: 0.5, y: 0.9 } }] }, false, null);
-  assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.5,"y":0.7}]');
+  /* 第一人稱多人一律 y 0.5；第三人稱 y 最多 0.7；x 限 0.2～0.8 */
+  const low = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.5 }, others: [{ id: 'doctor', xy: { x: 0.9, y: 0.9 } }] }, false, null);
+  assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.8,"y":0.5}]');
+  const low3 = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.9 }, player_xy: { x: 0.7, y: 0.3 } }, true, null);
+  assert.strictEqual(JSON.stringify(low3.chars.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.3}]');
+  /* 第三人稱每人只留第一個 #，第一人稱不動 */
+  const h3 = c.farmCleanShot_({ scene: 'balcony', action: 'embracing, mutual#hug, mutual#kiss', player_action: 'source#kiss, target#hug', others: [{ id: 'doctor', action: 'mutual#hug, source#wave' }] }, true);
+  assert.strictEqual(h3.action, 'embracing, mutual#hug, kiss');
+  assert.strictEqual(h3.player_action, 'source#kiss, hug');
+  assert.strictEqual(h3.others[0].action, 'mutual#hug, wave');
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
 });
@@ -997,7 +1004,8 @@ test('生圖最小版：🎲 重抽用上一張的導演結果不問導演；�
 test('生圖最小版：導演給每人 xy 座標就原樣放進 centers、開 use_coords；缺一個就關', () => {
   const { c, sent } = imgCtx({ scene: 'hot spring', xy: '0.3,0.7', action: 'smile', others: [{ id: 'doctor', xy: '0.7,0.5', action: 'wave' }] });
   c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['doctor'] });
-  assert.strictEqual(JSON.stringify(sent.nai.characters.map((x) => x.center)), '[{"x":0.3,"y":0.7},{"x":0.7,"y":0.5}]');
+  assert.strictEqual(JSON.stringify(sent.nai.characters.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.7,"y":0.5}]');
+  assert.strictEqual(sent.nai.width > sent.nai.height, true);   /* 第一人稱 2 人以上一律橫圖 */
   const ctx = load();
   const two = [{ prompt: 'a', center: { x: 0.3, y: 0.7 } }, { prompt: 'b', center: { x: 0.7, y: 0.5 } }];
   const p = ctx.buildNaiPayload_({ prompt: 'x', characters: two });
@@ -1078,13 +1086,13 @@ test('生圖座標：導演的 xy 括號也認得、空值不當 0、少一人�
   const r = c2.farmChatImage('小紅', 'qianmom', 'shy', '', false, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
   const pay = c2.buildNaiPayload_(sent.nai);
   assert.strictEqual(pay.parameters.use_coords, true);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.3 }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.5 }, { x: 0.8, y: 0.5 }]);
   assert.ok(!/\bnude\b/.test(pay.parameters.characterPrompts[0].prompt));
   c2.callOpenRouterJson_ = () => { throw new Error('不該再問導演'); };
   c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: JSON.parse(JSON.stringify(r.direct)) });
   const pay2 = c2.buildNaiPayload_(sent.nai);
   assert.strictEqual(pay2.parameters.use_coords, true);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay2.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.3 }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay2.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.5 }, { x: 0.8, y: 0.5 }]);
   const one = JSON.parse(JSON.stringify(r.direct)); delete one.others[0].xy;
   c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: one });
   const pay3 = c2.buildNaiPayload_(sent.nai);
