@@ -848,7 +848,7 @@ test('farm：聊天提示詞用文字寫現在是白天還是夜晚', () => {
   const c = load();
   assert.ok(/晚上，天已經黑了/.test(c.farmDayPart_('20:00')) && /不要說「大白天」/.test(c.farmDayPart_('20:00')));
   assert.ok(/下午，白天/.test(c.farmDayPart_('14:30')) && !/大白天/.test(c.farmDayPart_('14:30')));
-  assert.strictEqual(c.farmDayPart_(''), '');
+  assert.ok(/不要提「大白天」/.test(c.farmDayPart_('')), '沒給時間：不要說大白天'); assert.ok(/晚上/.test(c.farmDayPart_('冬天 21:00')), '時間寫在日期裡也認得');
 });
 test('farm：每位角色喜歡的禮物至少 5 樣，而且都是遊戲裡有的東西、不在自己討厭的清單裡', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
