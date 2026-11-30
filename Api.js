@@ -236,6 +236,9 @@ function buildNaiPayload_(params) {
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
   const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || NAI_MAX_STEPS_)), NAI_MAX_STEPS_);
   const center = { x: 0.5, y: 0.5 };
+  /* 角色可以帶 center（0～1）把每個人放在畫面固定位置；有任何一個帶了才打開 use_coords（免費參數，不加錢） */
+  const coords = chars.length > 1 && chars.every(function (c) { return c && c.center; });
+  const at = function (c) { return coords ? { x: Number(c.center.x), y: Number(c.center.y) } : center; };
 
   return {
     input: prompt,
@@ -260,18 +263,18 @@ function buildNaiPayload_(params) {
       noise_schedule: 'karras',
       legacy_v3_extend: false,
       skip_cfg_above_sigma: null,
-      use_coords: false,
+      use_coords: coords,
       seed: seed,
       characterPrompts: chars.map(function (c) {
-        return { prompt: c.prompt, uc: c.uc || '', center: center, enabled: true };
+        return { prompt: c.prompt, uc: c.uc || '', center: at(c), enabled: true };
       }),
       v4_prompt: {
-        caption: { base_caption: prompt, char_captions: chars.map(function (c) { return { char_caption: c.prompt, centers: [center] }; }) },
-        use_coords: false,
+        caption: { base_caption: prompt, char_captions: chars.map(function (c) { return { char_caption: c.prompt, centers: [at(c)] }; }) },
+        use_coords: coords,
         use_order: true
       },
       v4_negative_prompt: {
-        caption: { base_caption: uc, char_captions: chars.map(function (c) { return { char_caption: c.uc || '', centers: [center] }; }) },
+        caption: { base_caption: uc, char_captions: chars.map(function (c) { return { char_caption: c.uc || '', centers: [at(c)] }; }) },
         legacy_uc: false
       },
       negative_prompt: uc

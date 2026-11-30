@@ -1736,6 +1736,9 @@ function farmDrawCast_(name, charId, parts, adult) {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov'), farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
   prompt = farmFrameFirst_(prompt);
+  /* 三人以上（橫圖）每人排在固定位置，由左到右，特徵比較不會跑到別人身上（溫泉三人實測） */
+  const slots = { 3: [0.1, 0.5, 0.9], 4: [0.1, 0.3, 0.7, 0.9], 5: [0.1, 0.3, 0.5, 0.7, 0.9] }[chars ? chars.length : 0];   /* NovelAI 的位置格子只有 0.1／0.3／0.5／0.7／0.9 */
+  if (slots) chars.forEach(function (c, i) { c.center = { x: slots[i], y: 0.5 }; });
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (third ? '' : ', ' + FARM_POV_UC_ + '') + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: Number(parts.seed) > 0 ? Math.floor(Number(parts.seed)) : FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
