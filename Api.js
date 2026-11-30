@@ -214,7 +214,7 @@ function buildNaiPayload_(params) {
   const size = clampNaiSize_(params.width, params.height);
   const chars = (Array.isArray(params.characters) ? params.characters : [])
     .filter(function (c) { return c && String(c.prompt || '').trim(); })
-    .map(function (c) { return params.adultMode === false ? { prompt: stripNudeTags_(String(c.prompt)), uc: c.uc } : c; });   /* 多人時每個人的描述也一樣拿掉裸露標籤 */
+    .map(function (c) { return params.adultMode === false ? { prompt: stripNudeTags_(String(c.prompt)), uc: c.uc, center: c.center } : c; });   /* 多人時每個人的描述也一樣拿掉裸露標籤 */
 
   let prompt = String(params.prompt || '').trim();
   if (params.adultMode === false) prompt = stripNudeTags_(prompt);   /* 成人模式關閉：先把裸露標籤從正面提示詞拿掉，負面詞再擋一次 */
@@ -233,7 +233,9 @@ function buildNaiPayload_(params) {
 
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
   const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || NAI_MAX_STEPS_)), NAI_MAX_STEPS_);
-  const center = { x: 0.5, y: 0.5 };
+  /* 每人都有座標（導演給的）才開 use_coords，原樣放進 centers；少一個就全部置中、關掉座標 */
+  const coords = chars.length > 1 && chars.every(function (c) { return c && c.center && typeof c.center.x === 'number' && typeof c.center.y === 'number'; });
+  const at = function (c) { return coords ? { x: c.center.x, y: c.center.y } : { x: 0.5, y: 0.5 }; };
 
   return {
     input: prompt,
@@ -258,18 +260,18 @@ function buildNaiPayload_(params) {
       noise_schedule: 'karras',
       legacy_v3_extend: false,
       skip_cfg_above_sigma: null,
-      use_coords: false,
+      use_coords: coords,
       seed: seed,
       characterPrompts: chars.map(function (c) {
-        return { prompt: c.prompt, uc: c.uc || '', center: center, enabled: true };
+        return { prompt: c.prompt, uc: c.uc || '', center: at(c), enabled: true };
       }),
       v4_prompt: {
-        caption: { base_caption: prompt, char_captions: chars.map(function (c) { return { char_caption: c.prompt, centers: [center] }; }) },
-        use_coords: false,
+        caption: { base_caption: prompt, char_captions: chars.map(function (c) { return { char_caption: c.prompt, centers: [at(c)] }; }) },
+        use_coords: coords,
         use_order: true
       },
       v4_negative_prompt: {
-        caption: { base_caption: uc, char_captions: chars.map(function (c) { return { char_caption: c.uc || '', centers: [center] }; }) },
+        caption: { base_caption: uc, char_captions: chars.map(function (c) { return { char_caption: c.uc || '', centers: [at(c)] }; }) },
         legacy_uc: false
       },
       negative_prompt: uc
