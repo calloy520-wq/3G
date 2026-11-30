@@ -1249,3 +1249,12 @@ test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的�
   assert.strictEqual(r.chars[1].uc, Y + ', single hair bun');
   assert.strictEqual(r.chars[2].uc, Y);
 });
+test('Farm.html：第四章後農場有工寮，三娘住工寮（人在哪、聊天地點、工寮面板），之前在黑街', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/get where\(\) \{ return S && S\.story && S\.story\.guards \? 'shed' : 'black'; \}/.test(html));
+  assert.ok(/MAPS\.farm = buildFarm\(lv, shedOn\(\)\)/.test(html));
+  assert.ok(/st\.guards = 1;[^\n]*\n\s*MAPS\.farm = buildFarm\(S\.houseLv \|\| 1, true\)/.test(html));
+  assert.ok(/shed: \{ name: '工寮', title: '農場旁的工寮'/.test(html));
+  assert.ok(/if \(id === 'shed'\) return openShed\(say\);/.test(html));
+  assert.ok(!/id === 'black' && story\(\)\.guards/.test(html));
+});
