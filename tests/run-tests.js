@@ -1418,3 +1418,13 @@ test('審查 PR10-12（2026-12-01）：工寮不壓在大溫泉上；上一回�
   assert.ok(/function lastWear\(st, id\) \{[^\n]*t\.d === S\.day && \(!t\.p \|\| t\.p === String\(chatPlace\(id\)\)\.slice\(0, 12\)\)/.test(html));
   assert.ok(/p: String\(chatPlace\(id\)\)\.slice\(0, 12\) \}\);/.test(html));
 });
+test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
+  const c = load();
+  assert.strictEqual(c.farmNude_('naked'), 'nude');
+  assert.strictEqual(c.farmNude_('completely naked, red hanfu'), 'nude, red hanfu');
+  assert.strictEqual(c.farmNude_('naked towel'), 'naked towel');
+  const d = c.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', outfit: 'naked', action: 'lying', others: [{ id: 'x', outfit: 'naked', action: 'sitting' }] }, false);
+  assert.strictEqual(d.outfit, 'nude');
+  assert.strictEqual(d.others[0].outfit, 'nude');
+  ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
+});

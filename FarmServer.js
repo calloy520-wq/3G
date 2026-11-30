@@ -1161,7 +1161,7 @@ const FARM_IMG_STYLE_ = 'ancient chinese setting';
 /* 畫風尾巴（Alsea 2026-11-30：越少越好）：不用 Api 的共用畫風組與品質詞，只放這幾個 */
 const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', anime: 'anime screencap, cinematic lighting, masterpiece' };
 /* 遊戲聊天圖的基本負面（精簡）：品質、浮水印文字、馬賽克、畫風（不要寫實、3D、草稿、黑白）、肢體 */
-const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy';
+const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy, bad hands, bad feet, extra toes, extra limbs, deformed, fused fingers';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 /* 聊天 AI 與導演用的模型（OpenRouter 名稱）。要升級只改這兩行 */
 const FARM_CHAT_MODEL_ = 'google/gemini-3.1-flash-lite';
@@ -1459,16 +1459,18 @@ function farmTrioHash_(o) {
   if (!k || pick(o.player_action) !== k) return;
   (o.others || []).forEach(function (x) { if (pick(x.action) !== k) return; x.action = String(x.action).split(/\s*,\s*/).map(function (y) { return y.toLowerCase() === k ? (/french/.test(k) ? 'leaning in, tongue out' : 'leaning in') : y; }).join(', '); });
 }
+/* 沒穿衣服統一寫 nude：導演常寫 naked，那不是 Danbooru 標籤，NovelAI 會畫成裹浴巾、披睡袍（Alsea 2026-12-01 同意） */
+function farmNude_(t) { return String(t || '').split(/\s*,\s*/).map(function (x) { return /^((fully|completely|totally) )?naked$/i.test(x) ? 'nude' : x; }).join(', '); }
 function farmCleanShot_(v, third) {
   if (Array.isArray(v)) v = v[0];   /* 導演偶爾回一個陣列（把背景人物拆成第二張），只取第一張 */
   if (!v || typeof v !== 'object' || !(v.scene || v.action || v.eyes)) return null;
   const o = {};
-  ['eyes', 'scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmNoFakeHash_(farmTags_(v[k], 300)); if (t) o[k] = t; });
+  ['eyes', 'scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmNude_(farmNoFakeHash_(farmTags_(v[k], 300))); if (t) o[k] = t; });
   if (v.orientation === 'landscape') o.orientation = 'landscape';
   const xy = farmXY_(v.xy); if (xy) o.xy = xy;
   const pxy = third && farmXY_(v.player_xy); if (pxy) o.player_xy = pxy;
   if (Array.isArray(v.picked)) o.picked = v.picked.map(function (x) { return farmCastId_(x).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20); }).filter(Boolean).slice(0, FARM_PARTY_MAX_ - 1);
-  if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmNoFakeHash_(farmTags_(x.action, 200)), xy: farmXY_(x.xy) }; });
+  if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: farmCastId_(x.id).replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), outfit: farmNude_(farmTags_(x.outfit, 200)), expression: farmTags_(x.expression, 100), action: farmNude_(farmNoFakeHash_(farmTags_(x.action, 200))), xy: farmXY_(x.xy) }; });
   /* 第一人稱只有她一個人、寫了 tongue out 卻沒寫 incoming kiss：補上 incoming kiss，不然像吐舌頭（Alsea 2026-11-30 同意，只限單女；多人照導演寫的） */
   if (!third) { if (o.action) o.action = farmNoViewerBody_(o.action); if (!(o.others || []).length && o.action && /\btongue out\b/i.test(o.action) && !/\bincoming kiss\b/i.test(o.action) && !/#/.test(o.action)) o.action = 'incoming kiss, ' + o.action; (o.others || []).forEach(function (x) { x.action = farmNoViewerBody_(x.action); }); const e = farmEyesAngle_(o.eyes, [o.action || ''].concat((o.others || []).map(function (x) { return x.action || ''; }))); if (e) o.eyes = e; }
   if (third) { ['action', 'player_action'].forEach(function (k) { if (o[k]) o[k] = farmOneHash_(o[k]); }); (o.others || []).forEach(function (x) { x.action = farmOneHash_(x.action); }); }
