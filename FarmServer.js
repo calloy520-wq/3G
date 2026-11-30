@@ -461,7 +461,7 @@ const FARM_CAST_ = {
   doctor: { name: '白芷', moods: ['smile'],
     harem: '溫柔地說「只要妳們身子健康就好」，盯著全家人按時吃飯睡覺',
     persona: '桃源鎮醫館的女大夫，二十多歲。溫柔沉穩、醫術高明，說話輕聲細語；但對不聽話、不愛惜身體的病人非常兇，會邊包紮邊碎念。喜歡曬草藥、泡茶。',
-    look: 'black hair, single white streak, low bun, grey eyes, huge breasts',
+    look: 'black hair, single white streak, low bun, grey eyes, 1.4::huge breasts::',
     outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
     expr: 'gentle smile' },
   smith: { name: '劉鐵英', moods: ['smile'],
@@ -1096,6 +1096,9 @@ const FARM_IMG_STYLE_ = 'ancient chinese setting';
 /* 畫風尾巴（Alsea 2026-11-30：越少越好）：不用 Api 的共用畫風組與品質詞，只放這幾個 */
 const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', anime: 'anime screencap, cinematic lighting, masterpiece' };
 const FARM_IMG_UC_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, monochrome, sketch';
+/* 胸部大小（Alsea 2026-11-30：大家不能一樣大）：照角色欄寫的大小，各自負面詞擋掉別的大小 */
+const FARM_BUST_UC_ = { medium: 'large breasts, huge breasts', large: 'huge breasts, flat chest', huge: 'small breasts, medium breasts' };
+function farmBustUc_(look) { const m = String(look || '').match(/\b(medium|large|huge) breasts/); return m ? FARM_BUST_UC_[m[1]] : ''; }
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 const FARM_DIRECTOR_ = [
   'You are the picture director of an ancient-China farming romance game. Everyone is an adult over twenty. Work in these steps, then output the JSON.',
@@ -1175,13 +1178,13 @@ function farmImgPrompt_(charId, d, third, look) {
   const girls = 1 + others.length + (extras.length - xb) + (third && !male ? 1 : 0), boys = xb + (male ? 1 : 0), n = girls + boys;
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
   const line = function (p) { return [p.look, p.outfit, p.expression, p.place, p.action].filter(Boolean).join(', '); };
-  const uc = FARM_IMG_UC_ + ', ' + FARM_IMG_YOUNG_UC_;
+  const uc = FARM_IMG_UC_ + ', ' + FARM_IMG_YOUNG_UC_ + (n === 1 && farmBustUc_(her.look) ? ', ' + farmBustUc_(her.look) : '');
   if (n === 1) return { prompt: [count, 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
-  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), uc: FARM_IMG_YOUNG_UC_, center: p.xy || null }; })
+  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), uc: [FARM_IMG_YOUNG_UC_, farmBustUc_(p.look)].filter(Boolean).join(', '), center: p.xy || null }; })
     .concat(extras.map(function (x) { return { prompt: (x.gender === 'boy' ? 'boy, ' : 'girl, ') + line(x), uc: x.gender === 'boy' ? '' : FARM_IMG_YOUNG_UC_, center: x.xy || null }; }));
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_place, d.player_action].filter(Boolean).join(', '), uc: male ? '' : FARM_IMG_YOUNG_UC_, center: d.player_xy || null });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_place, d.player_action].filter(Boolean).join(', '), uc: male ? '' : [FARM_IMG_YOUNG_UC_, farmBustUc_(farmPlayerBody_(look))].filter(Boolean).join(', '), center: d.player_xy || null });
   }
   return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc };
 }

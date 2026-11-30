@@ -944,7 +944,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const r = c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: '一起泡吧', reply: '好啊', view: 'pov' });
   const g = vm.runInContext('FARM_CAST_', c).qianmom;
   assert.strictEqual(sent.nai.prompt, '1girl, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down, anime painting, pastel colors, masterpiece');
-  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_UC_', c) + ', ' + vm.runInContext('FARM_IMG_YOUNG_UC_', c));
+  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_UC_', c) + ', ' + vm.runInContext('FARM_IMG_YOUNG_UC_', c) + ', huge breasts, flat chest');
   assert.ok(/FIRST PERSON/.test(sent.sys) && !/THIRD PERSON/.test(sent.sys) && !/player_action/.test(sent.sys));
   assert.strictEqual(r.direct.action, 'looking at viewer, hair down');
 });
