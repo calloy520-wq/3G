@@ -446,10 +446,10 @@ test('farm：圖鑑卡物品描述——AI 只填 item／look／marks，伺服�
   const mats = [{ k: 'silk', name: '蠶絲', n: 2, value: 80 }];
   const ok = { ok: true, name: '蓮花香包', emoji: '🌸', desc: 'x', kind: 'gift', uses: { silk: 1 }, out: 1, quality: 'mid' };
   let r = run(Object.assign({ icon: { item: 'silk sachet', look: 'pink embroidered silk, round', marks: ['lotus pattern', 'green tassel', 'gold bell'] } }, ok)).farmInvent('小紅', mats, '香包', {});
-  assert.strictEqual(r.icon, 'pink embroidered silk, round silk sachet, lotus pattern, green tassel', '最多 2 個特徵');
+  assert.strictEqual(r.icon, 'silk sachet, pink embroidered silk, round, lotus pattern, green tassel', '最多 2 個特徵');
   assert.ok(sys[0].includes('"item"') && sys[0].includes('"marks"') && sys[0].includes('不寫背景'), '系統提示詞要求固定格式與規則');
   r = run(Object.assign({ icon: { item: 'Cake', look: 'peach, on a blue porcelain plate', marks: ['held by a girl', 'wooden table background'] } }, ok)).farmInvent('小紅', mats, '蛋糕', {});
-  assert.strictEqual(r.icon, 'peach cake, on a blue porcelain plate', '含人、手、桌子、背景的整段丟掉，器皿保留');
+  assert.strictEqual(r.icon, 'cake, peach, on a blue porcelain plate', '含人、手、桌子、背景的整段丟掉，器皿保留');
   r = run(Object.assign({ icon: 'a bowl of pudding, text, frame, many cups' }, ok)).farmInvent('小紅', mats, '布丁', {});
   assert.strictEqual(r.icon, 'a bowl of pudding', '舊格式一句話也照同一套清掉');
   r = run(Object.assign({ icon: { item: 'girl', look: 'red' } }, ok)).farmInvent('小紅', mats, 'x', {});

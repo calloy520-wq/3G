@@ -15,11 +15,11 @@
 "icon": { "item": "silk sachet", "look": "pink embroidered silk, round", "marks": ["lotus pattern", "green tassel"] }
 ```
 - `item`：成品本體的英文名詞（一樣東西）。
-- `look`：材質、顏色、形狀，10 字內。食物飲料可以寫器皿（`on a blue porcelain plate`、`in a celadon bowl`），伺服器會把 on／in／with 開頭的段落放到本體後面。
+- `look`：材質、顏色、形狀，10 字內。食物飲料可以寫器皿（`on a blue porcelain plate`、`in a celadon bowl`），本體永遠放最前面，後面接材質顏色形狀、再接特徵；長工具寫 lying diagonally（斜放才填得滿方卡）。
 - `marks`：1～2 個最明顯的特徵，多的丟掉。
 - 不寫：背景、場景、桌子、人、手、文字、外框、光線、畫風、第二樣東西、味道、用途。
 
-伺服器組出來：`pink embroidered silk, round silk sachet, lotus pattern, green tassel`（最多 100 字，整段放得下才放、不切半個字）。
+伺服器組出來（本體在最前面）：`silk sachet, pink embroidered silk, round, lotus pattern, green tassel`（最多 120 字，整段放得下才放、不切半個字）。
 逗號分段裡只要有禁字（background、table、girl、hand、text、frame、multiple…）整段丟掉；本體本身是禁字就留空，畫圖時改用中文名稱請 AI 照同一套格式補寫。舊存檔裡的一句英文 `iconEn` 也走同一套清理。
 
 ## 固定模板（只換 `{item}`）
@@ -35,3 +35,8 @@
 
 ## 改規則時
 改了上面任何一項，要一起改 `tests/run-tests.js` 的「圖鑑卡物品描述」測試和本檔。
+
+## 固定物品圖示重畫（2026-11-30 Alsea 決定全部重畫）
+- 描述表 `tools/icon-cards.json`（127 項：120 個物品 `i_*`＋7 個工作模式 `work_*`），格式同上。
+- `node tools/icon-card-batch.js 輸出資料夾 [代號...] [--dry]`：照遊戲同一套 `FARM_ICON_CARD_`＋`farmIconSpec_` 一張一張畫（嚴格串行，nai-gen.js 每張查額度與 Anlas，出錯就停；已經畫好的跳過，可以接著畫）。要先找大總管排隊。
+- 樣本學到的：寫「cute」時動物做的料理容易畫成一隻可愛動物（蜜汁烤鴨變成鴨子果凍），料理要寫切好、擺盤的樣子（sliced、carved）；礦石要寫「rough rock chunk with … crystals」才不會變成圓球。
