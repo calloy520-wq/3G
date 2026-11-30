@@ -1204,12 +1204,13 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const c = Object.assign({}, ctx || {}, { mood: mood });
   const third = c.view === 'third';
   const heatOn = farmHeat_(c.heat, adult) !== 'std';
-  /* 大膽／全開：玩家說的脫衣、光著也算（標準照舊只認她的回覆） */
-  const guardText = [c.reply, farmCardText_(c.card), heatOn ? c.msg : ''].join(' ');
+  /* 玩家明說光著（在被窩、池子裡）：每一級都算，蓋過上一張的睡衣或衣服（Alsea：光著不寫光著還能寫什麼）。大膽／全開另外連玩家說的脫衣也算 */
+  const saidBare = /光著|光溜溜|赤裸|裸身|裸著|一絲不掛|脫光/.test(String(c.msg || '')) && /被窩|床|臥房|同床|溫泉|泡湯|泡澡|浴/.test([c.place, c.msg, farmCardText_(c.card)].join(' '));
+  const guardText = [c.reply, farmCardText_(c.card), heatOn || saidBare ? c.msg : ''].join(' ');
   const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;
-  /* 全開／大膽：玩家明說光著（在被窩、池子裡）而導演還是寫睡衣或沒寫，就照玩家的話畫成光著，蓋過上一張的睡衣 */
-  if (d && heatOn && /光著|光溜溜|赤裸|裸身|裸著|一絲不掛|脫光/.test(String(c.msg || '')) && /被窩|床|臥房|同床|溫泉|泡湯|泡澡|浴/.test([c.place, c.msg, farmCardText_(c.card)].join(' ')) && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
+  if (d && saidBare && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
   const fb = (c.reply || c.msg) && !(d && (d.scene || d.action)) ? farmGuardShot_(farmFallbackShot_(g, c, mood, scene), guardText, c.place, '') : null;   /* 導演失敗：照地點和小卡穿著 */
+  if (fb && saidBare && !FARM_NUDE_RE_.test(String(fb.outfit || ''))) fb.outfit = 'nude, completely nude';
   const parts = d && (d.scene || d.action) ? d : fb ? Object.assign(fb, { action: third ? 'standing close together, looking at each other' : fb.action }) : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
   if (third && d) d.action = String(d.action || '').replace(/,?\s*pov hands/gi, '');   /* 第三人稱主角入鏡，沒有「鏡頭的手」 */
   if (third) { parts.player = farmTags_(String(d && d.player_action || '').replace(/,?\s*pov hands/gi, ''), 160) || 'standing beside her, smiling'; parts.look = c.look; const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(d && d.outfit || ''))); if (po) parts.playerOutfit = po; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */

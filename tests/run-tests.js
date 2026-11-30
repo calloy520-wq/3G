@@ -1163,18 +1163,22 @@ test('farm：第一人稱互動看得到——她抱妳、親額頭補上鏡頭�
   assert.ok(!/#|player/.test(c.farmPovContact_("source#kissing, target#forehead, player's shoulder")), '沒有 # 也沒有 player');
 });
 
-test('farm：尺度膠囊拉開差距——大膽主動撩、全開照玩家說的光著蓋過睡衣、標準照舊', () => {
-  const run = (heat) => {
+test('farm：尺度膠囊拉開差距——大膽主動撩；玩家明說光著每一級都畫光著（蓋過睡衣）', () => {
+  const run = (heat, msg, adult) => {
     const st = farmStubs(); const calls = [];
     st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
     st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
     st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ scene: 'bedroom, night', outfit: 'thin white silk sleepwear', action: 'lying on bed, pov hands#touching waist', expression: 'blush' }) } }] })); return resp(200, ''); } };
     const c = load(st);
-    c.farmChatImage('甲', 'qianmom', 'shy', '', true, { heat, msg: '（在被窩裡光著身子從背後抱住妳）', reply: '妳這身子真燙人。', place: '玩家家裡的臥房，夜裡大家擠在同一張床上' });
+    c.farmChatImage('甲', 'qianmom', 'shy', '', adult !== false, { heat, msg: msg || '（在被窩裡光著身子從背後抱住妳）', reply: '妳這身子真燙人。', place: '玩家家裡的臥房，夜裡大家擠在同一張床上' });
     return { input: calls.filter(x => /novelai/.test(x.u)).pop().body.input, chat: c.FARM_ROMANCE_RULE_(true, 'f', heat) };
   };
   const std = run('std'), bold = run('bold'), max = run('max');
-  assert.ok(/sleepwear/.test(std.input) && !/completely nude/.test(std.input), '標準：照她的回覆（她沒說光著）');
+  assert.ok(/completely nude/.test(std.input) && !/sleepwear/.test(std.input), '標準：玩家明說光著也是光著，不是尺度問題');
+  const plain = run('std', '（鑽進被窩從背後抱住妳）');
+  assert.ok(/sleepwear/.test(plain.input) && !/completely nude/.test(plain.input), '沒說光著就照接續的睡衣');
+  const off = run('std', null, false);
+  assert.ok(!/completely nude/.test(off.input) && /convenient censoring/.test(off.input), '成人模式關閉：光著照樣用遮擋');
   assert.ok(/completely nude/.test(max.input) && !/sleepwear/.test(max.input), '全開：玩家說光著就光著，蓋過睡衣');
   assert.ok(/completely nude/.test(bold.input), '大膽：玩家說的光著也算');
   assert.ok(/pov hands, touching waist/.test(max.input) && !/hands#/.test(max.input), 'pov hands# 寫歪的修好');
