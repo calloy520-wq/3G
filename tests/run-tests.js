@@ -968,7 +968,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.strictEqual(pl.parameters.negative_prompt, vm.runInContext('FARM_IMG_UC_', c) + ', loli, child, childlike, baby face, aged down, 1boy, 2girls');
   /* 多人：每人負面只有防幼化（互放特徵試過：特徵不混但各自的招牌特徵也被壓掉，先不用） */
   const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor', place: 'right' }], place: 'left' }, false, null);
-  assert.ok(m.chars.every((x) => x.uc === vm.runInContext('FARM_IMG_YOUNG_UC_', c)));
+  assert.ok(m.chars.every((x) => x.uc.indexOf(vm.runInContext('FARM_IMG_YOUNG_UC_', c)) === 0));
   assert.ok(m.chars.every((x) => !/\b(left|right)\b/.test(x.prompt)), '導演的 place 字不接進角色欄');
   /* 第一人稱多人親鏡頭才擋側臉、看別處；單人、第三人稱、沒親吻都不加 */
   const Y = vm.runInContext('FARM_IMG_YOUNG_UC_', c);
@@ -1221,4 +1221,18 @@ test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；�
   assert.strictEqual(e.player_action, 'facing another, mutual#kiss');
   const f = ctx.farmCleanShot_({ scene: 'bedroom', action: 'sitting, target#hug', player_action: 'sitting, source#hug' }, true);
   assert.strictEqual(f.action, 'sitting, target#hug');
+});
+test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的角色負面；髮色不同不動', () => {
+  const ctx = load(), Y = 'loli, child, childlike, baby face, aged down';
+  const look = { gender: 'f', body: 'black hair, very long hair, blue-purple hair ends, amber eyes, large breasts, silver hairpin' };
+  const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
+  assert.strictEqual(p.chars[0].uc, Y + ', very long hair, blue-purple hair ends, silver hairpin');
+  assert.strictEqual(p.chars[1].uc, Y + ', single hair bun');
+  const q = ctx.farmImgPrompt_('casino', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
+  assert.strictEqual(q.chars[0].uc, Y);
+  assert.strictEqual(q.chars[1].uc, Y);
+  const r = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', others: [{ id: 'doctor', action: 'sitting' }, { id: 'meier', action: 'sitting' }] }, false, null);
+  assert.strictEqual(r.chars[0].uc, Y + ', single white streak, low bun');
+  assert.strictEqual(r.chars[1].uc, Y + ', single hair bun');
+  assert.strictEqual(r.chars[2].uc, Y);
 });

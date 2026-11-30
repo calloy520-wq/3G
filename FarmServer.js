@@ -1309,6 +1309,19 @@ function farmXY_(v) {
 /* 組提示詞：固定畫風＋導演寫的＋角色欄外觀 */
 /* 多人座標：y 最多 0.7（太靠下緣的人會被畫小或擠出畫面），不加任何字 */
 function farmImgY_(xy, third) { return xy ? { x: Math.min(Math.max(xy.x, 0.2), 0.8), y: Math.min(Math.max(xy.y, 0.5), 0.7) } : null; }   /* 太靠邊或太低的人會被畫小或多出人；放後排（y<0.5）會被畫成遠處小人、還多冒一個（2026-11-30 同種子對照；第一人稱膝枕也常被放後排） */
+/* 同框兩人髮色一樣（黑髮就有 7 位＋常見的黑髮主角）時髮型會互相串：髮簪跑到對方頭上、盤髻的人變長髮。
+   只對「髮色相同」的兩人，把對方的髮型／髮飾標籤（不含髮色）放進自己的角色負面；髮色不同的人不動、自己有的標籤不放 */
+const FARM_HAIR_COLOR_RE_ = /^(?:(?:very )?(?:long|short|medium) )?(?:straight |wavy )?((?:dark |light )?(?:black|brown|silver|white|red|pink|purple|blue|green|orange|grey|gray|peach|auburn|blonde|blond)) hair$/i;
+const FARM_HAIR_STYLE_RE_ = /\b(hair|bun|ponytail|braids?|twintails|updo|side up|bangs|streak|hairpin|ribbon|bob cut)\b/i;
+function farmHairApart_(chars) {
+  const info = chars.map(function (c) { const t = String(c.look || '').split(/\s*,\s*/).filter(Boolean), m = t.map(function (x) { return FARM_HAIR_COLOR_RE_.exec(x); }).filter(Boolean)[0]; return { color: m ? m[1].toLowerCase() : '', tags: t, style: t.filter(function (x) { return FARM_HAIR_STYLE_RE_.test(x) && !FARM_HAIR_COLOR_RE_.test(x); }) }; });
+  chars.forEach(function (c, i) {
+    if (c.male || !info[i].color) return;
+    const add = [];
+    info.forEach(function (o, j) { if (j !== i && o.color === info[i].color) o.style.forEach(function (x) { if (info[i].tags.indexOf(x) < 0 && add.indexOf(x) < 0) add.push(x); }); });
+    if (add.length) c.uc = [c.uc].concat(add).filter(Boolean).join(', ');
+  });
+}
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
@@ -1332,6 +1345,7 @@ function farmImgPrompt_(charId, d, third, look) {
   /* 兩人上下疊在同一條直線（x 相同）會被畫成上下兩格漫畫，導演偶爾還把兩人放在同一點：左右錯開。高度照導演給的不動（推倒時導演把上面的人放上面，以前這裡拉成同高就變成並躺） */
   chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: c.center.y }; o.center = { x: x + 0.1, y: o.center.y }; } }); });
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
+  farmHairApart_(chars);
   chars.forEach(function (c) { delete c.look; delete c.male; });
   /* 第一人稱多人一起親鏡頭（導演寫了 incoming kiss）：負面擋側臉、看別處，免得她們互親（Alsea 2026-11-30 同意） */
   const groupKiss = !third && [her].concat(others).some(function (p) { return /\bincoming kiss\b/.test(p.action); });
