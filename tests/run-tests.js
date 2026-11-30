@@ -1314,7 +1314,7 @@ test('farmTrioHash_：第三人稱三人同一個 mutual# 吻，只留玩家和�
 });
 test('小卡 head：玩家的嘴在她身上（舔、親、咬、聞）時不採用；第三人稱嘴在後腦／後頸／背＝她背對玩家，她轉身就照她的', () => {
   const ctx = load();
-  assert.strictEqual(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, true, 'Alsea', '我舔她的眉毛'), '');
+  assert.strictEqual(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, true, 'Alsea', '我舔她的眉毛'), 'The player is the doer: any source# goes in player_action, its target# in her action.');   /* head 不採用；玩家自己說動手＝玩家 */
   assert.strictEqual(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, false, 'Alsea', '我輕咬她的脖子'), '');
   assert.ok(/head on another's chest/.test(ctx.farmCardFacts_({ head: '玩家枕她的胸口' }, true, 'Alsea', '我躺在她胸口，兩人肌膚相親')));
   const a = ctx.farmRearFix_({ action: 'lying on side, facing another, target#bite', player_action: 'facing another, source#bite' }, true, { msg: '我咬她的後腦勺', reply: '（她縮了縮肩膀）', card: { pos: '兩人面對面' } });
@@ -1326,4 +1326,25 @@ test('小卡 head：玩家的嘴在她身上（舔、親、咬、聞）時不採
   assert.strictEqual(c.action, 'facing another');
   const d = ctx.farmRearFix_({ action: 'facing viewer' }, false, { msg: '我咬她的後腦勺' });
   assert.strictEqual(d.action, 'facing viewer');
+});
+test('玩家自己說「我舔她…」＝玩家動手：小卡 doer 填互相也照玩家；導演寫反就換；舔屁股她趴著背對', () => {
+  const c = load();
+  assert.strictEqual(c.farmPlayerDoes_('（兩人全裸）我舔她的屁股', {}), '屁股');
+  assert.strictEqual(c.farmPlayerDoes_('我親她', {}), null);   /* 一般親吻照舊 */
+  assert.strictEqual(c.farmPlayerDoes_('我吻妳的嘴唇', {}), null);
+  assert.strictEqual(c.farmPlayerDoes_('我要她舔我', {}), null);
+  assert.strictEqual(c.farmPlayerDoes_('我咬她的耳朵', { refuse: '是' }), null);
+  assert.ok(/The player is the doer/.test(c.farmCardFacts_({ doer: '互相', touch: '她讓玩家舔' }, true, 'Alsea', '我舔她的大腿')));
+  assert.ok(!/The player is the doer/.test(c.farmCardFacts_({ doer: '她' }, false, 'Alsea', '我舔她的大腿')));   /* 第一人稱沒有 # 方向 */
+  const o = c.farmDoerFix_({ action: 'lying on back, spread legs, source#licking', player_action: 'kneeling, target#licking' }, true, { msg: '我舔她的屁股', card: { doer: '互相' } });
+  assert.strictEqual(o.action, 'target#licking, lying on stomach, back to another');
+  assert.strictEqual(o.player_action, 'kneeling, source#licking');
+  const m = c.farmDoerFix_({ action: 'sitting, mutual#licking', player_action: 'mutual#licking' }, true, { msg: '我舔她的脖子' });
+  assert.strictEqual(m.action, 'sitting, target#licking');
+  assert.strictEqual(m.player_action, 'source#licking');
+  const k = c.farmDoerFix_({ action: 'mutual#kiss', player_action: 'mutual#kiss' }, true, { msg: '我親她' });
+  assert.strictEqual(k.action, 'mutual#kiss');
+  const p = c.farmDoerFix_({ action: 'straddling, looking down at viewer' }, false, { msg: '我舔她的屁股' });
+  assert.strictEqual(p.action, 'lying on stomach, looking back at viewer');
+  assert.strictEqual(c.farmDoerFix_({ action: 'lying on side, looking down at viewer' }, false, { msg: '我舔她的屁股' }).action, 'lying on side, looking back at viewer');   /* 她回覆寫側躺：照側躺 */
 });
