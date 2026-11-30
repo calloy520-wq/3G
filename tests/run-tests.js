@@ -1006,11 +1006,24 @@ test('生圖最小版：成人模式關閉時導演被告知不露點，開啟�
   c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'third', story: '一起泡湯' });
   assert.ok(/Adult mode is on/.test(sent.sys) && /THIRD PERSON/.test(sent.sys) && !/\b(KEYS|OUTPUT|CONTACT)\b|STEP 2 VIEW/.test(sent.sys));
 });
-test('生圖最小版：事件導演失敗退回預設畫面，同框的人保留且不超過上限（她＋4）', () => {
+test('生圖最小版：事件導演失敗退回預設畫面，同框的人保留且不超過生圖上限（3 人）', () => {
   const { c, sent } = imgCtx(null);
   c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'pov', story: '一起泡湯', others: ['hongling', 'xue', 'cuiwei', 'seed', 'ranch', 'tavern'] });
-  assert.ok(/^5girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 5);
+  assert.ok(/^3girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 3);
   assert.ok(sent.nai.prompt.includes('onsen'));
+});
+test('生圖同框最多 3 人：人多時導演先挑 picked，只畫挑到的；第三人稱主角也算一位', () => {
+  const pick = { scene: 'bed', action: 'lying', picked: ['tavern', 'xue'], others: [{ id: 'tavern', action: 'hug' }, { id: 'xue', action: 'sleep' }, { id: 'cuiwei', action: 'x' }] };
+  let r = imgCtx(pick);
+  r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
+  assert.ok(/"picked"/.test(r.sent.sys) && /at most 2 of/.test(r.sent.sys));
+  assert.ok(/^3girls,/.test(r.sent.nai.prompt) && r.sent.nai.characters.length === 3 && /wavy hair/.test(r.sent.nai.characters[1].prompt));
+  r = imgCtx(pick);
+  r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'third', look: { base: 'a', outfit: 'robe' }, others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
+  assert.ok(/at most 1 of/.test(r.sent.sys) && r.sent.nai.characters.length === 3 && /^3girls,/.test(r.sent.nai.prompt));
+  r = imgCtx({ scene: 'yard', action: 'smile', others: [{ id: 'xue', action: 'wave' }] });
+  r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['xue'] });
+  assert.ok(!/"picked"/.test(r.sent.sys) && r.sent.nai.characters.length === 2);
 });
 test('生圖座標：導演的 xy 括號也認得、空值不當 0、少一人就整張關座標、成人關閉與 🎲 重抽都保留座標', () => {
   const c = load();
