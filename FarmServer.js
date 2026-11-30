@@ -1212,10 +1212,10 @@ function farmIconSheet_() {
   }
   return sh;
 }
-// 圖鑑卡固定模板：單一物品置中、淡羊皮紙淡水彩背景，跟 V4.5 立繪同一套畫風；每張只換 {item}
+// 圖鑑卡固定模板：單一物品置中、畫大填滿畫面（小格子才看得清楚）、淡羊皮紙淡水彩背景，跟 V4.5 立繪同一套畫風；每張只換 {item}
 const FARM_ICON_CARD_ = {
-  prompt: 'no humans, still life, single object, centered, {item}, object focus, light parchment background, soft watercolor wash background, ethereal, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background',
-  uc: 'people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped'
+  prompt: 'no humans, still life, single object, centered, close-up, {item}, object focus, large object filling the frame, light parchment background, soft watercolor wash background, ethereal, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background',
+  uc: 'people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped, small object, empty space'
 };
 // 畫一張道具圖示（大圖只回傳前端，前端縮小後用 farmSetInventIcon 存）
 function farmInventIcon(name, iconEn, adult, zhName) {
