@@ -1798,8 +1798,10 @@ function farmKeepOrnament_(parts, story) {
 }
 /* 親密場景（泡澡、溫泉、被窩、床上、裸身）不拿東西（Alsea 2026-11-30：錢金鈴拿著扇子泡澡很怪）：手持物品（扇子、笛子、兵器、書、算盤…）拿掉，
    劇情自己提到那樣東西才留；髮飾這類戴在身上、認得出是誰的小配件不動。兩個視角共用 */
-const FARM_HELD_RE_ = /\b(fan|flute|sword|spear|blade|dagger|saber|halberd|bow|quiver|whip|book|scroll|abacus|ledger|brush|pipa|guqin|zither|lute|instrument|umbrella|parasol|pipe|hammer|tongs|hoe|basket|medicine box|dice|weapon)s?\b/i;
-const FARM_HELD_ZH_ = { fan: '扇', flute: '笛|簫', sword: '劍', spear: '槍|矛', blade: '刀', dagger: '匕首|刀', saber: '刀', halberd: '戟', bow: '弓', quiver: '箭', whip: '鞭', book: '書|冊', scroll: '卷|信', abacus: '算盤', ledger: '帳', brush: '筆', pipa: '琵琶', guqin: '琴', zither: '琴|箏', lute: '琵琶|琴', instrument: '琴|琵琶|笛|簫', umbrella: '傘', parasol: '傘', pipe: '煙', hammer: '鎚|錘', tongs: '鉗', hoe: '鋤', basket: '籃|簍', 'medicine box': '藥箱', dice: '骰', weapon: '兵器|武器|劍|槍|刀' };
+const FARM_HELD_RE_ = /\b(fan|flute|sword|spear|blade|dagger|saber|halberd|bow|quiver|whip|book|scroll|abacus|ledger|brush|pipa|guqin|zither|lute|instrument|umbrella|parasol|pipe|hammer|tongs|hoe|basket|medicine box|dice|weapon|pestle|mortar|needle|staff|cane|rod|stick|club|tool)s?\b/i;
+/* 通用：沒列在清單上的東西只要寫成「拿著某物」也算手持物（藥杵就是漏在清單外）；拿毛巾被子、牽手、抱人這類不算 */
+const FARM_HOLD_ANY_RE_ = /^(holding|carrying|gripping|wielding|clutching)\s+(?!hands?\b|each other|viewer|player|heroine|her\b|his\b|own\b)(?!.*\b(towel|blanket|quilt|pillow|sheet|cover|clothes|robe|collar|sleeve|hem|cup|bowl|breasts?|chest|arms?|waist|face|cheeks?|hair|hands?|shoulders?)\b)/i;
+const FARM_HELD_ZH_ = { fan: '扇', flute: '笛|簫', sword: '劍', spear: '槍|矛', blade: '刀', dagger: '匕首|刀', saber: '刀', halberd: '戟', bow: '弓', quiver: '箭', whip: '鞭', book: '書|冊', scroll: '卷|信', abacus: '算盤', ledger: '帳', brush: '筆', pipa: '琵琶', guqin: '琴', zither: '琴|箏', lute: '琵琶|琴', instrument: '琴|琵琶|笛|簫', umbrella: '傘', parasol: '傘', pipe: '煙', hammer: '鎚|錘', tongs: '鉗', hoe: '鋤', basket: '籃|簍', 'medicine box': '藥箱', dice: '骰', weapon: '兵器|武器|劍|槍|刀', pestle: '杵', mortar: '臼|缽', needle: '針', staff: '杖|棍', cane: '杖', rod: '竿|棍', stick: '棍|棒', club: '棍|棒', tool: '工具' };
 function farmNoProps_(parts, story) {
   const all = [parts.scene, parts.outfit, parts.action].join(' ');
   if (!(FARM_NUDE_RE_.test(all) || /hot spring|onsen|bath|\bbed\b|futon|under (the )?blanket|towel|sleepwear|nightgown/i.test(all))) return parts;
@@ -1808,7 +1810,8 @@ function farmNoProps_(parts, story) {
     if (typeof t !== 'string') return t;
     return t.split(',').map(function (x) { return x.trim(); }).filter(function (x) {
       const m = x.match(FARM_HELD_RE_);
-      if (!m || /hair|earring|ornament|ribbon|bow tie|elbow|bowing/i.test(x)) return true;
+      if (/hair|earring|ornament|ribbon|bow tie|elbow|bowing/i.test(x)) return true;
+      if (!m) return !FARM_HOLD_ANY_RE_.test(x.replace(/^(source|target|mutual)#/i, ''));
       const zh = FARM_HELD_ZH_[m[1].toLowerCase()];
       return !!(zh && new RegExp(zh).test(st));
     }).join(', ');

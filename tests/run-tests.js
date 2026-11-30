@@ -1557,3 +1557,13 @@ test('farm：圖文相符（她拒絕就不畫成成功、走了不沿用擁抱�
   assert.ok(!/mutual#kiss/.test(k.action) && !/mutual#kiss/.test(k.player), '只是想親、沒親到，不補成親嘴');
 });
 console.log(pass + ' passed');
+
+test('farm：親密場景手持物通用規則（藥杵、沒列名的東西都拿掉；劇情提到才留；毛巾被子牽手不算）', () => {
+  const c = load(farmStubs());
+  let p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'nude', action: 'standing, holding wooden pestle, holding a strange gadget, holding towel, holding hands, pointing' }, '她指著門口');
+  assert.ok(!/pestle|gadget/.test(p.action) && /holding towel/.test(p.action) && /holding hands/.test(p.action) && /pointing/.test(p.action), p.action);
+  p = c.farmNoProps_({ scene: 'bedroom, bed', outfit: 'sleepwear', action: 'holding wooden pestle' }, '她手持藥杵');
+  assert.ok(/pestle/.test(p.action), '劇情提到才留');
+  p = c.farmNoProps_({ scene: 'clinic, daytime', outfit: 'white robe', action: 'holding wooden pestle' }, '');
+  assert.ok(/pestle/.test(p.action), '平常場景照拿');
+});
