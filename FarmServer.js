@@ -1151,7 +1151,7 @@ function farmImgOthers_(g, ctx) {
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), room = farmImgRoom_(third), ev = ctx.event || null, P = third ? 'Player' : 'Viewer (the camera)';
   const keys = (third ? ',"player_place":"player spot","player_xy":"x,y","player_action":"pose, gaze, # contact","player_outfit":"player clothes"' : '')
-    + (others.length > room ? ',"picked":[' + Array(room).fill('"id"').join(',') + '] (exactly ' + room + (room === 1 ? ' id' : ' ids') + ', no more, from ' + others.join(', ') + ': the ones most involved now, touching, touched or talking most; the rest are not drawn)' : '')
+    + (others.length > room ? ',"picked":[' + Array(room).fill('"id"').join(',') + '] (exactly ' + room + (room === 1 ? ' id' : ' ids') + ', no more, only from these others: ' + others.join(', ') + ' (' + g.name + ' is always drawn, never list her): the ones most involved now, touching, touched or talking most; the rest are not drawn)' : '')
     + (!others.length ? '' : others.length > room
       ? ',"others":[{"id":"picked id","place":"her spot","xy":"x,y","outfit":"...","action":"...","expression":"..."}] (one entry per picked id)'
       : ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","name":"' + FARM_CAST_[id].name + '","place":"her spot","xy":"x,y","outfit":"...","action":"...","expression":"..."}'; }).join(',') + '] (exactly ' + others.length + ' entries, keep every one)');
