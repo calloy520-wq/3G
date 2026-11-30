@@ -1016,11 +1016,11 @@ test('生圖同框最多 3 人：人多時導演先挑 picked，只畫挑到的�
   const pick = { scene: 'bed', action: 'lying', picked: ['tavern', 'xue'], others: [{ id: 'tavern', action: 'hug' }, { id: 'xue', action: 'sleep' }, { id: 'cuiwei', action: 'x' }] };
   let r = imgCtx(pick);
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
-  assert.ok(/"picked"/.test(r.sent.sys) && /at most 2 of/.test(r.sent.sys));
+  assert.ok(/"picked"/.test(r.sent.sys) && /exactly 2 ids, no more/.test(r.sent.sys) && /are never extras/.test(r.sent.sys));
   assert.ok(/^3girls,/.test(r.sent.nai.prompt) && r.sent.nai.characters.length === 3 && /wavy hair/.test(r.sent.nai.characters[1].prompt));
   r = imgCtx(pick);
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'third', look: { base: 'a', outfit: 'robe' }, others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
-  assert.ok(/at most 1 of/.test(r.sent.sys) && r.sent.nai.characters.length === 3 && /^3girls,/.test(r.sent.nai.prompt));
+  assert.ok(/exactly 1 id, no more/.test(r.sent.sys) && r.sent.nai.characters.length === 3 && /^3girls,/.test(r.sent.nai.prompt));
   r = imgCtx({ scene: 'yard', action: 'smile', others: [{ id: 'xue', action: 'wave' }] });
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['xue'] });
   assert.ok(!/"picked"/.test(r.sent.sys) && r.sent.nai.characters.length === 2);
