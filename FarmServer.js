@@ -1174,6 +1174,19 @@ const FARM_DIRECTOR_OUT_THIRD_ = 'Output a single JSON object: {"orientation":"p
 function farmImgOthers_(g, ctx) {
   return (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);
 }
+/* 場景小卡裡聊天 AI 已經判斷好的選擇題（全裸、誰動手）直接用英文講給導演，不讓導演再從中文句子猜一次。
+   2026-11-30 實測「我從背後抱住她」：小卡寫「主動的人：玩家」導演 8 次有 7 次把 source# 寫反，加這行 8 次全對；全裸偶爾被畫成平常衣服或寫成 naked，加這行都是 nude。
+   誰動手：先看 doer；doer 是「無」就看「接觸」那句開頭是誰 */
+function farmCardFacts_(card, third, pname) {
+  const c = farmCleanCard_(card);
+  if (!c) return '';
+  const t = String(c.touch || '');
+  const who = /^(玩家|她|互相)/.test(c.doer || '') ? c.doer.charAt(0) : !t || /^無/.test(t) ? '' : (t.indexOf('玩家') === 0 || (pname && t.indexOf(pname) === 0)) ? '玩' : /^她/.test(t) ? '她' : /^(兩人|彼此|互相)/.test(t) ? '互' : '';
+  return [
+    c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
+    !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.'
+  ].filter(Boolean).join(' ');
+}
 /* 導演：讀劇情，回傳 { scene, outfit, action, expression, orientation, others[], player_action, player_outfit }；失敗回 null */
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), room = farmImgRoom_(third), ev = ctx.event || null, P = third ? 'Player' : 'Viewer (the camera)';
@@ -1196,7 +1209,8 @@ function farmDirect_(g, ctx, adult) {
     ctx.pname ? 'In the story and Scene card the ' + (third ? 'player' : 'viewer') + ' is also called ' + String(ctx.pname).slice(0, 20) + ' (that is the ' + (third ? 'player' : 'viewer, the camera, never drawn') + ').' : '',
     ctx.msg ? P + ' says: ' + String(ctx.msg).slice(0, 300) : '',
     ctx.reply ? 'She replies: ' + String(ctx.reply).slice(-1500) : '',
-    farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : ''
+    farmCardText_(ctx.card) ? 'Scene card: ' + farmCardText_(ctx.card) : '',
+    farmCardFacts_(ctx.card, third, ctx.pname)
   ].filter(Boolean).join('\n');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(user), { model: FARM_DIRECTOR_MODEL_, temperature: 0.4, maxTokens: Math.min(1600, 800 + 200 * others.length) }); } catch (e) { d = null; }
@@ -1253,8 +1267,8 @@ function farmImgPrompt_(charId, d, third, look) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
-  /* 兩人上下疊在同一條直線（x 相同、y 不同）會被畫成上下兩格漫畫：改成左右並排、同一高度 */
-  chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1 && c.center.y !== o.center.y) { const y = Math.round((c.center.y + o.center.y) * 5) / 10, x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: y }; o.center = { x: x + 0.1, y: y }; } }); });
+  /* 兩人上下疊在同一條直線（x 相同）會被畫成上下兩格漫畫，導演偶爾還把兩人放在同一點：都改成左右並排、同一高度 */
+  chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const y = Math.round((c.center.y + o.center.y) * 5) / 10, x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: y }; o.center = { x: x + 0.1, y: y }; } }); });
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
   chars.forEach(function (c) { delete c.look; delete c.male; });
   /* 第一人稱多人一起親鏡頭（導演寫了 incoming kiss）：負面擋側臉、看別處，免得她們互親（Alsea 2026-11-30 同意） */
