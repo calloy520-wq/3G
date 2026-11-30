@@ -5,7 +5,7 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 
 # 3G 生圖技能
 
-規則只看根目錄 `CLAUDE.md`（NovelAI 不花錢、一次一張、成年、圖文相符都在那）；這裡只放做法。完整舊版在 `docs/archive/3g-art-full.md`（畫風對照表、遮擋測試、立繪重畫配方、官方文件摘要、NovelAI 官方負面詞等，需要再查）。
+規則只看根目錄 `CLAUDE.md`（NovelAI 不花錢、一次一張、成年、圖文相符都在那）；這裡只放做法。舊版長文已刪除，要查請看 git 歷史。
 請求都由 `Api.js` 的 `buildNaiPayload_` 產生，開發時用 `tools/nai-gen.js` 送出；金鑰由代理自動帶上，不要找、不要印、不要寫進檔案。
 
 ## 做法
