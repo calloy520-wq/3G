@@ -567,7 +567,7 @@ test('farm：武將對話把人設、記憶、最近 6 回合（標成歷史）�
   st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '```json\n{"reply":"哼，算你有眼光。","mood":"shy","affinity":9,"summary":"玩家請本將喝酒","scene":"tavern, sitting, holding cup<script>"}\n```' } }] })); } };
   const c = load(st);
   const r = c.farmChat('小紅', 'hongling', '一起喝一杯吧', { summary: '初次見面', turns: [{ u: 'a', a: 'b' }, { u: 'c', a: 'd' }, { u: 'e', a: 'f' }, { u: 'g', a: 'h' }, { u: 'i', a: 'j' }, { u: 'k', a: 'l' }, { u: 'm', a: 'n', t: '正月初三 午時' }], aff: 30, date: '建安元年 春 第 3 日' });
-  assert.strictEqual(r.reply, '哼，算你有眼光。'); assert.strictEqual(r.mood, 'shy'); assert.strictEqual(r.affinity, 5); assert.strictEqual(r.summary, '玩家請本將喝酒');
+  assert.strictEqual(r.reply, '哼，算妳有眼光。', '女主角：漏寫的「你」改成「妳」'); assert.strictEqual(r.mood, 'shy'); assert.strictEqual(r.affinity, 5); assert.strictEqual(r.summary, '玩家請本將喝酒');
   assert.ok(!/[<>]/.test(r.scene) && r.scene.startsWith('tavern, sitting'));
   const sys = sent.messages[0].content, user = sent.messages[1].content;
   assert.ok(sys.includes('燕紅綾') && sys.includes('成年'));
@@ -848,7 +848,7 @@ test('farm：聊天提示詞用文字寫現在是白天還是夜晚', () => {
   const c = load();
   assert.ok(/晚上，天已經黑了/.test(c.farmDayPart_('20:00')) && /不要說「大白天」/.test(c.farmDayPart_('20:00')));
   assert.ok(/下午，白天/.test(c.farmDayPart_('14:30')) && !/大白天/.test(c.farmDayPart_('14:30')));
-  assert.strictEqual(c.farmDayPart_(''), '');
+  assert.ok(/不要提「大白天」/.test(c.farmDayPart_('')), '沒給時間：不要說大白天'); assert.ok(/晚上/.test(c.farmDayPart_('冬天 21:00')), '時間寫在日期裡也認得');
 });
 test('farm：每位角色喜歡的禮物至少 5 樣，而且都是遊戲裡有的東西、不在自己討厭的清單裡', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
@@ -941,7 +941,9 @@ test('farm：回覆顯示前換掉幕後用詞（玩家／主角 → 妳、男�
   const c = load();
   assert.strictEqual(c.farmYouWords_('（她被玩家捧著臉，靠在主角懷裡）嗯。', 'f'), '（她被妳捧著臉，靠在妳懷裡）嗯。');
   assert.strictEqual(c.farmYouWords_('（靠在主角懷裡）', 'm'), '（靠在你懷裡）');
+  assert.strictEqual(c.farmYouWords_('讓你靠個夠，你們都睡吧', 'f'), '讓妳靠個夠，妳們都睡吧'); assert.strictEqual(c.farmYouWords_('讓你靠個夠', 'm'), '讓你靠個夠');
   assert.strictEqual(c.farmNoKidTalk_('這丫頭，又來鬧我。'), '又來鬧我。');
+  assert.strictEqual(c.farmNoKidTalk_('妳這瘋丫頭又胡說，妳這傻孩子，妳這壞心眼的丫頭'), '妳這瘋傢伙又胡說，妳這傻傢伙，妳這壞心眼的傢伙');
   assert.ok(/寶兒她|她/.test(c.farmNoKidTalk_('寶兒那孩子最近很乖。')));
 });
 /* ===== 生圖最小版本：固定畫風＋導演寫的＋角色欄外觀；負面詞只有畫風＋擋童顏 ===== */
@@ -990,7 +992,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const st = c.farmImgPrompt_('qianmom', { xy: { x: 0.5, y: 0.3 }, player_xy: { x: 0.5, y: 0.7 } }, true, null);
   assert.strictEqual(JSON.stringify(st.chars.map((x) => x.center)), '[{"x":0.4,"y":0.5},{"x":0.6,"y":0.7}]');
   /* 新寫法：for／behind／with／against viewer、cuddling viewer 也拿掉；看著、朝向鏡頭保留 */
-  assert.strictEqual(c.farmNoViewerBody_('sitting, lap pillow for viewer, lying behind viewer, cuddling viewer, cheek to cheek with viewer, leaning against viewer, looking down at viewer, leaning toward viewer'), 'sitting, looking down at viewer, leaning toward viewer');
+  assert.strictEqual(c.farmNoViewerBody_('sitting, lap pillow for viewer, shoulders being massaged by viewer, lying behind viewer, cuddling viewer, cheek to cheek with viewer, leaning against viewer, looking down at viewer, leaning toward viewer'), 'sitting, looking down at viewer, leaning toward viewer');
   /* 第一人稱拿掉玩家身體部位，鏡頭方向的動作保留 */
   const vb = c.farmCleanShot_({ scene: 'bed', action: "sitting, holding viewer, patting viewer's back, face buried in viewer chest, arms around viewer, reaching toward viewer, looking at viewer, incoming kiss", others: [{ id: 'doctor', action: 'hands on viewer shoulders, leaning toward viewer' }] }, false);
   assert.strictEqual(vb.action, 'sitting, reaching toward viewer, looking at viewer, incoming kiss');
@@ -1135,7 +1137,7 @@ test('Farm.html：問人在哪不給還沒登場的人（黃金樓被封前的�
   const field = html.slice(html.indexOf('function fieldHtml('), html.indexOf('function openTools('));
   assert.ok(/class="bagi wrap"/.test(field));
 });
-test('導演：小卡的全裸、誰動手用英文直接講；第一人稱鏡頭高低照她的視線；naked 換成 nude；兩人同一點會分開', () => {
+test('導演：小卡的全裸、誰動手用英文直接講；兩人同一點會分開', () => {
   const ctx = load();
   const card = { where: '臥室', doing: '被玩家從背後抱住', touch: '玩家從背後抱住她', wear: '全裸', who: '無', pos: '床上', doer: '無', bare: '全裸', refuse: '否' };
   assert.ok(/her outfit is nude/.test(ctx.farmCardFacts_(card, false, '小紅')));
@@ -1145,19 +1147,10 @@ test('導演：小卡的全裸、誰動手用英文直接講；第一人稱鏡�
   assert.ok(/She is the doer/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '她', touch: '肩膀被輕輕按著', doing: '替玩家按肩' }), true, '小紅')));
   assert.ok(/mutual#/.test(ctx.farmCardFacts_(Object.assign({}, card, { doer: '互相', touch: '兩人相擁', doing: '坐著', pos: '床邊' }), true, '小紅')));
   assert.strictEqual(ctx.farmCardFacts_(Object.assign({}, card, { touch: '無', bare: '穿著', doing: '坐著', pos: '床邊' }), true, '小紅'), '');
-  assert.strictEqual(ctx.farmEyesAngle_('close-up, high angle', ['sitting, looking down at viewer']), 'close-up, from below');
-  assert.strictEqual(ctx.farmEyesAngle_('close-up, from below', ['lying on back, looking up at viewer']), 'close-up, from above');
-  assert.strictEqual(ctx.farmEyesAngle_('close-up, from above', ['lying on bed, looking at viewer']), 'close-up, from above');
-  assert.strictEqual(ctx.farmEyesAngle_('', ['looking at viewer']), '');
-  assert.strictEqual(ctx.farmNude_('naked'), 'nude');
-  assert.strictEqual(ctx.farmNude_('naked towel, red hanfu'), 'naked towel, red hanfu');
-  const d = ctx.farmCleanShot_({ eyes: 'close-up, from above', scene: 'bedroom', outfit: 'naked', action: 'lap pillow, looking down at viewer' }, false);
-  assert.strictEqual(d.outfit, 'nude');
-  assert.strictEqual(d.eyes, 'close-up, from below');
   const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.7 }, action: 'lying', player_action: 'lying' }, true, 'a');
   assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
 });
-test('導演：推倒時上下高度照導演的不拉平；第一人稱多人看鏡頭補 facing viewer；動作裡的角色代號換成 another', () => {
+test('導演：推倒時上下高度照導演的不拉平；動作裡的角色代號換成 another', () => {
   const ctx = load();
   const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', xy: { x: 0.5, y: 0.7 }, player_xy: { x: 0.5, y: 0.5 }, action: 'lying on back', player_action: 'on top' }, true, 'a');
   assert.ok(p.chars[0].center.x !== p.chars[1].center.x);
@@ -1165,10 +1158,15 @@ test('導演：推倒時上下高度照導演的不拉平；第一人稱多人�
   const m = ctx.farmImgPrompt_('cuiwei', { scene: 'hot spring', action: 'hugging doctor from behind, looking at viewer', others: [{ id: 'doctor', action: 'sitting, looking back at viewer' }, { id: 'xue', action: 'looking at viewer, facing viewer' }] }, false, null);
   assert.ok(/hugging another from behind, looking at viewer$/.test(m.chars[0].prompt));
   assert.ok(/sitting, looking back at viewer$/.test(m.chars[1].prompt));
-  assert.ok(/looking at viewer, facing viewer$/.test(m.chars[2].prompt) && !/facing viewer, facing viewer/.test(m.chars[2].prompt));
-  assert.strictEqual(ctx.farmFaceViewer_('lying on side, looking at viewer'), 'lying on side, looking at viewer, facing viewer');
   assert.strictEqual(ctx.farmNoFakeHash_('sitting, hugging#embrace, source#hug, target#1'), 'sitting, source#hug');
   assert.ok(!/facing viewer/.test(ctx.farmImgPrompt_('qianmom', { scene: 'x', action: 'looking at viewer' }, false, null).prompt));
+});
+test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'lying, tongue out, saliva trail, looking at viewer' }, false).action, 'incoming kiss, lying, tongue out, saliva trail, looking at viewer');
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'incoming kiss, tongue out' }, false).action, 'incoming kiss, tongue out');
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'tongue out', others: [{ id: 'doctor', action: 'tongue out' }] }, false).action, 'tongue out');
+  assert.strictEqual(ctx.farmCleanShot_({ scene: 'bedroom', action: 'tongue out', player_action: 'sitting' }, true).action, 'tongue out');
 });
 test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；第一人稱帶 viewer 的標籤只留看／面向／朝向', () => {
   const ctx = load();
