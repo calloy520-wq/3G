@@ -1147,13 +1147,13 @@ function farmCleanShot_(v, third) {
   if (Array.isArray(v.others)) o.others = v.others.slice(0, FARM_PARTY_MAX_ - 1).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { id: String(x.id || '').replace(/[^a-zA-Z0-9_一-鿿]/g, '').slice(0, 20), place: farmTags_(x.place, 60), outfit: farmTags_(x.outfit, 200), expression: farmTags_(x.expression, 100), action: farmTags_(x.action, 200), xy: farmXY_(x.xy) }; });
   return o;
 }
-/* 導演給的 NovelAI 座標（教的是 5×5 格），原樣照用，只擋 0～1 以外；接受 "0.1,0.7"、[0.1,0.7]、{x,y} */
+/* 導演給的 NovelAI 座標（教的是 5×5 格），原樣照用，只擋 0～1 以外與空值；接受 "0.1,0.7"、"(0.1, 0.7)"、[0.1,0.7]、{x,y} */
 function farmXY_(v) {
   let a = v;
   if (v && typeof v === 'object' && !Array.isArray(v)) a = [v.x, v.y];
-  if (typeof a === 'string') a = a.split(/[\s,]+/).filter(Boolean);
+  if (typeof a === 'string') a = a.replace(/[^0-9.,\s-]/g, ' ').split(/[\s,]+/).filter(Boolean);
   if (!Array.isArray(a) || a.length !== 2) return null;
-  const x = Number(a[0]), y = Number(a[1]), ok = function (n) { return isFinite(n) && n >= 0 && n <= 1; };
+  const x = Number(a[0]), y = Number(a[1]), ok = function (n) { return a[0] !== '' && a[1] !== '' && a[0] !== null && a[1] !== null && isFinite(n) && n >= 0 && n <= 1; };
   return ok(x) && ok(y) ? { x: x, y: y } : null;
 }
 /* 組提示詞：固定畫風＋導演寫的＋角色欄外觀 */

@@ -1012,3 +1012,27 @@ test('生圖最小版：事件導演失敗退回預設畫面，同框的人保�
   assert.ok(/^5girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 5);
   assert.ok(sent.nai.prompt.includes('onsen'));
 });
+test('生圖座標：導演的 xy 括號也認得、空值不當 0、少一人就整張關座標、成人關閉與 🎲 重抽都保留座標', () => {
+  const c = load();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.farmXY_('(0.3, 0.7)'))), { x: 0.3, y: 0.7 });
+  assert.strictEqual(c.farmXY_('1.5,0.5'), null);
+  assert.strictEqual(c.farmXY_('left'), null);
+  assert.strictEqual(c.farmXY_([null, 0.5]), null);
+  const dir = { scene: 'hot spring', place: 'left', xy: '0.1,0.7', outfit: 'nude', action: 'smile', expression: 'blush', others: [{ id: 'doctor', xy: '0.9,0.3', outfit: 'nude', action: 'waving' }] };
+  const { c: c2, sent } = imgCtx(dir);
+  const r = c2.farmChatImage('小紅', 'qianmom', 'shy', '', false, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
+  const pay = c2.buildNaiPayload_(sent.nai);
+  assert.strictEqual(pay.parameters.use_coords, true);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.1, y: 0.7 }, { x: 0.9, y: 0.3 }]);
+  assert.ok(!/\bnude\b/.test(pay.parameters.characterPrompts[0].prompt));
+  c2.callOpenRouterJson_ = () => { throw new Error('不該再問導演'); };
+  c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: JSON.parse(JSON.stringify(r.direct)) });
+  const pay2 = c2.buildNaiPayload_(sent.nai);
+  assert.strictEqual(pay2.parameters.use_coords, true);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay2.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.1, y: 0.7 }, { x: 0.9, y: 0.3 }]);
+  const one = JSON.parse(JSON.stringify(r.direct)); delete one.others[0].xy;
+  c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: one });
+  const pay3 = c2.buildNaiPayload_(sent.nai);
+  assert.strictEqual(pay3.parameters.use_coords, false);
+  assert.ok(pay3.parameters.characterPrompts.every((x) => x.center.x === 0.5 && x.center.y === 0.5));
+});
