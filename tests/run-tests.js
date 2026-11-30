@@ -1295,3 +1295,20 @@ test('Farm.html：第四章後農場有工寮，三娘住工寮（人在哪、�
   assert.ok(/if \(id === 'shed'\) return openShed\(say\);/.test(html));
   assert.ok(!/id === 'black' && story\(\)\.guards/.test(html));
 });
+test('farmNoNames_：拼音／英文名字寫進 facing/embracing/hugging 換成 another', () => {
+  const c = load();
+  assert.strictEqual(c.farmNoNames_('facing qian jinling, embracing white zhi, source#hugging doctor from behind, hugging own knees, facing viewer, facing each other, hugging pillow'), 'facing another, embracing another, source#hugging another from behind, hugging own knees, facing viewer, facing each other, hugging pillow');
+});
+test('farmTrioHash_：第三人稱三人同一個 mutual# 吻，只留玩家和她，第三人改湊近', () => {
+  const c = load();
+  const o = { action: 'sitting, mutual#kiss', player_action: 'sitting, mutual#kiss', others: [{ action: 'sitting, mutual#kiss' }] };
+  c.farmTrioHash_(o);
+  assert.strictEqual(o.others[0].action, 'sitting, leaning in');
+  const f = { action: 'mutual#french kiss, tongue', player_action: 'mutual#french kiss', others: [{ action: 'mutual#french kiss, saliva trail' }] };
+  c.farmTrioHash_(f);
+  assert.strictEqual(f.others[0].action, 'leaning in, tongue out, saliva trail');
+  const two = { action: 'mutual#kiss', player_action: 'hugging', others: [{ action: 'mutual#kiss' }] };
+  c.farmTrioHash_(two);
+  assert.strictEqual(two.others[0].action, 'mutual#kiss');   /* 她和另一女互吻、玩家沒在吻：不動 */
+  assert.strictEqual(c.farmNoNames_('arms around white, arms around another'), 'arms around another, arms around another');
+});
