@@ -2918,7 +2918,7 @@
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
-    if (b.dataset.redo) { var rd = CHAT_REDO; if (!rd || document.getElementById('imgWait')) return; return drawChatImage(rd.id, rd.mood, rd.scene, rd.msg, rd.reply, rd.card, { prev: shotSameView(rd.prev), direct: b.dataset.redo === 'seed' && rd.view === viewMode() ? rd.direct : null }); }
+    if (b.dataset.redo) { var rd = CHAT_REDO; if (!rd || document.getElementById('imgWait')) return; return drawChatImage(rd.id, rd.mood, rd.scene, rd.msg, rd.reply, rd.card, { prev: shotSameView(rd.prev), direct: b.dataset.redo === 'seed' && rd.view === viewMode() ? rd.direct : null, seed: b.dataset.redo === 'dir' ? rd.seed : 0 }); }
     if (b.dataset.sleep) { closePanel(); return newDay(false); }
     if (b.dataset.bedpick) { var bp = b.dataset.bedpick, bi = BED_PICK.indexOf(bp); if (bi >= 0) BED_PICK.splice(bi, 1); else if (BED_PICK.length < PARTY_MAX) BED_PICK.push(bp); else toast('最多 ' + PARTY_MAX + ' 位'); return openBed(); }
     if (b.dataset.bedwith) {
@@ -4309,7 +4309,7 @@
     if (say) say.insertAdjacentHTML('beforeend', '<br><span class="pr" id="imgWait">（畫圖中，約 10～20 秒，可以繼續聊）</span>');
     (function go(tries) { google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); CHAT_REDO = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, prev: prevShot, direct: res.direct || null, view: viewMode() }; if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, action: res.shot.action, who: res.shot.who, player: res.shot.player, day: S.day, view: viewMode() };
+      CHAT_NOW = { id: id, img: res.base64 }; imgStore(id, res.base64); CHAT_REDO = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, prev: prevShot, direct: res.direct || null, view: viewMode(), seed: res.seed || 0 }; if (res.shot) CHAT_SHOT[id] = { scene: res.shot.scene, outfit: res.shot.outfit, action: res.shot.action, who: res.shot.who, player: res.shot.player, day: S.day, view: viewMode() };
       var w = document.getElementById('imgWait'); if (w) w.remove();
       var pic = document.getElementById('chatPic');
       if (pic && !veil.hidden && panel.querySelector('[data-chat="' + id + '"]')) {
@@ -4318,7 +4318,7 @@
         var cp = document.getElementById('chatPic'); if (cp && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id));
       }
     }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'imgWait', go); var w = document.getElementById('imgWait'); if (w) { w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; w.id = ''; } var cp = document.getElementById('chatPic'); if (cp && cp.tagName !== 'IMG' && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id)); })
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null }); })(0);
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null, seed: redo && redo.seed ? redo.seed : 0 }); })(0);
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */

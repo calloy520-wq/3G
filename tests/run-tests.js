@@ -1498,7 +1498,7 @@ test('farm：她拒絕時不畫玩家得手、全開也不硬加 explicit；她�
   st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
   st.UrlFetchApp = { fetch: (u, o) => { sent = JSON.parse(o.payload); return resp(200, ''); } };
   const c = load(st);
-  const mk = (refused, outfit) => ({ scene: 'room, night', outfit: outfit, action: 'pushing her away, source#pushing away, target#groping', expression: 'angry', player: 'source#groping, hand inside collar, target#pushing away', playerOutfit: 'light blue hanfu', playerLook: { base: 'a', body: 'long black hair' }, heat: 'max', refused: refused });
+  const mk = (refused, outfit) => ({ view: 'third', scene: 'room, night', outfit: outfit, action: 'pushing her away, source#pushing away, target#groping', expression: 'angry', player: 'source#groping, hand inside collar, target#pushing away', playerOutfit: 'light blue hanfu', playerLook: { base: 'a', body: 'long black hair' }, heat: 'max', refused: refused });
   c.farmDrawCast_('甲', 'doctor', mk(true, 'white robe'), true);
   let caps = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(!/explicit/.test(sent.input) && !/groping|hand inside collar/.test(caps.join(' | ')) && /pushing away/.test(caps[0]), sent.input + ' || ' + caps.join(' | '));
@@ -1529,7 +1529,7 @@ test('farm：導演分開呼叫——第一人稱沒有玩家欄位、第三人�
   m.c.farmDirect_(g, { msg: 'a', reply: 'b', view: 'third' }, true); m.c.farmDirect_(g, { msg: 'a', reply: 'b' }, true);
   assert.ok(/THIRD PERSON/.test(m.seen[2]) && /FIRST PERSON/.test(m.seen[3]), '入口只負責轉給其中一個');
   /* 第三人稱她拒絕、主角欄被清空：主角仍在畫面裡，不會掉到第一人稱那條路 */
-  m.c.farmDrawCast_('甲', 'doctor', { scene: 'room', outfit: 'white robe', action: 'source#pushing away', player: 'source#groping', playerOutfit: 'light blue hanfu', look: { base: 'a' }, refused: true }, true);
+  m.c.farmDrawCast_('甲', 'doctor', { view: 'third', scene: 'room', outfit: 'white robe', action: 'source#pushing away', player: 'source#groping', playerOutfit: 'light blue hanfu', look: { base: 'a' }, refused: true }, true);
   const caps = m.seen.nai.parameters.v4_prompt.caption.char_captions;
   assert.ok(caps.length === 2 && /2girls/.test(m.seen.nai.input) && !/pov hands/.test(m.seen.nai.parameters.negative_prompt), '兩人都在、沒有第一人稱的擋手詞');
   /* 第一人稱：沒有主角欄、有擋手詞、只有她 */
@@ -1586,3 +1586,19 @@ test('farm：第三人稱做的人以小卡 doer 為準——導演寫反就對�
   assert.ok(/主動的人：玩家/.test(c.farmCardText_({ touch: '玩家替她梳頭', doer: '玩家' })));
 });
 console.log(pass + ' passed');
+
+test('farm：重新導演沿用種子、多人第一人稱拿掉沒人做的 target#、人稱只看 view', () => {
+  const st = farmStubs(); let nai = null;
+  st.PropertiesService = props({ NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { nai = JSON.parse(o.payload); return resp(200, ''); } };
+  const c = load(st);
+  c.farmChatImage('甲', 'doctor', 'smile', 'clinic', false, { seed: 123456 });
+  assert.strictEqual(nai.parameters.seed, 123456, '帶種子就沿用');
+  c.farmChatImage('甲', 'doctor', 'smile', 'clinic', false, {});
+  assert.notStrictEqual(nai.parameters.seed, 123456, '沒帶就隨機');
+  const p = c.farmPostPovTags_({ action: 'target#hug, blush, target#kiss', others: [{ id: 'cuiwei', action: 'source#kiss, smile, target#patting head' }] });
+  assert.ok(!/target#hug/.test(p.action) && /target#kiss/.test(p.action) && !/target#patting/.test(p.others[0].action), p.action + ' | ' + p.others[0].action);
+  c.farmDrawCast_('甲', 'doctor', { scene: 'room', action: 'smile', player: 'standing' }, false);
+  assert.ok(/1girl/.test(nai.input) && nai.parameters.v4_prompt.caption.char_captions.length === 0, '沒給 view 就是第一人稱，不看主角欄');
+});

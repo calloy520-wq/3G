@@ -394,7 +394,7 @@ const FARM_CAST_ = {
     harem: '單純，覺得家裡人多很熱鬧，會拉著姊妹們一起去後山玩',
     persona: '獵戶出身的弓手，二十出頭。百步穿楊，熟悉山林動物，在牧歌商行幫忙。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
     look: 'brown hair, long hair, high ponytail, green eyes, medium breasts',
-    outfit: 'chinese clothes, green and white hanfu, short sleeves, leather bracer, quiver strap across chest',
+    outfit: 'chinese clothes, green and white hanfu, short sleeves, leather bracer',
     expr: 'smile',
     ucC: 'low ponytail, side ponytail, streaked hair',
     ucN: 'low ponytail, side ponytail, streaked hair, large breasts, huge breasts' },
@@ -402,7 +402,7 @@ const FARM_CAST_ = {
     harem: '溫柔包容，會默默關心其他姊妹，常送花給大家',
     persona: '青禾種子鋪老闆娘，二十多歲。溫柔細心、愛花草，說話慢慢的帶點鄉音，最開心的事是聽客人說作物豐收；有點怕蟲。',
     look: 'brown hair, long hair, low ponytail, green eyes, medium breasts',
-    outfit: 'chinese clothes, light green hanfu, wide sleeves, white apron, straw hat on back',
+    outfit: 'chinese clothes, light green hanfu, wide sleeves, white apron',
     expr: 'gentle smile',
     ucC: 'baby face, round face, huge eyes, petite, blonde hair',
     ucN: 'baby face, round face, huge eyes, petite, blonde hair, 1.3::large breasts::, huge breasts' },
@@ -418,7 +418,7 @@ const FARM_CAST_ = {
     harem: '笑著說「房子又要蓋大了，交給我！」，然後默默替每位姊妹各做一件合身的家具',
     persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、自信直爽、做事一絲不苟，對自己的作品要求很高，但對人親切爽朗、講話不帶刺，不會挖苦或看不起別人；聊到木工就眼睛發亮、滔滔不絕，看到別人用心做的東西會真心稱讚。其實偷偷收集可愛的木雕，被發現會害羞。',
     look: 'black hair, long hair, high bun, grey eyes, medium breasts',
-    outfit: 'chinese clothes, dark blue hanfu, short sleeves, pink apron, tool belt',
+    outfit: 'chinese clothes, dark blue hanfu, short sleeves, pink apron',
     expr: 'smirk',
     ucC: 'gradient hair, grey hair, white hair',
     ucN: 'gradient hair, grey hair, white hair, 1.3::large breasts::, huge breasts' },
@@ -450,7 +450,7 @@ const FARM_CAST_ = {
     harem: '不太說話，但會不動聲色地幫姊妹們辦好各種小事',
     persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
     look: 'dark purple hair, long hair, straight hair, purple eyes, medium breasts',
-    outfit: 'black mask, mouth mask, hood up, dark purple hooded cloak, cape, chinese clothes, black hanfu',
+    outfit: 'dark purple cloak, chinese clothes, black hanfu',
     expr: '',
     ucC: '',
     ucN: '1.3::large breasts::, huge breasts' },
@@ -1278,7 +1278,7 @@ function farmDirectThird_(g, ctx, adult) {
 }
 // ctx: { msg 玩家剛說的話, reply 角色的回覆, mood, place, time }
 function farmDirect_(g, ctx, adult) {
-  return (ctx.view === 'third' || !!ctx.withPlayer) ? farmDirectThird_(g, ctx, adult) : farmDirectPov_(g, ctx, adult);
+  return ctx.view === 'third' ? farmDirectThird_(g, ctx, adult) : farmDirectPov_(g, ctx, adult);   /* 人稱只看 view 一個值，沒給就是第一人稱 */
 }
 
 /* 聊天文字：AI 偶爾還是叫主角「妳這孩子」「傻丫頭」，顯示前換成大人之間的說法（只換對主角的稱呼，說別人家孩子的不動） */
@@ -1594,6 +1594,12 @@ function farmPovContact_(t) {
 function farmPostPovTags_(parts) {
   if (typeof parts.action === 'string') parts.action = farmPovNoBody_(farmOwnerTags_(parts.action, 'pov').text);
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmPovNoBody_(farmOwnerTags_(o.action, 'pov').text) }); });
+  /* 多人第一人稱：某人身上的 target#x，同框沒有別人 source#x／mutual#x，就是玩家做的（玩家不入鏡）→ 拿掉 */
+  if (Array.isArray(parts.others) && parts.others.length) {
+    const all = [parts].concat(parts.others.filter(Boolean));
+    const doers = function (skip) { const o = {}; all.forEach(function (p) { if (p === skip) return; String(p.action || '').replace(/\b(source|mutual)#\s*([^,]+)/gi, function (m, r, a) { o[a.trim().toLowerCase()] = 1; return m; }); }); return o; };
+    all.forEach(function (p) { const d = doers(p); p.action = String(p.action || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { const m = x.match(/^target#\s*(.+)$/i); return x && !(m && !d[m[1].trim().toLowerCase()]); }).join(', '); });
+  }
   delete parts.player; delete parts.playerOutfit;
   return parts;
 }
@@ -1639,7 +1645,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   farmImgQuota_(nm);
   parts = Object.assign({}, parts);
   /* 視角在這裡決定一次，之後兩條路各走各的（farmPostPov*_／farmPostThird*_），不再用「主角欄是不是空的」到處判斷 */
-  const third = parts.view === 'third' || (parts.view !== 'pov' && typeof parts.player === 'string' && !!parts.player);   /* 呼叫的人明確給 parts.view；沒給（舊測試直接呼叫）才看主角欄 */
+  const third = parts.view === 'third';   /* 呼叫的人明確給 parts.view；沒給（舊測試直接呼叫）才看主角欄 */
   if (third && !String(parts.player || '').trim()) parts.player = 'standing beside her';
   if (third) farmPostThirdTags_(parts); else farmPostPovTags_(parts);
   if (third && Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmOwnerTags_(o.action, 'her').text }); });   /* 第一人稱的同框者已在 farmPostPovTags_ 處理過 */
@@ -1727,7 +1733,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     prompt = [nudeOn ? 'nsfw' : '', FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov'), farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
   prompt = farmFrameFirst_(prompt);
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (third ? '' : ', ' + FARM_POV_UC_ + '') + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (third ? '' : ', ' + FARM_POV_UC_ + '') + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: Number(parts.seed) > 0 ? Math.floor(Number(parts.seed)) : FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
 
@@ -1871,6 +1877,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   farmNoProps_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   parts.view = third ? 'third' : 'pov';
+  if (Number(c.seed) > 0 && Number(c.seed) < 4294967296) parts.seed = Math.floor(Number(c.seed));   /* 重新導演沿用上一張的種子：只換構圖 */
   const out = farmDrawCast_(name, charId, parts, adult);
   if (dKeep) out.direct = dKeep;
   out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }), player: farmTags_(parts.playerOutfit, 80) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
@@ -1891,7 +1898,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   let parts = { outfit: nudeOutfit || ev.outfit, expression: ev.expr, action: ev.action, scene: ev.scene, look: look };
   /* 導演：讀最近的對話與地點，在事件的場景裡重新決定構圖與姿勢（失敗就用固定畫面） */
   /* 導演自己讀劇情（事件台詞、最近對話、記憶）決定姿勢、服裝、構圖；ev 的固定畫面只在導演失敗時用 */
-  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', withPlayer: withPlayer, look: look }), adult);
+  const d = farmDirect_(g, Object.assign({}, c, { event: ev, mood: 'shy', view: withPlayer ? 'third' : 'pov', look: look }), adult);
   if (d && (d.scene || d.action)) {
     parts = { orientation: d.orientation, outfit: d.outfit || nudeOutfit || ev.outfit, expression: d.expression || ev.expr, action: d.action || ev.action, scene: d.scene || ev.scene, look: look };
     if (Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
@@ -1902,6 +1909,8 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
     /* 第三人稱主角入鏡：沒有「鏡頭的手」（她、同框的人、主角的動作都拿掉 pov hands） */
     const noPov = function (t) { return String(t || '').replace(/,?\s*pov hands?/gi, '').replace(/^[\s,]+/, ''); };
     parts.action = noPov(parts.action);
+    /* 導演失敗用事件固定畫面時，那份是第一人稱寫法（看鏡頭、伸向鏡頭）：第三人稱改成兩人互看 */
+    if (!(d && (d.scene || d.action))) parts.action = String(parts.action || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/viewer/i.test(x); }).concat(['looking at each other']).join(', ');
     (parts.others || []).forEach(function (o) { o.action = noPov(o.action); });
     parts.player = farmTags_(noPov(d && d.player_action), 160) || ev.player || 'beside her, smiling';
     const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(parts.outfit || '')));
