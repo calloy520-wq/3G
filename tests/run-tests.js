@@ -1161,6 +1161,14 @@ test('導演：推倒時上下高度照導演的不拉平；動作裡的角色�
   assert.strictEqual(ctx.farmNoFakeHash_('sitting, hugging#embrace, source#hug, target#1'), 'sitting, source#hug');
   assert.ok(!/facing viewer/.test(ctx.farmImgPrompt_('qianmom', { scene: 'x', action: 'looking at viewer' }, false, null).prompt));
 });
+test('第一人稱鏡頭高低照她的視線（Alsea 同意試）', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, high angle', ['sitting, looking down at viewer']), 'close-up, from below');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, from below', ['lying on back, looking up at viewer']), 'close-up, from above');
+  assert.strictEqual(ctx.farmEyesAngle_('close-up, from above', ['lying on bed, looking at viewer']), 'close-up, from above');
+  assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up, from above', scene: 'bedroom', action: 'lap pillow, looking down at viewer' }, false).eyes, 'close-up, from below');
+  assert.strictEqual(ctx.farmCleanShot_({ scene: 'bedroom', action: 'looking down at another', player_action: 'lying' }, true).eyes, undefined);
+});
 test('第一人稱單女伸舌補 incoming kiss，多人不補', () => {
   const ctx = load();
   assert.strictEqual(ctx.farmCleanShot_({ eyes: 'close-up', scene: 'bedroom', action: 'lying, tongue out, saliva trail, looking at viewer' }, false).action, 'incoming kiss, lying, tongue out, saliva trail, looking at viewer');
