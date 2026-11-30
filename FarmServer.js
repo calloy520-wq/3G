@@ -1177,6 +1177,7 @@ function farmDirect_(g, ctx, adult) {
 /* 導演偶爾寫出假 # 標籤（source#1、target#viewer）：# 後面是數字或 viewer／player 的整個標籤拿掉 */
 function farmNoFakeHash_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(source|target|mutual)#(\d+|viewer|player)$/i.test(x); }).join(', '); }
 function farmCleanShot_(v, third) {
+  if (Array.isArray(v)) v = v[0];   /* 導演偶爾回一個陣列（把背景人物拆成第二張），只取第一張 */
   if (!v || typeof v !== 'object' || !(v.scene || v.action || v.eyes)) return null;
   const o = {};
   ['eyes', 'scene', 'outfit', 'expression', 'action'].concat(third ? ['player_action', 'player_outfit'] : []).forEach(function (k) { const t = farmNoFakeHash_(farmTags_(v[k], 300)); if (t) o[k] = t; });
@@ -1198,7 +1199,7 @@ function farmXY_(v) {
 }
 /* 組提示詞：固定畫風＋導演寫的＋角色欄外觀 */
 /* 多人座標：y 最多 0.7（太靠下緣的人會被畫小或擠出畫面），不加任何字 */
-function farmImgY_(xy) { return xy ? { x: xy.x, y: Math.min(xy.y, 0.7) } : null; }
+function farmImgY_(xy) { return xy ? { x: Math.min(Math.max(xy.x, 0.2), 0.8), y: Math.min(xy.y, 0.7) } : null; }   /* 太靠邊或太低的人會被畫小或多出人 */
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };

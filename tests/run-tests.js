@@ -968,6 +968,8 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const cs = c.farmCleanShot_({ scene: 'bed', action: 'leaning forward, source#1, target#viewer, mutual#player', others: [{ id: 'doctor', action: 'source#hug, smile' }] }, false);
   assert.strictEqual(cs.action, 'leaning forward');
   assert.strictEqual(cs.others[0].action, 'source#hug, smile');
+  /* 導演回陣列時取第一個 */
+  assert.strictEqual(c.farmCleanShot_([{ scene: 'balcony', action: 'mutual#kiss' }, { scene: 'indoor', action: 'playing pipa' }], true).action, 'mutual#kiss');
   /* 多人座標 y 最多 0.7 */
   const low = c.farmImgPrompt_('qianmom', { xy: { x: 0.3, y: 0.5 }, others: [{ id: 'doctor', xy: { x: 0.5, y: 0.9 } }] }, false, null);
   assert.strictEqual(JSON.stringify(low.chars.map((x) => x.center)), '[{"x":0.3,"y":0.5},{"x":0.5,"y":0.7}]');
@@ -1076,13 +1078,13 @@ test('生圖座標：導演的 xy 括號也認得、空值不當 0、少一人�
   const r = c2.farmChatImage('小紅', 'qianmom', 'shy', '', false, { msg: '一起泡吧', reply: '好啊', view: 'pov', others: ['doctor'] });
   const pay = c2.buildNaiPayload_(sent.nai);
   assert.strictEqual(pay.parameters.use_coords, true);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.1, y: 0.7 }, { x: 0.9, y: 0.3 }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.3 }]);
   assert.ok(!/\bnude\b/.test(pay.parameters.characterPrompts[0].prompt));
   c2.callOpenRouterJson_ = () => { throw new Error('不該再問導演'); };
   c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: JSON.parse(JSON.stringify(r.direct)) });
   const pay2 = c2.buildNaiPayload_(sent.nai);
   assert.strictEqual(pay2.parameters.use_coords, true);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay2.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.1, y: 0.7 }, { x: 0.9, y: 0.3 }]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(pay2.parameters.characterPrompts.map((x) => x.center))), [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.3 }]);
   const one = JSON.parse(JSON.stringify(r.direct)); delete one.others[0].xy;
   c2.farmChatImage('小紅', 'qianmom', 'shy', '', true, { view: 'pov', others: ['doctor'], direct: one });
   const pay3 = c2.buildNaiPayload_(sent.nai);
