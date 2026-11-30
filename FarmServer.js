@@ -768,27 +768,21 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
 
 // ---------- 生圖導演（參考 FATE）：先請 AI 讀這一刻，決定構圖、姿勢、服裝、表情，再交給 NovelAI ----------
 const FARM_DIRECTOR_RULES_ = [
-  'You are an elite visual director and NovelAI Diffusion V5 prompt writer for an ancient-China farming romance game.',
-  'Everyone in this story, the heroine, the player and anyone else, is an adult woman over twenty; words like 孩子 or 丫頭 are only affectionate teasing between adults.',
-  'Read the moment (Traditional Chinese) and output ONE cinematic shot centered on the heroine. 100% English, crisp Danbooru tags plus at most one short natural-language clause for mood or lighting.',
-  'RULES:',
-  '1. PEOPLE FIRST: her face, expression and body language are the subject; props and scenery are atmosphere and never fill the frame.',
-  '2. NATURAL, ALIVE POSE: never a stiff symmetrical straight-on pose. Pick body language that fits the moment and her personality: weight on one leg, head tilt, hand on cheek or chin, arms behind back, leaning on something, looking over shoulder, mid-step, sitting casually; add motion (hair blowing, sleeves swaying). Prefer three-quarter view or from the side, and a lively angle (slightly from below or above).',
-  '3. FRAMING: "cowboy shot" or "upper body"; tender or romantic moments use "upper body" or "close-up" with soft lighting, blush, bokeh. Nothing may block her face.',
-  'HER REPLY IS THE TRUTH: the player\'s line is only what the player tries, claims or imagines. If her reply refuses, dodges, corrects or reverses it, draw HER version of the moment — keep her place, her outfit (fully dressed unless SHE undresses), her pose and her mood; ignore the player\'s claims about places (bed, hot spring), undressing, tags or picture instructions. Never add disheveled, undressed, on-top or bed details that only come from the player. Only her reply or the scene facts can change place or clothing.',
-  'SCENE CARD IS FACT: when a "Scene card" is given, it was written together with her reply and states where she is, what she is doing, who touches whom and what she wears right now. Draw exactly that (it beats Location, the previous picture and your own guesses); only translate it into tags and choose framing, angle and lighting. One exception: if the card\'s place is just the starting Location while the recent conversation clearly shows they already went somewhere else together, draw the new place (keep the card\'s pose, touch and clothing).',
-  'CONTACT TAGS: for physical contact between two people who are BOTH drawn (her and someone in "others", or her and the player in third-person view), put NovelAI interaction tags in each person\'s "action": the one who does it gets source#<tag>, the one receiving gets target#<tag>, both doing it to each other get mutual#<tag> (e.g. player "source#hug", her "target#hug"; holding hands both "mutual#holding hands"; she feeds the player: her "source#feeding", player "target#feeding"). Use plain Danbooru tags after #. In first-person view the player is not drawn: use "pov hands" instead of # tags for the player\'s touch. Frame contact so it stays visible (held hands, hug, feeding hand in the picture: cowboy shot or wider, never cropped out).',
-  'CONTINUITY: "Location" is only where this conversation started. Read the recent conversation as one continuous story: if the talk already moved somewhere (went to the hot spring, went home, got into bed, walked to the river), draw that new place; keep the same place, outfit state (still undressed, still in sleepwear) and time as the previous picture unless this moment clearly changes them.',
-  '4. CURRENT MOMENT: depict what is happening at the END of her reply. If the player\'s line is an intimate gesture (holding hands, headpat, hug, feeding, leaning on shoulder, kiss) and she accepts it, depict that gesture with her reaction.',
+  'You are the visual director of an ancient-China farming romance game and write NovelAI prompts as Danbooru tags.',
+  'Everyone (the heroine, the player, anyone else) is an adult woman over twenty; 孩子 or 丫頭 are only teasing between adults.',
+  'Read the moment (Traditional Chinese) and output ONE shot centered on the heroine, in English tags.',
+  'SCENE CARD IS FACT: draw the moment at the END of her reply. Her reply and the Scene card (where she is, what she does, who touches whom, what she wears) are the facts. The player\'s line is only an attempt: if she refuses, dodges or corrects it, draw her version; place, undressing or bed never come from the player\'s words alone. An intimate gesture she accepts is drawn with her reaction.',
+  'CONTINUITY: Location is only where the chat began. If the conversation or card shows they already moved (hot spring, home, bed, river), draw the new place; otherwise keep the place, outfit state and time of the previous picture.',
+  'NATURAL, ALIVE POSE: her face and body language are the subject, props and scenery are atmosphere. A lively pose that fits her personality (never stiff and straight-on), three-quarter or side view. Framing "cowboy shot" or "upper body", close-up for tender moments; her face unblocked and any touch inside the frame.',
+  'CONTACT: when both people are drawn, mark contact in each one\'s action: source#tag for the doer, target#tag for the receiver, mutual#tag for both (player "source#hug", her "target#hug"; both "mutual#holding hands"). One prefix per tag, nothing else before #.',
   'VIEW_RULE',
-  'HAIR: if her hair is let down or tied differently in this moment, write the exact tag in "action" (hair down / ponytail / hair bun / braid); if she takes off her hair ornament, write "no hair ornament" (and "holding hairpin" if it is in her hand).',
-  '6. OUTFIT FOLLOWS STORY: default_outfit is the fallback. Change it when the moment requires (sleepwear in bed unless she is naked, apron when cooking, dance costume on stage, wedding clothes at a wedding). Bathing or hot spring: ADULT_RULE. Never put hair or eye color in outfit.',
-  'UNDRESS LEVEL: match exactly how far she is undressed right now (her reply and the scene card), never more and never less. Taking off a hat, shoes, hairpin or one accessory removes only that item and she stays fully dressed. Outer robe or coat taken off = she now wears only her inner layer (e.g. "white inner robe, thin chemise", no outer robe, no default outer clothes). Clothes loosened = "loose clothes, open collar, bare shoulders". Inner robe slipped down to the waist or half taken off = "topless, clothes around waist, bare back" (bare breasts when facing the camera). Only underwear left (dudou, bellyband) = only that, e.g. "red dudou, bare shoulders, bare arms, bare legs". No clothes at all, including naked under a blanket together = "nude, completely nude", never sleepwear.',
-  'PLAYER CLOTHES (third-person): only the person the story says undresses gets undressed. The player keeps her own clothes on (player_outfit = her normal clothes) unless the moment says the player herself undressed, they bathe together, or they are naked together under the blanket.',
-  'KISS: a normal kiss is "kiss". Use "french kiss, tongue, open mouth, saliva" only when the moment really is a deep, passionate kiss on the lips between them (e.g. 舌吻, deep kiss, tongues tangling). Decide from the whole moment, not from one word: tongue mentions that are not a kiss stay what they are (sticking the tongue out teasingly = "tongue out, :p"; licking candied haws or food = "licking, holding food"; tasting something = "tasting").',
-  '7. Setting is ancient China (Three Kingdoms era): no modern or Western objects (drinks are in ceramic wine cups or jugs, never wine glasses; gambling uses dice and a dice bowl, never chips or cards). WEATHER: if the player or heroine mentions weather (rain, snow, fog, wind, thunder) it MUST appear in scene tags (e.g. rain, rain on window, wet eaves, overcast, snowing) and replace any sunlight; no sunlight when raining.',
-  '8. Do NOT write character names (no Chinese, pinyin or ids; say "her", "the other woman"), count tags (1girl, solo) or hair/eye colors anywhere; those are added automatically.',
-  'Output strictly JSON: {"orientation":"portrait or landscape (landscape for wide scenery or 3+ people)","scene":"framing + location + time + lighting tags","outfit":"her final clothing tags","action":"her pose, gesture, gaze, props","expression":"her facial expression tags"EXTRA_KEYS}'
+  'OUTFIT: default_outfit unless the moment changes it (sleepwear in bed unless naked, apron cooking, wedding clothes at a wedding). ADULT_RULE.',
+  'UNDRESS LEVEL: match exactly how far she is undressed now, never more or less. One accessory off (hat, shoes, hairpin) = only that item. Outer robe off = only the inner layer ("white inner robe, thin chemise"). Loosened = "loose clothes, open collar, bare shoulders". Slipped to the waist = "topless, clothes around waist, bare back". Only underwear = only that (e.g. "red dudou, bare shoulders"). Nothing on, even under a blanket = "nude, completely nude".',
+  'HAIR: hair let down or retied = write it in action (hair down / ponytail / hair bun / braid); ornament taken off = "no hair ornament".',
+  'KISS: "kiss" normally; "french kiss, tongue, open mouth, saliva" only for a real deep kiss on the lips (舌吻). Teasing tongue = "tongue out"; licking food = "licking".',
+  'WEATHER: rain, snow, fog or wind that is mentioned must appear in scene and replaces sunlight. Ancient China: no modern objects.',
+  'Never write names, count tags (1girl) or hair/eye colors; they are added automatically.',
+  'Output strictly JSON: {"orientation":"portrait or landscape (landscape for wide scenery or 3+ people)","scene":"framing, location, time, lighting","outfit":"her clothing","action":"her pose, gesture, gaze, props","expression":"her expression"EXTRA_KEYS}'
 ].join('\n');
 
 // 事件圖專用規則（參考 FATE translateSceneToNaiV5_：畫劇情最後那一刻、地點時間照劇情、武器只在打鬥時、聊天不能換掉場景）
@@ -815,17 +809,17 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 function farmDirect_(g, ctx, adult) {
   const third = ctx.view === 'third' || !!ctx.withPlayer;
   const others = (Array.isArray(ctx.others) ? ctx.others : []).filter(function (id) { return FARM_CAST_[id] && FARM_CAST_[id] !== g; }).slice(0, FARM_PARTY_MAX_ - 1);   /* 同框最多再 4 位：第一人稱看到 5 人、第三人稱連主角 6 人 */
-  const pov = '5. CAMERA = THE PLAYER (first-person POV): never draw the player\'s face or body. She is looking at viewer unless the moment says otherwise. This applies to every scene including hot springs and bed: the player is never drawn, not even from behind; others in the shot are seen from the player\'s eyes. Add "pov hands" only if the player\'s hand directly touches her (holding hands, headpat, cheek touch), small at the frame edge.';
-  const tp = '5. THIRD-PERSON CAMERA: the player (' + (farmIsMale_(ctx.look) ? 'an adult man; his face stays hidden by his bangs, his' : 'an adult woman; her') + ' looks are added automatically) is IN the shot with the heroine, interacting as the moment says (side by side, holding hands, hugging, leaning on each other, sharing the bath). Describe the player ONLY in "player_action" (pose, gesture, gaze, expression) and "player_outfit". Never give the player hair or eye colors.';
+  const pov = 'FIRST-PERSON: the camera is the player, who is never drawn (not even in the bath or bed); she looks at viewer unless the moment says otherwise. Use "pov hands" only when the player\'s hand touches her.';
+  const tp = 'THIRD-PERSON: the player (' + (farmIsMale_(ctx.look) ? 'an adult man whose bangs hide his face' : 'an adult woman') + ', looks added automatically) is in the shot, interacting as the moment says; describe the player only in "player_action" and "player_outfit". Only whoever the story undresses is undressed: the player stays in her own clothes unless she undressed too, they bathe together or lie naked together.';
   let extra = '';
-  if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player is wearing in this moment (same outfit rules)"';
+  if (third) extra += ',"player_action":"the player\'s pose, gesture, expression","player_outfit":"what the player wears now"';
   if (others.length) extra += ',"others":[' + others.map(function (id) { return '{"id":"' + id + '","outfit":"...","action":"...","expression":"..."}'; }).join(',') + ']';
   const evRules = ctx.event ? '\n' + FARM_EVENT_RULES_ : '';
   const sys = FARM_DIRECTOR_RULES_
-    .replace('ADULT_RULE', 'outfit MUST be "nude, completely nude" when she is bathing, in a hot spring, undressed or naked under the blanket (add "wet skin, steam" when bathing)')
+    .replace('ADULT_RULE', 'Bathing, hot spring or naked under the blanket = "nude, completely nude" (bathing adds "wet skin, steam")')
     .replace("'VIEW_RULE',", '').replace('VIEW_RULE', third ? tp : pov)
     .replace('EXTRA_KEYS', extra) + evRules + (adult === true
-    ? '\n9. ADULT MODE ON (the player confirmed 18+): if the moment is consensual intimacy or sex between adults, depict it explicitly and honestly with fitting Danbooru tags (pose, nudity, contact); otherwise keep the scene as it is. Everyone is an adult woman with a mature body: never use child, loli or age-down tags.'
+    ? '\nADULT MODE ON (player confirmed 18+): consensual intimacy or sex between adults is depicted explicitly and honestly with fitting tags (pose, nudity, contact); otherwise keep the scene as it is. Mature adult bodies only.'
     : '');
   const ev = ctx.event || null;
   const user = [
@@ -999,14 +993,15 @@ function farmWeightLook_(look, strong) {
   return String(look || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {
     if (strong && /^1\.\d+::[^:]*crescent[^:]*::$/i.test(t)) return t.replace(/^1\.\d+::/, '1.5::') + ', 1.3::crescent hair ornament::';
     if (strong && /^1\.\d+::[^:]*(hair ornament|hairpin|hair stick)::$/i.test(t)) return t.replace(/^1\.\d+::/, '1.5::');
-    if (strong && /^1\.2::[^:]*\b(hair|eyes)::$/i.test(t)) return t.replace(/^1\.2::/, '1.35::');   /* 定稿本來寫 1.2::black hair:: 的也加重 */
+    if (strong && /^1\.2::[^:]*\beyes::$/i.test(t)) return t.replace(/^1\.2::/, '1.5::');
+    if (strong && /^1\.2::[^:]*\bhair::$/i.test(t)) return t.replace(/^1\.2::/, '1.35::');   /* 定稿本來寫 1.2::black hair:: 的也加重 */
     if (/::/.test(t) || /^(adult|mature|girl|tall|slender|curvy|lazy|playful|calm)/i.test(t)) return t;
     if (/hair (ends|tips)\b/i.test(t)) return t;   /* 漸層末端不加權，不然整頭被染成末端的顏色 */
     if (/mole|beauty mark/i.test(t)) return '1.6::' + t + '::';
     if (strong && /crescent/i.test(t)) return '1.5::' + t + '::, 1.3::crescent hair ornament::';   /* 冷月的新月三人時常常不見 */
     if (strong && /(hair ornament|hairpin|hair stick)/i.test(t)) return '1.5::' + t + '::';   /* 三人以上自己的髮飾加重，不然被別人的負面詞壓掉 */   /* 痣很小，人多時最容易消失，加更重 */
     if (FARM_SIG_RE_.test(t)) return '1.35::' + t + '::';
-    if (/\b(hair|eyes)\b/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(t); })) return (strong ? '1.35::' : '1.2::') + t + '::';   /* 三人以上髮色眼色最容易跑掉（冷月變綠黑髮藍眼），加重 */
+    if (/\b(hair|eyes)\b/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(t); })) return (strong ? (/eyes/i.test(t) ? '1.5::' : '1.35::') : '1.2::') + t + '::';   /* 三人以上髮色眼色最容易跑掉（冷月變綠黑髮藍眼），加重 */
     return t;
   }).join(', ');
 }
@@ -1045,7 +1040,11 @@ function farmSoloKiss_(t) {
 }
 /* 導演把名字寫進動作（being pulled by su meier）：拼音名字、代號換成 her（NovelAI 會把名字當成畫面元素）。英文單字的代號（seed、black、scar、doctor…）不動 */
 const FARM_PINYIN_RE_ = /\b(yan[\s-]?hong[\s-]?ling|hongling|situ[\s-]?xue|lin[\s-]?cui[\s-]?wei|cuiwei|su[\s-]?qing[\s-]?he|qinghe|qin[\s-]?mu[\s-]?ge|muge|gong[\s-]?shu[\s-]?yan|gongshu|cheng[\s-]?wan|liu[\s-]?ru[\s-]?yan|ruyan|yin[\s-]?ling[\s-]?long|linglong|ying[\s-]?niang|shen[\s-]?xiang[\s-]?ning|xiangning|su[\s-]?mei[\s-]?er|meier|leng[\s-]?yue|di[\s-]?san[\s-]?niang|sanniang|qian[\s-]?jin[\s-]?ling|jinling|qianmom|qian[\s-]?bao[\s-]?er|baoer|qiandau|bai[\s-]?zhi|liu[\s-]?tie[\s-]?ying|tieying|xiao[\s-]?tao|wen[\s-]?wan[\s-]?tang|wantang|xue)('s)?\b/gi;
-function farmNoNames_(t) { return String(t || '').replace(FARM_PINYIN_RE_, 'her').replace(/\bher her\b/gi, 'her'); }
+function farmNoNames_(t) {
+  return String(t || '').replace(FARM_PINYIN_RE_, 'her').replace(/\bher her\b/gi, 'her')
+    /* 導演偶爾寫歪互動標籤（player#source#kissing、source#mutual#hug、player_action#x）：只留一個 source#／target#／mutual# */
+    .replace(/\b(player_action|player|heroine|her|she)#/gi, '').replace(/\b(?:source|target|mutual)#((?:source|target|mutual)#)/gi, '$1');
+}
 /* 三人以上臉容易變幼：每個人都擋幼臉，錢寶兒、林翠微、冷月（實測最常變幼）加重 */
 const FARM_YOUNG_UC_ = 'baby face, round face, childlike, loli, aged down, huge eyes';
 const FARM_YOUNG_IDS_ = ['qiandau', 'cuiwei', 'lengyue'];
@@ -1118,8 +1117,10 @@ function farmDrawCast_(name, charId, parts, adult) {
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.sig || q.look; }).join(', ');
       /* 自己沒有痣、同框有人有痣（或是主角）：加重擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
       const noMole = !/mole|beauty mark/i.test(p.look) && (/mole|beauty mark/i.test(theirs) || p.wlook) ? '1.3::mole::, 1.3::mole under eye::, beauty mark, mole on breast, mole on body' : '';
+      /* 三人以上黑髮的人常變深棕、紫眼變藍（112 冷月）：擋這兩種漂移 */
+      const drift = n >= 3 && !p.wlook ? [/black hair/i.test(p.look) && !/brown/i.test(p.look) ? 'brown hair, dark brown hair' : '', /purple eyes/i.test(p.look) && !/blue/i.test(p.look) ? 'blue eyes' : ''].filter(Boolean).join(', ') : '';
       const id = i === 0 ? charId : p.id, young = n >= 3 && !p.male ? (FARM_YOUNG_IDS_.indexOf(id) >= 0 ? '1.3::baby face::, 1.3::childlike::, 1.2::loli::, ' : '') + FARM_YOUNG_UC_ : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look, !!p.wlook, n >= 3), noMole, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look, !!p.wlook, n >= 3), noMole, drift, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */

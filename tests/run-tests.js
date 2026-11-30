@@ -906,7 +906,7 @@ test('farm：同框配件不亂跑、古代道具、宴席有菜、卷軸不寫�
   assert.ok(all.includes('ceramic wine cup') && all.includes('dice bowl') && !/wine glasses|goblet|poker chips/.test(all), '酒杯換陶杯、籌碼換骰盅');
   const ucs = nai.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(/bandage/.test(ucs[0]) && !/bandage/.test(ucs[1]), '三娘的繃帶擋在紅綾身上，不擋三娘自己');
-  assert.ok(sys.includes('many dishes of food') && sys.includes('never readable writing') && sys.includes('never wine glasses'), '導演規則：宴席要菜、卷軸不寫字、不用高腳杯');
+  assert.ok(sys.includes('many dishes of food') && sys.includes('never readable writing'), '導演規則：宴席要菜、卷軸不寫字（高腳杯由程式換掉）');
   assert.ok(!/(^|, )lineart(,|$)/.test(neg), '不單獨擋 lineart（畫風正面有 clean lineart）');
   assert.strictEqual(c.farmAncientProps_('two wine glasses and casino chips, dice'), 'two ceramic wine cup and dice bowl, dice, dice bowl');
 });
@@ -921,8 +921,8 @@ test('farm：導演脫衣分級與舌吻看上下文、成婚不會把地點改�
   assert.ok(sent[0].includes('此刻人在哪裡照「地點與情境」') && sent[0].includes('成婚了也不會自動變成玩家家') && !sent[0].includes('已經和玩家成婚，住在玩家家裡'), '成婚只是平常住在玩家家');
   c.farmChatImage('甲', 'doctor', 'shy', '', true, { msg: '脫掉妳的濕外衣', reply: '（她解下外衣）好。' });
   const d = sent[sent.length - 1];
-  assert.ok(d.includes('UNDRESS LEVEL') && d.includes('white inner robe') && d.includes('topless, clothes around waist') && d.includes('removes only that item') && d.includes('never sleepwear'), '脫衣分級規則');
-  assert.ok(d.includes('french kiss, tongue') && d.includes('tongue out, :p') && d.includes('licking, holding food') && d.includes('not from one word'), '舌吻看上下文、吐舌頭和舔糖葫蘆不是舌吻');
+  assert.ok(d.includes('UNDRESS LEVEL') && d.includes('white inner robe') && d.includes('topless, clothes around waist') && d.includes('only that item') && d.includes('even under a blanket'), '脫衣分級規則');
+  assert.ok(d.includes('french kiss, tongue') && d.includes('tongue out') && d.includes('licking food'), '舌吻看上下文、吐舌頭和舔糖葫蘆不是舌吻');
 });
 
 test('farm：第二輪——光著鑽被窩、脫外衣拿掉外衣、第一人稱吻、「孩子」換掉、導演失敗照地點穿著', () => {
@@ -1066,6 +1066,7 @@ test('farm：第三人稱實測修正——三人以上擋幼臉、主角漸層�
   };
   const look = { base: 'a', body: 'black hair, very long hair, gradient hair, blue-purple hair ends below waist, amber eyes, large breasts, silver hairpin, adult woman', outfit: 'light blue hanfu' };
   const nai = (calls) => calls.filter(x => /novelai/.test(x.u)).pop().body.parameters;
+  const c0x = load(farmStubs());
   /* 三人被窩：媚兒＋冷月＋主角 */
   let r = mk({ scene: 'bedroom, night', outfit: 'nude', action: 'lying in bed, pulling lengyue close, mutual#hug', expression: 'blush', player_action: 'hugging su meier, mutual#hug', player_outfit: 'nude', others: [{ id: 'lengyue', outfit: 'nude', action: 'being pulled by su meier, mutual#hug', expression: 'shy' }] });
   r.c.farmChatImage('甲', 'meier', 'shy', '', true, { view: 'third', look, others: ['lengyue'], place: '玩家家的大床上，夜裡三人一起', msg: '三個人光溜溜地抱在一起', reply: '一起歇息吧', card: { where: '大床上', wear: '無（赤身裸體）' } });
@@ -1075,6 +1076,8 @@ test('farm：第三人稱實測修正——三人以上擋幼臉、主角漸層�
   assert.ok(cp.every(x => /baby face/.test(x.uc) && /round face/.test(x.uc)), '三人以上每人都擋幼臉');
   assert.ok(/1\.3::baby face::/.test(cp[1].uc) && !/1\.3::baby face::/.test(cp[0].uc), '冷月加重、媚兒一般');
   assert.ok(/1\.35::black hair::/.test(cp[1].prompt), '三人以上髮色加重');
+  assert.ok(/1\.5::light purple eyes::/.test(cp[1].prompt) && /blue eyes/.test(cp[1].uc) && /brown hair/.test(cp[1].uc), '三人以上冷月紫眼加重、擋藍眼深棕髮');
+  assert.strictEqual(c0x.farmNoNames_('player#source#kissing, source#mutual#hug, player_action#untying'), 'source#kissing, mutual#hug, untying');
   const pl = cp[2];
   assert.ok(/1\.4::black hair::/.test(pl.prompt) && /blue-purple hair ends below waist/.test(pl.prompt) && !/::blue-purple/.test(pl.prompt), '主角底色加重、漸層不加權');
   assert.ok(/\bpurple hair\b/.test(pl.uc) && /\bblue hair\b/.test(pl.uc), '主角擋整頭藍紫');
