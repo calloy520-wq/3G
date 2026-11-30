@@ -273,7 +273,7 @@ function farmCleanDefs_(defs, items) {
     }).filter(Boolean);
     const kind = ['food', 'drink', 'craft', 'gift'].indexOf(d.kind) >= 0 ? d.kind : 'craft';
     out[id] = { id: id, name: txt(d.name, 8) || '自創小物', ic: txt(d.ic, 4) || '✨', desc: txt(d.desc, 40), kind: kind, sell: Math.max(1, Math.min(50000, Math.floor(Number(d.sell) || 10))),
-      stam: kind === 'food' || kind === 'drink' ? Math.max(0, Math.min(80, Math.floor(Number(d.stam) || 0))) : 0, iconEn: String(d.iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').slice(0, 100), recipes: recipes };
+      stam: kind === 'food' || kind === 'drink' ? Math.max(0, Math.min(80, Math.floor(Number(d.stam) || 0))) : 0, iconEn: String(d.iconEn || '').replace(/[^a-zA-Z0-9 ,'-]/g, ' ').slice(0, 120), recipes: recipes };
     n++;
   });
   return n ? out : null;
@@ -1247,27 +1247,25 @@ function farmSetup() {
 // 圖鑑卡的物品描述（2026-11-29 使用者要求：讓融合導演一次就寫對，規則見 docs/icon-card.md）
 // AI 只填三格：item 本體名詞、look 材質顏色形狀、marks 1～2 個特徵；伺服器組成一句，再套進 FARM_ICON_CARD_ 固定模板
 const FARM_ICON_SPEC_ = '{"item":"成品本體的英文名詞，例 silk sachet","look":"材質、顏色、形狀（英文，10 字內），例 pink embroidered silk, round","marks":["1～2 個最明顯的特徵（英文），例 lotus pattern","green tassel"]}';
-const FARM_ICON_RULE_ = 'icon 只描述成品本身「一樣東西」的外觀，給畫圖鑑卡用（畫風、背景、外框由遊戲固定，你不用寫）：不寫背景、場景、桌子、人、手、文字、外框、光線、畫風，也不寫第二樣東西；食物飲料可以寫裝在什麼器皿裡（例 on a blue porcelain plate、in a celadon bowl）；只寫看得到的東西，不寫味道、用途、心情。';
+const FARM_ICON_RULE_ = 'icon 只描述成品本身「一樣東西」的外觀，給畫圖鑑卡用（畫風、背景、外框由遊戲固定，你不用寫）：不寫背景、場景、桌子、人、手、文字、外框、光線、畫風，也不寫第二樣東西；食物飲料可以寫裝在什麼器皿裡（例 on a blue porcelain plate、in a celadon bowl）；只寫看得到的東西，不寫味道、用途、心情。長的東西（工具、武器、笛子、髮簪、釣竿）在 look 寫 lying diagonally，並寫清楚形狀，例如鋤頭＝long wooden handle, flat iron blade perpendicular to the handle, l shape（不是斧頭）；動物做的料理寫切好擺盤（sliced、carved, on a plate），不然會畫成一隻活的動物；礦石寫 rough rock chunk with … crystals。';
 // 不准出現在物品描述裡的字（背景、人、文字、外框、多個物品、畫風）：模板已經固定這些，AI 寫了會讓圖跑掉
 const FARM_ICON_BAN_RE_ = /\b(backgrounds?|backdrop|scenery|scene|landscape|room|table|tabletop|shelf|counter|people|person|persons|man|men|woman|women|girls?|boys?|hands?|holding|fingers?|text|words?|letters?|writing|labels?|logo|signs?|frames?|framed|border|cards?|many|several|multiple|pile|piles|group|collection|assorted|lighting|watercolor|style|illustration|realistic|photo)\b/gi;
-function farmIconPart_(v, max) {   /* 逗號分段，含禁字的整段丟掉（不留下斷掉的半句） */
-  return String(v || '').toLowerCase().replace(/[^a-z0-9 ,'-]/g, ' ').split(',').map(function (t) { return t.replace(/\s+/g, ' ').trim(); })
-    .filter(function (t) { FARM_ICON_BAN_RE_.lastIndex = 0; return t && !FARM_ICON_BAN_RE_.test(t); }).join(', ').slice(0, max).replace(/[ ,]+$/, '').trim();
+function farmIconPart_(v) {   /* 逗號分段，含禁字的整段丟掉（不留下斷掉的半句），回傳段落陣列 */
+  return String(v || '').toLowerCase().replace(/[^a-z0-9 ,'-]/g, ' ').split(',').map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 60).trim(); })
+    .filter(function (t) { FARM_ICON_BAN_RE_.lastIndex = 0; return t && !FARM_ICON_BAN_RE_.test(t); });
 }
-// 物件 {item, look, marks} 或舊存檔的一句英文 → 一句乾淨的物品描述（最多 100 字，整段放得下才放）
+// 物件 {item, look, marks} 或舊存檔的一句英文 → 一句乾淨的物品描述：本體在最前面，接材質顏色形狀，再接 1～2 個特徵
+// 最多 120 字，整段放得下才放（不切半個字）
 function farmIconSpec_(v) {
+  let parts;
   if (v && typeof v === 'object') {
-    const item = farmIconPart_(v.item, 40).replace(/,/g, ' ').trim();
+    const item = farmIconPart_(v.item).join(' ').slice(0, 40).trim();
     if (!item) return '';
-    const lk = farmIconPart_(v.look, 40).split(', ').filter(Boolean);
-    const put = lk.filter(function (t) { return /^(on|in|inside|with) /.test(t); }), look = lk.filter(function (t) { return put.indexOf(t) < 0; }).join(', ');   /* 「裝在盤子上」這類放在本體後面 */
-    const marks = (Array.isArray(v.marks) ? v.marks : [v.marks]).slice(0, 2).map(function (m) { return farmIconPart_(m, 30).replace(/,/g, ' ').trim(); }).filter(Boolean);
-    let out = ((look ? look + ' ' : '') + item).replace(/\s+/g, ' ').slice(0, 80);
-    put.concat(marks).forEach(function (t) { if (out.length + t.length + 2 <= 100) out += ', ' + t; });   /* 整段放得下才放，不切半個字 */
-    return out;
-  }
+    const marks = (Array.isArray(v.marks) ? v.marks : [v.marks]).slice(0, 2).map(function (m) { return farmIconPart_(m).join(' '); }).filter(Boolean);
+    parts = [item].concat(farmIconPart_(v.look), marks);
+  } else parts = farmIconPart_(v);
   let out = '';
-  farmIconPart_(v, 400).split(', ').forEach(function (t) { if (t && (out ? out.length + t.length + 2 : t.length) <= 100) out = out ? out + ', ' + t : t; });
+  parts.forEach(function (t) { if (out.indexOf(t) < 0 && (out ? out.length + t.length + 2 : t.length) <= 120) out = out ? out + ', ' + t : t; });
   return out;
 }
 // 玩家用中文描述自己的外形或衣服 → AI 轉成英文標籤（只轉一次，存進存檔）。成年女性，擋掉幼化標籤
@@ -1427,10 +1425,10 @@ function farmIconSheet_() {
   }
   return sh;
 }
-// 圖鑑卡固定模板：單一物品置中、畫大填滿畫面（小格子才看得清楚）、淡羊皮紙淡水彩背景，跟 V4.5 立繪同一套畫風；每張只換 {item}
+// 圖鑑卡固定模板：單一物品置中、畫大填滿畫面（小格子才看得清楚）、可愛小物插畫感（圓潤、柔和飽滿、淡淡高光；2026-11-30 使用者要求）、淡羊皮紙淡水彩背景，跟 V4.5 立繪同一套畫風；每張只換 {item}
 const FARM_ICON_CARD_ = {
-  prompt: 'no humans, still life, single object, centered, close-up, {item}, object focus, large object filling the frame, light parchment background, soft watercolor wash background, ethereal, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background',
-  uc: 'people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped, small object, empty space'
+  prompt: 'no humans, still life, single object, centered, close-up, {item}, object focus, large object filling the frame, cute, kawaii item illustration, rounded shapes, soft plump shapes, soft rich colors, subtle glossy highlight, light parchment background, soft watercolor wash background, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background',
+  uc: 'people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped, small object, empty space, face, eyes, mouth, anthropomorphic, sharp edges'
 };
 // 畫一張道具圖示（大圖只回傳前端，前端縮小後用 farmSetInventIcon 存）
 function farmInventIcon(name, iconEn, adult, zhName) {

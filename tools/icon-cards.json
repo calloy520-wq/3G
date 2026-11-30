@@ -1,0 +1,915 @@
+{
+ "_說明": "固定物品圖示重畫成圖鑑卡用的物品描述（格式同 docs/icon-card.md：item／look／marks）。tools/icon-card-batch.js 照順序一張一張畫。",
+ "bamboo": {
+  "item": "bamboo stalks bundle",
+  "look": "fresh green, tied with straw rope",
+  "marks": [
+   "small bamboo leaves"
+  ]
+ },
+ "berry": {
+  "item": "wild raspberries",
+  "look": "round red berries, small cluster",
+  "marks": [
+   "two green leaves"
+  ]
+ },
+ "bug_butterfly": {
+  "item": "butterfly",
+  "look": "pastel blue and pink wings, spread open",
+  "marks": [
+   "round wing spots"
+  ]
+ },
+ "bug_cricket": {
+  "item": "cricket insect",
+  "look": "round brown body, side view",
+  "marks": [
+   "long antennae"
+  ]
+ },
+ "bug_dragonfly": {
+  "item": "dragonfly",
+  "look": "teal body, clear shimmering wings, spread open",
+  "marks": [
+   "round big eyes"
+  ]
+ },
+ "cabbage": {
+  "item": "bok choy cabbage",
+  "look": "fresh green leafy, plump white stalks",
+  "marks": [
+   "dewdrops"
+  ]
+ },
+ "chestnut": {
+  "item": "chestnuts",
+  "look": "glossy brown, round, three nuts",
+  "marks": [
+   "one spiky green husk"
+  ]
+ },
+ "clay": {
+  "item": "lump of clay",
+  "look": "soft reddish brown mound, smooth damp",
+  "marks": [
+   "finger marks"
+  ]
+ },
+ "cloth": {
+  "item": "folded bolt of cloth",
+  "look": "soft cream and pink fabric, neatly folded",
+  "marks": [
+   "red ribbon tie"
+  ]
+ },
+ "coal": {
+  "item": "lumps of coal",
+  "look": "rough black rock chunks, small pile",
+  "marks": [
+   "faint blue sheen"
+  ]
+ },
+ "coral": {
+  "item": "red coral branch",
+  "look": "bright coral pink, rounded branches",
+  "marks": [
+   "glossy tips"
+  ]
+ },
+ "corn": {
+  "item": "ear of corn",
+  "look": "golden yellow kernels, plump",
+  "marks": [
+   "green husk leaves peeled back"
+  ]
+ },
+ "crab": {
+  "item": "crab",
+  "look": "round orange red shell, chubby claws",
+  "marks": [
+   "little legs tucked"
+  ]
+ },
+ "cucumber": {
+  "item": "cucumber",
+  "look": "fresh green, slightly curved, plump",
+  "marks": [
+   "yellow flower at tip"
+  ]
+ },
+ "duck_egg": {
+  "item": "duck egg",
+  "look": "pale blue green, smooth oval",
+  "marks": [
+   "soft shine"
+  ]
+ },
+ "duck_fat": {
+  "item": "plump duck",
+  "look": "round fluffy white duck, sitting",
+  "marks": [
+   "orange beak",
+   "tiny orange feet"
+  ]
+ },
+ "egg": {
+  "item": "chicken egg",
+  "look": "light brown, smooth oval",
+  "marks": [
+   "soft shine"
+  ]
+ },
+ "eggplant": {
+  "item": "eggplant",
+  "look": "glossy deep purple, plump round",
+  "marks": [
+   "green cap"
+  ]
+ },
+ "fish_bream": {
+  "item": "sea bream fish",
+  "look": "pink silver scales, round body, side view",
+  "marks": [
+   "red fins"
+  ]
+ },
+ "fish_carp": {
+  "item": "carp fish",
+  "look": "golden brown scales, plump body, side view",
+  "marks": [
+   "little whiskers"
+  ]
+ },
+ "fish_croaker": {
+  "item": "yellow croaker fish",
+  "look": "bright golden yellow, plump body, side view",
+  "marks": [
+   "shiny belly"
+  ]
+ },
+ "fish_crucian": {
+  "item": "crucian carp fish",
+  "look": "silver gray, small round body, side view",
+  "marks": [
+   "soft fins"
+  ]
+ },
+ "fish_dragon": {
+  "item": "legendary dragon carp",
+  "look": "shimmering gold and red scales, plump body, side view",
+  "marks": [
+   "long dragon whiskers",
+   "flowing fins"
+  ]
+ },
+ "fish_gold": {
+  "item": "golden carp fish",
+  "look": "shining gold scales, plump body, side view",
+  "marks": [
+   "sparkles"
+  ]
+ },
+ "fish_grass": {
+  "item": "grass carp fish",
+  "look": "olive green and silver, long plump body, side view",
+  "marks": [
+   "soft fins"
+  ]
+ },
+ "fish_hairtail": {
+  "item": "hairtail fish",
+  "look": "long shiny silver ribbon body, gentle curve",
+  "marks": [
+   "pointed tail"
+  ]
+ },
+ "fish_koi": {
+  "item": "koi fish",
+  "look": "white with red and black patches, plump round body, side view",
+  "marks": [
+   "flowing fins"
+  ]
+ },
+ "fish_mandarin": {
+  "item": "mandarin fish",
+  "look": "yellow brown with dark spots, plump body, side view",
+  "marks": [
+   "spiky back fin"
+  ]
+ },
+ "fish_puffer": {
+  "item": "pufferfish",
+  "look": "puffed up round ball body, yellow and white",
+  "marks": [
+   "tiny spikes",
+   "small fins"
+  ]
+ },
+ "fish_shad": {
+  "item": "reeves shad fish",
+  "look": "bright silver scales, sleek body, side view",
+  "marks": [
+   "shimmering"
+  ]
+ },
+ "flower": {
+  "item": "bunch of wildflowers",
+  "look": "pink, white and yellow small blossoms",
+  "marks": [
+   "tied with green ribbon"
+  ]
+ },
+ "h_beefnoodle": {
+  "item": "beef noodle soup",
+  "look": "in a blue white porcelain bowl",
+  "marks": [
+   "beef slices",
+   "green onions"
+  ]
+ },
+ "h_chick2": {
+  "item": "chestnut chicken stew",
+  "look": "in a brown clay pot",
+  "marks": [
+   "chestnuts",
+   "chicken pieces"
+  ]
+ },
+ "h_congee": {
+  "item": "chicken rice congee",
+  "look": "creamy white, in a celadon bowl",
+  "marks": [
+   "shredded chicken",
+   "scallions"
+  ]
+ },
+ "h_coraltonic": {
+  "item": "coral beauty jelly",
+  "look": "translucent pink, in a small porcelain cup",
+  "marks": [
+   "goji berries"
+  ]
+ },
+ "h_corncb": {
+  "item": "corn and diced chicken stir fry",
+  "look": "on a round porcelain plate",
+  "marks": [
+   "golden corn kernels"
+  ]
+ },
+ "h_crab": {
+  "item": "steamed crab dish",
+  "look": "bright orange red cooked crab, on a round porcelain plate",
+  "marks": [
+   "ginger slices"
+  ]
+ },
+ "h_csoup": {
+  "item": "radish chicken soup",
+  "look": "clear broth, in a porcelain bowl",
+  "marks": [
+   "white radish chunks"
+  ]
+ },
+ "h_dcong": {
+  "item": "duck meat congee",
+  "look": "creamy, in a celadon bowl",
+  "marks": [
+   "duck slices",
+   "scallions"
+  ]
+ },
+ "h_dongpo": {
+  "item": "dongpo pork",
+  "look": "glossy braised pork cube, in a small clay bowl",
+  "marks": [
+   "tied with string"
+  ]
+ },
+ "h_dragontonic": {
+  "item": "tonic soup",
+  "look": "golden clear broth, in an ornate porcelain bowl",
+  "marks": [
+   "herbs",
+   "goji berries"
+  ]
+ },
+ "h_drum": {
+  "item": "roasted chicken drumstick",
+  "look": "golden brown glossy, on a small porcelain plate",
+  "marks": [
+   "paper wrap on bone"
+  ]
+ },
+ "h_eggpl": {
+  "item": "eggplant and egg stir fry",
+  "look": "on a round porcelain plate",
+  "marks": [
+   "purple eggplant",
+   "yellow egg"
+  ]
+ },
+ "h_eggrice": {
+  "item": "egg fried rice",
+  "look": "golden, in a porcelain bowl",
+  "marks": [
+   "green peas",
+   "scallions"
+  ]
+ },
+ "h_fegg": {
+  "item": "fried egg",
+  "look": "round sunny side up, on a small plate",
+  "marks": [
+   "glossy yolk"
+  ]
+ },
+ "h_gduck": {
+  "item": "ginger duck stew",
+  "look": "dark broth with chopped duck pieces, in a black clay pot",
+  "marks": [
+   "ginger slices"
+  ]
+ },
+ "h_hongshao": {
+  "item": "red braised pork",
+  "look": "glossy caramel brown cubes, in a porcelain bowl",
+  "marks": [
+   "shiny sauce"
+  ]
+ },
+ "h_htea": {
+  "item": "honey tea",
+  "look": "golden amber, in a small celadon teacup",
+  "marks": [
+   "gentle steam"
+  ]
+ },
+ "h_jam": {
+  "item": "wild berry jam",
+  "look": "deep red, in a small glass jar",
+  "marks": [
+   "cloth lid tied with string"
+  ]
+ },
+ "h_kelpsoup": {
+  "item": "seaweed egg drop soup",
+  "look": "in a porcelain bowl",
+  "marks": [
+   "green seaweed",
+   "egg ribbons"
+  ]
+ },
+ "h_lobtonic": {
+  "item": "lobster tonic soup",
+  "look": "rich broth with lobster meat chunks, in an ornate porcelain bowl",
+  "marks": [
+   "herbs"
+  ]
+ },
+ "h_mush": {
+  "item": "shiitake chicken soup",
+  "look": "clear broth, in a porcelain bowl",
+  "marks": [
+   "shiitake mushrooms"
+  ]
+ },
+ "h_mutpot": {
+  "item": "mutton hot pot",
+  "look": "bubbling, in a small black clay pot",
+  "marks": [
+   "mutton slices",
+   "herbs"
+  ]
+ },
+ "h_pearp": {
+  "item": "honey pear syrup",
+  "look": "golden, in a small round porcelain jar",
+  "marks": [
+   "little pear beside it"
+  ]
+ },
+ "h_pickle": {
+  "item": "pickled radish",
+  "look": "pale yellow slices, in a small porcelain dish",
+  "marks": [
+   "glossy"
+  ]
+ },
+ "h_rduck": {
+  "item": "sliced honey roast duck dish",
+  "look": "carved glossy amber brown slices, on a round porcelain plate",
+  "marks": [
+   "shiny glaze",
+   "green garnish"
+  ]
+ },
+ "h_roastc": {
+  "item": "sugar roasted chestnuts",
+  "look": "glossy dark brown cracked chestnuts, in a cone shaped brown paper bag",
+  "marks": [
+   "golden chestnut meat showing"
+  ]
+ },
+ "h_saltchick": {
+  "item": "salt baked chicken dish",
+  "look": "chopped golden yellow pieces, on a round porcelain plate",
+  "marks": [
+   "green scallions"
+  ]
+ },
+ "h_salte": {
+  "item": "salted duck egg",
+  "look": "cut in half, on a small plate",
+  "marks": [
+   "bright orange yolk"
+  ]
+ },
+ "h_saltfish": {
+  "item": "dried salted fish fillets",
+  "look": "golden brown flat fillets, on a bamboo tray",
+  "marks": [
+   "salt crystals"
+  ]
+ },
+ "h_truffchick": {
+  "item": "truffle chicken stew",
+  "look": "in a brown clay pot",
+  "marks": [
+   "black truffle slices"
+  ]
+ },
+ "h_truftonic": {
+  "item": "truffle ginseng tonic",
+  "look": "golden broth, in an ornate porcelain bowl",
+  "marks": [
+   "ginseng root",
+   "truffle slices"
+  ]
+ },
+ "herb": {
+  "item": "bundle of medicinal herbs",
+  "look": "fresh green leaves, tied with twine",
+  "marks": [
+   "tiny white flowers"
+  ]
+ },
+ "honey": {
+  "item": "honey jar",
+  "look": "round clay jar, golden honey",
+  "marks": [
+   "honey drip",
+   "wooden dipper"
+  ]
+ },
+ "k_basket": {
+  "item": "woven bamboo basket",
+  "look": "open top round basket with arched handle, light tan crisscross weave",
+  "marks": [
+   "visible weave pattern"
+  ]
+ },
+ "k_bowl": {
+  "item": "clay bowl",
+  "look": "round, warm terracotta brown",
+  "marks": [
+   "simple glaze rim"
+  ]
+ },
+ "k_candle": {
+  "item": "resin candle",
+  "look": "creamy amber, short round",
+  "marks": [
+   "warm flame",
+   "little wax drip"
+  ]
+ },
+ "k_chime": {
+  "item": "seashell wind chime",
+  "look": "pastel shells hanging on strings",
+  "marks": [
+   "little bamboo ring"
+  ]
+ },
+ "k_fan": {
+  "item": "silk folding fan",
+  "look": "open, bamboo ribs, pastel pink silk",
+  "marks": [
+   "painted plum blossoms"
+  ]
+ },
+ "k_flute": {
+  "item": "bamboo flute",
+  "look": "light green bamboo, lying diagonally",
+  "marks": [
+   "red tassel"
+  ]
+ },
+ "k_hairpin": {
+  "item": "coral hairpin",
+  "look": "gold pin, lying diagonally",
+  "marks": [
+   "pink coral flower",
+   "dangling beads"
+  ]
+ },
+ "k_hanky": {
+  "item": "embroidered silk handkerchief",
+  "look": "folded, soft white silk",
+  "marks": [
+   "pink flower embroidery"
+  ]
+ },
+ "k_lantern": {
+  "item": "bamboo paper lantern",
+  "look": "round, warm red paper",
+  "marks": [
+   "glowing light",
+   "tassel"
+  ]
+ },
+ "k_rouge": {
+  "item": "rouge compact",
+  "look": "small round porcelain box, open lid",
+  "marks": [
+   "red cosmetic",
+   "flower pattern"
+  ]
+ },
+ "k_sachet": {
+  "item": "silk sachet",
+  "look": "pink embroidered silk, round pouch",
+  "marks": [
+   "flower embroidery",
+   "tassel"
+  ]
+ },
+ "k_sandal": {
+  "item": "pair of straw sandals",
+  "look": "woven reed, light tan",
+  "marks": [
+   "neat weave"
+  ]
+ },
+ "k_teapot": {
+  "item": "clay teapot",
+  "look": "round, reddish brown yixing",
+  "marks": [
+   "small round lid"
+  ]
+ },
+ "k_wreath": {
+  "item": "wildflower wreath",
+  "look": "round ring of pink, white and yellow flowers",
+  "marks": [
+   "green leaves"
+  ]
+ },
+ "lobster": {
+  "item": "lobster",
+  "look": "bright red, chubby claws, top view",
+  "marks": [
+   "long antennae"
+  ]
+ },
+ "m_eggtart": {
+  "item": "egg tart",
+  "look": "golden flaky crust, round",
+  "marks": [
+   "caramelized custard top"
+  ]
+ },
+ "m_hotpot": {
+  "item": "spicy hot pot",
+  "look": "red broth, in a round copper pot",
+  "marks": [
+   "chili peppers",
+   "bubbling"
+  ]
+ },
+ "m_milktea": {
+  "item": "bubble milk tea",
+  "look": "creamy brown, in a bamboo cup",
+  "marks": [
+   "tapioca pearls",
+   "bamboo straw"
+  ]
+ },
+ "m_pickle": {
+  "item": "kimchi",
+  "look": "red spicy cabbage, in a small clay jar",
+  "marks": [
+   "chili flakes"
+  ]
+ },
+ "m_popcorn": {
+  "item": "popcorn",
+  "look": "heap of white puffy popped corn kernels, in a red and white striped paper bucket",
+  "marks": [
+   "kernels overflowing"
+  ]
+ },
+ "m_soap": {
+  "item": "bar of soap",
+  "look": "pastel pink, rounded rectangle",
+  "marks": [
+   "flower imprint",
+   "tiny bubbles"
+  ]
+ },
+ "m_sushi": {
+  "item": "sushi platter",
+  "look": "salmon nigiri and maki rolls, on a wooden plate",
+  "marks": [
+   "wasabi"
+  ]
+ },
+ "m_sweater": {
+  "item": "knitted sweater",
+  "look": "folded, cozy cream wool",
+  "marks": [
+   "cable knit pattern"
+  ]
+ },
+ "meat_beef": {
+  "item": "beef steak",
+  "look": "raw red meat, marbled, on a wooden board",
+  "marks": [
+   "fat marbling"
+  ]
+ },
+ "meat_chicken": {
+  "item": "raw chicken thigh meat",
+  "look": "pale pink butchered cut, on a lotus leaf",
+  "marks": [
+   "fresh"
+  ]
+ },
+ "meat_duck": {
+  "item": "sliced raw duck breast",
+  "look": "red meat slices with white fat layer and skin, fanned out on a lotus leaf",
+  "marks": [
+   "marbled red meat"
+  ]
+ },
+ "meat_mutton": {
+  "item": "raw mutton chop",
+  "look": "red meat with white fat, rounded",
+  "marks": [
+   "on a lotus leaf"
+  ]
+ },
+ "meat_pork": {
+  "item": "raw pork belly",
+  "look": "pink and white layers, thick slab",
+  "marks": [
+   "on a lotus leaf"
+  ]
+ },
+ "melon": {
+  "item": "pumpkin",
+  "look": "round golden orange, plump",
+  "marks": [
+   "green curly stem"
+  ]
+ },
+ "milk": {
+  "item": "milk jar",
+  "look": "round clay jar, white milk",
+  "marks": [
+   "cloth cover tied with string"
+  ]
+ },
+ "mushroom": {
+  "item": "shiitake mushrooms",
+  "look": "brown round caps, plump, three mushrooms",
+  "marks": [
+   "cream stems"
+  ]
+ },
+ "ore_copper": {
+  "item": "copper ore",
+  "look": "rough gray rock chunk with shiny orange copper veins",
+  "marks": [
+   "metallic glints"
+  ]
+ },
+ "ore_iron": {
+  "item": "iron ore",
+  "look": "rough jagged gray rock chunk, angular",
+  "marks": [
+   "shiny silver metallic crystals",
+   "rust orange spots"
+  ]
+ },
+ "ore_jade": {
+  "item": "jade ore",
+  "look": "rough gray rock chunk with green jade crystals",
+  "marks": [
+   "sparkles"
+  ]
+ },
+ "pear": {
+  "item": "pear",
+  "look": "golden yellow, plump round",
+  "marks": [
+   "small leaf on stem"
+  ]
+ },
+ "radish": {
+  "item": "white radish",
+  "look": "plump white, round tip",
+  "marks": [
+   "green leafy top"
+  ]
+ },
+ "reed": {
+  "item": "bundle of reeds",
+  "look": "golden tan stalks, tied with string",
+  "marks": [
+   "fluffy reed tips"
+  ]
+ },
+ "resin": {
+  "item": "pine resin",
+  "look": "glowing amber drops, rounded lumps",
+  "marks": [
+   "translucent"
+  ]
+ },
+ "rice": {
+  "item": "cloth sack of rice",
+  "look": "plump burlap sack, open top, overflowing with white rice grains",
+  "marks": [
+   "rice stalk tied on side"
+  ]
+ },
+ "salt": {
+  "item": "sea salt",
+  "look": "white crystals, in a small wooden bowl",
+  "marks": [
+   "sparkling"
+  ]
+ },
+ "seaweed": {
+  "item": "kelp seaweed",
+  "look": "long wavy dark green ribbon leaves, loosely draped, lying diagonally",
+  "marks": [
+   "water droplets"
+  ]
+ },
+ "shell": {
+  "item": "spiral conch seashell",
+  "look": "cream and pink spiral shell with pointed tip, side view",
+  "marks": [
+   "glossy pink opening"
+  ]
+ },
+ "shrimp": {
+  "item": "shrimp",
+  "look": "pink orange, curled plump body",
+  "marks": [
+   "long antennae"
+  ]
+ },
+ "silk": {
+  "item": "silk cocoons and thread",
+  "look": "white fluffy cocoons, small skein of silk",
+  "marks": [
+   "soft sheen"
+  ]
+ },
+ "squid": {
+  "item": "squid",
+  "look": "pale pink, round head, short curly tentacles",
+  "marks": [
+   "big round body"
+  ]
+ },
+ "starfish": {
+  "item": "starfish",
+  "look": "orange, chubby five arms",
+  "marks": [
+   "little dots"
+  ]
+ },
+ "taro": {
+  "item": "taro root",
+  "look": "round brown, fuzzy rings, one cut open",
+  "marks": [
+   "pale purple inside"
+  ]
+ },
+ "tea": {
+  "item": "loose dried green tea leaves",
+  "look": "curled dark green tea leaves heaped in a small blue porcelain dish",
+  "marks": [
+   "two fresh green leaves on top"
+  ]
+ },
+ "tool_axe": {
+  "item": "axe",
+  "look": "short wooden handle, rounded iron head, lying diagonally",
+  "marks": [
+   "shiny edge"
+  ]
+ },
+ "tool_can": {
+  "item": "watering can",
+  "look": "round copper watering can, long spout",
+  "marks": [
+   "water drops from spout"
+  ]
+ },
+ "tool_hoe": {
+  "item": "hoe",
+  "look": "long wooden handle, lying diagonally, flat iron blade on top, blade perpendicular to handle, l shape",
+  "marks": []
+ },
+ "tool_net": {
+  "item": "bug catching net",
+  "look": "bamboo handle lying diagonally, round white mesh net",
+  "marks": [
+   "round hoop"
+  ]
+ },
+ "tool_pick": {
+  "item": "pickaxe",
+  "look": "wooden handle lying diagonally, curved iron head with two points",
+  "marks": [
+   "T shape"
+  ]
+ },
+ "tool_rod": {
+  "item": "bamboo fishing rod",
+  "look": "lying diagonally, line coiled",
+  "marks": [
+   "red float",
+   "small hook"
+  ]
+ },
+ "truffle": {
+  "item": "black truffle",
+  "look": "round bumpy dark brown, one sliced",
+  "marks": [
+   "marbled inside"
+  ]
+ },
+ "wool": {
+  "item": "ball of wool yarn",
+  "look": "fluffy cream, round",
+  "marks": [
+   "loose strand"
+  ]
+ },
+ "work_animal": {
+  "item": "baby chick",
+  "look": "round fluffy yellow, sitting",
+  "marks": [
+   "tiny orange beak"
+  ]
+ },
+ "work_auto": {
+  "item": "golden star charm",
+  "look": "round plump star, shining gold",
+  "marks": [
+   "sparkles"
+  ]
+ },
+ "work_clear": {
+  "item": "small axe and wood log",
+  "look": "axe lying diagonally on a short round log",
+  "marks": [
+   "wood chips"
+  ]
+ },
+ "work_field": {
+  "item": "young seedling sprout",
+  "look": "two round green leaves, in a small mound of soil",
+  "marks": [
+   "water drop"
+  ]
+ },
+ "work_fish": {
+  "item": "bamboo fishing rod with a small fish",
+  "look": "rod lying diagonally, fish hanging on line",
+  "marks": [
+   "red float"
+  ]
+ },
+ "work_mine": {
+  "item": "pickaxe and ore rock",
+  "look": "pickaxe lying diagonally on a rounded rock",
+  "marks": [
+   "shiny ore glints"
+  ]
+ },
+ "work_rest": {
+  "item": "crescent moon pillow",
+  "look": "soft round pastel blue pillow shaped like a crescent moon",
+  "marks": [
+   "little stars"
+  ]
+ }
+}

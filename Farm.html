@@ -129,6 +129,8 @@
   img.icard { object-fit: cover; box-sizing: border-box; background: #fff8ea; border: 2px solid #b8894a; border-radius: 7px; box-shadow: 0 0 0 1px #f3e3c3, 0 2px 5px rgba(47,36,24,0.25); }
   img.ni.icard { border-width: 1px; border-radius: 3px; box-shadow: none; }
   .ctile .ce img.icard { width: 46px; height: 46px; }
+  img.icard.itool { object-fit: contain; padding: 4px; background: radial-gradient(circle at 50% 45%, #fdf8ea, #f1e5c6); }
+  img.ni.icard.itool { padding: 1px; }
   [data-rhead] img.icard { width: 72px; height: 72px; border-width: 3px; border-radius: 10px; padding: 2px; box-shadow: 0 0 0 2px #f3e3c3, 0 4px 10px rgba(47,36,24,0.25); cursor: zoom-in; }
   .ctile b { font-size: 12px; font-weight: 600; }
   .ctile small { font-size: 10.5px; color: #8b6a43; letter-spacing: -0.3px; }
@@ -1449,7 +1451,8 @@
     k = picKey(k);
     if (INV_PIC[k]) return '<img class="' + (small ? 'ni ' : '') + 'icard" data-zoom="1" src="' + INV_PIC[k] + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
     if (!ITEM_PIC[k]) return e;
-    return '<img' + (small ? ' class="ni"' : '') + ' src="' + (SRC['item_' + k] || ROOT + 'icons/i_' + k + '.webp') + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
+    /* 固定物品也是圖鑑卡（2026-11-30）：工具沿用舊的去背圖，套同一個框＋羊皮紙底（itool） */
+    return '<img class="' + (small ? 'ni ' : '') + 'icard' + (/^tool_/.test(k) ? ' itool' : '') + '" src="' + (SRC['item_' + k] || ROOT + 'icons/i_' + k + '.webp') + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
   }
   function itemIc(k) { return ITEM_IC[k] || ITEM_IC_X[k] || (GOODS[k] ? GOODS[k].name.charAt(0) : '❔'); }
   function haveOf(k) { return k === 'wood' ? S.mat.wood : k === 'stone' ? S.mat.stone : (S.bag[k] || 0); }
@@ -2806,7 +2809,7 @@
   function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.classList.remove('book'); panel.innerHTML = gx(html); veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); panel.scrollTop = 0; }   /* 手機上不要因為對準按鈕就捲到最下面 */
   function closePanel() { if (lockPanel) return; veil.hidden = true; CHAT_NOW = null; GROUP.img = ''; save(); }
   panel.addEventListener('click', function (e) {
-    var zi = e.target.closest('img'); if (zi && (zi.dataset.zoom || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
+    var zi = e.target.closest('img'); if (zi && ((zi.dataset.zoom && (!zi.classList.contains('icard') || zi.closest('[data-rhead]'))) || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
@@ -4852,11 +4855,10 @@
   function drawBeachFinds() {
     var bd = beachDay();
     Object.keys(bd.finds).forEach(function (k) {
-      var it = bd.finds[k], x = k % BW, y = Math.floor(k / BW), cx = x * TS + TS / 2, cy = y * TS + TS / 2 + Math.sin(now * 2 + x) * 1.5, im = ITEM_PIC[it] ? itemImgObj(it) : null;
+      var it = bd.finds[k], x = k % BW, y = Math.floor(k / BW), cx = x * TS + TS / 2, cy = y * TS + TS / 2 + Math.sin(now * 2 + x) * 1.5, im = propImg('find_' + it);
       if (im) ctx.drawImage(im, cx - 14, cy - 14, 28, 28); else { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(itemIc(it), cx, cy); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
     });
   }
-  function itemImgObj(k) { var key = 'item_' + k; if (!IMG[key]) { IMG[key] = new Image(); IMG[key].src = SRC[key] || ROOT + 'icons/i_' + k + '.webp'; } return IMG[key].complete && IMG[key].naturalWidth ? IMG[key] : null; }
   function drawTownDeco() {
     if (!M.decoList) return;
     M.decoList.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (d) {
