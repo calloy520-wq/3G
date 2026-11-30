@@ -1366,7 +1366,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   const ids = Object.keys(c.FARM_CAST_ || {}).length ? Object.keys(c.FARM_CAST_) : (src.match(/^  (\w+): \{ name: '/gm) || []).map(x => x.trim().split(':')[0]);
   assert.strictEqual(ids.length, 20);
   const ask = (id, msg, ctx) => { sent = []; c.farmChat('小紅', id, msg, ctx); return sent[0].messages; };
-  ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('【人物卡】口吻：') && m[0].content.includes('稱呼（不必每句都叫）'), id + ' 有人物卡'); });
+  ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('這是她的底色，不是每句都要表現') && m[0].content.includes('口吻：') && m[0].content.includes('稱呼（不必每句都叫）'), id + ' 有人物卡'); });
   let m = ask('hongling', '妳好', { aff: 10 });
   assert.ok(m[0].content.includes('赤焰槍將，二十多歲。曾率千騎征戰'), '原本的人設還在');
   assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('怕黑，打了十年仗'), '只帶目前階段，祕密不帶');
@@ -1397,12 +1397,16 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   /* 試聊回饋（2026-11-30）：不要每句照抄、三娘在哪、不用孩子丫頭 */
   m = ask('qianmom', '妳好', { aff: 100, married: true, spouses: [{ id: 'qianmom', day: 3 }, { id: 'cuiwei', day: 5 }], turns: [{ u: 'a', a: '嗯。（她坐在桌邊輕搖金扇）' }, { u: 'b', a: '好。（她坐在石椅上，手持金扇輕搖）' }] });
   assert.ok(m[0].content.includes('寫法要有變化') && m[0].content.includes('泡澡、溫泉、被窩、床上的時候手上不拿東西') && m[0].content.includes('不要用孩子、丫頭'), '變化規則');
-  assert.ok(m[1].content.includes('【避免重複】她前幾次的動作是：她坐在桌邊輕搖金扇／她坐在石椅上，手持金扇輕搖') && m[1].content.includes('不要再寫到扇'), '列出前幾次的動作');
+  assert.ok(m[1].content.includes('【避免重複】她前幾次的動作是：她坐在桌邊輕搖金扇／她坐在石椅上，手持金扇輕搖') && m[1].content.includes('上一句已經出現「扇」') && m[1].content.includes('也不要寫「沒拿」'), '列出前幾次的動作');
+  assert.ok(m[1].content.includes('不要照念這句'), '後宮態度不要照念');
+  const ra = c.farmRecentActs_([{ a: '小紅，錢家的女人從不爭寵，這筆帳我記著。（她笑）' }, { a: '小紅，放心，錢家的女人從不爭寵。這筆帳划算。（她點頭）' }], '小紅');
+  assert.ok(ra.includes('「錢家的女人從不爭寵」') && ra.includes('上一句已經出現「帳」') && !ra.includes('小紅'), '重複的招牌話和話題會被點名：' + ra);
   assert.ok(m[1].content.includes('林翠微（獵戶弓手，常跑後山；第 5 天成親）'), '妻子名單帶行當');
   assert.ok(!ask('xue', '妳好', { aff: 30 })[1].content.includes('【避免重複】'), '沒有歷史就不列');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('黑街口') && !c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('工寮'), '夜襲前三娘在黑街口');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('不在酒館') && !c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('利滾利還不完'), '夜襲後在農場做工，舊條目不再帶');
   assert.strictEqual(c.farmNoKidTalk_('白芷那孩子醫術好，那丫頭今天機靈，別人家的孩子'), '白芷她醫術好，她今天機靈，別人家的孩子');
+  assert.strictEqual(c.farmNoKidTalk_('這兩個孩子沒少替妳操心，那群丫頭們真吵'), '她們沒少替妳操心，她們真吵');
   assert.ok(!/孩子|丫頭/.test(src.match(/const FARM_CARDS_ = \{[\s\S]*?\n\};/)[0] + src.match(/const FARM_LORE_ = \[[\s\S]*?\n\];/)[0] + src.match(/madam: \{ name[\s\S]*?persona: '[^']*'/)[0]), '卡片、條目、溫晚棠人設沒有孩子丫頭');
   /* 群聊：每人帶口吻、世界書核心 */
   sent = []; c.farmGroupChat('小紅', ['xue', 'lengyue'], '大家好', { xue: { aff: 50 }, lengyue: { aff: 50 } }, {});

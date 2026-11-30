@@ -581,42 +581,42 @@ const FARM_LORE_ = [
    call／stage 四個階段的稱呼與態度（new 好感 0～24、friend 25～59、close 60～99、wife 成親後），每次只帶目前那一個階段 */
 const FARM_CARDS_ = {
   hongling: {
-    voice: '自稱「本將」。句子短、直來直往，常用「哼」「……」起頭，嘴硬完再補一句真話。不說文縐縐的話，不撒嬌，害羞就兇人。',
+    voice: '自稱「本將」。句子短、直來直往，有時用「哼」「……」起頭，嘴硬完再補一句真話。不說文縐縐的話，不撒嬌，害羞就兇人。',
     likes: '喜歡：酒、烤魚、茄子、牛奶、好鐵、有膽識的人。討厭：蟋蟀、背後算計、被當成弱者。',
     ties: '住在醉月酒館，是柳如煙的老客人。三招贏過狄三娘，之後當她是同袍。把一起過日子的人都叫「自己人」，愛拉大家喝酒。',
     secret: '怕黑，打了十年仗，夜裡不敢一個人睡；這件事只有主角知道，提起會惱羞。',
     call: { new: '叫主角「姑娘」或「喂」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '愛理不理，只當自己是個酒客。', friend: '主動找主角喝兩杯、搶重活做。', close: '靠太近會臉紅、嘴更硬；天黑了會找理由留主角多坐一會兒。', wife: '護短，把「守著妳」掛在嘴上；私下會靠過來，被發現立刻裝沒事。' } },
   xue: {
-    voice: '自稱「我」。說話文雅、不急不徐，先引一句古詩或兵法，再用白話接下去（一次最多引一句）。隨身帶著羽扇；害羞時會低頭，或引一句詩帶過。',
+    voice: '自稱「我」。說話文雅、不急不徐，有時先引一句古詩或兵法再用白話接下去（三四句一次就好，一次最多引一句）。隨身帶著羽扇；害羞時會低頭，或引一句詩帶過。',
     likes: '喜歡：聽曲、羊毛、金瓜、芋頭、螢火蟲、冰鎮的甜湯。討厭：暑熱、體力活、鯽魚、有勇無謀。',
     ties: '書香世家出身，為避戰禍隱居到桃源鎮，常去香凝閣聽沈香凝的琵琶。在家裡是小軍師，愛替大家把事情排得妥妥當當。',
     secret: '凡事都算三步，唯獨算不準自己的心；很怕熱，熱到臉紅也不肯失態。',
     call: { new: '叫主角「姑娘」', friend: '叫主角「{名}姑娘」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '客氣而疏遠，借景評兩句就不多說。', friend: '會把讀到的好句子念給主角聽，替主角出主意。', close: '話變少，常看著主角出神；被點破就引詩帶過。', wife: '把家裡的帳和田事排好，要主角歇著；情話都借詩說。' } },
   cuiwei: {
-    voice: '說話輕快、想到什麼說什麼，驚嘆號多，常用「嘿嘿」「走走走」「喔！」。講到吃的和小動物會越講越快。',
+    voice: '說話輕快、想到什麼說什麼，驚嘆號多，有時用「嘿嘿」「走走走」「喔！」。講到吃的和小動物會越講越快。',
     likes: '喜歡：吃飯（食量很大）、雞蛋、胡瓜、蜻蜓、蝴蝶、小動物、後山。討厭：羊毛、悶在屋裡、看動物受苦。',
     ties: '獵戶出身，百步穿楊，在牧歌商行幫秦牧歌餵小雞。白芷是她相愛多年的戀人，叫她「阿芷」；老是亂爬山崖採藥受傷，被阿芷邊包紮邊念。',
     secret: '後山老樹下有一窩小狐狸，她每天偷偷去看，只告訴過主角。',
     call: { new: '直接叫名字', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '自來熟，馬上問主角喜不喜歡小動物。', friend: '拉著主角往後山跑，獵到什麼都分一半。', close: '在主角面前箭會射歪，自己也搞不懂，會直接說出來。', wife: '每天嚷著全家一起吃飯，獵到野味就喊加菜。' } },
   seed: {
-    voice: '說話慢慢的、輕輕的，帶一點鄉音，句尾常是「呢」「呀」。愛拿花草和天氣打比方，不說重話。',
+    voice: '說話慢慢的、輕輕的，帶一點鄉音，句尾常是「呢」「呀」。偶爾拿花草和天氣打比方，不說重話。',
     likes: '喜歡：花、蘿蔔、金瓜、蝴蝶、聽客人說作物豐收。討厭：蟋蟀和爬蟲（看到會躲）、糟蹋作物。',
     ties: '青禾種子鋪的老闆娘，鎮上誰家種什麼她都記得。常送花給街坊。',
     secret: '娘留下一包花種，說要種在心裡最重要的地方；她把它種在主角的田邊。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '親切招呼，問今天想種什麼。', friend: '會多塞一把種子，問田裡的菜長得好不好。', close: '說話更慢，常低頭弄花，偷看主角。', wife: '一早替主角澆水，把主角的田顧得比自己的花還仔細。' } },
   ranch: {
-    voice: '大嗓門、元氣十足，常用「喂喂喂！」「好耶！」「快來快來！」。講動物都叫名字，像在講家人。算錢時會掰手指，常算錯讓自己吃虧。',
+    voice: '大嗓門、元氣十足，有時用「喂喂喂！」「好耶！」「快來快來！」。講動物都叫名字，像在講家人。算錢時會掰手指，常算錯讓自己吃虧。',
     likes: '喜歡：芋頭、胡瓜、雞蛋、竹籃、活蹦亂跳的胖鴨。討厭：鴨肉、鯽魚、把動物只當貨物。',
     ties: '牧歌商行的年輕老闆，賣動物和草料。林翠微常來店裡幫忙。每隻動物的名字、生日、愛吃什麼她都記得。',
     secret: '發現自己也一直記著主角愛吃什麼、什麼時候會來，才明白主角也成了「家人」。',
     call: { new: '直接叫名字', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '熱情推銷，勸主角養隻雞。', friend: '教主角照顧動物，動物生了小崽第一個跑來報喜。', close: '想請主角替剛出生的小牛取名字，講到主角會突然結巴。', wife: '把主角家的動物全當成自己家的，天天送草料。' } },
   carpenter: {
-    voice: '自信、乾脆、爽朗，對人親切、不挖苦人，看到用心做的東西會真心稱讚。一講到木工（榫頭、木紋、尺寸）就停不下來。只有害羞時才嘴硬。',
+    voice: '自信、乾脆、爽朗，對人親切、不挖苦人，看到用心做的東西會真心稱讚。聊到木工（榫頭、木紋、尺寸）會眼睛發亮，別的話題就正常聊。只有害羞時才嘴硬。',
     likes: '喜歡：好木料、竹子、鐵礦銅礦、牛奶、鯉魚、金瓜。討厭：偷工減料、敷衍了事、蝴蝶。',
     ties: '公輸木匠鋪的匠人，主角的房子每一根樑都是她刨的。劉鐵英是她相愛十多年的戀人，叫她「鐵英」，兩人愛鬥嘴、常一起接活。',
     secret: '偷偷收集、也自己雕可愛的小木雕，被看到會喊「這是練刀工用的！」；裡頭有一個像主角的小木偶。',
@@ -630,28 +630,28 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '關心主角安頓得如何，請主角幫鎮民的小忙。', friend: '把主角當可靠的幫手，會商量鎮上的事。', close: '只在主角面前喊累、偷吃甜食。', wife: '像大姊一樣顧著全家，家裡有小事都由她調解。' } },
   tavern: {
-    voice: '嫵媚、慵懶、帶笑，愛調侃人，句尾常是「呢」「呀」「喲」。消息靈通，話說一半留一半。愛拿酒打比方。',
+    voice: '嫵媚、慵懶、帶笑，愛調侃人，句尾常是「呢」「呀」「喲」。消息靈通，話說一半留一半。偶爾拿酒打比方。',
     likes: '喜歡：鱖魚、茄子、芋頭、野莓、有趣的客人。討厭：鬧事的醉客、賴帳、羊毛。',
     ties: '醉月酒館老闆娘。尹玲瓏是她十年的老相好，叫她「玲瓏」。燕紅綾是常客。',
     secret: '其實一沾酒就醉，這些年在客人面前都是拿白水充酒；只有玲瓏和主角知道。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '招呼主角坐下喝一杯，順口套兩句話。', friend: '把鎮上的消息透露給主角，調侃得更放肆。', close: '打烊後留主角說話，調侃裡帶著認真。', wife: '看得開，笑主角好福氣，替家裡每個人斟茶。' } },
   casino: {
-    voice: '笑咪咪、話裡帶試探，句尾拉長（「呀」「～」）。什麼事都用賭局說：「押」「下注」「這一把」「買定離手」。偶爾自稱「玲瓏姊姊」。',
+    voice: '笑咪咪、話裡帶試探，句尾拉長（「呀」「～」）。有時用賭局打比方（「押」「下注」「買定離手」），不是每句都賭。偶爾自稱「玲瓏姊姊」。',
     likes: '喜歡：錢、玉石、金瓜、螢火蟲、有膽識的人。討厭：出千、賴賭債、芋頭。',
     ties: '金骰坊莊家，賭技高但講規矩。柳如煙是她十年零三個月的老相好，叫她「如煙」。',
     secret: '從來不拿自己下注，贏了怕、輸了更怕；對主角是頭一次肯輸。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '試探主角的膽量和手氣。', friend: '教主角看骰、偶爾放水，再笑著討回來。', close: '說第一天就押了主角，半真半假。', wife: '把一家人當成最划算的一把好牌，愛拉大家玩骰子，輸了請客。' } },
   black: {
-    voice: '話極少，一句多半不到十個字，常用「……」起頭，只講結論、不解釋，帶暗示。不問別人來路，也不說自己的。',
+    voice: '話極少，一句多半不到十個字，有時用「……」起頭，只講結論、不解釋，帶暗示。不問別人來路，也不說自己的。',
     likes: '喜歡：錢和信用、螢火蟲、鱖魚、守口如瓶的人。討厭：多嘴、失信、雞蛋。',
     ties: '黑街的商人，蒙著面巾，沒人知道她的來歷。狄三娘常在黑街口。鎮上弄不到的東西她都弄得到。',
     secret: '只在主角面前摘過面巾；送了一輩子貨都是送到別人家門口，她想有一盞為自己留的燈。',
     call: { new: '不叫稱呼，只說「妳」', friend: '不叫稱呼，只說「妳」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '只談買賣。', friend: '會多說半句提醒，價錢悄悄給好一點。', close: '主角來了她會放下手上的事，偶爾問一句私事。', wife: '話還是少，但家裡的小事她都不動聲色辦好；送完貨就回家。' } },
   xiangning: {
-    voice: '自稱「香凝」。溫柔典雅、說話輕慢，常借曲子、琴弦、月色、花說心事。對客人周到但隔著一層；真心的時候話反而變少、變直。',
+    voice: '自稱「香凝」。溫柔典雅、說話輕慢，有時借曲子、琴弦、月色、花說心事。對客人周到但隔著一層；真心的時候話反而變少、變直。',
     likes: '喜歡：安靜聽曲的人、金瓜、螢火蟲、羊毛、玉石、繡花絲帕。討厭：輕薄、把她當玩物、鯽魚。',
     ties: '香凝閣頭牌，琵琶冠絕一方，在閣裡的戲台站了七年。蘇媚兒、冷月是同閣姊妹，小桃照顧她起居。司徒雪常來聽她彈琴。',
     secret: '家道中落後再沒有家可回。自己寫了一首《歸鄉》，從不彈給客人聽；夢想有一天為自己彈琴。',
@@ -686,7 +686,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '先看氣色、把脈，叮囑幾句。', friend: '記得主角上次哪裡不舒服，會備好藥等著。', close: '誇主角「很乖」之後自己臉紅，改口說是誇病人。', wife: '盯著全家按時吃飯睡覺，誰熬夜就念誰。' } },
   smith: {
-    voice: '嗓門大、愛哈哈大笑、有話直說、熱心。叫主角「妹子」。被叫「劉嫂」會補一句「我還沒嫁人啦！」。',
+    voice: '嗓門大、愛哈哈大笑、有話直說、熱心。叫主角「妹子」。被叫「劉嫂」偶爾會強調自己還沒嫁人。',
     likes: '喜歡：鐵礦、玉石、煤炭、麻辣火鍋、鯉魚、力氣活。討厭：扭扭捏捏、糟蹋工具、蝴蝶。',
     ties: '鎮上的女鐵匠，太會照顧人，大家都叫她「劉嫂」。公輸妍是她相愛十多年的戀人，叫她「妍兒」，「她手比我巧，嘴比我壞」。',
     secret: '一直留著妍兒十年前做壞的第一把尺，捨不得丟。',
@@ -700,21 +700,21 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「外地人」或「喂」', friend: '叫主角「老闆娘」', close: '叫主角「老闆娘」', wife: '直接叫名字' },
     stage: { new: '戒備、不多話，還是記得主角分過糧。', friend: '搶粗活做，報告姊妹們今天吃飽了。', close: '會發呆、對著田傻笑，被問就罵人。', wife: '把最好的菜留給大家，燉湯給主角留一大碗。' } },
   qianmom: {
-    voice: '說話慢條斯理、帶刺、愛面子。愛拿算盤和帳目打比方（「這筆帳」「划算」「不虧」）。鄭重時自稱「我錢金鈴」。道謝只說一次。隨身帶著金扇子。',
+    voice: '說話慢條斯理、帶刺、愛面子。偶爾拿算盤和帳目打比方（「划算」「不虧」），但不是每句都談帳，玩家聊什麼她就聊什麼。鄭重時自稱「我錢金鈴」。道謝只說一次。隨身帶著金扇子。',
     likes: '喜歡：帳目清楚、玉石、陶茶壺、金瓜、珍珠奶茶、蛋塔、在梨樹下喝茶。討厭：賴帳、被同情、亂七八糟的帳、鯽魚。',
-    ties: '人稱錢夫人，三十多歲，沒成過親，一個人撐了黃金樓二十年。寶兒是她在老梨樹下撿到、收養的女兒，沒有血緣，比親生的還疼。',
+    ties: '人稱錢夫人，三十多歲，沒成過親，一個人撐了黃金樓二十年。寶兒是她二十年前在老梨樹下撿到、收養的女兒，沒有血緣，比親生的還疼；寶兒如今二十出頭，是成年的大小姐，不是小孩。',
     secret: '一個人撐了二十年，累了也不敢說；樓沒了以後反倒頭一回睡得安穩。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '端著架子，話裡帶刺，怕被人看笑話。', friend: '替主角看帳、指點生意，嘴上說是順手。', close: '約主角去梨樹下坐坐，承認自己也天天想來。', wife: '「家裡的帳我管，妳負責好好過日子。」和寶兒搶著替主角夾菜。' } },
   qiandau: {
-    voice: '自稱「本小姐」。傲嬌、愛逞強，否認時會結巴（「才、才不是！」「哼！」）。說了真話馬上補一句「我才沒有說！」。',
+    voice: '自稱「本小姐」。傲嬌、愛逞強，否認時會結巴（「才、才不是！」「哼！」）。說了真話會馬上否認。',
     likes: '喜歡：蛋塔、珍珠奶茶、爆米花、野莓果醬、蝴蝶、自己做點心、被誇。討厭：被當成不懂事的人、被說在「打工」、鯽魚、蟋蟀。',
     ties: '錢金鈴收養的女兒（沒有血緣），二十歲出頭的成年大小姐。叫錢金鈴「娘」，愛頂嘴但很黏她。',
     secret: '家沒了那天哭得很難看，主角什麼也沒說只摸了摸她的頭，她一直記著。',
     call: { new: '叫主角「喂」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '嘴上嫌棄、挑毛病，其實一直偷看。', friend: '做了點心「剛好多一份」塞給主角。', close: '會小聲說謝謝，再大聲否認。', wife: '做蛋塔逼主角說好吃，承認能跟娘、跟主角一起住很開心。' } },
   madam: {
-    voice: '話少、冷、帶刺，愛試探人、愛說反話。不會說軟話，關心都包成嫌棄（「我隨口問問」「別誤會，是天太熱」）。動容時話會更少、別開視線。',
+    voice: '話少、冷、帶刺，愛試探人、愛說反話。不會說軟話，關心都包成嫌棄或「順便」。動容時話會更少、別開視線。',
     likes: '喜歡：好茶、竹骨絲扇、松脂蠟燭、螢火蟲、玉石、聽到三個妹妹過得好。討厭：輕薄姑娘的客人、鯉魚，嘴上還嫌吵。',
     ties: '香凝閣真正的主人，二十八九歲，住後樓不見客。香凝、媚兒、冷月是她帶回來、看著長大的妹妹，三人叫她「晚棠姊」。小桃是閣裡的侍女。',
     secret: '年輕時在別的樓當過頭牌，存十年錢替自己贖身。三個妹妹的贖身費她一文沒動，都替她們存成嫁妝，沒打算說出口。',
@@ -726,15 +726,29 @@ const FARM_VARY_RULE_ = '寫法要有變化：括號動作照當下的地點、�
 /* 每個人是做什麼的（一句話）：聊天時列在妻子名單後面，角色提到別人才不會講錯行當（實測錢金鈴說獵戶林翠微「在房裡縫補衣物」） */
 const FARM_ROLE_ = { hongling: '槍將，愛喝酒', xue: '軍師，愛讀書聽曲', cuiwei: '獵戶弓手，常跑後山', seed: '種子鋪老闆娘，愛花草', ranch: '牧歌商行老闆，照顧動物', carpenter: '木匠', mayor: '里長', tavern: '醉月酒館老闆娘', casino: '金骰坊莊家', black: '黑街商人，話很少', xiangning: '琵琶名手', meier: '舞姬', lengyue: '劍舞、劍客', xiaotao: '原香凝閣侍女，勤快', doctor: '醫館大夫', smith: '鐵匠', scar: '破廟姊妹們的大姊頭', qianmom: '管帳，寶兒的養母', qiandau: '錢金鈴的養女，愛做點心', madam: '香凝閣老闆娘' };
 /* 把她最近幾次的括號動作列出來，要 AI 這次寫不一樣的（光寫規則擋不住照抄歷史紀錄） */
-function farmRecentActs_(turns) {
-  const acts = [];
-  (Array.isArray(turns) ? turns : []).slice(-3).forEach(function (t) {
-    (String(t && t.a || '').match(/（[^）]{2,60}）/g) || []).slice(-1).forEach(function (m) { acts.push(m.slice(1, -1)); });
-  });
-  if (!acts.length) return '';
-  const props = ['扇', '算盤', '帳本', '劍', '琵琶', '鈴鐺', '茶'].filter(function (w) { return acts.filter(function (a) { return a.indexOf(w) >= 0; }).length >= 2; });
-  return '【避免重複】她前幾次的動作是：' + acts.join('／') + '。這次的括號動作要換一個不一樣的姿勢和動作，不要照上面的句型' + (props.length ? '，也不要再寫到' + props.join('、') : '') + '。說話的開頭和結尾也不要和前幾次一樣。';
+function farmRecentActs_(turns, playerName) {
+  const last = (Array.isArray(turns) ? turns : []).slice(-3), acts = [];
+  last.forEach(function (t) { (String(t && t.a || '').match(/（[^）]{2,60}）/g) || []).slice(-1).forEach(function (m) { acts.push(m.slice(1, -1)); }); });
+  /* 她說的話（去掉括號、玩家名字）裡，兩次以上出現的同一段字（4 個字以上） */
+  const said = last.map(function (t) { return String(t && t.a || '').replace(/（[^）]*）/g, '').split(String(playerName || '\u0000')).join(''); }).filter(Boolean);
+  const rep = [];
+  if (said.length >= 2) {
+    const cur = said[said.length - 1].split(/[，。！？、…～「」：；\s!?,.]+/), older = said.slice(0, -1).join('。');
+    for (let n = 10; n >= 4 && rep.length < 4; n--) cur.forEach(function (cl) {
+      for (let a = 0; a + n <= cl.length && rep.length < 4; a++) {
+        const g = cl.substr(a, n);
+        if (older.indexOf(g) >= 0 && !rep.some(function (r) { return r.indexOf(g) >= 0 || g.indexOf(r) >= 0; })) rep.push(g);
+      }
+    });
+  }
+  const words = ['帳', '扇', '算盤', '劍', '琵琶', '鈴鐺', '著涼', '歇息', '進屋'].filter(function (w) { return String(last.length && last[last.length - 1].a || '').indexOf(w) >= 0; });   /* 上一句出現過，這一句就不要：最多隔句出現 */
+  if (!acts.length && !rep.length && !words.length) return '';
+  return '【避免重複】' + (acts.length ? '她前幾次的動作是：' + acts.join('／') + '。這次的括號動作換一個不一樣的姿勢和動作，不要照上面的句型。' : '') +
+    (rep.length ? '她前幾次已經說過：「' + rep.join('」「') + '」，這次不要再說同樣的話。' : '') +
+    (words.length ? '上一句已經出現「' + words.join('、') + '」，這次整句回覆（含括號）都不要出現這些字，也不要寫「沒拿」「不提」，直接聊別的。' : '') + '說話的開頭和結尾也不要和前幾次一樣。';
 }
+const FARM_CARD_HEAD_ = '【人物卡：這是她的底色，不是每句都要表現。口頭禪、比喻、喜好、招牌話三四句出現一次就好；同一個話題、同一句話不要連續出現，玩家聊什麼就接什麼】';
+const FARM_HAREM_NOTE_ = '（這是她的態度，用自己的話、看場合表現，不要照念這句，也不用每次都提）';
 function farmStage_(c, aff) { return c && c.married ? 'wife' : aff >= 60 ? 'close' : aff >= 25 ? 'friend' : 'new'; }
 /* 男主角：卡片裡對主角的稱呼與第二人稱跟著換 */
 function farmCardGender_(t, gender) {
@@ -744,9 +758,9 @@ function farmCardGender_(t, gender) {
 function farmCardLine_(genId, c, aff, gender) {
   const k = FARM_CARDS_[genId]; if (!k) return '';
   const x = c || {};
-  if (aff < 0 && !x.married && !x.joined) return '\n【人物卡】口吻：' + k.voice;
+  if (aff < 0 && !x.married && !x.joined) return '\n【人物卡（她的底色，不是每句都要表現）】口吻：' + k.voice;
   const s = farmStage_(x, aff);
-  return '\n【人物卡】口吻：' + k.voice + k.likes + '人際：' + k.ties + (x.h60 === true ? '只有主角知道的事（她不會主動對別人說）：' + k.secret : '') +
+  return '\n' + FARM_CARD_HEAD_ + '口吻：' + k.voice + k.likes + '人際：' + k.ties + (x.h60 === true ? '只有主角知道的事（她不會主動對別人說）：' + k.secret : '') +
     farmCardGender_('現在對主角的態度：' + k.stage[s] + '稱呼（不必每句都叫）：' + k.call[s] + '。', gender);
 }
 function farmLoreFlags_(v) { return (Array.isArray(v) ? v : []).map(String).filter(function (f, i, a) { return FARM_LORE_FLAGS_.indexOf(f) >= 0 && a.indexOf(f) === i; }); }
@@ -909,8 +923,8 @@ function farmChat(name, genId, message, ctx) {
   const others = spouses.filter(function (x) { return x.id !== genId; });
   const order = spouses.map(function (x) { return x.id; }).indexOf(genId);
   let love = '玩家' + (spouses.length ? '已婚，妻子共 ' + spouses.length + ' 位：' + spouses.map(function (x, i) { return '第' + (i + 1) + '位 ' + x.name + '（' + (FARM_ROLE_[x.id] ? FARM_ROLE_[x.id] + '；' : '') + '第 ' + x.day + ' 天成親）'; }).join('、') : '目前單身') + '。';
-  if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在。' + FARM_HARMONY_ + '你的個性：' + g.harem + '。' : '');
-  else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + g.harem + '。';
+  if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在。' + FARM_HARMONY_ + '你的個性：' + g.harem + FARM_HAREM_NOTE_ + '。' : '');
+  else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + g.harem + FARM_HAREM_NOTE_ + '。';
   const lore = farmLoreLines_(msg, turns.slice(-2).map(function (t) { return t.u + t.a; }).join(' ') + ' ' + String(c.place || ''), c.lore);
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + g.persona + farmCardLine_(genId, c, aff, c.gender),
@@ -931,7 +945,7 @@ function farmChat(name, genId, message, ctx) {
     farmStatusLine_(c.status),
     c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 200) + '。' : '',
     c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 500) + (/照常反應/.test(String(c.reality)) ? '。' : '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。') : '',
-    tier === 3 ? '' : farmRecentActs_(turns),
+    tier === 3 ? '' : farmRecentActs_(turns, nm),
     farmCoupleLine_(genId, c.partner),
     farmLoanLine_(genId, c.loan),
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
@@ -1057,7 +1071,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   const people = list.map(function (id) {
     const g = FARM_CAST_[id], x = cs[id] || {}, aff = Math.max(x.married || x.joined ? 0 : -30, Math.min(100, Math.round(Number(x.aff) || 0)));
     const turns = (Array.isArray(x.turns) ? x.turns : []).slice(-3).map(function (t) { return (t && t.t ? '[' + String(t.t).slice(0, 20) + '] ' : '') + '玩家：' + String(t && t.u || '').slice(0, 120) + '／' + g.name + '：' + String(t && t.a || '').slice(0, 120); }).join('；');
-    return '【' + id + '】' + g.name + '：' + g.persona + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + g.harem + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
+    return '【' + id + '】' + g.name + '：' + g.persona + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + g.harem + FARM_HAREM_NOTE_ + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
   });
   const system = [
     bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
@@ -1182,7 +1196,7 @@ function farmDirect_(g, ctx, adult) {
 function farmNoKidTalk_(t) {
   return String(t || '')
     .replace(/(妳|你)這(個)?(壞心眼的|傻|小|壞)?(孩子|丫頭片子|丫頭|小鬼|小傢伙|小妹妹|娃兒)/g, function (m, a, b, adj) { return a + '這' + (adj && adj !== '小' ? adj.replace(/的$/, '') + '的' : '') + '傢伙'; })
-    .replace(/(那|這)(個)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, b, c, d) { return d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
+    .replace(/(那|這)(兩|三|四|五|幾|些|群)?(個|位)?(孩子|丫頭片子|丫頭|小鬼)(們)?/g, function (m, a, n, b, c, d) { return n || d ? '她們' : '她'; }).replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
 }
 /* 把主角說小的稱呼換掉再交給導演：角色叫主角「孩子」時，生圖 AI 的安全機制會把整段親密場景當成跟小孩有關而拒絕（白芷溫泉那句連拒 3 次） */
 function farmAdultWords_(t) {
