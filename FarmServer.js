@@ -915,7 +915,7 @@ function farmLoanLine_(genId, loan) {
 }
 /* 場景小卡（2026-11-29）：聊天 AI 在同一次回覆裡，用中文寫下「這一刻」的畫面事實，導演把它當事實畫，不再自己猜。
    只寫她回覆裡真的發生的版本：玩家單方面說的動作、地點、脫衣，她沒接受就不算。 */
-const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
+const FARM_CARD_SPEC_ = '{"where":"她此刻實際在哪裡（照地點與情境和她的回覆，成婚了也不會自動變成玩家家；已經走到別處才寫新地點，只是答應要去、還沒出發就寫原地；上一回合在溫泉、床上，這回合沒走開就照寫溫泉、床上）","doing":"她此刻的姿勢與動作（坐、站、靠、轉身、手在做什麼）","touch":"身體接觸：誰主動對誰做什麼（例：玩家牽她的手，她回握＝互相；她抱住玩家＝她主動）；沒有接觸寫「無」","wear":"她現在的穿著狀態（接續上一回合：上一回合光著、這回合沒穿回去就還是光著；照常／換了睡衣／裹著浴巾／泡在水裡……）","who":"畫面裡還有誰（沒有寫「無」）","bare":"她此刻身上穿多少，只寫三選一：「穿著」（衣服、睡衣好好穿著）／「半脫」（衣服敞開、滑落、只剩內衣肚兜或浴巾）／「全裸」","refuse":"她這一句有沒有真的拒絕、擋下玩家這次的動作：只寫「是」或「否」（半推半就、嘴上說不要但身體接受、害羞嬌嗔、撒嬌都寫「否」；真的推開、躲開、不讓碰、叫玩家住手或離開才寫「是」）"}（場景小卡：全部用中文、每格 30 字內，只寫她的回覆裡真的發生的事；玩家單方面說的動作或地點，她沒接受就不算）';
 /* 回覆結尾多出來的「」，」（playthrough6 07）：括號裡沒有對應上引號的下引號拿掉 */
 function farmStrayQuote_(t) {
   return String(t || '').replace(/（[^（）]*）/g, function (m) { return (m.match(/「/g) || []).length >= (m.match(/」/g) || []).length ? m : m.replace(/」[，,。、]?/g, ''); });
@@ -923,7 +923,7 @@ function farmStrayQuote_(t) {
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
-  ['where', 'doing', 'touch', 'wear', 'who', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40); if (t) o[k] = t; });
+  ['where', 'doing', 'touch', 'wear', 'who', 'bare', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40); if (t) o[k] = t; });
   return Object.keys(o).length ? o : null;
 }
 function farmCardText_(card) {
@@ -1279,9 +1279,24 @@ function farmDirectUser_(g, ctx, others, third) {
     'Location: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
     'Mood hint: ' + String(ctx.mood || 'smile'),
     ctx.msg ? 'Player says: ' + String(ctx.msg).slice(0, 200) : '',
-    ctx.reply ? 'She replies: ' + String(ctx.reply).slice(0, 240) : '',
+    ctx.reply ? 'She replies: ' + farmHeadTail_(ctx.reply, 300, 1300) : '',
     farmCardText_(ctx.card) ? 'Scene card (FACT for this moment, Traditional Chinese): ' + farmCardText_(ctx.card) : ''
   ].filter(Boolean).join('\n');
+}
+/* 交給導演的長文字：留開頭＋結尾（最後一刻才是要畫的畫面），中間省略；不再只截前面 240 字 */
+function farmHeadTail_(t, head, tail) {
+  const s = String(t || '');
+  return s.length <= head + tail ? s : s.slice(0, head) + ' … ' + s.slice(-tail);
+}
+/* 鏡頭標籤（close-up、upper body、cowboy shot…）移到人數標籤後面：NovelAI 越前面的詞越有力，構圖放在長相和背景前面比較聽話。兩個視角共用 */
+const FARM_FRAME_RE_ = /^(close-up|upper body|cowboy shot|full body|portrait|face focus|wide shot|very wide shot|lower body|from above|from below|from behind|from side|dutch angle)$/i;
+function farmFrameFirst_(prompt) {
+  const tags = String(prompt || '').split(/\s*,\s*/).filter(Boolean);
+  let k = 0;
+  while (k < tags.length && /^(nsfw|explicit|\d\+?(girl|boy)s?|solo|pov|hetero|yuri|couple)$/i.test(tags[k])) k++;
+  const frame = [], rest = [];
+  tags.forEach(function (t, i) { if (i >= k && FARM_FRAME_RE_.test(t)) { if (frame.map(function (x) { return x.toLowerCase(); }).indexOf(t.toLowerCase()) < 0) frame.push(t); } else rest.push(t); });
+  return rest.slice(0, k).concat(frame, rest.slice(k)).join(', ');
 }
 function farmDirectSys_(viewRule, extraKeys, ctx, adult, heatExtra) {
   return FARM_DIRECTOR_RULES_
@@ -1343,6 +1358,9 @@ function farmFallbackShot_(g, c, mood, scene) {
 const FARM_IMG_DAILY_MAX_ = 0;   /* 0 = 不限張數（NovelAI 仍是一次一張排隊） */
 /* 手部異常（多手、多指、斷指、黏指、多一隻手臂）：人物圖都加 */
 const FARM_HAND_UC_ = 'bad hands, extra hands, extra arms, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, deformed hands, bad anatomy';
+/* 主負面詞精簡版（2026-11-30 試驗用，預設關；要 Alsea 看過新舊對照圖才決定換不換）：只留成年外觀、手、寫實、文字、線稿這幾類，拿掉一張圖一張圖累積的小修（高腳杯、籌碼、項圈、簾子、額頭紅點、床上蠟燭…）。開發工具用環境變數 UC_LEAN=1 打開 */
+let FARM_UC_LEAN_ = false;
+const FARM_UC_LEAN_TEXT_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, childish, round face, loli, child, aged down, muscular, tan, dark skin, chinese text, garbled text, monochrome, sketch, lineart only';
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
    第三人稱事件圖照這個畫主角（眼色照 assets/hero 立繪，不寫的話每張亂給） */
@@ -1779,7 +1797,9 @@ function farmDrawCast_(name, charId, parts, adult) {
   const playerOutfit = third ? farmNudeOutfit_(parts.playerOutfit || (parts.look && typeof parts.look === 'object' ? parts.look.outfit : ''), adult) : '';
   const nudeOn = adult === true && FARM_NUDE_RE_.test([parts.outfit, parts.scene, parts.action, playerOutfit].concat(parts.others ? parts.others.map(function (o) { return o && o.outfit; }) : []).join(' '));
   /* 全開的 nsfw, explicit：她拒絕而且這張沒有人裸時不加（她說衣服穿得好好的，圖卻露胸＝圖文不符）；其他情況照舊 */
-  const hotOn = farmHeat_(parts.heat, adult) === 'max' && !(parts.refused && !nudeOn);
+  /* 全開但這張只是穿著衣服閒聊（沒有裸、沒有接觸、不在床上池子裡）也不加，免得閒聊被畫成脫衣（Alsea 2026-11-30：可拿掉）；有裸露或親密動作照加 */
+  const hotScene = nudeOn || /#|kiss|hug|embrac|cuddl|straddl|grop|fondl|lick|suck|sex|\bbed\b|futon|blanket|lying|undress|lingerie|underwear|chemise|inner robe|topless|bare|breast|nipple|thigh|lap|hot spring|onsen|bath|towel|sleepwear|nightgown|off-shoulder|slipping|open clothes|caress|touch|hand on|hands on|pinn|moan|aroused|ahegao|orgasm/i.test([parts.outfit, parts.action, parts.scene, parts.player, parts.expression].concat((parts.others || []).map(function (o) { return o ? [o.outfit, o.action].join(' ') : ''; })).join(' '));
+  const hotOn = farmHeat_(parts.heat, adult) === 'max' && !(parts.refused && !nudeOn) && hotScene;
   /* 床上有燭光：蠟燭放床頭的燭台，不放在床上（playthrough4 06、07）。兩個視角共用 */
   const povUc = povFix.uc, povClose = povFix.close;
   const scene0 = farmNightLight_(farmAncientProps_(farmTags_(parts.scene, 220)) || 'cowboy shot');
@@ -1801,7 +1821,7 @@ function farmDrawCast_(name, charId, parts, adult) {
   /* NovelAI 畫臥房、燭光時習慣在左上右上加一圈紗簾當畫框；導演沒寫簾子就擋掉 */
   /* 古風場景擋現代衣服；但主角（或她）本來就穿現代衣服時不能擋，不然會打架 */
   const modernOk = /modern|jeans|hoodie|sneakers|t-shirt|sweater/i.test([playerOutfit, parts.outfit].join(' '));
-  const uc = 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame') + (heat === 'max' ? ', convenient censoring, steam censor, light censor, blanket censor, hair censor' : '') + (onBed ? ', candle, candles, petals' : '');
+  const uc = (FARM_UC_LEAN_ ? FARM_UC_LEAN_TEXT_ + (modernOk ? '' : ', modern clothes') : 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, round face, ' + FARM_CAST_UC_ + ', leather collar, pet collar, dog collar, ' + FARM_SCENE_UC_ + (modernOk ? '' : ', modern clothes') + (/curtain/i.test(scene) ? '' : ', curtains, sheer curtains, bed curtains, curtain framing, frame')) + (heat === 'max' ? ', convenient censoring, steam censor, light censor, blanket censor, hair censor' : '') + (onBed ? ', candle, candles, petals' : '');
   let prompt, chars;
   if (n > 1) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
@@ -1841,6 +1861,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
     prompt = [nudeOn || hotOn ? 'nsfw' : '', hotOn ? 'explicit' : '', povClose ? FARM_LOOK_BASE_.replace(/^1girl, solo\b/, '1girl, pov') : FARM_LOOK_BASE_, farmPovContact_(her), scene, 'ancient chinese setting'].filter(Boolean).join(', ');
   }
+  prompt = farmFrameFirst_(prompt);
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, characters: chars, uc: farmUcMinus_(uc + (third ? '' : ', ' + FARM_POV_UC_ + (povUc ? ', ' + povUc : '')) + (n === 1 && hair.uc ? ', ' + hair.uc : ''), prompt) + farmCountUc_(n, male), adultMode: adult === true, seed: FARM_FIX_SEED_ ? g.seed : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: chars ? prompt + ' | ' + chars.map(function (c) { return c.prompt; }).join(' | ') : prompt };
 }
@@ -1922,10 +1943,12 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const refused = farmRefused_(c.reply, c.card);
   /* 小卡明寫她穿著衣服（完整著裝、睡衣、照常）：玩家說的光著不套到她身上（playthrough10 03 她說快把衣服穿上卻被畫成全裸） */
   const wearTxt = String(c.card && c.card.wear || '');
-  const herDressed = /著裝|穿著|衣|服|袍|裙|照常|整齊/.test(wearTxt) && !/無|裸|光|未著|沒穿|不著|褪|脫|滑|敞|浴巾|毛巾|一絲不掛/.test(wearTxt);
+  /* 穿多少改由聊天 AI 在小卡 bare 回報（穿著／半脫／全裸），程式只照這格否決；沒有這格（舊前端）才看 wear 的字 */
+  const bareFlag = String(c.card && c.card.bare || '').trim();
+  const herDressed = /^穿著/.test(bareFlag) ? true : /^(半脫|全裸)/.test(bareFlag) ? false : /著裝|穿著|衣|服|袍|裙|照常|整齊/.test(wearTxt) && !/無|裸|光|未著|沒穿|不著|褪|脫|滑|敞|浴巾|毛巾|一絲不掛/.test(wearTxt);
   const saidBare = saidBareP && !refused && !herDressed;
   const keptBare = c.keepNude === true;   /* 上一張光著、沒穿回去（farmKeepScene_） */
-  const guardText = [c.reply, farmCardText_(c.card), heatOn || saidBare ? c.msg : ''].join(' ');
+  const guardText = [c.reply, farmCardText_(c.card), /^全裸/.test(bareFlag) ? '穿著：全裸' : '', heatOn || saidBare ? c.msg : ''].join(' ');
   const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;
   if (d && (saidBare || keptBare) && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
   /* 【兩個視角】小卡寫外衣只是滑到肩頭、手臂（還在身上）：補上 slipping，farmOuterOff_ 才會留住外衣顏色 */

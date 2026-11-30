@@ -42,6 +42,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 for (const f of ['Api.js', 'FarmServer.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+if (process.env.UC_LEAN === '1') vm.runInContext('FARM_UC_LEAN_ = true;', ctx);   /* 主負面詞精簡版對照用 */
 if (process.env.SEED) vm.runInContext('Math.random = function () { return ' + (Number(process.env.SEED) / 4294967295) + '; };', ctx);
 const args = rest.map(a => { try { return JSON.parse(a); } catch (e) { return a; } });
 const r = ctx[fn](...args); if (!r.base64) { console.log(JSON.stringify(r.reply ? { reply: r.reply, affinity: r.affinity } : (r.lines || r), null, 1)); process.exit(0); }

@@ -773,7 +773,7 @@ test('farm：多人同框最多 5 位角色（第一人稱 5 人、第三人稱�
   const six = ['meier', 'xue', 'cuiwei', 'seed', 'ranch', 'hongling'];
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: six });
   let caps = sent.parameters.v4_prompt.caption.char_captions;
-  assert.ok(caps.length === 5 && /(^|, )5girls, adult women, anime/.test(sent.input) && sent.parameters.width === 1216, '第一人稱：她＋4 位＝5 人（多給的截掉）、橫圖');
+  assert.ok(caps.length === 5 && /(^|, )5girls, (upper body, |cowboy shot, |close-up, )?adult women, anime/.test(sent.input) && sent.parameters.width === 1216, '第一人稱：她＋4 位＝5 人（多給的截掉）、橫圖');
   assert.ok(caps.every(x => !x.char_caption.includes('long pink hair')), '第一人稱沒有主角');
   let uc = sent.parameters.negative_prompt;
   assert.ok(uc.includes('6+girls') && uc.includes('extra person') && uc.includes('realistic') && uc.includes('childish') && uc.includes('round face'), '5 人擋 6+girls、extra person，照原本寫法擋寫實、幼態');
@@ -1629,5 +1629,18 @@ test('farm：導演固定輸出對照（40 組：兩個視角 × 標準／全開
   assert.ok(got['third/max/refuse-grope'].chars.length === 2 && !/groping/.test(got['third/max/refuse-grope'].chars.join(' ')) && !/explicit/.test(got['third/max/refuse-grope'].input));
   /* 第一人稱一律沒有主角欄、沒有玩家動作 */
   Object.keys(got).filter(k => /^pov\//.test(k)).forEach(k => assert.ok(got[k].chars.length === 0 && !/by viewer|pov hands/.test(got[k].input), k));
+});
+test('farm：導演拿到回覆的頭尾、鏡頭標籤排在人數後面、小卡 bare、全開閒聊不加 explicit、主負面精簡版預設關', () => {
+  const c = load({});
+  const long = 'A'.repeat(300) + 'B'.repeat(2000) + 'C'.repeat(1300);
+  const ht = c.farmHeadTail_(long, 300, 1300);
+  assert.ok(ht.startsWith('A'.repeat(300)) && ht.endsWith('C'.repeat(1300)) && ht.length < 1700 && c.farmHeadTail_('短', 300, 1300) === '短');
+  assert.strictEqual(c.farmFrameFirst_('nsfw, 1girl, solo, adult woman, black hair, cowboy shot, tavern, close-up'), 'nsfw, 1girl, solo, cowboy shot, close-up, adult woman, black hair, tavern');
+  assert.strictEqual(c.farmFrameFirst_('2girls, adult women, upper body, room'), '2girls, upper body, adult women, room');
+  assert.ok(c.farmCleanCard_({ wear: '照常', bare: '穿著' }).bare === '穿著');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8');
+  assert.ok(/"bare":"她此刻身上穿多少/.test(src) && /let FARM_UC_LEAN_ = false;/.test(src));
+  const gold = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'director-golden.json'), 'utf8'));
+  assert.ok(!/explicit/.test(gold['pov/max/talk'].input) && /explicit/.test(gold['pov/max/hug'].input) && /explicit/.test(gold['third/max/undress'].input), '全開：閒聊不加、親密照加');
 });
 console.log(pass + ' passed');
