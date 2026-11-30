@@ -1359,7 +1359,7 @@ const FARM_IMG_DAILY_MAX_ = 0;   /* 0 = 不限張數（NovelAI 仍是一次一�
 /* 手部異常（多手、多指、斷指、黏指、多一隻手臂）：人物圖都加 */
 const FARM_HAND_UC_ = 'bad hands, extra hands, extra arms, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, deformed hands, bad anatomy';
 /* 主負面詞精簡版（2026-11-30 試驗用，預設關；要 Alsea 看過新舊對照圖才決定換不換）：只留成年外觀、手、寫實、文字、線稿這幾類，拿掉一張圖一張圖累積的小修（高腳杯、籌碼、項圈、簾子、額頭紅點、床上蠟燭…）。開發工具用環境變數 UC_LEAN=1 打開 */
-let FARM_UC_LEAN_ = false;
+let FARM_UC_LEAN_ = true;
 const FARM_UC_LEAN_TEXT_ = 'ugly face, bad face, realistic, photorealistic, 3d, bad hands, extra fingers, bad anatomy, childish, round face, loli, child, aged down, muscular, tan, dark skin, chinese text, garbled text, monochrome, sketch, lineart only';
 const FARM_COUPLE_BASE_ = '2girls, adult women, yuri, couple, anime, beautiful face, detailed eyes, long eyelashes';
 /* 主角（玩家）是成年女子，創角時從 6 套造型挑一套（前端 S.look，Q 版在 assets/chibi/look_<代號>/，a 是 chibi/player/）；
