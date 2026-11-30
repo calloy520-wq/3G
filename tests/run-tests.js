@@ -959,7 +959,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const r = c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: '一起泡吧', reply: '好啊', view: 'pov' });
   const g = vm.runInContext('FARM_CAST_', c).qianmom;
   assert.strictEqual(sent.nai.prompt, '1girl, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down, anime painting, pastel colors, masterpiece');
-  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_YOUNG_UC_', c));
+  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_YOUNG_UC_', c) + ', 1boy, 2girls');
   assert.strictEqual(sent.nai.ucBase, vm.runInContext('FARM_IMG_UC_', c));
   /* 超精簡負面：基本 5 個＋防幼化；ucBase 取代預設負面 */
   const pl = c.buildNaiPayload_({ prompt: 'x', ucBase: sent.nai.ucBase, uc: sent.nai.uc });
@@ -970,9 +970,10 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   assert.ok(m.chars.every((x) => !/\b(left|right)\b/.test(x.prompt)), '導演的 place 字不接進角色欄');
   /* 第一人稱多人親鏡頭才擋側臉、看別處；單人、第三人稱、沒親吻都不加 */
   const Y = vm.runInContext('FARM_IMG_YOUNG_UC_', c);
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss', others: [{ id: 'doctor', action: 'incoming kiss' }] }, false, null).uc, Y + ', profile, looking away');
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, false, null).uc, Y);
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss' }, false, null).uc, Y);
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss', others: [{ id: 'doctor', action: 'incoming kiss' }] }, false, null).uc, Y + ', 1boy, 3girls, profile, looking away');
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, false, null).uc, Y + ', 1boy, 3girls');
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss' }, false, null).uc, Y + ', 1boy, 2girls');
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', player_action: 'smile' }, true, null).uc.indexOf('1boy'), -1);   /* 第三人稱不加 */
   /* 假 # 標籤（# 後面是數字或 viewer／player）整個拿掉，正常的 source#hug 保留 */
   const cs = c.farmCleanShot_({ scene: 'bed', action: 'leaning forward, source#1, target#viewer, mutual#player', others: [{ id: 'doctor', action: 'source#hug, smile' }] }, false);
   assert.strictEqual(cs.action, 'leaning forward');
