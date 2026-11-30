@@ -774,14 +774,18 @@ function farmKeepScene_(c) {
   const ps = String(prev.scene || '') + ' ' + String(prev.action || '');
   const bath = /hot spring|onsen|bath|pool|water/i.test(ps), bed = /\bbed\b|futon|blanket|bedroom/i.test(ps);
   if (!bath && !bed) return c;
-  if (FARM_MOVE_RE_.test([c.msg, c.reply, card.doing].join(' '))) return c;
+  const said = [c.msg, c.reply, card.doing].join(' ');
+  if (FARM_MOVE_RE_.test(said)) return c;
   const where = String(card.where || '');
-  if ((bath && /溫泉|池|浴|泡/.test(where)) || (bed && /床|被|臥房|寢/.test(where))) return c;
+  const same = (bath && /溫泉|池|浴|泡/.test(where)) || (bed && /床|被|臥房|寢/.test(where));
   const nude = FARM_NUDE_RE_.test(String(prev.outfit || ''));
-  const card2 = Object.assign({}, card, { where: bath ? '溫泉池裡（接續上一刻）' : '床上被窩裡（接續上一刻）' });
-  if (nude && !/無|全裸|赤裸|光著|裸/.test(String(card.wear || ''))) card2.wear = '無（接續上一刻，光著）';
+  /* 上一張光著、還在同一個池子或被窩、沒人說穿上衣服：這一張也光著（06：全裸相擁後親吻，小卡卻寫只穿裡衣）。主角上一張光著也一樣 */
+  const keepNude = nude && !/穿上|穿好|穿回|披上|裹上|套上|更衣|擦乾|繫好|繫上/.test(said);
+  if (same && !keepNude) return c;
+  const card2 = Object.assign({}, card, same ? {} : { where: bath ? '溫泉池裡（接續上一刻）' : '床上被窩裡（接續上一刻）' });
+  if (keepNude && !/無|全裸|赤裸|光著|一絲不掛/.test(String(card.wear || ''))) card2.wear = '無（接續上一刻，光著）';
   else if (!nude && /農家衣|日常|平常|衣裳整齊/.test(String(card.wear || ''))) card2.wear = '接續上一刻';
-  return Object.assign({}, c, { card: card2, place: (c.place || '') + '（此刻：' + card2.where + '）' });
+  return Object.assign({}, c, { card: card2, keepNude: keepNude, keepNudePlayer: keepNude && FARM_NUDE_RE_.test(String(prev.player || '')) }, same ? {} : { place: (c.place || '') + '（此刻：' + card2.where + '）' });
 }
 const FARM_COLOR_RE_ = /\b((?:light|dark|pale|deep|navy|sky|pastel)\s+)?(red|crimson|scarlet|pink|orange|yellow|gold|golden|green|teal|cyan|blue|indigo|purple|violet|lavender|white|black|grey|gray|brown|beige|silver)\b/i;
 function farmPovSleeve_(action, look, bare) {
@@ -1280,9 +1284,10 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const heatOn = farmHeat_(c.heat, adult) !== 'std';
   /* 玩家明說光著（在被窩、池子裡）：每一級都算，蓋過上一張的睡衣或衣服（Alsea：光著不寫光著還能寫什麼）。大膽／全開另外連玩家說的脫衣也算 */
   const saidBare = /光著|光溜溜|赤裸|裸身|裸著|一絲不掛|脫光/.test(String(c.msg || '')) && /被窩|床|臥房|同床|溫泉|泡湯|泡澡|浴/.test([c.place, c.msg, farmCardText_(c.card)].join(' '));
+  const keptBare = c.keepNude === true;   /* 上一張光著、沒穿回去（farmKeepScene_） */
   const guardText = [c.reply, farmCardText_(c.card), heatOn || saidBare ? c.msg : ''].join(' ');
   const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;
-  if (d && saidBare && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
+  if (d && (saidBare || keptBare) && !FARM_NUDE_RE_.test(String(d.outfit || ''))) d.outfit = 'nude, completely nude';
   /* 只有第一人稱：大膽／全開脫外衣不要停在薄內衫（01、06、11 三級一樣）；第三人稱不碰 */
   const heatLv = farmHeat_(c.heat, adult);
   if (d && !third && heatLv !== 'std' && /\b(chemise|inner robe|undergarment|loose clothes|off-shoulder)\b/i.test(String(d.outfit || '')) && !/\b(topless|nude|naked)\b/i.test(String(d.outfit || ''))) {
@@ -1290,7 +1295,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
     else { d.outfit = 'topless, clothes around waist, bare shoulders'; d.action = String(d.action || '').replace(/\b(back to viewer|from behind|back view|standing with back to viewer)\b,?\s*/gi, '') + ', turning to face viewer'; }
   }
   const fb = (c.reply || c.msg) && !(d && (d.scene || d.action)) ? farmGuardShot_(farmFallbackShot_(g, c, mood, scene), guardText, c.place, '') : null;   /* 導演失敗：照地點和小卡穿著 */
-  if (fb && saidBare && !FARM_NUDE_RE_.test(String(fb.outfit || ''))) fb.outfit = 'nude, completely nude';
+  if (fb && (saidBare || keptBare) && !FARM_NUDE_RE_.test(String(fb.outfit || ''))) fb.outfit = 'nude, completely nude';
   const parts = d && (d.scene || d.action) ? d : fb ? Object.assign(fb, { action: third ? 'standing close together, looking at each other' : fb.action }) : { expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? 'standing close together, looking at each other' : 'looking at viewer, head tilt', scene: 'cowboy shot, ' + (scene || '') };
   if (third && d) d.action = String(d.action || '').replace(/,?\s*pov hands/gi, '');   /* 第三人稱主角入鏡，沒有「鏡頭的手」 */
   if (third) { parts.player = farmTags_(String(d && d.player_action || '').replace(/,?\s*pov hands/gi, ''), 160) || 'standing beside her, smiling'; parts.look = c.look; const po = farmPlayerOutfit_(d && d.player_outfit, FARM_NUDE_RE_.test(String(d && d.outfit || ''))); if (po) parts.playerOutfit = po; }   /* 主角這一刻穿什麼也照導演（泡澡、睡衣），不然一律穿衣櫃那套 */
@@ -1302,7 +1307,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   }
   FARM_UNDRESS_TAG_RE_.lastIndex = 0;
   if (third && parts.playerOutfit) { const keepOwn = farmPlayerWardrobe_(parts.playerOutfit, c.look); if (keepOwn) parts.playerOutfit = keepOwn; else delete parts.playerOutfit; }
-  if (third && saidBare) parts.playerOutfit = 'nude, completely nude';   /* 第三人稱：玩家說自己光著（20、25、30），主角也光著 */
+  if (third && (saidBare || c.keepNudePlayer === true)) parts.playerOutfit = 'nude, completely nude';   /* 第三人稱：玩家說自己光著（20、25、30），主角也光著 */
   if (d && Array.isArray(d.others)) parts.others = farmDirOthers_(d.others, c.others);
   /* 同一個被窩或池子：她光著，同框的人導演只寫睡衣或沒寫，就跟著一起光著（同框的人有寫自己的衣服才照寫） */
   if (parts.others && FARM_NUDE_RE_.test(String(parts.outfit || '')) && /同床|被窩|溫泉|泡湯|泡澡/.test([c.place, farmCardText_(c.card)].join(' '))) parts.others.forEach(function (o) { if (!o.outfit || /^(sleepwear|nightgown|pajamas)\b/i.test(String(o.outfit))) o.outfit = 'nude, completely nude'; });
@@ -1312,7 +1317,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   farmKeepOrnament_(parts, [c.msg, c.reply, farmCardText_(c.card)].join(' '));
   if (!third) parts.action = farmPovSleeve_(parts.action, c.look, saidBare || /同床|被窩|溫泉|泡湯|泡澡/.test(String(c.place || '')));   /* 第一人稱看得到手：袖子照玩家衣服的顏色 */
   const out = farmDrawCast_(name, charId, parts, adult);
-  out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
+  out.shot = { scene: farmTags_(parts.scene, 160), outfit: farmTags_(parts.outfit, 120), action: farmTags_(parts.action, 120), who: (parts.others || []).map(function (o) { return o.id; }), player: farmTags_(parts.playerOutfit, 80) };   /* 給下一回合接續用：地點、穿著、姿勢、在場的人 */
   return out;
 }
 
