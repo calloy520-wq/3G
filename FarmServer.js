@@ -667,7 +667,7 @@ function farmChat(name, genId, message, ctx) {
   ].filter(Boolean).join('\n');
 
   const out = callOpenRouterJson_(system, user, { temperature: 0.9, maxTokens: 1000 });
-  let reply = String(out && out.reply || '').trim().slice(0, 200) || '……';
+  let reply = farmNoKidTalk_(String(out && out.reply || '').trim().slice(0, 200)) || '……';
   if (tier === 3 && !sorry) reply = farmOneLine_(reply);   /* 敵意：就算 AI 回太長，也只留第一句 */
   const card = farmCleanCard_(out && out.card);
   /* AI 偶爾忘了括號動作：用場景小卡的動作補一段，讓畫面看得見（敵意只回一句，不補） */
@@ -757,7 +757,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     const id = toId(l && l.id);
     if (list.indexOf(id) < 0 || got[id]) return;
     let delta = Math.round(Number(l.affinity)); if (!isFinite(delta)) delta = 1;
-    got[id] = { id: id, reply: String(l.reply || '').trim().slice(0, 160) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
+    got[id] = { id: id, reply: farmNoKidTalk_(String(l.reply || '').trim().slice(0, 160)) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
   });
   const lines = list.map(function (id) { return got[id] || { id: id, reply: '（笑著往妳身邊靠了靠）', mood: 'smile', affinity: 1, summary: String(cs[id] && cs[id].summary || '').slice(0, 400) }; });
   const order = (Array.isArray(out && out.lines) ? out.lines : []).map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
@@ -847,6 +847,12 @@ function farmDirect_(g, ctx, adult) {
   try { return callOpenRouterJson_(sys, farmAdultWords_(user), { temperature: ev ? 0.45 : 0.35, maxTokens: others.length > 2 ? 1000 : 600 }); } catch (e) { return null; }
 }
 
+/* 聊天文字：AI 偶爾還是叫主角「妳這孩子」「傻丫頭」，顯示前換成大人之間的說法（只換對主角的稱呼，說別人家孩子的不動） */
+function farmNoKidTalk_(t) {
+  return String(t || '')
+    .replace(/(妳|你)這(個)?(壞心眼的|傻|小|壞)?(孩子|丫頭片子|丫頭|小鬼|小傢伙|小妹妹|娃兒)/g, function (m, a, b, adj) { return a + '這' + (adj && adj !== '小' ? adj.replace(/的$/, '') + '的' : '') + '傢伙'; })
+    .replace(/傻孩子|傻丫頭/g, '傻瓜').replace(/好孩子/g, '乖').replace(/壞孩子/g, '壞傢伙').replace(/小丫頭|臭丫頭/g, '妳這傢伙');
+}
 /* 把主角說小的稱呼換掉再交給導演：角色叫主角「孩子」時，生圖 AI 的安全機制會把整段親密場景當成跟小孩有關而拒絕（白芷溫泉那句連拒 3 次） */
 function farmAdultWords_(t) {
   return String(t || '').replace(/小丫頭|丫頭片子|丫頭|小妹妹|小女孩|小姑娘|小孩子|小孩|孩子們|孩子|小傢伙|小鬼|小娃|娃兒/g, '傢伙');
@@ -931,7 +937,7 @@ function farmNudeOutfit_(outfit, adult) {
 }
 const FARM_COLORS_ = ['black', 'brown', 'red', 'pink', 'silver', 'white', 'blonde', 'golden', 'gold', 'blue', 'green', 'purple', 'orange', 'auburn', 'grey', 'gray', 'peach', 'lavender', 'violet', 'amber', 'crimson', 'yellow'];
 const FARM_MARK_RE_ = /(eyeshadow|mole|beauty mark|freckles|scar|tattoo|glasses|eyepatch|hairpin|hair ornament|hair ribbon|ribbon|tiara|crown|bell|hair flower|earrings|armor|horns|veil|bandage|bandaged|bandana|soot|bun|ponytail|twin ?tails|braid|updo|bangs)/i;
-function farmCrossUc_(theirs, own) {
+function farmCrossUc_(theirs, own, shapes) {
   const mine = String(own || '').toLowerCase();
   const colorsOf = function (t) { return FARM_COLORS_.filter(function (c) { return new RegExp('\\b' + c + '\\b').test(t); }); };
   const myHair = mine.split(',').filter(function (t) { return /hair/.test(t); }).join(' '), myEyes = mine.split(',').filter(function (t) { return /eyes/.test(t); }).join(' ');
@@ -941,9 +947,9 @@ function farmCrossUc_(theirs, own) {
     if (!t || mine.indexOf(t) >= 0) return;
     const cs = colorsOf(t);
     if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) {
-      /* 髮飾加重，並把形狀單獨擋（冷月的 silver crescent hair ornament 原本就在主角負面詞裡，主角的 silver hairpin 還是被畫成新月：同是銀色，NovelAI 只看形狀） */
-      out.push('1.3::' + t + '::');
-      (t.match(/\b(crescent|moon|star|butterfly|lotus|plum blossom|peony|jingle bell|bell)\b/) || []).slice(1, 2).forEach(function (sh) { if (mine.indexOf(sh) < 0) out.push(sh + ' hair ornament'); });
+      /* 主角那一欄（shapes）：髮飾加重，並把形狀單獨擋；角色之間不加（108：媚兒、主角兩欄都重擋新月，冷月自己的新月也不見了）（冷月的 silver crescent hair ornament 原本就在主角負面詞裡，主角的 silver hairpin 還是被畫成新月：同是銀色，NovelAI 只看形狀） */
+      out.push(shapes ? '1.3::' + t + '::' : t);
+      if (shapes) (t.match(/\b(crescent|moon|star|butterfly|lotus|plum blossom|peony|jingle bell|bell)\b/) || []).slice(1, 2).forEach(function (sh) { if (mine.indexOf(sh) < 0) out.push(sh + ' hair ornament'); });
       return;
     }
     if (/\beyes\b/.test(t)) { cs.forEach(function (c) { if (myEyes.indexOf(c) < 0) out.push(c + ' eyes'); }); return; }
@@ -989,10 +995,12 @@ function farmHairLook_(look, text) {
 const FARM_SIG_RE_ = /(mole|beauty mark|eyeshadow|scar|freckles|fang|streak|twin ?tails|twintails|braid|ponytail|updo|\bbuns?\b|hair ornament|hairpin|tiara|ribbon|bell|bandana)/i;
 function farmWeightLook_(look, strong) {
   return String(look || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {
+    if (strong && /^1\.\d+::[^:]*(hair ornament|hairpin|hair stick)::$/i.test(t)) return t.replace(/^1\.\d+::/, '1.5::');
     if (strong && /^1\.2::[^:]*\b(hair|eyes)::$/i.test(t)) return t.replace(/^1\.2::/, '1.35::');   /* 定稿本來寫 1.2::black hair:: 的也加重 */
     if (/::/.test(t) || /^(adult|mature|girl|tall|slender|curvy|lazy|playful|calm)/i.test(t)) return t;
     if (/hair (ends|tips)\b/i.test(t)) return t;   /* 漸層末端不加權，不然整頭被染成末端的顏色 */
-    if (/mole|beauty mark/i.test(t)) return '1.6::' + t + '::';   /* 痣很小，人多時最容易消失，加更重 */
+    if (/mole|beauty mark/i.test(t)) return '1.6::' + t + '::';
+    if (strong && /(hair ornament|hairpin|hair stick|crescent)/i.test(t)) return '1.5::' + t + '::';   /* 三人以上自己的髮飾加重，不然被別人的負面詞壓掉 */   /* 痣很小，人多時最容易消失，加更重 */
     if (FARM_SIG_RE_.test(t)) return '1.35::' + t + '::';
     if (/\b(hair|eyes)\b/i.test(t) && FARM_COLORS_.some(function (c) { return new RegExp('\\b' + c + '\\b', 'i').test(t); })) return (strong ? '1.35::' : '1.2::') + t + '::';   /* 三人以上髮色眼色最容易跑掉（冷月變綠黑髮藍眼），加重 */
     return t;
@@ -1061,7 +1069,11 @@ function farmDrawCast_(name, charId, parts, adult) {
   if (Array.isArray(parts.others)) parts.others = parts.others.map(function (o) { return o && Object.assign({}, o, { action: farmNoNames_(o.action), expression: farmNoNames_(o.expression), outfit: farmNoNames_(o.outfit) }); });
   const herNude = FARM_NUDE_RE_.test([parts.outfit, parts.action, parts.scene].join(' '));
   const outer = farmOuterOff_(parts.outfit, g.outfit);
-  parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(outer.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult) });   /* loose collar 會被畫成皮項圈 */
+  /* 內衫滑到腰（clothes around waist）卻沒寫 topless：NovelAI 會補一條抹胸（109），照 UNDRESS LEVEL 補上 topless */
+  const waist = /\b(clothes|robe|dress|hanfu|chemise) (around|at|down to) (her )?waist\b|\bclothes around waist\b/i.test(outer.outfit) && !FARM_NUDE_RE_.test(outer.outfit);
+  if (waist) outer.outfit += ', topless';
+  parts = Object.assign({}, parts, { outfit: farmNudeOutfit_(outer.outfit.replace(/\bloose collar\b/gi, 'loose neckline'), adult) });
+  if (waist) outer.uc = [outer.uc, 'bandeau, strapless, tube top, chest wrap, sarashi, bra'].filter(Boolean).join(', ');   /* loose collar 會被畫成皮項圈 */
   /* 同框的其他角色（最多 4 位：第一人稱她＋4 位＝5 人；第三人稱再加主角＝6 人） */
   const others = (Array.isArray(parts.others) ? parts.others : []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).slice(0, FARM_PARTY_MAX_ - 1).map(function (o) {
     const c = FARM_CAST_[o.id], nude = FARM_NUDE_RE_.test([o.outfit, o.action].join(' '));
@@ -1103,7 +1115,7 @@ function farmDrawCast_(name, charId, parts, adult) {
       /* 自己沒有痣、同框有人有痣（或是主角）：加重擋掉各種位置的痣，免得痣跑到別人臉上或胸口 */
       const noMole = !/mole|beauty mark/i.test(p.look) && (/mole|beauty mark/i.test(theirs) || p.wlook) ? '1.3::mole::, 1.3::mole under eye::, beauty mark, mole on breast, mole on body' : '';
       const id = i === 0 ? charId : p.id, young = n >= 3 && !p.male ? (FARM_YOUNG_IDS_.indexOf(id) >= 0 ? '1.3::baby face::, 1.3::childlike::, 1.2::loli::, ' : '') + FARM_YOUNG_UC_ : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look), noMole, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look, !!p.wlook), noMole, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */

@@ -1097,6 +1097,24 @@ test('farm：第三人稱實測修正——三人以上擋幼臉、主角漸層�
   assert.strictEqual(nai(r.calls).characterPrompts.length, 5, '第一人稱 5 人不畫主角');
 });
 
+test('farm：錢金鈴實測修正——內衫滑到腰不補抹胸、冷月保住自己的新月、聊天不叫主角孩子', () => {
+  const c = load(farmStubs());
+  assert.strictEqual(c.farmNoKidTalk_('小紅，妳這孩子，真拿妳沒辦法。'), '小紅，妳這傢伙，真拿妳沒辦法。');
+  assert.strictEqual(c.farmNoKidTalk_('妳這壞心眼的孩子'), '妳這壞心眼的傢伙');
+  assert.ok(!/孩子|丫頭/.test(c.farmNoKidTalk_('傻丫頭，好孩子')), '傻丫頭、好孩子也換');
+  assert.ok(c.farmNoKidTalk_('寶兒是我撿到的孩子').includes('孩子'), '說別人家孩子的不動');
+  assert.ok(!/crescent hair ornament/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')) || !/1\.3::/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')), '角色之間不加重擋髮飾');
+  assert.ok(/1\.3::silver crescent hair ornament::/.test(c.farmCrossUc_('silver crescent hair ornament', 'black hair', true)), '主角那欄加重');
+  assert.ok(/1\.5::silver crescent hair ornament::/.test(c.farmWeightLook_('black hair, silver crescent hair ornament', true)), '三人以上自己的髮飾加重');
+  const st = farmStubs(); const calls = [];
+  st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
+  st.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }), getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  st.UrlFetchApp = { fetch: (u, o) => { calls.push({ u, body: JSON.parse(o.payload) }); if (/openrouter/.test(u)) return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify({ scene: 'bedroom, night', outfit: 'white inner robe, clothes around waist, bare back', action: 'leaning back', expression: 'blush' }) } }] })); return resp(200, ''); } };
+  load(st).farmChatImage('甲', 'doctor', 'shy', '', true, { place: '玩家家裡的臥房', msg: '讓內衫滑到腰間', reply: '（她任由內衫滑到腰間）' });
+  const nb = calls.filter(x => /novelai/.test(x.u)).pop().body;
+  assert.ok(/topless/.test(nb.input) && /bandeau/.test(nb.parameters.negative_prompt || JSON.stringify(nb.parameters.v4_negative_prompt)), '內衫滑到腰：補 topless、擋抹胸');
+});
+
 test('doGet：首頁是農場，?game=catch 是接接樂', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
