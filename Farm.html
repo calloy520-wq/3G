@@ -343,7 +343,8 @@
   /* 男主角時把畫面上對主角的稱呼換掉：妳→你、姑娘→公子（只換叫主角的那些，鎮上其他姑娘不動） */
   var GX_SWAP = [['怎樣的姑娘', '怎樣的人'], ['小姑娘', '小兄弟'], ['這位姑娘', '這位公子'], ['傻姑娘', '傻小子'], ['種田的姑娘', '種田的公子'], ['外地來的姑娘', '外地來的公子'], ['那姑娘可', '那公子可'],
     ['姑娘來啦', '公子來啦'], ['姑娘，借一步', '公子，借一步'], ['「姑娘還欠', '「公子還欠'], ['姑娘這是什麼', '公子這是什麼'], ['好工具配好姑娘', '好工具配好漢子'], ['姑、姑娘', '公、公子'],
-    ['姑娘說要', '公子說要'], ['跟姑娘在一起', '跟公子在一起'], ['喜歡姑娘', '喜歡公子'], ['姑娘……今晚想聽', '公子……今晚想聽'], ['）姑娘來了', '）公子來了'], ['姑娘妳看', '公子你看'], ['姑娘，妳敢不敢', '公子，你敢不敢'], ['妍兒，妹子', '妍兒，兄弟'], ['妹子', '小兄弟'], ['老闆娘', '老闆'], ['妳', '你']];
+    ['姑娘說要', '公子說要'], ['跟姑娘在一起', '跟公子在一起'], ['喜歡姑娘', '喜歡公子'], ['姑娘……今晚想聽', '公子……今晚想聽'], ['）姑娘來了', '）公子來了'], ['姑娘妳看', '公子你看'], ['姑娘，妳敢不敢', '公子，你敢不敢'], ['？姑娘，這會', '？公子，這會'], ['寫兩遍，姑娘是', '寫兩遍，公子是'], ['？姑娘，我家', '？公子，我家'], ['……姑娘，幫', '……公子，幫'], ['……姑娘，這個', '……公子，這個'], ['姑娘，街上', '公子，街上'], ['姑娘，我酒館', '公子，我酒館'], ['留在姑娘身邊', '留在公子身邊'], ['姑娘放心', '公子放心'], ['姑娘直接上去', '公子直接上去'], ['姑娘別笑', '公子別笑'], ['新來的姑娘', '新來的公子'], ['姑娘要做衣裳', '公子要做衣裳'], ['姑娘要哪塊', '公子要哪塊'],
+    ['妍兒，妹子', '妍兒，兄弟'], ['妹子', '小兄弟'], ['老闆娘', '老闆'], ['妳', '你']];
   /* 只有對男主角說的「妳」才換成「你」：女生之間的「妳」前面放一個看不見的記號（\u2060），gx 不換；AI 的回覆與玩家自己打的字也整句保留（伺服器已要求 AI 對男主角寫「你」） */
   var KEEP_NI = '\u2060';
   function keepNi(t) { return t == null ? t : String(t).replace(/\u2060?妳/g, KEEP_NI + '妳'); }
@@ -1901,7 +1902,7 @@
       st.step = 'end'; st.lord = 1; S.rep = (S.rep || 0) + 30;
       storyDone('終章　桃源鎮主：買下了整個桃源鎮');
       banner('👑 桃源鎮主', '恭喜！買下了整個桃源鎮');
-      storyPanel({ place: '桃源鎮節慶廣場，全鎮張燈結綵為妳辦宴席，滿桌酒菜、人山人海', time: '傍晚', others: ['mayor', 'scar', 'hongling'].filter(function (x) { return x !== (sp || 'mayor'); }) }, sp || 'mayor', 'feast', '桃源鎮主', '全鎮張燈結綵，為妳辦了三天三夜的宴席。<br><br>（這是第一部的結局。之後還會有更多——鄰鎮、更大的天下……）');
+      storyPanel({ place: '桃源鎮節慶廣場，張燈結綵，宴席上滿桌酒菜', time: '傍晚', others: ['mayor', 'scar', 'hongling'].filter(function (x) { return x !== (sp || 'mayor'); }) }, sp || 'mayor', 'feast', '桃源鎮主', '全鎮張燈結綵，為妳辦了三天三夜的宴席。<br><br>（這是第一部的結局。往後的日子，就在桃源鎮慢慢過吧。）');
     });
   }
   /* ---------- 節慶：固定日子，鎮上掛燈籠，到村口廣場或選單「節慶」參加，一年一次 ---------- */
@@ -2188,7 +2189,7 @@
       st.step = 'c4_wait'; st.at = S.day + 4; st.fame = 1; S.rep = (S.rep || 0) + 10; addAff('mayor', 10);
       storyDone('第三章　大小姐的醋意：試吃會收服了吃醋的錢寶兒'); gstate('qiandau').met = true;
       banner('📜 第三章完成', '店鋪名氣大增：客人永久 +20%・聲望 +10');
-      storyPanel({ place: '里長府前的廣場，妳的店辦試吃會，擠滿圍觀的鎮民，桌上擺滿妳做的點心', time: '白天', others: ['qiandau', 'seed'] }, 'mayor', 'feast', '試吃會大成功', '人群裡有人喊：「老闆娘，明天還有嗎？」全場都笑了。<br><br>（店裡客人永久 +20%。）');
+      storyPanel({ place: '里長府前的廣場，妳的店辦試吃會，桌上擺滿妳做的點心', time: '白天', others: ['qiandau', 'seed'] }, 'mayor', 'feast', '試吃會大成功', '人群裡有人喊：「老闆娘，明天還有嗎？」全場都笑了。<br><br>（店裡客人永久 +20%。）');
     });
   }
   function storyC4() {
@@ -3839,7 +3840,7 @@
   function loanText() { return S.loan ? '欠錢夫人 ' + fmtMoney(S.loan.owe) + (loanLeft() >= 0 ? '（還剩 ' + loanLeft() + ' 天）' : '（已經逾期 ' + (-loanLeft()) + ' 天）') : ''; }
   function loanHtml() {
     var st = gstate('qianmom'), cap = loanCap(), free = st.married;
-    if (qianBroke() && !S.loan) return '<h3>💰 借錢</h3><p class="pr">（她把帳本闔上，苦笑）黃金樓都被封了，錢家現在自己都周轉不過來……借錢的事，等以後再說吧。</p>';
+    if (qianBroke() && !S.loan) return '<h3>💰 借錢</h3><p class="pr">（她把帳本闔上，苦笑）黃金樓都被封了，錢家現在自己都周轉不過來，借不了錢了。</p>';
     if (S.loan) return '<h3>💰 借錢</h3><p class="pr">' + esc(loanText()) + '。' + (qianBroke() ? '（她壓低聲音）……有辦法的話，就快點還吧。家裡現在很需要這筆錢。' : '') + '</p><div class="btns" style="flex-wrap:wrap"><button type="button" data-loanpay="part"' + (S.money >= Math.min(1000, S.loan.owe) ? '' : ' disabled') + '>先還 ' + fmtMoney(Math.min(1000, S.loan.owe)) + '</button><button class="main" type="button" data-loanpay="all"' + (S.money >= S.loan.owe ? '' : ' disabled') + '>全部還清（' + fmtMoney(S.loan.owe) + '）</button></div>';
     var opts = [1000, 5000, 10000, 20000, 50000].filter(function (v) { return v <= cap; });
     return '<h3>💰 借錢</h3>' + (opts.length ? '<div class="btns" style="flex-wrap:wrap">' + opts.map(function (v) { return '<button type="button" data-borrow="' + v + '">借 ' + fmtMoney(v) + '</button>'; }).join('') + '</div>' : '<div class="btns">' + lockBtn('借錢', affTier(st.aff) ? '她現在不肯借錢給妳（好感太低）' : '好感 20 以上才肯借') + '</div>') +
@@ -4298,7 +4299,7 @@
     CHAT_BUSY = true; var unlock = setTimeout(function () { CHAT_BUSY = false; }, 60000);   /* 萬一一直沒回應，一分鐘後放開 */
     var done = function (reply, mood, delta, summary, scene, card) {
       CHAT_BUSY = false; clearTimeout(unlock);
-      diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
+      diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp(), w: card && card.wear ? String(card.wear).slice(0, 40) : '', d: S.day }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
       var d2 = delta > 0 && skillLv('talk') >= 5 ? delta + 1 : delta;
@@ -4315,7 +4316,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -4660,7 +4661,7 @@
     { t: '序章　穿越', n: '……又加班到深夜了。妳揉著發痠的眼睛關掉螢幕，窗外不知何時下起了大雨。' },
     { n: '一道雷光劈過——再睜開眼時，頭頂是蔚藍的天，耳邊是雞鳴和潺潺的溪水聲。身上的衣服，好像也有哪裡不太對勁。' },
     { m: '啊，妳醒了！妳倒在鎮口的溪邊，可把大家嚇壞了。我是桃源鎮的里長，程婉。' },
-    { m: '這裡是桃源鎮，今天正月初一，大家正忙著準備過年呢……妳說妳從很遠很遠的地方來？瞧妳這身奇裝異服，先換上鎮上的衣裳吧。' },
+    { m: '這裡是桃源鎮，今天正月初一，大家正忙著過年呢……妳說妳從很遠很遠的地方來？瞧妳這身奇裝異服，先換上鎮上的衣裳吧。' },
     { look: true },
     { starter: true },
     { m: '嗯，順眼多了。鎮子南邊有塊荒了好幾年的農地，還有一間茅草屋，妳就先在那兒住下吧。' },
@@ -5236,6 +5237,8 @@
     return '在' + (NPC[g.where] ? NPC[g.where].title : '桃源鎮');
   }
   /* 聊天時玩家問「某某去哪了」：給每個人此刻實際在哪（伺服器只挑玩家提到的人帶給 AI），答案才會和走過去看到的一樣；還沒登場的人（黃金樓被封前的寶兒、沒見過的溫晚棠）不給，AI 就說不知道，不會劇透 */
+  /* 上一回合結束時她穿著什麼（同一天才算）：脫掉的衣服不會下一句又自己穿回去 */
+  function lastWear(st) { var t = st.mem.turns[st.mem.turns.length - 1]; return t && t.w && t.d === S.day ? t.w : ''; }
   function whereNow(skip) {
     var o = {};
     Object.keys(CAST).forEach(function (k) { if (k !== skip && (!CAST[k].avail || CAST[k].avail())) o[k] = placeShort(k).replace(/^[^\u4e00-\u9fff]+/, '').replace(/妳/g, '玩家').replace(/・/g, '，'); });
