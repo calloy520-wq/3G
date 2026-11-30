@@ -1181,10 +1181,14 @@ function farmCardFacts_(card, third, pname) {
   const c = farmCleanCard_(card);
   if (!c) return '';
   const t = String(c.touch || '');
-  const who = /^(玩家|她|互相)/.test(c.doer || '') ? c.doer.charAt(0) : !t || /^無/.test(t) ? '' : (t.indexOf('玩家') === 0 || (pname && t.indexOf(pname) === 0)) ? '玩' : /^她/.test(t) ? '她' : /^(兩人|彼此|互相)/.test(t) ? '互' : '';
+  /* 「接觸」那句開頭寫明誰做的（玩家從背後抱住她）比 doer 那格可靠：實測 doer 會填成「互相」或「無」，導演就寫成面對面互抱 */
+  const subj = !t || /^無/.test(t) ? '' : /^玩家(?!的)/.test(t) || (pname && t.indexOf(pname) === 0 && t.charAt(pname.length) !== '的') ? '玩' : /^她(?!的|與|和|跟)/.test(t) ? '她' : '';
+  const who = subj || (/^(玩家|她|互相)/.test(c.doer || '') ? c.doer.charAt(0) : /^(兩人|彼此|互相)/.test(t) ? '互' : '');
+  const behind = third && /從(背後|身後|後面|後方)[^，。；]{0,4}抱/.test(t);
   return [
     c.bare === '全裸' ? 'She wears nothing now: her outfit is nude.' : '',
-    !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.'
+    !third || !who ? '' : who === '玩' ? 'The player is the doer: any source# goes in player_action, its target# in her action.' : who === '她' ? 'She is the doer: any source# goes in her action, its target# in player_action.' : 'Both do it: any # is mutual# on both.',
+    behind ? 'It is a hug from behind: the doer also writes from behind, the receiver back to another.' : ''
   ].filter(Boolean).join(' ');
 }
 /* 第一人稱多人：看著鏡頭的人補 facing viewer（導演只有一半機率寫；沒寫時三個人躺床上容易畫成彼此相擁、不對鏡頭）。回頭看、背對的不補 */
@@ -1233,7 +1237,8 @@ function farmDirect_(g, ctx, adult) {
 /* 導演偶爾寫出假 # 標籤（source#1、target#viewer、hugging#embrace）：# 後面是數字或 viewer／player、或開頭不是 source／target／mutual 的整個標籤拿掉 */
 function farmNoFakeHash_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !/^(source|target|mutual)#(\d+|viewer|player)$/i.test(x) && (x.indexOf('#') < 0 || /^(source|target|mutual)#/i.test(x)); }).join(', '); }
 /* 第一人稱：玩家是鏡頭沒有身體。導演寫的「玩家的肩膀／背／胸口」「抱著、摸著玩家」會讓 NovelAI 多畫一個人或多出手，整個標籤拿掉（Alsea 2026-11-30 同意） */
-function farmNoViewerBody_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !/viewer'?s?\s+(shoulders?|back|head|chest|waist|lap|face|neck|hands?|arms?|wrists?|body|hair|cheeks?|temples?|forehead|legs?|thighs?|knees?)\b/i.test(x) && !/^(holding|hugging|embracing|patting|stroking|caressing|carrying|pulling|pushing)\b.*\bviewer\b/i.test(x) && !/\b(around|on|for|behind|with|against|beside|under|on top of) viewer\b/i.test(x) && !/^(cuddling|rubbing|pressing|nuzzling|snuggling|lying on|sitting on|straddling)\b.*\bviewer\b/i.test(x); }).join(', '); }
+/* 上面那串黑名單會越補越長（實測又漏了 arms embracing viewer from behind，畫成多一個人）：改成帶 viewer 的標籤只留「看、面向、朝向鏡頭」這幾種（結尾是 at／toward／to viewer，或 facing／back to viewer），其餘一律拿掉；沒寫 viewer 的光禿禿 hugging／embracing／back hug 也拿掉（第一人稱抱的是鏡頭畫不出來，女生互抱要寫 #） */
+function farmNoViewerBody_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !(/\bviewer\b/i.test(x) && !/^(facing|facing away from|back to) viewer$/i.test(x) && !/\b(at|toward|towards|to) viewer$/i.test(x)) && !/^(back hug|hug|hugging|embrace|embracing|cuddling)( (another|waist|tightly|close|from behind))?$/i.test(x) && !/^(clinging|pressed|close|next|holding on) to viewer$/i.test(x) && !/viewer'?s?\s+(shoulders?|back|head|chest|waist|lap|face|neck|hands?|arms?|wrists?|body|hair|cheeks?|temples?|forehead|legs?|thighs?|knees?)\b/i.test(x) && !/^(holding|hugging|embracing|patting|stroking|caressing|carrying|pulling|pushing)\b.*\bviewer\b/i.test(x) && !/\b(around|on|for|behind|with|against|beside|under|on top of) viewer\b/i.test(x) && !/^(cuddling|rubbing|pressing|nuzzling|snuggling|lying on|sitting on|straddling)\b.*\bviewer\b/i.test(x); }).join(', '); }
 /* 第三人稱每人只留第一個 #，其餘拿掉前綴只留動作詞 */
 function farmOneHash_(t) { let seen = false; return String(t || '').split(/\s*,\s*/).map(function (x) { if (!/^(source|target|mutual)#/i.test(x)) return x; if (seen) return x.replace(/^(source|target|mutual)#/i, ''); seen = true; return x; }).join(', '); }
 function farmCleanShot_(v, third) {
