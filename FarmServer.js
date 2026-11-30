@@ -1072,7 +1072,7 @@ function farmOuterState_(text) {
 /* 她拒絕、躲開、推開、擋住（只看她的回覆和小卡，不看玩家的話） */
 function farmRefused_(reply, card) {
   const t = [reply, card && card.doing, card && card.touch].join(' ');
-  return /躲開|閃開|避開|推開|擋開|擋住|拍開|撥開|按住妳的(嘴|唇|手)|按住玩家|抵住|後退|退了|退開|別過(臉|頭)|偏過頭|背過身|抽回|掙開|沒(有)?(抱|親|碰|摸|脫|讓)|不行|不可以|別鬧|還不到時候|住手|放開我|拒絕|不要這樣|回妳自己/.test(t);
+  return /躲開|閃開|避開|推開|擋開|擋住|拍開|撥開|按住妳的(嘴|唇|手)|按住玩家|抵住|後退|退了|退開|別過(臉|頭)|偏過頭|背過身|抽回|掙開|沒(有)?(抱|親|碰|摸|脫|讓)|不行|不可以|別鬧|胡鬧|放尊重|成何體統|把衣服穿上|穿上衣服|出去|請回|指著門|還不到時候|住手|放開我|拒絕|不要這樣|回妳自己/.test(t);
 }
 function farmIndoorScene_(scene, where) {
   const w = String(where || '');
@@ -1359,6 +1359,11 @@ function farmNudeOutfit_(outfit, adult) {
 }
 const FARM_COLORS_ = ['black', 'brown', 'red', 'pink', 'silver', 'white', 'blonde', 'golden', 'gold', 'blue', 'green', 'purple', 'orange', 'auburn', 'grey', 'gray', 'peach', 'lavender', 'violet', 'amber', 'crimson', 'yellow'];
 const FARM_MARK_RE_ = /(eyeshadow|mole|beauty mark|freckles|scar|tattoo|glasses|eyepatch|hairpin|hair ornament|hair ribbon|ribbon|tiara|crown|bell|hair flower|earrings|armor|horns|veil|bandage|bandaged|bandana|soot|bun|ponytail|twin ?tails|braid|updo|bangs)/i;
+function farmUcBudget_(text, cap) {
+  const out = []; let len = 0;
+  String(text || '').split(',').map(function (t) { return t.trim(); }).filter(function (t, i, a) { return t && a.indexOf(t) === i; }).some(function (t) { if (len + t.length + 2 > cap) return true; out.push(t); len += t.length + 2; return false; });
+  return out.join(', ');
+}
 function farmCrossUc_(theirs, own, shapes, crowd) {
   const mine = String(own || '').toLowerCase();
   const colorsOf = function (t) { return FARM_COLORS_.filter(function (c) { return new RegExp('\\b' + c + '\\b').test(t); }); };
@@ -1370,11 +1375,13 @@ function farmCrossUc_(theirs, own, shapes, crowd) {
     const cs = colorsOf(t);
     if (/(ornament|hairpin|ribbon|flower|bell|clip|hairband|scrunchie|tassel)/.test(t)) {
       /* 主角那一欄（shapes）：髮飾加重，並把形狀單獨擋；角色之間不加（108：媚兒、主角兩欄都重擋新月，冷月自己的新月也不見了）（冷月的 silver crescent hair ornament 原本就在主角負面詞裡，主角的 silver hairpin 還是被畫成新月：同是銀色，NovelAI 只看形狀） */
-      if (crowd && !shapes) return;   /* 三人以上：角色之間不互擋髮飾（110：媚兒那欄擋著，冷月的新月還是畫不出來），只有主角那欄擋 */
+      /* 2026-11-30 Alsea 定案：互相的特徵一律放進彼此的負面詞（成不成功不強求，規則要做進去）；三人以上也照擋，不再例外 */
       out.push(shapes ? '1.3::' + t + '::' : t);
       if (shapes) (t.match(/\b(crescent|moon|star|butterfly|lotus|plum blossom|peony|jingle bell|bell)\b/) || []).slice(1, 2).forEach(function (sh) { if (mine.indexOf(sh) < 0) out.push(sh + ' hair ornament'); });
       return;
     }
+    /* 衣服顏色也互擋（她穿成主角的淺藍衣）：別人有顏色的衣物放進自己的負面詞 */
+    if (cs.length && /\b(hanfu|robe|dress|skirt|sash|shawl|cloak|cape|coat|vest|jacket|qipao|cheongsam|sleepwear|nightgown|dudou|apron|shirt|sweater|kimono|ruqun|clothes)\b/.test(t) && !/\bhair\b|\beyes\b/.test(t)) { out.push(t); return; }
     if (/\beyes\b/.test(t)) { cs.forEach(function (c) { if (myEyes.indexOf(c) < 0) out.push(c + ' eyes'); }); return; }
     if (/\bhair\b/.test(t) && cs.length) { cs.forEach(function (c) { if (myHair.indexOf(c) < 0) out.push(c + ' hair'); }); return; }
     if (/streak/.test(t)) { if (!/streak/.test(mine)) out.push(t, 'streaked hair', 'colored inner hair'); return; }   /* 白芷的白色挑染跑到主角頭上（111） */
@@ -1384,7 +1391,9 @@ function farmCrossUc_(theirs, own, shapes, crowd) {
   /* 身材大小也會互相傳染（例：司徒雪 medium 被畫成跟白芷 huge 一樣大）：照 NovelAI 官方建議，用自己的角色負面詞擋掉比自己大的尺寸；huge 不擋、沒寫大小的不擋 */
   const sizes = ['small', 'medium', 'large', 'huge'], m = mine.match(/\b(small|medium|large|huge) breasts\b/);
   const bigger = m ? sizes.slice(sizes.indexOf(m[1]) + 1).map(function (z) { return z + ' breasts'; }) : [];
-  return out.filter(function (t, i, a) { return a.indexOf(t) === i && !/\bbreasts\b/.test(t); }).slice(0, 24).concat(bigger).join(', ');
+  /* 最容易串的排前面（長度預算會從後面切）：髮色眼色 → 髮飾 → 痣與記號 → 衣服顏色 */
+  const rank = function (t) { return /\b(hair|eyes)$/.test(t) && !/ornament|hairpin/.test(t) ? 0 : /ornament|hairpin|ribbon|flower|bell|clip|hairband|tassel/.test(t) ? 1 : /hanfu|robe|dress|skirt|sash|shawl|cloak|coat|sleepwear|clothes/.test(t) ? 3 : 2; };
+  return bigger.slice(0, 1).concat(out.filter(function (t, i, a) { return a.indexOf(t) === i && !/\bbreasts\b/.test(t); }).map(function (t, i) { return [rank(t), i, t]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; }).slice(0, 32), bigger.slice(1)).join(', ');
 }
 /* 導演指定了髮型（放下頭髮、綁馬尾、盤髮……）時，固定長相裡的髮型換掉，只留髮色、長度、髮質與飾品，原本的髮型改放負面詞 */
 const FARM_HAIRSTYLE_RE_ = /(hair down|loose hair|hair let down|unbound hair|hair up|ponytail|twin ?tails|twintails|updo|\bbuns?\b|hair bun|braids?|braided)/i;
@@ -1533,7 +1542,7 @@ function farmNoNames_(t) {
     .replace(/\bpov hands?#((?:source|target|mutual)#)?/gi, 'pov hands, ').replace(/\b(player_action|player|heroine|her|she)#/gi, '').replace(/\b(?:source|target|mutual)#((?:source|target|mutual)#)/gi, '$1');
 }
 /* 三人以上臉容易變幼：每個人都擋幼臉，錢寶兒、林翠微、冷月（實測最常變幼）加重 */
-const FARM_YOUNG_UC_ = 'baby face, round face, childlike, loli, aged down, huge eyes, size difference, height difference, short stature, small body, child body, minigirl';   /* playthrough5 07：三人被窩冷月被畫成小小一隻 */
+const FARM_YOUNG_UC_ = 'baby face, round face, childlike, loli, aged down, huge eyes, size difference, short stature';   /* playthrough5 07：三人被窩冷月被畫成小小一隻 */
 const FARM_YOUNG_IDS_ = ['qiandau', 'cuiwei', 'lengyue'];
 /* 漸層髮（主角 black hair ... blue-purple hair ends）：底色加重、漸層那段不加權，負面詞擋整頭變成漸層的顏色 */
 function farmGradientHair_(look) {
@@ -1710,7 +1719,7 @@ function farmDrawCast_(name, charId, parts, adult) {
     /* 多人畫面：NovelAI V5 角色提示詞分開描述每個人；主角照玩家的外形（只在第三人稱入鏡） */
     const girls = n - (male ? 1 : 0);
     const base = male ? ['1boy', farmGirlsTag_(girls), 'hetero', 'adult man, adult women, anime, beautiful face'].join(', ') :
-      n === 2 && parts.player ? FARM_COUPLE_BASE_ : farmGirlsTag_(n) + ', adult women, anime, beautiful face, detailed eyes, long eyelashes' + (n >= 3 ? ', same height, mature female' : '');
+      n === 2 && parts.player && !parts.refused ? FARM_COUPLE_BASE_ : farmGirlsTag_(n) + ', adult women, anime, beautiful face, detailed eyes, long eyelashes' + (n >= 3 ? ', same height, mature female' : '');
     prompt = [nudeOn || heat === 'max' ? 'nsfw' : '', heat === 'max' ? 'explicit' : '', base, scene, 'ancient chinese setting'].filter(Boolean).join(', ');
     const people = [{ look: hair.look, sig: hair.look + ', ' + (farmTags_(parts.outfit, 160) || g.outfit), hairUc: hair.uc, prompt: 'girl, adult woman, ' + her }].concat(others);
     if (parts.player) {
@@ -1722,6 +1731,8 @@ function farmDrawCast_(name, charId, parts, adult) {
       people.push({ male: male, wlook: pb, gradUc: grad.uc, look: pb + (playerOutfit ? ', ' + playerOutfit : ''), prompt: (male ? 'boy, adult man, ' : 'girl, adult woman, ') + pb + (playerOutfit ? ', ' + farmTags_(playerOutfit, 120) : '') + ', ' + farmTags_(parts.player, 160) + (notMine ? ', ' + notMine : '') });
     }
     /* 角色專用負面詞：每個人都擋掉同框其他人的招牌特徵（眼睛顏色、髮色、髮型、眼影、痣、髮飾……），自己有的不擋，避免特徵互相跑來跑去 */
+    /* 負面詞長度預算（Alsea：互放負面後不要爆）：NovelAI 一次約 512 token，全域負面詞約 230，剩下的平分給每個人；人越多每人越短，先留最容易串的（別人的髮色、眼色、髮飾、衣服顏色排在前面），後面的切掉 */
+    const ucCap = Math.max(110, Math.floor((2050 - uc.length) / people.length));
     chars = people.map(function (p, i) {
       /* 比對用長相＋這張的衣服配件（繃帶、頭巾、護甲……），定稿把這些寫在衣服裡，只看長相會漏掉（例：三娘的繃帶跑到燕紅綾手上） */
       const theirs = people.filter(function (q, j) { return j !== i; }).map(function (q) { return q.sig || q.look; }).join(', ');
@@ -1729,8 +1740,14 @@ function farmDrawCast_(name, charId, parts, adult) {
       const noMole = !/mole|beauty mark/i.test(p.look) && (/mole|beauty mark/i.test(theirs) || p.wlook) ? '1.3::mole::, 1.3::mole under eye::, beauty mark, mole on breast, mole on body' : '';
       /* 三人以上黑髮的人常變深棕、紫眼變藍（112 冷月）：擋這兩種漂移 */
       const drift = n >= 3 && !p.wlook ? [/black hair/i.test(p.look) && !/brown/i.test(p.look) ? 'brown hair, dark brown hair' : '', /purple eyes/i.test(p.look) && !/blue/i.test(p.look) ? 'blue eyes' : ''].filter(Boolean).join(', ') : '';
-      const id = i === 0 ? charId : p.id, young = n >= 3 && !p.male ? (FARM_YOUNG_IDS_.indexOf(id) >= 0 ? '1.3::baby face::, 1.3::childlike::, 1.2::loli::, ' : '') + FARM_YOUNG_UC_ : '';
-      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: farmUcMinus_([farmCrossUc_(theirs, p.sig || p.look, !!p.wlook, n >= 3), noMole, drift, p.gradUc || '', p.hairUc || '', young, p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', '), p.prompt) };
+      const id = i === 0 ? charId : p.id, young = n >= 3 && !p.male ? (FARM_YOUNG_IDS_.indexOf(id) >= 0 ? '1.3::baby face::, 1.3::childlike::, 1.2::loli::, ' : '') + (n >= 5 ? 'baby face, round face, childlike' : FARM_YOUNG_UC_) : '';
+      return { prompt: p.prompt.replace(p.wlook || p.look, farmWeightLook_(p.wlook || p.look, n >= 3)), uc: (function () {
+        const head = [young, p.gradUc || '', drift].filter(Boolean).join(', ');
+        const tail = [n >= 4 ? noMole.replace(/, mole on breast, mole on body$/, '') : noMole, p.hairUc || '', p.male ? FARM_MALE_EYES_UC_ + ', breasts, female' : (male ? 'male, boy' : '')].filter(Boolean).join(', ');
+        const room = Math.max(Math.floor(ucCap * 0.6), ucCap - head.length - tail.length - 4);
+        const cross = farmUcBudget_(farmCrossUc_(theirs, p.sig || p.look, !!p.wlook, n >= 3), room);
+        return farmUcBudget_(farmUcMinus_([head, cross, tail].filter(Boolean).join(', '), p.prompt), ucCap);
+      })() };
     });
   } else {
     /* 只畫她一個人時，互動標籤 source#／target#／mutual# 沒有對象，拿掉前綴只留動作 */
@@ -1811,7 +1828,10 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const saidBareP = /光著|光溜溜|赤裸|裸身|裸著|一絲不掛|脫光/.test(String(c.msg || '')) && /被窩|床|臥房|同床|溫泉|泡湯|泡澡|浴/.test([c.place, c.msg, farmCardText_(c.card)].join(' '));
   /* 圖文相符（Alsea 2026-11-30：不能她拒絕了畫面卻成功）：她在回覆或小卡裡拒絕、躲開、推開時，玩家說的「光著」只算玩家自己的，不套到她身上；接觸動作也不由程式補成成功 */
   const refused = farmRefused_(c.reply, c.card);
-  const saidBare = saidBareP && !refused;
+  /* 小卡明寫她穿著衣服（完整著裝、睡衣、照常）：玩家說的光著不套到她身上（playthrough10 03 她說快把衣服穿上卻被畫成全裸） */
+  const wearTxt = String(c.card && c.card.wear || '');
+  const herDressed = /著裝|穿著|衣|服|袍|裙|照常|整齊/.test(wearTxt) && !/無|裸|光|未著|沒穿|不著|褪|脫|滑|敞|浴巾|毛巾|一絲不掛/.test(wearTxt);
+  const saidBare = saidBareP && !refused && !herDressed;
   const keptBare = c.keepNude === true;   /* 上一張光著、沒穿回去（farmKeepScene_） */
   const guardText = [c.reply, farmCardText_(c.card), heatOn || saidBare ? c.msg : ''].join(' ');
   const d = (c.reply || c.msg) ? farmGuardShot_(farmDirect_(g, c, adult), guardText, c.place, g.outfit) : null;

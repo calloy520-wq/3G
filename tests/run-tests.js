@@ -750,7 +750,7 @@ test('farm：溫泉多人同框（第三人稱主角入鏡、第一人稱不畫�
   assert.ok(caps[1].includes('girl, adult woman') && caps[3].includes('long pink hair') && !caps[3].includes('face not visible'), '另兩位＋主角（第三人稱露臉）');
   assert.ok(caps.every(x => !/\bnude\b/.test(x)), '成人關閉不露');
   const ucs = sent.parameters.v4_negative_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(ucs.length === 4 && ucs[3].includes('beauty mark') && ucs[3].includes('yellow eyes') && ucs[3].includes('silver hair') && !ucs[3].includes('pink hair') && !ucs[3].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('beauty mark'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
+  assert.ok(ucs.length === 4 && ucs[3].includes('mole under eye') && ucs[3].includes('yellow eyes') && ucs[3].includes('silver hair') && !ucs[3].includes('pink hair') && !ucs[3].includes('gold hair') && ucs[0].includes('pink hair') && ucs[1].includes('mole under eye'), '每個人擋掉同框其他人的特徵（自己也有的不擋）');
   c.farmEventImage('甲', 'xiangning', 'spring', false, { base: 'a', body: 'long pink hair' }, { others: ['meier', 'xue', 'cuiwei'] });
   const capsPov = sent.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
   assert.ok(capsPov.length === 4 && sent.input.includes('4girls') && capsPov.every(x => !x.includes('long pink hair')), '第一人稱：她＋另 3 位，完全沒有主角');
@@ -1093,7 +1093,7 @@ test('farm：第三人稱實測修正——三人以上擋幼臉、主角漸層�
   const pl = cp[2];
   assert.ok(/1\.4::black hair::/.test(pl.prompt) && /blue-purple hair ends below waist/.test(pl.prompt) && !/::blue-purple/.test(pl.prompt), '主角底色加重、漸層不加權');
   assert.ok(/\bpurple hair\b/.test(pl.uc) && /\bblue hair\b/.test(pl.uc), '主角擋整頭藍紫');
-  assert.ok(/1\.3::silver crescent hair ornament::/.test(pl.uc) && /(^|, )crescent hair ornament/.test(pl.uc), '冷月新月髮飾（含形狀）進主角負面詞：' + pl.uc);
+  assert.ok(/1\.3::silver crescent hair ornament::/.test(pl.uc), '冷月新月髮飾（長度有上限，形狀詞放不下就省略）進主角負面詞：' + pl.uc);
   assert.ok(/nude/.test(pl.prompt), '兩人光著在被窩：主角也可以裸');
   /* 半脫吻頸：她內衫滑到腰，主角照穿 */
   r = mk({ scene: 'bedroom, night', outfit: 'topless, clothes around waist', action: 'leaning back', expression: 'blush', player_action: 'kissing her neck from behind', player_outfit: 'nude, completely nude' });
@@ -1121,7 +1121,8 @@ test('farm：錢金鈴實測修正——內衫滑到腰不補抹胸、冷月保�
   assert.ok(!/crescent hair ornament/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')) || !/1\.3::/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair')), '角色之間不加重擋髮飾');
   assert.ok(/1\.3::silver crescent hair ornament::/.test(c.farmCrossUc_('silver crescent hair ornament', 'black hair', true)), '主角那欄加重');
   assert.ok(/1\.5::silver crescent hair ornament::, 1\.3::crescent hair ornament::/.test(c.farmWeightLook_('black hair, silver crescent hair ornament', true)), '三人以上冷月的新月加重');
-  assert.ok(!/crescent/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair', false, true)), '三人以上角色之間不互擋髮飾');
+  assert.ok(/crescent/.test(c.farmCrossUc_('silver crescent hair ornament', 'pink hair', false, true)), '三人以上角色之間也互擋髮飾（Alsea 2026-11-30：互相特徵放負面）');
+  assert.ok(/light blue hanfu/.test(c.farmCrossUc_('short black hair, light blue hanfu, white sash', 'black hair, red hanfu')), '衣服顏色互擋');
   assert.ok(/single white streak/.test(c.farmCrossUc_('black hair, streaked hair, single white streak', 'black hair, gradient hair', true)), '白芷的挑染進主角負面詞');
   const st = farmStubs(); const calls = [];
   st.PropertiesService = props({ OAPIKEY: 'k', NAI_API_KEY: 'n' });
