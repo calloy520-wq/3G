@@ -1987,7 +1987,7 @@
       { who: 'crowd', t: '真的？那我們回去跟大家說！（一夥人提著菜籃跑遠了）' },
       { who: 'mayor', t: '妳這樣說，往後會有人賴帳的。' },
       { who: 'me', t: '那就讓他們賴吧。' },
-      { who: 'mayor', t: '（嘆了口氣，嘴角卻是笑的）跟我當年一個樣。' }
+      { who: 'mayor', t: '（嘆了口氣，嘴角卻是笑的）……妳啊，心就是太軟。' }
     ], done);
   }
   function deedSceneLast(done) {
@@ -2099,12 +2099,14 @@
     { q: '一物生來真稀奇，點上蠟燭團團轉，你追我趕不停步，轉來轉去總在原地。（打一物）', a: ['走馬燈', '燈籠', '風箏'], ok: 0 }
   ];
   function datable() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.aff >= 20 || st.married); }); }
+  function festEve(f) { return !(f.key === 'lantern' || f.key === 'qixi' || f.key === 'moon') || S.minutes >= 1080; }   /* 賞燈、七夕、賞月是晚上的事：6 點後才約得到 */
   function openFestival(msg) {
     var f = festToday();
     if (!f) { var lines = FEST_KEYS.map(function (k) { var x = FESTS[k]; return '<div class="row"><span class="nm">' + x.name + '<br><span class="pr">' + MONTHS[x.si] + dayName(x.day) + '・' + x.desc + '</span></span></div>'; }).join(''); var up = S.festInv && S.festInv.yr === dateParts().yearIdx && CAST[S.festInv.id] && FESTS[S.festInv.key] && (FESTS[S.festInv.key].si * 30 + FESTS[S.festInv.key].day) > (dateParts().si * 30 + dateParts().day) ? '<p class="festnote">💌 ' + CAST[S.festInv.id].name + '約妳' + FESTS[S.festInv.key].name + '（' + MONTHS[FESTS[S.festInv.key].si] + dayName(FESTS[S.festInv.key].day) + '）一起過。</p>' : ''; return showPanel('<h2>🏮 節慶</h2><p>今天沒有節慶。今天是' + dateParts().full + '。</p>' + up + lines + festLogHtml() + '<div class="btns"><button type="button" data-close>關閉</button></div>', true); }
     var done = festDone(f.key), body = '', iv = festInv();
-    var ivHtml = iv && !done ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，在人群裡等著。</p><div class="btns"><button class="main" type="button" data-' + (f.key === 'eve' ? 'fest="eve"' : 'fdate="' + f.key + ':' + iv.id + '"') + '>' + (f.key === 'eve' ? '帶' + CAST[iv.id].name + '回家吃年夜飯' : '赴' + CAST[iv.id].name + '的約') + '</button></div>' : '';
-    var invite = function (ev, label) { var ids = datable(); return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
+    var late = festEve(f), wait = '<p class="pr">' + { lantern: '花燈要天黑才點', qixi: '鵲橋要天黑才熱鬧', moon: '月亮要晚上才出來' }[f.key] + '，<b>晚上 6 點後</b>再來這裡。</p>';
+    var ivHtml = iv && !done && !late ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，說好晚上見。</p>' + wait : iv && !done ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，在人群裡等著。</p><div class="btns"><button class="main" type="button" data-' + (f.key === 'eve' ? 'fest="eve"' : 'fdate="' + f.key + ':' + iv.id + '"') + '>' + (f.key === 'eve' ? '帶' + CAST[iv.id].name + '回家吃年夜飯' : '赴' + CAST[iv.id].name + '的約') + '</button></div>' : '';
+    var invite = function (ev, label) { var ids = datable(); if (ids.length && !late) return iv ? '' : '<h3>' + label + '</h3>' + wait; return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
     if (done && f.key !== 'lantern') body = '<p>' + (f.key === 'newyear' ? '紅包領了、年也拜過了。今天才認識的人，第一次見面也會互相拜年（好感 +3）。' : '今年的' + f.name + '已經參加過了，好好休息吧。') + '</p>';
     else if (f.key === 'newyear') body = '<div class="btns"><button class="main" type="button" data-fest="hongbao">領鎮長的紅包、四處拜年</button></div><p class="pr">拜年：已經認識的人好感 +3；今天才認識的人，第一次見面時也 +3。</p>';
     if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : (riddleHere() ? '<h3>🏮 猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>' : '<p>🏮 燈謎攤<b>晚上 6 點後</b>在<b>鎮上廣場中間</b>擺出來，走過去點燈謎攤就能猜（三題，猜中一題 300 文）。</p>')) + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : riddleNight() ? invite('lantern', '約人一起賞燈') : '<p class="pr">花燈晚上 6 點後才點亮，到時候再來約人一起賞燈。</p>');   /* 男主角試玩：早上 7 點就能「提著兔子燈」賞燈 */
@@ -2192,7 +2194,7 @@
     return openFestival('妳帶了' + GOODS[k].name + '去。' + b.say[t - 1] + '（' + rank + '，賞 ' + fmtMoney(prize) + (notes.length ? '；' + notes.join('；') : '') + (f.key === 'dragon' && !festDone('dragon') ? '；等一下的龍舟賽划得更快' : '') + '）');
   }
   function festDate(arg) {
-    var a = arg.split(':'), ev = a[0], id = a[1], f = festToday(); if (!f || festDone(f.key) || !CAST[id]) return openFestival();
+    var a = arg.split(':'), ev = a[0], id = a[1], f = festToday(); if (!f || festDone(f.key) || !CAST[id] || !festEve(f)) return openFestival();
     var kept = !!(festInv() && festInv().id === id), gain = (ev === 'qixi' ? 12 : 8) + (kept ? 4 : 0); addAff(id, gain); festMark(f.key); festRec('和' + CAST[id].name + { lantern: '一起賞燈', moon: '一起賞月', qixi: '在鵲橋邊過七夕' }[ev]); gstate(id).lastTalk = S.day;
     if (ev === 'moon') S.bag.m_mooncake = (S.bag.m_mooncake || 0) + 3;
     save();
@@ -2526,7 +2528,7 @@
       { who: 'narr', t: '試吃會當天，鎮長府前擠得水洩不通。' },
       { who: 'crowd', t: '這是什麼？聞起來香得不得了……！' },
       { who: 'seed', t: '（咬下一口，眼睛瞬間亮了）……天啊！我從來沒吃過這麼好吃的東西！' },
-      { who: 'qiandau', t: '哼，不過是些旁門左道——（嚐了一口）……！好、好吃……不、不對！一點都不好吃！' },
+      { who: 'qiandau', t: '哼，不過是些旁門左道，吃了怕要鬧肚子——（嚐了一口）……！好、好吃……不、不對！一點都不好吃！' },
       { who: 'crowd', t: '大小姐，\u2060妳不是說會鬧肚子嗎？我看\u2060妳是嘴饞了吧！哈哈哈！' },
       { who: 'me', t: '大小姐，喜歡的話我教\u2060妳做。\u2060妳做給娘吃，她一定會很開心。' },
       { who: 'qiandau', t: '誰、誰要妳教！……（聲音越來越小）明天……什麼時辰？（臉紅到耳根，跺著腳擠出人群，手裡還偷偷多拿了兩塊）' },
@@ -2627,7 +2629,7 @@
       st.step = 'c6_deeds'; st.c6at = S.day + 2; S.rep = (S.rep || 0) + 15; addAff('mayor', 15);
       storyDone('第五章　縣令的算盤：州府撤了縣令，准許收購地契');
       banner('📜 第五章完成', '聲望 +15・程婉好感 +15');
-      storyPanel({ place: '鎮長府大堂，程婉手上拿著州府蓋大紅官印的批文', time: '白天', others: [] }, 'mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳拿命拚來的。」<br><br>（到鎮長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）', 'cg/ch5.webp');
+      storyPanel({ place: '鎮長府大堂，程婉手上拿著州府蓋大紅官印的批文', time: '白天', others: [] }, 'mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳一步一步拚來的。」<br><br>（到鎮長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）', 'cg/ch5.webp');
     });
   }
   function buildVillage() {
@@ -3386,6 +3388,7 @@
       helpNotes.map(function (t) { return '<p>🤝 ' + esc(t) + '</p>'; }).join('') +
       loveNotes.map(function (t) { return '<p>💕 ' + esc(t) + '</p>'; }).join('') +
       (happy ? '<p>💗 昨天最開心的人：<b>' + CAST[happy.id].name + ' +' + happy.d + '</b><br><span class="pr">' + CAST[happy.id].name + '：「' + esc(happy.line) + '」</span></p>' : '') +
+      joinHintNote() +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
       (S.money < 20 && CROP_KEYS.every(function (k) { return !S.seeds[k]; }) ? '<p>💡 沒錢也沒種子？拿釣竿去河邊釣魚、用網子抓蟲，拿到鎮上店家收購就能換錢（青禾收菜、柳如煙收魚）；鎮上的委託也有報酬。</p>' : '') +
@@ -3394,6 +3397,13 @@
       '<div class="btns">' + (fest ? '<button type="button" data-festopen="1">去逛' + fest.name + '</button>' : '') + '<button class="main" type="button" data-wake="1">起床</button></div>');
   }
   /* 晨報「昨天最開心的人」（Alsea 2026-12-01）：跟前一天早上記下的好感（S.affY）比，漲最多的那位＋她的一句固定台詞；不叫 AI、不靠伺服器 */
+  var YDAY_SAY = { hongling: '昨天挺痛快的。……下次再一起！', xue: '昨天的事我記下了，謝謝妳。', cuiwei: '昨天好開心！今天也要來找我玩喔！', seed: '昨天謝謝妳～我一整晚都在笑呢。', ranch: '昨天真愉快，改天來店裡，我請妳喝茶。', carpenter: '……昨天，謝謝。', mayor: '昨天謝謝妳，鎮上有妳真好。', tavern: '昨天開心得我多喝了兩杯，都怪妳。', casino: '昨天手氣好、心情也好，都是托妳的福！', black: '……昨天的事，不壞。', xiangning: '昨天的琴彈得特別順，大概是因為妳。', meier: '昨天好好玩！今天也要來看我跳舞喔～', lengyue: '……昨天，謝謝妳。', doctor: '昨天謝謝妳。記得吃早飯喔。', scar: '昨天痛快！老娘今天精神特別好。', qianmom: '昨天……嗯，還不錯。別得意。', qiandau: '昨、昨天也沒多開心啦……謝謝。', smith: '哈哈！昨天真痛快，今天打鐵都特別有勁！', xiaotao: '昨天謝謝妳！我今天做事特別有精神！', madam: '昨天謝謝妳，閣裡上下都說我氣色好。' };
+  /* 有人第一次夠熟、可以邀來農場：起床畫面提醒一次（邀請按鈕藏在她的「💍 關係」裡，不提醒很難發現） */
+  function joinHintNote() {
+    var id = GEN_IDS.filter(function (k) { var g = CAST[k], st = S.gen && S.gen[k]; return g.join && st && st.met && !st.joined && !st.joinHint && st.aff >= 40 && g.join.need(); })[0];
+    if (!id) return ''; gstate(id).joinHint = 1;
+    return '<p>💡 <b>' + CAST[id].name + '跟妳很熟了</b>，願意來農場幫忙：在鎮上找到她，點「💍 關係」→「邀請' + CAST[id].name + '來農場」。</p>';
+  }
   function happiestYesterday() {
     var snap = S.affY || {}, best = null, now = {};
     Object.keys(S.gen || {}).forEach(function (id) {
@@ -3403,9 +3413,9 @@
     });
     var first = !S.affY; S.affY = now;
     if (!best || first) return null;
-    var g = CAST[best.id], st = gstate(best.id);   /* 試玩：還沒加入的三娘說「今天的活老娘都幹完了」；照聊天同一套：妻子、同伴或好感 60 才用熟人台詞 */
-    var L = (st.married && g.wifeLines) || ((st.aff >= 60 || st.joined) && g.lines2) || g.lines || ['昨天謝謝妳。'];
-    best.line = L[S.day % L.length];
+    var g = CAST[best.id], st = gstate(best.id);
+    var L = st.married && g.wifeLines;
+    best.line = L ? L[S.day % L.length] : (YDAY_SAY[best.id] || '昨天謝謝妳。');   /* 用「想起昨天」的一句，不用店裡的招呼（早上在家聽到「妳來啦」「新進了種子」很怪）；妻子用妻子台詞 */
     return best;
   }
   /* 曆法：一年四季、一季一個月（春＝正月、夏＝五月、秋＝八月、冬＝臘月），一個月 30 天；節慶在固定日子 */
@@ -5386,7 +5396,7 @@
     var mt = MONEY_TASTE[id] || 1;
     return '<h3>💝 喜歡</h3><div class="tchips">' + g.likes.map(cell).join('') + '</div>' +
       '<h3>💢 討厭</h3><div class="tchips">' + g.hates.map(cell).join('') + '</div>' +
-      '<p class="pr">💰 收到錢：' + (kn.money ? (mt >= 1.5 ? '超開心' : mt < 1 ? '不太想收' : '還算開心') : '？') + '。送過才會知道她喜不喜歡。</p>';
+      '<p class="pr">💰 直接送她錢：' + (kn.money ? (mt >= 1.5 ? '超開心' : mt < 1 ? '不太想收' : '還算開心') : '還不知道') + '。喜歡什麼、討厭什麼，都要送過才知道。</p>';
   }
   /* ---------- 聊天分類（Alsea 2026-12-01）：💬 閒聊／🚶 約會／💕 調情／🔥 親密（成人模式開啟才出現）／🎁 送禮 ----------
      點了哪一類就當成提示交給聊天 AI 與導演（ctx.mode），玩家照樣可以自由打字。約會答應了就換場景：轉場字卡＋背景圖＋「約會中」條。
@@ -6107,6 +6117,8 @@
   }
   /* 普通禮物（不是她最喜歡、也不是討厭的）照賣價給好感：100 文以下 +2、100～399 +3、400～999 +4、1 貫以上 +5；自創物品一樣照賣價 */
   function plainGiftAff(k) { var v = GOODS[k] ? GOODS[k].sell : 0; return v >= 1000 ? 5 : v >= 400 ? 4 : v >= 100 ? 3 : 2; }
+  /* 送到她最喜歡的東西：各人各一句（{x} 換成物品名） */
+  var GIFT_LOVE = { hongling: '{x}？……哼，算妳有眼光。我收下了！', xue: '{x}！妳怎麼知道我喜歡這個……這份人情，我記在帳上了。', cuiwei: '哇，{x}！我最喜歡了，謝謝妳！', seed: '{x}耶！我好喜歡，謝謝妳～', ranch: '{x}！妳真懂我，下次來店裡算妳便宜一點。', carpenter: '……{x}。（眼睛亮了一下）妳怎麼知道的？謝謝。', mayor: '{x}！哎呀，被妳發現我喜歡這個了。謝謝妳。', tavern: '{x}？妳這是要把我寵壞呀，謝啦！', casino: '{x}！這下我今天手氣一定好，謝了！', black: '……{x}。（兜帽下嘴角翹了一下）謝了。', xiangning: '{x}……好用心的禮物，我很喜歡。', meier: '哇～{x}！最喜歡妳了！', lengyue: '……{x}。我喜歡。謝謝。', doctor: '{x}！正好用得上……不對，是我很喜歡啦。謝謝妳。', scar: '{x}？哈，老娘就好這一口，謝啦！', qianmom: '{x}？……嗯，算妳有心，我收下了。', qiandau: '{x}！……才、才沒有很開心呢。謝謝。', smith: '{x}！哈哈，夠意思！', xiaotao: '{x}！真的要給我嗎？謝謝妳！', madam: '{x}，我很喜歡。妳這份心意，我記下了。' };
   function giveGeneral(arg) {
     var id = arg.split(':')[0], k = arg.split(':')[1], g = CAST[id], st = gstate(id);
     if (!(S.bag[k] > 0) || st.giftDay === S.day) return;
@@ -6118,7 +6130,7 @@
     var got = addAff(id, love ? (T ? 4 : 8) : hate ? -5 : (T ? 0 : plainGiftAff(k)), false); refreshHud(); cloudSave('force');
     if (T && got) toast(g.name + '的好感 ' + (got > 0 ? '+' : '') + got);
     var gp = partnerOf(id); if (love && !T && gp && gstate(gp).met && affTier(gstate(gp).aff) === 0) { addAff(gp, 1, false); giftMemo(gp, '（妳送了' + g.name + '她最喜歡的' + GOODS[k].name + '）', '她開心了好一陣子呢。'); toast(CAST[gp].name + '也很開心，好感 +1'); }
-    var say = T ? (love ? '（愣了一下，還是收下了）……這個，我就收下了。' : hate ? '……妳是故意的吧。' : '……放著吧。') : love ? '咦，是' + GOODS[k].name + '！我最喜歡這個了……妳怎麼知道的？謝謝妳。' : hate ? '……我不太喜歡' + GOODS[k].name + '。' : '是' + GOODS[k].name + '啊，謝了。';
+    var say = T ? (love ? '（愣了一下，還是收下了）……這個，我就收下了。' : hate ? '……妳是故意的吧。' : '……放著吧。') : love ? (GIFT_LOVE[id] || '這、這是我最喜歡的{x}！……謝謝妳。').replace('{x}', GOODS[k].name) : hate ? '……我不太喜歡' + GOODS[k].name + '。' : '是' + GOODS[k].name + '啊，謝了。';
     giftMemo(id, '（送了' + g.name + '一份' + GOODS[k].name + '）', say);
     openGeneral(id, say, love ? (g.moods.indexOf('shy') >= 0 ? 'shy' : 'laugh') : hate ? (g.moods.indexOf('angry') >= 0 ? 'angry' : 'smile') : 'smile');
   }
