@@ -504,6 +504,18 @@ test('farm：寄件匣——雲端存檔裡有這筆待寄才寄、重送只寄�
   assert.strictEqual(mine.length, 1); assert.strictEqual(mine[0].items['mat.wood'], 5);
   assert.strictEqual(c.farmAnswerOffer('小紅', { id: 'o1' }, true, null, '', 'ao1').dup, true, '沒收到回覆再送一次不會重複');
   assert.strictEqual(c.farmTakeMail('小藍', '', true).filter(m => m.type === 'traded').length, 1);
+  /* 快取過期（超過 6 小時）才補送答應：換來的東西已經寄過，不能回「失效」讓前端把東西退回去變兩份 */
+  const c3 = load(farmStubs());
+  c3.farmSave('小藍', JSON.stringify({ v: 3, outbox: [{ id: 'o2', type: 'offer', items: { 'mat.wood': 5 } }] }), 0);
+  c3.farmSave('小紅', JSON.stringify({ v: 3, outbox: [{ id: 'ao2', type: 'answer', items: { 'bag.cabbage': 2 } }] }), 0);
+  c3.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 }, null, '', 'o2');
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, true, null, '', 'ao2').ok, true);
+  c3.CacheService.getScriptCache().remove('ans:o2');
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, true, null, '', 'ao2').dup, true, '信還在信箱：當重送');
+  c3.farmAckMail('小紅', ['r' + 'o2', 'oo2']);
+  c3.farmSave('小紅', JSON.stringify({ v: 3, mailSeen: ['ro2'], outbox: [{ id: 'ao2', type: 'answer', items: { 'bag.cabbage': 2 } }] }), 1);
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, true, null, '', 'ao2').dup, true, '信已收下（mailSeen 記著）：也當重送');
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, false).gone, true, '婉拒照舊算失效');
 });
 
 test('farm：原本一對的戀人——一對一提示詞知道另一半，三人聊天用戀人語氣', () => {
