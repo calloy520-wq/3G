@@ -518,6 +518,15 @@ test('farm：寄件匣——雲端存檔裡有這筆待寄才寄、重送只寄�
   assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, false).gone, true, '婉拒照舊算失效');
 });
 
+test('存檔健檢：海邊存檔留在海邊、不認得的作物清成空田、雲端回覆沒收到不誤報衝突、沒存上雲端的本機進度接回來、清圖不刪事件圖', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(h.includes("'hill', 'beach'].indexOf(d.map) < 0"));
+  assert.ok(h.includes('if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; }'));
+  assert.ok(h.includes('res.save === json || res.save === CLOUD.failJson'));
+  assert.ok(/function localNewer\(res, cloud\)/.test(h) && h.includes('var loc = d && localNewer(res, d);'));
+  assert.ok(h.includes("if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k);"));
+});
+
 test('farm：原本一對的戀人——一對一提示詞知道另一半，三人聊天用戀人語氣', () => {
   const st = farmStubs(); let sent = [];
   st.PropertiesService = props({ OAPIKEY: 'k' });
@@ -1761,14 +1770,6 @@ test('男主角：好感劇情裡叫主角的「姑娘」都換成「公子」',
   assert.deepStrictEqual(left, []);
 });
 
-test('存檔健檢：海邊存檔留在海邊、不認得的作物清成空田、雲端回覆沒收到不誤報衝突、沒存上雲端的本機進度接回來、清圖不刪事件圖', () => {
-  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
-  assert.ok(h.includes("'hill', 'beach'].indexOf(d.map) < 0"));
-  assert.ok(h.includes('if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; }'));
-  assert.ok(h.includes('res.save === json || res.save === CLOUD.failJson'));
-  assert.ok(/function localNewer\(res, cloud\)/.test(h) && h.includes('var loc = d && localNewer(res, d);'));
-  assert.ok(h.includes("if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k);"));
-});
 test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標是新春節慶，錯過隔天回到還安家錢', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var wkF = walkerAt\(f\.x, f\.y\) \|\| walkerAt\(P\.x, P\.y\);[^\n]*\n\s*if \(wkF\) return meetWalker\(wkF\);/.test(html), 'doAction 要接路人');
