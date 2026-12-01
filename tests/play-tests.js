@@ -60,7 +60,7 @@ const fn = (body) => new Function(H + body);
   await test('節慶：帶東西應景頭名、一年一次、赴約一次、新春發紅包要夠錢、錯過隔天收信', { day: 75, money: 1000, bag: { melon: 2, egg: 2 }, gen: { seed: { met: 1, aff: 40 }, ranch: { met: 1, aff: 30 } } }, fn(`
     eq(T.festToday().key, 'moon'); eq(T.festBringTier('moon', 'melon'), 3); eq(T.festBringTier('moon', 'egg'), 1); eq(T.festBringTier('moon', 'k_sachet'), 0, '手工不算收成');
     T.festBring('melon'); eq([S.bag.melon, S.money], [1, 1800], '頭名 800 文'); T.festBring('melon'); eq(S.bag.melon, 1, '一年只帶一次');
-    const a0 = S.gen.seed.aff; T.festDate('moon:seed'); const a1 = S.gen.seed.aff; ok(a1 > a0, '赴約加好感'); T.closePanel();
+    const a0 = S.gen.seed.aff; S.minutes = 600; T.festDate('moon:seed'); eq(S.gen.seed.aff, a0, '白天約不到賞月'); T.closePanel(); S.minutes = 1100; T.festDate('moon:seed'); const a1 = S.gen.seed.aff; ok(a1 > a0, '赴約加好感'); T.closePanel();
     T.festDate('moon:seed'); eq(S.gen.seed.aff, a1, '今年賞過月不重複加'); T.closePanel();
     ok((S.festLog || []).length >= 2, '節慶回憶有記');
     S.day = 1; S.money = 100; T.festDo('give'); eq(S.money, 100, '錢不夠發紅包不扣'); T.closePanel();

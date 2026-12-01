@@ -2098,12 +2098,14 @@
     { q: '一物生來真稀奇，點上蠟燭團團轉，你追我趕不停步，轉來轉去總在原地。（打一物）', a: ['走馬燈', '燈籠', '風箏'], ok: 0 }
   ];
   function datable() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.aff >= 20 || st.married); }); }
+  function festEve(f) { return !(f.key === 'lantern' || f.key === 'qixi' || f.key === 'moon') || S.minutes >= 1080; }   /* 賞燈、七夕、賞月是晚上的事：6 點後才約得到 */
   function openFestival(msg) {
     var f = festToday();
     if (!f) { var lines = FEST_KEYS.map(function (k) { var x = FESTS[k]; return '<div class="row"><span class="nm">' + x.name + '<br><span class="pr">' + MONTHS[x.si] + dayName(x.day) + '・' + x.desc + '</span></span></div>'; }).join(''); var up = S.festInv && S.festInv.yr === dateParts().yearIdx && CAST[S.festInv.id] && FESTS[S.festInv.key] && (FESTS[S.festInv.key].si * 30 + FESTS[S.festInv.key].day) > (dateParts().si * 30 + dateParts().day) ? '<p class="festnote">💌 ' + CAST[S.festInv.id].name + '約妳' + FESTS[S.festInv.key].name + '（' + MONTHS[FESTS[S.festInv.key].si] + dayName(FESTS[S.festInv.key].day) + '）一起過。</p>' : ''; return showPanel('<h2>🏮 節慶</h2><p>今天沒有節慶。今天是' + dateParts().full + '。</p>' + up + lines + festLogHtml() + '<div class="btns"><button type="button" data-close>關閉</button></div>', true); }
     var done = festDone(f.key), body = '', iv = festInv();
-    var ivHtml = iv && !done ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，在人群裡等著。</p><div class="btns"><button class="main" type="button" data-' + (f.key === 'eve' ? 'fest="eve"' : 'fdate="' + f.key + ':' + iv.id + '"') + '>' + (f.key === 'eve' ? '帶' + CAST[iv.id].name + '回家吃年夜飯' : '赴' + CAST[iv.id].name + '的約') + '</button></div>' : '';
-    var invite = function (ev, label) { var ids = datable(); return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
+    var late = festEve(f), wait = '<p class="pr">' + { lantern: '花燈要天黑才點', qixi: '鵲橋要天黑才熱鬧', moon: '月亮要晚上才出來' }[f.key] + '，<b>晚上 6 點後</b>再來這裡。</p>';
+    var ivHtml = iv && !done && !late ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，說好晚上見。</p>' + wait : iv && !done ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，在人群裡等著。</p><div class="btns"><button class="main" type="button" data-' + (f.key === 'eve' ? 'fest="eve"' : 'fdate="' + f.key + ':' + iv.id + '"') + '>' + (f.key === 'eve' ? '帶' + CAST[iv.id].name + '回家吃年夜飯' : '赴' + CAST[iv.id].name + '的約') + '</button></div>' : '';
+    var invite = function (ev, label) { var ids = datable(); if (ids.length && !late) return iv ? '' : '<h3>' + label + '</h3>' + wait; return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
     if (done && f.key !== 'lantern') body = '<p>' + (f.key === 'newyear' ? '紅包領了、年也拜過了。今天才認識的人，第一次見面也會互相拜年（好感 +3）。' : '今年的' + f.name + '已經參加過了，好好休息吧。') + '</p>';
     else if (f.key === 'newyear') body = '<div class="btns"><button class="main" type="button" data-fest="hongbao">領鎮長的紅包、四處拜年</button></div><p class="pr">拜年：已經認識的人好感 +3；今天才認識的人，第一次見面時也 +3。</p>';
     if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : (riddleHere() ? '<h3>🏮 猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>' : '<p>🏮 燈謎攤<b>晚上 6 點後</b>在<b>鎮上廣場中間</b>擺出來，走過去點燈謎攤就能猜（三題，猜中一題 300 文）。</p>')) + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : invite('lantern', '約人一起賞燈'));
@@ -2191,7 +2193,7 @@
     return openFestival('妳帶了' + GOODS[k].name + '去。' + b.say[t - 1] + '（' + rank + '，賞 ' + fmtMoney(prize) + (notes.length ? '；' + notes.join('；') : '') + (f.key === 'dragon' && !festDone('dragon') ? '；等一下的龍舟賽划得更快' : '') + '）');
   }
   function festDate(arg) {
-    var a = arg.split(':'), ev = a[0], id = a[1], f = festToday(); if (!f || festDone(f.key) || !CAST[id]) return openFestival();
+    var a = arg.split(':'), ev = a[0], id = a[1], f = festToday(); if (!f || festDone(f.key) || !CAST[id] || !festEve(f)) return openFestival();
     var kept = !!(festInv() && festInv().id === id), gain = (ev === 'qixi' ? 12 : 8) + (kept ? 4 : 0); addAff(id, gain); festMark(f.key); festRec('和' + CAST[id].name + { lantern: '一起賞燈', moon: '一起賞月', qixi: '在鵲橋邊過七夕' }[ev]); gstate(id).lastTalk = S.day;
     if (ev === 'moon') S.bag.m_mooncake = (S.bag.m_mooncake || 0) + 3;
     save();
