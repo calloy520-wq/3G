@@ -1895,6 +1895,7 @@
       st.qianFell = 1; gstate('qianmom').met = true; gstate('qiandau').met = true; addAff('qianmom', 10); addAff('qiandau', 10);
       storyDone('支線　梨樹下的母女：為扳倒縣令賠上黃金樓的錢夫人和錢寶兒，在酒館重新開始');
       banner('📜 支線完成', '錢夫人、錢寶兒可以認識、邀請、結婚了');
+      storyPanel({ place: '醉月酒館裡，錢金鈴坐在桌邊打算盤記帳，錢寶兒端著茶盤嘴硬臉紅', time: '傍晚', others: ['qiandau'] }, 'qianmom', 'feast', '梨樹下的母女', '黃金樓沒了，錢家母女在醉月酒館重新開始。', 'cg/qian.webp');
     });
   }
   function storyEnding() {
@@ -2218,6 +2219,7 @@
     ], function () { st.step = 'c4_fight'; toast('📜 找同伴，到里長府集合'); });
   }
   /* 第四章：玩家自己挑帶誰去守店，每個人打法和台詞不同；守店的人好感 +15 */
+  var C4_CG = ['hongling', 'xue', 'cuiwei', 'lengyue', 'smith', 'doctor'];   /* 第四章結尾大圖：帶這幾位各有一張，其他人用三娘單人 */
   var C4_STYLE = {
     hongling: ['錢莊的狗腿子們，本將的槍好久沒開葷了！', '紅纓長槍一掃，打手們像落葉一樣飛了出去，連屋簷上的瓦片都震了下來。'],
     xue: ['二十人？以寡擊眾，兵法云：攻其不備。', '司徒雪羽扇輕搖，指揮三娘和街坊從巷口兩側包抄，打手們還沒看清楚，就自己撞成一團。'],
@@ -2256,7 +2258,7 @@
       st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘成了自己人');
       banner('📜 第四章完成', '可以和三娘聊天、邀請、結婚了');
-      storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（可以和三娘聊天、邀請她加入幫忙、甚至結婚了。）', 'cg/ch4.webp');
+      storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（可以和三娘聊天、邀請她加入幫忙、甚至結婚了。）', (C4_CG.indexOf(pal) >= 0 ? 'cg/ch4-' + pal + '.webp' : 'cg/ch4.webp'));
     });
   }
   function storyC5() {
