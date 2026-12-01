@@ -1010,7 +1010,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   const ids = Object.keys(c.FARM_CAST_ || {}).length ? Object.keys(c.FARM_CAST_) : (src.match(/^  (\w+): \{ name: '/gm) || []).map(x => x.trim().split(':')[0]);
   assert.strictEqual(ids.length, 20);
   const ask = (id, msg, ctx) => { sent = []; c.farmChat('小紅', id, msg, ctx); return sent[0].messages; };
-  ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('這是她的底色，不是每句都要表現') && m[0].content.includes('口吻：') && m[0].content.includes('稱呼（不必每句都叫）'), id + ' 有人物卡'); });
+  ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('這是她的底色，不是每句都要表現') && m[0].content.includes('口吻：') && m[0].content.includes('稱呼（照這個叫'), id + ' 有人物卡'); });
   let m = ask('hongling', '妳好', { aff: 10 });
   assert.ok(m[0].content.includes('剛下山的俠女，二十歲的成年女子。在山上跟師父學了十年槍'), '原本的人設還在');
   assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('從小怕黑，在山上'), '只帶目前階段，祕密不帶');

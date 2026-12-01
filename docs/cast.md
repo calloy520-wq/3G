@@ -8,6 +8,7 @@
 | 個性（身分、人設、後宮態度、口吻、好惡、人際、秘密、各階段稱呼）＋給聊天 AI 的中文外觀一句 `looks` | `FarmServer.js` `FARM_CARDS_` |
 | 遊戲規則（地點、喜歡／討厭的禮物、同伴與結婚條件、婚後加成、店家台詞） | `Farm.html` `CAST` |
 | 原本一對的戀人 | `FarmServer.js` `FARM_COUPLES_` |
+| 別人眼裡的她（一句話，玩家提到誰就帶給正在聊天的角色） | `FarmServer.js` `FARM_BRIEF_` |
 | 世界觀與世界書條目 | `FarmServer.js` `FARM_WORLD_`、`FARM_LORE_` |
 | 立繪（外觀的長相依據） | `assets/npc/`、`assets/portraits/` |
 

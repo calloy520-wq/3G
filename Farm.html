@@ -5542,6 +5542,7 @@
     if (S.gen && S.gen.madam && S.gen.madam.met) f.push('madam');
     if (S.gen && S.gen.madam && S.gen.madam.married) f.push('dowry');
     if (S.spring >= 1) f.push('spring');
+    if (S.smith) f.push('smith');   /* 鐵匠鋪爐子重新開火了沒（沒開之前鐵英不會說自己在打鐵） */
     return f;
   }
   /* 戀人互通記憶：跟 A 聊天時，把玩家最近跟另一半 B 一對一聊的內容帶給 A（三人聊天 A 本來就在場，不重複帶） */
