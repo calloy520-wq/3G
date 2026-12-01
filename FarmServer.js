@@ -578,7 +578,7 @@ const FARM_LORE_ = [
   { n: '借錢（黃金樓被封後）', w: 'c5', k: ['借錢', '借', '利息', '欠'], t: '以前鎮上肯借錢的只有錢金鈴。黃金樓被查封後她自己也周轉不過來，現在鎮上沒有人借錢（誰都不借，也不拿私房錢給人）；鎮長墊的安家錢是另一回事，不算利息。' },
   { n: '借錢', w: '!c5', k: ['借錢', '借', '利息', '欠'], t: '鎮上肯借錢的只有錢金鈴本人（私人借的，她不是錢莊，跟萬利錢莊無關）：一成利、三十天還、一次一筆，交情夠才借。其他人（包括金骰坊的尹玲瓏、酒館的柳如煙）都不借錢，也不拿私房錢給人，玩家開口就叫她去找錢金鈴。鎮長墊的安家錢是另一回事，不算利息。' },
   { n: '成親', w: 'always', k: ['成親', '嫁', '娶', '求婚', '同心結', '婚'], t: '求婚要帶同心結。成親那天鳳冠霞帔、紅燭高照。一家可以娶好幾位，新人進門大家真心歡迎。原本就是一對的戀人，要娶得兩個一起娶。' },
-  { n: '節慶', w: 'always', k: ['節', '過年', '新春', '元宵', '燈會', '燈謎', '端午', '七夕', '中秋', '臘八', '除夕'], t: '節慶都在廣場過：正月初一新春（紅包）、正月十五元宵燈會（晚上猜燈謎、吃湯圓）、五月初五端午（粽子）、五月二十七夕（巧果）、八月十五中秋（月餅）、臘月初八臘八（臘八粥）、臘月三十除夕（年糕）。' },
+  { n: '節慶', w: 'always', k: ['節', '過年', '新春', '元宵', '燈會', '燈謎', '端午', '七夕', '中秋', '臘八', '除夕'], t: '節慶都在廣場過：正月初一新春（紅包）、正月十五元宵燈會（晚上猜燈謎、吃湯圓）、五月初五端午（粽子）、五月二十七夕（巧果）、八月十五中秋（月餅）、臘月初八臘八（臘八粥）、臘月三十除夕（年糕）。每個節慶都能帶一樣東西去：新春帶年禮拜年、元宵花燈評比、端午給龍舟隊送吃的加油、七夕乞巧比手工、中秋豐收評比、臘八帶食材加進粥裡、除夕帶一道菜上年夜飯。' },
   { n: '近況・收地風波', w: 'c1', k: ['買地', '收地', '差役', '三娘', '錢夫人', '那塊地'], t: '錢夫人想買鎮南那塊地想了三年（為了守著老梨樹），縣令一直壓著不批；鎮長把地安置給主角後，她不爭，只託三娘帶話請主角顧好梨樹、小心縣令。縣令派差役來「收回官地」，三娘擋在田埂上，燕紅綾趕到，兩人並肩把差役打跑。主角請錢夫人隨時來梨樹下喝茶。' },
   { n: '近況・開店', w: 'c2', k: ['店', '開店', '生意', '鋪面'], t: '主角還了一部分安家錢、表明要留下，鎮長把鎮長府的空鋪面賒給她開了店，賣的新奇貨很搶手。' },
   { n: '近況・試吃會', w: 'c3', k: ['試吃', '謠言', '寶兒', '大小姐'], t: '錢寶兒吃醋，在街上說主角的店吃了會鬧肚子。主角在鎮長府前辦試吃會，寶兒嚐了一口就說不出壞話，還偷偷多拿了兩塊，之後跟主角學做點心。' },
@@ -1146,7 +1146,7 @@ function farmChat(name, genId, message, ctx) {
   let love = '玩家' + (spouses.length ? '已婚，妻子共 ' + spouses.length + ' 位：' + spouses.map(function (x, i) { return '第' + (i + 1) + '位 ' + x.name + '（' + (FARM_CARDS_[x.id] ? FARM_CARDS_[x.id].role + '；' : '') + '第 ' + x.day + ' 天成親）'; }).join('、') : '目前單身') + '。';
   if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在。' + FARM_HARMONY_ + '你的個性：' + farmHaremText_((FARM_CARDS_[genId] || {}).harem) + FARM_HAREM_NOTE_ + '。' : '');
   else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + farmHaremText_((FARM_CARDS_[genId] || {}).harem) + FARM_HAREM_NOTE_ + '。';
-  const lore = farmLoreLines_(msg, turns.slice(-2).map(function (t) { return t.u + t.a; }).join(' ') + ' ' + String(c.place || ''), c.lore);
+  const lore = farmLoreLines_(msg, turns.slice(-2).map(function (t) { return t.u + t.a; }).join(' ') + ' ' + String(c.place || '') + ' ' + String(c.fest || '').slice(0, 20), c.lore);
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + farmPersona_(FARM_CARDS_[genId] || {}, c.lore) + farmLooks_(FARM_CARDS_[genId]) + farmCardLine_(genId, c, aff, c.gender),
     farmPlayerRule_(c.gender, false),
@@ -1157,6 +1157,7 @@ function farmChat(name, genId, message, ctx) {
   ].join('\n');
   const user = [
     c.place ? '你現在的地點與情境：' + String(c.place).slice(0, 120) + '（回覆要符合這個情境；這是這段聊天開始的地方，如果最近的對話裡你們已經一起走去別處，就照新的地點演，場景小卡的 where 也寫新地點）' : '',
+    c.fest ? '節慶：' + String(c.fest).slice(0, 120) + '（話題相關或剛見面時自然提一兩句就好，不要每句都講）' : '',
     '現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock || c.date) + '好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
     '感情狀況：' + love,
     '長期記憶：' + (summary || '（還沒有）'),
@@ -1303,6 +1304,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   ].join('\n');
   const user = [
     '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock || c.date) + '玩家名字：' + nm + '。',
+    c.fest ? '節慶：' + String(c.fest).slice(0, 120) + '（自然提一兩句就好）' : '',
     '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (love ? '' : bed ? '（現在換了睡衣躺在床上）' : talk ? '' : '（現在在泡湯）') : '',
     '在場的角色：', people.join('\n'),

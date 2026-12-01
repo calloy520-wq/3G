@@ -1863,6 +1863,15 @@ test('Farm.html：節慶帶東西參加（七個節慶都有、應景物品都�
   assert.ok(/festDone\('dragon_bring'\) \? 2 : 0/.test(html), '龍舟加油');
   assert.ok(/body \+= festBringHtml\(f\);/.test(html) && /dataset\.fbring\) return festBring/.test(html));
 });
+test('節慶氣氛：聊天知道今天／快到的節慶、節慶回憶存檔相容、家家戶戶掛燈籠、年夜飯收進相簿', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'FarmServer.js'), 'utf8');
+  assert.ok(/mode: cm, fest: festChatNote\(id\)/.test(html) && /fest: GROUP_KIND === 'feast' \? '' : festChatNote\(''\)/.test(html), '單聊、群聊都送節慶');
+  assert.ok((srv.match(/c\.fest \? '節慶：'/g) || []).length === 2, '伺服器兩種聊天都放進提示');
+  assert.ok(/d\.festLog = Array\.isArray\(d\.festLog\)/.test(html), 'migrate');
+  assert.ok((html.match(/festRec\(/g) || []).length >= 9, '各種參加都記回憶');
+  assert.ok(/if \(festToday\(\)\) houseLanterns\(h, im\)/.test(html) && /newyear: '除夕' \}/.test(html));
+});
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
