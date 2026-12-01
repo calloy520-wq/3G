@@ -3184,7 +3184,7 @@
     if (b.dataset.handoff) { if (b.dataset.handoff === '*') { HAND.ids = []; WALK_KEY = ''; toast('放開了大家的手'); } else handToggle(b.dataset.handoff); return handIds().length ? openHand() : closePanel(); }
     if (b.dataset.handtalk || b.dataset.handlove) return handGo(!!b.dataset.handlove);
     if (b.dataset.loveat) { if (LOVE_AT !== b.dataset.loveat) { LOVE_AT = b.dataset.loveat; GROUP.shot = null; GROUP.img = ''; GROUP.log.push({ who: 'me', t: '（帶著大家換到' + LOVE_PLACES[loveAt()][1] + '）' }); if (GROUP_HAND) handMove(loveAt()); } return openGroupChat(); }
-    if (b.dataset.group) { GROUP_HAND = false; BED_LOVE = b.dataset.love === '1' && adultOn(); if (BED_LOVE) LOVE_AT = 'bed'; GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : b.dataset.group === 'family' ? 'family' : b.dataset.group === 'feast' ? 'feast' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
+    if (b.dataset.group) { GROUP_HAND = false; BED_LOVE = b.dataset.love === '1' && adultOn(); if (BED_LOVE) LOVE_AT = 'bed'; GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : b.dataset.group === 'family' ? 'family' : b.dataset.group === 'feast' ? 'feast' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); if (BED_LOVE) handTake(GROUP_IDS); return openGroupChat(); }
     if (b.dataset.gchat) return groupChat();
     if (b.dataset.scene) { closePanel(); return playScene(b.dataset.scene); }
     if (b.dataset.replay) { closePanel(); return replayScene(b.dataset.replay); }
@@ -5490,6 +5490,12 @@
       '<div class="btns"><button type="button" data-close>繼續走</button></div>');
   }
   /* 牽手親熱中按「換地方」：妳和牽著的人真的一起過去（聊完就在那裡） */
+  /* 床上勾人按「親熱」：勾的人直接算牽著（換地方時一起過去）（Alsea 2026-12-01） */
+  function handTake(ids) {
+    ids = ids.filter(function (id) { return CAST[id]; }).slice(0, PARTY_MAX); if (!ids.length) return;
+    ids.forEach(function (id) { if (DATE && DATE.id === id) DATE = null; delete WALK[id]; delete CREW[id]; });
+    HAND.ids = ids; HAND.day = S.day; HAND.pos = {}; WALK_KEY = ''; GROUP_HAND = true; handArrive();
+  }
   function handMove(k) {
     var to = { bed: ['house', MAPS.house.entry.x, MAPS.house.entry.y - 1], spa: ['farm', SPRING.x0 - 1, SPRING.y0], hill: ['hill', 12, 10], beach: ['beach', 16, 12], river: ['village', 28, 21], peach: ['village', 22, 21] }[k];
     if (!to || handSpot() === k) return;
@@ -5597,7 +5603,7 @@
       '<div class="btns"><button class="main" type="button" data-gchat="1">說話</button></div>' +
       (bed && BED_LOVE ? '<p class="pr" style="margin:4px 0">🚶 換地方：</p><div class="cchips">' + Object.keys(LOVE_PLACES).filter(function (k) { return (k !== 'spa' || S.spring) && (LOVE_MAIN.indexOf(k) >= 0 || k === loveAt()); }).map(function (k) { return '<button type="button" data-loveat="' + k + '"' + (loveAt() === k ? ' class="on"' : '') + '>' + LOVE_PLACES[k][0] + ' ' + LOVE_PLACES[k][1] + '</button>'; }).join('') + '</div>' : '') +
       '<p class="pr" style="margin:4px 0">想說悄悄話？一對一：</p><div class="btns gone">' + ids.map(function (id) { return '<button type="button" data-general="' + id + '">' + CAST[id].name + '</button>'; }).join('') + '</div>' +
-      '</div><div class="btns">' + (bed && !GROUP_HAND ? '<button class="main" type="button" data-sleep="1">晚安</button>' : '<button type="button" data-close>離開</button>') + '</div>', true);
+      '</div><div class="btns">' + (bed && (!GROUP_HAND || loveAt() === 'bed') ? '<button class="main" type="button" data-sleep="1">晚安</button>' : '<button type="button" data-close>離開</button>') + '</div>', true);
     var gi = document.getElementById('groupIn');
     if (gi) gi.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); groupChat(); } });
     var sc = panel.querySelector('.scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
