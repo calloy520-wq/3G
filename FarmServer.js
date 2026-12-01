@@ -1319,8 +1319,8 @@ function farmPlayerBody_(look) {
 const FARM_IMG_STYLE_ = 'ancient chinese setting';
 /* 畫風尾巴（Alsea 2026-11-30：越少越好）：不用 Api 的共用畫風組與品質詞，只放這幾個 */
 const FARM_IMG_TAIL_ = { sweet: 'anime painting, pastel colors, masterpiece', anime: 'anime screencap, cinematic lighting, masterpiece' };
-/* 遊戲聊天圖的基本負面（精簡）：品質、浮水印文字、馬賽克、畫風（不要寫實、3D、草稿、黑白）、肢體 */
-const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy, bad hands, bad feet, extra toes, extra limbs, deformed, fused fingers';
+/* 遊戲聊天圖的基本負面（精簡）：品質、浮水印文字、馬賽克、畫風（不要寫實、3D、草稿、黑白）、肢體、皮膚油亮（她 2026-12-01 說胸部油光太亮） */
+const FARM_IMG_UC_ = 'worst quality, bad quality, lowres, watermark, text, censored, realistic, 3d, sketch, monochrome, bad anatomy, bad hands, bad feet, extra toes, extra limbs, deformed, fused fingers, 1.1::oily skin, glossy skin::';
 const FARM_IMG_YOUNG_UC_ = 'loli, child, childlike, baby face, aged down';
 /* 聊天 AI 與導演用的模型（OpenRouter 名稱）。要升級只改這兩行 */
 const FARM_CHAT_MODEL_ = 'google/gemini-3.1-flash-lite';

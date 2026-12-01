@@ -1621,7 +1621,7 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   const pc = c.farmShotPovMsg_(mk({ shot: 'hold', how: 'princess', doer: 'partner' }, [P({ id: 'tavern', role: 'lead' })]), '我公主抱起柳如煙');
   assert.strictEqual(pc.third, false);
   const pp = c.farmShotPrompt_(pc, {}, { gender: 'f', base: 'a', body: 'long blonde hair', outfit: 'green hanfu' });
-  assert.ok(/princess carry/.test(JSON.stringify(pp)) && /from above/.test(JSON.stringify(pp)) && !/long blonde hair/.test(JSON.stringify(pp)));
+  assert.ok(/princess carry/.test(JSON.stringify(pp)) && /invisible man/.test(JSON.stringify(pp)) && /lying on bed/.test(pp.uc) && !/long blonde hair/.test(JSON.stringify(pp)));
   /* 躺在一起、她枕在胸口：躺著，低頭看她趴在身上；沒人伸手時負面詞擋掉伸出來的手 */
   const lie = c.farmShotPovMsg_(mk({ shot: 'rest', part: 'chest', doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), '我們光著身子躺在一起，柳如煙枕著我的胸口');
   assert.strictEqual(lie.stage, 'lie');
@@ -1629,7 +1629,13 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   assert.ok(/head on chest/.test(JSON.stringify(lp)) && /outstretched arm/.test(lp.uc), JSON.stringify(lp));
   /* 她從背後抱玩家：臉從肩上探過來 */
   const bh = c.farmShotPrompt_(mk({ shot: 'hug', behind: true, doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), {}, null);
-  assert.ok(/chin on shoulder, cheek-to-cheek/.test(JSON.stringify(bh)));
+  assert.ok(/hug from behind, invisible man/.test(JSON.stringify(bh)) && /back to viewer/.test(bh.uc));
+  /* 玩家透明化（Alsea 2026-12-01）：兩位時，照玩家的話指定誰從背後抱、誰坐腿上，另一位照常對著玩家 */
+  const two = (msg) => c.farmShotPrompt_(c.farmShotPovMsg_(mk({ shot: 'kiss', doer: 'both' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'same' })]), msg), {}, null);
+  const tb = two('柳如煙從背後抱住我親我的脖子，尹玲瓏在前面吻我');
+  assert.ok(/hug from behind/.test(tb.chars[0].prompt) && !/hug from behind/.test(tb.chars[1].prompt) && /incoming kiss/.test(tb.chars[1].prompt) && /hugging each other/.test(tb.uc), JSON.stringify(tb));
+  const tl = two('我讓尹玲瓏坐在我腿上親她，柳如煙從旁邊抱住我們');
+  assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt), JSON.stringify(tl));
 });
 test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；第三人稱誰動手方向正確）', () => {
   const c = load();
