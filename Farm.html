@@ -2127,8 +2127,11 @@
   function modernFood() { var n = 0; GOOD_KEYS.forEach(function (k) { if (GOODS[k].modern && (GOODS[k].kind === 'dish' || GOODS[k].kind === 'drink')) n += S.bag[k] || 0; }); return n; }
   function joinedIds() { return GEN_IDS.filter(function (g) { var st = gstate(g); return st.joined || st.married; }); }
   /* 目前目標（顯示在畫面上方的「📜」） */
+  /* 新手第一個目標：第一年正月初一去廣場過新春（沒去也沒關係，隔天主線自動回到還安家錢） */
+  function newYearGoal() { var f = festToday(); return !!(f && f.key === 'newyear' && dateParts().yearIdx === 0 && !festDone('newyear')); }
   function storyGoal() {
     var st = story();
+    if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領里長的紅包）';
     switch (st.step) {
       case 'c1_find': return '去醉月酒館打聽消息';
       case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到醉月酒館）';
@@ -2754,6 +2757,8 @@
     if (an) return interactAnimal(an);
     var comp = companionAt(f.x, f.y);
     if (comp) return openGeneral(comp);
+    var wkF = walkerAt(f.x, f.y) || walkerAt(P.x, P.y);   /* 路人：面前（或擦身而過、站在同一格）按動作也能搭話，點擊照舊 */
+    if (wkF) return meetWalker(wkF);
     if (toolLv('net') && M.outdoor && bugNear(f.x + 0.5, f.y + 0.5, netR())) return swingNet(f.x, f.y);
     if (debrisAt(f.x, f.y)) return clearDebris(f.x, f.y);
     if (t === 's') return fieldAction(f.x, f.y);
@@ -5047,7 +5052,8 @@
     { m: '不過呀——房子、田地、鋤頭、水壺、種子，可都不是白來的。這些我先替妳墊著，一共一萬文，也就是十貫錢。' },
     { n: '（一千文串成一貫。收成的菜可以拿到鎮上的青禾種子鋪賣；存夠了，到鎮長府找程婉還債。）' },
     { m: '不收利息，也不限期，只要妳肯踏實幹活，總有還清的一天。……可別想偷偷溜走喔？（她眨了眨眼，笑了）' },
-    { m: '好了，從今天起，妳就是桃源鎮的一份子了。先回農地看看吧。' }
+    { m: '對了，今天是新春！鎮上廣場中間擺了節慶攤，我在那兒發紅包，大家也會互相拜年。先回農地看看，再到鎮上廣場湊湊熱鬧吧！' },
+    { m: '好了，從今天起，妳就是桃源鎮的一份子了。' }
   ];
   var introAt = -1;
   /* 創角：先穿農家衣，再從三件挑一件放進衣櫃（其他之後在布莊買得到） */
@@ -5099,7 +5105,7 @@
     var p = INTRO[introAt];
     if (!p) {
       introAt = -1; S.intro = 1; gstate('mayor').met = true; mayorBonus('intro'); lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
-      toast('先到門外的田裡鋤地、播種、澆水吧！'); return;
+      toast(newYearGoal() ? '先到門外的田裡鋤地、播種，再去鎮上廣場過新春吧！' : '先到門外的田裡鋤地、播種、澆水吧！'); return;
     }
     if (p.look) return openLookPicker(true);
     if (p.starter) return openStarter();
@@ -5589,6 +5595,11 @@
       else if (!hostile && wp && WALK[wp] && Math.random() < 0.06) { c.say = ['（和' + CAST[wp].name + '並肩走著）', '♥', '（偷偷牽起' + CAST[wp].name + '的手）', CAST[wp].name + '，等等我～'][Math.floor(Math.random() * 4)]; c.sayT = 2.5; }
       else if (!hostile && Math.random() < (c.w.spot === 'spa' && spaCrowd ? 0.6 : 0.15)) { var L = WALK_SAY[c.w.spot === 'spa' || c.w.spot === 'hill' ? c.w.spot : CAST[id].kind] || WALK_SAY.town; c.say = L[Math.floor(Math.random() * L.length)]; c.sayT = 2.5; }
     });
+  }
+  function walkerAt(tx, ty) {
+    var hit = null, best = 1;
+    Object.keys(WALK).forEach(function (id) { var c = WALK[id], d = Math.abs(c.x - tx) + Math.abs(c.y - ty); if (d < 0.8 && d < best) { best = d; hit = id; } });
+    return hit;
   }
   function walkerAtPx(wx, wy) {
     var hit = null;

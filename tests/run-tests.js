@@ -1757,3 +1757,11 @@ test('存檔健檢：海邊存檔留在海邊、不認得的作物清成空田�
   assert.ok(/function localNewer\(res, cloud\)/.test(h) && h.includes('var loc = d && localNewer(res, d);'));
   assert.ok(h.includes("if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k);"));
 });
+test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標是新春節慶，錯過隔天回到還安家錢', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var wkF = walkerAt\(f\.x, f\.y\) \|\| walkerAt\(P\.x, P\.y\);[^\n]*\n\s*if \(wkF\) return meetWalker\(wkF\);/.test(html), 'doAction 要接路人');
+  assert.ok(/function walkerAt\(tx, ty\)/.test(html) && /var wk = walkerAtPx\(wx, wy\); if \(wk\)/.test(html), '點擊路人要保留');
+  assert.ok(/function newYearGoal\(\) \{[^\n]*f\.key === 'newyear' && dateParts\(\)\.yearIdx === 0 && !festDone\('newyear'\)/.test(html), '只有第一年正月初一、還沒參加才顯示');
+  assert.ok(/if \(newYearGoal\(\) && \(!st\.step \|\| st\.step === 'c1_wait'\)\) return '參加新春節慶/.test(html));
+  assert.ok(/\{ m: '對了，今天是新春！[^']*廣場[^']*' \}/.test(html), '序章里長提醒去廣場');
+});
