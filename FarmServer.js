@@ -898,7 +898,7 @@ function farmDoingText_(doing, gender) {
 function farmCleanCard_(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
-  ['where', 'doing', 'touch', 'wear', 'who', 'pos', 'head', 'doer', 'bare', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, k === 'pos' ? 80 : 40); if (t) o[k] = t; });
+  ['where', 'doing', 'touch', 'wear', 'who', 'pos', 'head', 'doer', 'bare', 'refuse'].forEach(function (k) { const t = String(v[k] || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, k === 'pos' ? 120 : 40); if (t) o[k] = t; });
   return Object.keys(o).length ? o : null;
 }
 function farmCardText_(card) {
@@ -1061,7 +1061,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     farmPlayerRule_(c.gender, false) + '所有登場人物都是成年人。',
     farmWorld_(c.gender),
     '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；' + FARM_VARY_RULE_ + '每人 1～2 句、不超過 60 字' + '；括號裡的動作旁白用「她」，不要寫「我」。' + FARM_ROMANCE_RULE_(c.adult, c.gender, c.heat) + '不要跳出角色，不要說自己是 AI。',
-    '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，400 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（' + (talk ? '地點、姿勢、動作' : 'hot spring, steam, night...') + '），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '","pos":"每個人在畫面裡的位置，用中文說清楚誰在左、誰在中間、誰在右、誰在前面，誰挨著誰"}。lines 每位角色各一則，依說話順序排列。'
+    '只輸出 JSON：{"lines":[{"id":"角色代號","reply":"她說的話","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數,"summary":"這位角色整合後的長期記憶，400 字內"}],"scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個（' + (talk ? '地點、姿勢、動作' : 'hot spring, steam, night...') + '），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '","pos":"每個人在畫面裡的位置，用中文說清楚誰在左、誰在中間、誰在右、誰在前面，誰挨著誰；距離照每個人和玩家的關係與好感：妻子、很親近的才挨著玩家，朋友坐在旁邊但不碰觸，剛認識、好感低或負的坐得比較遠（例如池子或桌子另一邊），不碰觸玩家也不碰觸別人"}。lines 每位角色各一則，依說話順序排列。'
   ].join('\n');
   const user = [
     '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock || c.date) + '玩家名字：' + nm + '。',
@@ -1084,7 +1084,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   const order = (Array.isArray(out && out.lines) ? out.lines : []).map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
   lines.sort(function (a, b) { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-  const pos = String(out && out.pos || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80);
+  const pos = String(out && out.pos || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 120);
   return { lines: lines, scene: scene, pos: pos };
 }
 
@@ -1182,7 +1182,7 @@ const FARM_DIRECTOR_ = [
   'STEP 3 PEOPLE: draw only the people in the output.',
   'STEP 4 EACH PERSON: clothes, pose, gaze, expression. Something in her hand (fan, cup, book, weapon) only if the story says she holds it now. Touch only where the story says someone touches; looking or staring is never touching. Poses only as the story says: never invent leg or body poses it does not mention. Clothes stated in the player\'s words count (a bare 全裸 or naked means everyone in the scene). CONTACT',
   'STEP 5 SCENE: at most 6 tags: framing, place, time, lighting. Poses, contact and kisses go in each person\'s action, never in the scene. Clothes and poses fit the place (bed: lying, sleepwear; bath: nude or towel) unless the story says otherwise. Indoors: no season word and nothing outdoor (sky, moon, trees, flowers, petals).',
-  'PLACES: each person her own spot from the Scene card as "xy" "x,y", each 0.1, 0.3, 0.5, 0.7 or 0.9 (x left to right, y back to front). No two people share xy.',
+  'PLACES: each person her own spot from the Scene card as "xy" "x,y", each 0.1, 0.3, 0.5, 0.7 or 0.9 (x left to right, y back to front). No two people share xy. Someone the Scene card puts apart or far away (not touching anyone): x at the far edge (0.1 or 0.9), at least 0.4 from everyone she does not touch, and no contact tags (#, hug, leaning on) for her.',
   'TAGS: every value is short English Danbooru tags (1 to 4 words each), never sentences; body spots in plain words, never anatomy terms (劍突 = under breasts, upper abdomen; 胸骨 = between breasts, below collarbone). Never names, ids, people counts, hair or eye colors (the game adds looks). Time as a word (morning, night).',
   'OUTPUT'
 ].join('\n');
