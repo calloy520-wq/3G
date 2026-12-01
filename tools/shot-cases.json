@@ -942,5 +942,48 @@
 "doer": "partner",
 "behind": true
 }
+},
+{
+"k": "rest-bury",
+"ids": "xue",
+"m": "（我把臉埋進她的胸口）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": [
+"rest",
+"touch"
+],
+"part": "chest",
+"doer": "partner"
+}
+},
+{
+"k": "rest-lappat",
+"ids": "hongling",
+"m": "（我躺在她的大腿上，她順手摸摸我的頭髮）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "rest",
+"part": "lap",
+"doer": "partner"
+}
+},
+{
+"k": "talk-overher",
+"ids": "hongling",
+"m": "（紅綾把我推倒在床上，壓在我身上俯視我）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": [
+"talk",
+"hug",
+"rest"
+],
+"over": "her",
+"stage": "lie"
+}
 }
 ]

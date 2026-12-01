@@ -22,7 +22,7 @@ const FARM_SHOT_SYS_ = [
   'lead: the woman most involved in that moment.',
   'shot: the single most important thing between the lead and her partner:',
   '- touch: a mouth, tongue, nose or hand on ONE body part: a kiss on the lips (接吻, 親嘴, 舌吻 = by mouth, part lips), a kiss anywhere else (親臉頰, 吻脖子, 親後頸, 咬耳朵 = by mouth, that part), a lick (舔臉頰, 舔耳朵, 舔脖子 = by tongue, that part), smelling (聞頭髮), or a hand (摸頭, 摸臉, 捧臉, 牽手, 揉肩, 梳頭, 擦背, 捏腳, 揉胸, 搔腋下). Kissing, licking, rubbing, squeezing, tickling or playing with a part that IS in the part list (chest included) is always touch, never other. Hugging from behind while the hands touch a listed part (從背後抱住揉胸) = touch, by hand, that part, behind true. Wins over hug and rest happening at the same time. Only when the story states the touching: handing or taking an object, or only offering in words to do it later, is talk.',
-  '- rest: a head or body resting on the other with no arms around (靠肩, 依偎, 膝枕／枕大腿, 躺在胸口, 趴在背上). When the story says 抱, 摟, 擁 or 相擁 it is hug, not rest.',
+  '- rest: a head or body resting on the other with no arms around (靠肩, 依偎, 膝枕／枕大腿, 躺在胸口, 臉埋進胸口, 趴在背上). A head lying on a lap (膝枕, 枕腿, 躺在腿上) is always rest with part lap, even when a hand strokes hair or a cheek at the same time. When the story says 抱, 摟, 擁 or 相擁 it is hug, not rest.',
   '- hug: arms around (抱, 摟, 擁, 撲進懷裡, 相擁而眠, 從背後抱).',
   '- talk: no body contact between people worth drawing: chatting, working, eating, showing or handing something, holding or smelling an object, looking, lying side by side just talking.',
   '- other: everything beyond the list above: any sexual act, any touch on a body part that is not in the part list, undressing someone, or any other body action the options cannot describe. Never squeeze such a moment into hug, rest or touch: when unsure between a listed shot and other, choose other (it is drawn by a different, free director).',
@@ -37,7 +37,7 @@ const FARM_SHOT_SYS_ = [
   'after: true only right after lovemaking (事後, 親熱過後, 雲雨過後, 喘息未定).',
   'frame: for talk only: "full" when the story is about her whole body or outfit (轉一圈, 跳舞, 展示衣服, 全身); "face" for an emotional close moment (眼眶泛紅, 凝視); otherwise "upper".',
   'bg: 2 to 4 short English Danbooru tags for the place they are in at that moment and its main furniture (bedroom, bed / onsen, rocks / tavern, wooden table). No time or lighting words, no people, no camera words.',
-  'people: one entry for every woman listed, in left-to-right order as they would appear. role: "lead"; "same" = she does the same shot with the PLAYERWORD too (or she is the lead\'s partner when partner is woman); "near" = close by, watching or talking; "far" = the story or card puts her apart; "out" = not at the scene. PEOPLECAP',
+  'people: one entry for every woman listed, in left-to-right order as they would appear. role: "lead"; "same" = she does the same shot with the PLAYERWORD too (or she is the lead\'s partner when partner is woman); "near" = close by, watching or talking; "far" = she stands apart from the others (站在遠一點, 在窗邊／門口看著, 遠遠地); "out" = not at the scene. PEOPLECAP',
   'wear: what she wears at that moment: usual = her normal daytime clothes; sleepwear; underwear (肚兜, 褻衣, 內衣); towel (浴巾); open = clothes half off or hanging open; nude = nothing on (全裸, 一絲不掛, 脫光, 光著身子; in the bath with no towel mentioned); other = only when the story itself says she changed into a specific different outfit (嫁衣, 舞衣, 鎧甲): then wear_tags gets 2 to 4 English tags for it, else wear_tags is "". A colour or style merely described on the Scene card is still usual. A bare 全裸／都脫了 in the player\'s line with no owner means everyone. Clothes stay as the Scene card or Previous picture says unless the story changes them.',
   'mood: her expression. pose: at most 3 short English Danbooru tags for what her own hands or body are doing if the story says so (holding cup, arms crossed, combing hair, waving, hand on hip); "" if nothing. Never the kiss, hug or touch itself, never another person, never clothes.',
   'ADULTLINE'
@@ -120,6 +120,9 @@ function farmShot_(g, charId, ctx, adult) {
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(farmShotUser_(g, ctx, ids, third)), { model: FARM_DIRECTOR_MODEL_, temperature: 0, maxTokens: 500 + 120 * ids.length, schema: farmShotSchema_(ids, third) }); } catch (e) { d = null; }
   if (d && FARM_SHOT_SEX_RE_.test(String(d.moment || ''))) d.shot = 'other';
+  /* 小卡寫明誰枕在誰腿上：一定是膝枕（導演常被「順手摸頭髮」帶去選撫摸） */
+  const head = String((farmCleanCard_(ctx.card) || {}).head || '');
+  if (d && /[枕躺靠].{0,6}(腿|膝)/.test(head) && d.refuse !== true && /^(touch|rest|talk|hug)$/.test(d.shot) && !(d.shot === 'touch' && d.by !== 'hand')) { d.shot = 'rest'; d.part = 'lap'; d.by = 'none'; d.doer = /^她/.test(head) ? 'lead' : 'partner'; }
   return farmShotClean_(d, charId, ids, third, adult);
 }
 
@@ -240,6 +243,12 @@ function farmShotPovCore_(s, n) {
     if (s.over === 'her') return { eyes: 'close-up, face focus, from below', act: farmShotJoin_('leaning forward', base.replace('looking at viewer', 'looking down at viewer')), expr: 'blush', face: true, uc: 'pov hands' };
     return { eyes: 'close-up, face focus', act: farmShotJoin_('leaning forward, head tilt', base), expr: 'blush', face: true, uc: 'pov hands' };
   }
+  /* 躺著一上一下、沒有別的重點動作：她在上＝從下往上看她撐在上方；她在下＝從上往下看她仰躺（r2 p-over） */
+  if (lie && s.over !== 'none' && (s.shot === 'talk' || s.shot === 'hug' || (s.shot === 'rest' && s.part !== 'lap' && s.part !== 'chest' && s.part !== 'belly'))) {
+    const after = s.after ? 'sweat, messy hair, heavy breathing' : '';
+    if (s.over === 'her') return { eyes: 'on top, from below, upper body', act: farmShotJoin_('looking down at viewer, arms supporting body, hair hanging down, on bed', after), expr: '', uc: 'pov hands, lying on side, head on pillow' };
+    return { eyes: 'from above, upper body', act: farmShotJoin_('lying on back, on bed, looking up at viewer, hair spread out', after), expr: '', uc: 'pov hands' };
+  }
   if (s.shot === 'hug') {
     if (s.behind && !her) return { eyes: 'upper body, from behind', act: farmShotJoin_('back to viewer, looking back at viewer', place), expr: '', uc: 'pov hands' };
     if (s.behind && her) return { eyes: 'close-up, from side, face focus', act: farmShotJoin_('looking at viewer, head tilt, leaning forward', place), expr: '', face: true, uc: 'pov hands' };
@@ -283,7 +292,7 @@ function farmShotPov_(s, ctx) {
     const face = !!(core && core.face && mine);
     const wear = farmShotWear_(p.wear, p.wear_tags, g.outfit, face);
     if (mine) return farmShotJoin_(g.look, wear, pair ? mood : core.expr === 'noblend' ? '' : core.expr || mood, mine);
-    return farmShotJoin_(g.look, wear, mood, farmShotStage_(s.stage, false), p.pose, s.frame === 'full' && drawn.length === 1 ? '' : 'looking at viewer');
+    return farmShotJoin_(g.look, wear, mood, p.role === 'far' && drawn.length > 1 ? 'in background, distant' : '', farmShotStage_(s.stage, false), p.pose, s.frame === 'full' && drawn.length === 1 ? '' : 'looking at viewer');
   };
   const n = drawn.length, girls = n;
   let uc = FARM_IMG_YOUNG_UC_ + ', 1boy, ' + (girls + 1) + 'girls' + (core && core.uc ? ', ' + core.uc : ', pov hands') + (pair && pair.uc ? ', ' + pair.uc : '');
@@ -292,7 +301,7 @@ function farmShotPov_(s, ctx) {
   /* 多人：一排、平均拉開；被劇情放遠的人（far）排到最外側 */
   const order = drawn.filter(function (p) { return p.role !== 'far'; }), far = drawn.filter(function (p) { return p.role === 'far'; });
   const row = far.length ? (far.length > 1 ? [far[0]].concat(order, far.slice(1)) : order.concat(far)) : order, xs = FARM_SHOT_ROW_X_[row.length] || FARM_SHOT_ROW_X_[4];
-  const chars = row.map(function (p, i) { return { prompt: 'girl, ' + line(p), look: FARM_CAST_[p.id].look, center: { x: xs[i], y: 0.5 }, uc: FARM_IMG_YOUNG_UC_ + (core && core.charUc && (p.role === 'lead' || p.role === 'same') ? ', ' + core.charUc : '') }; });
+  const chars = row.map(function (p, i) { return { prompt: 'girl, ' + line(p), look: FARM_CAST_[p.id].look, center: { x: xs[i], y: p.role === 'far' ? 0.38 : 0.5 }, uc: FARM_IMG_YOUNG_UC_ + (core && core.charUc && (p.role === 'lead' || p.role === 'same') ? ', ' + core.charUc : '') }; });
   farmHairApart_(chars);
   chars.forEach(function (c) { delete c.look; });
   return { prompt: farmShotJoin_(farmGirlsTag_(girls) + ', adult women', FARM_IMG_STYLE_, eyes, scene), chars: chars, uc: uc, land: true };
@@ -350,7 +359,8 @@ function farmShotPair_(s, withPlayer) {
       return out(lie ? 'hug from behind, spooning' : 'hug from behind, upper body', farmShotJoin_('source#' + grab, 'behind another, arms around another', lying || base), farmShotJoin_('target#' + grab, 'back to another, blush', lying || base),
         { ax: her ? 0.55 : 0.45, bx: her ? 0.45 : 0.55, ay: her ? 0.45 : 0.55, by: her ? 0.55 : 0.45, uc: 'face to face, facing another' });
     }
-    if (foot) return out('full body', src, dst, oral ? { uc: 'kissing lips, french kiss' } : null);   /* 小腿、腳：一坐一跪，畫全身 */
+    if (foot) return out('full body', src, dst, oral ? { uc: 'kissing lips, french kiss' } : null);
+    if (s.part === 'thigh' && !top) return out('cowboy shot, thigh focus', src, farmShotJoin_('target#' + verb, 'blush, looking at another', lie ? 'lying on back, on bed' : water ? base : 'sitting'), oral ? { uc: 'kissing lips, french kiss' } : null);   /* 大腿要入鏡（r2 t-thigh） */   /* 小腿、腳：一坐一跪，畫全身 */
     return stack(out('upper body', src, dst, oral && s.part !== 'lips' ? { uc: 'kissing lips, french kiss' } : null));
   }
   return null;
@@ -367,19 +377,23 @@ function farmShotThird_(s, ctx, look) {
   const playerWear = farmShotWear_(s.player_wear, s.player_wear_tags, lk ? farmTags_(lk.outfit, 160) : '', false);
   const playerLine = function (act) { return farmShotJoin_(farmPlayerBody_(look), playerWear, act); };
   const chars = [];
-  const beside = function (x) { return farmShotJoin_(stage, x.pose, x.role === 'far' ? 'looking at another' : 'looking at another, smile'); };
+  const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, x.pose, x.role === 'far' ? 'looking at another' : 'looking at another, smile'); };
+  const sideAt = function (x, near) { return x.role === 'far' ? { x: 0.85, y: 0.38 } : { x: near, y: 0.5 }; };   /* 被放遠的人：靠邊、往上（看起來在後面） */
+  const shift = extra ? 0.12 : 0;   /* 多一位旁人：兩人往左讓位，玩家留在畫面中間 */
   if (pair && !pairW) {   /* 她 × 玩家 */
-    chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax, y: pair.ay } });
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(pair.b), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: pair.bx, y: pair.by } });
-    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, s.shot === 'kiss' && extra.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra)), look: FARM_CAST_[extra.id].look, center: { x: extra.role === 'far' ? 0.85 : 0.8, y: 0.5 } });
+    chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - shift, y: pair.ay } });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(pair.b), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: pair.bx - shift, y: pair.by } });
+    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, s.shot === 'kiss' && extra.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, 0.8) });
   } else if (pair && pairW) {   /* 兩位女生互相，玩家在旁邊看 */
     chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - 0.1, y: pair.ay } });
     chars.push({ prompt: 'girl, ' + herLine(extra, pair.b), look: FARM_CAST_[extra.id].look, center: { x: pair.bx - 0.1, y: pair.by } });
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(farmShotJoin_(stage, 'looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: 0.8, y: 0.5 } });
   } else {   /* 一般畫面：面對面說話，各做各的 */
-    chars.push({ prompt: 'girl, ' + herLine(lead, farmShotJoin_(stage, lead.pose, 'facing another, looking at another')), look: FARM_CAST_[lead.id].look, center: { x: extra ? 0.25 : 0.35, y: 0.5 } });
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(farmShotJoin_(stage, 'facing another, looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: extra ? 0.5 : 0.65, y: 0.5 } });
-    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, beside(extra)), look: FARM_CAST_[extra.id].look, center: { x: extra.role === 'far' ? 0.85 : 0.75, y: 0.5 } });
+    const ov = s.stage === 'lie' && s.over !== 'none', up = 'on top, leaning forward, looking down at another', down = 'lying on back, on bed, looking up at another';   /* 躺著一上一下只是對看：上面的人撐著、下面的人仰躺 */
+    const hx = extra ? 0.25 : 0.35, px = extra ? 0.5 : 0.65;
+    chars.push({ prompt: 'girl, ' + herLine(lead, ov ? farmShotJoin_(s.over === 'her' ? up : down, lead.pose) : farmShotJoin_(stage, lead.pose, 'facing another, looking at another')), look: FARM_CAST_[lead.id].look, center: ov ? { x: s.over === 'her' ? 0.45 : 0.55, y: s.over === 'her' ? 0.5 : 0.7 } : { x: hx, y: 0.5 } });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(ov ? (s.over === 'her' ? down : up) : farmShotJoin_(stage, 'facing another, looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: ov ? { x: s.over === 'her' ? 0.55 : 0.45, y: s.over === 'her' ? 0.7 : 0.5 } : { x: px, y: 0.5 } });
+    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, 0.75) });
   }
   const girls = chars.length - (male ? 1 : 0), more = [];
   for (let k = girls + 1; k <= 5; k++) more.push(k + 'girls');
