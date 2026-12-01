@@ -1786,6 +1786,35 @@ test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱�
   assert.ok(/handArrive\(\); fade = 1;/.test(h));
 });
 
+test('戀人日常：20 位都有台詞、禮物是真的物品、吃醋當天哄好 +2、錢家母女不互相吃醋、舊存檔補 loveD', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const a = html.indexOf('  var LOVE_DAILY = {'), b = html.indexOf('  /* 戀人劇情：好感 60');
+  assert.ok(a > 0 && b > a);
+  const castIds = []; const cs = html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GENERALS = CAST;')); let m; const re = /^ {4}(\w+): \{/gm; while ((m = re.exec(cs))) castIds.push(m[1]);
+  const gen = {}; castIds.forEach((id) => { gen[id] = { aff: 50, lastTalk: 0, mem: { turns: [] } }; });
+  const ctx = { S: null, CAST: {}, GOODS: {}, memo: [], toasts: [], Math: Object.create(Math) };
+  castIds.forEach((id) => { ctx.CAST[id] = { name: id.toUpperCase() }; });
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(a, b) + '\nfunction spouseIds() { return S.spouses.map(function (x) { return x.id; }); }\nfunction gstate(id) { return S.gen[id]; }\nfunction giftMemo(id, u, t) { memo.push([id, u, t]); }\nfunction addAff(id, d) { S.gen[id].aff += d; }\nfunction toast(t) { toasts.push(t); }', ctx);
+  const L = ctx.LOVE_DAILY;
+  assert.deepStrictEqual(castIds.filter((id) => !L[id] || !L[id].bf || !L[id].make || !/\{n\}/.test(L[id].jeal) || !L[id].gift), []);
+  Object.keys(L).forEach((id) => { const k = L[id].gift[0]; assert.ok(new RegExp("\\['" + k + "', '|GOODS\\." + k + ' = |^ {4}' + k.replace(/^[hm]_/, '') + ':', 'm').test(html), id + ' 的禮物 ' + k + ' 不是物品'); });
+  // 吃醋：昨晚和 seed 同床、ranch 昨天沒聊 → ranch 吃醋；當天找她哄好 +2，只算一次
+  ctx.Math.random = () => 0;
+  ctx.S = { day: 10, stamina: 100, bag: {}, gen: gen, spouses: [{ id: 'seed', day: 1 }, { id: 'ranch', day: 1 }] };
+  vm.runInContext("GOODS.flower = { name: '野花' }; GOODS.egg = { name: '雞蛋' };", ctx);
+  const out = ctx.loveDaily(['seed'], null);
+  assert.ok(out[0].includes('SEED') && ctx.S.loveD.jeal === 'ranch', JSON.stringify(out));
+  assert.strictEqual(ctx.loveMakeUp('seed'), '');
+  assert.strictEqual(ctx.loveMakeUp('ranch'), L.ranch.make); assert.strictEqual(gen.ranch.aff, 52);
+  assert.strictEqual(ctx.loveMakeUp('ranch'), '');
+  // 錢家母女：只有她們兩位時不吃醋、不排姊妹插曲
+  ctx.S = { day: 30, stamina: 100, bag: {}, gen: gen, spouses: [{ id: 'qianmom', day: 29 }, { id: 'qiandau', day: 29 }] };
+  for (let i = 0; i < 30; i++) { ctx.Math.random = (() => { let n = i; return () => ((n = (n * 7 + 3) % 10) / 10); })(); ctx.S.day++; const o = ctx.loveDaily(['qianmom'], null); assert.ok(!ctx.S.loveD.jeal && o.every((t) => !/QIANMOM和QIANDAU|QIANDAU和QIANMOM/.test(t)), JSON.stringify(o)); }
+  assert.ok(/if \(!d\.loveD \|\| typeof d\.loveD !== 'object' \|\| Array\.isArray\(d\.loveD\)\) d\.loveD = \{\};/.test(html), 'migrate 要補 loveD');
+  assert.ok(/var loveNotes = loveDaily\(bwN, happy\);/.test(html) && /var mk = loveMakeUp\(id\);/.test(html));
+});
+
 test('男主角：好感劇情裡叫主角的「姑娘」都換成「公子」', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const GX = eval(html.match(/var GX_SWAP = (\[[\s\S]*?\]\]);/)[1]);

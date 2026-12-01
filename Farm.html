@@ -2622,6 +2622,7 @@
     if (!Array.isArray(d.spouses)) d.spouses = (d.spouse && GENERALS[d.spouse]) ? [{ id: d.spouse, day: d.day }] : [];
     d.spouses = d.spouses.filter(function (x) { return x && GENERALS[x.id]; });
     delete d.spouse;
+    if (!d.loveD || typeof d.loveD !== 'object' || Array.isArray(d.loveD)) d.loveD = {};   /* 戀人日常（早餐、小禮物冷卻、吃醋）；舊存檔沒有就從空的開始 */
     if (d.quests && !Array.isArray(d.quests.list)) d.quests = null;
     d.mat = d.mat || {}; ['wood', 'stone', 'grass'].forEach(function (k) { if (typeof d.mat[k] !== 'number') d.mat[k] = 0; });
     if (!d.debris || typeof d.debris !== 'object') d.debris = {};
@@ -3019,6 +3020,7 @@
     if (fainted) { faintFee = spouseIs('doctor') ? 0 : Math.min(S.money, 300); S.money -= faintFee; if (!S.metDoctor) { S.metDoctor = true; S.faintMeet = true; } }
     var withered = 0;
     var happy = happiestYesterday();
+    var loveNotes = loveDaily(bwN, happy);
     var handNote = handsMorning();
     var helpNotes = generalsMorning(shopNotes);
     if (seasonIdx() !== oldSeason) Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.crop && CROPS[pl.crop].seasons.indexOf(seasonIdx()) < 0) { pl.crop = null; pl.age = 0; withered++; } });
@@ -3038,6 +3040,7 @@
       shopNotes.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       helpNotes.map(function (t) { return '<p>🤝 ' + esc(t) + '</p>'; }).join('') +
       (handNote ? '<p>🧑‍🌾 ' + esc(handNote) + '</p>' : '') +
+      loveNotes.map(function (t) { return '<p>💕 ' + esc(t) + '</p>'; }).join('') +
       (happy ? '<p>💗 昨天最開心的人：<b>' + CAST[happy.id].name + ' +' + happy.d + '</b><br><span class="pr">' + CAST[happy.id].name + '：「' + esc(happy.line) + '」</span></p>' : '') +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
@@ -4235,6 +4238,74 @@
     if (spouseIs('madam') && madamOpen()) { S.stamina += 30; notes.push('香凝、媚兒、冷月一早回香凝閣表演，溫晚棠在後樓看完才放她們回家：體力 +30。'); }
     return notes;
   }
+  /* 戀人日常（Alsea 2026-12-01）：成婚後每天早上偶爾有一兩件小事，讓家裡不會變安靜。
+     早餐（體力 +15）／小禮物（每人 7 天一次）／姊妹倆的小插曲（兩人好感 +1）／好幾天沒找她（提醒去聊）／吃醋（昨晚陪別人、昨天沒找她；當天去找她說話就哄好，好感 +2）。
+     寫法照錢家的口味：嘴硬帶過、不說破、有小梗；吃醋只是鬧彆扭，不扣好感。錢金鈴、錢寶兒（養母女）不互相吃醋、不排成「姊妹插曲」。
+     bf 早餐、gift [物品, 數量, 台詞]、jeal 吃醋（{n}＝另一位）、make 哄好時她說的話 */
+  var LOVE_DAILY = {
+    hongling: { bf: '燕紅綾天沒亮就起來練槍，順手把早餐也「練」好了：饅頭有點焦。「本將的火候，是戰場上的火候。」', gift: ['ore_iron', 1, '後山撿的，本將看它順眼。……拿去打把好鋤頭。'], jeal: '燕紅綾在院子裡練槍，練得特別用力。「昨天{n}那邊很熱鬧嘛。本將沒在意，本將在練槍。」', make: '……哼，本將的槍只守這個家。妳來了就好。' },
+    xue: { bf: '司徒雪把早餐和今天的事一起排好了，粥碗下壓著一張小紙條：「辰時澆水，午時吃飯，酉時——回家。」', gift: ['tea', 1, '今年的新茶，我挑了最好的一兩。算是……軍師的私房。'], jeal: '司徒雪一早在下棋，自己跟自己下。「昨日{n}那步棋，走得不錯。」她落下一子，沒抬頭。', make: '（她把棋盤推過來）陪我下完這盤。讓妳三子，就當我不計較了。' },
+    cuiwei: { bf: '林翠微一早從後山回來，提著野雞說要燉湯當早餐。「早餐喝雞湯很正常啊！」', gift: ['berry', 3, '後山的野莓熟了，我挑最紅的！路上只偷吃了……幾顆。'], jeal: '林翠微蹲在雞舍前跟小雞說話：「昨天都跟{n}在一起，你們說是不是很過分？」小雞們很配合地叫了兩聲。', make: '嘿嘿，那今天陪我去後山！……只有我們兩個喔！' },
+    seed: { bf: '蘇青禾把自己種的小蔥切得細細的，撒在粥上。「好像放多了一點……秤壞了呀。」', gift: ['flower', 3, '田邊開的，不值什麼錢……就是想讓妳看看。'], jeal: '蘇青禾在田邊澆花，同一株澆了三次。「昨天{n}……沒什麼，花有點渴。」', make: '（她把一朵小花別在妳耳邊）好了，這樣就……扯平了。' },
+    ranch: { bf: '秦牧歌端來一大碗熱牛奶。「今天的牛奶，是小福特地為妳擠的——好啦，是我擠的。」', gift: ['egg', 3, '今天最大的三顆蛋！我給它們取了名字，不過妳不用知道，煮了吧。'], jeal: '秦牧歌邊餵雞邊說：「這隻叫小醋，今天剛取的。」她瞄了妳一眼。「為什麼？昨天{n}那邊的事，自己想。」', make: '好啦好啦，原諒妳。小醋改名叫小甜，可以了吧？' },
+    carpenter: { bf: '公輸妍端早餐上來，托盤是新的。「順手做的，尺寸剛好放兩碗粥。……不是特地的。」', gift: ['bamboo', 3, '多出來的料。妳拿去插花還是做什麼都行，別丟就好。'], jeal: '公輸妍一早在修床腳，敲得叮叮咚咚。「沒什麼。昨天{n}那邊熱鬧得很，我睡不著，起來修東西。」', make: '……床腳修好了。今晚不准再吱吱響，也不准再讓我等。' },
+    mayor: { bf: '程婉難得沒先看公文，坐下來陪大家吃早餐，還偷偷塞了一塊桂花糕給妳。「別告訴別人，我只藏了一塊。」', gift: ['h_htea', 1, '今天公文少，泡了一壺。剩下的裝給妳帶去田裡。'], jeal: '程婉一早就在批公文，批得飛快。「昨天{n}那邊的事，我聽說了。……沒事，我在辦公。」', make: '（她放下筆）好吧，今天的公文看完了。剩下的時間——歸妳。' },
+    tavern: { bf: '柳如煙從酒館帶回一籠剛出爐的包子。「店裡多做的。……好吧，是特地多做的。」', gift: ['berry', 3, '釀酒剩的野莓，最甜的都在這兒了。嚐一顆？'], jeal: '柳如煙替大家倒茶，倒到妳那杯時特別慢。「昨晚{n}那杯，喝得還順口嗎？」', make: '罰妳今晚陪我打烊。茶我請，人妳出。' },
+    casino: { bf: '尹玲瓏擲骰子決定誰洗碗，連擲三把都是自己輸。「……今天的手氣，留給妳用。」', gift: ['bug_firefly', 1, '昨晚在河邊抓的。賭妳會喜歡——我很少輸的。'], jeal: '尹玲瓏轉著骰子，一直轉、一直轉。「昨天押{n}那邊啊？……沒事，莊家看得很開。」', make: '好吧，這局算妳贏。……下一局，妳得押我。' },
+    black: { bf: '早餐桌上多了一盤沒人看到是誰做的小菜。影娘在角落喝茶，面巾下好像在笑。', gift: ['truffle', 1, '……別問哪來的。煮了吃，別賣。'], jeal: '影娘一早就不見了，桌上留了張紙條：「昨天，{n}。我都看見了。」字很工整，工整得有點可怕。', make: '（她從屋簷上跳下來）……我沒生氣。只是想讓妳來找我。' },
+    xiangning: { bf: '沈香凝一邊盛粥一邊哼著一段很好聽的調子。妳問是什麼曲子，她說：「古曲，作者不詳。」', gift: ['silk', 1, '街上看到的蠶絲，顏色很襯妳。古曲裡說，這叫定情。……作者不詳。'], jeal: '沈香凝在簷下彈琵琶，曲子哀怨得很。「古曲，作者不詳。……跟昨天{n}的事沒有關係。」', make: '（她換了一首輕快的）這首也是古曲。作者……剛剛才寫好的。' },
+    meier: { bf: '蘇媚兒端早餐進來，腳上的鈴鐺一路叮叮響，到桌邊突然不響了。「……鈴鐺卡住了。」她眨眨眼，把最大的那顆蛋放進妳碗裡。', gift: ['flower', 3, '人家早上練舞時摘的～先戴給妳看，再送妳！'], jeal: '蘇媚兒鼓著臉練舞，鈴鐺一聲都不響。「人家沒生氣喔，是鈴鐺卡住了。……誰叫昨天妳跟{n}那麼好。」', make: '叮鈴～（鈴鐺又響了）妳看，好了。人家就是這麼好哄啦。' },
+    lengyue: { bf: '冷月把一碗粥放在妳面前，轉身就走。粥的溫度剛好，不燙。', gift: ['fish_mandarin', 1, '……今早釣的。'], jeal: '冷月在院子裡擦劍，擦了一整個早上。妳經過時，她只說了兩個字：「{n}。」然後就沒有然後了。', make: '……嗯。（她把劍收回鞘裡）今天，陪我。' },
+    doctor: { bf: '白芷把早餐和一小碗藥湯一起擺好。「先喝藥，再吃飯。……不苦，加了蜂蜜。」', gift: ['herb', 2, '曬好的草藥，帶在身上。……不是擔心妳，是大夫的習慣。'], jeal: '白芷替妳把脈，把了很久。「脈象浮躁，昨天在{n}那裡待太久了。」她收回手。「這是醫囑，不是吃醋。」', make: '……今天的藥方只有一味：陪我曬藥。照方服用。' },
+    scar: { bf: '狄三娘燉了一大鍋湯，每個人都盛得滿滿的。「多燉的。順手！」', gift: ['m_zongzi', 2, '包多了。順手！……拿去，別餓著。'], jeal: '狄三娘在補衣裳，針扎得特別用力。「昨天{n}那邊挺好的嘛。老娘沒事，老娘在補衣裳。」', make: '（她把補好的衣裳塞給妳）妳的。順手！……下回早點回來。' },
+    qianmom: { bf: '錢金鈴一邊吃早餐一邊翻帳本，忽然提筆記了一筆：「早餐一頓，妳欠我一個笑。」', gift: ['m_eggtart', 2, '鋪子裡做多了。……就當利息，別多想。'], jeal: '錢金鈴的算盤撥得劈啪響。「昨天花在{n}那邊的時辰，我都記下了。……不是吃醋，是記帳。」', make: '（她在帳本上劃掉一筆）好，這筆勾銷。……下回別讓我記。' },
+    qiandau: { bf: '錢寶兒烤了蛋塔當早餐，有幾個焦了。「焦的是本小姐故意的！特別的風味！」', gift: ['m_eggtart', 2, '本、本小姐做多了，賞妳的！不准說不好吃！'], jeal: '錢寶兒把臉扭到一邊。「哼，昨天妳都在{n}那裡。本小姐才不在乎呢！」說完偷看了妳一眼。', make: '……哼，看在妳來哄本小姐的份上，原諒妳一次！只有一次喔！' },
+    smith: { bf: '劉鐵英一早就把爐子燒旺，烤了一大盤餅。「火大餅香！快趁熱吃！」', gift: ['ore_copper', 2, '打鐵剩的好料！收著，哪天用得上！'], jeal: '劉鐵英在院子裡劈柴，一斧一塊。「哈哈，昨天{n}那邊熱鬧吧？我沒事！我在劈柴！」柴已經堆得比人還高了。', make: '哈哈！好啦！今晚陪我喝兩杯，這事就過了！' },
+    xiaotao: { bf: '小桃天沒亮就起來做早餐，擺了滿滿一桌。「小桃想讓大家一起床就有熱的吃！」', gift: ['shell', 2, '小桃在海邊撿的！最漂亮的兩個，給妳。'], jeal: '小桃把桌子擦了三遍。「小桃沒有不開心……只是昨天{n}那邊，小桃也想去……」', make: '（她眼睛一下就亮了）真的嗎？那、那今天小桃可以跟在旁邊嗎？' },
+    madam: { bf: '溫晚棠倚在桌邊喝茶，看大家吃早餐。「我不吃，看妳們吃就飽了。」說著把自己那碟小菜推到妳面前。', gift: ['tea', 1, '閣裡今年的新茶。別誤會，是喝不完。'], jeal: '溫晚棠的團扇搖得比平常快一點。「昨天{n}那邊，聽說很熱鬧。……扇子借妳搧，別誤會，是天太熱。」', make: '（她用扇子輕輕敲了一下妳的頭）好了，罰過了。過來坐。' }
+  };
+  var LOVE_PAIR = ['{a}和{b}為了誰先幫妳梳頭爭了半天，最後一人梳一邊。', '{a}偷偷教{b}做了一道菜，兩人都說是自己想到的。', '{a}一大早拉著{b}去院子曬被子，笑聲滿院子都聽得到。', '{a}說{b}睡相很差，{b}說{a}會說夢話。妳決定不告訴她們：兩個都會。', '{a}和{b}在廚房搶最後一顆蛋，最後煎成一個大的，說是給妳的。'];
+  var LOVE_MISS = ['{n}在妳枕邊放了一顆糖，什麼也沒寫。（好幾天沒好好跟她說話了）', '早餐時{n}一直替妳夾菜，夾到碗都滿了，自己卻沒說什麼。（好幾天沒找她聊了）', '{n}今天比平常早起，在門口站了一會兒才去忙。（好幾天沒陪她了，找她說說話吧）'];
+  function qianPair(a, b) { return (a === 'qianmom' && b === 'qiandau') || (a === 'qiandau' && b === 'qianmom'); }
+  function loveDaily(bedIds, happy) {
+    var L = S.loveD = S.loveD || {}, out = [], pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+    var wives = spouseIds().filter(function (id) { return CAST[id] && LOVE_DAILY[id]; }); if (!wives.length) return out;
+    var nm = function (id) { return CAST[id].name; };
+    /* 吃醋：昨晚陪的人（或昨天好感漲最多的妻子）以外，昨天沒找她、也沒同床的那位；4 天最多一次 */
+    var rival = (bedIds || []).filter(function (x) { return wives.indexOf(x) >= 0; })[0] || (happy && wives.indexOf(happy.id) >= 0 ? happy.id : '');
+    if (rival && wives.length > 1 && S.day - (L.jealDay || -99) >= 4 && Math.random() < 0.6) {
+      var jc = wives.filter(function (x) { return x !== rival && (bedIds || []).indexOf(x) < 0 && (gstate(x).lastTalk || 0) < S.day - 1 && !qianPair(x, rival); });
+      if (jc.length) {
+        var j = pick(jc), jt = LOVE_DAILY[j].jeal.split('{n}').join(nm(rival));
+        L.jeal = j; L.jealDay = S.day; L.made = 0; out.push(jt);
+        giftMemo(j, '（早上：昨天妳一直和' + nm(rival) + '在一起，她有點吃醋，在鬧彆扭）', jt);
+      }
+    }
+    if (out.length || Math.random() < 0.75) {
+      var kinds = ['bf'], cd = L.gift || {};
+      if (wives.some(function (x) { return S.day - (cd[x] || -99) >= 7; })) kinds.push('gift');
+      var pairs = []; wives.forEach(function (a, i) { wives.slice(i + 1).forEach(function (b) { if (!qianPair(a, b)) pairs.push([a, b]); }); });
+      if (pairs.length) kinds.push('pair');
+      var miss = wives.filter(function (x) { var sp = (S.spouses || []).filter(function (y) { return y.id === x; })[0]; return x !== L.jeal || L.jealDay !== S.day ? S.day - (gstate(x).lastTalk || (sp ? sp.day : S.day)) >= 3 : false; });
+      if (miss.length) kinds.push('miss', 'miss');   /* 冷落太久的人比較容易出現 */
+      var k = pick(kinds);
+      if (k === 'bf') { var b = pick(wives); S.stamina += 15; L.bfDay = S.day; out.push(LOVE_DAILY[b].bf + '（體力 +15）'); }
+      else if (k === 'gift') {
+        var gw = pick(wives.filter(function (x) { return S.day - (cd[x] || -99) >= 7; })), gf = LOVE_DAILY[gw].gift;
+        if (GOODS[gf[0]]) { S.bag[gf[0]] = (S.bag[gf[0]] || 0) + gf[1]; cd[gw] = S.day; L.gift = cd; out.push(nm(gw) + '塞給妳' + GOODS[gf[0]].name + ' ×' + gf[1] + '：「' + gf[2] + '」'); giftMemo(gw, '（早上她送了妳' + GOODS[gf[0]].name + '）', gf[2]); }
+      }
+      else if (k === 'pair') { var p = pick(pairs); if (Math.random() < 0.5) p = [p[1], p[0]]; addAff(p[0], 1, false); addAff(p[1], 1, false); out.push(pick(LOVE_PAIR).split('{a}').join(nm(p[0])).split('{b}').join(nm(p[1])) + '（兩人好感各 +1）'); }
+      else if (k === 'miss') out.push(pick(LOVE_MISS).split('{n}').join(nm(pick(miss))));
+    }
+    return out;
+  }
+  /* 吃醋的那天去找她說話：第一句換成哄好的台詞，好感 +2（只算一次） */
+  function loveMakeUp(id) {
+    var L = S.loveD; if (!L || L.jeal !== id || L.jealDay !== S.day || L.made || !LOVE_DAILY[id]) return '';
+    L.made = 1; addAff(id, 2, false); gstate(id).lastTalk = S.day;
+    var t = LOVE_DAILY[id].make; giftMemo(id, '（妳來找她，把她哄好了）', t); toast(CAST[id].name + '被哄好了，好感 +2');
+    return t;
+  }
   /* 戀人劇情：好感 60（另一半來找妳談）、兩人都 80（一起接納妳），記在 S.coupleH */
   var COUPLE_HEART = {
     'smith+carpenter': {
@@ -4595,6 +4666,7 @@
       say = say || '（' + g.name + '打量了妳一眼）妳就是鎮南茅草屋新來的姑娘吧？我叫' + g.name + '，初次見面。';
       var nyf = festToday(); if (nyf && nyf.key === 'newyear' && festDone('newyear')) { addAff(id, 3); toast('🧧 互相拜了個年，' + g.name + '好感 +3'); }
     }
+    if (!say && !first && st.married) { var mk = loveMakeUp(id); if (mk) { say = mk; mood = mood || 'smile'; } }   /* 吃醋那天來找她：哄好 */
     var img = chatPortrait(id, mood || (st.married ? 'laugh' : 'smile'));
     var canJoin = g.join && !st.joined && !st.married && st.aff >= 40 && g.join.need();
     var CP = partnerOf(id), coupled = CP && !gstate(CP).married;   /* 原本一對、另一半還沒嫁：只能兩個一起娶 */
@@ -6096,7 +6168,7 @@
     var said = notes.concat(more || []).join('\n');
     idle = idle.filter(function (nm) { return said.indexOf(nm) < 0; });
     if (idle.length) notes.splice(idleAt, 0, idle.length === 1 ? idle[0] + '看了一圈，今天沒什麼要做的' : idle.join('、') + '看了一圈，今天都沒什麼要做的');
-    if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
+    if (spouseIds().length && (S.loveD || {}).bfDay !== S.day) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
     return notes;
   }
   /* 婚後加成的計算點 */
