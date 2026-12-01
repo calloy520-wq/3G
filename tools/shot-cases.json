@@ -1,0 +1,1437 @@
+[
+{
+"k": "talk-ranch",
+"ids": "ranch",
+"m": "今天牧場的羊生小羊了嗎？",
+"place": "在牧場",
+"expect": {
+"shot": "talk",
+"stage": [
+"stand",
+"sit"
+],
+"wear": "usual"
+}
+},
+{
+"k": "talk-tavern",
+"ids": "tavern",
+"m": "老闆娘，來一壺酒",
+"place": "在酒館",
+"expect": {
+"shot": "talk",
+"wear": "usual"
+}
+},
+{
+"k": "talk-dance",
+"ids": "meier",
+"m": "跳支舞給我看好嗎",
+"place": "在香凝閣",
+"expect": {
+"shot": "talk",
+"frame": "full"
+}
+},
+{
+"k": "talk-flower",
+"ids": "xue",
+"m": "（我遞給她一束剛摘的花）",
+"place": "在玩家的農場",
+"expect": {
+"shot": "talk"
+}
+},
+{
+"k": "talk-stars",
+"ids": "hongling",
+"m": "（我們並肩坐在屋頂上看星星）",
+"place": "在玩家的農場",
+"time": "春天 晚上 21:00",
+"expect": {
+"shot": [
+"talk",
+"rest"
+],
+"stage": "sit"
+}
+},
+{
+"k": "kiss-face",
+"ids": "tavern",
+"m": "（我捧著如煙的臉吻她）",
+"place": "在酒館",
+"expect": {
+"shot": "kiss",
+"tongue": false
+}
+},
+{
+"k": "kiss-push",
+"ids": "hongling",
+"m": "（我把紅綾推倒在床上，壓著她親嘴）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "kiss",
+"over": "partner",
+"stage": "lie"
+}
+},
+{
+"k": "kiss-ask",
+"ids": "xue",
+"m": "親我一下嘛",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"kiss",
+"touch"
+],
+"by": [
+"none",
+"mouth"
+]
+}
+},
+{
+"k": "kiss-lap",
+"ids": "meier",
+"m": "（我躺在媚兒的大腿上，她低下頭來吻我）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "kiss",
+"over": "her"
+}
+},
+{
+"k": "kiss-tongue",
+"ids": "doctor",
+"m": "（我摟著白芷的腰和她舌吻）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "kiss",
+"tongue": true
+}
+},
+{
+"k": "hug-back",
+"ids": "hongling",
+"m": "（我從背後抱住紅綾）",
+"place": "在玩家的農場",
+"expect": {
+"shot": "hug",
+"doer": "partner",
+"behind": true
+}
+},
+{
+"k": "hug-ask",
+"ids": "cuiwei",
+"m": "（我張開雙臂）過來讓我抱一下",
+"place": "在玩家的農場",
+"expect": {
+"shot": "hug",
+"behind": false
+}
+},
+{
+"k": "hug-jump",
+"ids": "seed",
+"m": "（青禾撲進我懷裡）",
+"place": "在玩家的農場",
+"expect": {
+"shot": "hug",
+"doer": [
+"her",
+"both"
+],
+"behind": false
+}
+},
+{
+"k": "hug-sleep",
+"ids": "xiangning",
+"m": "（我們躺在被窩裡相擁而眠）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 23:00",
+"expect": {
+"shot": "hug",
+"stage": "lie",
+"behind": false
+}
+},
+{
+"k": "hug-herback",
+"ids": "carpenter",
+"m": "妳從後面抱著我好不好",
+"place": "在玩家的農場",
+"expect": {
+"shot": "hug",
+"doer": "her",
+"behind": true
+}
+},
+{
+"k": "rest-lap",
+"ids": "meier",
+"m": "（我躺在媚兒的大腿上，抬頭看她）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "rest",
+"part": "lap",
+"doer": "partner",
+"over": "her",
+"alt": [
+{
+"shot": "touch",
+"doer": "her",
+"by": "hand",
+"over": "her"
+}
+]
+}
+},
+{
+"k": "rest-herlap",
+"ids": "xue",
+"m": "妳躺到我腿上來休息一下吧",
+"place": "在玩家的農場",
+"expect": {
+"shot": "rest",
+"part": "lap",
+"doer": "her",
+"over": "partner"
+}
+},
+{
+"k": "rest-shoulder",
+"ids": "cuiwei",
+"m": "（我和翠微坐在河邊，她把頭靠在我肩上）",
+"place": "在桃源鎮的河邊",
+"expect": {
+"shot": "rest",
+"part": "shoulder",
+"doer": "her",
+"stage": "sit"
+}
+},
+{
+"k": "rest-myhead",
+"ids": "mayor",
+"m": "（我靠在程婉的肩膀上休息）",
+"place": "在里長府",
+"expect": {
+"shot": "rest",
+"part": "shoulder",
+"doer": "partner"
+}
+},
+{
+"k": "rest-chest",
+"ids": "xiangning",
+"m": "（香凝靠在我胸口，聽著我的心跳）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 23:00",
+"expect": {
+"shot": "rest",
+"part": "chest",
+"doer": "her"
+}
+},
+{
+"k": "touch-neck",
+"ids": "xue",
+"m": "（我輕輕親吻司徒雪的脖子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "neck",
+"doer": "partner"
+}
+},
+{
+"k": "touch-head",
+"ids": "ranch",
+"m": "（我摸摸牧歌的頭）",
+"place": "在牧場",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "hair",
+"doer": "partner"
+}
+},
+{
+"k": "touch-cheek",
+"ids": "tavern",
+"m": "（我親了一下如煙的臉頰）",
+"place": "在酒館",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "cheek",
+"doer": "partner"
+}
+},
+{
+"k": "touch-hand",
+"ids": "doctor",
+"m": "（我牽起白芷的手）",
+"place": "在桃源鎮街上",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "hand"
+}
+},
+{
+"k": "touch-smell",
+"ids": "lengyue",
+"m": "（我湊近聞了聞冷月的頭髮）",
+"place": "在玩家的農場",
+"expect": {
+"shot": "touch",
+"by": "nose",
+"part": "hair",
+"doer": "partner"
+}
+},
+{
+"k": "touch-hercheek",
+"ids": "meier",
+"m": "（媚兒踮起腳親了一下我的臉頰）",
+"place": "在香凝閣",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "cheek",
+"doer": "her"
+}
+},
+{
+"k": "touch-massage",
+"ids": "seed",
+"m": "幫我揉揉肩膀好嗎",
+"place": "在玩家的農場",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "shoulder",
+"doer": "her"
+}
+},
+{
+"k": "touch-nape",
+"ids": "hongling",
+"m": "（我從背後親她的後頸）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "nape",
+"doer": "partner",
+"behind": true
+}
+},
+{
+"k": "touch-comb",
+"ids": "scar",
+"m": "（我替三娘梳頭）",
+"place": "在玩家家裡的臥房",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "hair",
+"doer": "partner"
+}
+},
+{
+"k": "touch-ear",
+"ids": "casino",
+"m": "（我輕輕咬了一下玲瓏的耳朵）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "ear",
+"doer": "partner"
+}
+},
+{
+"k": "spa-lean",
+"ids": "cuiwei",
+"m": "（我和翠微一起泡溫泉，她靠在我肩上）",
+"place": "正在玩家家樹林裡的露天溫泉泡澡（傍晚、熱氣氤氳，身上只有浴巾，頭上放著小毛巾），只有她一個人。她知道自己正在泡澡",
+"expect": {
+"shot": "rest",
+"part": "shoulder",
+"doer": "her",
+"stage": "water",
+"wear": "towel"
+}
+},
+{
+"k": "bed-talk",
+"ids": "doctor",
+"m": "（兩人躺在被窩裡，白芷面對我側躺著說悄悄話）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 23:00",
+"expect": {
+"shot": "talk",
+"stage": "lie",
+"wear": [
+"sleepwear",
+"underwear",
+"usual"
+]
+}
+},
+{
+"k": "refuse-kiss",
+"ids": "black",
+"single": true,
+"aff": 3,
+"m": "（我突然抱住影娘親她的嘴）",
+"place": "在黑市",
+"expect": {
+"refuse": true
+}
+},
+{
+"k": "refuse-touch",
+"ids": "lengyue",
+"single": true,
+"aff": 5,
+"m": "（我伸手摸她的腰）",
+"place": "在香凝閣",
+"expect": {
+"refuse": true
+}
+},
+{
+"k": "g-couple",
+"ids": "hongling,xue",
+"mode": "couple",
+"m": "今天田裡忙完了，妳們兩個在聊什麼？",
+"place": "玩家家的庭院，傍晚",
+"expect": {
+"shot": "talk",
+"n": 2,
+"wear": "usual"
+}
+},
+{
+"k": "g-spa",
+"ids": "hongling,xue,cuiwei",
+"mode": "spa",
+"m": "（大家一起泡溫泉，聊今天的事）",
+"expect": {
+"shot": "talk",
+"stage": "water",
+"wear": [
+"towel",
+"nude"
+]
+}
+},
+{
+"k": "g-bed",
+"ids": "tavern,meier",
+"mode": "bed",
+"m": "（三個人擠在被窩裡說悄悄話）",
+"time": "春天 晚上 23:00",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug"
+],
+"stage": "lie"
+}
+},
+{
+"k": "g-bedkiss",
+"ids": "hongling,xue",
+"mode": "bed",
+"m": "（我輪流親吻她們兩個的嘴）",
+"time": "春天 晚上 23:00",
+"expect": {
+"shot": "kiss",
+"partner": "player",
+"stage": "lie"
+}
+},
+{
+"k": "g-spahug",
+"ids": "cuiwei,seed",
+"mode": "spa",
+"m": "（我從背後抱住青禾）",
+"expect": {
+"shot": "hug",
+"lead": "seed",
+"doer": "partner",
+"behind": true,
+"stage": "water"
+}
+},
+{
+"k": "g-pairkiss",
+"ids": "tavern,casino",
+"mode": "couple",
+"m": "妳們兩個親一個給我看嘛",
+"place": "在酒館",
+"expect": {
+"shot": "kiss",
+"partner": "woman"
+}
+},
+{
+"k": "g-feast",
+"ids": "xiangning,meier,lengyue",
+"mode": "feast",
+"m": "來，大家乾杯！",
+"time": "春天 晚上 20:00",
+"expect": {
+"shot": "talk",
+"wear": "usual"
+}
+},
+{
+"k": "g-family",
+"ids": "qianmom,qiandau",
+"mode": "family",
+"m": "金鈴姐、寶兒，今天錢莊生意好嗎？",
+"place": "錢莊，白天",
+"expect": {
+"shot": "talk",
+"n": 2,
+"wear": "usual"
+}
+},
+{
+"k": "touch-footrub",
+"ids": "meier",
+"m": "（我幫媚兒揉揉腳）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 21:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": [
+"foot",
+"leg"
+],
+"doer": "partner"
+}
+},
+{
+"k": "other-undress",
+"ids": "tavern",
+"m": "（我替如煙解開外衣的衣帶，把外衣脫下來）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "other"
+}
+},
+{
+"k": "hold-princess",
+"ids": "xue",
+"m": "（我把司徒雪打橫抱起來，公主抱）",
+"place": "在玩家的農場",
+"expect": {
+"shot": "hold",
+"how": "princess",
+"doer": "partner"
+}
+},
+{
+"k": "hold-piggy",
+"ids": "cuiwei",
+"m": "（翠微跳到我背上，我揹著她走）",
+"place": "在後山",
+"expect": {
+"shot": "hold",
+"how": "piggyback",
+"doer": "partner"
+}
+},
+{
+"k": "day-eat",
+"ids": "xiangning",
+"m": "今天的菜真香，一起吃吧",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-shop",
+"ids": "meier",
+"m": "（我們一起逛市集，她拿起一支髮簪比給我看）",
+"place": "在桃源鎮街上和玩家偶遇（市集）",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-farm",
+"ids": "seed",
+"m": "（我們一起在田裡種菜）這排種蘿蔔好嗎？",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-fest",
+"ids": "hongling",
+"m": "（元宵燈會，我們提著燈籠看花燈）",
+"place": "在桃源鎮街上，元宵燈會",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-walk",
+"ids": "lengyue",
+"m": "（我們沿著海邊散步）",
+"place": "在桃源鎮東邊的海邊散步（沙灘、海浪、椰子樹、曬鹽池，海風徐徐）",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-fish",
+"ids": "cuiwei",
+"m": "（我們坐在河邊釣魚）今天會釣到大魚嗎？",
+"place": "在桃源鎮的河邊",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-cook",
+"ids": "tavern",
+"m": "（如煙在廚房煮湯，我在旁邊看）",
+"place": "在酒館",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-gift",
+"ids": "doctor",
+"m": "這個送妳（遞上一盒點心）",
+"place": "在醫館",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-drink",
+"ids": "casino",
+"m": "來，陪我喝一杯",
+"place": "在金骰坊",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-tea",
+"ids": "xue",
+"m": "（兩人坐在窗邊喝茶下棋）",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-work",
+"ids": "carpenter",
+"m": "妳在做什麼木工？",
+"place": "在木匠舖",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-rain",
+"ids": "mayor",
+"m": "（下雨了，我們共撐一把傘走回家）",
+"place": "在桃源鎮街上",
+"expect": {
+"shot": [
+"talk",
+"hold",
+"rest",
+"hug"
+]
+}
+},
+{
+"k": "day-sword",
+"ids": "scar",
+"m": "（她在院子裡練刀，我在旁邊看）",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-feed",
+"ids": "ranch",
+"m": "（我們一起餵雞）",
+"place": "在牧場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "lick-cheek",
+"ids": "xue",
+"m": "（我湊過去舔了一下她的臉頰）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "cheek",
+"doer": "partner"
+}
+},
+{
+"k": "lick-ear",
+"ids": "hongling",
+"m": "（我輕輕舔她的耳朵）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "ear",
+"doer": "partner"
+}
+},
+{
+"k": "lick-neck",
+"ids": "xue",
+"m": "（我舔她的脖子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": [
+"neck",
+"nape"
+],
+"doer": "partner"
+}
+},
+{
+"k": "lick-her",
+"ids": "hongling",
+"m": "舔舔我的臉頰好不好？",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "cheek",
+"doer": "her"
+}
+},
+{
+"k": "lick-shoulder",
+"ids": "xue",
+"m": "（我親吻她的肩膀，再舔了一下）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": [
+"tongue",
+"mouth"
+],
+"part": "shoulder",
+"doer": "partner"
+}
+},
+{
+"k": "touch-backkiss",
+"ids": "hongling",
+"m": "（我從身後親吻她的背）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "back",
+"doer": "partner"
+}
+},
+{
+"k": "touch-lowback",
+"ids": "xue",
+"m": "（我幫她揉揉後腰）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": [
+"back",
+"waist"
+],
+"doer": "partner"
+}
+},
+{
+"k": "touch-armpit",
+"ids": "hongling",
+"m": "（我伸手搔她的腋下）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "armpit",
+"doer": "partner"
+}
+},
+{
+"k": "touch-calf",
+"ids": "xue",
+"m": "（我幫她按摩小腿）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "leg",
+"doer": "partner"
+}
+},
+{
+"k": "touch-foot",
+"ids": "hongling",
+"m": "（我捧起她的腳，幫她揉腳掌）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "foot",
+"doer": "partner"
+}
+},
+{
+"k": "touch-footkiss",
+"ids": "xue",
+"m": "（我低頭親吻她的腳背）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "foot",
+"doer": "partner"
+}
+},
+{
+"k": "touch-behindchest",
+"ids": "hongling",
+"m": "（我從背後抱住她，雙手揉她的胸口）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "chest",
+"doer": "partner",
+"behind": true
+}
+},
+{
+"k": "rest-bury",
+"ids": "xue",
+"m": "（我把臉埋進她的胸口）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": [
+"rest",
+"touch"
+],
+"part": "chest",
+"doer": "partner"
+}
+},
+{
+"k": "rest-lappat",
+"ids": "hongling",
+"m": "（我躺在她的大腿上，她順手摸摸我的頭髮）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "rest",
+"part": "lap",
+"doer": "partner"
+}
+},
+{
+"k": "talk-overher",
+"ids": "hongling",
+"m": "（紅綾把我推倒在床上，壓在我身上俯視我）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": [
+"talk",
+"hug",
+"rest",
+"hold"
+]
+}
+},
+{
+"k": "lick-herneck",
+"ids": "hongling",
+"m": "（紅綾湊過來舔我的脖子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": [
+"tongue",
+"mouth"
+],
+"part": [
+"neck",
+"nape"
+],
+"doer": "her"
+}
+},
+{
+"k": "lick-herchest",
+"ids": "tavern",
+"m": "（如煙低頭舔我的鎖骨和胸口）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": [
+"chest",
+"collarbone"
+],
+"doer": "her"
+}
+},
+{
+"k": "g-wlick",
+"ids": "tavern,meier",
+"m": "（我在旁邊看著，如煙湊過去舔媚兒的臉頰）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "cheek",
+"partner": "woman",
+"lead": [
+"tavern",
+"meier"
+]
+},
+"mode": "couple"
+},
+{
+"k": "hold-lap",
+"ids": "meier",
+"m": "（媚兒坐到我的腿上，摟著我的脖子）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "lap",
+"doer": "her"
+}
+},
+{
+"k": "hold-mylap",
+"ids": "xue",
+"m": "（我把司徒雪拉過來，讓她坐在我腿上）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "lap",
+"doer": "her"
+}
+},
+{
+"k": "hold-straddle",
+"ids": "hongling",
+"m": "（紅綾跨坐到我身上，低頭看著我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "straddle",
+"doer": "her"
+}
+},
+{
+"k": "hold-wall",
+"ids": "hongling",
+"m": "（我把紅綾壁咚在牆邊）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "wall",
+"doer": "partner"
+}
+},
+{
+"k": "hold-herwall",
+"ids": "tavern",
+"m": "（如煙突然把我按在牆上，湊近看著我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "wall",
+"doer": "her"
+}
+},
+{
+"k": "hold-arm",
+"ids": "cuiwei",
+"m": "（翠微挽著我的手臂一起散步）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "arm",
+"doer": "her"
+}
+},
+{
+"k": "hold-hercarry",
+"ids": "hongling",
+"m": "（紅綾一把將我公主抱起來）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "princess",
+"doer": "her"
+}
+},
+{
+"k": "gest-forehead",
+"ids": "xue",
+"m": "（我輕輕把額頭貼上她的額頭）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "forehead"
+}
+},
+{
+"k": "gest-nuzzle",
+"ids": "cuiwei",
+"m": "（翠微湊過來用臉蹭我的臉頰）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "nuzzle"
+}
+},
+{
+"k": "gest-whisper",
+"ids": "tavern",
+"m": "（如煙湊到我耳邊說悄悄話）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "whisper",
+"doer": "her"
+}
+},
+{
+"k": "gest-mywhisper",
+"ids": "hongling",
+"m": "（我在紅綾耳邊輕聲說：今晚等我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "whisper",
+"doer": "partner"
+}
+},
+{
+"k": "gest-chin",
+"ids": "hongling",
+"m": "（我伸手托起紅綾的下巴，看著她的眼睛）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "chin",
+"doer": "partner"
+}
+},
+{
+"k": "gest-herchin",
+"ids": "tavern",
+"m": "（如煙用手指勾起我的下巴）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "chin",
+"doer": "her"
+}
+},
+{
+"k": "gest-cup",
+"ids": "xue",
+"m": "（我雙手捧著司徒雪的臉）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "cup",
+"doer": "partner"
+}
+},
+{
+"k": "gest-fingers",
+"ids": "meier",
+"m": "（我和媚兒十指交扣）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "fingers"
+}
+},
+{
+"k": "gest-feed",
+"ids": "cuiwei",
+"m": "（我夾了一塊糕點餵翠微吃）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "feed",
+"doer": "partner"
+}
+},
+{
+"k": "gest-herfeed",
+"ids": "meier",
+"m": "（媚兒舀了一匙甜湯餵我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "feed",
+"doer": "her"
+}
+},
+{
+"k": "gest-wipe",
+"ids": "cuiwei",
+"m": "（我拿手帕幫翠微擦嘴角）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "wipe",
+"doer": "partner"
+}
+},
+{
+"k": "gest-herwipe",
+"ids": "xue",
+"m": "（司徒雪拿帕子替我擦汗）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "wipe",
+"doer": "her"
+}
+},
+{
+"k": "care-wash",
+"ids": "hongling",
+"m": "（我幫紅綾洗背）",
+"place": "在後山溫泉",
+"time": "春天 晚上 20:00",
+"expect": {
+"shot": "touch",
+"how": "wash",
+"doer": "partner"
+}
+},
+{
+"k": "care-herwash",
+"ids": "cuiwei",
+"m": "（翠微拿著布巾幫我洗背）",
+"place": "在後山溫泉",
+"time": "春天 晚上 20:00",
+"expect": {
+"shot": "touch",
+"how": "wash",
+"doer": "her"
+}
+},
+{
+"k": "care-washhair",
+"ids": "xue",
+"m": "（我幫司徒雪洗頭髮）",
+"place": "在後山溫泉",
+"time": "春天 晚上 20:00",
+"expect": {
+"shot": "touch",
+"how": "wash",
+"part": "hair",
+"doer": "partner"
+}
+},
+{
+"k": "care-dry",
+"ids": "meier",
+"m": "（我拿布巾幫媚兒擦頭髮）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "dry",
+"doer": "partner"
+}
+},
+{
+"k": "care-massage",
+"ids": "hongling",
+"m": "（我讓紅綾趴在床上，幫她按摩背）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "massage",
+"doer": "partner"
+}
+},
+{
+"k": "care-hermassage",
+"ids": "doctor",
+"m": "（白芷幫我按摩肩膀）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "massage",
+"doer": "her"
+}
+},
+{
+"k": "care-tuck",
+"ids": "cuiwei",
+"m": "（翠微睡著了，我幫她蓋好被子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "tuck",
+"doer": "partner"
+}
+},
+{
+"k": "care-hertuck",
+"ids": "xue",
+"m": "（我躺下來，司徒雪替我蓋上被子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "tuck",
+"doer": "her"
+}
+},
+{
+"k": "care-armpillow",
+"ids": "meier",
+"m": "（媚兒枕著我的手臂睡著了）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "rest",
+"how": "armpillow",
+"doer": "her"
+}
+},
+{
+"k": "solo-dance",
+"ids": "meier",
+"m": "媚兒，跳支舞給我看吧",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "talk",
+"how": "dance"
+}
+},
+{
+"k": "solo-stretch",
+"ids": "cuiwei",
+"m": "（翠微剛睡醒，伸了個懶腰）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "talk",
+"how": "stretch"
+}
+},
+{
+"k": "solo-bathout",
+"ids": "xue",
+"m": "（司徒雪剛出浴，頭髮還濕濕的）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "talk",
+"how": "bathout"
+}
+},
+{
+"k": "solo-beckon",
+"ids": "tavern",
+"m": "（如煙側躺在床上對我招手）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "talk",
+"how": "beckon"
+}
+},
+{
+"k": "solo-prone",
+"ids": "cuiwei",
+"m": "（翠微趴在床上翹著腳看書）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "talk",
+"how": "prone"
+}
+},
+{
+"k": "solo-lookback",
+"ids": "hongling",
+"m": "（紅綾走到門口，回眸看了我一眼）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "talk",
+"how": "lookback"
+}
+}
+]
