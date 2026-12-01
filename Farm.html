@@ -2048,6 +2048,7 @@
     else if (f.key === 'moon') body = '<p class="pr">鎮上送每戶月餅 3 個。</p>' + invite('moon', '約人一起賞月');
     else if (f.key === 'laba') body = '<div class="btns"><button class="main" type="button" data-fest="laba">去醫館喝臘八粥</button></div>';
     else if (f.key === 'eve') body = '<div class="btns"><button class="main" type="button" data-fest="eve">回家吃年夜飯</button></div><p class="pr">家裡的妻子和同伴都會一起，大家好感 +5。</p>';
+    if (f.key === 'newyear') { var gv = datable(); body += festDone('newyear_give') ? '<p class="pr">今年的紅包發完了。</p>' : gv.length ? '<h3>🧧 換妳發紅包</h3><div class="btns"><button type="button" data-fest="give"' + (S.money >= gv.length * 200 ? '' : ' disabled') + '>發給 ' + gv.length + ' 位熟人（每包 200 文，共 ' + fmtMoney(gv.length * 200) + '）</button></div><p class="pr">好感 20 以上的人一人一包，各 +3。</p>' : ''; }
     showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + ivHtml + body + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   var RID = null;
@@ -2058,11 +2059,18 @@
     showPanel('<h2>🏮 燈謎（' + (RID.i + 1) + '／3）</h2><p class="riddle">' + esc(r.q) + '</p><div class="btns" style="flex-wrap:wrap">' + ord.map(function (j) { return '<button type="button" data-rans="' + j + '">' + esc(r.a[j]) + '</button>'; }).join('') + '</div>', true);
   }
   function festDo(k) {
-    var f = festToday(); if (!f || (k !== 'riddle' && festDone(f.key)) || (k === 'riddle' && festDone('lantern_riddle'))) return openFestival();
+    var f = festToday(); if (!f || (k !== 'riddle' && k !== 'give' && festDone(f.key)) || (k === 'riddle' && festDone('lantern_riddle')) || (k === 'give' && (f.key !== 'newyear' || festDone('newyear_give')))) return openFestival();
     if (k === 'hongbao') {
       var hb = 300 + (S.rep || 0) * 20; S.money += hb; GEN_IDS.forEach(function (id) { if (S.gen[id] && S.gen[id].met) addAff(id, 3); }); festMark('newyear'); refreshHud(); save();
       banner('🧧 新年快樂！', '鎮長的紅包 ' + fmtMoney(hb) + '・大家好感 +3');
       return openFestival('程婉笑著遞來紅包：「新年快樂！今年也要好好過喔。」');
+    }
+    if (k === 'give') {   /* 新春：玩家發紅包給熟人 */
+      var gv = datable(); if (!gv.length || S.money < gv.length * 200) return openFestival();
+      S.money -= gv.length * 200; gv.forEach(function (id) { addAff(id, 3); gstate(id).lastTalk = S.day; }); festMark('newyear_give'); refreshHud(); save();
+      banner('🧧 紅包發完了！', gv.length + ' 位熟人好感 +3');
+      var gid = gv[Math.floor(Math.random() * gv.length)];
+      return openFestival(CAST[gid].name + '收下紅包，偷偷捏了捏厚度：「……新年快樂。今年也請多指教。」');
     }
     if (k === 'riddle') { var l = [0, 1, 2, 3, 4, 5].sort(function () { return Math.random() - 0.5; }).slice(0, 3); RID = { list: l, i: 0, ok: 0 }; return riddleStep(); }
     if (k === 'dragon') {

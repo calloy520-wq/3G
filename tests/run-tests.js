@@ -1818,4 +1818,5 @@ test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換�
   assert.ok(/var missInv = missF \? festInv\(\) : null;/.test(html), '換日前先記下邀約');
   assert.ok(/festLetter\(missF, missInv\)/.test(html));
   assert.ok(/d\.festInv = null;/.test(html), 'migrate');
+  assert.ok(/data-fest="give"/.test(html) && /festMark\('newyear_give'\)/.test(html), '新春：玩家發紅包');
 });
