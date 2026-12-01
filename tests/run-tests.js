@@ -973,6 +973,19 @@ function imgCtx(dir) {
   c.generateNaiImage_ = (p) => { sent.nai = p; return { base64: 'x', seed: 7 }; };
   return { c, sent };
 }
+test('角色資料三份對齊：FARM_CAST_ 與 FARM_CARDS_ 同一批人、中文外觀的胸部大小照 look、每人都有立繪', () => {
+  const c = load(farmStubs()), fs = require('fs'), path = require('path');
+  const cast = vm.runInContext('FARM_CAST_', c), cards = vm.runInContext('FARM_CARDS_', c);
+  assert.deepStrictEqual(Object.keys(cards).sort(), Object.keys(cast).sort(), '兩份是同一批人');
+  const zh = { small: '胸部小', medium: '胸部中等', large: '胸部豐滿', huge: '胸部很大' };
+  const pic = { hongling: 'portraits/general01/smile.webp', xue: 'portraits/xue/smile.webp', cuiwei: 'portraits/cuiwei/smile.webp' };
+  Object.keys(cast).forEach(id => {
+    const size = (cast[id].look.match(/\b(small|medium|large|huge) breasts\b/) || [])[1];
+    assert.ok(size, id + ' look 有胸部大小');
+    assert.ok(cards[id].looks && cards[id].looks.includes(zh[size]), id + ' 中文外觀的胸部大小和 look 一致');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', pic[id] || 'npc/' + id + '.webp')), id + ' 有立繪');
+  });
+});
 test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不改導演寫的', () => {
   const dir = { scene: 'upper body, hot spring, night', outfit: 'nude, wet skin', action: 'looking at viewer, hair down', expression: 'blush' };
   const { c, sent } = imgCtx(dir);
