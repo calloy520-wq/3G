@@ -7,7 +7,7 @@
 - 架構：`Farm.html`（前端全在瀏覽器）＋`FarmServer.js`（存檔、AI、多人）＋`Api.js`（OpenRouter／NovelAI）。分支：平常推工作分支，「上線」才 `git push origin HEAD:main`（fast-forward），用 GitHub Actions 看部署。
 - 角色長相正本在 `FARM_CAST_`；全部成年、名字原創。
 
-## 3. 開發工具（都在 `tools/`，不會推上 GAS）
+## 開發工具（都在 `tools/`，不會推上 GAS）
 | 工具 | 用途 |
 |---|---|
 | `tools/nai-gen.js` | （另有 `WxH` 自訂尺寸、`--style none`／`--raw`、每張存 `.json`、`--from 上一張.json` 沿用參數只改一項）用遊戲同一套 `buildNaiPayload_` 送 NovelAI。`--out 檔.png --prompt "…" [--uc "…"] [--size portrait/landscape/square] [--seed N] [--style sweet/official/painterly/flat/…] [--scale 7] [--adult] [--chars '<JSON>'] [--dry]`。`--dry` 只印最終提示詞不出圖。金鑰由雲端代理自動帶，不要找、不要印。 |
@@ -18,18 +18,18 @@
 | `.claude/skills/3g-art`、`3g-pose-check`、`3g-pair-test` | 生圖、肢體檢查、陪測流程（技能檔）。 |
 
 圖片轉檔（Python PIL）：裁掉透明邊 `im.crop(im.getbbox())`，再縮圖存 WebP（quality 82）：
-- 物品圖示（2026-11-30 起是圖鑑卡）160px → `assets/icons/i_<代號>.webp`，並把代號加進 `Farm.html` 的 `ITEM_PIC` 清單；畫法與工具（`tools/icon-card-batch.js`、`tools/icon-card-install.py`）見 `docs/icon-card.md`。
+- 物品圖示（圖鑑卡）160px → `assets/icons/i_<代號>.webp`，並把代號加進 `Farm.html` 的 `ITEM_PIC` 清單；畫法與工具（`tools/icon-card-batch.js`、`tools/icon-card-install.py`）見 `docs/icon-card.md`。
 - 地圖小物 220px → `assets/props/<k>.webp`。
 - 動物 320px → `assets/animal/<k>.webp`。
-圖從 jsDelivr 載入：上線時部署流程會把 `ASSET_VER` 換成那次的 commit 編號，**上線當下玩家就看得到新圖**（之前用 @main 會被暫存幾小時）；本機測試仍讀 main。
+圖從 jsDelivr 載入：上線時部署流程會把 `ASSET_VER` 換成那次的 commit 編號，**上線當下玩家就看得到新圖**；本機測試仍讀 main。
 
-## 4. 畫風與提示詞（全部實際用過）
+## 畫風與提示詞（全部實際用過）
 NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制，不要放寬）。所有角色寫 `adult woman`／`adult man`。共用負面詞與品質詞在 `Api.js`（`NAI_DEFAULT_UC_`、`NAI_QUALITY_TAGS_`）。
 
 ### 4.1 畫風預設組（`Api.js` 的 `ART_STYLE_PRESETS_`）
-- `sweet`（**遊戲預設，使用者 2026-11-28 選定**）：`soft lighting, pastel colors, detailed background, anime painting, illustration, clean lineart`
+- `sweet`（**遊戲預設**）：`soft lighting, pastel colors, detailed background, anime painting, illustration, clean lineart`
 - `official`：`official art, game cg, detailed shading`
-- `anime`（**玩家可選的第二畫風「🎬 動畫」**，2026-11-29 使用者比對後決定：甜美仍是預設、動畫當選項）：`anime screencap, cinematic lighting, depth of field, soft glow`
+- `anime`（**玩家可選的第二畫風「🎬 動畫」**）：`anime screencap, cinematic lighting, depth of field, soft glow`
 - `painterly`：`painterly, impasto, rich colors, high contrast, dramatic lighting`
 - `flat`：`anime coloring, clean lineart, vibrant colors, cel shading`
 - `manga`、`ink`（水墨）也有。
@@ -40,47 +40,27 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
-遊戲生圖（2026-11-30 重寫成最小版本）：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`（開頭）＋導演寫的＋`FARM_CAST_` 的 look（只留 3～4 個特徵：髮色、髮型、眼睛、招牌記號，加胸部大小）；同框最多 3 人（`FARM_IMG_MAX_`），人多時導演先寫 picked 挑最主要的人，玩法人數照舊＋畫風尾巴 `FARM_IMG_TAIL_`」，不用 Api 的共用畫風組與品質詞（Alsea 2026-11-30：越少越好）；角色欄開頭只寫 girl／boy，adult 只在背景寫一次；導演場景限 6 詞，負面詞只有 `FARM_IMG_UC_`（含 bad hands, bad feet, extra toes, extra limbs, deformed, fused fingers）＋擋童顏 `FARM_IMG_YOUNG_UC_`；不依關鍵字加減標籤、不改寫導演。成人模式關閉由 `Api.js` 拿掉裸露標籤。同框兩人髮色相同時，`farmHairApart_` 把對方的髮型／髮飾標籤放進自己的角色負面，並把各自的髮型標籤在自己的角色欄加權 1.3（防髮簪、盤髻、挑染互串；同種子出圖驗證過 2 組）。場景小卡已判斷好的選擇題（全裸、誰動手）由 `farmCardFacts_` 用英文直接講給導演（誰動手要 doer 與接觸句不打架才講；從背後抱看玩家原話與小卡的「在身後環抱」，46 例實測 doer 那格只有 4 例填對）；導演出來後只做三個固定校正：`farmNude_`（naked→nude）、`farmEyesAngle_`（第一人稱鏡頭高低照她的視線）、`farmFaceViewer_`（第一人稱多人看鏡頭的人補 facing viewer）、`farmNoIds_`（動作裡的角色代號換 another）、兩人同一直線時左右錯開但高度不動。
+遊戲生圖：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`＋導演寫的＋`FARM_CAST_` 的 look（3～4 個特徵＋胸部大小）＋`FARM_IMG_TAIL_`」，不用 Api 的共用畫風組與品質詞（Alsea：越少越好）。負面詞只有 `FARM_IMG_UC_`＋擋童顏 `FARM_IMG_YOUNG_UC_`。同框兩人髮色相同時 `farmHairApart_` 互擋髮型髮飾、各自加權 1.3。場景小卡的全裸、誰動手（`doer`）由 `farmCardFacts_` 用英文講給導演。導演出來後只做固定校正：`farmNude_`、`farmEyesAngle_`、`farmFaceViewer_`、`farmNoIds_`、兩人同一直線時左右錯開。成人模式關閉由 `Api.js` 拿掉裸露標籤。
 
 ### 4.4 多人同框
-- 2026-11-29 人數上限實測（成人模式關閉、溫泉、甜美）：**6 人穩**（同設定 3 個 seed：6006／7117／8228 每張 6 人都在、沒重複、沒少人、臉手正常），只有小特徵會漏或跳到隔壁（銀髮偏米色、橘髮偏棕、白芷那撮白變成髮帶、蘇媚兒的金鈴鐺跑到秦牧歌頭上）；**19 人不行**（只畫出約 16 人、綠髮重複、後排小人臉偏幼）。6 人寫法：主提示詞 `6girls, multiple girls, adult women, mature female, same height, group, ...`，負面詞 `7girls, extra person, size difference, petite`，每人 `--chars` 寫完整長相、uc 擋其他 5 人的髮色；挑髮色差最大的組合最穩。浴巾常畫成無肩帶連身裙。
-- 2026-11-29 成人模式開 3 人全裸溫泉（燕紅綾／尹玲瓏／柳如煙，`--chars` 各自描述＋互擋特徵，橫圖，seed 31415）：甜美、華麗兩種畫風都沒有肢體歪掉、沒有黏在一起，三人髮色、髮型、髮飾、眼色、痣都沒跑掉，沒有馬賽克。注意：沒寫胸部大小時兩種畫風都會畫得很大（華麗更明顯），要小一點就在各自角色提示詞寫 `medium breasts`。三人站成一排、各做各的動作最穩。
-`--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，主提示詞寫 `3girls, adult women, …`，橫圖。每個人的 uc 擋掉別人的招牌特徵（遊戲已不自動做）。
-- 年輕感角色和別人同框時，曾經被畫得小一號像小孩：要在她的角色提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞加 `same height`，主負面詞加 `petite, size difference`。
+- 實測上限：6 人穩、10 人用官方寫法全對、19 人只畫出 16～17 人；遊戲同框建議她＋4 位以內。小特徵（髮飾、鈴鐺、那撮白髮）容易漏或跳到隔壁人頭上，挑髮色差最大的組合最穩。
+- 寫法：主提示詞 `3girls, adult women, …`（6 人以上一律 `6+girls, multiple girls`），橫圖；`--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，每人的 uc 只擋 1～2 個易混特徵＋比自己大的胸部。三人站成一排、各做各的動作最穩。
+- 成人模式開 3 人全裸溫泉實測沒有肢體歪掉、特徵沒跑；沒寫胸部大小會畫很大，要小就寫 `medium breasts`。浴巾常畫成無肩帶連身裙。
+- 年輕感角色同框曾被畫小一號：她的提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞 `same height`，主負面加 `petite, size difference`。
+- 互動標籤有效：`source#leaning on shoulder`＋`target#leaning on shoulder` 真的會靠肩。
+- 測遊戲生圖走遊戲函式：`node tools/real-ai.js out.png farmChatImage 測試 <id> smile '' false '<ctx JSON>'`（`SEED=` 固定 seed）。
 
-- 2026-11-29 美術視窗照官方寫法重測（主提示詞 `6+girls, multiple girls`，角色框只寫 `girl`，每人負面詞只擋 1～2 個易混特徵＋比自己大的胸部，1472×704）：**10 人全對**（順序照角色框排，橘髮、蜜桃髮會偏金）；**19 人（成人模式開）畫出 17 人**，蘇媚兒、白芷、劉鐵英不見、銀髮重複。結論：一張建議 ≤10 人。注意人數標籤沒有 `6girls`／`19girls`，6 人以上一律 `6+girls`。
-- 互動標籤實測有效：導演的 action 允許 `#`，林翠微 `source#leaning on shoulder`＋白芷 `target#leaning on shoulder` 後真的靠肩（同 seed 對照）。
-- 測遊戲生圖要走遊戲函式：`node tools/real-ai.js out.png farmChatImage 測試 <id> smile '' false '<ctx JSON>'`（`SEED=` 環境變數可固定 seed）。
-
-### 4.5 物品圖示
-
-**物品圖示、地圖小物多畫一塊底（草地、圓圈、雲）的真正原因**（2026-11-29 鋤頭對照實測）：預設 `sweet` 畫風組含 `detailed background`，NovelAI 會在物品底下補一塊景，而且把它當成物品的一部分，**官方透明背景提示詞（2.1 加重）也去不掉**。解法：圖示、小物一律加 `--style none`（不套畫風組，畫風詞自己寫在提示詞裡：vivid colors, cel shading, bold clean outline），再用官方透明背景。同一個 seed：甜美畫風組＝有草地；`--style none`＝乾淨透明。角色立繪、事件圖照舊用畫風組。
-
-
-**NovelAI 官方去背＝只用提示詞**（2026-11-29 使用者規定）：只在提示詞寫 `2.1::transparent background::`。**絕對不要**送 `tag_hint_transparent_background`、`straight_alpha` 或任何額外功能參數（網頁版的 Transparent BG 開關也不要開），`tools/nai-gen.js` 已拿掉這些參數。會扣 Anlas 的 Director Tools「Remove BG」同樣不用。去背小工具（`strip-backdrop.py`）只當提示詞沒去乾淨時的補救。另外：**整個專案同一時間只能有一個工作在生圖、一張畫完才送下一張**（同時送會被當付費扣 Anlas，2026-11-29 帳號 1 萬 Anlas 被扣光）。
-（合成圖鑑）
+### 4.5 物品圖示與去背
+- 物品圖示現在畫圖鑑卡，見 `docs/icon-card.md`；下面的透明圖寫法用在工具與地圖小物。
+- 去背只用提示詞 `2.1::transparent background::`（V5 會直接回 RGBA 透明 PNG），不送任何額外參數。漏寫只寫 white background 就會變白底，用 `tools/cutout-white.py` 補救。轉 WebP 保留 RGBA。
+- 一律 `--style none`：`sweet` 畫風組含 `detailed background`，會在物品底下長出草地、圓圈，連透明提示詞都去不掉。
+- 放進遊戲：`python3 tools/icon-put.py 圖.png 物品代號`；自帶一塊底先跑 `tools/strip-backdrop.py`（底是草地加 `--green`；白牆半透明用 `--fill`；房子沒有草地不要用 `--green`；用完一定要看圖）。
 ```
 --size square --scale 7 --seed 9711（重畫換 9811、9733、9801…）
 --uc "bottle, glass, jar, orb, bubble, sphere, crystal ball, diamond shape, card, badge, frame, scenery, detailed background, table, multiple different objects, people, human, hand, text, border, pixel art, blurry"
 --prompt "no humans, game item icon, painted rpg inventory item, single object, isolated, <英文描述>, vivid colors, cel shading, bold clean outline, centered, 2.1::transparent background::"
 ```
-**去背的關鍵**（前一位 AI 補充）：提示詞最後一定要有 `transparent background`（現在寫官方加重版 `2.1::transparent background::`）。NovelAI 看到這個詞會直接回傳**透明背景的 PNG**（RGBA，角落像素 alpha≈0），不用另外去背。只寫 `white background`／`plain white background` 而漏了 `transparent background`，就會變成白底（實測黃魚第三版就是這樣，後來用 `tools/cutout-white.py` 從四邊把白色去掉補救）。轉 WebP 時要保留透明（PIL 用 RGBA 存，不要轉 RGB 或 JPG）。檢查方法：`python3 -c "from PIL import Image;im=Image.open('x.png');print(im.mode, im.getpixel((2,2)))"`，看到 RGBA 且最後一個數字接近 0 就是透明。
-**（舊流程，2026-11-30 起物品改畫圖鑑卡，見 `docs/icon-card.md`；下面的透明圖示寫法只用在工具、地圖上的小物）放進遊戲（一行完成）**：`python3 tools/icon-put.py 圖.png 物品代號` → 裁邊、縮 96px WebP、蓋掉舊圖、沒登記就自動加進 `ITEM_PIC`。圖底下自帶一塊底（草地、圓圈、色塊）時先跑 `python3 tools/strip-backdrop.py 圖.png 去底.png`。
-**2026-11-29 重畫圖示實測學到的（即時更新區，發現新問題就加在這）**：
-- 預設 `sweet` 畫風組含 `detailed background`，**工具類**很容易冒出一塊底（草地、彩虹圈、白毛、波紋橢圓）；擋負面詞、換 seed 都擋不乾淨 → 直接用 `strip-backdrop.py` 去掉最快（鋤頭試 9 次才找到這招）。
-- `--style flat` 加 `game item icon`／`sticker`／`vivid colors`／`chunky cute proportions` → 會加圓形、爆炸形色塊底，不要用。
-- 長柄工具斜放會看到刀片側面，鋤頭變成榔頭、斧頭；直立又太細，縮成 96px 看不見。斜放＋深色寬刀片（第一版寫法）最好認。
-- 魚要寫 `realistic shape`，負面詞擋 `fantasy, iridescent, purple, pink, fancy fins`，不然會畫成夢幻魚；帶魚寫成「銀色鰻魚形、尖嘴、斜放」才像（寫 ribbon／no tail fin 會畫成一團線或鯊魚）。
-- 魚背後常多水草或藍色水圈、圓盤：負面詞擋 `seaweed, plants, water, plate, ring`；擋了還在就換 seed（那個構圖本身帶圓圈）。
-- `strip-backdrop.py` 預設只吃一層：多層（第 4 個參數）在物品描邊不夠深時會連物品一起吃掉（水壺實測），用了一定要看圖。水壺第一張帶草地、去不乾淨 → 換 seed 9811＋負面詞擋 `grass, ground, field, base, platform` 一次就乾淨。
-- `--green` 第一版會把**藍灰色**（屋脊、瓦片）也當成綠色吃掉（民宅屋脊被挖空），已改嚴：綠要明顯大於紅、也不能比藍少太多。用完一樣要看圖。
-- 白牆建築：NovelAI 偶爾把很白的牆畫成半透明（透出背景色）→ `strip-backdrop.py --fill` 只把每一排實心範圍內的半透明補實；`--green` 會把貼著外面的白牆當白邊吃掉，**房子沒有草地就不要用 `--green`**。
-- **底是草地時用 `strip-backdrop.py --green`**：只吃綠色系＋最外圈白邊，物品顏色不碰。斧頭實測：一般模式把淺色木柄、銀刀刃、淺藍灰的鐵一起吃掉（底是粉紅斜線或草叢都一樣），`--green` 完全乾淨。底不是綠色、又跟物品顏色接近時，不要硬去，直接換 seed 重畫。
-- **NovelAI 官方內建寫法：`2.1::transparent background::`**（官方文件：V5 才有透明背景，加重到 2.1 效果較好；網頁版的 Transparent BG 開關不要用，只用提示詞）。拿掉 `white background`，只寫加重的透明背景。釣竿實測：第一張完全沒有多畫底；換 seed 後偶爾還是會冒出花、雲 → 負面詞擋或 `strip-backdrop.py`。之後畫圖示一律用加重寫法。
-- 「一根」的東西（竹笛、釣竿）常畫成好幾根一綑：寫 `one single ..., solo, only one`，負面詞擋 `multiple ..., bundle`；同一個 seed 擋了還是一綑就換 seed。
-- 「一根竹笛」會畫成三根並排：加 `one single, solo`，負面詞擋 `multiple flutes, bundle, panpipes`。
-- 陶土寫 lump 會變石頭、馬鈴薯：改寫「切開的方塊濕陶土＋插一根陶藝木棒」才看得出來。
-常見問題：背景出漩渦、碎片、光圈 → uc 加 `swirl, splash, wave, aura, ripple, shards, glass, crystal, sparkles, circle`；魚畫成金魚 → uc 加 `goldfish, fancy fins`，描述寫 `realistic shape, side view`；東西像塑膠 → uc 加 `plastic, modern`，描述寫 `antique chinese porcelain`。沒變透明（白底）就用 flood fill 去白底。螢火蟲一直畫不好，目前用 emoji。
+- 常見問題：一根的東西畫成一綑 → `one single ..., solo, only one`、uc 擋 `multiple ..., bundle`；魚 → `realistic shape, side view`、uc 擋 `fantasy, goldfish, fancy fins, seaweed, water, ring`；背景漩渦光圈 → uc 擋 `swirl, splash, aura, ripple, sparkles, circle`；像塑膠 → uc `plastic, modern`；長柄工具斜放＋深色寬刀片最好認；陶土寫成「切開的方塊濕陶土＋插木棒」。
 
 ### 4.6 地圖小物（採集點、攤子、海邊、溫泉旁）
 ```
@@ -90,7 +70,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 ```
 常見問題：底下自帶一塊浮島／地板 → uc 加 `ground, base, floor, sand, grass, platform`。
 
-### 4.6.1 小鎮街景（2026-11-29，十字路口民宅小鎮，`assets/props/town_*.webp`，最大邊 480px）
+### 4.6.1 小鎮街景（`assets/props/town_*.webp`，最大邊 480px）
 - 寫法同 4.6，但**建築改正面**（`front view, facing viewer, slightly from above`，拿掉 `three-quarter view`），才跟 `assets/bld/` 的店家一致；負面詞加 `shop, banner, lanterns, palace, temple, pagoda, door handle, modern door, isometric, side view`（不然會畫成現代單片門＋門把、或斜 45 度）。
 - 可以一直接下去的圖（`town_wall_h`、`town_wall_v`、`town_canal`）：負面詞擋 `dragon, finial, ornament, closed ends, frame, border`，提示詞寫「延伸出左右邊緣、seamless tileable」，畫好再把兩端各切 3～7% 讓邊緣切齊，三段並排檢查接縫。
 - 直向院牆 NovelAI 畫不太出來（會畫成從牆端看過去的柱子），目前用純俯視瓦頂長條。
@@ -98,12 +78,12 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 水：NovelAI V5 會把水畫成真的半透明；要不透明寫 `1.3::solid opaque teal blue water::`、負面詞擋 `see-through water, transparent water`。補實（`--fill`）半透明的水會變泥水色，不要用。
 - 樹：預設 `vivid colors` 讓柳樹變螢光黃綠 → 拿掉 `vivid colors`、寫 `natural muted colors`，負面詞擋 `neon, fluorescent, saturated, fallen leaves`。
 
-### 4.6.2 官方做法畫地圖小物（2026-11-29 讀 image.novelai.net/docs/doc.json 後定案）
+### 4.6.2 官方做法畫地圖小物
 - `--style none`（不套畫風組，避免 detailed background 長出底座）＋提示詞 `vivid colors, cel shading, bold clean outline, three-quarter view from above, centered, 2.1::transparent background::`（只用提示詞，不送任何去背參數）。**不做任何後製**，原圖直接轉 WebP。
 - 角色提示詞正式結構：`v4_prompt.caption.char_captions[] = { char_caption, centers: [{x,y}] }`，`use_coords: true` 才會照 centers 排位置（多人想指定站位時用）。
 - 節慶擺設 `assets/props/f_newyear|f_dragon|f_qixi|f_moon|f_laba|f_eve.webp`：中秋會自己多畫一個大月亮 → 負面詞 `1.4::moon::, full moon, sky`；春聯要加重 `1.4::two long vertical red couplet paper scrolls on the wall on the left and right of the door::` 才會出現（字是假字，地圖上看不出）。
 
-### 4.6.3 研發後的地圖小物（2026-11-30，`assets/props/r_*.webp`）
+### 4.6.3 研發後的地圖小物（`assets/props/r_*.webp`）
 - 寫法同 4.6.2（`--style none --scale 7 --seed 9202 --model nai-diffusion-5-full`），四樣都一張就過：水車（`front view of the wheel face`，負面詞加 `river, pond, water surface, mill house`）、堆肥堆、帳桌、招牌（`--text "新貨"` 兩個字寫對）。完整參數在專案資料夾 `qa/research-props/*.json`。
 - 轉檔注意：V5 透明底有 alpha=1 的雜點，`getbbox()` 會裁不掉邊，要先把 alpha 小於 16 的當成透明再算外框。
 
@@ -115,14 +95,14 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 ```
 
 ### 4.8 遊戲內自動生的圖（程式裡，改程式才會變）
-- 聊天圖、事件圖：`FarmServer.js` 的 `farmChatImage`／`farmEventImage`，先經 AI 導演 `farmDirect_` 決定構圖服裝，規則見 `CLAUDE.md`「生圖導演」各條。
+- 聊天圖、事件圖：`FarmServer.js` 的 `farmChatImage`／`farmEventImage`，先經 AI 導演 `farmDirect_` 決定構圖服裝，規則見 `CLAUDE.md` 底線規則第 4 條。
 - 主角立繪姿勢：`FARM_ME_POSES_`；自訂 Q 版：`farmMakeChibi`（`chibi, super deformed, cute … walking, full body, transparent background, white outline`）。
 - 建築：`buildNaiPayload_` 的 `text` 可放中文招牌（`Text:` 在提示詞最後）。
 - 成人模式：關閉＝性感不露點（`stripNudeTags_`＋負面詞擋裸露，`convenient censoring`）；開啟＝主提示詞前補 `nsfw`、不擋裸露，兩種都擋馬賽克與幼態詞。
 
-## 5. 測試方法
+## 測試方法
 - **單元測試**：`node tests/run-tests.js`。
-- **畫面**：寫一個小腳本用 `tools/pw-play.js` 開遊戲 → `page.evaluate` 呼叫 `window.__T.<函式>` → 截圖 → 自己看圖再給使用者。手機用 `phone: true`（之前沒補 viewport meta 時，手機截圖是錯的）。
+- **畫面**：寫一個小腳本用 `tools/pw-play.js` 開遊戲 → `page.evaluate` 呼叫 `window.__T.<函式>` → 截圖 → 自己看圖再給使用者。手機用 `phone: true`。
 - **大量模擬**（例如殺價機率）：注意遊戲會一邊跑一邊加經驗值，每次都要重設技能，不然數字會失真。
 - **真 AI**：`tools/real-ai.js`，會花使用者的 OpenRouter／NovelAI 額度，先說清楚。
 - 測完把 `.farm-test.html` 刪掉（pw-play 的 close() 會刪）。
