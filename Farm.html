@@ -4286,7 +4286,7 @@
     home: { icon: '🏠', name: '我家', go: '一起回到了妳家', place: '玩家家裡，請她來坐坐（屋內、桌椅、茶具）', bg: 'linear-gradient(180deg,#f3e6cc,#d8bf94 60%,#a88a5c)' }
   };
   var MODE_CHIPS = { chat: ['最近好嗎？', '鎮上有什麼新鮮事？', '聊聊妳的過去'], flirt: ['牽起她的手', '摸摸她的頭', '抱抱她', '親她的臉頰', '吻她'], intimate: ['和她舌吻', '輕輕撫摸她', '替她寬衣解帶', '抱著她一起躺下'] };
-  var MODE_DESC = { chat: '日常聊天、問近況、聊鎮上的事。', date: '約她一起出門。她答應的話，接下來就在那裡聊。', flirt: '想跟她親近一點。她會不會接受，要看妳們的關係。', intimate: '更親密的互動（成人模式）。' };
+  var MODE_DESC = { chat: '日常聊天、問近況、聊鎮上的事。', date: '約她一起出門。她答應的話，接下來就在那裡聊。', flirt: '想跟她親近一點。她會不會接受，要看妳們的關係。', intimate: '更親密的互動。' };
   function dateOf(id) { return DATE && DATE.id === id && DATE.day === S.day ? DATE_SPOTS[DATE.key] : null; }
   /* 好感門檻（Alsea 2026-12-01）：閒聊 0、約會 30、調情 50、親密 80（親密另外要成人模式開啟）；已成婚的不鎖。只鎖按鈕，輸入框照樣自由打字 */
   var MODE_NEED = { chat: 0, date: 30, flirt: 50, intimate: 80 };
@@ -5605,7 +5605,7 @@
   function openBed() {
     var wives = (S.spouses || []).map(function (x) { return x.id; }).filter(function (id) { return CAST[id]; });
     showPanel('<h2>上床歇息？</h2><p>睡覺會進入隔天。澆過水的作物會長大，出貨箱的收入早上入帳。</p>' +
-      (wives.length ? '<h3>🛏 今晚和誰同床共枕？</h3><p class="pr">勾 1～' + PARTY_MAX + ' 位，再按「一起睡」。每人好感 +3，早上體力 +20；有開生圖會畫下那一刻（成人模式照妳的設定）。</p><div class="btns" style="flex-wrap:wrap">' +
+      (wives.length ? '<h3>🛏 今晚和誰同床共枕？</h3><p class="pr">勾 1～' + PARTY_MAX + ' 位，再按「一起睡」。每人好感 +3，早上體力 +20；有開生圖會畫下那一刻。</p><div class="btns" style="flex-wrap:wrap">' +
         wives.map(function (id) { var on = BED_PICK.indexOf(id) >= 0; return '<button type="button" data-bedpick="' + id + '"' + (on ? ' class="main"' : '') + (wives.length > 3 ? ' style="flex:1 0 28%"' : '') + '>' + (on ? '☑ ' : '☐ ') + CAST[id].name + '</button>'; }).join('') + '</div>' +
         (BED_PICK.length ? '<div class="btns"><button class="main" type="button" data-bedwith="pick">和' + BED_PICK.map(function (x) { return CAST[x].name; }).join('、') + '一起睡</button></div>' : '') : '') +
       '<div class="btns"><button type="button" data-close>還不要</button><button class="main" type="button" data-sleep="1">' + (wives.length ? '一個人睡' : '睡覺') + '</button></div>');
