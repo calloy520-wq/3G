@@ -359,7 +359,7 @@
     return o;
   })();
   var IMG = {};
-  Object.keys(SRC).forEach(function (k) { var im = new Image(); im.src = SRC[k]; IMG[k] = im; });
+  Object.keys(SRC).forEach(function (k) { if (k.indexOf('g_') === 0) return; var im = new Image(); im.src = SRC[k]; IMG[k] = im; });   /* 立繪（g_）只在對話視窗用 <img> 顯示，開場不預先下載（約省 750 KB，低階手機效能 2026-12-01） */
   /* 主角造型（主角是成年女子）：a 是黑色短髮，其他放在 chibi/look_<代號>/；用到才下載。第三人稱事件圖的主角也照這個畫 */
   var LOOKS = { a: '黑色短髮・褐眼', b: '棕色雙辮・綠眼', c: '銀白長髮・藍眼', d: '紅棕馬尾・琥珀眼', e: '粉色丸子頭・粉眼', f: '黑色盤髮・紫眼' };
   var LOOK_IDS = Object.keys(LOOKS);
@@ -6918,9 +6918,18 @@
 
   /* ---------- 畫面 ---------- */
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
-  var dpr = 1, vw = 0, vh = 0, zoom = 1, camX = 0, camY = 0;
+  var dpr = 1, vw = 0, vh = 0, zoom = 1, camX = 0, camY = 0, PAD_AT = -1, PAD_T = 0, PAD_B = 0;
+  /* 低階手機（Alsea 2026-12-01）：畫布解析度最高 2 倍；實測一直卡（平均不到 40 格）就降到 1.5 倍並記在這台手機（畫面幾乎看不出差別，鎮上格數約多五成） */
+  var LOWRES = (function () { try { return localStorage.getItem('farm_lowres') === '1'; } catch (e) { return false; } })(), FPS_T = 0, FPS_N = 0;
+  function fpsWatch(dt) {
+    if (LOWRES || !veil.hidden || dt > 0.5) { FPS_T = 0; FPS_N = 0; return; }   /* 開著視窗、切到背景回來都不算 */
+    FPS_T += dt; FPS_N++;
+    if (FPS_T < 5) return;
+    if (FPS_N / FPS_T < 40 && (window.devicePixelRatio || 1) > 1.5) { LOWRES = true; try { localStorage.setItem('farm_lowres', '1'); } catch (e) { /* 略過 */ } resize(); }
+    FPS_T = 0; FPS_N = 0;
+  }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5); vw = window.innerWidth; vh = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, LOWRES ? 1.5 : 2); PAD_AT = -1; vw = window.innerWidth; vh = window.innerHeight;
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     var across = vw < 640 ? 9 : 15;
     zoom = Math.min(vw / (across * TS), vh / (9.5 * TS));
@@ -7675,7 +7684,7 @@
     camX = mapW <= viewW ? (mapW - viewW) / 2 : Math.max(0, Math.min(mapW - viewW, P.px * TS + TS / 2 - viewW / 2));
     /* 上面日期列、下面工具列會蓋住地圖邊緣（出口就在邊上）：鏡頭可以多捲出這兩塊，邊緣那排才看得到、點得到 */
     var padT = 0, padB = 0;
-    if (mapH > viewH) { var hb = document.getElementById('hudTog'), hq = document.getElementById('hQuest'), hh = document.getElementById('hHand'), tb = document.getElementById('tools'); padT = Math.max(hb ? hb.getBoundingClientRect().bottom : 0, hq && hq.getClientRects().length ? hq.getBoundingClientRect().bottom : 0, hh && hh.getClientRects().length ? hh.getBoundingClientRect().bottom : 0) / zoom;   /* 常駐目標列也算進去，地圖最上排才點得到 */ padB = tb && tb.getClientRects().length ? Math.max(0, vh - tb.getBoundingClientRect().top) / zoom : 0;   /* 工具列是 fixed，offsetParent 永遠是 null，不能拿來判斷 */ }
+    if (mapH > viewH) { if (now - PAD_AT > 0.5 || PAD_AT > now) { PAD_AT = now; var hb = document.getElementById('hudTog'), hq = document.getElementById('hQuest'), hh = document.getElementById('hHand'), tb = document.getElementById('tools'); PAD_T = Math.max(hb ? hb.getBoundingClientRect().bottom : 0, hq && hq.getClientRects().length ? hq.getBoundingClientRect().bottom : 0, hh && hh.getClientRects().length ? hh.getBoundingClientRect().bottom : 0 );   /* 常駐目標列也算進去，地圖最上排才點得到 */ PAD_B = tb && tb.getClientRects().length ? Math.max(0, vh - tb.getBoundingClientRect().top) : 0;   /* 工具列是 fixed，offsetParent 永遠是 null，不能拿來判斷 */ } padT = PAD_T / zoom; padB = PAD_B / zoom; }   /* 每幀量 DOM 會逼瀏覽器重排：半秒量一次就好（低階手機效能 2026-12-01） */
     camY = mapH <= viewH ? (mapH - viewH) / 2 : Math.max(-padT, Math.min(mapH - viewH + padB, P.py * TS + TS / 2 - viewH / 2));
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * dpr * zoom, -camY * dpr * zoom);
     var x0 = Math.max(0, Math.floor(camX / TS)), y0 = Math.max(0, Math.floor(camY / TS));
@@ -7723,7 +7732,7 @@
     now += dt;
     if (fade > 0) fade = Math.max(0, fade - dt * 3.5);
     if (veil.hidden) { S.minutes += dt; if (S.minutes >= 1440) { newDay(true); return; } }
-    tipTick();
+    if (Math.floor(now) !== Math.floor(now - dt)) tipTick();   /* 一秒看一次就夠 */
     if (P.act > 0) P.act = Math.max(0, P.act - dt);
     if (P.hold > 0) P.hold -= dt;
     stepBugs(dt); stepAnimals(dt); stepCrew(dt); stepWalkers(dt); stepHand(dt);
@@ -7756,8 +7765,8 @@
     var ct = clockText(); if (ct !== clockShown) { clockShown = ct; document.getElementById('hClock').textContent = ct; }
   }
   function loop(ts) {
-    var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
-    step(dt); render();
+    var raw = (ts - last) / 1000 || 0, dt = Math.min(0.05, raw); last = ts;
+    step(dt); render(); fpsWatch(raw);
     requestAnimationFrame(loop);
   }
   function boot(state) {
