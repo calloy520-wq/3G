@@ -1162,7 +1162,7 @@ function farmDirOthers_(arr, allowed) {
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
   const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, FARM_PARTY_MAX_);
-  const bed = !!(ctx && ctx.kind === 'bed'), love = bed && !!(ctx && ctx.love === true && ctx.adult === true), couple = !!(ctx && ctx.kind === 'couple'), family = !!(ctx && ctx.kind === 'family'), feast = !!(ctx && ctx.kind === 'feast'), hand = !!(ctx && ctx.kind === 'hand'), talk = couple || family || feast || hand;
+  const bed = !!(ctx && ctx.kind === 'bed'), love = bed && !!(ctx && ctx.love === true && ctx.adult === true), couple = !!(ctx && ctx.kind === 'couple'), family = !!(ctx && ctx.kind === 'family') && list.length === 2 && list.indexOf('qianmom') >= 0 && list.indexOf('qiandau') >= 0,   /* 母女提示詞只給錢家兩人（實測：別人泡完溫泉按「大家一起聊」被當成母女，全員只回預設句） */ feast = !!(ctx && ctx.kind === 'feast'), hand = !!(ctx && ctx.kind === 'hand'), talk = couple || family || feast || hand;
   const lovers = love && ctx.wives === false;   /* 牽手帶來親熱的人不一定都是妻子 */
   if (list.length < (bed ? 1 : 2)) throw new Error('要兩個人以上才能一起聊');
   const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
@@ -1195,10 +1195,12 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     '【現在】玩家剛說（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」' + FARM_SHORT_READ_
   ].filter(Boolean).join('\n');
   const out = callOpenRouterJson_(system, user, { model: FARM_CHAT_MODEL_, temperature: 0.7, maxTokens: list.length > 2 ? 5000 : 3200 });
+  /* AI 偶爾直接回一個陣列、或把 lines 包在別的欄位：都認得（實測：溫泉群聊全員只回預設句） */
+  const outLines = Array.isArray(out) ? out : Array.isArray(out && out.lines) ? out.lines : (out && typeof out === 'object' && Object.keys(out).map(function (k) { return out[k]; }).filter(Array.isArray)[0]) || [];
   const got = {}, cardPeople = [];   /* cardPeople：群聊場景小卡（每人此刻的動作、穿著、有沒有接受），給生圖導演 */
   /* AI 有時把角色代號寫成中文名字：用名字也認得 */
   const toId = function (v) { return farmCastId_(v, list); };
-  (Array.isArray(out && out.lines) ? out.lines : []).forEach(function (l) {
+  outLines.forEach(function (l) {
     const id = toId(l && l.id);
     if (list.indexOf(id) < 0 || got[id]) return;
     let delta = Math.round(Number(l.affinity)); if (!isFinite(delta)) delta = 1;
@@ -1207,7 +1209,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     got[id] = { id: id, reply: farmYouWords_(farmNoKidTalk_(String(l.reply || '').trim().slice(0, 220)), c.gender) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
   });
   const lines = list.map(function (id) { return got[id] || { id: id, reply: '（笑著往妳身邊靠了靠）', mood: 'smile', affinity: 1, summary: String(cs[id] && cs[id].summary || '').slice(0, 400) }; });
-  const order = (Array.isArray(out && out.lines) ? out.lines : []).map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
+  const order = outLines.map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
   lines.sort(function (a, b) { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   const pos = String(out && out.pos || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 120);
@@ -1227,7 +1229,7 @@ function farmParenYou_(reply, pname, gname, gender) {
     let t = m;
     if (pn.length >= 2) t = t.split(pn).join(you);
     if (gn.length >= 2) t = t.split('她' + gn).join('她').split(gn).join('她');
-    return t.replace(/她兩人/g, '兩人').replace(/(看向|看著|望著|盯著|對著)對方/g, '$1' + you);
+    return t.replace(/她兩人/g, '兩人').replace(/（她並肩/g, '（兩人並肩').replace(/(看向|看著|望著|盯著|對著)對方/g, '$1' + you);
   });
 }
 function farmYouWords_(t, gender) {
@@ -1591,7 +1593,7 @@ function farmKissLock_(d, ctx) {
   if (!ctx.kiss && !all.some(function (p) { return /\bincoming kiss\b/i.test(p.action || ''); })) return d;
   const tongue = /舌|口水|唾液/.test([ctx.msg, ctx.reply, c.doing, c.touch].join(' ')) || all.some(function (p) { return /\btongue\b|\bsaliva\b/i.test(p.action || ''); });
   const down = solo && /\b(lying on back|on back)\b/i.test(d.action || '');   /* 她躺著、玩家在上：從上往下（樣張 3） */
-  const base = ['facing viewer', 'looking at viewer', 'incoming kiss', 'half-closed eyes'].concat(tongue ? ['tongue out', 'saliva trail'] : []);
+  const base = ['facing viewer', 'looking at viewer', 'incoming kiss', 'half-closed eyes'].concat(tongue ? ['tongue out', 'saliva trail'] : []).concat(tongue && farmFeedKind_(ctx.msg) === 'saliva' ? ['saliva drip', 'saliva string'] : []);   /* 餵口水 */
   all.forEach(function (p) { p.action = (solo ? (down ? ['lying on back', 'on bed'] : ['leaning forward', 'head tilt']) : []).concat(base).join(', '); });
   d.eyes = solo ? 'close-up, face focus' + (down ? ', from above' : '') : 'close-up, face focus, faces close together, all looking at viewer';
   d.scene = String(d.scene || '').split(/\s*,\s*/).filter(function (x) { return x && !FARM_KISS_FRAME_RE_.test(x); }).join(', ');
@@ -1693,6 +1695,24 @@ function farmHairApart_(chars) {
 }
 /* 舌吻多人：每人自己的負面擋互親（樣張 9 張 0 張互親） */
 const FARM_KISS_CHAR_UC_ = 'kissing, french kiss, profile, facing another, looking at another, licking another';
+/* 多人補位的場面：看導演寫的場景與動作字（kiss 旗標優先） */
+function farmGroupKind_(d) {
+  const t = [d.scene, d.action, d.player_action].concat((d.others || []).map(function (o) { return o && o.action; })).join(' ').toLowerCase();
+  if (d.kiss || /\bkiss|kissing/.test(t)) return 'kiss';
+  if (/hot spring|onsen|bath|water|soak/.test(t)) return 'spa';
+  if (/\bbed\b|futon|lying|pillow|sheets/.test(t)) return 'bed';
+  return 'row';
+}
+/* 補位座標（第一個是主角她）：y 一律在 0.5～0.7（y<0.5 會被畫成後排小人）；x 彼此至少差 0.12，不然下面的「同一直線錯開」會把位置推亂 */
+function farmGroupSlots_(kind, n) {
+  const P = {
+    bed: [{ x: 0.45, y: 0.6 }, { x: 0.25, y: 0.65 }, { x: 0.75, y: 0.65 }, { x: 0.6, y: 0.5 }],
+    kiss: [{ x: 0.5, y: 0.6 }, { x: 0.35, y: 0.5 }, { x: 0.65, y: 0.5 }, { x: 0.8, y: 0.65 }],
+    spa: [{ x: 0.5, y: 0.5 }, { x: 0.25, y: 0.6 }, { x: 0.75, y: 0.6 }, { x: 0.38, y: 0.7 }]
+  }[kind];
+  if (P && n <= P.length) return P.slice(0, n).map(function (s) { return { x: s.x, y: s.y }; });
+  const row = []; for (let i = 0; i < n; i++) row.push({ x: 0.2 + 0.6 * i / (n - 1), y: 0.55 }); return row;
+}
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: farmGear_(charId, d.outfit, d), expression: d.expression || g.expr, action: d.action || '' };
@@ -1703,7 +1723,8 @@ function farmImgPrompt_(charId, d, third, look) {
   const girls = 1 + others.length + (third && !male ? 1 : 0), boys = male ? 1 : 0, n = girls + boys;
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
-  let uc = FARM_IMG_YOUNG_UC_ + (third ? '' : ', 1boy, ' + (girls + 1) + 'girls');   /* 第一人稱擋多出來的人：負面放 1boy 和比實際多一位的人數（Alsea 2026-11-30） */
+  let uc = FARM_IMG_YOUNG_UC_ + (third ? '' : ', 1boy, ' + (girls + 1) + 'girls');
+  if (/blossom/i.test(d.scene || '') && !/fruit|peaches\b/i.test(d.scene || '')) uc += ', fruit';   /* 桃花林被畫成花和桃子一起長（實測 2026-12-01）：開花的場景擋水果 */   /* 第一人稱擋多出來的人：負面放 1boy 和比實際多一位的人數（Alsea 2026-11-30） */
   const more = []; for (let k = girls + 1; k <= 5; k++) more.push(k + 'girls');
   if (third) uc += ', ' + more.concat(['6+girls', 'crowd', 'background people']).join(', ');   /* 第三人稱擋背景小人（溫泉最常見）：負面放比實際多的人數＋人群（Alsea 2026-11-30 試做） */
   /* 單人圖加 solo：市集、溫泉不會冒出背景路人（Alsea 2026-11-30） */
@@ -1713,6 +1734,11 @@ function farmImgPrompt_(charId, d, third, look) {
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
+  }
+  /* 3 人以上有人沒給位置：NovelAI 會把她塞到後排，只剩一顆頭（實測 2026-12-01 四人同床的冷月）。沒位置的人照場面補：床上左右夾著＋上方一位、親吻圍在她臉旁、溫泉圍一圈，其他才排一列（Alsea 2026-12-01：不要每張都像一排香腸） */
+  if (chars.length >= 3 && chars.some(function (c) { return !c.center; })) {
+    const slots = farmGroupSlots_(farmGroupKind_(d), chars.length);
+    chars.forEach(function (c) { if (c.center) return; const i = slots.findIndex(function (s) { return !chars.some(function (o) { return o.center && Math.abs(o.center.x - s.x) < 0.1 && Math.abs(o.center.y - s.y) < 0.1; }); }); c.center = i >= 0 ? slots.splice(i, 1)[0] : { x: 0.5, y: 0.55 }; });
   }
   /* 兩人上下疊在同一條直線（x 相同）會被畫成上下兩格漫畫，導演偶爾還把兩人放在同一點：左右錯開。高度照導演給的不動（推倒時導演把上面的人放上面，以前這裡拉成同高就變成並躺） */
   if (!kissX) chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: c.center.y }; o.center = { x: x + 0.1, y: o.center.y }; } }); });
@@ -1754,6 +1780,27 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   return out;
 }
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……導演讀事件劇情；失敗才用事件的預設畫面
+/* 成親圖固定畫喜堂＋每人一套紅嫁衣（留她的招牌特徵），導演只決定鏡頭、表情、動作（Alsea 2026-12-01：求婚圖穿什麼、在哪都不固定，一言難盡） */
+const FARM_WED_SCENE_ = 'wedding chamber, red candles, double happiness symbol, red lanterns, red silk curtains, warm candlelight, indoors';
+const FARM_WED_BASE_ = 'red wedding hanfu, gold embroidery';
+const FARM_WED_OUTFIT_ = {
+  hongling: 'gold shoulder armor, red sash, phoenix crown', xue: 'white inner collar, silver embroidery, silver phoenix crown, forehead mark',
+  cuiwei: 'green hair ribbon, red bridal veil', seed: 'yellow hair ribbon, flower crown', ranch: 'floral embroidery, blue sash, red bridal veil',
+  carpenter: 'gold hair stick, red bridal veil', mayor: 'white collar, green jade hairpin, phoenix crown', tavern: 'off shoulder, gold hairpin, earrings, red bridal veil',
+  casino: 'mandarin collar, dragon and phoenix embroidery, yellow hair ribbons', black: 'dark purple outer robe, sheer red veil covering lower face',
+  xiangning: 'white inner robe, black hair bow, gold hairpin, red bridal veil', meier: 'see-through red sleeves, gold armlet, hair bell, red bridal veil',
+  lengyue: 'mandarin collar, silver trim, crescent moon hair ornament, sheer red veil', scar: 'crossed collar, red sash, red neckerchief, bandaged forearms',
+  qianmom: 'white fur shawl, gold phoenix crown', qiandau: 'yellow hair ribbons, flower hair ornament, red bridal veil', doctor: 'black collar, silver hairpin, red bridal veil',
+  smith: 'rolled up sleeves, red headscarf', xiaotao: 'flower hair ornament, red bridal veil', madam: 'black outer robe, red spider lily hair ornament, phoenix crown'
+};
+function farmWedOutfit_(id) { return FARM_WED_BASE_ + (FARM_WED_OUTFIT_[id] ? ', ' + FARM_WED_OUTFIT_[id] : ', red bridal veil'); }
+function farmWedLock_(d, charId, third) {
+  d.scene = FARM_WED_SCENE_;
+  d.outfit = farmWedOutfit_(charId);
+  (d.others || []).forEach(function (o) { if (o && o.id) o.outfit = farmWedOutfit_(o.id); });
+  if (third) d.player_outfit = FARM_WED_BASE_;
+  return d;
+}
 function farmEventImage(name, charId, eventId, adult, look, ctx) {
   farmSetStyle_(ctx && ctx.style);
   farmSetModel_(!!(ctx && ctx.v45));
@@ -1764,6 +1811,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   const c = Object.assign({}, ctx || {}, { event: ev, look: look , pname: farmCleanName_(name) }), third = c.view === 'third';
   const d = farmDirect_(g, c, adult) || { scene: ev.scene, outfit: ev.outfit, expression: ev.expr, action: third ? '' : ev.action, player_action: third ? ev.player || '' : '', others: (c.others || []).map(function (id) { return { id: id }; }) };
   d.others = farmDirOthers_(d.others, c.others);
+  if (eventId === 'wedding') farmWedLock_(d, charId, third);
   const out = farmImgDraw_(name, charId, d, third, look, adult, 0);
   out.shot = { scene: d.scene || '', outfit: d.outfit || '', action: d.action || '', who: d.others.map(function (o) { return o.id; }) };
   return out;

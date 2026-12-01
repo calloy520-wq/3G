@@ -47,6 +47,34 @@ test('括號旁白：玩家名字換成妳、她自己的名字換成她、括�
   assert.strictEqual(c.farmParenYou_('阿禾，別鬧。（她兩人並肩躺在床上，錢金鈴被阿禾緊緊摟在懷裡）', '阿禾', '錢金鈴', 'f'), '阿禾，別鬧。（兩人並肩躺在床上，她被妳緊緊摟在懷裡）');
   assert.strictEqual(c.farmParenYou_('嗯（她眼神專注地看向對方）', '阿禾', '程婉', 'm'), '嗯（她眼神專注地看向你）');
 });
+test('多人沒給位置：床上左右夾＋上方、溫泉圍一圈、親吻圍在臉旁，其他才排一列（不像一排香腸）', () => {
+  const c = load();
+  const at = sc => c.farmImgPrompt_('hongling', { scene: sc, others: [{ id: 'meier' }, { id: 'lengyue' }] }, true, '').chars.map(x => x.center.x + ',' + x.center.y).join(' ');
+  assert.strictEqual(at('on bed'), '0.45,0.6 0.25,0.65 0.75,0.65 0.6,0.5');
+  assert.strictEqual(at('hot spring'), '0.5,0.5 0.25,0.6 0.75,0.6 0.38,0.7');
+  assert.strictEqual(at('village square').split(' ').every(p => p.endsWith(',0.55')), true);
+});
+test('戀人 Q 版真的牽手：被牽的人跟在旁邊走、手之間連線、頭上愛心', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/c\.tx = L\.x \+ c\.side \* 0\.8; c\.ty = L\.y;/.test(h));
+  assert.ok(/wq\.link = id; wq\.linkT = T;/.test(h));
+  assert.ok(/ctx\.fillText\('♥', \(a\.x \+ b\.x\) \/ 2/.test(h));
+});
+test('衣服半脫拿掉盔甲頭冠、括號「她並肩」改兩人、開花場景擋水果', () => {
+  const c = load();
+  assert.strictEqual(c.farmShotWear_('open', '', 'pink hanfu, red sash, gold shoulder armor'), 'pink hanfu, red sash, open clothes, off shoulder');
+  assert.strictEqual(c.farmParenYou_('嗯（她並肩行走）', '阿禾', '燕紅綾', 'f'), '嗯（兩人並肩行走）');
+  assert.ok(/, fruit$/.test(c.farmImgPrompt_('hongling', { scene: 'peach blossoms, orchard', others: [{ id: 'meier' }] }, false, '').uc));
+});
+test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件（兜帽）', () => {
+  const c = load();
+  const d = c.farmWedLock_({ scene: 'street', outfit: 'dark purple cloak', others: [{ id: 'lengyue', outfit: 'black dress' }] }, 'black', true);
+  assert.ok(/wedding chamber/.test(d.scene));
+  assert.ok(/red wedding hanfu/.test(d.outfit) && /red wedding hanfu/.test(d.others[0].outfit) && /crescent moon/.test(d.others[0].outfit));
+  assert.ok(/red wedding hanfu/.test(d.player_outfit));
+  const p = c.farmImgPrompt_('black', d, true, 'girl');
+  assert.ok(!/hood up/.test(JSON.stringify(p)));
+});
 test('parseJsonLoose_ 去除 ```json 圍欄', () => {
   const c = load();
   assert.strictEqual(c.parseJsonLoose_('```json\n{"a":1}\n```').a, 1);
@@ -473,6 +501,15 @@ test('farm：群聊 AI 把代號寫成中文名字也認得', () => {
   const r = load(st).farmGroupChat('小紅', ['tavern', 'casino'], '妳們怎麼在一起的？', {}, { kind: 'couple' });
   assert.deepStrictEqual(r.lines.map(l => l.id).join(','), 'casino,tavern');
   assert.strictEqual(r.lines[0].reply, '是她出老千'); assert.strictEqual(r.lines[1].affinity, 3);
+});
+
+test('farm：群聊 AI 直接回陣列也認得；不是錢家兩人不用母女提示詞', () => {
+  const st = farmStubs(); let sent = [];
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { sent.push(JSON.parse(o.payload)); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify([{ id: 'lengyue', reply: '……嗯。', mood: 'shy', affinity: 2 }, { id: '蘇媚兒', reply: '好呀～', mood: 'laugh', affinity: 3 }]) } }] })); } };
+  const r = load(st).farmGroupChat('小紅', ['lengyue', 'meier'], '一起泡吧', {}, { kind: 'family', place: '溫泉' });
+  assert.strictEqual(r.lines[0].reply, '……嗯。'); assert.strictEqual(r.lines[1].reply, '好呀～');
+  assert.ok(!sent[0].messages[0].content.includes('錢家母女'));
 });
 
 test('farm：智能合成——價格照材料算、只扣放進去的材料、做不出來不扣', () => {
@@ -1557,6 +1594,14 @@ test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；�
   assert.ok(/incoming kiss, half-closed eyes, tongue out, saliva trail$/.test(k.prompt));
   assert.ok(!/another|player|mutual#/.test(k.prompt)); assert.strictEqual(k.chars, null); assert.strictEqual(k.land, false);
   assert.ok(/1boy, 2girls, pov hands/.test(k.uc));
+  /* 餵口水：她俯身在上，舌尖垂下口水；第三人稱多 saliva swap */
+  const fd = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', tongue: true, feed: 'saliva' }), ctx, look);
+  assert.ok(/from below/.test(fd.prompt) && /leaning over viewer, looking down at viewer, tongue out, saliva drip, saliva string/.test(fd.prompt) && !/another|mutual#/.test(fd.prompt));
+  const med = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', feed: 'medicine', doer: 'partner', stage: 'lie' }), ctx, look);
+  assert.ok(/lying on back/.test(med.prompt) && /sick/.test(med.prompt) && !/another|mutual#/.test(med.prompt));
+  assert.strictEqual(c.farmFeedKind_('我餵妳口水'), 'saliva'); assert.strictEqual(c.farmFeedKind_('把口水渡進她嘴裡'), 'saliva');
+  assert.strictEqual(c.farmFeedKind_('我含著湯藥口對口餵她'), 'medicine'); assert.strictEqual(c.farmFeedKind_('嘴對嘴餵藥'), 'medicine');
+  assert.strictEqual(c.farmFeedKind_('把桂花糕嚼碎了餵她'), 'food'); assert.strictEqual(c.farmFeedKind_('舌吻她'), '');
   /* 她躺著、玩家在上：從上往下 */
   assert.ok(/from above.*lying on back/.test(c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', over: 'woman_below', stage: 'lie' }), ctx, look).prompt));
   /* 膝枕（玩家枕她腿）：由下往上 */
@@ -1610,6 +1655,6 @@ test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱�
   assert.ok(/ids\.length >= PARTY_MAX\) return toast\('最多牽/.test(h));
   assert.ok(/return HAND\.ids\.length \? out\.filter\(function \(w\) \{ return !inHand\(w\.id\); \}\) : out;/.test(h));
   assert.ok(/indexOf\('qianmom'\) >= 0 && ids\.indexOf\('qiandau'\) >= 0\) return false;/.test(h));
-  assert.ok(/t\.g \? \{ u: '（她沒細說，只知道：'/.test(h));
+  assert.ok(/u: '（她沒細說，只知道：' \+ \(t\.g \?/.test(h));
   assert.ok(/handArrive\(\); fade = 1;/.test(h));
 });
