@@ -3183,7 +3183,7 @@
     if (b.dataset.hand) return handToggle(b.dataset.hand);
     if (b.dataset.handoff) { if (b.dataset.handoff === '*') { HAND.ids = []; WALK_KEY = ''; toast('放開了大家的手'); } else handToggle(b.dataset.handoff); return handIds().length ? openHand() : closePanel(); }
     if (b.dataset.handtalk || b.dataset.handlove) return handGo(!!b.dataset.handlove);
-    if (b.dataset.loveat) { if (LOVE_AT !== b.dataset.loveat) { LOVE_AT = b.dataset.loveat; GROUP.shot = null; GROUP.img = ''; GROUP.log.push({ who: 'me', t: '（帶著大家換到' + LOVE_PLACES[loveAt()][1] + '）' }); } return openGroupChat(); }
+    if (b.dataset.loveat) { if (LOVE_AT !== b.dataset.loveat) { LOVE_AT = b.dataset.loveat; GROUP.shot = null; GROUP.img = ''; GROUP.log.push({ who: 'me', t: '（帶著大家換到' + LOVE_PLACES[loveAt()][1] + '）' }); if (GROUP_HAND) handMove(loveAt()); } return openGroupChat(); }
     if (b.dataset.group) { GROUP_HAND = false; BED_LOVE = b.dataset.love === '1' && adultOn(); if (BED_LOVE) LOVE_AT = 'bed'; GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : b.dataset.group === 'family' ? 'family' : b.dataset.group === 'feast' ? 'feast' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
     if (b.dataset.gchat) return groupChat();
     if (b.dataset.scene) { closePanel(); return playScene(b.dataset.scene); }
@@ -5440,8 +5440,8 @@
     if (id === 'barn') return 'barn';
     if (id === 'village') { var bk = TOWN_BUILDINGS.filter(function (b) { return HAND_SPOTS[b.id] && P.x >= b.x - 1 && P.x <= b.x + b.w && P.y >= b.y && P.y <= b.y + bldH(b) + 1; })[0]; if (bk) return bk.id; }   /* 站在店門口一帶＝帶她進店裡 */
     if (id === 'farm' && S.spring > 0 && P.x >= SPRING.x0 - 2 && P.x <= SPRING.x1 + 2 && P.y >= SPRING.y0 - 2 && P.y <= SPRING.y1 + 2) return 'spa';
-    if (id === 'farm' || id === 'village') for (var y = P.y - 2; y <= P.y + 2; y++) for (var x = P.x - 2; x <= P.x + 2; x++) if (getT(x, y) === 'w') return 'river';
     if (id === 'village' && (M.decoList || []).some(function (d) { return d.k === 'decor:peach' && Math.abs(d.x - P.x) <= 2 && Math.abs(d.y - P.y) <= 2; })) return 'peach';
+    if (id === 'farm' || id === 'village') for (var y = P.y - 2; y <= P.y + 2; y++) for (var x = P.x - 2; x <= P.x + 2; x++) if (getT(x, y) === 'w') return 'river';
     if (id === 'farm' && P.x >= FIELD.x0 - 1 && P.x <= FIELD.x1 + 1 && P.y >= FIELD.y0 - 1 && P.y <= FIELD.y1 + 1) return 'field';
     if (id === 'farm' && P.x >= FOREST.x0 && P.x <= FOREST.x1 && P.y >= FOREST.y0 && P.y <= FOREST.y1) return 'forest';
     return id === 'village' ? 'town' : 'farm';
@@ -5488,6 +5488,13 @@
       '<div class="btns" style="flex-wrap:wrap"><button class="main" type="button" data-handtalk="1">💬 在這裡聊</button>' + (love ? '<button type="button" data-handlove="1">🔥 在這裡親熱</button>' : '') + '</div>' +
       '<h3>放開手</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (x) { return '<button type="button" data-handoff="' + x + '">' + CAST[x].name + '</button>'; }).join('') + (ids.length > 1 ? '<button type="button" data-handoff="*">全部</button>' : '') + '</div>' +
       '<div class="btns"><button type="button" data-close>繼續走</button></div>');
+  }
+  /* 牽手親熱中按「換地方」：妳和牽著的人真的一起過去（聊完就在那裡） */
+  function handMove(k) {
+    var to = { bed: ['house', MAPS.house.entry.x, MAPS.house.entry.y - 1], spa: ['farm', SPRING.x0 - 1, SPRING.y0], hill: ['hill', 12, 10], beach: ['beach', 16, 12], river: ['village', 28, 21], peach: ['village', 22, 21] }[k];
+    if (!to || handSpot() === k) return;
+    enterMap(to[0], to[1], to[2], 'down');
+    for (var r = 0; r < 5; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) { var x = to[1] + dx, y = to[2] + dy; if (walkable(x, y) && !M.warps[idx(x, y)]) { placePlayer(x, y, 'down'); handArrive(); return; } }
   }
   function handGo(love) {
     var ids = handIds(), k = handSpot(); if (!ids.length) return closePanel();
