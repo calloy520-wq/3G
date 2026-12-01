@@ -1020,10 +1020,10 @@
   ]
  },
  "h_hcake": {
-  "item": "honey castella sponge cake slice",
-  "look": "golden brown top, fluffy yellow inside, on a small plate",
+  "item": "honey castella cake",
+  "look": "rectangular block, golden brown top crust, fluffy yellow sponge sides, on a wooden board",
   "marks": [
-   "honey drizzle"
+   "honeycomb piece on top"
   ]
  },
  "k_quilt": {
