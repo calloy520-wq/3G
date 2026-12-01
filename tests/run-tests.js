@@ -463,7 +463,7 @@ test('farm：原本一對的戀人——一對一提示詞知道另一半，三�
   assert.ok(sf.includes('錢家母女') && sf.includes('領養') && !sf.includes('相愛多年的戀人') && sent[nf].messages[1].content.includes('黃金樓'), '母女三人聊：照劇情寫成養母女、不寫成戀人');
   sent = []; c.farmChat('小紅', 'qiandau', '寶兒好', { aff: 50, family: { id: 'qianmom', aff: 60, summary: '玩家常來梨樹下喝茶', turns: [{ u: '金鈴姊今天辛苦了', a: '還好' }] } });
   const uq = sent[0].messages[1].content;
-  assert.ok(uq.includes('把你從小養大的娘') && uq.includes('錢金鈴那邊的近況') && uq.includes('玩家常來梨樹下喝茶') && !uq.includes('一對戀人'), '母女一對一聊天互通近況');
+  assert.ok(uq.includes('十年前把你撿回家的人') && uq.includes('錢金鈴那邊的近況') && uq.includes('玩家常來梨樹下喝茶') && !uq.includes('一對戀人'), '母女一對一聊天互通近況');
 });
 
 test('farm：群聊 AI 把代號寫成中文名字也認得', () => {
@@ -901,7 +901,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(m[0].content.includes('叫主角「兄弟」') && m[0].content.includes('他常拿出'), '男主角換稱呼');
   /* 條目：照進度 */
   m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: [] });
-  assert.ok(m[1].content.includes('鎮上相關的事') && m[1].content.includes('一個人撐了二十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
+  assert.ok(m[1].content.includes('鎮上相關的事') && m[1].content.includes('一個人撐了十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
   m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: ['c5', 'qian', '亂寫'] });
   assert.ok(m[1].content.includes('被官府收走'), '倒台後才帶查封');
   assert.ok(m[0].content.includes('如今在醉月酒館當帳房'), '支線後用原本的人設');
