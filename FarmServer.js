@@ -1797,11 +1797,11 @@ const FARM_WED_OUTFIT_ = {
   smith: 'rolled up sleeves, red headscarf', xiaotao: 'flower hair ornament, red bridal veil', madam: 'black outer robe, red spider lily hair ornament, phoenix crown'
 };
 function farmWedOutfit_(id) { return FARM_WED_BASE_ + (FARM_WED_OUTFIT_[id] ? ', ' + FARM_WED_OUTFIT_[id] : ', red bridal veil'); }
-function farmWedLock_(d, charId, third) {
+function farmWedLock_(d, charId, third, male) {
   d.scene = FARM_WED_SCENE_;
   d.outfit = farmWedOutfit_(charId);
   (d.others || []).forEach(function (o) { if (o && o.id) o.outfit = farmWedOutfit_(o.id); });
-  if (third) d.player_outfit = FARM_WED_BASE_;
+  if (third) d.player_outfit = FARM_WED_BASE_ + (male ? ', groom, hanfu robe' : '');   /* 男主角是新郎：寫明 groom，免得被畫成新娘打扮 */
   return d;
 }
 function farmEventImage(name, charId, eventId, adult, look, ctx) {
@@ -1814,7 +1814,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   const c = Object.assign({}, ctx || {}, { event: ev, look: look , pname: farmCleanName_(name) }), third = c.view === 'third';
   const d = farmDirect_(g, c, adult) || { scene: ev.scene, outfit: ev.outfit, expression: ev.expr, action: third ? '' : ev.action, player_action: third ? ev.player || '' : '', others: (c.others || []).map(function (id) { return { id: id }; }) };
   d.others = farmDirOthers_(d.others, c.others);
-  if (eventId === 'wedding') farmWedLock_(d, charId, third);
+  if (eventId === 'wedding') farmWedLock_(d, charId, third, farmIsMale_(look));
   const out = farmImgDraw_(name, charId, d, third, look, adult, 0);
   out.shot = { scene: d.scene || '', outfit: d.outfit || '', action: d.action || '', who: d.others.map(function (o) { return o.id; }) };
   return out;
