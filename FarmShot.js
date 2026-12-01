@@ -417,7 +417,7 @@ function farmShotThird_(s, ctx, look) {
 function farmShotPrompt_(s, ctx, look) {
   if (!s || s.v !== 2 || s.shot === 'other') return null;
   const p = s.third ? farmShotThird_(s, ctx || {}, look) : farmShotPov_(s, ctx || {});
-  if (p && s.people.some(function (x) { return x.wear === 'nude'; }) && !s.people.some(function (x) { return x.wear === 'towel'; })) p.uc += ', towel';   /* 全裸常被多畫一條毛巾 */
+  if (p && s.people.some(function (x) { return x.wear === 'nude'; }) && !s.people.some(function (x) { return x.wear === 'towel'; })) p.uc += ', towel, swimsuit, bikini';   /* 全裸常被多畫一條毛巾或泳裝 */
   return p;
 }
 /* 下一張的「上一張」：只記姿態與每人穿著（延續用），不記標籤。欄位名沿用舊版（前端只存 scene／outfit／action／who／player） */
