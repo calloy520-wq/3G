@@ -47,7 +47,9 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 流程：聊天 AI（回覆＋場景小卡，群聊也有小卡 `card.people`／`focus`）→ `farmShot_`（Gemini 只做選擇題，嚴格 JSON schema：鏡頭 talk／hug／rest／touch／other、誰動手、部位、前後上下、站坐躺水、每人角色與穿著）→ `farmShotPrompt_` 依鏡頭套模板（第一人稱 `farmShotPov_`、第三人稱 `farmShotThird_` 各自獨立）。
 - 導演不寫長相、不寫動作標籤；只有背景 `bg`、手上的事 `pose`、特殊服裝 `wear_tags` 三格自由寫，且會過濾。角色只能從在場名單的代號選，漏人自動補回。
 - **清單外（`other`：性行為、清單外部位、脫衣等）與導演失敗，整張圖退回舊導演 `farmDirect_`，舊流程不刪不改。** 開關 `FARM_SHOT_ON_`（`FarmServer.js`）。
-- 只測文字不出圖：`node tools/shot-test.js [--only 關鍵字] [--view pov|third] [--n 2]`（題庫 `tools/shot-cases.json`，逐格比對導演選的對不對）。出圖照舊用 `tools/story-img.js`。
+- touch 的 `by`：mouth（親）／tongue（舔）／nose／hand；部位含腋下、小腿、腳。背後抱＋手揉胸口＝touch/hand/chest/behind。小卡 `head` 寫誰枕誰的腿就強制膝枕。
+- 保險 `FARM_SHOT_SEX_RE_`：這一句出現性交、口交、性器官字眼就不問選擇題導演、直接走舊導演。**名單只放真正的性行為字眼**，全裸、舌吻、摸舔胸、同床、共浴、事後不要加進去（加了會讓一般親密場景退回舊導演）。
+- 只測文字不出圖：`node tools/shot-test.js [--only 關鍵字,關鍵字] [--view pov|third] [--n 2]`（題庫 `tools/shot-cases.json`，逐格比對導演選的對不對）。出圖照舊用 `tools/story-img.js`。
 
 ### 4.4 多人同框
 - 實測上限：6 人穩、10 人用官方寫法全對、19 人只畫出 16～17 人；遊戲同框建議她＋4 位以內。小特徵（髮飾、鈴鐺、那撮白髮）容易漏或跳到隔壁人頭上，挑髮色差最大的組合最穩。
