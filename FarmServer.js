@@ -1076,6 +1076,7 @@ function farmChat(name, genId, message, ctx) {
   /* 2026-12-01 回歸：AI 九成都不自己寫括號、全靠這裡補，所以補的這段也要像正式旁白：玩家換成妳／你，用小卡原文（不被 40 字截斷，超過 80 字切在逗號） */
   if (tier !== 3 && !/（[^）]+）/.test(reply) && card && card.doing) reply = reply + '（她' + farmDoingText_(out.card.doing, c.gender) + '）';
   reply = reply.split('她' + g.name).join('她');   /* 括號旁白偶爾寫成「她劉鐵英雙手叉腰」 ；小卡動作補進來時也會這樣 */
+  reply = farmParenYou_(reply, nm, g.name, c.gender);
   const mood = moods.indexOf(out && out.mood) >= 0 ? out.mood : 'smile';
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   let delta = Math.round(Number(out && out.affinity));
@@ -1169,6 +1170,17 @@ function farmTags_(s, max) { return String(s || '').replace(/[^a-zA-Z0-9 ,()_#'-
 
 /* 聊天文字：AI 偶爾還是叫主角「妳這孩子」「傻丫頭」，顯示前換成大人之間的說法（只換對主角的稱呼，說別人家孩子的不動） */
 /* 回覆顯示前把幕後用詞換掉（playthrough13：括號裡寫「她被玩家捧著臉」「靠在主角懷裡」）：玩家／主角 → 妳（男主角 → 你）。提示詞裡用「玩家」稱呼是必要的，所以在出口統一換 */
+/* 括號旁白是寫給玩家看的：裡面的玩家名字、「對方」換成妳（你），她自己的名字換成「她」，「她兩人」→「兩人」
+   （試玩 2026-12-01：「環住阿禾的腰」「看著測試小農說話」「錢金鈴被阿禾摟在懷裡」，小卡補進來的旁白最常這樣） */
+function farmParenYou_(reply, pname, gname, gender) {
+  const you = gender === 'm' ? '你' : '妳', pn = String(pname || ''), gn = String(gname || '');
+  return String(reply || '').replace(/（[^（）]*）/g, function (m) {
+    let t = m;
+    if (pn.length >= 2) t = t.split(pn).join(you);
+    if (gn.length >= 2) t = t.split('她' + gn).join('她').split(gn).join('她');
+    return t.replace(/她兩人/g, '兩人').replace(/(看向|看著|望著|盯著|對著)對方/g, '$1' + you);
+  });
+}
 function farmYouWords_(t, gender) {
   const you = gender === 'm' ? '你' : '妳';
   const r = String(t || '').replace(/(男|女)?(玩家|主角)(本人|自己)?/g, you);
