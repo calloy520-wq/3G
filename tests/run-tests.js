@@ -1876,3 +1876,28 @@ test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒�
   assert.ok(/if \(ids\.indexOf\('hongling'\) < 0\) ids\.push\('hongling'\)/.test(html), '燕紅綾一定能守店');
   ['c3_wait', 'c4_wait', 'c5_wait'].forEach(k => assert.ok(new RegExp("case '" + k + "': return '").test(html), k + ' 要有目標'));
 });
+test('Farm.html 任務簿與角色支線：20 位都有心願、說話的人存在、要的東西和地點都有、存檔相容、上方小條可以釘', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const blk = html.slice(html.indexOf('  var SIDE_Q = {'), html.indexOf('  function sideRec(id)'));
+  const SIDE_Q = new Function('gstate', 'story', 'S', blk + '; return SIDE_Q;')(() => ({}), () => ({}), {});
+  const castIds = [...html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GENERALS = CAST;')).matchAll(/^    ([a-z]+): \{ name:/gm)].map(m => m[1]);
+  assert.strictEqual(castIds.length, 20);
+  assert.deepStrictEqual(Object.keys(SIDE_Q).sort(), castIds.slice().sort());
+  const spots = html.slice(html.indexOf('  var HAND_SPOTS = {'), html.indexOf('  function handIds()'));
+  const hasGood = k => /^h_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ':\\s+\\{ name:').test(html) : /^k_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ': \\{ name:').test(html) : new RegExp("\\['" + k + "', '").test(html) || new RegExp('\\n    ' + k + ':\\s+\\{ name:').test(html);
+  Object.keys(SIDE_Q).forEach(id => {
+    const q = SIDE_Q[id];
+    assert.ok(q.name && q.ask && q.hint && q.lines.length >= 4, id);
+    assert.ok(q.hand || q.give || q.stat, id + ' 要有目標');
+    if (q.hand) assert.ok(new RegExp('\\n    ' + q.hand + ": \\['").test(spots), id + ' 地點 ' + q.hand);
+    Object.keys(q.give || {}).concat(q.gift ? [q.gift[0]] : []).forEach(k => assert.ok(hasGood(k), id + ' 東西 ' + k));
+    q.lines.forEach(l => assert.ok(l[0] === 'narr' || l[0] === 'me' || castIds.includes(l[0]), id + ' 說話的人 ' + l[0]));
+    q.lines.forEach(l => assert.ok(!/尋歡|服侍/.test(l[1]), id));
+  });
+  assert.ok(/if \(!d\.side \|\| typeof d\.side !== 'object'/.test(html) && /if \(typeof d\.track !== 'string'\) d\.track = '';/.test(html), 'migrate 補 side／track');
+  assert.ok(/qe\.hidden = !hg; if \(hg\) qe\.textContent = hg;/.test(html), '上方小條用 hudGoal');
+  assert.ok(/addEventListener\('click', openQuestBook\)/.test(html));
+  assert.ok(/\|\| sideCheck\(id, 1\)\);/.test(html) && /\|\| sideCheck\(id\); \}/.test(html), '送東西的支線接進「有劇情可以看」');
+  assert.ok(/ids\.filter\(sideReady\)/.test(html), '牽手到了地點有按鈕');
+});
+
