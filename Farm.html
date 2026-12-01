@@ -362,7 +362,7 @@
   /* 主角造型（主角是成年女子）：a 是黑色短髮，其他放在 chibi/look_<代號>/；用到才下載。第三人稱事件圖的主角也照這個畫 */
   var LOOKS = { a: '黑色短髮・褐眼', b: '棕色雙辮・綠眼', c: '銀白長髮・藍眼', d: '紅棕馬尾・琥珀眼', e: '粉色丸子頭・粉眼', f: '黑色盤髮・紫眼' };
   var LOOK_IDS = Object.keys(LOOKS);
-  /* 男主角：3 種體型，瀏海蓋住眼睛看不到臉；沒有預畫的 Q 版，上線版創角時當場畫（跟自己設計一樣） */
+  /* 男主角：3 種體型，瀏海蓋住眼睛看不到臉；預設（農家衣）立繪在 hero/m1～m3、Q 版只有走路一張 chibi/male_m1～m3/walk.webp（鋤地、澆水也用它） */
   var MALE_LOOKS = { m1: '壯碩', m2: '微胖', m3: '矮小' };
   var MALE_ICON = { m1: '💪', m2: '🍙', m3: '🌱' };
   function isMale() { return !!(typeof S !== 'undefined' && S && S.avatar && S.avatar.gender === 'm'); }
@@ -382,9 +382,9 @@
     GX_SWAP.forEach(function (p) { t = t.split(p[0]).join(p[1]); });
     return t.split('\uE000').join(KEEP_NI + '妳');
   }
-  function lookKey(look, act) { var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
-  function lookSrc(look, act) { var l = LOOKS[look] ? look : 'a', k = lookKey(l, act); return SRC[k] || ROOT + (l === 'a' ? 'chibi/player/' : 'chibi/look_' + l + '/') + act + '.webp'; }
-  function lookHero(look) { var l = LOOKS[look] ? look : 'a'; return SRC['hero_' + l] || ROOT + 'hero/' + l + '.webp'; }
+  function lookKey(look, act) { if (MALE_LOOKS[look]) return 'mk_' + look; var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
+  function lookSrc(look, act) { if (MALE_LOOKS[look]) return ROOT + 'chibi/male_' + look + '/walk.webp'; var l = LOOKS[look] ? look : 'a', k = lookKey(l, act); return SRC[k] || ROOT + (l === 'a' ? 'chibi/player/' : 'chibi/look_' + l + '/') + act + '.webp'; }
+  function lookHero(look) { var l = LOOKS[look] || MALE_LOOKS[look] ? look : 'a'; return SRC['hero_' + l] || ROOT + 'hero/' + l + '.webp'; }
   /* 外形：[髮型髮色眼睛, 預設衣服]（給 AI 畫圖用） */
   var LOOK_TAGS = {
     a: ['short black hair, bob cut, blunt bangs, brown eyes', 'light blue hanfu, white sash'],
@@ -426,8 +426,10 @@
   function cbLoad(sig) { try { return localStorage.getItem(cbKey(sig)) || ''; } catch (e) { return ''; } }
   function cbSave(sig, d) { try { localStorage.setItem(cbKey(sig), d); } catch (e) { /* 空間不夠就只放雲端 */ } }
   var MYCB = { sig: '', img: null, pending: false };
-  function chibiVer() { return S.avatar.cv && (S.avatar.chibiSig === avatarSig() || isMale()) ? S.avatar.cv : 0; }   /* 男主角沒有預設 Q 版：換了沒畫過的打扮，先沿用上一張自己的 Q 版（不退回女生預設造型） */
-  function meCbSig() { var s = avatarSig(); return isMale() && S.avatar.chibiSig && !cbLoad(s) ? S.avatar.chibiSig : s; }
+  /* 男主角的預設 Q 版只有農家衣：換了沒畫過的其他打扮，先沿用上一張自己的 Q 版（不要變回農家衣小人） */
+  function maleKeep() { return isMale() && !!S.avatar.chibiSig && (!!S.avatar.bodyTags || S.avatar.outfit !== 'farm'); }
+  function chibiVer() { return S.avatar.cv && (S.avatar.chibiSig === avatarSig() || maleKeep()) ? S.avatar.cv : 0; }
+  function meCbSig() { var s = avatarSig(); return maleKeep() && !cbLoad(s) ? S.avatar.chibiSig : s; }
   function myChibiImg() {
     if (!chibiVer()) return null;
     var sig = meCbSig();
@@ -2050,7 +2052,7 @@
   function sayHead(who, text, mood) {
     if (NPC[who]) return npcHead(who, text);
     if (CAST[who]) { var src = genImg(who, mood || 'smile'); return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + CAST[who].name + '<small>' + CAST[who].title + '</small></div>' + esc(text) + '</div></div>'; }
-    if (who === 'me') { var meSrc = CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && !isMale() && S.avatar.outfit === 'farm' ? lookHero(S.avatar.base) : mySpriteSrc()); return '<div class="npc"><img src="' + meSrc + '" alt=""><div class="say"><div class="who">妳</div>' + esc(text) + '</div></div>'; }
+    if (who === 'me') { var meSrc = CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && S.avatar.outfit === 'farm' ? lookHero(S.avatar.base) : mySpriteSrc()); return '<div class="npc"><img src="' + meSrc + '" alt=""><div class="say"><div class="who">妳</div>' + esc(text) + '</div></div>'; }
     var w = SAYERS[who] || SAYERS.narr;
     if (!w[1]) return '<div class="intro"><p>' + esc(text) + '</p></div>';
     return '<div class="npc"><div class="emo">' + w[0] + '</div><div class="say"><div class="who">' + w[1] + '<small>' + w[2] + '</small></div>' + esc(text) + '</div></div>';
@@ -3171,7 +3173,7 @@
     if (b.dataset.look && (LOOKS[b.dataset.look] || (isMale() && MALE_LOOKS[b.dataset.look]))) {
       S.avatar.base = b.dataset.look; S.avatar.bodyText = ''; S.avatar.bodyTags = ''; save();
       if (introAt >= 0) {   /* 創角：先給妳看一眼再確定 */
-        var lk = b.dataset.look, pic = LOOKS[lk] ? '<div class="cbprev" style="background:none"><img src="' + lookHero(lk) + '" alt="" data-zoom="1" style="height:auto;max-height:46vh;max-width:100%"></div>' : '<p style="font-size:42px;text-align:center;margin:10px 0">' + MALE_ICON[lk] + '</p><p class="pr" style="text-align:center">瀏海蓋住眼睛；選好衣服後會照這個樣子畫妳的立繪和 Q 版，到時還能再確認一次。</p>';
+        var lk = b.dataset.look, pic = LOOKS[lk] || MALE_LOOKS[lk] ? '<div class="cbprev" style="background:none"><img src="' + lookHero(lk) + '" alt="" data-zoom="1" style="height:auto;max-height:46vh;max-width:100%"></div>' : '<p style="font-size:42px;text-align:center;margin:10px 0">' + MALE_ICON[lk] + '</p><p class="pr" style="text-align:center">瀏海蓋住眼睛；選好衣服後會照這個樣子畫妳的立繪和 Q 版，到時還能再確認一次。</p>';
         return showPanel('<h2>選「' + lookName(lk) + '」？</h2>' + pic + '<div class="btns"><button type="button" data-look="first">重選</button><button class="main" type="button" data-lookok="1">就選這個</button></div>', true);
       }
       cloudSave(); syncChibi(); return openWardrobe('換好外形了：' + lookName(S.avatar.base));
@@ -3182,7 +3184,7 @@
     if (b.dataset.mdesign === 'ok') return saveModernDesign();
     if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) {
       var stk = b.dataset.starter; resetStarter(); if (S.avatar.wardrobe.indexOf(stk) < 0) S.avatar.wardrobe.push(stk); S.avatar.outfit = stk; save();
-      if (HAS_GAS && imgOn() && (S.avatar.bodyTags || stk !== 'farm' || isMale())) return introPortrait();   /* 關閉生圖：用預設立繪和 Q 版，不畫 */
+      if (HAS_GAS && imgOn() && (S.avatar.bodyTags || stk !== 'farm')) return introPortrait();   /* 關閉生圖：用預設立繪和 Q 版，不畫 */
       introAt++; return showIntro();
     }
     if (b.dataset.ip === 'again') return introPortrait();
@@ -4788,7 +4790,7 @@
       (first ? '<div class="btns"><button type="button" data-gender="f"' + (male ? '' : ' class="main"') + '>👩 女主角</button><button type="button" data-gender="m"' + (male ? ' class="main"' : '') + '>👨 男主角</button></div>' : '') +
       '<p>' + (first ? '先選女主角或男主角，再挑一個樣子（只選外形，衣服等一下換）；之後可以在選單的「衣櫃」換。' : '鎮上的人和來拜訪的朋友都會看到新樣子。') + '</p><div class="looks">';
     if (male) Object.keys(MALE_LOOKS).forEach(function (l) {
-      h += '<button type="button" data-look="' + l + '" class="mk' + (S.avatar.base === l ? ' on' : '') + '"><b>' + MALE_ICON[l] + '</b><span>' + MALE_LOOKS[l] + '</span><small>瀏海蓋住眼睛' + (HAS_GAS ? '，AI 當場畫 Q 版' : '') + '</small></button>';
+      h += '<button type="button" data-look="' + l + '" class="' + (S.avatar.base === l ? 'on' : '') + '"><img src="' + lookSrc(l, 'walk') + '" alt=""><span>' + MALE_LOOKS[l] + '</span></button>';
     });
     else LOOK_IDS.forEach(function (l) {
       h += '<button type="button" data-look="' + l + '" class="' + (S.avatar.base === l ? 'on' : '') + '"><img src="' + lookSrc(l, 'walk') + '" alt=""><span>' + LOOKS[l] + '</span></button>';
@@ -4798,7 +4800,7 @@
   }
   /* ---------- 衣櫃：外形（預設或自訂）＋衣服（買的、送的、自訂的）＋立繪 ---------- */
   function openWardrobe(msg) {
-    var a = S.avatar, sig = avatarSig(), pic = CHAT_IMG[sig] || (!a.bodyTags && !isMale() && a.outfit === 'farm' ? lookHero(a.base) : '');
+    var a = S.avatar, sig = avatarSig(), pic = CHAT_IMG[sig] || (!a.bodyTags && a.outfit === 'farm' ? lookHero(a.base) : '');
     var h = '<h2>衣櫃</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
       '<div class="ward"><div class="wpic">' + (pic ? '<img src="' + pic + '" alt="">' : '<div class="wnone">還沒有這身打扮的立繪</div>') +
       (HAS_GAS ? '<button type="button" data-ward="draw">畫一張現在的我</button>' : '') + '</div><div class="wside">' +
@@ -4845,7 +4847,7 @@
   }
   /* ---------- 「我」：主角的大立繪、基本資料，可以放大看、換姿勢重畫 ---------- */
   var ME_POSES = { stand: '站姿', farm: '扛鋤頭', sit: '簷下坐著', flower: '捧花', night: '提燈夜景' };
-  function mePortrait() { return CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && !isMale() && (S.avatar.outfit === 'farm' || !imgOn()) ? lookHero(S.avatar.base) : ''); }   /* 關閉生圖時退回預設造型立繪 */
+  function mePortrait() { return CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && (S.avatar.outfit === 'farm' || !imgOn()) ? lookHero(S.avatar.base) : ''); }   /* 關閉生圖時退回預設造型立繪 */
   function openMe(msg) {
     var pic = mePortrait(), d = dateParts(), o = outfitOf(S.avatar.outfit);
     var sk = SKILL_KEYS.map(function (k) { return SKILLS[k].name + ' ' + skillLv(k); }).join('・');
