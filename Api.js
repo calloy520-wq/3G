@@ -106,7 +106,9 @@ function callOpenRouterOnce_(systemPrompt, userMessage, opts) {
     temperature: typeof opts.temperature === 'number' ? opts.temperature : 0.8,
     max_tokens: opts.maxTokens || 2048
   };
-  if (opts.jsonMode) payload.response_format = { type: 'json_object' };
+  /* opts.schema：嚴格 JSON schema（{ name, strict, schema }），模型只能照格式與清單回答；沒有就用一般 JSON 模式 */
+  if (opts.schema) payload.response_format = { type: 'json_schema', json_schema: opts.schema };
+  else if (opts.jsonMode) payload.response_format = { type: 'json_object' };
 
   const response = UrlFetchApp.fetch(OPENROUTER_URL_, {
     method: 'post',

@@ -63,7 +63,7 @@ if (mode === 'one') {
   if (!lines.length) throw new Error('群聊沒有回覆');
   lead = lines[0].id; mood = lines[0].mood; reply = lines.map(l => castName(l.id) + '：' + l.reply).join(' ');
   scene = r.scene || (mode === 'bed' ? 'bedroom, bed, night, candlelight' : mode === 'spa' ? 'hot spring, steam' : '');
-  card = r.pos ? { pos: r.pos } : null; others = lines.slice(1, PARTY_MAX).map(l => l.id);
+  card = r.card || (r.pos ? { pos: r.pos } : null); others = lines.slice(1, PARTY_MAX).map(l => l.id);
   console.log('回覆：', reply); if (r.pos) console.log('站位：', JSON.stringify(r.pos));
 }
 if (opt.dry) { console.log('（--dry：不出圖）同框：', JSON.stringify(others)); process.exit(0); }
