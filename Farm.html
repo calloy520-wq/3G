@@ -4377,7 +4377,7 @@
     var wives = spouseIds().filter(function (id) { return CAST[id] && LOVE_DAILY[id]; }); if (!wives.length) return out;
     var nm = function (id) { return CAST[id].name; };
     /* 吃醋：昨晚陪的人（或昨天好感漲最多的妻子）以外，昨天沒找她、也沒同床的那位；4 天最多一次 */
-    var rival = (bedIds || []).filter(function (x) { return wives.indexOf(x) >= 0; })[0] || (happy && wives.indexOf(happy.id) >= 0 ? happy.id : '');
+    var rival = (bedIds || []).filter(function (x) { return wives.indexOf(x) >= 0; })[0] || (happy && wives.indexOf(happy.id) >= 0 ? happy.id : '') || wives.filter(function (x) { return gstate(x).lastTalk === S.day - 1; })[0] || '';   /* 好感滿 100 漲不動：昨天有聊的那位也算 */
     if (rival && wives.length > 1 && S.day - (L.jealDay || -99) >= 4 && Math.random() < 0.6) {
       var jc = wives.filter(function (x) { return x !== rival && (bedIds || []).indexOf(x) < 0 && (gstate(x).lastTalk || 0) < S.day - 1 && !qianPair(x, rival); });
       if (jc.length) {

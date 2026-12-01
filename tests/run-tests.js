@@ -1878,5 +1878,6 @@ test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒�
   const dh = html.slice(html.indexOf('function debtHelp()'), html.indexOf('function tastingHelp()'));
   assert.ok(dh.length > 0 && !/出貨箱/.test(dh), '出貨箱已撤掉，還債提示不能再叫玩家放出貨箱');
   assert.ok(!/里長/.test(html), '里長已改名鎮長');
+  assert.ok(/wives\.filter\(function \(x\) \{ return gstate\(x\)\.lastTalk === S\.day - 1; \}\)\[0\]/.test(html), '妻子好感滿了，昨天有聊的那位也能讓別人吃醋');
   assert.ok(/else if \(!def\.nofeed\) a\.love = Math\.max\(0, \(a\.love \|\| 0\) - 3\);/.test(html), '蜂箱冬天休息不掉好感');
 });
