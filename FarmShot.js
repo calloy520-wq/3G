@@ -81,6 +81,19 @@ function farmShotUser_(g, ctx, ids, third) {
   ].filter(Boolean).join('\n');
 }
 
+/* 給舊導演的重點句：聊天 AI 小卡的鏡頭重點＋選擇題導演寫的那一句（兩者都只是劇情摘要，不含標籤） */
+function farmShotFocus_(ctx) {
+  const t = function (v) { return String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 80); };
+  const f = t(ctx.card && ctx.card.focus), m = t(ctx.moment);
+  return f || m ? 'The one moment to draw: ' + [f, m].filter(Boolean).join(' / ') : '';
+}
+/* 舊導演寫的場景：時段與光線的字拿掉，換成跟選擇題導演同一套（由遊戲時間決定） */
+const FARM_SHOT_LIGHT_RE_ = /^(night|day|daytime|morning|early morning|evening|noon|afternoon|sunset|dusk|dawn|midnight|late night|twilight|(dim|soft|warm|low|dark|bright|natural|ambient|gentle|romantic) (lighting|light|glow)|candlelight|candle light|moonlight|sunlight|lantern light|dim|dark)$/i;
+function farmShotLight_(scene, time) {
+  const light = farmShotTime_(time, FARM_SHOT_INDOOR_RE_.test(String(scene || '')));
+  if (!light) return scene;
+  return farmShotJoin_(String(scene || '').split(/\s*,\s*/).filter(function (x) { return x && !FARM_SHOT_LIGHT_RE_.test(x); }).join(', '), light);
+}
 /* 群聊小卡（farmGroupChat 的 card.people）：每人此刻的動作、穿著、有沒有接受玩家的動作 */
 function farmShotGroupCard_(card) {
   const ppl = card && Array.isArray(card.people) ? card.people : [];
@@ -372,7 +385,7 @@ function farmShotImage_(name, charId, c, adult) {
   const ids = [charId].concat((Array.isArray(c.others) ? c.others : []).filter(function (id, i, a) { return FARM_CAST_[id] && id !== charId && a.indexOf(id) === i; })).slice(0, FARM_PARTY_MAX_);
   const s = c.direct && c.direct.v === 2 ? farmShotClean_(c.direct, charId, ids, third, adult) : (c.reply || c.msg) ? farmShot_(g, charId, c, adult) : null;
   const p = farmShotPrompt_(s, c, c.look);
-  if (!p) return null;
+  if (!p) return s && s.moment ? { moment: s.moment } : null;   /* 清單外：把「這一刻」那句話交給舊導演當重點 */
   farmImgQuota_(farmCleanName_(name));
   const seed = Number(c.seed) > 0 && Number(c.seed) < 4294967296 ? Math.floor(Number(c.seed)) : 0;
   const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: seed, width: p.land ? 1216 : 832, height: p.land ? 832 : 1216, scale: 7 });
