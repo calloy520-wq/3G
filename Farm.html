@@ -5407,7 +5407,7 @@
   }
   function isOut(id) { return walkPlan().some(function (w) { return w.id === id; }); }
   function walkSpotXY(w) {
-    if (w.spot === 'spa') return { x: (SPRING.x0 + SPRING.x1) / 2, y: (SPRING.y0 + SPRING.y1) / 2, r: S.spring >= 3 ? 3 : 1 };
+    if (w.spot === 'spa') return { x: (SPRING.x0 + SPRING.x1) / 2, y: (SPRING.y0 + SPRING.y1) / 2, r: S.spring >= 3 ? Math.ceil((SPRING.x1 - SPRING.x0) / 2) : 1, ry: S.spring >= 3 ? Math.ceil((SPRING.y1 - SPRING.y0) / 2) : 1 };   /* 大溫泉：散到整個池子 */
     if (w.spot === 'hill') return { x: 12, y: 10, r: 6 };
     if (w.spot === 'beach') return { x: 16, y: 12, r: 7 };
     return w.spot;
@@ -5428,7 +5428,7 @@
       walkPlan().forEach(function (w) {
         if (w.where !== M.id) return;
         var c = walkSpotXY(w), tries = 0, x, y;
-        do { x = Math.round(c.x + (Math.random() * 2 - 1) * c.r); y = Math.round(c.y + (Math.random() * 2 - 1) * c.r); tries++; } while ((!walkOk(x, y, w) || (w.spot === 'spa' && Object.keys(WALK).some(function (o) { return WALK[o].x === x && WALK[o].y === y; }))) && tries < 30);
+        do { x = Math.round(c.x + (Math.random() * 2 - 1) * c.r); y = Math.round(c.y + (Math.random() * 2 - 1) * (c.ry || c.r)); tries++; } while ((!walkOk(x, y, w) || (w.spot === 'spa' && Object.keys(WALK).some(function (o) { return WALK[o].x === x && WALK[o].y === y; }))) && tries < 30);
         if (!walkOk(x, y, w)) return;
         WALK[w.id] = old[w.id] && old[w.id].w.spot === w.spot ? old[w.id] : { x: x, y: y, tx: x, ty: y, wait: Math.random() * 3, dir: 1, w: w, say: '', sayT: 0 };
       });
@@ -5789,6 +5789,9 @@
       .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, love: bed && BED_LOVE, wives: ids.every(function (x) { return gstate(x).married; }), place: bed ? (BED_LOVE ? LOVE_PLACES[loveAt()][2] : '玩家家裡的臥房，夜裡同床') : GROUP_KIND === 'feast' ? '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, clock: clockText(), wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), heat: heatSel(), gender: S.avatar.gender });
   }
   function drawWalkers() {
+    /* 溫泉人多（超過 6 位）時保持整齊：名牌只給妳身邊 3 格內、正在說話、勾來一起聊的人；對話泡泡一次只冒一個（Alsea 2026-12-01） */
+    var spaIds = Object.keys(WALK).filter(function (id) { return WALK[id].w.spot === 'spa'; }), crowd = spaIds.length > 6;
+    var talker = crowd ? spaIds.filter(function (id) { return WALK[id].sayT > 0 && WALK[id].say; }).sort(function (a, b) { return WALK[b].sayT - WALK[a].sayT; })[0] : null;
     Object.keys(WALK).sort(function (a, b) { return WALK[a].y - WALK[b].y; }).forEach(function (id) {
       var c = WALK[id], im = crewImg(id), bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4, spa = c.w.spot === 'spa';
       var moving = Math.abs(c.tx - c.x) + Math.abs(c.ty - c.y) > 0.05, bob = moving ? Math.abs(Math.sin(now * 9 + bx)) * 3 : Math.abs(Math.sin(now * 2 + bx)) * 1.2, h = 62;
@@ -5803,6 +5806,9 @@
         if (spa) { ctx.fillStyle = 'rgba(127,193,196,0.75)'; ctx.beginPath(); ctx.ellipse(bx, by - 2, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); }
       }
       var top = by - h - bob + (spa ? (bim ? 18 : 26) : 0);
+      var quiet = crowd && spa && id !== talker && SPA_PICK.indexOf(id) < 0 && Math.abs(P.x - c.x) + Math.abs(P.y - c.y) > 3;
+      if (crowd && spa && id !== talker && c.sayT > 0) c.sayT = 0;   /* 別人正在說：這句先不冒 */
+      if (quiet) return;   /* 遠處的人連「!」也先不顯示，走近就會出現 */
       ctx.font = 'bold 11px serif'; var nm = gstate(id).met ? CAST[id].name : '？', tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = 'rgba(70,95,140,0.9)'; ctx.fillRect(bx - tw / 2, top - 18, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, top - 7);
       if (c.sayT > 0 && c.say) drawSay(c.say, bx, top - 42, by);

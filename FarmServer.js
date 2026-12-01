@@ -1716,6 +1716,8 @@ function farmImgPrompt_(charId, d, third, look) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
+  /* 3 人以上有人沒給位置：NovelAI 會把她塞到後排，只剩一顆頭（實測 2026-12-01 四人同床的冷月）。沒位置的人照順序排成一列補上 */
+  if (chars.length >= 3 && chars.some(function (c) { return !c.center; })) { const used = chars.filter(function (c) { return c.center; }).map(function (c) { return c.center.x; }); const slots = chars.map(function (c, i) { return 0.2 + 0.6 * i / (chars.length - 1); }).filter(function (x) { return !used.some(function (u) { return Math.abs(u - x) < 0.1; }); }); chars.forEach(function (c) { if (!c.center) c.center = { x: slots.length ? slots.shift() : 0.5, y: 0.55 }; }); }
   /* 兩人上下疊在同一條直線（x 相同）會被畫成上下兩格漫畫，導演偶爾還把兩人放在同一點：左右錯開。高度照導演給的不動（推倒時導演把上面的人放上面，以前這裡拉成同高就變成並躺） */
   if (!kissX) chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: c.center.y }; o.center = { x: x + 0.1, y: o.center.y }; } }); });
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_ + (kissX ? ', ' + FARM_KISS_CHAR_UC_ : ''); });
