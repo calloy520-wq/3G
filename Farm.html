@@ -598,13 +598,17 @@
     hcake:  { name: '蜂蜜蛋糕', need: { flour: 1, egg: 1, honey: 1 }, sell: 380, stam: 50 },
     dumpling: { name: '豬肉水餃', need: { flour: 1, meat_pork: 1, cabbage: 1 }, sell: 420, stam: 60 },
     xlb:    { name: '小籠包', need: { flour: 1, meat_pork: 1 }, sell: 340, stam: 50 },
+    /* 時令菜（作物平衡草案 2026-12-01）：主料當季時放店裡算當季鮮貨（1.5 倍） */
+    radcake: { name: '蘿蔔糕', need: { radish: 2, rice: 1 }, sell: 320, stam: 45, fresh: 'radish' },
+    cucsal: { name: '涼拌胡瓜', need: { cucumber: 2 }, sell: 190, stam: 30, fresh: 'cucumber' },
+    tarocake: { name: '芋頭糕', need: { taro: 2, rice: 1 }, sell: 380, stam: 50, fresh: 'taro' },
     /* 補品：用稀有食材入藥，每一種第一次吃體力上限永久 +5（S.tonic 記吃過哪些） */
     lobtonic: { name: '龍蝦養生湯', need: { lobster: 1, herb: 2 }, sell: 2200, stam: 100, tonic: 1 },
     truftonic: { name: '松露參湯', need: { truffle: 2, herb: 2, mushroom: 1 }, sell: 1900, stam: 100, tonic: 1 },
     coraltonic: { name: '珊瑚養顏膏', need: { coral: 2, honey: 1, herb: 1 }, sell: 1500, stam: 80, tonic: 1 },
     dragontonic: { name: '龍鬚鯉補湯', need: { fish_dragon: 1, herb: 3 }, sell: 6500, stam: 150, tonic: 1 }
   };
-  Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; GOODS['h_' + k] = { name: r.name, sell: r.sell, kind: 'dish', stam: r.stam, tonic: r.tonic }; });
+  Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; GOODS['h_' + k] = { name: r.name, sell: r.sell, kind: 'dish', stam: r.stam, tonic: r.tonic, fresh: r.fresh }; });
   GOODS.m_mooncake = { name: '月餅', sell: 150, kind: 'dish' };
   var TAILOR_COST = { wood: 40, stone: 15, money: 15000 };
   function clothPrice() { return Math.round(400 * (spouseIs('ranch') ? 0.5 : 1) * (1 - dealRate('ranch'))); }
@@ -1545,7 +1549,7 @@
   function hasTech(k) { return !!(S.tech && S.tech[k]); }
   function canMake(r, times) { return Object.keys(r.need).every(function (k) { return (S.bag[k] || 0) >= r.need[k] * (times || 1); }); }
   /* ---------- 🧰 合成：一格一個圖示，點一下就做好（像方塊遊戲的合成書）；在瀏覽器算，馬上完成 ---------- */
-  var ITEM_IC = { wood: '🪵', stone: '🪨', grass: '🌿', cabbage: '🥬', radish: '🥕', cucumber: '🥒', eggplant: '🍆', rice: '🌾', taro: '🍠', corn: '🌽', tea: '🍵', melon: '🎃', wheat: '🌾', cotton: '☁️', flour: '🥣', h_bun: '🥟', h_noodle: '🍜', h_shuangpi: '🍮', h_hcake: '🍰', h_dumpling: '🥟', h_xlb: '🥟',
+  var ITEM_IC = { wood: '🪵', stone: '🪨', grass: '🌿', cabbage: '🥬', radish: '🥕', cucumber: '🥒', eggplant: '🍆', rice: '🌾', taro: '🍠', corn: '🌽', tea: '🍵', melon: '🎃', wheat: '🌾', cotton: '☁️', flour: '🥣', h_bun: '🥟', h_noodle: '🍜', h_shuangpi: '🍮', h_hcake: '🍰', h_radcake: '🍘', h_cucsal: '🥒', h_tarocake: '🍠', h_dumpling: '🥟', h_xlb: '🥟',
     egg: '🥚', milk: '🥛', wool: '🧶', cloth: '🧵', herb: '🌿', mushroom: '🍄', meat_chicken: '🍗', fish_crucian: '🐟', fish_carp: '🐟', fish_grass: '🐟', fish_mandarin: '🐟', fish_gold: '🐠', fish_shad: '🐟', fish_puffer: '🐡', fish_koi: '🎏', fish_dragon: '🐉',
     ore_copper: '🟤', ore_iron: '⚙️', ore_jade: '💎', bug_butterfly: '🦋', bug_dragonfly: '🪰', bug_cricket: '🦗', bug_firefly: '✨',
     m_popcorn: '🍿', m_pickle: '🥗', m_milktea: '🧋', m_eggtart: '🥧', m_hotpot: '🍲', m_soap: '🧼', m_sweater: '🧥', m_sushi: '🍣',
@@ -1875,10 +1879,28 @@
   }
   /* 當季鮮貨（作物平衡草案 2026-12-01）：自己種的這季作物放店裡，客人搶著買，賣價 1.5 倍；過季的照原價 */
   var FRESH_RATE = 1.5;
-  function freshRate(k) { var c = CROPS[k]; return c && c.seasons.indexOf(seasonIdx()) >= 0 ? FRESH_RATE : 1; }
+  function freshRate(k) { var c = CROPS[k] || (GOODS[k] && GOODS[k].fresh && CROPS[GOODS[k].fresh]); return c && c.seasons.indexOf(seasonIdx()) >= 0 ? FRESH_RATE : 1; }
   /* 早上結算：客人數 = 店種基本客人 × 鋪面大小 × 定價 × 聲望 × 經商等級 × 掌櫃 × 當天手氣 */
+  /* 客人指名要當季作物（作物平衡草案 2026-12-01）：早上偶爾有熟人託話「今天傍晚想來店裡買 X ×3」，打烊前店裡有貨就用兩倍價買走、好感 +2；沒貨就算了，不扣分 */
+  function shopAskMorning(notes) {
+    var ask = S.shopAsk; S.shopAsk = null;
+    var ids = Object.keys(S.shops || {});
+    if (ask && ask.day === S.day - 1 && CAST[ask.id] && GOODS[ask.k]) {
+      var at = ids.filter(function (id) { return (S.shops[id].stock[ask.k] || 0) >= ask.n; })[0], nm = CAST[ask.id].name, cn = GOODS[ask.k].name;
+      if (at) { var sh = S.shops[at], pay = GOODS[ask.k].sell * 2 * ask.n; sh.stock[ask.k] -= ask.n; if (!sh.stock[ask.k]) delete sh.stock[ask.k]; S.money += pay; addStat('shopIncome', pay); addStat('shopFresh', pay); addAff(ask.id, 2); notes.push('🧺 ' + nm + '昨天傍晚來店裡買走' + cn + ' ×' + ask.n + '，付了兩倍的錢（' + fmtMoney(pay) + '）：「就是要妳家的，別家的不夠新鮮。」' + nm + '好感 +2'); }
+      else notes.push('🧺 ' + nm + '來店裡找' + cn + '，沒買到，說下回再來。');
+    }
+    if (!ids.length || Math.random() >= 0.35) return;
+    var crops = CROP_KEYS.filter(function (k) { return !CROPS[k].rare && CROPS[k].seasons.indexOf(seasonIdx()) >= 0; });
+    var who = GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (!CAST[id].avail || CAST[id].avail()); });
+    if (!crops.length || !who.length) return;
+    var k = crops[Math.floor(Math.random() * crops.length)], id = who[Math.floor(Math.random() * who.length)];
+    S.shopAsk = { id: id, k: k, n: 3, day: S.day };
+    notes.push('📝 ' + CAST[id].name + '託人捎話：今天傍晚想來店裡買' + GOODS[k].name + ' ×3（打烊前店裡有貨，就用兩倍價買）。');
+  }
   function shopsMorning() {
     var notes = [], total = 0;
+    shopAskMorning(notes);
     Object.keys(S.shops || {}).forEach(function (id) {
       var sh = S.shops[id], T = SHOP_TYPES[sh.type], P2 = SHOP_PRICE[sh.price] || SHOP_PRICE.fair;
       if (sh.mgr && !canMgr(sh.mgr)) sh.mgr = '';
@@ -2747,7 +2769,8 @@
     if (!d.festGo || typeof d.festGo !== 'object') d.festGo = {};
     if (!d.festInv || typeof d.festInv !== 'object' || !d.festInv.key) d.festInv = null;
     d.festLog = Array.isArray(d.festLog) ? d.festLog.filter(function (x) { return x && FESTS[x.k] && typeof x.t === 'string'; }).slice(-40) : [];   /* 節慶回憶 */   /* 節慶邀約：{ key, id, yr } */   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
-    if (!d.town || typeof d.town !== 'object' || Array.isArray(d.town)) d.town = {};   /* 鎮主建設：{ 項目: 完工那天 } */
+    if (!d.town || typeof d.town !== 'object' || Array.isArray(d.town)) d.town = {};
+    if (!d.shopAsk || typeof d.shopAsk !== 'object' || !d.shopAsk.k) d.shopAsk = null;   /* 客人指名要的作物：{ id, k, n, day } */   /* 鎮主建設：{ 項目: 完工那天 } */
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
