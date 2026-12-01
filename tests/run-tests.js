@@ -50,8 +50,8 @@ test('括號旁白：玩家名字換成妳、她自己的名字換成她、括�
 test('多人沒給位置：床上左右夾＋上方、溫泉圍一圈、親吻圍在臉旁，其他才排一列（不像一排香腸）', () => {
   const c = load();
   const at = sc => c.farmImgPrompt_('hongling', { scene: sc, others: [{ id: 'meier' }, { id: 'lengyue' }] }, true, '').chars.map(x => x.center.x + ',' + x.center.y).join(' ');
-  assert.strictEqual(at('on bed'), '0.45,0.6 0.25,0.65 0.75,0.65 0.6,0.5');
-  assert.strictEqual(at('hot spring'), '0.5,0.5 0.25,0.6 0.75,0.6 0.38,0.7');
+  assert.strictEqual(at('on bed'), '0.45,0.6 0.25,0.65 0.75,0.65');
+  assert.strictEqual(at('hot spring'), '0.5,0.5 0.25,0.6 0.75,0.6');
   assert.strictEqual(at('village square').split(' ').every(p => p.endsWith(',0.55')), true);
 });
 test('戀人 Q 版真的牽手：被牽的人跟在旁邊走、手之間連線、頭上愛心', () => {
@@ -636,7 +636,7 @@ test('farm：溫泉群聊——一次多人回覆、只認在場的人、缺的�
   assert.throws(() => c.farmGroupChat('甲', ['xue'], 'hi', {}, {}), /兩個人以上/);
   c.farmGroupChat('甲', ['xue', 'meier', 'cuiwei', 'seed', 'ranch', 'hongling'], '大家好', {}, {});
   const u = body.messages[1].content;
-  assert.ok(['【xue】', '【meier】', '【cuiwei】'].every(t => u.includes(t)) && !u.includes('【seed】') && !u.includes('【hongling】'), '群聊最多 3 位，第 4 位起截掉');
+  assert.ok(['【xue】', '【meier】'].every(t => u.includes(t)) && !u.includes('【cuiwei】') && !u.includes('【hongling】'), '群聊最多 2 位，第 3 位起截掉');
   assert.ok(body.max_tokens >= 3200 || body.maxTokens >= 3200 || JSON.stringify(body).includes('3200'), '人多時回覆長度放寬');
 });
 
@@ -1145,10 +1145,10 @@ test('生圖最小版：成人模式關閉時導演被告知不露點，開啟�
   c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'third', story: '一起泡湯' });
   assert.ok(/Adult mode is on/.test(sent.sys) && /THIRD PERSON/.test(sent.sys) && !/\b(KEYS|OUTPUT|CONTACT)\b|STEP 2 VIEW/.test(sent.sys));
 });
-test('生圖最小版：事件導演失敗退回預設畫面，同框的人保留且不超過生圖上限（3 人）', () => {
+test('生圖最小版：事件導演失敗退回預設畫面，同框的人保留且不超過上限（2 位角色）', () => {
   const { c, sent } = imgCtx(null);
   c.farmEventImage('小紅', 'qianmom', 'spring', true, 'a', { view: 'pov', story: '一起泡湯', others: ['hongling', 'xue', 'cuiwei', 'seed', 'ranch', 'tavern'] });
-  assert.ok(/^3girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 3);
+  assert.ok(/^2girls,/.test(sent.nai.prompt) && sent.nai.characters.length === 2);
   assert.ok(sent.nai.prompt.includes('onsen'));
 });
 test('生圖座標：有座標時角色欄依 x（同 x 依 y）由左到右排序，負面詞同順序', () => {
@@ -1158,16 +1158,16 @@ test('生圖座標：有座標時角色欄依 x（同 x 依 y）由左到右排�
   assert.strictEqual(p.parameters.v4_negative_prompt.caption.char_captions.map((x) => x.char_caption).join(','), 'ua,uc,ub');
   assert.strictEqual(p.parameters.characterPrompts.map((x) => x.prompt).join(''), 'ACB');
 });
-test('生圖同框最多 3 位女生：人多時導演先挑 picked，只畫挑到的；第三人稱再加主角共 4 人', () => {
+test('生圖同框：角色最多 2 位（第一人稱看著 2 位、第三人稱加玩家 3 人）', () => {
   const pick = { scene: 'bed', action: 'lying', picked: ['tavern', 'xue'], others: [{ id: 'tavern', action: 'hug' }, { id: 'xue', action: 'sleep' }, { id: 'cuiwei', action: 'x' }] };
   let r = imgCtx(pick);
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
-  /* 前端最多給 2 位（群聊上限 3 位）；多給的伺服器先截掉，不用導演挑 */
-  assert.ok(!/"picked"/.test(r.sent.sys) && /hongling/.test(r.sent.sys) && !/cuiwei/.test(r.sent.sys));
-  assert.ok(/^3girls,/.test(r.sent.nai.prompt) && r.sent.nai.characters.length === 3);
+  /* 前端最多給 1 位（群聊上限 2 位）；多給的伺服器先截掉，不用導演挑 */
+  assert.ok(!/"picked"/.test(r.sent.sys) && /hongling/.test(r.sent.sys) && !/\bxue\b/.test(r.sent.sys.split('Also')[1] || ''));
+  assert.ok(/^2girls,/.test(r.sent.nai.prompt) && r.sent.nai.characters.length === 2);
   r = imgCtx(pick);
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'third', look: { base: 'a', outfit: 'robe' }, others: ['hongling', 'xue', 'cuiwei', 'tavern'] });
-  assert.ok(r.sent.nai.characters.length === 4 && /^4girls,/.test(r.sent.nai.prompt));
+  assert.ok(r.sent.nai.characters.length === 3 && /^3girls,/.test(r.sent.nai.prompt));
   r = imgCtx({ scene: 'yard', action: 'smile', others: [{ id: 'xue', action: 'wave' }] });
   r.c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: 'hi', reply: 'hi', view: 'pov', others: ['xue'] });
   assert.ok(!/"picked"/.test(r.sent.sys) && r.sent.nai.characters.length === 2);
@@ -1573,12 +1573,12 @@ test('選擇題導演：分鏡卡只收清單裡的值，漏人補回、多的�
   /* 她拒絕：退回一般畫面 */
   const r = c.farmShotClean_(Object.assign({}, raw, { refuse: true }), 'hongling', ids, false, true);
   assert.strictEqual(r.shot, 'talk'); assert.strictEqual(r.tongue, false);
-  /* 第三人稱也是她＋2 位（玩家＋3 位女生共 4 人）；床上玩家沒寫穿著就跟她一樣 */
+  /* 第三人稱是她＋1 位（玩家＋2 位女生共 3 人，Alsea 2026-12-01）；床上玩家沒寫穿著就跟她一樣 */
   const t = c.farmShotClean_(Object.assign({}, raw, { player_wear: 'usual', player_wear_tags: '' }), 'hongling', ids, true, true);
-  assert.strictEqual(t.people.length, 3); assert.strictEqual(t.player_wear, 'nude');
+  assert.strictEqual(t.people.length, 2); assert.strictEqual(t.player_wear, 'nude');
   const tp = c.farmShotPrompt_(t, { time: '春天 晚上 22:00' }, { gender: 'f', base: 'a', body: 'short black hair', outfit: 'light blue hanfu' });
-  assert.strictEqual(tp.chars.length, 4); assert.ok(/^4girls/.test(tp.prompt), tp.prompt);
-  assert.strictEqual(new Set(tp.chars.map(x => x.center.x)).size, 4);   /* 四個人各有各的位置 */
+  assert.strictEqual(tp.chars.length, 3); assert.ok(/^3girls/.test(tp.prompt), tp.prompt);
+  assert.strictEqual(new Set(tp.chars.map(x => x.center.x)).size, 3);   /* 三個人各有各的位置 */
   /* 不是分鏡卡（舊導演格式、空的）＝ null */
   assert.strictEqual(c.farmShotClean_({ scene: 'x', action: 'y' }, 'hongling', ids, false, true), null);
   assert.strictEqual(c.farmShotPrompt_(Object.assign({}, s, { shot: 'other' }), {}, null), null);

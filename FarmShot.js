@@ -287,7 +287,7 @@ function farmShotClean_(v, charId, ids, third, adult) {
   }
   if (s.partner === 'woman' && !people.some(function (p) { return p.role === 'same'; })) s.partner = 'player';
   /* 同框上限：主角優先，其次一起做的、近的、遠的；超過的不畫 */
-  const room = FARM_IMG_MAX_ - 1, rank = { same: 0, near: 1, far: 2 };
+  const room = farmImgRoom_(third), rank = { same: 0, near: 1, far: 2 };
   const keep = people.filter(function (p) { return p.role !== 'lead' && p.role !== 'out'; }).sort(function (a, b) { return rank[a.role] - rank[b.role]; }).slice(0, room).map(function (p) { return p.id; });
   s.people = people.filter(function (p) { return p.role === 'lead' || keep.indexOf(p.id) >= 0; });
   if (third) {
