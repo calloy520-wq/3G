@@ -233,6 +233,9 @@
   .panel .cmodes button b { display: block; font-size: 18px; font-weight: 400; }
   .panel .cmodes button.on { background: #fffaf0; border-color: #a8342a; box-shadow: inset 0 0 0 2px #a8342a; font-weight: 700; }
   .cres { font-size: 18px; vertical-align: middle; }   /* 約會、調情、親密的結果：只有圖示，不寫字（Alsea 2026-12-01） */
+  .cwrow { display: flex; align-items: center; gap: 6px; }
+  .cwrow .chatwhere { flex: 1 1 auto; min-width: 0; }
+  .panel .cwrow button.cgift { flex: 0 0 auto; padding: 3px 8px; font-size: 12px; font-weight: 400; border-radius: 12px; }
   .cchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; }
   .panel .cchips button { flex: 0 0 auto; font-weight: 400; padding: 3px 10px; font-size: 13px; border-radius: 14px; border-style: dashed; background: #fff6e2; }
   .panel .cchips button.on { border-style: solid; background: #f3d9b1; font-weight: 700; }
@@ -4279,7 +4282,10 @@
   var MODE_CHIPS = { chat: ['最近好嗎？', '鎮上有什麼新鮮事？', '聊聊妳的過去'], flirt: ['牽起她的手', '摸摸她的頭', '抱抱她', '親她的臉頰', '吻她'], intimate: ['和她舌吻', '輕輕撫摸她', '替她寬衣解帶', '抱著她一起躺下'] };
   var MODE_DESC = { chat: '日常聊天、問近況、聊鎮上的事。', date: '約她一起出門。她答應的話，接下來就在那裡聊。', flirt: '想跟她親近一點。她會不會接受，要看妳們的關係。', intimate: '更親密的互動（成人模式）。' };
   function dateOf(id) { return DATE && DATE.id === id && DATE.day === S.day ? DATE_SPOTS[DATE.key] : null; }
-  function chatModeOf(id) { var m = CHAT_MODE.id === id ? CHAT_MODE.m : 'chat'; return m === 'intimate' && !adultOn() ? 'chat' : m; }
+  /* 好感門檻（Alsea 2026-12-01）：閒聊 0、約會 30、調情 50、親密 80（親密另外要成人模式開啟）；已成婚的不鎖。只鎖按鈕，輸入框照樣自由打字 */
+  var MODE_NEED = { chat: 0, date: 30, flirt: 50, intimate: 80 };
+  function modeLocked(id, k) { var st = gstate(id); return !st.married && st.aff < (MODE_NEED[k] || 0); }
+  function chatModeOf(id) { var m = CHAT_MODE.id === id ? CHAT_MODE.m : 'chat'; return (m === 'intimate' && !adultOn()) || modeLocked(id, m) ? 'chat' : m; }
   function datePanelBg(id) { var sp = dateOf(id); if (!sp) return; panel.classList.add('dating'); panel.style.background = 'linear-gradient(rgba(251,244,228,0.35),rgba(251,244,228,0.55)), url(' + ROOT + 'bg/date_' + DATE.key + '.webp) center/cover no-repeat, ' + sp.bg; }
   function dateArrive(id, key, then) {
     var sp = DATE_SPOTS[key], el = document.createElement('div'), gone = false;
@@ -4293,8 +4299,9 @@
   function chatModeHtml(id) {
     var m = chatModeOf(id), g = CAST[id], here = dateOf(id), out = '';
     out += '<div class="btns cmodes">' + Object.keys(CHAT_MODES).filter(function (k) { return k !== 'intimate' || adultOn(); }).map(function (k) {
+      if (modeLocked(id, k)) return '<button type="button" class="locked" data-locked="' + esc('好感 ' + MODE_NEED[k] + ' 才能' + CHAT_MODES[k][1] + '（現在 ' + gstate(id).aff + '）') + '"><b>🔒</b>' + CHAT_MODES[k][1] + ' ' + MODE_NEED[k] + '</button>';
       return '<button type="button" data-cmode="' + k + ':' + id + '"' + (m === k ? ' class="on"' : '') + '><b>' + CHAT_MODES[k][0] + '</b>' + (k === 'date' && here ? '換地方' : CHAT_MODES[k][1]) + '</button>';
-    }).join('') + '<button type="button" data-ggift="' + id + '"><b>🎁</b>送禮</button></div>';
+    }).join('') + '</div>';
     out += '<p class="pr" style="margin:0 0 4px">' + MODE_DESC[m] + '</p>';
     if (m === 'date') {
       var keys = Object.keys(DATE_SPOTS).filter(function (k) { return !(here && DATE.key === k); });
@@ -4332,7 +4339,7 @@
     var tabs = (hasScene(id) ? '<div class="btns" style="margin:0 0 6px"><button class="main" type="button" data-scene="' + id + '">📖 有劇情可以看</button></div>' : '') + '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (works ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk || sad.length || (CP && coupleWedOk(id)) ? '<i class="rdot" title="有事可以做"></i>' : '')) +
       '<button type="button" data-diary="' + id + '">📔 日記</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>';
     var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + (say && CHAT_MI && CHAT_MI.id === id && typeof CHAT_MI.ok === 'boolean' ? ' <span class="cres">' + (CHAT_MI.ok ? '💗' : '💔') + '</span>' : '') + '</span></div></div>' +
-      '<p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>';
+      '<div class="cwrow"><p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>' + (T ? '' : '<button type="button" class="cgift" data-ggift="' + id + '">🎁 送禮</button>') + '</div>';
     var body;
     if (tab === 'work') body = '<h3>今天請' + g.name + '做什麼？</h3><div class="wgrid">' + Object.keys(WORK_MODES).map(function (m) {
       var on = (st.work || 'auto') === m, nm = WORK_MODES[m].split('（'), ds = nm[1] ? nm[1].replace('）', '') : '';

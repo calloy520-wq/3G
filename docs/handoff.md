@@ -97,7 +97,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 
 ### 4.8 遊戲內自動生的圖（程式裡，改程式才會變）
 - 聊天圖、事件圖：`FarmServer.js` 的 `farmChatImage`／`farmEventImage`，先經 AI 導演 `farmDirect_` 決定構圖服裝，規則見 `CLAUDE.md` 底線規則第 4 條。
-- 聊天分類（2026-12-01）：一對一聊天分 💬閒聊／🚶約會／💕調情／🔥親密（只在成人模式開啟時出現）／🎁送禮，前端 `chatModeHtml`；類別以 `ctx.mode` 傳給 `farmChat`（`farmChatModeLine_`，非閒聊時回 `ok` 是否答應，只在背後用、不顯示給玩家）與導演（`farmDirModeLine_`）。約會答應後換場景（`DATE`，不存檔），背景圖放 `assets/bg/date_<地點>.webp`（market／river／tavern／peach／home），沒有圖時用漸層色。
+- 聊天分類（2026-12-01）：一對一聊天分 💬閒聊／🚶約會（好感 30）／💕調情（50）／🔥親密（80，且只在成人模式開啟時出現；已成婚不鎖），🎁送禮在好感列旁；結果只顯示 💗／💔，前端 `chatModeHtml`；類別以 `ctx.mode` 傳給 `farmChat`（`farmChatModeLine_`，非閒聊時回 `ok` 是否答應，只在背後用、不顯示給玩家）與導演（`farmDirModeLine_`）。約會答應後換場景（`DATE`，不存檔），背景圖放 `assets/bg/date_<地點>.webp`（market／river／tavern／peach／home），沒有圖時用漸層色。
 - 主角立繪姿勢：`FARM_ME_POSES_`；自訂 Q 版：`farmMakeChibi`（`chibi, super deformed, cute … walking, full body, transparent background, white outline`）。
 - 建築：`buildNaiPayload_` 的 `text` 可放中文招牌（`Text:` 在提示詞最後）。
 - 成人模式：關閉＝性感不露點（`stripNudeTags_`＋負面詞擋裸露，`convenient censoring`）；開啟＝主提示詞前補 `nsfw`、不擋裸露，兩種都擋馬賽克與幼態詞。
