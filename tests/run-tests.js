@@ -1682,7 +1682,7 @@ test('選擇題導演：分鏡卡只收清單裡的值，漏人補回、多的�
   assert.strictEqual(c.farmShotClean_({ scene: 'x', action: 'y' }, 'hongling', ids, false, true), null);
   assert.strictEqual(c.farmShotPrompt_(Object.assign({}, s, { shot: 'other' }), {}, null), null);
 });
-test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上照玩家的話、公主抱改第三人稱（2026-12-01 實測 100 張）', () => {
+test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺在一起照玩家的話、公主抱也是第一人稱（2026-12-01 實測）', () => {
   const c = load();
   const ids = ['tavern', 'casino'];
   const P = (o) => Object.assign({ wear: 'nude', wear_tags: '', mood: 'shy', pose: '' }, o);
@@ -1704,11 +1704,19 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上照玩�
   assert.ok(lap.lap && /from above/.test(JSON.stringify(c.farmShotPrompt_(lap, {}, null))) && /sitting on lap/.test(JSON.stringify(c.farmShotPrompt_(lap, {}, null))));
   const hl = c.farmShotPrompt_(mk({ shot: 'hold', how: 'lap', doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), {}, null);
   assert.ok(/from above/.test(JSON.stringify(hl)) && /sitting on lap/.test(JSON.stringify(hl)));
-  /* 公主抱：第一人稱改畫第三人稱（玩家也入鏡） */
+  /* 公主抱：第一人稱就第一人稱（低頭看懷裡的她，不畫玩家） */
   const pc = c.farmShotPovMsg_(mk({ shot: 'hold', how: 'princess', doer: 'partner' }, [P({ id: 'tavern', role: 'lead' })]), '我公主抱起柳如煙');
-  assert.strictEqual(pc.third, true); assert.strictEqual(pc.player_wear, 'nude');
+  assert.strictEqual(pc.third, false);
   const pp = c.farmShotPrompt_(pc, {}, { gender: 'f', base: 'a', body: 'long blonde hair', outfit: 'green hanfu' });
-  assert.ok(/princess carry/.test(JSON.stringify(pp)) && /long blonde hair/.test(JSON.stringify(pp)));
+  assert.ok(/princess carry/.test(JSON.stringify(pp)) && /from above/.test(JSON.stringify(pp)) && !/long blonde hair/.test(JSON.stringify(pp)));
+  /* 躺在一起、她枕在胸口：躺著，低頭看她趴在身上；沒人伸手時負面詞擋掉伸出來的手 */
+  const lie = c.farmShotPovMsg_(mk({ shot: 'rest', part: 'chest', doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), '我們光著身子躺在一起，柳如煙枕著我的胸口');
+  assert.strictEqual(lie.stage, 'lie');
+  const lp = c.farmShotPrompt_(lie, {}, null);
+  assert.ok(/head on chest/.test(JSON.stringify(lp)) && /outstretched arm/.test(lp.uc), JSON.stringify(lp));
+  /* 她從背後抱玩家：臉從肩上探過來 */
+  const bh = c.farmShotPrompt_(mk({ shot: 'hug', behind: true, doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), {}, null);
+  assert.ok(/chin on shoulder, cheek-to-cheek/.test(JSON.stringify(bh)));
 });
 test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；第三人稱誰動手方向正確）', () => {
   const c = load();
