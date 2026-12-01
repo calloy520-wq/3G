@@ -1524,3 +1524,26 @@ test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；�
   const tk = c.farmShotPrompt_(mk({}, [{ id: 'hongling', role: 'lead', wear: 'usual', wear_tags: '', mood: 'laugh', pose: 'holding cup' }]), { time: '春天 下午 15:00' }, look);
   assert.ok(/upper body/.test(tk.prompt) && /holding cup, looking at viewer$/.test(tk.prompt) && /day/.test(tk.prompt));
 });
+test('選擇題導演：性行為字眼直接走舊導演；範圍內的親密不會被擋；舔與背後抱揉胸有模板', () => {
+  const c = load();
+  ['（我插入她）', '（她幫我口交）', '（我舔她的私處）', '（把臉埋進她腿間）', '（我的手探向她的下體）', '我們做愛吧'].forEach(m => assert.strictEqual(c.farmShotSexWords_({ msg: m }), true, m));
+  assert.strictEqual(c.farmShotSexWords_({ msg: '嗯', reply: '（她跨坐上來，緩緩讓肉棒進入體內）' }), true);
+  ['（我脫光她的衣服，抱著全裸的她）', '（我和她舌吻，唾液牽成絲）', '（我從背後抱住她，雙手玩弄她的胸部）', '（我舔她的胸口和乳頭）', '（我們一絲不掛泡在溫泉裡）', '（激情過後，她躺在我懷裡喘息）',
+    '（我舔她的腋下和腳背）', '（我撫摸她的大腿和屁股）', '（我親吻她的小腹）'].forEach(m => assert.strictEqual(c.farmShotSexWords_({ msg: m, reply: m }), false, m));
+  const mk = (o, third) => c.farmShotClean_(Object.assign({ moment: '', lead: 'hongling', refuse: false, shot: 'touch', partner: 'player', doer: 'partner', by: 'hand', part: 'cheek', behind: false, over: 'level', stage: 'stand', tongue: false, after: false, frame: 'upper', bg: '',
+    people: [{ id: 'hongling', role: 'lead', wear: 'usual', wear_tags: '', mood: 'shy', pose: '' }], player_wear: 'usual', player_wear_tags: '' }, o), 'hongling', ['hongling'], !!third, true);
+  const ctx = { time: '春天 晚上 22:00' }, look = { gender: 'f', base: 'a', body: 'short black hair, bob cut', outfit: 'light blue hanfu' };
+  const all = p => p.prompt + ' | ' + (p.chars || []).map(x => x.prompt).join(' | ');
+  const lick = c.farmShotPrompt_(mk({ by: 'tongue', part: 'ear' }, true), ctx, look);
+  assert.ok(/source#licking ear, tongue out/.test(lick.chars[1].prompt) && /target#licking ear/.test(lick.chars[0].prompt), all(lick));
+  assert.strictEqual(mk({ by: 'tongue', part: 'lips' }, true).shot, 'kiss');
+  assert.strictEqual(mk({ by: 'tongue', part: 'lips' }, true).tongue, true);
+  const grab = c.farmShotPrompt_(mk({ part: 'chest', behind: true }, true), ctx, look);
+  assert.ok(/hug from behind/.test(grab.prompt) && /source#grabbing another's breast, behind another/.test(grab.chars[1].prompt) && /target#grabbing another's breast, back to another/.test(grab.chars[0].prompt), all(grab));
+  ['armpit', 'leg', 'foot', 'back'].forEach(part => ['hand', 'mouth', 'tongue'].forEach(by => [false, true].forEach(third => {
+    const s = mk({ part: part, by: by }, third);
+    assert.strictEqual(s.shot, 'touch'); assert.ok(c.farmShotPrompt_(s, ctx, look), part + by);
+  })));
+  const pov = c.farmShotPrompt_(mk({ part: 'chest', behind: true }), ctx, look);
+  assert.ok(/from behind/.test(pov.prompt) && !/hand/.test(pov.prompt.replace(/pov hands/g, '')), pov.prompt);
+});

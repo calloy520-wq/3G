@@ -517,13 +517,19 @@
 }
 },
 {
-"k": "other-foot",
+"k": "touch-footrub",
 "ids": "meier",
 "m": "（我幫媚兒揉揉腳）",
 "place": "在玩家家裡的臥房",
 "time": "春天 晚上 21:00",
 "expect": {
-"shot": "other"
+"shot": "touch",
+"by": "hand",
+"part": [
+"foot",
+"leg"
+],
+"doer": "partner"
 }
 },
 {
@@ -769,6 +775,172 @@
 "touch",
 "kiss"
 ]
+}
+},
+{
+"k": "lick-cheek",
+"ids": "xue",
+"m": "（我湊過去舔了一下她的臉頰）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "cheek",
+"doer": "partner"
+}
+},
+{
+"k": "lick-ear",
+"ids": "hongling",
+"m": "（我輕輕舔她的耳朵）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "ear",
+"doer": "partner"
+}
+},
+{
+"k": "lick-neck",
+"ids": "xue",
+"m": "（我舔她的脖子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": [
+"neck",
+"nape"
+],
+"doer": "partner"
+}
+},
+{
+"k": "lick-her",
+"ids": "hongling",
+"m": "舔舔我的臉頰好不好？",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "cheek",
+"doer": "her"
+}
+},
+{
+"k": "lick-shoulder",
+"ids": "xue",
+"m": "（我親吻她的肩膀，再舔了一下）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": [
+"tongue",
+"mouth"
+],
+"part": "shoulder",
+"doer": "partner"
+}
+},
+{
+"k": "touch-backkiss",
+"ids": "hongling",
+"m": "（我從身後親吻她的背）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "back",
+"doer": "partner"
+}
+},
+{
+"k": "touch-lowback",
+"ids": "xue",
+"m": "（我幫她揉揉後腰）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": [
+"back",
+"waist"
+],
+"doer": "partner"
+}
+},
+{
+"k": "touch-armpit",
+"ids": "hongling",
+"m": "（我伸手搔她的腋下）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "armpit",
+"doer": "partner"
+}
+},
+{
+"k": "touch-calf",
+"ids": "xue",
+"m": "（我幫她按摩小腿）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "leg",
+"doer": "partner"
+}
+},
+{
+"k": "touch-foot",
+"ids": "hongling",
+"m": "（我捧起她的腳，幫她揉腳掌）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "foot",
+"doer": "partner"
+}
+},
+{
+"k": "touch-footkiss",
+"ids": "xue",
+"m": "（我低頭親吻她的腳背）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "mouth",
+"part": "foot",
+"doer": "partner"
+}
+},
+{
+"k": "touch-behindchest",
+"ids": "hongling",
+"m": "（我從背後抱住她，雙手揉她的胸口）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "hand",
+"part": "chest",
+"doer": "partner",
+"behind": true
 }
 }
 ]

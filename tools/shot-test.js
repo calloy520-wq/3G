@@ -11,7 +11,7 @@ let file = path.join(__dirname, 'shot-cases.json');
 for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a === '--fixed') opt.fixed = true; else if (a.startsWith('--')) opt[a.slice(2)] = argv[++i]; else file = a; }
 const outDir = opt.out || fs.mkdtempSync(path.join(os.tmpdir(), 'shot-'));
 fs.mkdirSync(outDir, { recursive: true });
-const cases = JSON.parse(fs.readFileSync(file, 'utf8')).filter(c => !opt.only || c.k.includes(opt.only));
+const cases = JSON.parse(fs.readFileSync(file, 'utf8')).filter(c => !opt.only || String(opt.only).split(',').some(w => c.k.includes(w)));
 const run = (fn, args, tag) => new Promise((res, rej) => {
   const dir = path.join(outDir, 'or-' + tag); fs.mkdirSync(dir, { recursive: true });
   execFile('node', [path.join(__dirname, 'real-ai.js'), 'x', fn, ...args.map(a => typeof a === 'string' ? a : JSON.stringify(a))], { env: Object.assign({}, process.env, { FULL: '1', OUTDIR: dir }), maxBuffer: 64 << 20 },
