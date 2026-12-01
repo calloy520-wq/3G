@@ -1974,7 +1974,7 @@ test('Farm.html 任務簿與角色支線：20 位都有兩個心願（第二個�
   });
   assert.ok(/if \(!d\.side \|\| typeof d\.side !== 'object'/.test(html) && /if \(typeof d\.track !== 'string'\) d\.track = '';/.test(html), 'migrate 補 side／track');
   assert.ok(/qe\.hidden = !hg; if \(hg\) qe\.textContent = hg;/.test(html), '上方小條用 hudGoal');
-  assert.ok(/addEventListener\('click', openQuestBook\)/.test(html));
+  assert.ok(/addEventListener\('click', (openQuestBook\)|function \(\) \{[^\n]*openQuestBook\(\))/.test(html));
   assert.ok(/\|\| sideCheck\(id, 1\)\);/.test(html) && /\|\| sideCheck\(id\); \}/.test(html), '送東西的支線接進「有劇情可以看」');
   assert.ok(/ids\.map\(sideReadyOf\)\.filter\(Boolean\)/.test(html), '牽手到了地點有按鈕');
   assert.ok(/storyPanel\(\{ place: place, fresh: true, others: others\.slice\(0, PARTY_MAX - 1\)[^\n]*, id, 'side', /.test(html) && /var KEEP_EV = \{[^}]*side: '心願'/.test(html), '完成畫一張回憶圖、收進相簿「📌 事件」');
@@ -1989,4 +1989,27 @@ test('Farm.html 當季鮮貨：店裡賣這季的作物 1.5 倍，過季和非�
   const fr = new Function('CROPS', 'seasonIdx', 'FRESH_RATE', m[0] + '; return freshRate;')({ cabbage: { seasons: [0] }, melon: { seasons: [1] } }, () => 0, 1.5);
   assert.strictEqual(fr('cabbage'), 1.5); assert.strictEqual(fr('melon'), 1); assert.strictEqual(fr('egg'), 1);
   assert.ok(/var fr = freshRate\(k\), one = Math\.round\(GOODS\[k\]\.sell \* fr \*/.test(html), '早上店裡結算有乘上去');
+});
+
+test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、整套基本工具、升級親自找木匠／鐵匠、城鎮地圖', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const castIds = Object.keys(load().FARM_CARDS_ || {}).length ? Object.keys(load().FARM_CARDS_) : null;
+  const m = html.match(/  var DEBUT = \[[\s\S]*?\n  \];/); assert.ok(m, '有登場表');
+  const days = [...m[0].matchAll(/\{ day: (\d+), key: '(\w+)', ids: \[([^\]]*)\]/g)].map(x => ({ day: +x[1], key: x[2], ids: (x[3].match(/'(\w+)'/g) || []).map(s => s.slice(1, -1)) }));
+  assert.ok(days.length >= 9 && days[0].day === 2 && days[0].key === 'seed', '第 2 天蘇青禾');
+  for (let i = 1; i < days.length; i++) assert.ok(days[i].day > days[i - 1].day, '天數遞增');
+  const all = days.flatMap(d => d.ids);
+  ['seed', 'carpenter', 'smith', 'tavern', 'qianmom', 'ranch', 'cuiwei', 'doctor', 'casino', 'black', 'xiaotao', 'xiangning', 'meier', 'lengyue', 'xue'].forEach(id => assert.ok(all.includes(id), id + ' 有排登場'));
+  if (castIds) all.forEach(id => assert.ok(castIds.includes(id), id));
+  assert.ok(/if \(!d\.debut \|\| typeof d\.debut !== 'object'\) d\.debut = \{ all: 1 \};/.test(html), '老存檔全部打開');
+  assert.ok(/debut: \{\}, debTask: null/.test(html), '新存檔從頭登場');
+  assert.ok(/g\.avail = function \(\) \{ return onStage\(id\) && /.test(html), '還沒登場的人走 avail 一起藏');
+  assert.ok(/S\.debut && !S\.debut\.all && S\.day <= 1\) return \[\];/.test(html), '新春第一天街上沒人');
+  assert.ok(/if \(!debutMorning\(\)\) storyCheck\('morning'\)/.test(html), '起床先看誰上門');
+  assert.ok(/tools: \{ hoe: 1, can: 1, axe: 1, pick: 1, rod: 1, net: 1 \}, debut/.test(html), '開局整套基本工具');
+  assert.ok(!/data-tmake|function makeTool|TOOL_BASIC/.test(html), '背包不能自己做工具');
+  assert.ok(!/id: 'u_' \+ k/.test(html), '合成不能遠距離升級');
+  assert.ok(/var TOOL_BY = \{ rod: 'carpenter', net: 'carpenter' \};/.test(html) && /toolRows\(where\) \{ return where === 'carpenter' \? upRows\('carpenter'\)/.test(html), '釣竿捕蟲網找木匠、其他找鐵匠');
+  assert.ok(/data-mapgo/.test(html) && /function townMapGo\(k\)/.test(html) && /debOn\('seed'\) \? \['townmap'/.test(html), '城鎮地圖第 2 天就有');
+  assert.ok(!/'https?:\/\//.test(m[0]), '沒有雙斜線網址');
 });

@@ -30,6 +30,7 @@
   .stam em { position: absolute; inset: 0; font: bold 8px/10px sans-serif; text-align: center; color: #4a3218; }
   .stam i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #b8862f, #d9b25a); transition: width 0.2s; }
   .menu-btn { margin-left: auto; pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); }
+  #mapBtn:not([hidden]) + #menuBtn { margin-left: 4px; }
   .place { font-family: var(--font-display); font-weight: 700; color: var(--jade); }
   /* 上方狀態列：平常只有日期時間、錢、體力、選單；點日期展開其他資訊 */
   .tog { pointer-events: auto; cursor: pointer; font: inherit; font-family: var(--font-display); font-weight: 700; color: var(--ink); }
@@ -296,6 +297,7 @@
   <button class="chip date tog" id="hudTog" type="button" aria-label="展開狀態"><span id="hEra">正月</span><span class="season" id="hSeason">春</span><span id="hDay">初一</span><span class="num" id="hClock">06:00</span><span class="more-ic" id="hMoreIc">▾</span></button>
   <div class="chip money" id="hMoneyChip"><span class="num" id="hMoney">0 文</span></div>
   <div class="chip stamchip"><small>體力</small><span class="stam"><i id="hStam"></i><em id="hStamN"></em></span></div>
+  <button class="chip menu-btn" id="mapBtn" type="button" hidden aria-label="地圖">🗺</button>
   <button class="chip menu-btn" id="menuBtn" type="button">選單</button>
   <div class="chip quest" id="hQuest" hidden></div>
   <button class="chip hand" id="hHand" type="button" hidden></button>
@@ -928,7 +930,6 @@
   var TOOLS = { hoe: { name: '鋤頭', ic: '⛏' }, can: { name: '水壺', ic: '💧' }, axe: { name: '斧頭', ic: '🪓' }, pick: { name: '十字鎬', ic: '🔨' }, rod: { name: '釣竿', ic: '🎣' }, net: { name: '捕蟲網', ic: '🦋' } };
   var TOOL_KEYS = Object.keys(TOOLS);
   var TOOL_TIER = ['沒有', '基本', '銅', '鐵', '玉'];
-  var TOOL_BASIC = { axe: { price: 400, wood: 5, stone: 3 }, pick: { price: 500, wood: 3, stone: 5 }, rod: { price: 300, wood: 4, stone: 0 }, net: { price: 200, wood: 2, stone: 0 } };
   var TOOL_UP = { 2: { ore: 'ore_copper', n: 5, money: 1000 }, 3: { ore: 'ore_iron', n: 5, money: 3000 }, 4: { ore: 'ore_jade', n: 3, money: 8000 } };
   var DEBRIS_TOOL = { stump: 'axe', rock: 'pick' };
   var AREA_N = [1, 1, 3, 6, 9];
@@ -936,7 +937,7 @@
   function canMax() { return CAN_MAX + 15 * (Math.max(1, toolLv('can')) - 1); }
   function netR() { return 1.3 + 0.3 * (Math.max(1, toolLv('net')) - 1); }
   function toolEffect(k, lv) {
-    if (!lv) return TOOL_BASIC[k] ? '木匠鋪買，或用材料自己做' : '';
+    if (!lv) return '';
     if (k === 'hoe') return '一次翻 ' + AREA_N[lv] + ' 格土';
     if (k === 'can') return '一次澆 ' + AREA_N[lv] + ' 格、裝 ' + (CAN_MAX + 15 * (lv - 1)) + ' 份水';
     if (k === 'axe') return '樹樁 ' + Math.ceil(3 / lv) + ' 下砍斷';
@@ -979,37 +980,37 @@
       '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
       (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '') + fieldHtml();
     showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<div class="btns">' + (toolLv('rod') ? '<button type="button" data-autofish="1">🎣 釣魚：' + (autoFish() ? '自動 ✅' : '手動拉竿') + '</button>' : '') + '<button type="button" data-autoall="1">⟳ 一鍵播種：' + (S.autoAll === false ? '只種手上這種' : '自動種完 ✅') + '</button></div><details class="tip"><summary>❓</summary><p class="pr">一鍵播種「自動種完」：手上那種先種，用完換身上最多的下一種，種到沒空田或沒種子；「只種手上這種」：照下方 🌱 選的種。自己點田一律只種手上那種。</p></details>' + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
-      var lv = toolLv(k), B = TOOL_BASIC[k], mk = '';
-      if (!lv && B) { var ok = S.mat.wood >= B.wood && S.mat.stone >= B.stone; mk = '<button type="button" data-tmake="' + k + '"' + (ok ? '' : ' disabled') + '>自己做（木 ' + B.wood + (B.stone ? '、石 ' + B.stone : '') + '）</button>'; }
+      var lv = toolLv(k), mk = '';
       return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + (lv ? TOOLS[k].name : '・' + TOOLS[k].name) + '<br><span class="pr">' + toolEffect(k, lv) + '</span></span>' + mk + '</div>';
-    }).join('') + '<p class="pr">' + (S.smith ? '升級到鎮上的劉嫂鐵匠鋪（銅礦、鐵礦、玉石＋錢）。' : '聽說鎮上的鐵匠劉嫂以前能打好工具……幫她完成委託看看？') + '</p><div class="btns"><button type="button" data-close>關閉</button></div>', true);
+    }).join('') + '<p class="pr">要升級得親自帶礦石去鎮上：釣竿、捕蟲網找公輸木匠鋪；鋤頭、水壺、斧頭、十字鎬找劉嫂鐵匠鋪' + (S.smith ? '' : '（爐子冷了好幾年，先幫她完成委託）') + '。</p><div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
-  function makeTool(k) {
-    var B = TOOL_BASIC[k]; if (!B || toolLv(k) || S.mat.wood < B.wood || S.mat.stone < B.stone) return openTools();
-    S.mat.wood -= B.wood; S.mat.stone -= B.stone; S.tools[k] = 1; gainXp('craft', 3); refreshHud(); save();
-    banner(TOOLS[k].ic + ' 做好了' + TOOLS[k].name + '！', toolEffect(k, 1));
-    openTools();
-  }
+
   /* ---------- 劉嫂鐵匠鋪：三個委託讓爐子重新開火，之後升級工具 ---------- */
   var SMITH_Q = [
     { mat: 'stone', n: 10, ask: '爐子冷了好幾年，裂了好幾道縫……能幫我找 10 塊石料補爐子嗎？', done: '好石頭！爐子補好了！' },
     { mat: 'wood', n: 15, ask: '爐子補好了，可是沒柴燒呀。15 塊木料，拜託啦！', done: '柴火夠了！今晚就生火！' },
     { ore: 'ore_copper', n: 3, ask: '最後一步！給我 3 塊銅礦，我試打一把，看看手藝生疏了沒。', done: '' }
   ];
-  function smithCost(lv) { var u = TOOL_UP[lv], m = spouseIs('smith') ? 0.7 : 1; return { ore: u.ore, n: Math.max(1, u.n - (spouseIs('smith') ? 1 : 0)), money: Math.round(u.money * m * (1 - dealRate('smith'))) }; }
+  /* 工具升級（Alsea 2026-12-01）：開局就有整套基本款；升級要親自去店裡——釣竿、捕蟲網找木匠公輸妍，其他找鐵匠劉嫂 */
+  var TOOL_BY = { rod: 'carpenter', net: 'carpenter' };
+  function toolBy(k) { return TOOL_BY[k] || 'smith'; }
+  function smithCost(lv, who) { who = who || 'smith'; var u = TOOL_UP[lv], sp = spouseIs(who), m = sp ? 0.7 : 1; return { ore: u.ore, n: Math.max(1, u.n - (sp ? 1 : 0)), money: Math.round(u.money * m * (1 - dealRate(who))) }; }
+  function upRows(who) {
+    var nm = who === 'carpenter' ? '公輸妍' : '劉嫂';
+    return '<h3>升級工具</h3><p class="pr">升級要一天：交給' + nm + '後今天照常用舊的，明天醒來就是新的。一次一把（兩家店合起來也是一次一把）。</p>' + TOOL_KEYS.filter(function (k) { return toolBy(k) === who; }).map(function (k) {
+      var lv = toolLv(k);
+      if (S.toolSend && S.toolSend.k === k) return '<div class="row"><span class="nm">📦 ' + TOOL_TIER[S.toolSend.lv] + TOOLS[k].name + '<br><span class="pr">' + nm + '打造中，明天早上送到妳家</span></span></div>';
+      if (lv >= 4) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' 玉' + TOOLS[k].name + '<br><span class="pr">已經是最好的了！' + toolEffect(k, 4) + '</span></span></div>';
+      var c = smithCost(Math.max(1, lv) + 1, who), ok = (S.bag[c.ore] || 0) >= c.n && S.money >= c.money;
+      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[Math.max(1, lv)] + ' → ' + TOOL_TIER[Math.max(1, lv) + 1] + TOOLS[k].name + '<br><span class="pr">' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, Math.max(1, lv) + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok && !S.toolSend ? '' : ' disabled') + '>打造</button></div>';
+    }).join('');
+  }
   function smithBody() {
     if (!S.smith) {
       var q = SMITH_Q[S.smithQ || 0], have = q.mat ? S.mat[q.mat] : (S.bag[q.ore] || 0), nm = q.mat ? MAT_NAME[q.mat] : GOODS[q.ore].name;
       return '<h3>劉嫂的委託（' + ((S.smithQ || 0) + 1) + '／3）</h3><p>「' + q.ask + '」</p><div class="btns"><button class="main" type="button" data-smithq="1"' + (have >= q.n ? '' : ' disabled') + '>交給劉嫂（' + nm + ' ' + have + '／' + q.n + '）</button></div>';
     }
-    return '<h3>升級工具</h3><p class="pr">升級要一天：交給劉嫂後今天照常用舊的，明天醒來就是新的。一次一把（也能在選單「🧰 合成」遠距離寄來）。</p>' + TOOL_KEYS.map(function (k) {
-      var lv = toolLv(k);
-      if (S.toolSend && S.toolSend.k === k) return '<div class="row"><span class="nm">📦 ' + TOOL_TIER[S.toolSend.lv] + TOOLS[k].name + '<br><span class="pr">劉嫂打造中，明天早上送到妳家</span></span></div>';
-      if (!lv) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOLS[k].name + '<br><span class="pr">先要有基本款（木匠鋪）</span></span></div>';
-      if (lv >= 4) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' 玉' + TOOLS[k].name + '<br><span class="pr">已經是最好的了！' + toolEffect(k, 4) + '</span></span></div>';
-      var c = smithCost(lv + 1), ok = (S.bag[c.ore] || 0) >= c.n && S.money >= c.money;
-      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[lv] + ' → ' + TOOL_TIER[lv + 1] + TOOLS[k].name + '<br><span class="pr">' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, lv + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok && !S.toolSend ? '' : ' disabled') + '>打造</button></div>';
-    }).join('');
+    return upRows('smith');
   }
   function smithTurnIn() {
     if (S.smith) return;
@@ -1031,21 +1032,18 @@
     });
   }
   function smithUpgrade(k) {
-    var lv = toolLv(k); if (!S.smith || !lv || lv >= 4) return openNpc('smith');
-    if (S.toolSend) return openNpc('smith', S.toolSend.k === k ? '這把我正在打呢，明早就送去妳家！' : '我手上還有妳的' + TOOLS[S.toolSend.k].name + '在打，一次一把喔！明天再拿來吧。');
-    var c = smithCost(lv + 1);
-    if ((S.bag[c.ore] || 0) < c.n || S.money < c.money) return openNpc('smith', '材料還不夠喔！');
-    /* 升級要一天：今天照常用舊的，明天早上送到妳家（遠距離寄來也一樣） */
+    var who = toolBy(k), lv = Math.max(1, toolLv(k)), nm = who === 'carpenter' ? '公輸妍' : '劉嫂';
+    if ((who === 'smith' && !S.smith) || lv >= 4) return openNpc(who);
+    if (S.toolSend) return openNpc(who, S.toolSend.k === k ? '這把我正在弄呢，明早就送去妳家！' : (toolBy(S.toolSend.k) === who ? '我手上還有妳的' : nm === '劉嫂' ? '公輸妍那邊還在弄妳的' : '劉嫂那邊還在打妳的') + TOOLS[S.toolSend.k].name + '，一次一把喔！明天再拿來吧。');
+    var c = smithCost(lv + 1, who);
+    if ((S.bag[c.ore] || 0) < c.n || S.money < c.money) return openNpc(who, '材料還不夠喔！');
+    /* 升級要一天：今天照常用舊的，明天早上送到妳家 */
     S.bag[c.ore] -= c.n; S.money -= c.money; S.toolSend = { k: k, lv: lv + 1, day: S.day }; refreshHud(); cloudSave('force');
-    openNpc('smith', ['交給我！今晚就開爐，明天一早送到妳家！', '好料子！今晚打個通宵，明早就送過去！', '玉的啊……這可要慢工細活。放心，明天早上一定送到！'][lv - 1]);
+    openNpc(who, who === 'carpenter' ? ['交給我，竿身換好料、再包一圈銅，明早送去！', '好鐵配好竹，今晚就弄好，明早送過去。', '玉的？……行，我慢慢磨，明天早上一定到。'][lv - 1] : ['交給我！今晚就開爐，明天一早送到妳家！', '好料子！今晚打個通宵，明早就送過去！', '玉的啊……這可要慢工細活。放心，明天早上一定送到！'][lv - 1]);
   }
-  function toolRows(where) {
-    if (where === 'carpenter') return '<h3>基本工具</h3>' + Object.keys(TOOL_BASIC).map(function (k) {
-      var pr = Math.round(TOOL_BASIC[k].price * (1 - dealRate('carpenter'))), own = toolLv(k);
-      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOLS[k].name + '<br><span class="pr">' + pr + ' 文' + (own ? '・已經有了' : '') + '</span></span><button type="button" data-tbuy="' + k + '"' + (own ? ' disabled' : '') + '>' + (own ? '已有' : '買') + '</button></div>';
-    }).join('');
-    return '';
-  }
+
+  function toolRows(where) { return where === 'carpenter' ? upRows('carpenter') : ''; }
+
   /* 鋤頭、水壺升級後一次處理好幾格：3 格一排 → 3×2 → 3×3（往面對的方向） */
   function areaTiles(x, y, lv) {
     var n = AREA_N[lv] || 1, d = DIRS[P.dir] || [0, 1], px = d[1], py = d[0], out = [];
@@ -1239,7 +1237,7 @@
     set(7, 7, 'n'); signs[fidx(7, 7)] = '田地：先清掉雜草、石頭、樹枝，再翻土播種';
     set(13, 1, 'n'); signs[fidx(13, 1)] = '往桃源鎮：買種子、買動物、委託，其他玩家也在那裡';
     set(23, 5, 'n'); signs[fidx(23, 5)] = '牧場：點我可以叫動物回家或放出去';
-    set(20, 25, 'n'); signs[fidx(20, 25)] = '河邊：有釣竿就能釣魚（木匠鋪買，或用木料 4 自己做）';
+    set(20, 25, 'n'); signs[fidx(20, 25)] = '河邊：點水面就能釣魚';
     set(23, 14, 'n'); signs[fidx(23, 14)] = '樹林：撿樹枝、敲石頭，取得木料石料';
     [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]].forEach(function (p) { if (get(p[0], p[1]) === 'g' && !(Math.abs(p[0] - pearX) <= 1 && p[1] <= 4)) set(p[0], p[1], 't'); });   /* 梨樹周圍不種松樹，免得從樹冠冒出來 */
     [[4, 24], [9, 24], [14, 24], [17, 24], [26, 24], [31, 24], [36, 24]].forEach(function (p) { set(p[0], p[1], 'y'); });
@@ -1374,7 +1372,7 @@
     var k = gatherAt(x, y), G = GATHER[k]; if (!G) return;
     if (k === 'pan') return saltPan(x, y);
     if (G.seasons.indexOf(seasonIdx()) < 0) return toast(G.ic + ' ' + G.name + '：' + G.seasons.map(function (i) { return SEASONS[i]; }).join('、') + '天才有');
-    if (G.tool && !toolLv(G.tool)) return toast(G.ic + ' ' + G.name + '要用' + G.toolName + '（木匠鋪買，或在合成裡用材料做）');
+    if (G.tool && !toolLv(G.tool)) return toast(G.ic + ' ' + G.name + '要用' + G.toolName + '');
     var hd = gatherDay(), key = y * M.w + x, used = hd.gat[key] || 0;
     if (used >= G.times) return toast(G.ic + ' 今天採完了，明天會再長出來');
     if (!spend(G.cost)) return;
@@ -1387,7 +1385,7 @@
   }
   function mineVein(x, y) {
     var hd = hillDay(), k = y * HW + x, n = hd.mine[k] || 0;
-    if (!toolLv('pick')) return toast('石壁裡閃著礦石的光……要有十字鎬才挖得動（木匠鋪買，或背包裡用材料做）');
+    if (!toolLv('pick')) return toast('石壁裡閃著礦石的光……要有十字鎬才挖得動');
     if (n >= 3) return toast('這條礦脈今天挖空了，明天再來');
     if (!spend(3)) return;
     hd.mine[k] = n + 1; anim('hoe');
@@ -1653,15 +1651,7 @@
   /* 全部能合成的東西：工具（基本款）、布料、家常菜、現代配方（要先在灶台研究） */
   function craftList() {
     var L = [];
-    TOOL_KEYS.forEach(function (k) {
-      var lv = toolLv(k), B = TOOL_BASIC[k];
-      if (!lv) { if (!B) return; var need = { wood: B.wood }; if (B.stone) need.stone = B.stone; return L.push({ id: 't_' + k, cat: 'tool', name: TOOLS[k].name, ic: TOOLS[k].ic, need: need, out: 1, known: true }); }
-      if (lv >= 4) return L.push({ id: 'u_' + k, cat: 'tool', name: '玉' + TOOLS[k].name, ic: TOOLS[k].ic, need: {}, out: 1, done: true, known: true, best: true });
-      /* 遠距離升級：寄去劉嫂鐵匠鋪，隔天早上送回（要先讓爐子重新開火） */
-      var c = smithCost(lv + 1), nd = {}; nd[c.ore] = c.n;
-      L.push({ id: 'u_' + k, cat: 'tool', name: TOOL_TIER[lv + 1] + TOOLS[k].name, ic: TOOLS[k].ic, need: nd, money: c.money, out: 1, known: true, up: true, lv: lv + 1,
-        nosmith: !S.smith, sending: !!(S.toolSend && S.toolSend.k === k), busy: !!(S.toolSend && S.toolSend.k !== k) });
-    });
+    /* 工具不在這裡做：開局就有整套，升級親自去木匠鋪／鐵匠鋪（Alsea 2026-12-01） */
     L.push({ id: 'cloth', cat: 'tool', name: '萬能布料', ic: '🧵', need: { wool: 3 }, out: 1, known: true });
     L.push({ id: 'cloth_c', give: 'cloth', cat: 'tool', name: '萬能布料（棉）', ic: '🧵', need: { cotton: 3 }, out: 1, known: true });
     L.push({ id: 'flour', cat: 'food', name: '麵粉', ic: '🥣', need: { wheat: 2 }, out: 1, known: true });
@@ -2285,7 +2275,8 @@
   function hudGoal() {
     if (!S.intro) return '';
     if (S.track && !trackText()) S.track = '';
-    var t = S.track ? trackText() : '';
+    var t = S.track ? trackText() : '', dt = !t && S.debTask && debTask();
+    if (dt) return '🌱 今天的小事：' + dt.t;
     return t ? '📌 ' + t : (storyGoal() ? '📜 ' + storyGoal() : '');
   }
   function trackBtn(t) { return (S.track || '') === t ? '<button type="button" class="main" data-track="' + t + '">📌 追蹤中</button>' : '<button type="button" data-track="' + t + '">📌</button>'; }
@@ -2303,7 +2294,7 @@
       var have = S.bag[q.k] || 0;
       return '<div class="row"><span class="nm">' + (q.done ? '✓ ' : have >= q.n ? '❗ ' : '') + q.who + '要 ' + GOODS[q.k].name + ' ×' + q.n + '<br><span class="pr">' + (q.done ? '交過了' : '妳有 ' + have + '・報酬 ' + Math.round(q.reward * questRate()) + ' 文') + '</span></span>' + (q.done ? '' : trackBtn('q:' + i)) + '</div>';
     }).join('');
-    sec.push('<h3>📋 今日委託</h3><p class="pr">到鎮長府交付，報酬＋聲望。每天早上換新的。</p>' + ql);
+    if (debOn('board')) sec.push('<h3>📋 今日委託</h3><p class="pr">到鎮長府交付，報酬＋聲望。每天早上換新的。</p>' + ql);
     /* 角色支線（每人一個小心願）＋戀人支線 */
     var ids = Object.keys(SIDE_Q), open = ids.filter(function (k) { return sideOpen(k) && sideRec(k); });
     var rank = function (id) { return (sideReady(id) ? 2 : 0) + (S.track === 'side:' + id ? 1 : 0); };
@@ -2338,8 +2329,7 @@
   }
   /* 第一章要魚：釣竿三步（新手試玩：不知道木料、釣竿、魚從哪來） */
   function rodHelp() {
-    var has = toolLv('rod');
-    return '<ol class="steps">' + (has ? '' : '<li>點田裡的樹枝，撿起來就有木料（樹樁要斧頭）（現在 ' + S.mat.wood + '）</li><li>選單 → 合成 → 🔨 工具，用木料 4 做釣竿（或鎮上木匠鋪買）</li>') +
+    return '<ol class="steps">' +
       '<li>走到農場的河邊或海邊，點水面就會釣魚</li>' + ((S.bag.cabbage || 0) < 2 ? '<li>青菜：田裡種白菜收成，<b>先別賣掉</b></li>' : '') + '</ol>';
   }
   /* 還 3 貫的這段：怎麼賺、順便可以做什麼（新手試玩：只剩還債時不知道要幹嘛） */
@@ -2379,7 +2369,7 @@
         { who: 'doctor', t: '……脈象虛浮，眼下發青。妳到底幾天沒好好睡了？' },
         { who: 'me', t: '（好、好兇……）' },
         { who: 'doctor', t: '我是這間醫館的大夫，白芷。以後累了就來，別再把自己逼到昏倒——聽到沒有？' }
-      ], function () { gstate('doctor').met = true; toast('認識了醫館大夫白芷'); });
+      ], function () { gstate('doctor').met = true; if (S.debut && !S.debut.all) S.debut.doctor = S.debut.doctor || S.day; toast('認識了醫館大夫白芷'); });
       return true;
     }
     if (st.step === 'c1_wait' && (where === 'village' || where === 'morning') && S.day >= 6) { storyC1(where); return true; }
@@ -2749,7 +2739,7 @@
       if (k2) debris[fidx(x, y)] = { k: k2, hp: DEBRIS[k2].hp };
     }
     return { v: 3, affY: {}, day: 1, minutes: 360, money: 300, stamina: 100, water: CAN_MAX, tool: 'hoe', cropSel: 'cabbage',
-      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], nest: 0, hatch: [], spring: 0, quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 }, smith: false, smithQ: 0, decor: [], decorBag: {},
+      seeds: fillKeys(CROP_KEYS, { cabbage: 6, radish: 2 }), bag: fillKeys(GOOD_KEYS, {}), mat: { wood: 0, stone: 0, grass: 0 }, animals: [], nest: 0, hatch: [], spring: 0, quests: null, rep: 0, spaDay: 0, inbox: [], gen: {}, ring: 0, spouses: [], skills: {}, deals: {}, shops: {}, story: {}, recipes: {}, tech: {}, deeds: {}, tools: { hoe: 1, can: 1, axe: 1, pick: 1, rod: 1, net: 1 }, debut: {}, debTask: null, smith: false, smithQ: 0, decor: [], decorBag: {},
       avatar: { gender: 'f', base: 'a', bodyText: '', bodyTags: '', outfit: 'farm', wardrobe: ['farm'], custom: [], cv: 0, chibiSig: '' }, debt: 10000, intro: 0,
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
@@ -2787,12 +2777,14 @@
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
+    if (!d.debut || typeof d.debut !== 'object') d.debut = { all: 1 };   /* 新手前兩週角色依序登場：老存檔（沒有這欄）全部打開 */
+    if (!d.debTask || typeof d.debTask !== 'object' || !d.debTask.key) d.debTask = null;
     if (!d.toolSend || typeof d.toolSend !== 'object' || !d.toolSend.k) d.toolSend = null;   /* 寄去劉嫂那裡升級的工具 */   /* 🧰 合成：想起來的家常菜 */
     if (!d.coupleH || typeof d.coupleH !== 'object') d.coupleH = {};   /* 戀人劇情看過哪些 */
     if (!d.loan || typeof d.loan !== 'object' || !(d.loan.owe > 0)) d.loan = null;   /* 向錢夫人借的錢 */   /* 負好感：上次請人說情的日子 */
     /* 工具：舊存檔原本什麼都有，全部給基本款 */
     if (!d.tools || typeof d.tools !== 'object') d.tools = { hoe: 1, can: 1, axe: 1, pick: 1, rod: 1, net: 1 };
-    TOOL_KEYS.forEach(function (k) { d.tools[k] = Math.max(k === 'hoe' || k === 'can' ? 1 : 0, Math.min(4, Math.floor(Number(d.tools[k]) || 0))); });
+    TOOL_KEYS.forEach(function (k) { d.tools[k] = Math.max(1, Math.min(4, Math.floor(Number(d.tools[k]) || 0))); });   /* 開局就有整套基本工具（Alsea 2026-12-01）：老存檔缺的也補上 */
     if (!CROPS[d.cropSel]) d.cropSel = 'cabbage';
     d.seeds = d.seeds || {}; CROP_KEYS.forEach(function (k) { if (typeof d.seeds[k] !== 'number') d.seeds[k] = 0; });
     d.bag = d.bag || {}; GOOD_KEYS.forEach(function (k) { if (typeof d.bag[k] !== 'number') d.bag[k] = 0; });
@@ -3013,7 +3005,7 @@
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined && M.decoList[M.deco[idx(f.x, f.y)]].stall && !stallOpen()) { /* 收攤的位置是空地 */ } else
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined) return tapDeco(M.decoList[M.deco[idx(f.x, f.y)]]);
     if (t === 'Q') return openNpc(M.bld[idx(f.x, f.y)]);
-    if (t === 'J') return openNpc('mayor');
+    if (t === 'J') return debOn('board') ? openNpc('mayor') : toast('告示板上還空空的，過年大家都歇著。');
     if (t === 'h') return S.spring >= 2 ? soak(undefined) : openSpringBuild();
     if (t === 'I') return mineVein(f.x, f.y);
     if (t === 'Y') return pickHerb(f.x, f.y);
@@ -3045,7 +3037,7 @@
   function clearDebris(x, y) {
     var onHill = M && M.id === 'hill', store = onHill ? hillDay().deb : S.debris;
     var k = onHill ? y * HW + x : fidx(x, y), d = store[k], def = DEBRIS[d.k], need = DEBRIS_TOOL[d.k];
-    if (need && !toolLv(need)) { if (!P.job) toast('要有' + TOOLS[need].name + '才能處理' + def.name + '（木匠鋪買，或在「工具」用材料自己做）'); return false; }
+    if (need && !toolLv(need)) { if (!P.job) toast('要有' + TOOLS[need].name + '才能處理' + def.name + ''); return false; }
     if (!spend(def.cost)) return false;
     d.hp -= spouseIs('lengyue') ? d.hp : (need ? toolLv(need) : 1); anim('hoe'); burst(x, y, def.color, 8);
     if (d.hp > 0) { if (!P.job) toast(def.tool + '敲' + def.name + '……還要 ' + d.hp + ' 下'); refreshHud(); return true; }
@@ -3256,10 +3248,10 @@
     coupleMorning().forEach(function (t) { shopNotes.push(t); });
     var askNote = festInviteMorning(); if (askNote) shopNotes.push(askNote);
     var rainWet = 0; if (weatherToday() === 'rain') Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.till && pl.crop && !pl.wet) { pl.wet = true; rainWet++; } });
-    if (S.toolSend && S.toolSend.day < S.day) {   /* 遠距離升級的工具送回來了 */
+    if (S.toolSend && S.toolSend.day < S.day) {   /* 交給木匠／鐵匠升級的工具送回來了 */
       var ts = S.toolSend; S.toolSend = null;
-      if (toolLv(ts.k) < ts.lv) { S.tools[ts.k] = ts.lv; gainXp('craft', 6 * (ts.lv - 1)); addAff('smith', 1); }
-      shopNotes.push('📦 劉嫂把打好的' + TOOL_TIER[ts.lv] + TOOLS[ts.k].name + '送來了：' + toolEffect(ts.k, ts.lv) + '。');
+      if (toolLv(ts.k) < ts.lv) { S.tools[ts.k] = ts.lv; gainXp('craft', 6 * (ts.lv - 1)); addAff(toolBy(ts.k), 1); }
+      shopNotes.push('📦 ' + (toolBy(ts.k) === 'carpenter' ? '公輸妍' : '劉嫂') + '把弄好的' + TOOL_TIER[ts.lv] + TOOLS[ts.k].name + '送來了：' + toolEffect(ts.k, ts.lv) + '。');
     }
     var faintFee = 0;
     if (!fainted) S.stamina += Math.min(30, Math.floor(elegance() / 10) * 5);
@@ -3545,7 +3537,9 @@
     if (b.dataset.npc) return openNpc(b.dataset.npc);
     if (b.dataset.skills) return openSkills();
     if (b.dataset.cut) { if (!CUT) return; CUT.i++; return cutStep(); }   /* 連點兩下：過場已結束就不理 */
-    if (b.dataset.wake) { closePanel(); storyCheck('morning'); return; }
+    if (b.dataset.wake) { closePanel(); if (!debutMorning()) storyCheck('morning'); return; }
+    if (b.dataset.mapgo) return townMapGo(b.dataset.mapgo);
+    if (b.dataset.townmap) return openTownMap();
     if (b.dataset.storyact === 'c1') return storyC1Feed();
     if (b.dataset.storyact === 'c3') return storyC3Feast();
     if (b.dataset.storyact === 'c4') return c4Choose();
@@ -3573,7 +3567,6 @@
     if (b.dataset.fdate) return festDate(b.dataset.fdate);
     if (b.dataset.fbring) return festBring(b.dataset.fbring);
     if (b.dataset.rans !== undefined && RID) { var rr = RIDDLES[RID.list[RID.i]], good = Number(b.dataset.rans) === rr.ok; if (good) RID.ok++; RID.i++; toast(good ? '猜對了！' : '答案是「' + rr.a[rr.ok] + '」'); return riddleStep(); }
-    if (b.dataset.tmake) return makeTool(b.dataset.tmake);
     if (b.dataset.dbuy) {
       var dk = b.dataset.dbuy.split(':'), DD = DECOR[dk[0]], dpr0 = Math.round(DD.price * (1 - dealRate(dk[1])));
       if (S.money < dpr0) return toast('錢不夠');
@@ -3592,12 +3585,6 @@
       if (cv === 'herb') { var hq = S.bag.herb || 0; if (!hq) return; S.bag.herb = 0; S.money += hq * 60; addAff('doctor', Math.min(3, Math.ceil(hq / 3))); refreshHud(); save(); return openNpc('doctor', '這些草藥品質很好呢，謝謝妳。'); }
     }
     if (b.dataset.smithup) return smithUpgrade(b.dataset.smithup);
-    if (b.dataset.tbuy) {
-      var tk = b.dataset.tbuy, tpr = Math.round(TOOL_BASIC[tk].price * (1 - dealRate('carpenter')));
-      if (toolLv(tk)) return; if (S.money < tpr) return toast('錢不夠');
-      S.money -= tpr; S.tools[tk] = 1; refreshHud(); cloudSave('force'); banner(TOOLS[tk].ic + ' 買了' + TOOLS[tk].name + '！', toolEffect(tk, 1));
-      return openNpc('carpenter', '好木頭配好鐵，這把' + TOOLS[tk].name + '包妳用得順手。');
-    }
     if (b.dataset.tailor) {
       if (S.tailor || S.houseLv < 2 || S.mat.wood < TAILOR_COST.wood || S.mat.stone < TAILOR_COST.stone || S.money < TAILOR_COST.money) return openNpc('carpenter');
       S.mat.wood -= TAILOR_COST.wood; S.mat.stone -= TAILOR_COST.stone; S.money -= TAILOR_COST.money; S.tailor = true; S.bag.cloth = (S.bag.cloth || 0) + 2; refreshHud(); cloudSave('force');
@@ -3771,6 +3758,8 @@
     HAND_PANEL = false;
     if (LOTS[id]) return openLot(id);
     if (!NPC[id]) return;
+    var shut = shutText(id); if (shut) return showPanel('<h2>' + esc((TOWN_BUILDINGS.filter(function (b) { return b.id === id; })[0] || {}).label || '') + '</h2><p>' + shut + '</p><div class="btns"><button type="button" data-townmap="1"' + (debOn('seed') ? '' : ' hidden') + '>🗺 地圖</button><button class="main" type="button" data-close>好</button></div>');
+    debTaskCheck(id);
     if (!say && storyCheck('npc:' + id)) return;
     if (id === 'casino') return openDice(say);
     var body = '', money = '<p>身上有 <b class="num">' + fmtMoney(S.money) + '</b>。</p>';
@@ -3808,10 +3797,10 @@
       ensureQuests();
       body = (S.debt > 0 ? '<h3>安家債務</h3><p>還欠 <b class="num">' + fmtMoney(S.debt) + '</b>，身上有 ' + fmtMoney(S.money) + '。不收利息、不限期限。</p>' +
         '<div class="btns"><button type="button" data-repay="100">還 100 文</button><button type="button" data-repay="1000">還 1 貫</button><button class="main" type="button" data-repay="all">能還多少還多少</button></div><h3>委託</h3>' : '') +
-        '<p>每天都有新的委託，完成能拿報酬，也會提高聲望（目前 <b class="num">' + S.rep + '</b>：鎮上的人越信任妳，店裡客人越多，有些人也要聲望夠了才肯當同伴）。</p>' + S.quests.list.map(function (q, i) {
+        (!debOn('board') ? '<p class="pr">過年這幾天鎮上大家都歇著，還沒有人來託事。</p>' : '') + (debOn('board') ? '<p>每天都有新的委託，完成能拿報酬，也會提高聲望（目前 <b class="num">' + S.rep + '</b>：鎮上的人越信任妳，店裡客人越多，有些人也要聲望夠了才肯當同伴）。</p>' + S.quests.list.map(function (q, i) {
         var have = S.bag[q.k] || 0, can = !q.done && have >= q.n;
         return '<div class="row"><span class="nm">' + q.who + '想要 ' + GOODS[q.k].name + ' ×' + q.n + '<br><span class="pr">報酬 ' + Math.round(q.reward * questRate()) + ' 文・妳有 ' + have + '</span></span><button type="button" data-quest="' + i + '"' + (can ? '' : ' disabled') + '>' + (q.done ? '完成' : '交付') + '</button></div>';
-      }).join('');
+      }).join('') : '');
     } else if (id === 'tavern') {
       body = money + '<div class="row"><span class="nm">家常飯菜<br><span class="pr">80 文・體力 +40</span></span><button type="button" data-meal="1">點一份</button></div>';
     } else if (id === 'casino') {
@@ -4332,6 +4321,139 @@
   };
   var GENERALS = CAST;
   var GEN_IDS = Object.keys(CAST);
+  /* ---------- 新手前兩週：角色依序上門、帶出功能（Alsea 2026-12-01：一次攤開太多會迷糊）----------
+     S.debut：{ all: 1 } 老存檔全部打開；新玩家記 { 角色或功能: 第幾天 }。還沒登場的人整個藏起來（街上、店裡、名單、牽手、溫泉、邀約都看 avail），
+     她的店門口貼紅紙。一天早上最多一位上門，晚了就隔天補。 */
+  var DEBUT = [
+    { day: 2, key: 'seed', ids: ['seed'], gift: function () { S.seeds.cabbage = (S.seeds.cabbage || 0) + 5; return '青菜種子 ×5・🗺 城鎮地圖（選單、畫面右上都能開）'; },
+      task: { t: '把收成的菜拿去青禾種子鋪賣（青菜種下 3 天就能收）', k: 'stat:shipped', ok: ['seed', '真的拿來了……謝謝。下次也來我這裡，好嗎？'] }, lines: [
+      { who: 'narr', t: '一大早，有人輕輕敲了三下門，又像怕吵醒誰似的停住了。' },
+      { who: 'seed', t: '那、那個……早安。我是鎮上青禾種子鋪的蘇青禾。鎮長說來了新鄰居，叫我送點種子過來。' },
+      { who: 'seed', t: '過年鎮上的鋪子都休市，只有種子不能等。地裡的東西，是不過年的。' },
+      { who: 'seed', t: '青菜三天就能收，蘿蔔慢一點。每天記得澆水，它們就會很努力地長。……跟人一樣。' },
+      { who: 'seed', t: '還有這個，鎮長託我帶的，桃源鎮的地圖。想去哪裡點一下就好。灰色的鋪子是還在過年，過幾天就會開。' },
+      { who: 'seed', t: '收成了，拿來我鋪子，我收。……價錢公道的，不是因為妳是新來的才這樣說。' }] },
+    { day: 3, key: 'carpenter', ids: ['carpenter'], task: { t: '到農場的河邊點水面，釣一條魚', k: 'stat:fish', ok: ['carpenter', '……嗯，那根竿子沒白做。'] }, lines: [
+      { who: 'narr', t: '屋外傳來「咚、咚」兩聲，有人在敲妳家的柱子。' },
+      { who: 'carpenter', t: '我是公輸木匠鋪的公輸妍。鎮長要我來看看，這屋子撐不撐得過一場春雨。……還行，畢竟是我蓋的。' },
+      { who: 'carpenter', t: '（瞄了一眼妳腳邊的釣竿）那根竿子也是我做的。竹子挑了三天。農場下面那條河有魚，別讓它閒著。' },
+      { who: 'carpenter', t: '鋤頭、斧頭、十字鎬的木柄是我削的，鐵頭是劉嫂打的。我們倆一個做柄、一個打鐵，鎮上的工具大半出自這兩雙手。' },
+      { who: 'carpenter', t: '要升級，自己帶礦石上門。釣竿、捕蟲網找我，鐵的那幾樣找她。房子想擴建，也找我。' },
+      { who: 'carpenter', t: '……劉嫂那個爐子冷了好幾年，最近好像又想開了。我隨口說說，妳別去跟她講。' }] },
+    { day: 4, key: 'smith', ids: ['smith'], task: { t: '到鎮上的鐵匠鋪，看看劉嫂的委託', k: 'visit:smith', ok: ['smith', '來啦！哈哈，我就知道妳會來！'] }, lines: [
+      { who: 'narr', t: '「有人在嗎——！」一個嗓門大得能把屋簷灰塵震下來的聲音。' },
+      { who: 'smith', t: '哈哈！我叫劉鐵英，大家叫我劉嫂——我還沒嫁人啦！公輸妍那丫頭說我打的鋤頭到妳手上了，我來看看！' },
+      { who: 'smith', t: '（拿起鋤頭用指節敲了兩下）嗯！還是那個聲！鐵頭我打的，柄是她削的，好用吧？' },
+      { who: 'smith', t: '只是我那爐子冷了好幾年……鋤頭、水壺、斧頭、十字鎬想升級，得先幫我把爐子弄回來。到鐵匠鋪找我！' },
+      { who: 'smith', t: '對了，她嘴上說「隨口說說」，其實昨晚跑來把妳的事講了一整晚。……這句可別說是我講的！' }] },
+    { day: 5, key: 'tavern', ids: ['tavern'], gift: function () { S.bag.f_niangao = (S.bag.f_niangao || 0) + 2; return '年糕 ×2（背包點一下就能吃，體力 +35）'; },
+      task: { t: '到醉月酒館坐坐（魚和料理可以賣給柳如煙）', k: 'visit:tavern', ok: ['tavern', '來了？坐，第一杯我請。'] }, lines: [
+      { who: 'narr', t: '初五，破五開市。鎮上的鞭炮聲一路響到妳家門口。' },
+      { who: 'tavern', t: '喲，就是妳呀？蘇丫頭說有人種出一籃好青菜。我是醉月酒館的柳如煙。' },
+      { who: 'tavern', t: '酒館今天開市。釣到的魚、做好的菜拿來我收，比賣生菜好賺多了。' },
+      { who: 'tavern', t: '喏，兩塊年糕，過年剩的——不對，是特地留的。家裡的灶台也能煮點家常菜，吃飽了才有力氣幹活。' }] },
+    { day: 7, key: 'board', ids: ['qianmom'], task: { t: '到鎮長府看看今天的委託', k: 'visit:mayor', ok: ['mayor', '來得正好，大家的請託都在這兒了。'] }, lines: [
+      { who: 'mayor', t: '早呀。鎮上的人知道來了個勤快的，請託都送到我這兒來了。' },
+      { who: 'mayor', t: '鎮長府和廣場的告示板每天早上換新的委託，做了有賞錢，還能攢名聲。名聲高了，有些人才肯跟妳交心。' },
+      { who: 'narr', t: '路口那頭，一位穿金戴玉的女人搖著金扇子經過，朝這邊淡淡看了一眼。' },
+      { who: 'mayor', t: '那是黃金樓的錢夫人，三娘說的那位。她白天常在街上走走看看……人沒有傳聞那麼兇。' }] },
+    { day: 9, key: 'ranch', ids: ['ranch', 'cuiwei'], gift: function () { if (homeCount('coop') >= HOME_CAP.coop) return ''; S.animals.push({ id: 'a' + Date.now().toString(36), kind: 'chicken', name: '雞1', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); return '一隻小母雞（住進田邊的雞舍了）'; },
+      task: { t: '到雞舍餵小母雞、摸摸牠', k: 'pet', ok: ['cuiwei', '牠剛剛是不是蹭了妳一下？嘿嘿，牠喜歡妳！'] }, lines: [
+      { who: 'narr', t: '「咕咕——」門外傳來雞叫聲，還有兩個人的腳步聲。' },
+      { who: 'ranch', t: '早安～我是牧歌商行的秦牧歌！過完年商行開門啦！這隻小母雞送妳，當見面禮！' },
+      { who: 'cuiwei', t: '我是林翠微，在商行幫忙餵小動物。雞舍就在妳家田邊，飼料槽放草料、摸摸牠，牠每天就會下蛋喔！' },
+      { who: 'ranch', t: '想多養幾隻，鴨、羊、牛、豬、蠶架、蜂箱，商行都有！' },
+      { who: 'cuiwei', t: '妳養到兩隻以上，我就常來幫妳顧……我、我才不是想天天來看小雞！' }] },
+    { day: 10, key: 'doctor', ids: ['doctor'], gift: function () { S.bag.herb = (S.bag.herb || 0) + 2; return '藥草 ×2'; },
+      task: { t: '到白芷醫館看看（累了可以去調養）', k: 'visit:doctor', ok: ['doctor', '……來了。坐下，伸手。'] }, lines: [
+      { who: 'narr', t: '有人敲門，三下，很規矩。' },
+      { who: 'doctor', t: '白芷醫館的大夫，白芷。鎮長說新來的人要看一下。……伸手。' },
+      { who: 'doctor', t: '……脈還行，就是睡太少。累了就來醫館，別硬撐到昏倒在路邊，抬人很麻煩。' },
+      { who: 'doctor', t: '（把一小包藥草塞進妳手裡）煮水喝。不准拿去賣。' }] },
+    { day: 11, key: 'casino', ids: ['casino', 'black'], task: { t: '去金骰坊或黑街逛逛', k: 'visit:casino|black', ok: ['casino', '來啦～今天手氣如何？'] }, lines: [
+      { who: 'casino', t: '早呀～我是金骰坊的尹玲瓏。年過完了，骰子也該醒了。有空來玩兩把？輸了算我的——才怪。' },
+      { who: 'narr', t: '她走後，牆角的陰影裡，一個戴著兜帽的人低聲開口。' },
+      { who: 'black', t: '……黑街。鎮上不收的貨，我收，價錢好。別問來路。' },
+      { who: 'narr', t: '一眨眼，牆角又空了。' }] },
+    { day: 12, key: 'courtesan', ids: ['xiaotao', 'xiangning', 'meier', 'lengyue', 'xue'], task: { t: '去香凝閣聽一曲', k: 'visit:courtesan', ok: ['xiaotao', '姑、姑娘來了！小桃替您泡茶！'] }, lines: [
+      { who: 'xiaotao', t: '姑、姑娘早！我是香凝閣的侍女小桃！閣裡的姊姊們說想吃新鮮的菜，叫我來問問……' },
+      { who: 'xiaotao', t: '香凝閣今天開門了！沈姊姊彈琵琶、媚兒姊姊跳舞、冷月姊姊舞劍，還有一位常來聽曲的白衣先生……' },
+      { who: 'xiaotao', t: '啊不對，是姑娘！司徒姑娘！小桃每次都叫錯，被她笑了好久……' },
+      { who: 'xiaotao', t: '姑娘有空一定要來喔！小桃會泡最好的茶！' }] },
+    { day: 14, key: 'fest', ids: [], lines: [
+      { who: 'mayor', t: '明天就是元宵了！晚上廣場掛滿花燈，還有猜燈謎。' },
+      { who: 'mayor', t: '熟一點的人說不定會來約妳。帶一樣自己做的東西去，花燈評比拿頭名有賞喔。' },
+      { who: 'narr', t: '（選單多了「🎊 節慶」，可以看今年的節日。）' }] }
+  ];
+  function debOn(k) { var D = S && S.debut; return !D || !!D.all || !!D[k]; }
+  /* 角色在不在場：程婉一開始就在；燕紅綾第一章開始才在；三娘、寶兒、溫晚棠照原本劇情 */
+  function onStage(id) {
+    if (!S || !S.debut || S.debut.all || id === 'mayor' || id === 'scar' || id === 'qiandau' || id === 'madam') return true;
+    if (id === 'hongling') { var st = S.story || {}; return !!st.step && st.step !== 'c1_wait'; }
+    return !!S.debut[id];
+  }
+  GEN_IDS.forEach(function (id) { var g = CAST[id], o = Object.getOwnPropertyDescriptor(g, 'avail'); var f = o && o.value; g.avail = function () { return onStage(id) && (!f || f.call(g)); }; });
+  /* 店門口：店主還沒登場就貼紅紙 */
+  var SHOP_OWNER = { seed: 'seed', ranch: 'ranch', smith: 'smith', carpenter: 'carpenter', tavern: 'tavern', doctor: 'doctor', casino: 'casino', courtesan: 'xiaotao', black: 'black' };
+  function shutText(bid) {
+    var o = SHOP_OWNER[bid]; if (!o || onStage(o)) return '';
+    return S.day <= 5 ? '門上貼著紅紙：「年節休市・初五開市」' : '門上掛著小木牌：「東家回鄉過年，過幾天就回來」';
+  }
+  /* 早上起床：輪到誰就上門（一天最多一位） */
+  function debutMorning() {
+    var D = S.debut; if (!D || D.all || CUT || !S.intro) return false;
+    for (var i = 0; i < DEBUT.length; i++) {
+      var e = DEBUT[i]; if (D[e.key]) continue;
+      if (S.day < e.day) return false;
+      D[e.key] = S.day; e.ids.forEach(function (id) { D[id] = S.day; });
+      if (e.key === 'doctor' && gstate('doctor').met) { e.ids.forEach(function (id) { gstate(id).met = true; }); return false; }   /* 昏倒時已經認識白芷：醫館直接開門 */
+      cutscene(e.lines, function () {
+        e.ids.forEach(function (id) { gstate(id).met = true; });
+        var got = e.gift ? e.gift() : '';
+        if (e.task) S.debTask = { key: e.key, base: e.task.k.indexOf('stat:') === 0 ? st_(e.task.k.slice(5)) : 0 };
+        banner(e.ids.length ? '🤝 認識了' + e.ids.map(function (id) { return CAST[id].name; }).join('、') : '🎊 節慶', got || (e.task ? '今天的小事：' + e.task.t : ''));
+        if (got && e.task) setTimeout(function () { toast('今天的小事：' + e.task.t, 6000); }, 2600);
+        refreshHud(); save();
+      });
+      return true;
+    }
+    return false;
+  }
+  function debTask() { var T = S.debTask; if (!T) return null; for (var i = 0; i < DEBUT.length; i++) if (DEBUT[i].key === T.key) return DEBUT[i].task; return null; }
+  /* 今天的小事做完了沒（visit:店 由 openNpc 打勾） */
+  function debTaskCheck(visit) {
+    var T = S.debTask, k = debTask(); if (!T || !k) return;
+    var done = false, kk = k.k;
+    if (kk.indexOf('stat:') === 0) done = st_(kk.slice(5)) > T.base;
+    else if (kk === 'pet') done = S.animals.some(function (a) { return a.petted; });
+    else if (visit && kk.indexOf('visit:') === 0) done = kk.slice(6).split('|').indexOf(visit) >= 0;
+    if (!done) return;
+    S.debTask = null; toast('✓ ' + CAST[k.ok[0]].name + '：「' + k.ok[1] + '」', 5500); refreshHud(); save();
+  }
+  /* ---------- 🗺 城鎮地圖：點了直接過去（花 10 分鐘）---------- */
+  function mapSpots() {
+    var hd = houseDoor(S.houseLv || 1), L = [
+      ['h', '🏠 自家門口', 'farm', hd.x, hd.y + 1], ['f', '🌱 田地', 'farm', 14, 9], ['r', '🌊 農場的河邊', 'farm', 21, FH - 4], ['s', '♨️ 溫泉', 'farm', SPRING.x0 - 1, SPRING.y0],
+      ['k', '⛰ 後山', 'hill', MAPS.hill.entry.x + 2, MAPS.hill.entry.y], ['p', '🏮 鎮上廣場', 'village', 28, 12], ['b', '🏖 海邊', 'beach', MAPS.beach.entry.x + 2, MAPS.beach.entry.y]];
+    TOWN_BUILDINGS.forEach(function (b) { if (!b.lot) L.push(['t:' + b.id, b.label, 'village', b.x + Math.floor(b.w / 2), b.y + bldH(b), b.id]); });
+    return L;
+  }
+  function openTownMap(msg) {
+    var L = mapSpots(), btn = function (s) { var sh = s[5] && shutText(s[5]); return '<button type="button" data-mapgo="' + s[0] + '"' + (sh ? ' disabled title="還沒開門"' : '') + '>' + s[1] + (sh ? '<small>（休市）</small>' : '') + '</button>'; };
+    showPanel('<h2>🗺 桃源鎮地圖</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">點一個地方就直接過去（花 10 分鐘）。牽著的人會跟著一起走。</p>' +
+      '<h3>農場與郊外</h3><div class="btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + L.filter(function (s) { return s[0].indexOf('t:') < 0; }).map(btn).join('') + '</div>' +
+      '<h3>鎮上</h3><div class="btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' + L.filter(function (s) { return s[0].indexOf('t:') === 0; }).map(btn).join('') + '</div>' +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
+  }
+  function townMapGo(k) {
+    var s = mapSpots().filter(function (x) { return x[0] === k; })[0]; if (!s || VISIT || CUT) return;
+    if (s[5] && shutText(s[5])) return openTownMap(shutText(s[5]));
+    if (S.minutes >= 1430) return openTownMap('太晚了，回家睡吧。');
+    closePanel(); S.minutes += 10;
+    enterMap(s[2], s[3], s[4], 'down');
+    for (var r = 0; r < 6; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) { var x = s[3] + dx, y = s[4] + dy; if (walkable(x, y) && !M.warps[idx(x, y)]) { placePlayer(x, y, 'down'); handArrive(); refreshHud(); return; } }
+    refreshHud();
+  }
   /* 鎮上每個人都能邀請當同伴（好感 40 以上）：有空就來農場幫忙，店照常開 */
   var JOIN_SKILL = { scar: ['clear', 'mine'], qianmom: ['harvest'], qiandau: ['water'], doctor: ['water', 'feed'], seed: ['harvest', 'water'], ranch: ['feed', 'collect'], carpenter: ['clear', 'mine'], smith: ['clear', 'mine'], mayor: ['harvest', 'water'], tavern: ['harvest', 'fish'],
     casino: ['fish'], black: ['fish', 'mine'], xiangning: ['water'], meier: ['harvest'], lengyue: ['clear', 'fish'], xiaotao: ['water', 'harvest'] };
@@ -6118,6 +6240,7 @@
   /* 這個時段出門的人：[{ id, where: 'village'|'farm', spot }] */
   function walkPlan() {
     var slot = walkSlot(); if (slot < 0) return [];
+    if (S.debut && !S.debut.all && S.day <= 1) return [];   /* 新春第一天：大家在家過年，街上沒人走動 */
     var out = [], town = 0, spa = 0;
     GEN_IDS.forEach(function (id) {
       var g = CAST[id], st = gstate(id);
@@ -6760,9 +6883,10 @@
       ['ward', '👘', '衣櫃', '換衣服、外形'],
       ['craftopen', '🧰', '合成', '點一下就做好'],
       ['skills', '📈', '技能', '五種技能等級'],
-      ['storylog', '📒', '任務簿', '主線、委託、支線'],
+      debOn('seed') ? ['townmap', '🗺', '地圖', '點了直接過去'] : null,
+      (S.debut && !S.debut.all && (!story().step || story().step === 'c1_wait')) ? null : ['storylog', '📒', '任務簿', '主線、委託、支線'],
       ['decor', '🏮', '布置', '擺家具花木'],
-      ['festopen', '🎊', '節慶', '今年的節日'],
+      debOn('fest') ? ['festopen', '🎊', '節慶', '今年的節日'] : null,
       ['backup', '💾', '存檔備份', '存成檔案、從檔案讀回'],
       ['imgset', '🖼', '生圖與成人', '生圖、成人模式、尺度（聊天也跟著）'],
       ['testtool', '🧪', '測試工具', '直接改好感、金錢']
@@ -7260,6 +7384,8 @@
   function toast(msg, ms) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || Math.min(4500, 1800 + Math.max(0, String(msg).length - 20) * 60)); }   /* 長的提示多停一下才看得完 */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function refreshHud() {
+    if (S && S.debTask) debTaskCheck();
+    var mb = document.getElementById('mapBtn'); if (mb) mb.hidden = !S || !S.intro || !debOn('seed') || !!VISIT;
     var d = dateParts();
     var fz = festToday();
     document.getElementById('hEra').textContent = d.month;
@@ -8218,7 +8344,8 @@
     imgLoadLatest(); loadPins();
     setupBackGuard();
     document.getElementById('zoom').addEventListener('click', function () { this.hidden = true; });
-    document.getElementById('hQuest').addEventListener('click', openQuestBook);
+    document.getElementById('hQuest').addEventListener('click', function () { if (S.debTask && debTask() && !S.track) return toast('今天的小事：' + debTask().t, 5000); openQuestBook(); });
+    document.getElementById('mapBtn').addEventListener('click', function () { if (veil.hidden && !CUT) openTownMap(); });
     document.getElementById('hHand').addEventListener('click', function () { if (veil.hidden) openHand(); });
     document.getElementById('hudTog').addEventListener('click', function () { var h = document.getElementById('hud'); h.classList.toggle('open'); try { localStorage.setItem('farm_hud_open', h.classList.contains('open') ? '1' : '0'); } catch (e) { /* 略過 */ } refreshHud(); });
     setInterval(save, 10000);
