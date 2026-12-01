@@ -1018,7 +1018,9 @@ function farmChat(name, genId, message, ctx) {
 const FARM_PARTY_MAX_ = 5;
 /* 生圖同框最多 3 人（Alsea 2026-11-30）：第一人稱她＋2 位；第三人稱主角＋她＋1 位。玩法照舊最多 5 位，誰入鏡由導演挑 */
 const FARM_IMG_MAX_ = 3;
-function farmImgRoom_(third) { return FARM_IMG_MAX_ - 1 - (third ? 1 : 0); }
+function farmImgRoom_(third, kiss) { return !third && kiss ? FARM_KISS_MAX_ - 1 : FARM_IMG_MAX_ - 1 - (third ? 1 : 0); }
+/* 第一人稱舌吻時同框最多 4 位女生（她＋3；Alsea 2026-12-01 同意）：手寫樣張 2～4 人一排朝鏡頭都成立 */
+const FARM_KISS_MAX_ = 4;
 /* NovelAI 人數標籤：1girl、2girls…5girls，6 人以上是 6+girls */
 function farmGirlsTag_(k) { return k <= 1 ? '1girl' : k >= 6 ? '6+girls' : k + 'girls'; }
 /* AI（群聊、導演）有時把角色代號寫成中文名字（「尹玲瓏」）：用名字也認得，轉回代號；認不得就原樣回傳 */
@@ -1351,7 +1353,7 @@ function farmEyesAngle_(eyes, acts) {
 }
 /* 導演：讀劇情，回傳 { scene, outfit, action, expression, orientation, others[], player_action, player_outfit }；失敗回 null */
 function farmDirect_(g, ctx, adult) {
-  const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), room = farmImgRoom_(third), ev = ctx.event || null, P = third ? 'Player' : 'Viewer (the camera)';
+  const third = ctx.view === 'third', others = farmImgOthers_(g, ctx), room = farmImgRoom_(third, ctx.kiss), ev = ctx.event || null, P = third ? 'Player' : 'Viewer (the camera)';
   const keys = (third ? ',"player_xy":"x,y","player_action":"pose, gaze, # contact; when the player\'s mouth or hands go to one part of hers, name that exact part (licking another\'s thigh) and put the player\'s head at that part, never between her legs unless the story says so","player_outfit":"player clothes"' : '')
     + (others.length > room ? ',"picked":[' + Array(room).fill('"id"').join(',') + '] (exactly ' + room + (room === 1 ? ' id' : ' ids') + ', no more, only from these others: ' + others.join(', ') + ' (' + g.name + ' is always drawn, never list her): the ones most involved now, touching, touched or talking most; the rest are not drawn)' : '')
     + (!others.length ? '' : others.length > room
@@ -1417,16 +1419,38 @@ function farmDoerFix_(o, third, ctx) {
 /* 第一人稱只有她一人：小卡或她回覆的括號寫到親吻，導演卻漏了 incoming kiss（實測「躺胸口親吻」只寫抱著看妳）→ 補上。她拒絕、背對鏡頭時不補（Alsea 2026-11-30 同意第一人稱特化） */
 function farmKissViewer_(o, third, ctx) {
   if (!o || third || (o.others || []).length || !o.action || /\bincoming kiss\b|\bback to viewer\b|\bfacing away\b/i.test(o.action)) return o;
-  const c = farmCleanCard_(ctx.card) || {};
-  if (c.refuse === '是') return o;
-  /* 玩家自己的話已經指明身體部位（舔下胸、親脖子）：那是親身體，不補吻 */
-  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?(她|妳|你)的?(?!的|嘴|唇|小嘴|舌|一|了|吧|嗎|呢|啊|呀|嘛|喔|哦|好|下|個|口|幾|兩)[\u4e00-\u9fff]/.test(String(ctx.msg || ''))) return o;   /* 「親妳一下」「吻妳了」「吸她的舌頭」是嘴對嘴，不算身體部位 */
-  if (/(舔|(?<!母|父)親(?!手|自|眼|口說)|吻|咬|吸|含|聞)[吻舐弄咬]?[^，。；！？]{0,4}(胸|乳|奶|腹|肚|頸|脖|背|腿|手|指|趾|腳|足|耳|肩|額|臉|頰|腰|腋|鎖骨|後腦|頭髮|屁股|臀)/.test(String(ctx.msg || ''))) return o;
-  const paren = (String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join('');
-  /* 親吻身體部位（親吻她的胸口、舔吻腹部）不算嘴對嘴，不補 */
-  const t = [c.doing, c.touch, paren].join(' ').replace(/吻[^，。；、）)]{0,3}(胸|乳|奶|腹|肚|頸|背|腿|手|腳|足|耳|肩|額|臉|腰|鎖骨)/g, '').replace(/(腹|肚|頸|背|腿|手|腳|足|耳|肩|腰)[部上間]?[^，。；、（(]{0,2}吻/g, '');
-  if (/吻/.test(t)) o.action = 'incoming kiss, ' + o.action;
+  if (farmKissSaid_(ctx, false)) o.action = 'incoming kiss, ' + o.action;
   return o;
+}
+/* 劇情說她在親玩家的嘴（小卡、她回覆的括號；withMsg 再看玩家的話）。她拒絕、玩家指明親身體部位不算 */
+function farmKissSaid_(ctx, withMsg) {
+  const c = farmCleanCard_(ctx.card) || {};
+  if (c.refuse === '是') return false;
+  const msg = String(ctx.msg || '');
+  /* 玩家自己的話已經指明身體部位（舔下胸、親脖子）：那是親身體，不補吻 */
+  if (/(舔|親|吻|咬|吸|含|聞)[吻舐弄咬]?(她|妳|你)的?(?!的|嘴|唇|小嘴|舌|一|了|吧|嗎|呢|啊|呀|嘛|喔|哦|好|下|個|口|幾|兩)[一-鿿]/.test(msg)) return false;   /* 「親妳一下」「吻妳了」「吸她的舌頭」是嘴對嘴，不算身體部位 */
+  if (/(舔|(?<!母|父)親(?!手|自|眼|口說)|吻|咬|吸|含|聞)[吻舐弄咬]?[^，。；！？]{0,4}(胸|乳|奶|腹|肚|頸|脖|背|腿|手|指|趾|腳|足|耳|肩|額|臉|頰|腰|腋|鎖骨|後腦|頭髮|屁股|臀)/.test(msg)) return false;
+  const paren = (String(ctx.reply || '').match(/[（(][^）)]*[）)]/g) || []).join('');
+  /* 親吻身體部位（親吻她的胸口、舔吻腹部）不算嘴對嘴 */
+  const t = [c.doing, c.touch, paren, withMsg ? msg : ''].join(' ').replace(/吻[^，。；、）)]{0,3}(胸|乳|奶|腹|肚|頸|背|腿|手|腳|足|耳|肩|額|臉|腰|鎖骨)/g, '').replace(/(腹|肚|頸|背|腿|手|腳|足|耳|肩|腰)[部上間]?[^，。；、（(]{0,2}吻/g, '');
+  return /吻|親嘴|親親/.test(t);
+}
+/* 第一人稱舌吻鎖構圖（Alsea 2026-12-01 定調：玩家眼睛看到的畫面，臉部特寫到胸；多人排一排朝鏡頭、不互親）。
+   不靠導演每次寫對：偵測到吻就整組換掉鏡頭與每人的動作，座標、負面詞在 farmImgPrompt_ 依 d.kiss 處理 */
+const FARM_KISS_X_ = { 2: [0.3, 0.7], 3: [0.2, 0.5, 0.8], 4: [0.1, 0.35, 0.65, 0.9] };
+const FARM_KISS_FRAME_RE_ = /\b(close-?up|upper body|cowboy shot|full body|portrait|shot|from (above|below|behind|side)|(low|high|dutch) angle|pov|focus|view|framing|kiss(ing)?|tongue|saliva)\b/i;
+function farmKissLock_(d, ctx) {
+  const all = [d].concat(d.others || []), solo = !(d.others || []).length, c = farmCleanCard_(ctx.card) || {};
+  if (c.refuse === '是' || (solo && /\b(back to viewer|facing away)\b/i.test(d.action || ''))) return d;
+  if (!ctx.kiss && !all.some(function (p) { return /\bincoming kiss\b/i.test(p.action || ''); })) return d;
+  const tongue = /舌|口水|唾液/.test([ctx.msg, ctx.reply, c.doing, c.touch].join(' ')) || all.some(function (p) { return /\btongue\b|\bsaliva\b/i.test(p.action || ''); });
+  const down = solo && /\b(lying on back|on back)\b/i.test(d.action || '');   /* 她躺著、玩家在上：從上往下（樣張 3） */
+  const base = ['facing viewer', 'looking at viewer', 'incoming kiss', 'half-closed eyes'].concat(tongue ? ['tongue out', 'saliva trail'] : []);
+  all.forEach(function (p) { p.action = (solo ? (down ? ['lying on back', 'on bed'] : ['leaning forward', 'head tilt']) : []).concat(base).join(', '); });
+  d.eyes = solo ? 'close-up, face focus' + (down ? ', from above' : '') : 'close-up, face focus, faces close together, all looking at viewer';
+  d.scene = String(d.scene || '').split(/\s*,\s*/).filter(function (x) { return x && !FARM_KISS_FRAME_RE_.test(x); }).join(', ');
+  d.kiss = true;
+  return d;
 }
 /* 導演結果只收固定欄位、只留標籤字元（🎲 重抽時前端送回來的也走這裡） */
 /* 導演偶爾寫出假 # 標籤（source#1、target#viewer、hugging#embrace）：# 後面是數字或 viewer／player、或開頭不是 source／target／mutual 的整個標籤拿掉 */
@@ -1519,10 +1543,12 @@ function farmHairApart_(chars) {
     c.prompt = parts.map(function (x) { return info[i].style.indexOf(x) >= 0 && info.some(function (o, j) { return j !== i && o.color === info[i].color && o.tags.indexOf(x) < 0; }) ? '1.3::' + x + '::' : x; }).join(', ');
   });
 }
+/* 舌吻多人：每人自己的負面擋互親（樣張 9 張 0 張互親） */
+const FARM_KISS_CHAR_UC_ = 'kissing, french kiss, profile, facing another, looking at another, licking another';
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
-  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
+  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third, d.kiss)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
   const ids = [charId].concat((d.others || []).map(function (o) { return o && o.id; }).filter(function (x) { return x && FARM_CAST_[x]; }));
   [her].concat(others).forEach(function (p) { p.action = farmNoNames_(farmNoIds_(p.action, ids)); });
   const male = third && farmIsMale_(look);
@@ -1534,19 +1560,20 @@ function farmImgPrompt_(charId, d, third, look) {
   if (third) uc += ', ' + more.concat(['6+girls', 'crowd', 'background people']).join(', ');   /* 第三人稱擋背景小人（溫泉最常見）：負面放比實際多的人數＋人群（Alsea 2026-11-30 試做） */
   /* 單人圖加 solo：市集、溫泉不會冒出背景路人（Alsea 2026-11-30） */
   if (n === 1) return { prompt: [count, 'solo', 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
-  const chars = [her].concat(others).map(function (p) { return { prompt: 'girl, ' + line(p), look: p.look, center: farmImgY_(p.xy, third) }; });
+  const kissX = d.kiss && !third ? FARM_KISS_X_[1 + others.length] : null;   /* 舌吻：一排、平均拉開，不走 farmImgY_ 的 0.2～0.8 */
+  const chars = [her].concat(others).map(function (p, i) { return { prompt: 'girl, ' + line(p), look: p.look, center: kissX ? { x: kissX[i], y: 0.5 } : farmImgY_(p.xy, third) }; });
   if (third) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
   /* 兩人上下疊在同一條直線（x 相同）會被畫成上下兩格漫畫，導演偶爾還把兩人放在同一點：左右錯開。高度照導演給的不動（推倒時導演把上面的人放上面，以前這裡拉成同高就變成並躺） */
-  chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: c.center.y }; o.center = { x: x + 0.1, y: o.center.y }; } }); });
-  chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
+  if (!kissX) chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: c.center.y }; o.center = { x: x + 0.1, y: o.center.y }; } }); });
+  chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_ + (kissX ? ', ' + FARM_KISS_CHAR_UC_ : ''); });
   farmHairApart_(chars);
   chars.forEach(function (c) { delete c.look; delete c.male; });
   /* 第一人稱多人一起親鏡頭（導演寫了 incoming kiss）：負面擋側臉、看別處，免得她們互親（Alsea 2026-11-30 同意） */
   const groupKiss = !third && [her].concat(others).some(function (p) { return /\bincoming kiss\b/.test(p.action); });
-  return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc + (groupKiss ? ', profile, looking away' : '') };
+  return { prompt: [count, boys ? 'adult man, adult women' : 'adult women', FARM_IMG_STYLE_, d.eyes, d.scene].filter(Boolean).join(', '), chars: chars, uc: uc + (kissX ? ', yuri, girls kissing each other' : groupKiss ? ', profile, looking away' : '') };
 }
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
@@ -1560,10 +1587,12 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   const c = Object.assign({}, ctx || {}, { mood: mood , pname: farmCleanName_(name) }), third = c.view === 'third';
+  c.kiss = !third && farmKissSaid_(c, true);
   let d = farmCleanShot_(c.direct, third) || ((c.reply || c.msg) ? farmDirect_(g, c, adult) : null);
   const fromDirector = !!d;
   if (!d) d = { scene: farmTags_(scene, 160), expression: FARM_MOOD_TAGS_[mood] || g.expr, action: third ? '' : 'looking at viewer', others: (c.others || []).map(function (id) { return { id: id }; }) };   /* 導演失敗：只畫她平常的樣子 */
   d.others = farmDirOthers_(d.others, c.others);
+  if (!third && fromDirector) farmKissLock_(d, c);
   const out = farmImgDraw_(name, charId, d, third, c.look, adult, c.seed);
   if (fromDirector) out.direct = d;
   out.shot = { scene: d.scene || '', outfit: d.outfit || '', action: d.action || '', who: d.others.map(function (o) { return o.id; }), player: d.player_outfit || '' };   /* 下一張的「上一張」 */
