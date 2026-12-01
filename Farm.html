@@ -3024,6 +3024,9 @@
     if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '?' ? undefined : b.dataset.spa === '-' ? null : b.dataset.spa); }
     if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); var wsay = { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]; toast(CAST[wi[0]].name + '：' + wsay); return openGeneral(wi[0], wsay); }
     if (b.dataset.imgset) return openImgSettings();
+    if (b.dataset.testtool) return openTestTool();
+    if (b.dataset.tmoney) { var tmv = b.dataset.tmoney === 'set' ? parseInt((document.getElementById('tMoney') || {}).value, 10) : S.money + parseInt(b.dataset.tmoney, 10); if (isNaN(tmv)) return toast('請輸入數字'); S.money = Math.max(0, tmv); refreshHud(); cloudSave('force'); toast('金錢改成 ' + fmtMoney(S.money)); return openTestTool(); }
+    if (b.dataset.taff) { var tai = b.dataset.taff.split(':'), tav = tai[1] === 'set' ? parseInt((document.getElementById('tAff_' + tai[0]) || {}).value, 10) : parseInt(tai[1], 10); if (isNaN(tav)) return toast('請輸入數字'); setAffTest(tai[0], tav); refreshHud(); cloudSave('force'); toast(CAST[tai[0]].name + '的好感改成 ' + gstate(tai[0]).aff); return openTestTool(tai[0]); }
     if (b.dataset.look === 'pick') return openLookPicker(false);
     if (b.dataset.look === 'first') return openLookPicker(true);
     if (b.dataset.look === 'custom') return openCreate();
@@ -3868,6 +3871,25 @@
     st.aff = Math.max(affMin(id), Math.min(100, st.aff + delta));
     if (before < 0 && st.aff >= 0) st.mended = 1;   /* 回到 0：下次打開聊天播和好劇情、全部解鎖 */
     return st.aff - before;
+  }
+  /* 測試工具（Alsea 2026-12-01）：直接把好感設成指定值（-30～100，妻子／同伴最低 0），順便標成認識 */
+  function setAffTest(id, v) {
+    var st = gstate(id), before = st.aff;
+    st.met = true; st.aff = Math.max(affMin(id), Math.min(100, v));
+    if (before < 0 && st.aff >= 0) st.mended = 1;
+  }
+  function openTestTool(focus) {
+    var rows = GEN_IDS.map(function (id) {
+      var st = gstate(id);
+      return '<div class="row" style="flex-wrap:wrap;gap:6px" id="tRow_' + id + '"><span class="nm" style="flex-basis:100%">' + esc(CAST[id].name) + (st.married ? '♥' : st.joined ? '・同伴' : '') + '　<span class="pr">好感 ' + st.aff + (st.met ? '' : '・未認識') + '</span></span>' +
+        '<input id="tAff_' + id + '" type="number" min="-30" max="100" value="' + st.aff + '" style="width:4.2em"><button type="button" data-taff="' + id + ':set">設定</button>' +
+        [0, 30, 50, 80, 100].map(function (v) { return '<button type="button" style="padding:4px 8px" data-taff="' + id + ':' + v + '">' + v + '</button>'; }).join('') + '</div>';
+    }).join('');
+    showPanel('<h2>🧪 測試工具</h2><h3>金錢：' + fmtMoney(S.money) + '</h3>' +
+      '<div class="btns" style="flex-wrap:wrap"><input id="tMoney" type="number" min="0" value="' + S.money + '" style="width:8em"><button type="button" data-tmoney="set">設定（文）</button><button type="button" data-tmoney="1000">+1 貫</button><button type="button" data-tmoney="10000">+10 貫</button><button type="button" data-tmoney="100000">+100 貫</button></div>' +
+      '<h3>好感</h3><p class="pr">直接設定好感（-30～100；妻子、同伴最低 0）。設定後會標成「認識」。聊天門檻：約會 30、調情 50、親密 80。</p><div class="scroll">' + rows + '</div>' +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>');
+    var fr = focus && document.getElementById('tRow_' + focus); if (fr && fr.scrollIntoView) fr.scrollIntoView({ block: 'center' });
   }
   /* 鎖住的按鈕：灰色＋🔒，點了說明原因 */
   function lockBtn(label, why) { return '<button type="button" class="locked" data-locked="' + esc(why) + '">🔒 ' + label + '</button>'; }
@@ -5796,7 +5818,8 @@
       ['storylog', '📜', '主線', '現在要做什麼'],
       ['decor', '🏮', '布置', '擺家具花木'],
       ['festopen', '🎊', '節慶', '今年的節日'],
-      ['imgset', '🖼', '生圖與成人', '生圖、成人模式、尺度（聊天也跟著）']
+      ['imgset', '🖼', '生圖與成人', '生圖、成人模式、尺度（聊天也跟著）'],
+      ['testtool', '🧪', '測試工具', '直接改好感、金錢']
     ].filter(Boolean);
     var grid = '<div class="menu-grid">' + items.map(function (it) {
       var attr = it[0] === 'ward' ? 'data-ward="open"' : 'data-' + it[0] + '="1"';
