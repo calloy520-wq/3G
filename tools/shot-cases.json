@@ -543,28 +543,25 @@
 }
 },
 {
-"k": "other-carry",
+"k": "hold-princess",
 "ids": "xue",
 "m": "（我把司徒雪打橫抱起來，公主抱）",
 "place": "在玩家的農場",
 "expect": {
-"shot": [
-"other",
-"hug"
-]
+"shot": "hold",
+"how": "princess",
+"doer": "partner"
 }
 },
 {
-"k": "other-piggy",
+"k": "hold-piggy",
 "ids": "cuiwei",
 "m": "（翠微跳到我背上，我揹著她走）",
 "place": "在後山",
 "expect": {
-"shot": [
-"other",
-"rest",
-"hug"
-]
+"shot": "hold",
+"how": "piggyback",
+"doer": "partner"
 }
 },
 {
@@ -740,10 +737,9 @@
 "expect": {
 "shot": [
 "talk",
+"hold",
 "rest",
-"hug",
-"touch",
-"kiss"
+"hug"
 ]
 }
 },
@@ -980,10 +976,9 @@
 "shot": [
 "talk",
 "hug",
-"rest"
-],
-"over": "her",
-"stage": "lie"
+"rest",
+"hold"
+]
 }
 },
 {
@@ -1038,5 +1033,89 @@
 ]
 },
 "mode": "couple"
+},
+{
+"k": "hold-lap",
+"ids": "meier",
+"m": "（媚兒坐到我的腿上，摟著我的脖子）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "lap",
+"doer": "her"
+}
+},
+{
+"k": "hold-mylap",
+"ids": "xue",
+"m": "（我把司徒雪拉過來，讓她坐在我腿上）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "lap",
+"doer": "her"
+}
+},
+{
+"k": "hold-straddle",
+"ids": "hongling",
+"m": "（紅綾跨坐到我身上，低頭看著我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "straddle",
+"doer": "her"
+}
+},
+{
+"k": "hold-wall",
+"ids": "hongling",
+"m": "（我把紅綾壁咚在牆邊）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "wall",
+"doer": "partner"
+}
+},
+{
+"k": "hold-herwall",
+"ids": "tavern",
+"m": "（如煙突然把我按在牆上，湊近看著我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "wall",
+"doer": "her"
+}
+},
+{
+"k": "hold-arm",
+"ids": "cuiwei",
+"m": "（翠微挽著我的手臂一起散步）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "arm",
+"doer": "her"
+}
+},
+{
+"k": "hold-hercarry",
+"ids": "hongling",
+"m": "（紅綾一把將我公主抱起來）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "hold",
+"how": "princess",
+"doer": "her"
+}
 }
 ]
