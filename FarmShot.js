@@ -230,6 +230,11 @@ function farmShotWear_(wear, tags, usual, face) {
   return wear === 'nude' ? (face ? 'nude, collarbone' : 'nude') : wear === 'sleepwear' ? 'white sleepwear, loose neckline' : wear === 'underwear' ? 'dudou, bare shoulders, bare arms' : wear === 'towel' ? 'naked towel, bare shoulders'
     : wear === 'open' ? [usual, 'open clothes, off shoulder'].filter(Boolean).join(', ') : wear === 'other' && tags ? tags : usual || '';
 }
+/* 平常那套衣服：一般畫面（talk、站或坐、她穿平常衣服）才帶招牌配件，跟舊導演同一個 farmGear_；親密、床上、水裡不帶 */
+function farmShotUsual_(s, p) {
+  const g = FARM_CAST_[p.id];
+  return s.shot === 'talk' && p.wear === 'usual' && (s.stage === 'stand' || s.stage === 'sit') && typeof farmGear_ === 'function' ? farmGear_(p.id, '', {}) : g.outfit;
+}
 /* 時段與光線：由遊戲時間決定，不讓導演寫 */
 function farmShotTime_(time, indoor) {
   const m = String(time || '').match(/(\d{1,2})[:：]\d{2}/); if (!m) return '';
@@ -330,7 +335,7 @@ function farmShotPov_(s, ctx) {
     const g = FARM_CAST_[p.id], mood = FARM_SHOT_MOOD_TAGS_[p.mood] || 'smile';
     const mine = pair ? (p.role === 'lead' ? pair.a : p.id === partnerId ? pair.b : '') : core && (p.role === 'lead' || p.role === 'same') ? core.act : '';
     const face = !!(core && core.face && mine);
-    const wear = farmShotWear_(p.wear, p.wear_tags, g.outfit, face);
+    const wear = farmShotWear_(p.wear, p.wear_tags, farmShotUsual_(s, p), face);
     if (mine) return farmShotJoin_(g.look, wear, pair ? mood : core.expr === 'noblend' ? '' : core.expr || mood, mine);
     return farmShotJoin_(g.look, wear, mood, p.role === 'far' && drawn.length > 1 ? 'in background, distant' : '', farmShotStage_(s.stage, false), FARM_SHOT_OWN_POV_[p.own] || '', p.pose, s.frame === 'full' && drawn.length === 1 ? '' : 'looking at viewer');
   };
@@ -419,7 +424,7 @@ function farmShotThird_(s, ctx, look) {
   const pairW = s.partner === 'woman' && s.shot !== 'talk' && extra && extra.role === 'same';
   const pair = s.shot === 'talk' || s.shot === 'other' ? null : farmShotPair_(s, !pairW);
   const stage = farmShotStage_(s.stage, true);
-  const herLine = function (p, act, face) { const g = FARM_CAST_[p.id]; return farmShotJoin_(g.look, farmShotWear_(p.wear, p.wear_tags, g.outfit, false), FARM_SHOT_MOOD_TAGS_[p.mood] || 'smile', act); };
+  const herLine = function (p, act, face) { const g = FARM_CAST_[p.id]; return farmShotJoin_(g.look, farmShotWear_(p.wear, p.wear_tags, farmShotUsual_(s, p), false), FARM_SHOT_MOOD_TAGS_[p.mood] || 'smile', act); };
   const playerWear = farmShotWear_(s.player_wear, s.player_wear_tags, lk ? farmTags_(lk.outfit, 160) : '', false);
   const playerLine = function (act) { return farmShotJoin_(farmPlayerBody_(look), playerWear, act); };
   const chars = [];
