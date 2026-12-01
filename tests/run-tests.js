@@ -1256,7 +1256,7 @@ test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的�
   const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
   assert.strictEqual(p.chars[0].uc, Y + ', very long hair, blue-purple hair ends, silver hairpin');
   assert.strictEqual(p.chars[1].uc, Y + ', single hair bun');
-  assert.ok(/^girl, black hair, 1\.3::single hair bun::, amber eyes, mole under eye, large breasts/.test(p.chars[0].prompt));
+  assert.ok(/^girl, black hair, 1\.3::single hair bun::, amber eyes, mole under eye, huge breasts/.test(p.chars[0].prompt));
   assert.ok(/^girl, black hair, 1\.3::very long hair::, 1\.3::blue-purple hair ends::, amber eyes, large breasts, 1\.3::silver hairpin::/.test(p.chars[1].prompt));
   const q = ctx.farmImgPrompt_('casino', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
   assert.strictEqual(q.chars[0].uc, Y);
