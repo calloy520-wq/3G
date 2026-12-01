@@ -2592,7 +2592,7 @@
       { who: 'scar', t: '少、少囉嗦！老娘只是順路……（她把木棍往肩上一扛，別開臉，耳根卻紅了）……知道了。下回喊妳。' },
       { who: 'mayor', t: '手令我先收著。縣衙是縣令的地盤，告到那裡也是白告……得另尋更大的門路。' }
     ], function () {
-      st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
+      st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15); if (gstate('scar').aff < 25) addAff('scar', 25 - gstate('scar').aff);   /* 三娘「成了自己人」：至少是朋友，聊天不再叫「外地人」（男主角試玩） */
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘成了自己人');
       banner('📜 第四章完成', '聲望 +10・' + nm + '好感 +15');
       storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下，刀疤三娘把木棍扛在肩上站在門邊，臉紅別開頭', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。<br><br>（可以和三娘聊天、邀請她加入幫忙、甚至結婚了。）', (C4_CG.indexOf(pal) >= 0 ? 'cg/ch4-' + pal + '.webp' : 'cg/ch4.webp'));
@@ -2900,6 +2900,7 @@
     if (typeof d.rep !== 'number') d.rep = 0;
     if (typeof d.spaDay !== 'number') d.spaDay = 0;
     if (!d.gen || typeof d.gen !== 'object') d.gen = {};
+    if (d.story && ['c5_wait', 'c5_case', 'c6_deeds', 'end'].indexOf(d.story.step) >= 0 && d.gen.scar && (d.gen.scar.aff || 0) < 25) d.gen.scar.aff = 25;   /* 第四章打完、三娘成了自己人的舊存檔：好感補到朋友 */
     /* 主角外形與衣櫃：舊存檔的 look 搬進 avatar，沒有的用造型 a */
     if (!d.avatar || typeof d.avatar !== 'object') d.avatar = { base: d.look };
     delete d.look;
