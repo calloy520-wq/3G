@@ -511,18 +511,19 @@
   var SEASONS = ['春', '夏', '秋', '冬'];
   var NUMS = ['元', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   /* 作物：seasons 0 春 1 夏 2 秋 3 冬（冬天不能種） */
+  /* 作物平衡草案（2026-12-01）：夏秋作物與小麥、棉花賣價調高，跟春天的青菜蘿蔔拉開（春天不動，前期節奏不變）；金瓜 5 倍太強，改 10 天、種子 300 */
   var CROPS = {
     cabbage:  { name: '青菜', seed: 20, sell: 45, days: 3, seasons: [0], fruit: '#93cc6c' },
     radish:   { name: '蘿蔔', seed: 30, sell: 80, days: 5, seasons: [0], fruit: '#f2ede0' },
-    cucumber: { name: '胡瓜', seed: 25, sell: 60, days: 4, seasons: [1], fruit: '#4f9a3e' },
-    eggplant: { name: '茄子', seed: 35, sell: 90, days: 5, seasons: [1], fruit: '#6b3f8f' },
-    rice:     { name: '稻米', seed: 15, sell: 70, days: 6, seasons: [2], fruit: '#e8c45a' },
-    taro:     { name: '芋頭', seed: 35, sell: 95, days: 5, seasons: [2], fruit: '#9b7a5c' },
-    corn:     { name: '玉米', seed: 30, sell: 75, days: 5, seasons: [1], fruit: '#f2d34a' },
+    cucumber: { name: '胡瓜', seed: 25, sell: 70, days: 4, seasons: [1], fruit: '#4f9a3e' },
+    eggplant: { name: '茄子', seed: 35, sell: 110, days: 5, seasons: [1], fruit: '#6b3f8f' },
+    rice:     { name: '稻米', seed: 15, sell: 80, days: 6, seasons: [2], fruit: '#e8c45a' },
+    taro:     { name: '芋頭', seed: 35, sell: 115, days: 5, seasons: [2], fruit: '#9b7a5c' },
+    corn:     { name: '玉米', seed: 30, sell: 90, days: 5, seasons: [1], fruit: '#f2d34a' },
     tea:      { name: '茶葉', seed: 40, sell: 85, days: 4, seasons: [0, 2], fruit: '#5f9e4a' },
-    wheat:    { name: '小麥', seed: 25, sell: 65, days: 5, seasons: [0, 2], fruit: '#d9b45a' },
-    cotton:   { name: '棉花', seed: 35, sell: 95, days: 6, seasons: [1], fruit: '#f7f4ec' },
-    melon:    { name: '金瓜', seed: 250, sell: 650, days: 8, seasons: [0, 1, 2], fruit: '#f0b93a', rare: true }
+    wheat:    { name: '小麥', seed: 25, sell: 80, days: 5, seasons: [0, 2], fruit: '#d9b45a' },
+    cotton:   { name: '棉花', seed: 35, sell: 120, days: 6, seasons: [1], fruit: '#f7f4ec' },
+    melon:    { name: '金瓜', seed: 300, sell: 650, days: 10, seasons: [0, 1, 2], fruit: '#f0b93a', rare: true }
   };
   var CROP_KEYS = Object.keys(CROPS);
   /* 所有可以放進背簍、出貨的東西 */

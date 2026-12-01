@@ -1909,6 +1909,15 @@ test('FarmServer.js 狄三娘照主線進度：黃金樓查封後不再說在黃
   assert.ok(/const more = g\.byFlag/.test(src) && /return g\.persona \+ more;/.test(src), 'farmPersona_ 會接 byFlag');
 });
 
+test('Farm.html 作物平衡草案：春天青菜蘿蔔不動（前期節奏）、金瓜不再是其他作物的 5 倍', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const crop = k => { const m = html.match(new RegExp(k + ":\\s*\\{ name: '[^']*', seed: (\\d+), sell: (\\d+), days: (\\d+)")); return { seed: +m[1], sell: +m[2], days: +m[3] }; };
+  assert.deepStrictEqual(crop('cabbage'), { seed: 20, sell: 45, days: 3 });
+  assert.deepStrictEqual(crop('radish'), { seed: 30, sell: 80, days: 5 });
+  const per = c => (c.sell - c.seed) / c.days, melon = per(crop('melon')), best = Math.max(...['cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'wheat', 'cotton'].map(k => per(crop(k))));
+  assert.ok(melon / best < 3, '金瓜每格每天 ' + melon + '，一般最好 ' + best);
+});
+
 test('Farm.html 鎮主建設：當上鎮主才出現、每項一次、存檔相容、人口加成', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const tw = html.slice(html.indexOf('var TOWN_WORKS = {'), html.indexOf('function townWorkPop()'));
