@@ -1201,9 +1201,7 @@ const FARM_MALE_EYES_UC_ = 'visible eyes, detailed eyes, eyelashes, eye focus';
 /* 玩家選的生圖畫風（生圖設定）：sweet 甜美（預設）／glam 華麗；每次呼叫各自設定 */
 var FARM_STYLE_ = 'sweet';
 /* 玩家可選：甜美（預設）／動畫截圖風 anime；舊版的華麗 glam 當成動畫，其他亂給的值退回甜美 */
-function farmSetStyle_(s, m) { FARM_STYLE_ = s === 'anime' || s === 'glam' ? 'anime' : 'sweet'; FARM_IMG_MODEL_ = m === 'v45' ? NAI_MODEL_V45_ : NAI_MODEL_; }
-/* 聊天圖、事件圖的模型（Alsea 2026-12-01：正式上線用 V5，玩家可在生圖設定切回 V4.5）；V5 額度不足（Api.js 擋下）自動改用 V4.5 重畫，不會扣點 */
-var FARM_IMG_MODEL_ = NAI_MODEL_;
+function farmSetStyle_(s) { FARM_STYLE_ = s === 'anime' || s === 'glam' ? 'anime' : 'sweet'; }
 function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
 function farmPlayerBody_(look) {
   if (farmIsMale_(look)) { const b = farmTags_(look.body, 160) || FARM_MALE_LOOKS_[look.base] || FARM_MALE_LOOKS_.m1; return b.replace(/\b(adult woman|girl|female)\b/gi, '').replace(/^[\s,]+/, '') + (/hair over eyes|covering eyes/.test(b) ? '' : ', hair over eyes, long bangs covering eyes'); }
@@ -1598,15 +1596,12 @@ function farmImgPrompt_(charId, d, third, look) {
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
   const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape' || (!third && !!p.chars);   /* 第一人稱 2 人以上一律橫圖 */
-  const req = { model: FARM_IMG_MODEL_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 };
-  let img;
-  try { img = generateNaiImage_(req); }
-  catch (e) { if (req.model === NAI_MODEL_V45_ || !/額度不足/.test(String(e && e.message))) throw e; req.model = NAI_MODEL_V45_; img = generateNaiImage_(req); }
+  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (c) { return c.prompt; }).join(' | ') : p.prompt };
 }
 /* 每回合生圖。🎲 重抽：ctx.direct＝上一張的導演結果（不再問導演、換種子）；🎬 重構：不帶 direct、ctx.seed＝上一張的種子（重新問導演） */
 function farmChatImage(name, charId, mood, scene, adult, ctx) {
-  farmSetStyle_(ctx && ctx.style, ctx && ctx.model);
+  farmSetStyle_(ctx && ctx.style);
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   const c = Object.assign({}, ctx || {}, { mood: mood , pname: farmCleanName_(name) }), third = c.view === 'third';
@@ -1621,7 +1616,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
 }
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……導演讀事件劇情；失敗才用事件的預設畫面
 function farmEventImage(name, charId, eventId, adult, look, ctx) {
-  farmSetStyle_(ctx && ctx.style, ctx && ctx.model);
+  farmSetStyle_(ctx && ctx.style);
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
   const g = FARM_CAST_[charId];

@@ -820,7 +820,7 @@ test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動�
   assert.ok(/pastel colors/.test(s.input));
 });
 
-test('生圖模型：聊天／事件預設 V5（可切 V4.5、V5 額度不足自動改 V4.5），立繪／發明圖鑑卡用 V4.5，Q 版用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
+test('生圖模型：聊天／事件／立繪／發明圖鑑卡用 V4.5，Q 版用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
   const c0 = load({});
   const p5 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶' }), p45 = c0.buildNaiPayload_({ prompt: 'cat', text: '茶', model: 'nai-diffusion-4-5-full' }), bad = c0.buildNaiPayload_({ prompt: 'cat', model: 'nai-diffusion-9' });
   assert.strictEqual(p5.model, 'nai-diffusion-5-full'); assert.strictEqual(p5.parameters.params_version, 4); assert.ok(p5.input.includes('high complexity') && p5.input.includes('Text: 茶'));
@@ -834,16 +834,13 @@ test('生圖模型：聊天／事件預設 V5（可切 V4.5、V5 額度不足自
     let err = null; try { fn(c); } catch (e) { err = e.message; }
     return { sent, err };
   };
-  let r = run(undefined, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
-  r = run(undefined, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi', model: 'v45' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], '玩家選 V4.5');
-  r = run(undefined, c => c.farmEventImage('甲', 'xue', 'spring', false, 'a', {})); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
-  r = run(undefined, c => c.farmEventImage('甲', 'xue', 'spring', false, 'a', { model: 'v45' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  let r = run(undefined, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
+  r = run(undefined, c => c.farmEventImage('甲', 'xue', 'spring', false, 'a', {})); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
   r = run(undefined, c => c.farmPlayerImage('甲', { base: 'a', body: '', outfit: 'robe' }, false, 'stand')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full']);
   r = run(undefined, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
   r = run(10, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '剩約 173 張（不到 200）就不送 V5');
   r = run('fail', c => c.generateNaiImage_({ prompt: 'cat' })); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '讀不到額度也不送');
-  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V5 額度不足：不送 V5，自動改 V4.5');
-  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi', model: 'v45' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V4.5 不受 V5 額度影響');
+  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V4.5 不受 V5 額度影響');
   r = run(10, c => c.farmInventIcon('甲', 'a bamboo flute', false, '竹笛')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], '發明圖鑑卡用 V4.5');
   const card = (require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8').match(/const FARM_ICON_CARD_ = \{[\s\S]*?\n\};/) || [''])[0]; assert.ok(card.includes('{item}') && !/transparent/.test(card) && /frame, border/.test(card), '圖鑑卡固定模板：不去背、AI 不畫框');
 });
