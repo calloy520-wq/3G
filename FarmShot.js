@@ -140,6 +140,16 @@ function farmShot_(g, charId, ctx, adult) {
     const row = gc.filter(function (x) { return x && farmCastId_(x.id, ids) === farmCastId_(p && p.id, ids); })[0];
     if (p && p.role === 'near' && (!p.own || p.own === 'none') && row && sameRe.test(String(row.act || '')) && !/^否/.test(String(row.ok || ''))) p.role = 'same';
   });
+  /* 玩家的話或小卡重點寫明「跟她們／大家／輪流…吻」：在場沒拒絕的每一位都是 same，吻的動作套給每個人 */
+  const allTxt = String(ctx.msg || '') + ' ' + String(ctx.card && ctx.card.focus || '');
+  if (d && d.refuse !== true && d.partner === 'player' && Array.isArray(d.people) && /(她們|大家|妳們|你們|[兩三]個|[兩三]位|[兩三]人|一起|輪流|每個人|都)[^，。）)]{0,10}(吻|親嘴|接吻)/.test(allTxt)) {
+    if (!(d.shot === 'touch' && d.part === 'lips')) { d.shot = 'touch'; d.by = 'mouth'; d.part = 'lips'; }
+    if (/舌吻|舌頭|唇舌/.test(allTxt)) d.tongue = true;
+    d.people.forEach(function (p) {
+      const row = gc.filter(function (x) { return x && farmCastId_(x.id, ids) === farmCastId_(p && p.id, ids); })[0];
+      if (p && (p.role === 'near' || p.role === 'far') && !/^否/.test(String(row && row.ok || ''))) { p.role = 'same'; p.own = 'none'; }
+    });
+  }
   /* 群聊小卡寫旁人自己抱著／貼著玩家，導演卻沒填 own：照小卡補上（只看有提到玩家的那一句） */
   const meRe = new RegExp('玩家|妳|你' + (ctx.pname ? '|' + String(ctx.pname).replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, '').slice(0, 20) : ''));
   if (d && Array.isArray(d.people) && d.partner === 'player' && d.shot !== 'talk') d.people.forEach(function (p) {
