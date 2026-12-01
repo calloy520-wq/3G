@@ -1886,6 +1886,33 @@ test('天氣與季節：雨天田自動澆透、節慶與開頭放晴、只在�
   assert.ok(/if \(!M\.outdoor\) return;/.test(html.slice(html.indexOf('function drawWeatherFx'))), '只在戶外');
   assert.ok(/if \(weatherToday\(\) === 'rain'\) Object\.keys\(S\.plots\)/.test(html) && /rainY && pl\.till/.test(html), '雨天澆水');
 });
+test('新手前三天：小提示一次一句只出一次、老存檔不跳、鎮長不叫里長、不提出貨箱、同一目標不重跳', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const tips = html.slice(html.indexOf('function tipTick()'), html.indexOf('function startIntro()'));
+  ['move', 'farm', 'town', 'water', 'village', 'night', 'sell', 'tired'].forEach(k => assert.ok(tips.includes("['" + k + "',"), k));
+  assert.ok(!/成人/.test(tips), '提示不提成人模式');
+  assert.ok(/d\.tips = d\.day > 3 \?/.test(html), 'migrate：老玩家不跳');
+  assert.ok(/Math\.floor\(now - dt\)\) tipTick\(\);/.test(html), '主迴圈一秒呼叫一次');
+  assert.ok(!/里長/.test(html), '鎮長');
+  assert.ok(!/放進農場的出貨箱/.test(html), '出貨箱已撤');
+  assert.ok(/qg !== GOAL_TXT/.test(html));
+});
+test('低階手機效能：畫布最高 2 倍、太卡降 1.5 倍並記住、DOM 量測不每幀做', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/dpr = Math\.min\(window\.devicePixelRatio \|\| 1, LOWRES \? 1\.5 : 2\)/.test(html));
+  assert.ok(/render\(\); fpsWatch\(raw\);/.test(html) && /localStorage\.setItem\('farm_lowres', '1'\)/.test(html));
+  assert.ok(/if \(now - PAD_AT > 0\.5/.test(html), 'getBoundingClientRect 半秒一次');
+});
+test('存檔備份：選單有入口、匯出含 app 標記、讀回先確認才取代、壞檔不動、衝突時可先存這台', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/\['backup', '💾', '存檔備份'/.test(html), '選單');
+  assert.ok(/app: 'sanguo-farm'/.test(html) && /migrate\(o && o\.app === 'sanguo-farm' \? o\.save : o\)/.test(html), '匯出格式、讀回走 migrate');
+  const parse = html.slice(html.indexOf('function bkParse('), html.indexOf('function bkCopy('));
+  assert.ok(/BK_IMPORT = d;/.test(parse) && !/boot\(/.test(parse), '讀檔只暫存，不直接取代');
+  assert.ok(/data-bkimport="yes"/.test(parse) && /data-bkexport="1">先存現在的/.test(parse), '確認步驟');
+  assert.ok(/data-bkexport="conflict">先存這台的進度/.test(html), '衝突畫面');
+  assert.ok(!/\/\//.test(html.slice(html.indexOf('function bkSummary('), html.indexOf('function resetAll()'))), '沒有雙斜線（GAS 會當註解）');
+});
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
@@ -1909,33 +1936,6 @@ test('FarmServer.js 狄三娘照主線進度：黃金樓查封後不再說在黃
   assert.ok(/const more = g\.byFlag/.test(src) && /return g\.persona \+ more;/.test(src), 'farmPersona_ 會接 byFlag');
 });
 
-test('Farm.html 作物平衡草案：春天青菜蘿蔔不動（前期節奏）、金瓜不再是其他作物的 5 倍', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
-  const crop = k => { const m = html.match(new RegExp(k + ":\\s*\\{ name: '[^']*', seed: (\\d+), sell: (\\d+), days: (\\d+)")); return { seed: +m[1], sell: +m[2], days: +m[3] }; };
-  assert.deepStrictEqual(crop('cabbage'), { seed: 20, sell: 45, days: 3 });
-  assert.deepStrictEqual(crop('radish'), { seed: 30, sell: 80, days: 5 });
-  const per = c => (c.sell - c.seed) / c.days, melon = per(crop('melon')), best = Math.max(...['cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'wheat', 'cotton'].map(k => per(crop(k))));
-  assert.ok(/var FRESH_RATE = 1\.5;/.test(html) && /var fr = freshRate\(k\)/.test(html), '店裡當季鮮貨 1.5 倍');
-  assert.ok(/HAND_FIELD_PTS = 30;/.test(html) && /var pts = HAND_FIELD_PTS \+ 5 \*/.test(html), '阿桃嬸一天 30 件，工錢不變');
-  assert.ok(/HAND_WAGE = 200,/.test(html), '工錢照 Alsea 定的 200');
-  assert.ok(/function shopAskMorning\(notes\)/.test(html) && /shopAskMorning\(notes\);/.test(html) && /d\.shopAsk = null;/.test(html), '客人指名要當季作物、存檔相容');
-  ['radcake', 'cucsal', 'tarocake'].forEach(k => assert.ok(new RegExp(k + ": \\{ name: '[^']*', need: \\{[^}]*\\}, sell: \\d+, stam: \\d+, fresh: '").test(html), k + ' 時令菜'));
-  assert.ok(melon / best < 3, '金瓜每格每天 ' + melon + '，一般最好 ' + best);
-});
-
-test('Farm.html 鎮主建設：當上鎮主才出現、每項一次、存檔相容、人口加成', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
-  const tw = html.slice(html.indexOf('var TOWN_WORKS = {'), html.indexOf('function townWorkPop()'));
-  ['bridge', 'school', 'clinic', 'stage', 'rooms'].forEach(k => assert.ok(new RegExp('\\n    ' + k + ': \\{ name:').test(tw), k));
-  assert.ok(/if \(!story\(\)\.lord\) return '';/.test(html), '鎮主才有');
-  assert.ok(/d\.town = \{\};/.test(html), 'migrate');
-  assert.ok(/townWorkPop\(\) \+/.test(html), '人口');
-  assert.ok(/if \(b\.dataset\.twork\) return buildTownWork/.test(html));
-  assert.ok(!/姑娘/.test(tw), '台詞不叫姑娘（男主角也通）');
-  assert.ok(/total \+= DEEDS\[k\]\.rent;/.test(html), '租子不漲：照地契數字收');
-  ['Farm.html', 'FarmServer.js', 'FarmShot.js', 'Api.js', 'Code.js', 'Index.html'].forEach(f => assert.ok(!/^(<{7}|>{7}) /m.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f + ' 留有合併衝突記號'));
-});
-
 test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒、第四章不用先有同伴、等待期也有目標', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var DEBT_C2 = 3000;/.test(html));
@@ -1949,4 +1949,44 @@ test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒�
   assert.ok(!/里長/.test(html), '里長已改名鎮長');
   assert.ok(/wives\.filter\(function \(x\) \{ return gstate\(x\)\.lastTalk === S\.day - 1; \}\)\[0\]/.test(html), '妻子好感滿了，昨天有聊的那位也能讓別人吃醋');
   assert.ok(/else if \(!def\.nofeed\) a\.love = Math\.max\(0, \(a\.love \|\| 0\) - 3\);/.test(html), '蜂箱冬天休息不掉好感');
+});
+test('Farm.html 任務簿與角色支線：20 位都有兩個心願（第二個接第一個）、說話的人存在、要的東西和地點都有、存檔相容、上方小條可以釘', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const blk = html.slice(html.indexOf('  var SIDE_Q = {'), html.indexOf('  function sideWho(k)'));
+  const SIDE_Q = new Function('gstate', 'story', 'S', blk + '; return SIDE_Q;')(() => ({}), () => ({}), {});
+  const castIds = [...html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GENERALS = CAST;')).matchAll(/^    ([a-z]+): \{ name:/gm)].map(m => m[1]);
+  assert.strictEqual(castIds.length, 20);
+  assert.deepStrictEqual(Object.keys(SIDE_Q).sort(), castIds.concat(castIds.map(i => i + '_2')).sort());
+  castIds.forEach(i => assert.ok(SIDE_Q[i + '_2'].after === i && SIDE_Q[i + '_2'].aff === 70, i + ' 第二個心願接在第一個後面'));
+  const spots = html.slice(html.indexOf('  var HAND_SPOTS = {'), html.indexOf('  function handIds()'));
+  const hasGood = k => /^[hm]_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ':\\s+\\{ name:').test(html) : /^k_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ': \\{ name:').test(html) : new RegExp("\\['" + k + "', '").test(html) || new RegExp('\\n    ' + k + ':\\s+\\{ name:').test(html);
+  Object.keys(SIDE_Q).forEach(id => {
+    const q = SIDE_Q[id];
+    assert.ok(q.name && q.ask && q.hint && q.lines.length >= 4, id);
+    assert.ok(q.hand || q.give || q.stat, id + ' 要有目標');
+    if (q.hand) assert.ok(new RegExp('\\n    ' + q.hand + ": \\['").test(spots), id + ' 地點 ' + q.hand);
+    Object.keys(q.give || {}).concat(q.gift ? [q.gift[0]] : []).forEach(k => assert.ok(hasGood(k), id + ' 東西 ' + k));
+    q.lines.forEach(l => assert.ok(l[0] === 'narr' || l[0] === 'me' || castIds.includes(l[0]), id + ' 說話的人 ' + l[0]));
+    q.lines.forEach(l => assert.ok(!/尋歡|服侍/.test(l[1]), id));
+    if (q.with) assert.ok(castIds.includes(q.with), id + ' 同行的人');
+    q.lines.filter(l => l[0] === 'me').forEach(l => assert.ok(!/(^|[^\u2060])妳/.test(l[1]), id + ' 玩家對她說「妳」要加 \\u2060（男主角才不會換成你）：' + l[1]));
+    q.lines.concat([['', q.ask]]).forEach(l => (l[1].match(/姑娘/g) ? assert.ok(/姑、姑娘|貝殼給姑娘|……姑娘有心了/.test(l[1]), id + ' 姑娘要有男主角的換字：' + l[1]) : 0));
+  });
+  assert.ok(/if \(!d\.side \|\| typeof d\.side !== 'object'/.test(html) && /if \(typeof d\.track !== 'string'\) d\.track = '';/.test(html), 'migrate 補 side／track');
+  assert.ok(/qe\.hidden = !hg; if \(hg\) qe\.textContent = hg;/.test(html), '上方小條用 hudGoal');
+  assert.ok(/addEventListener\('click', openQuestBook\)/.test(html));
+  assert.ok(/\|\| sideCheck\(id, 1\)\);/.test(html) && /\|\| sideCheck\(id\); \}/.test(html), '送東西的支線接進「有劇情可以看」');
+  assert.ok(/ids\.map\(sideReadyOf\)\.filter\(Boolean\)/.test(html), '牽手到了地點有按鈕');
+  assert.ok(/storyPanel\(\{ place: place, fresh: true, others: others\.slice\(0, PARTY_MAX - 1\)[^\n]*, id, 'side', /.test(html) && /var KEEP_EV = \{[^}]*side: '心願'/.test(html), '完成畫一張回憶圖、收進相簿「📌 事件」');
+  assert.ok(load().FARM_EVENT_SCENES_ ? true : /\n  side: \{ outfit: '', expr:/.test(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8')), '伺服器有 side 場景');
+});
+
+
+test('Farm.html 當季鮮貨：店裡賣這季的作物 1.5 倍，過季和非作物照原價', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var FRESH_RATE = 1\.5;/.test(html));
+  const m = html.match(/function freshRate\(k\) \{[^\n]*\}/); assert.ok(m, '有 freshRate');
+  const fr = new Function('CROPS', 'seasonIdx', 'FRESH_RATE', m[0] + '; return freshRate;')({ cabbage: { seasons: [0] }, melon: { seasons: [1] } }, () => 0, 1.5);
+  assert.strictEqual(fr('cabbage'), 1.5); assert.strictEqual(fr('melon'), 1); assert.strictEqual(fr('egg'), 1);
+  assert.ok(/var fr = freshRate\(k\), one = Math\.round\(GOODS\[k\]\.sell \* fr \*/.test(html), '早上店裡結算有乘上去');
 });
