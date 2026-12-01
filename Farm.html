@@ -227,6 +227,30 @@
   .npc .say { flex: 1; min-width: 0; background: #fffaf0; border: 1.5px solid #d4bf94; border-radius: 6px; padding: 8px 10px; font-size: 14px; line-height: 1.6; }
   .npc .who { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
   .npc .who small { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 12px; }
+  /* 聊天分類：閒聊／約會／調情／親密／送禮 */
+  .panel .cmodes { display: flex; gap: 4px; margin: 2px 0 4px; }
+  .panel .cmodes button { flex: 1 1 0; min-width: 0; padding: 5px 0 4px; font-size: 12px; line-height: 1.25; white-space: nowrap; }
+  .panel .cmodes button b { display: block; font-size: 18px; font-weight: 400; }
+  .panel .cmodes button.on { background: #fffaf0; border-color: #a8342a; box-shadow: inset 0 0 0 2px #a8342a; font-weight: 700; }
+  .cres { font-size: 18px; vertical-align: middle; }   /* 約會、調情、親密的結果：只有圖示，不寫字（Alsea 2026-12-01） */
+  .cwrow { display: flex; align-items: center; gap: 6px; }
+  .cwrow .chatwhere { flex: 1 1 auto; min-width: 0; }
+  .panel .cwrow button.cgift { flex: 0 0 auto; padding: 3px 8px; font-size: 12px; font-weight: 400; border-radius: 12px; }
+  .panel .pr button.cbulb { flex: 0 0 auto; padding: 0 6px; font-size: 15px; font-weight: 400; border-radius: 12px; line-height: 1.5; vertical-align: middle; }
+  .panel .pr button.cbulb.on { background: #fff3c4; border-color: #e2c26a; }
+  .cchips[hidden] { display: none; }
+  .panel .say button.csnap { flex: 0 0 auto; padding: 0 6px; font-size: 15px; font-weight: 400; border-radius: 12px; line-height: 1.5; vertical-align: middle; }
+  .cchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; }
+  .panel .cchips button { flex: 0 0 auto; font-weight: 400; padding: 3px 10px; font-size: 13px; border-radius: 14px; border-style: dashed; background: #fff6e2; }
+  .panel .cchips button.on { border-style: solid; background: #f3d9b1; font-weight: 700; }
+  .datebar { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: rgba(176,58,91,0.88); color: #fff; border-radius: 8px; padding: 5px 8px; margin: 0 0 6px; font-weight: 700; font-size: 14px; }
+  .panel .datebar button { flex: 0 0 auto; padding: 2px 8px; font-size: 12px; background: #fff; color: #b03a5b; border-color: #fff; }
+  .panel.dating .npc .say, .panel.dating .chatwhere, .panel.dating textarea { background: rgba(255,250,240,0.9) !important; }
+  .panel.dating .scroll > .pr { background: rgba(255,250,240,0.85); border-radius: 6px; padding: 1px 6px; }
+  .datego { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-shadow: 0 2px 8px rgba(80,30,40,0.8); opacity: 0; transition: opacity 0.5s; cursor: pointer; }
+  .datego.show { opacity: 1; }
+  .datego h2 { font-size: 34px; letter-spacing: 6px; margin: 0 0 12px; }
+  .datego p { font-size: 17px; margin: 0 16px; background: rgba(0,0,0,0.3); padding: 6px 14px; border-radius: 10px; }
   .scroll { margin: 0 -4px; padding: 0 4px; }
   .dice { font-size: 40px; text-align: center; letter-spacing: 6px; margin: 4px 0; }
   .panel { max-height: calc(100vh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
@@ -2956,7 +2980,7 @@
   var veil = document.getElementById('veil'), panel = document.getElementById('panel'), picker = document.getElementById('picker');
   /* 手機：按「動作」是 pointerdown 就開視窗，手指放開時的 click 會落在新視窗的按鈕上；剛打開的 0.45 秒內不接受點擊 */
   var panelOpenedAt = 0;
-  function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.classList.remove('book'); panel.innerHTML = gx(html); veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); panel.scrollTop = 0; }   /* 手機上不要因為對準按鈕就捲到最下面 */
+  function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.classList.remove('book', 'dating'); panel.style.background = ''; panel.innerHTML = gx(html); veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); panel.scrollTop = 0; }   /* 手機上不要因為對準按鈕就捲到最下面 */
   function closePanel() { if (lockPanel) return; veil.hidden = true; CHAT_NOW = null; GROUP.img = ''; save(); }
   panel.addEventListener('click', function (e) {
     var zi = e.target.closest('img'); if (zi && ((zi.dataset.zoom && (!zi.classList.contains('icard') || zi.closest('[data-rhead]'))) || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
@@ -3153,7 +3177,13 @@
     if (b.dataset.tea) return spendFor('courtesan', 40, 12, '一壺清茶，心也靜了下來。');
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
     if (b.dataset.locked) return toast(b.dataset.locked);
-    if (b.dataset.general) { GEN_TAB = { id: '', tab: 'chat' }; if (b.dataset.from === 'roster') CHAT_AT = b.dataset.general; else if (b.dataset.from !== 'keep') CHAT_AT = ''; return openGeneral(b.dataset.general); }
+    if (b.dataset.general) { GEN_TAB = { id: '', tab: 'chat' }; if (CHAT_MODE.id !== b.dataset.general) CHAT_MODE = { id: '', m: 'chat' }; if (b.dataset.from === 'roster') CHAT_AT = b.dataset.general; else if (b.dataset.from !== 'keep') CHAT_AT = ''; return openGeneral(b.dataset.general); }
+    if (b.dataset.cmode) { var cmv = b.dataset.cmode.split(':'), cin = document.getElementById('chatIn'), keepTxt = cin ? cin.value : ''; CHAT_MODE = { id: cmv[1], m: cmv[0] }; openGeneral(cmv[1], String((document.getElementById('chatSay') || {}).textContent || '').replace(/（(畫圖中|排隊中|圖沒畫出來)[^）]*）\s*$/, '').replace(/(\s|📷|💗|💔)+$/, '') || undefined); var cin2 = document.getElementById('chatIn'); if (cin2) cin2.value = keepTxt; return; }
+    if (b.dataset.dspot) { var dsv = b.dataset.dspot.split(':'); DATE_PICK = dsv[0]; panel.querySelectorAll('[data-dspot]').forEach(function (x) { x.classList.toggle('on', x === b); }); var cb = panel.querySelector('[data-chat]'); if (cb) cb.textContent = '邀她去' + DATE_SPOTS[DATE_PICK].name; return; }
+    if (b.dataset.snap) { var sn = CHAT_SNAP; if (!sn || sn.drawn || document.getElementById('imgWait')) return; sn.drawn = true; b.remove(); return drawChatImage(sn.id, sn.mood, sn.scene, sn.msg, sn.reply, sn.card); }
+    if (b.dataset.cbulb) { CHIP_OPEN = !CHIP_OPEN; b.classList.toggle('on', CHIP_OPEN); var chs = document.getElementById('cchips'); if (chs) chs.hidden = !CHIP_OPEN; return; }
+    if (b.dataset.cchip) { var cin3 = document.getElementById('chatIn'); if (cin3) { cin3.value = b.dataset.cchip; cin3.focus(); } return; }
+    if (b.dataset.dateend) { var did = b.dataset.dateend; DATE = null; toast('約會結束了，' + CAST[did].name + '回去了'); return openGeneral(did); }
     if (b.dataset.gtab) { var gt = b.dataset.gtab.split(':'); GEN_TAB = { id: gt[1], tab: gt[0] }; return openGeneral(gt[1]); }
     if (b.dataset.diary) return openDiary(b.dataset.diary);
     if (b.dataset.album) return openAlbum(b.dataset.album);
@@ -4253,6 +4283,49 @@
       '<h3>💢 討厭</h3><div class="tchips">' + g.hates.map(cell).join('') + '</div>' +
       '<p class="pr">💰 收到錢：' + (kn.money ? (mt >= 1.5 ? '超開心' : mt < 1 ? '不太想收' : '還算開心') : '？') + '。送過才會知道她喜不喜歡。</p>';
   }
+  /* ---------- 聊天分類（Alsea 2026-12-01）：💬 閒聊／🚶 約會／💕 調情／🔥 親密（成人模式開啟才出現）／🎁 送禮 ----------
+     點了哪一類就當成提示交給聊天 AI 與導演（ctx.mode），玩家照樣可以自由打字。約會答應了就換場景：轉場字卡＋背景圖＋「約會中」條。
+     約會狀態不存檔（同一天、到按「結束約會」為止） */
+  var CHAT_MODE = { id: '', m: 'chat' }, DATE = null, DATE_PICK = '', CHAT_MI = null, CHIP_OPEN = false, CHAT_SNAP = null;   /* 快捷話題預設收在 💡 裡（Alsea 2026-12-01） */
+  var CHAT_MODES = { chat: ['💬', '閒聊'], date: ['🚶', '約會'], flirt: ['💕', '調情'], intimate: ['🔥', '親密'] };
+  var DATE_SPOTS = {
+    market: { icon: '🛍', name: '市集', go: '並肩逛進了熱鬧的市集', place: '桃源鎮的市集，兩人一起逛攤子（人來人往、攤販吆喝、紅燈籠）', bg: 'linear-gradient(180deg,#f6d9a8,#e9a86b 60%,#b9774a)' },
+    river: { icon: '🌊', name: '河邊', go: '沿著小河慢慢散步', place: '鎮外的小河邊，兩人沿著河岸散步（垂柳、石橋、潺潺流水）', bg: 'linear-gradient(180deg,#d8eef3,#9fd0dc 55%,#7fae7a)' },
+    tavern: { icon: '🍶', name: '醉月酒館', go: '在醉月酒館挑了個雅座坐下', place: '醉月酒館的雅座，兩人對坐小酌（桃花釀、燭光、木格窗）', bg: 'linear-gradient(180deg,#5a3a2a,#8a5a3a 55%,#c08a55)' },
+    peach: { icon: '🌸', name: '桃林', go: '並肩走進了桃林', place: '鎮外的桃林，兩人在花樹下散步（桃花盛開、花瓣飄落）', bg: 'linear-gradient(180deg,#fbe3ec,#f2b8cb 55%,#8fb27f)' },
+    home: { icon: '🏠', name: '我家', go: '一起回到了妳家', place: '玩家家裡，請她來坐坐（屋內、桌椅、茶具）', bg: 'linear-gradient(180deg,#f3e6cc,#d8bf94 60%,#a88a5c)' }
+  };
+  var MODE_CHIPS = { chat: ['最近好嗎？', '鎮上有什麼新鮮事？', '聊聊妳的過去'], flirt: ['牽起她的手', '摸摸她的頭', '抱抱她', '親她的臉頰', '吻她'], intimate: ['和她舌吻', '輕輕撫摸她', '替她寬衣解帶', '抱著她一起躺下'] };
+  var MODE_DESC = { chat: '日常聊天、問近況、聊鎮上的事。', date: '約她一起出門。她答應的話，接下來就在那裡聊。', flirt: '想跟她親近一點。她會不會接受，要看妳們的關係。', intimate: '更親密的互動（成人模式）。' };
+  function dateOf(id) { return DATE && DATE.id === id && DATE.day === S.day ? DATE_SPOTS[DATE.key] : null; }
+  /* 好感門檻（Alsea 2026-12-01）：閒聊 0、約會 30、調情 50、親密 80（親密另外要成人模式開啟）；已成婚的不鎖。只鎖按鈕，輸入框照樣自由打字 */
+  var MODE_NEED = { chat: 0, date: 30, flirt: 50, intimate: 80 };
+  function modeLocked(id, k) { var st = gstate(id); return !st.married && st.aff < (MODE_NEED[k] || 0); }
+  function chatModeOf(id) { var m = CHAT_MODE.id === id ? CHAT_MODE.m : 'chat'; return (m === 'intimate' && !adultOn()) || modeLocked(id, m) ? 'chat' : m; }
+  function datePanelBg(id) { var sp = dateOf(id); if (!sp) return; panel.classList.add('dating'); panel.style.background = 'linear-gradient(rgba(251,244,228,0.35),rgba(251,244,228,0.55)), url(' + ROOT + 'bg/date_' + DATE.key + '.webp) center/cover no-repeat, ' + sp.bg; }
+  function dateArrive(id, key, then) {
+    var sp = DATE_SPOTS[key], el = document.createElement('div'), gone = false;
+    el.className = 'datego';
+    el.style.background = 'url(' + ROOT + 'bg/date_' + key + '.webp) center/cover no-repeat, ' + sp.bg;
+    el.innerHTML = '<h2>' + sp.icon + ' ' + sp.name + '</h2><p>妳和' + CAST[id].name + sp.go + '……</p>';
+    var end = function () { if (gone) return; gone = true; el.classList.remove('show'); setTimeout(function () { el.remove(); }, 500); if (then) then(); };
+    el.addEventListener('click', end); document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); }); setTimeout(end, 2000);
+  }
+  function chatModeHtml(id) {
+    var m = chatModeOf(id), g = CAST[id], here = dateOf(id), out = '';
+    out += '<div class="btns cmodes">' + Object.keys(CHAT_MODES).filter(function (k) { return k !== 'intimate' || adultOn(); }).map(function (k) {
+      if (modeLocked(id, k)) return '<button type="button" class="locked" data-locked="' + esc('好感 ' + MODE_NEED[k] + ' 才能' + CHAT_MODES[k][1] + '（現在 ' + gstate(id).aff + '）') + '"><b>🔒</b>' + CHAT_MODES[k][1] + ' ' + MODE_NEED[k] + '</button>';
+      return '<button type="button" data-cmode="' + k + ':' + id + '"' + (m === k ? ' class="on"' : '') + '><b>' + CHAT_MODES[k][0] + '</b>' + (k === 'date' && here ? '換地方' : CHAT_MODES[k][1]) + '</button>';
+    }).join('') + '</div>';
+    out += '<p class="pr" style="margin:0 0 4px">' + MODE_DESC[m] + (m === 'date' ? '' : ' <button type="button" class="cbulb' + (CHIP_OPEN ? ' on' : '') + '" data-cbulb="1" title="給點靈感">💡</button>') + '</p>';
+    if (m === 'date') {
+      var keys = Object.keys(DATE_SPOTS).filter(function (k) { return !(here && DATE.key === k); });
+      if (keys.indexOf(DATE_PICK) < 0) DATE_PICK = keys[0];
+      out += '<div class="cchips">' + keys.map(function (k) { return '<button type="button" data-dspot="' + k + ':' + id + '"' + (DATE_PICK === k ? ' class="on"' : '') + '>' + DATE_SPOTS[k].icon + ' ' + DATE_SPOTS[k].name + '</button>'; }).join('') + '</div>';
+    } else out += '<div class="cchips" id="cchips"' + (CHIP_OPEN ? '' : ' hidden') + '>' + MODE_CHIPS[m].map(function (t) { return '<button type="button" data-cchip="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+    return out;
+  }
   function openGeneral(id, say, mood) {
     var g = CAST[id], st = gstate(id), first = !st.met;
     if (st.mended && st.met) {   /* 好感從負的回到 0：和好劇情 */
@@ -4260,6 +4333,8 @@
       return cutscene([{ who: id, t: '（' + g.name + '看了妳一會兒，輕輕嘆了口氣）……這次就算了，下不為例。', mood: 'smile' }, { who: 'narr', t: '妳和' + g.name + '和好了。聊天、送禮、邀約都恢復了。' }], function () { openGeneral(id); });
     }
     var T = affTier(st.aff), brush = T === 3 && st.brushDay === S.day;
+    if (T && DATE && DATE.id === id) DATE = null;   /* 鬧翻了就不約了 */
+    var cm = T ? 'chat' : chatModeOf(id);
     if (g.visit && st.paidDay !== S.day && !st.married) return openNpc(g.where, g.name + '今晚的牌，要先點了才能見喔。');
     if (first) {   /* 新手試玩：第一次見面就說「咦，是妳呀」像老朋友，改成初次見面的招呼 */
       st.met = true; if (id === 'qianmom' && !say) say = '（她收起金扇子，打量了妳一眼）鎮南那塊地的新住戶？黃金樓，錢金鈴。';
@@ -4279,8 +4354,8 @@
     var sad = (st.married || st.joined) && S.day - (S.mediateDay || -99) >= 7 ? GEN_IDS.filter(function (x) { var s2 = S.gen && S.gen[x]; return x !== id && s2 && s2.met && s2.aff < 0; }) : [];
     var tabs = (hasScene(id) ? '<div class="btns" style="margin:0 0 6px"><button class="main" type="button" data-scene="' + id + '">📖 有劇情可以看</button></div>' : '') + '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (works ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk || sad.length || (CP && coupleWedOk(id)) ? '<i class="rdot" title="有事可以做"></i>' : '')) +
       '<button type="button" data-diary="' + id + '">📔 日記</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>';
-    var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + '</span></div></div>' +
-      '<p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>';
+    var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + (say && CHAT_MI && CHAT_MI.id === id && typeof CHAT_MI.ok === 'boolean' ? ' <span class="cres">' + (CHAT_MI.ok ? '💗' : '💔') + '</span>' : '') + (say && imgOn() && HAS_GAS && CHAT_SNAP && CHAT_SNAP.id === id && !CHAT_SNAP.drawn ? ' <button type="button" class="csnap" data-snap="1" title="把這一幕畫下來">📷</button>' : '') + '</span></div></div>' +
+      '<div class="cwrow"><p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>' + (T ? '' : '<button type="button" class="cgift" data-ggift="' + id + '">🎁 送禮</button>') + '</div>';
     var body;
     if (tab === 'work') body = '<h3>今天請' + g.name + '做什麼？</h3><div class="wgrid">' + Object.keys(WORK_MODES).map(function (m) {
       var on = (st.work || 'auto') === m, nm = WORK_MODES[m].split('（'), ds = nm[1] ? nm[1].replace('）', '') : '';
@@ -4298,15 +4373,19 @@
       (wedOk ? '<div class="btns"><button class="main" type="button" data-propose="' + id + '">拿出同心結求婚' + (g.wed.fee ? '（付贖身費 ' + g.wed.fee + ' 文）' : '') + '</button></div>' : '') +
       '<p class="pr" style="margin:6px 0">' + (imgOn() ? '🖼 每回合生圖：開' : '🖼 每回合生圖：關') + '（選單→生圖與成人）</p>';
     else body = (T ? '<p class="pr" style="color:#a8342a;margin:2px 0 4px">' + (brush ? g.name + '不想再聽妳說了，今天只能道歉。' : T === 3 ? g.name + '對妳懷有敵意：只會回妳一句話就走。' : T === 2 ? g.name + '討厭妳：只收她喜歡的東西。' : g.name + '對妳很冷淡。') + '寫下妳的道歉再按「🙇 道歉」，有誠意才有用。</p>' : '') +
-      '<div class="login"><textarea id="chatIn" rows="2" maxlength="200" placeholder="' + (brush ? '寫下妳的道歉……' : '想對' + g.name + '說什麼？') + '" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
-      '<div class="btns">' + (brush ? lockBtn('說話', '她不想再理妳了，今天只能道歉') : '<button class="main" type="button" data-chat="' + id + '">說話</button>') +
-      (T === 3 ? lockBtn('送禮', '她現在不收妳的東西') : '<button type="button" data-ggift="' + id + '">送禮</button>') +
+      (T ? '' : chatModeHtml(id)) +
+      '<div class="login"><textarea id="chatIn" rows="2" maxlength="200" placeholder="' + (brush ? '寫下妳的道歉……' : T ? '想對' + g.name + '說什麼？' : cm === 'date' ? '想說的話（可以不寫）' : cm === 'chat' ? '想跟' + g.name + '聊什麼？' : '或自己寫想做的事……') + '" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
+      '<div class="btns">' + (brush ? lockBtn('說話', '她不想再理妳了，今天只能道歉') : '<button class="main" type="button" data-chat="' + id + '">' + (T || cm === 'chat' ? '說話' : cm === 'date' ? '邀她去' + DATE_SPOTS[DATE_PICK].name : '試試看') + '</button>') +
+      (T === 3 ? lockBtn('送禮', '她現在不收妳的東西') : T ? '<button type="button" data-ggift="' + id + '">送禮</button>' : '') +
       (!T && CP && gstate(CP).met && affTier(gstate(CP).aff) === 0 && (!CAST[CP].avail || CAST[CP].avail()) ? '<button type="button" data-group="couple" data-gids="' + id + ',' + CP + '">💞 和她們倆聊</button>' : '') +
       (!T && familyOf(id) && gstate(familyOf(id)).met && affTier(gstate(familyOf(id)).aff) === 0 && (!CAST[familyOf(id)].avail || CAST[familyOf(id)].avail()) ? '<button type="button" data-group="family" data-gids="' + id + ',' + familyOf(id) + '">👩‍👧 和她們母女聊</button>' : '') +
       (T ? (T === 3 && st.sorryDay === S.day ? lockBtn('道歉', '今天已經道歉過了，明天再試') : '<button type="button" data-sorry="' + id + '">🙇 道歉</button>') : '') + '</div>';
+    var dsp = dateOf(id);
+    if (dsp && tab === 'chat') head = '<div class="datebar"><span>📍 ' + dsp.icon + ' ' + dsp.name + '・約會中</span><button type="button" data-dateend="' + id + '">結束約會</button></div>' + head;
     var html = tabs + (tab === 'chat' ? head : '<div class="npc"><img src="' + img + '" alt="" style="width:64px"><div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div></div></div>') +
       '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>';
     showPanel(html, true);
+    if (tab === 'chat') datePanelBg(id);
     var ci = document.getElementById('chatIn');
     if (ci) ci.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatGeneral(id); } });
     if (first) cloudSave('force');
@@ -4317,6 +4396,8 @@
     var inp = document.getElementById('chatIn'), msg = preset ? preset.msg : (inp && inp.value || '').trim();
     var g = CAST[id], st = gstate(id), T = affTier(st.aff);
     sorry = !!sorry && T > 0;
+    var cm = sorry || T || preset ? 'chat' : chatModeOf(id), spot = cm === 'date' ? DATE_SPOTS[DATE_PICK] : null, spotKey = DATE_PICK;
+    if (!msg && spot) msg = dateOf(id) ? '我們換個地方，去' + spot.name + '走走好不好？' : '要不要跟我一起去' + spot.name + '走走？';
     if (!msg) return toast(sorry ? '先寫下妳想說的道歉' : '先打一句話');
     /* 玩家說要送錢或東西、身上也真的有：先問要不要真的給（給了才扣，AI 照真的收到來演；只回一次） */
     if (!preset && !sorry && T === 0 && HAS_GAS) { var gi = chatGiftIntent(msg); if (gi) return askGift(id, msg, gi); }
@@ -4324,8 +4405,14 @@
     if (sorry && T === 3 && st.sorryDay === S.day) return toast('今天已經道歉過了，明天再試');
     var btn = panel.querySelector(sorry ? '[data-sorry]' : '[data-chat]'); if (btn) { btn.disabled = true; btn.textContent = g.name + '想了想……'; }
     CHAT_BUSY = true; var unlock = setTimeout(function () { CHAT_BUSY = false; }, 60000);   /* 萬一一直沒回應，一分鐘後放開 */
-    var done = function (reply, mood, delta, summary, scene, card) {
+    var done = function (reply, mood, delta, summary, scene, card, ok) {
       CHAT_BUSY = false; clearTimeout(unlock);
+      CHAT_MI = { id: id, m: cm, ok: typeof ok === 'boolean' ? ok : null };
+      var arrive = spot && ok === true;
+      if (arrive) DATE = { id: id, key: spotKey, day: S.day };
+      /* 自動生圖只在調情、親密，和約會剛到一個地方時（紀念照）；閒聊、約會中的對話不自動畫，要畫按 📷（Alsea 2026-12-01） */
+      var autoImg = cm === 'flirt' || cm === 'intimate' || arrive;
+      CHAT_SNAP = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, drawn: autoImg };
       diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp(), w: card && card.wear ? String(card.wear).slice(0, 40) : '', d: S.day, p: String(chatPlace(id)).slice(0, 12) }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
@@ -4336,14 +4423,15 @@
       } else if (T) { d2 = Math.min(d2, 1); if (T === 3) st.brushDay = S.day; }   /* 討厭時一般聊天最多 +1；敵意說完一句就全部鎖 */
       var got = addAff(id, d2, !sorry);
       cloudSave('force'); openGeneral(id, keepNi(reply), mood);
+      if (arrive) dateArrive(id, spotKey);
       if (got > 0) toast(g.name + '的好感 +' + got); else if (got < 0 && (T || st.aff < 0)) toast(g.name + '的好感 ' + got); else if (sorry) toast(g.name + '還沒有原諒妳');
-      if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene, msg, reply, card);
+      if (imgOn() && HAS_GAS && autoImg) drawChatImage(id, mood, scene, msg, reply, card);
     };
     if (!HAS_GAS) { setTimeout(function () { done(g.lines[Math.floor(Math.random() * g.lines.length)] + '（試玩版沒有連 AI，上線後就能自由對話、每回合生圖）', 'smile', 1, st.mem.summary, ''); }, 300); return; }
     var d = dateParts();
-    google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
+    google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card, res.ok); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText(), mode: cm, dest: spot ? spot.place : '' });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -4387,7 +4475,7 @@
         var cp = document.getElementById('chatPic'); if (cp && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id));
       }
     }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'imgWait', go); var w = document.getElementById('imgWait'); if (w) { w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; w.id = ''; } var cp = document.getElementById('chatPic'); if (!document.getElementById('imgRedo')) { if (cp && cp.tagName !== 'IMG') cp.insertAdjacentHTML('beforeend', redoBar(id)); else if (w) w.insertAdjacentHTML('afterend', redoBar(id)); } })   /* 第一張就失敗（還沒有大圖）：按鈕接在失敗訊息後面 */
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), v45: v45On(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null, seed: redo && redo.seed ? redo.seed : 0 }); })(0);
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), v45: v45On(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, mode: CHAT_MI && CHAT_MI.id === id ? CHAT_MI.m : '', ok: CHAT_MI && CHAT_MI.id === id ? CHAT_MI.ok : null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null, seed: redo && redo.seed ? redo.seed : 0 }); })(0);
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
@@ -5254,6 +5342,7 @@
     return long ? '在玩家的農場，她特地過來找玩家' : '🌾 妳的農場・她來找妳';
   }
   function chatPlace(id) {
+    var dsp = dateOf(id); if (dsp) return '和玩家約會中：' + dsp.place;
     if (cameToMe(id)) return myPlace(true);
     var w = walkPlan().filter(function (x) { return x.id === id; })[0], g = CAST[id];
     if (w && w.spot !== 'spa' && WALK[id] && M && M.id === 'village') return '在桃源鎮街上和玩家偶遇（正在路上走著）';   /* 人還在鎮上（要去後山、海邊的路上）就照實際所在 */
@@ -5276,6 +5365,7 @@
     return o;
   }
   function placeShort(id) {
+    var dsp = dateOf(id); if (dsp) return dsp.icon + ' ' + dsp.name + '・約會中';
     if (cameToMe(id)) return myPlace(false);
     /* 聊著聊著一起走去溫泉、臥房：照上一張聊天圖的地點（壓力測試：人在溫泉了標籤還寫妳家） */
     var cs = CHAT_SHOT[id] && CHAT_SHOT[id].day === S.day ? String(CHAT_SHOT[id].scene || '') : '';

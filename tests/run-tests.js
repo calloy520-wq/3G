@@ -1461,6 +1461,14 @@ test('招牌配件 gear：導演照抄平常衣服也算平常衣服', () => {
   const q = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'white sundress', action: 'walking' }, false, null);
   assert.ok(!/mouth mask/.test(q.prompt));
 });
+test('聊天分類：不認得的類別當閒聊；約會帶地點；拒絕時導演不畫成功', () => {
+  const c = load();
+  assert.strictEqual(c.farmChatMode_('xxx'), 'chat');
+  assert.ok(c.farmChatModeLine_('date', '鎮外的桃林').indexOf('鎮外的桃林') >= 0);
+  assert.ok(/REFUSED/.test(c.farmDirModeLine_('flirt', false)));
+  assert.ok(!/REFUSED/.test(c.farmDirModeLine_('flirt', true)));
+  assert.ok(/declined/.test(c.farmDirModeLine_('date', false)));
+});
 test('第一人稱舌吻鎖構圖：特寫、一排、擋互親，最多 3 位', () => {
   const c = load();
   /* 單人：鏡頭換特寫、動作整組換掉，導演寫的腿與場景框景拿掉 */
