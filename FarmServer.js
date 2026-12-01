@@ -1159,6 +1159,13 @@ const FARM_MALE_EYES_UC_ = 'visible eyes, detailed eyes, eyelashes, eye focus';
 /* 玩家選的生圖畫風（生圖設定）：sweet 甜美（預設）／glam 華麗；每次呼叫各自設定 */
 var FARM_STYLE_ = 'sweet';
 /* 玩家可選：甜美（預設）／動畫截圖風 anime；舊版的華麗 glam 當成動畫，其他亂給的值退回甜美 */
+/* 生圖模型（2026-12-01 使用者決定）：正式遊玩預設 V5，玩家設定可切回 V4.5；V5 額度剩不到 NAI_MIN_IMAGES_ 張時自動改用 V4.5，不讓遊戲卡住 */
+var FARM_NAI_ = NAI_MODEL_V45_;
+function farmSetModel_(v45) {
+  FARM_NAI_ = NAI_MODEL_V45_;
+  if (v45 === true) return;
+  try { if (naiQuotaOk_(getNovelAIKey_())) FARM_NAI_ = NAI_MODEL_; } catch (e) { /* 讀不到額度就用 V4.5 */ }
+}
 function farmSetStyle_(s) { FARM_STYLE_ = s === 'anime' || s === 'glam' ? 'anime' : 'sweet'; }
 function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
 function farmPlayerBody_(look) {
@@ -1581,7 +1588,7 @@ function farmImgPrompt_(charId, d, third, look) {
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
   const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape' || (!third && !!p.chars);   /* 第一人稱 2 人以上一律橫圖 */
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
+  const img = generateNaiImage_({ model: FARM_NAI_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (c) { return c.prompt; }).join(' | ') : p.prompt };
 }
 /* 每回合生圖。🎲 重抽：ctx.direct＝上一張的導演結果（不再問導演、換種子）；🎬 重構：不帶 direct、ctx.seed＝上一張的種子（重新問導演） */
@@ -1589,6 +1596,7 @@ function farmImgDraw_(name, charId, d, third, look, adult, seed) {
 const FARM_SHOT_ON_ = true;
 function farmChatImage(name, charId, mood, scene, adult, ctx) {
   farmSetStyle_(ctx && ctx.style);
+  farmSetModel_(!!(ctx && ctx.v45));
   const g = FARM_CAST_[charId];
   if (!g) throw new Error('沒有這個人');
   const c = Object.assign({}, ctx || {}, { mood: mood , pname: farmCleanName_(name) }), third = c.view === 'third';
@@ -1610,6 +1618,7 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……導演讀事件劇情；失敗才用事件的預設畫面
 function farmEventImage(name, charId, eventId, adult, look, ctx) {
   farmSetStyle_(ctx && ctx.style);
+  farmSetModel_(!!(ctx && ctx.v45));
   const ev = FARM_EVENT_SCENES_[eventId];
   if (!ev) throw new Error('沒有這個場景');
   const g = FARM_CAST_[charId];
@@ -1739,14 +1748,15 @@ const FARM_ME_POSES_ = {
   flower: 'smiling, holding a bouquet of flowers near face, petals in the wind, peach blossom trees, upper body, spring',
   night: 'soft smile, holding a paper lantern, looking back at viewer, night, lantern festival, bokeh, upper body'
 };
-function farmPlayerImage(name, look, adult, pose, style) {
+function farmPlayerImage(name, look, adult, pose, style, v45) {
   farmSetStyle_(style);
+  farmSetModel_(v45 === true);
   const nm = farmCleanName_(name);
   farmImgQuota_(nm);
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls'), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateNaiImage_({ model: FARM_NAI_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls'), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 

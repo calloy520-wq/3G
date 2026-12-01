@@ -42,6 +42,8 @@ const ctx = {
 };
 vm.createContext(ctx);
 for (const f of ['Api.js', 'FarmServer.js', 'FarmShot.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+/* 這裡測試一律用 V4.5（使用者 2026-12-01：測試無限用 4.5；正式遊玩預設 V5）。要試 V5 加環境變數 NAI_V5=1 */
+if (!process.env.NAI_V5) vm.runInContext('farmSetModel_ = function () { FARM_NAI_ = NAI_MODEL_V45_; };', ctx);
 if (process.env.SEED) vm.runInContext('Math.random = function () { return ' + (Number(process.env.SEED) / 4294967295) + '; };', ctx);
 const args = rest.map(a => { try { return JSON.parse(a); } catch (e) { return a; } });
 /* 函式名寫 --eval：把第一個參數當成一段 JS 在遊戲的全域裡跑（測沒有對外入口的內部函式，例如 farmShot_） */

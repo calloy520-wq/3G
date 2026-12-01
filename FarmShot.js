@@ -497,6 +497,6 @@ function farmShotImage_(name, charId, c, adult) {
   if (!p) return s && s.moment ? { moment: s.moment } : null;   /* 清單外：把「這一刻」那句話交給舊導演當重點 */
   farmImgQuota_(farmCleanName_(name));
   const seed = Number(c.seed) > 0 && Number(c.seed) < 4294967296 ? Math.floor(Number(c.seed)) : 0;
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: seed, width: p.land ? 1216 : 832, height: p.land ? 832 : 1216, scale: 7 });
+  const img = generateNaiImage_({ model: FARM_NAI_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: seed, width: p.land ? 1216 : 832, height: p.land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (x) { return x.prompt; }).join(' | ') : p.prompt, direct: s, shot: farmShotPrev_(s) };
 }

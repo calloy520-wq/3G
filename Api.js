@@ -7,7 +7,7 @@ const OPENROUTER_URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODEL_ = 'google/gemini-3.1-flash-lite';
 const NAI_URL_ = 'https://image.novelai.net/ai/generate-image';
 const NAI_MODEL_ = 'nai-diffusion-5-full';
-/* 2026-11-29 使用者決定：聊天圖、事件圖、主角立繪改用 V4.5 Full；Q 版、發明圖示要透明背景（V4.5 沒有），維持 V5 */
+/* 聊天圖、事件圖、主角立繪：2026-12-01 使用者決定正式遊玩預設 V5、設定可切回 V4.5（FarmServer.js farmSetModel_）；圖鑑卡固定 V4.5；Q 版、去背用 V5 */
 const NAI_MODEL_V45_ = 'nai-diffusion-4-5-full';
 const NAI_MODELS_ = [NAI_MODEL_, NAI_MODEL_V45_];
 /* V5 額度防護：送出前查 NovelAI 剩餘使用量，估計剩不到這麼多張就不送（1% 約 17.3 張，使用者截圖 98% ≈ 1695 張） */
