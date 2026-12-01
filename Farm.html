@@ -2962,7 +2962,7 @@
     var withered = 0;
     var happy = happiestYesterday();
     var handNote = handsMorning();
-    var helpNotes = generalsMorning();
+    var helpNotes = generalsMorning(shopNotes);
     if (seasonIdx() !== oldSeason) Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.crop && CROPS[pl.crop].seasons.indexOf(seasonIdx()) < 0) { pl.crop = null; pl.age = 0; withered++; } });
     var hm = MAPS.house; enterMap('house', hm.entry.x, hm.entry.y - 1, 'down'); fade = 0;
     refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200); setTimeout(takeMail, 2000);
@@ -5934,7 +5934,7 @@
     if (mode === 'rest') return g.name + '今天休息';
     return parts.length ? g.name + '：' + parts.join('、') : g.name + '看了一圈，今天沒什麼要做的';
   }
-  function generalsMorning() {
+  function generalsMorning(more) {
     var notes = [], idle = [];   /* 沒事做的人併成一行（20 位都閒著時原本是 20 行，Alsea 實測 2026-12-01） */
     GEN_IDS.forEach(function (id) {
       var g = CAST[id], st0 = S.gen[id]; if (!st0) return;
@@ -5942,8 +5942,7 @@
       if (g.join && (st0.joined || st0.married) && !isMgr(id)) { var hw = helperWork(id); if (hw === g.name + '看了一圈，今天沒什麼要做的' && !dayDone) idle.push(g.name); else notes.push(hw + (dayDone ? '（昨天白天在田裡已經做了 ' + dayDone + ' 件）' : '')); }
       else st0.used = 0;
     });
-    if (idle.length) notes.push(idle.length === 1 ? idle[0] + '看了一圈，今天沒什麼要做的' : idle.join('、') + '看了一圈，今天都沒什麼要做的');
-    var n2;
+    var idleAt = notes.length, n2;
     spouseIds().forEach(function (sp) {
       var name = CAST[sp].name, st = gstate(sp);
       if (sp === 'seed' && (n2 = plotsToWater(6))) notes.push(name + '幫妳澆了 ' + n2 + ' 株');
@@ -5953,6 +5952,10 @@
       if (sp === 'xiangning') { S.stamina = Math.max(S.stamina, 150); notes.push(name + '昨晚為妳彈了一夜琵琶，今天體力再拉高到 150'); if (S.day % 7 === 0) { S.bag.cloth = (S.bag.cloth || 0) + 1; notes.push(name + '送妳一匹親手挑的布料'); } }
       if (sp === 'xiaotao') { n2 = plotsToWater(6); var f2 = feedAll(); S.stamina = Math.max(S.stamina, 120); notes.push(name + [n2 ? '澆了 ' + n2 + ' 株' : '', f2 ? '餵了 ' + f2 + ' 隻動物' : ''].filter(Boolean).concat(['做了早餐']).join('、')); }
     });
+    /* 已經在別的行送東西、做事的人不再列進「沒事做」（Alsea 2026-12-01：同一個人前一行沒事、後一行又送草料，讀起來重複） */
+    var said = notes.concat(more || []).join('\n');
+    idle = idle.filter(function (nm) { return said.indexOf(nm) < 0; });
+    if (idle.length) notes.splice(idleAt, 0, idle.length === 1 ? idle[0] + '看了一圈，今天沒什麼要做的' : idle.join('、') + '看了一圈，今天都沒什麼要做的');
     if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
     return notes;
   }
