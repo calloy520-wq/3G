@@ -5459,6 +5459,7 @@
         WALK[w.id] = old[w.id] && old[w.id].w.spot === w.spot ? old[w.id] : { x: x, y: y, tx: x, ty: y, wait: Math.random() * 3, dir: 1, w: w, say: '', sayT: 0 };
       });
     }
+    var spaCrowd = Object.keys(WALK).filter(function (id) { return WALK[id].w.spot === 'spa'; }).length > 6;   /* 大溫泉人多：多說幾句，才常看到 3 個泡泡（實測只在說話的人少，畫面常只有一個） */
     Object.keys(WALK).forEach(function (id) {
       var c = WALK[id]; c.sayT -= dt;
       var hostile = c.w.spot !== 'spa' && affTier(gstate(id).aff) === 3;
@@ -5488,7 +5489,7 @@
         if (Math.random() < 0.5) { c.say = ['（牽起' + CAST[wp].name + '的手）', '♥', '走吧～'][Math.floor(Math.random() * 3)]; c.sayT = 2.5; }
       }
       else if (!hostile && wp && WALK[wp] && Math.random() < 0.06) { c.say = ['（和' + CAST[wp].name + '並肩走著）', '♥', '（偷偷牽起' + CAST[wp].name + '的手）', CAST[wp].name + '，等等我～'][Math.floor(Math.random() * 4)]; c.sayT = 2.5; }
-      else if (!hostile && Math.random() < 0.15) { var L = WALK_SAY[c.w.spot === 'spa' || c.w.spot === 'hill' ? c.w.spot : CAST[id].kind] || WALK_SAY.town; c.say = L[Math.floor(Math.random() * L.length)]; c.sayT = 2.5; }
+      else if (!hostile && Math.random() < (c.w.spot === 'spa' && spaCrowd ? 0.6 : 0.15)) { var L = WALK_SAY[c.w.spot === 'spa' || c.w.spot === 'hill' ? c.w.spot : CAST[id].kind] || WALK_SAY.town; c.say = L[Math.floor(Math.random() * L.length)]; c.sayT = 2.5; }
     });
   }
   function walkerAtPx(wx, wy) {
@@ -5827,7 +5828,7 @@
     var spaIds = Object.keys(WALK).filter(function (id) { return WALK[id].w.spot === 'spa'; }), crowd = spaIds.length > 6;
     var talkers = [];
     if (crowd) spaIds.filter(function (id) { return WALK[id].sayT > 0 && WALK[id].say; }).sort(function (a, b) { return WALK[b].sayT - WALK[a].sayT; }).forEach(function (id) {
-      var c = WALK[id]; if (talkers.length < 3 && talkers.every(function (t) { return Math.abs(WALK[t].x - c.x) >= 3 || Math.abs(WALK[t].y - c.y) >= 2; })) talkers.push(id);
+      var c = WALK[id]; if (talkers.length < 3 && talkers.every(function (t) { return Math.abs(WALK[t].x - c.x) >= 3 || Math.abs(WALK[t].y - c.y) >= 1.5; })) talkers.push(id);
     });
     var linkAt = {};
     Object.keys(WALK).sort(function (a, b) { return WALK[a].y - WALK[b].y; }).forEach(function (id) {
