@@ -771,7 +771,7 @@
     craft: { 2: '巧手：之後開放現代配方', 5: '做東西更快更省材料', 10: '天工開物' }
   };
   function skillLv(k) { var xp = (S.skills && S.skills[k]) || 0, lv = 1; while (lv < 10 && xp >= XP_NEED[lv + 1]) lv++; return lv; }
-  var BANNERS = [];
+  var BANNERS = [], BAN_GEN = 0;
   function gainXp(k, n) {
     if (!S.skills) S.skills = {};
     var before = skillLv(k); S.skills[k] = (S.skills[k] || 0) + n;
@@ -786,7 +786,7 @@
     var b = BANNERS[0], el = document.getElementById('banner'); if (!b || !el) return;
     el.innerHTML = '<b>' + esc(b[0]) + '</b>' + (b[1] ? '<span>' + esc(b[1]) + '</span>' : '');
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    setTimeout(function () { BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
+    var gen = ++BAN_GEN; setTimeout(function () { if (gen !== BAN_GEN) return; BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
   }
   function stamMax() { return 100 + (S.vigor || 0) * 10 + (spouseIs('doctor') ? 20 : 0) + Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10 + stamBonus(); }
   /* 其他提高體力上限的路：農耕 5、10 級各 +10；每種補品第一次吃 +5；每個節慶第一次參加 +5 */
@@ -2035,7 +2035,13 @@
   var LAST_CUT = null;
   /* 主線事件圖：用劇情裡的地點、時間、同框的人，不要用角色當下散步的地點（導演實測 2026-11-29） */
   var STORY_AT = null, EV_SHOT = null;
-  function storyPanel(at, id, ev, title, text, fixed, btns) { STORY_AT = at; eventPanel(id, ev, title, text, btns, fixed); STORY_AT = null; }   /* 章節結尾：fixed＝預先畫好的大圖 assets/cg/ */
+  function storyPanel(at, id, ev, title, text, fixed, btns) {
+    if (fixed && BANNERS.length) {   /* 有大圖時「第○章完成」不浮在圖上，改寫進字幕 */
+      text = BANNERS.map(function (b) { return '<b>' + esc(b[0]) + '</b>' + (b[1] ? '・' + esc(b[1]) : ''); }).join('<br>') + '<br>' + text;
+      BANNERS.length = 0; BAN_GEN++; var el = document.getElementById('banner'); if (el) el.classList.remove('show');
+    }
+    STORY_AT = at; eventPanel(id, ev, title, text, btns, fixed); STORY_AT = null;
+  }   /* 章節結尾：fixed＝預先畫好的大圖 assets/cg/ */
   function cutText(lines) {
     return lines.map(function (L) {
       if (L.title) return '【' + L.title + '】' + (L.t || '');
