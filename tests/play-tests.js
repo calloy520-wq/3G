@@ -1,10 +1,10 @@
 // 遊戲流程回歸測試（開發用，不推 GAS）：用 Playwright 真的開 Farm.html（假伺服器、不碰任何真存檔），測最容易壞的流程。
-// 用法：node tests/play-tests.js（約 1 分鐘）。改到 Farm.html 的換日、金錢、短工、節慶、天氣、存檔 migrate、男主角稱呼時跑一次。
+// 用法：node tests/play-tests.js（約 1 分鐘）。改到 Farm.html 的換日、金錢、節慶、天氣、存檔 migrate、男主角稱呼時跑一次。
 const assert = require('assert');
 const { openGame } = require('../tools/pw-play.js');
 
-const HOOKS = ['newDay', 'repay', 'handsMorning', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel'];
-const EXPOSE = 'FIELD: function () { return FIELD; }, HAND_WAGE: function () { return HAND_WAGE; }';
+const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel'];
+const EXPOSE = 'FIELD: function () { return FIELD; }';
 let pass = 0, fail = 0;
 async function game(save) { return openGame({ save, hook: HOOKS, expose: EXPOSE }); }
 async function test(name, save, fn) {
@@ -52,14 +52,9 @@ const fn = (body) => new Function(H + body);
     eq(T.fmtMoney(1500), '1 貫 500 文'); eq(T.fmtMoney(2000), '2 貫'); eq(T.fmtMoney(-5), '0 文'); eq(T.fmtMoney(999), '999 文');
   `));
 
-  await test('短工：照錢付工錢、錢不夠就少來、阿桃嬸收成補種澆水', { day: 10, money: 0 }, fn(`
-    const W = T.HAND_WAGE(); S.hire = [0, 1, 2]; S.seeds.cabbage = 5;
-    Object.assign(plot(0), { till: true, crop: 'cabbage', age: 9, wet: false });
-    Object.assign(plot(1), { till: true, crop: 'cabbage', age: 0, wet: false });
-    let note = T.handsMorning(); ok(/不夠付工錢/.test(note), '沒錢都不來：' + note); eq(S.money, 0);
-    S.money = W * 2 + 50; note = T.handsMorning();
-    ok(S.money < W * 2 + 50, '有付工錢（' + S.money + '）'); eq(S.handsN, 2, '付了兩位工錢'); eq(S.handsOn, [0, 1], '錢只夠前兩位'); ok(/今天沒來/.test(note), '有說誰沒來');
-    ok(S.bag.cabbage >= 1, '阿桃嬸收成'); eq(plot(0).crop, 'cabbage', '補種'); eq(plot(1).wet, true, '澆水');
+  await test('短工拿掉：舊存檔的僱工欄位清掉、換日不扣工錢', { day: 10, money: 500, hire: [0, 1, 2], hands: 3, handsN: 3, handsOn: [0, 1, 2], replant: 'buy' }, fn(`
+    ['hire', 'hands', 'handsN', 'handsOn', 'replant'].forEach(k => ok(!(k in S), k + ' 清掉了'));
+    T.newDay(false); T.closePanel(); ok(S.money >= 500, '沒扣工錢（' + S.money + '）');
   `));
 
   await test('節慶：帶東西應景頭名、一年一次、赴約一次、新春發紅包要夠錢、錯過隔天收信', { day: 75, money: 1000, bag: { melon: 2, egg: 2 }, gen: { seed: { met: 1, aff: 40 }, ranch: { met: 1, aff: 30 } } }, fn(`
@@ -118,6 +113,17 @@ const fn = (body) => new Function(H + body);
     if (shown) { fail++; console.log('FAIL 新玩家不該跳新功能小紙條'); } else { pass++; console.log('ok  新玩家（前三天）不跳新功能小紙條'); }
     await g2.close();
   }
+
+  await test('家計簿：一頁切換夥伴工作、掌櫃可放回田裡、早上做的事記下來（舊存檔沒有紀錄也能開）', { day: 12 }, new Function(H + `return (async () => { const wait = () => new Promise(r => setTimeout(r, 500));
+    ['hongling', 'xue'].forEach(id => Object.assign(T.gstate(id), { met: true, joined: true, aff: 60 }));
+    T.openLedger(); ok(document.querySelector('[data-lwork="hongling:mine"]'), '列出紅綾的工作'); await wait();
+    document.querySelector('[data-lwork="hongling:mine"]').click(); eq(T.gstate('hongling').work, 'mine', '點了就改');
+    S.shops = { lotA: { type: 'snack', price: 'fair', stock: {}, mgr: 'xue', name: '', opened: 1, last: null } };
+    T.openLedger(); ok(document.querySelector('[data-lwork="xue:auto"]').disabled, '當掌櫃時不能選下田工作'); await wait();
+    document.querySelector('[data-lfree="xue"]').click(); eq(S.shops.lotA.mgr, '', '不當掌櫃');
+    T.newDay(false); T.closePanel(); eq(S.helpLog.day, S.day, '記下今天'); ok(S.helpLog.lines.some(t => t.indexOf('燕紅綾') === 0), '有紅綾做的事');
+    const m = T.migrate(Object.assign(JSON.parse(JSON.stringify(S)), { helpLog: 5 })); eq(m.helpLog, null, '壞掉的紀錄清掉');
+  })();`));
 
   console.log('\n' + pass + ' 項通過，' + fail + ' 項失敗');
   process.exit(fail ? 1 : 0);

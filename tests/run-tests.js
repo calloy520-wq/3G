@@ -1595,9 +1595,10 @@ test('farmNaiQuota 沒金鑰或讀不到時 ok:false', () => {
 test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換衣服都不帶（Alsea 2026-12-01）', () => {
   const c = load();
   const daily = c.farmImgPrompt_('black', { scene: 'cowboy shot, town street', action: 'waving' }, false, null);
-  assert.ok(/hood up, black mouth mask/.test(daily.prompt));
+  assert.ok(/hood up/.test(daily.prompt) && !/mask/.test(daily.prompt));   /* 影娘不戴口罩（Alsea 2026-12-01） */
+  ['Farm.html', 'FarmServer.js'].forEach(f => assert.ok(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('面巾') < 0, f + ' 台詞還有面巾'));
   const kiss = c.farmImgPrompt_('black', { scene: 'close-up', action: 'kissing, eyes closed' }, false, null);
-  assert.ok(!/mouth mask/.test(kiss.prompt));
+  assert.ok(!/hood up/.test(kiss.prompt));
   const bath = c.farmImgPrompt_('madam', { scene: 'onsen, steam', action: 'smile' }, false, null);
   assert.ok(!/spider lily/.test(bath.prompt));
   const changed = c.farmImgPrompt_('scar', { outfit: 'red festive hanfu', action: 'smile' }, false, null);
@@ -1610,9 +1611,9 @@ test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換
 test('招牌配件 gear：導演照抄平常衣服也算平常衣服', () => {
   const c = load();
   const p = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'dark purple cloak, black hanfu, chinese clothes', action: 'walking' }, false, null);
-  assert.ok(/black hanfu, chinese clothes, hood up, black mouth mask/.test(p.prompt));
+  assert.ok(/black hanfu, chinese clothes, hood up/.test(p.prompt));
   const q = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'white sundress', action: 'walking' }, false, null);
-  assert.ok(!/mouth mask/.test(q.prompt));
+  assert.ok(!/hood up/.test(q.prompt));
 });
 test('聊天分類：不認得的類別當閒聊；約會帶地點；拒絕時導演不畫成功', () => {
   const c = load();
@@ -1724,6 +1725,9 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   const two = (msg) => c.farmShotPrompt_(c.farmShotPovMsg_(mk({ shot: 'kiss', doer: 'both' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'same' })]), msg), {}, null);
   const tb = two('柳如煙從背後抱住我親我的脖子，尹玲瓏在前面吻我');
   assert.ok(/kissing viewer's neck/.test(tb.chars[0].prompt) && !/hug/.test(tb.chars[0].prompt) && !/kissing viewer's neck/.test(tb.chars[1].prompt) && /hugging each other/.test(tb.uc) && !/invisible man/.test(tb.prompt + tb.chars.map(x => x.prompt).join()), JSON.stringify(tb));
+  /* 第三人稱坐腿上親：她跨坐在玩家腿上，不畫成躺著（2026-12-01 本機 V5） */
+  { const t3 = c.farmShotPovMsg_(c.farmShotClean_({ moment: '', lead: 'casino', refuse: false, shot: 'kiss', partner: 'player', doer: 'her', by: 'mouth', part: 'lips', behind: false, over: 'none', stage: 'lie', tongue: false, after: false, people: [P({ id: 'casino', role: 'lead' })], player_wear: 'usual' }, 'casino', ['casino'], true, true), '尹玲瓏坐在我腿上親我');
+    assert.ok(t3.lap && /sitting on lap, straddling/.test(JSON.stringify(c.farmShotPrompt_(t3, {}, null))), JSON.stringify(c.farmShotPrompt_(t3, {}, null))); }
   const tl = two('我讓尹玲瓏坐在我腿上親她，柳如煙從旁邊抱住我們');
   assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt) && !/cheek-to-cheek|faces close together/.test(tl.prompt + tl.chars[0].prompt), JSON.stringify(tl));
 });
