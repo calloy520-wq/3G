@@ -1012,13 +1012,13 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   const ask = (id, msg, ctx) => { sent = []; c.farmChat('小紅', id, msg, ctx); return sent[0].messages; };
   ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('這是她的底色，不是每句都要表現') && m[0].content.includes('口吻：') && m[0].content.includes('稱呼（不必每句都叫）'), id + ' 有人物卡'); });
   let m = ask('hongling', '妳好', { aff: 10 });
-  assert.ok(m[0].content.includes('自稱「赤焰槍將」的槍手，二十多歲。在山上跟師父學了十年槍'), '原本的人設還在');
+  assert.ok(m[0].content.includes('剛下山的俠女，二十歲的成年女子。在山上跟師父學了十年槍'), '原本的人設還在');
   assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('從小怕黑，在山上'), '只帶目前階段，祕密不帶');
   assert.ok(m[0].content.includes('【世界】亂世'), '世界書核心每次都帶');
   m = ask('hongling', '妳好', { aff: 100, married: true, h60: true });
   assert.ok(m[0].content.includes('護短') && !m[0].content.includes('愛理不理') && m[0].content.includes('從小怕黑，在山上'), '妻子階段＋看過 60 劇情才帶祕密');
   m = ask('hongling', '妳好', { aff: -15 });
-  assert.ok(m[0].content.includes('口吻：自稱「本將」') && !m[0].content.includes('現在對主角的態度'), '負好感只帶口吻');
+  assert.ok(m[0].content.includes('口吻：自稱「我」') && !m[0].content.includes('現在對主角的態度'), '負好感只帶口吻');
   m = ask('smith', '妳好', { aff: 30, gender: 'm' });
   assert.ok(m[0].content.includes('叫主角「兄弟」') && m[0].content.includes('他常拿出'), '男主角換稱呼');
   /* 條目：照進度 */
@@ -1062,7 +1062,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(/一直提到：[^。]*白芷/.test(c.farmRecentActs_([{ a: '白芷剛送了藥茶來。（她笑）' }], '小紅', '妳好')), '上一句才提過的人，這句先不提');
   assert.strictEqual(c.farmHaremText_('優雅地說「錢家的女人從不爭寵」，真心把大家當一家人'), '真心把大家當一家人');
   assert.ok(!ask('qianmom', '妳好', { aff: 100, married: true, spouses: [{ id: 'qianmom', day: 3 }, { id: 'cuiwei', day: 5 }] })[0].content.includes('從不爭寵'), '後宮招牌話不送給 AI');
-  assert.ok(m[1].content.includes('林翠微（獵戶弓手，常跑後山；第 5 天成親）'), '妻子名單帶行當');
+  assert.ok(m[1].content.includes('林翠微（後山獵戶，箭法很準；第 5 天成親）'), '妻子名單帶行當');
   assert.ok(!ask('xue', '妳好', { aff: 30 })[1].content.includes('【避免重複】'), '沒有歷史就不列');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('黑街口') && !c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('工寮'), '夜襲前三娘在黑街口');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('不在酒館') && !c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('利滾利還不完'), '夜襲後舊條目不再帶');
@@ -1854,7 +1854,7 @@ test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標�
   assert.ok(/function walkerAt\(tx, ty\)/.test(html) && /var wk = walkerAtPx\(wx, wy\); if \(wk\)/.test(html), '點擊路人要保留');
   assert.ok(/function newYearGoal\(\) \{[^\n]*f\.key === 'newyear' && dateParts\(\)\.yearIdx === 0 && !festDone\('newyear'\)/.test(html), '只有第一年正月初一、還沒參加才顯示');
   assert.ok(/if \(newYearGoal\(\) && \(!st\.step \|\| st\.step === 'c1_wait'\)\) return '參加新春節慶/.test(html));
-  assert.ok(/\{ m: '對了，今天是新春！[^']*廣場[^']*' \}/.test(html), '序章里長提醒去廣場');
+  assert.ok(/\{ m: '[^']*正月初一[^']*不准幹活[^']*' \}/.test(html) && /\{ m: '[^']*鎮上廣場[^']*' \}/.test(html), '序章鎮長說今天別幹活、去廣場');
 });
 
 test('Farm.html：節慶帶東西參加（七個節慶都有、應景物品都是真的、一年一次、龍舟加油有效）', () => {
@@ -1995,7 +1995,7 @@ test('Farm.html 當季鮮貨：店裡賣這季的作物 1.5 倍，過季和非�
   assert.ok(/var fr = freshRate\(k\), one = Math\.round\(GOODS\[k\]\.sell \* fr \*/.test(html), '早上店裡結算有乘上去');
 });
 
-test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、整套基本工具、升級親自找木匠／鐵匠、城鎮地圖', () => {
+test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、工具前四天由角色送來、升級親自找木匠／鐵匠、城鎮地圖', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const castIds = Object.keys(load().FARM_CARDS_ || {}).length ? Object.keys(load().FARM_CARDS_) : null;
   const m = html.match(/  var DEBUT = \[[\s\S]*?\n  \];/); assert.ok(m, '有登場表');
@@ -2010,7 +2010,9 @@ test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔�
   assert.ok(/g\.avail = function \(\) \{ return onStage\(id\) && /.test(html), '還沒登場的人走 avail 一起藏');
   assert.ok(/S\.debut && !S\.debut\.all && S\.day <= 1\) return \[\];/.test(html), '新春第一天街上沒人');
   assert.ok(/if \(!debutMorning\(\)\) storyCheck\('morning'\)/.test(html), '起床先看誰上門');
-  assert.ok(/tools: \{ hoe: 1, can: 1, axe: 1, pick: 1, rod: 1, net: 1 \}, debut/.test(html), '開局整套基本工具');
+  assert.ok(/tools: \{ hoe: 0, can: 0, axe: 0, pick: 0, rod: 0, net: 0 \}, debut/.test(html), '新玩家第 1 天沒有工具');
+  assert.ok(/S\.tools\.can = Math\.max\(1/.test(html) && /\['hoe', 'axe', 'pick'\]\.forEach/.test(html) && /S\.tools\.rod = Math\.max\(1/.test(html), '第 2～4 天角色送工具');
+  assert.ok(/d\.tools\[k\] = Math\.max\(newb \? 0 : 1/.test(html), '老存檔補齊基本工具');
   assert.ok(!/data-tmake|function makeTool|TOOL_BASIC/.test(html), '背包不能自己做工具');
   assert.ok(!/id: 'u_' \+ k/.test(html), '合成不能遠距離升級');
   assert.ok(/var TOOL_BY = \{ rod: 'carpenter', net: 'carpenter' \};/.test(html) && /toolRows\(where\) \{ return where === 'carpenter' \? upRows\('carpenter'\)/.test(html), '釣竿捕蟲網找木匠、其他找鐵匠');
