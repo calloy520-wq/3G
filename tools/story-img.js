@@ -34,7 +34,7 @@ const ids = idArg.split(',').filter(Boolean), mode = opt.mode;
 if (!['one', 'couple', 'family', 'spa', 'bed', 'feast'].includes(mode)) throw new Error('沒有這種 --mode：' + mode);
 if ((mode === 'couple' || mode === 'family') && ids.length !== 2) throw new Error(mode + ' 要寫兩位，例如 a,b');
 if ((mode === 'spa' || mode === 'feast') && ids.length < 2) throw new Error(mode + ' 至少兩位');
-const PARTY_MAX = 5;   /* 同 Farm.html */
+const PARTY_MAX = 3;   /* 同 Farm.html */
 const J = s => { try { return JSON.parse(s); } catch (e) { return s; } };
 const realAi = (fn, args) => execFileSync('node', [path.join(__dirname, 'real-ai.js'), out, fn, ...args.map(a => typeof a === 'string' ? a : JSON.stringify(a))],
   { env: Object.assign({}, process.env, { FULL: '1' }), maxBuffer: 64 << 20 }).toString();

@@ -30,4 +30,4 @@
 - 推送前：`for f in *.js; do node --check $f; done` 與 `node tests/run-tests.js`。
 - `Farm.html`／`Index.html` 的 JS 裡不能有雙斜線字串（GAS 會當註解刪掉），網址寫 `'https:' + '/' + '/...'`。
 - 部署：push 到 `main` 會觸發 GitHub Actions 自動部署（只改 `*.md`、`docs/`、`.claude/`、`tools/`、`tests/` 不會）。
-- 多人同框最多她＋4 位（6 人只穩定畫出 4～5 人）；成人模式關閉＝性感不露點。
+- 人數一律含玩家共 4 人：群聊／共浴／共床最多 3 位角色，生圖第一人稱她＋2、第三人稱玩家＋3（舌吻也是 3 位）；成人模式關閉＝性感不露點。

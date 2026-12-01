@@ -114,7 +114,7 @@ function farmShot_(g, charId, ctx, adult) {
   if (farmShotSexWords_(ctx)) return null;
   const third = ctx.view === 'third';
   const ids = [charId].concat((Array.isArray(ctx.others) ? ctx.others : []).filter(function (id, i, a) { return FARM_CAST_[id] && id !== charId && a.indexOf(id) === i; })).slice(0, FARM_PARTY_MAX_);
-  const cap = third ? 'At most 2 women are drawn: the lead and 1 more (the one most involved); every other woman is "out".' : 'At most 3 women are drawn (4 when everyone kisses the viewer): the ones most involved; the rest are "out".';
+  const cap = 'At most 3 women are drawn: the lead and the 2 most involved; every other woman is "out".';   /* 含玩家共 4 人（Alsea 2026-12-01） */
   const sys = FARM_SHOT_SYS_.replace('VIEWLINE', third ? FARM_SHOT_VIEW_THIRD_ : FARM_SHOT_VIEW_POV_).replace('PEOPLECAP', cap).split('PLAYERWORD').join(third ? 'player' : 'viewer')
     .replace('ADULTLINE', adult === true ? 'Adult mode is on (players are 18+): intimacy and nudity follow the story.' : 'Adult mode is off: never choose nude; choose towel, underwear or sleepwear instead.');
   let d = null;
@@ -173,8 +173,7 @@ function farmShotClean_(v, charId, ids, third, adult) {
   /* 兩個女生互動：一定要有第二位（role same），沒有就當成跟玩家 */
   if (s.partner === 'woman' && !people.some(function (p) { return p.role === 'same'; })) s.partner = 'player';
   /* 同框上限：主角優先，其次一起做的、近的、遠的；超過的不畫 */
-  const kissAll = !third && s.shot === 'kiss' && s.partner === 'player';
-  const room = third ? 1 : kissAll ? FARM_KISS_MAX_ - 1 : FARM_IMG_MAX_ - 1, rank = { same: 0, near: 1, far: 2 };
+  const room = FARM_IMG_MAX_ - 1, rank = { same: 0, near: 1, far: 2 };
   const keep = people.filter(function (p) { return p.role !== 'lead' && p.role !== 'out'; }).sort(function (a, b) { return rank[a.role] - rank[b.role]; }).slice(0, room).map(function (p) { return p.id; });
   s.people = people.filter(function (p) { return p.role === 'lead' || keep.indexOf(p.id) >= 0; });
   if (third) {
@@ -368,7 +367,7 @@ function farmShotPair_(s, withPlayer) {
 
 /* ---------- 第三人稱模板：她、玩家（和最多一位旁邊的女生）都入鏡 ---------- */
 function farmShotThird_(s, ctx, look) {
-  const lead = s.people.filter(function (p) { return p.role === 'lead'; })[0], extra = s.people.filter(function (p) { return p.role !== 'lead'; })[0] || null;
+  const lead = s.people.filter(function (p) { return p.role === 'lead'; })[0], extras = s.people.filter(function (p) { return p.role !== 'lead'; }), extra = extras[0] || null, extra2 = extras[1] || null;
   const male = farmIsMale_(look), lk = look && typeof look === 'object' ? look : null;
   const pairW = s.partner === 'woman' && s.shot !== 'talk' && extra && extra.role === 'same';
   const pair = s.shot === 'talk' || s.shot === 'other' ? null : farmShotPair_(s, !pairW);
@@ -379,22 +378,24 @@ function farmShotThird_(s, ctx, look) {
   const chars = [];
   const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, x.pose, x.role === 'far' ? 'looking at another' : 'looking at another, smile'); };
   const sideAt = function (x, near) { return x.role === 'far' ? { x: 0.85, y: 0.38 } : { x: near, y: 0.5 }; };   /* 被放遠的人：靠邊、往上（看起來在後面） */
-  const shift = extra ? 0.12 : 0;   /* 多一位旁人：兩人往左讓位，玩家留在畫面中間 */
+  const shift = extra && !extra2 ? 0.12 : 0;   /* 多一位旁人：兩人往左讓位，玩家留在畫面中間 */
   if (pair && !pairW) {   /* 她 × 玩家 */
     chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - shift, y: pair.ay } });
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(pair.b), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: pair.bx - shift, y: pair.by } });
-    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, s.shot === 'kiss' && extra.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, 0.8) });
+    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, s.shot === 'kiss' && extra.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, extra2 ? 0.85 : 0.8) });
   } else if (pair && pairW) {   /* 兩位女生互相，玩家在旁邊看 */
-    chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - 0.1, y: pair.ay } });
-    chars.push({ prompt: 'girl, ' + herLine(extra, pair.b), look: FARM_CAST_[extra.id].look, center: { x: pair.bx - 0.1, y: pair.by } });
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(farmShotJoin_(stage, 'looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: 0.8, y: 0.5 } });
+    chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - (extra2 ? 0 : 0.1), y: pair.ay } });
+    chars.push({ prompt: 'girl, ' + herLine(extra, pair.b), look: FARM_CAST_[extra.id].look, center: { x: pair.bx - (extra2 ? 0 : 0.1), y: pair.by } });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(farmShotJoin_(stage, 'looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: extra2 ? 0.85 : 0.8, y: 0.5 } });
   } else {   /* 一般畫面：面對面說話，各做各的 */
     const ov = s.stage === 'lie' && s.over !== 'none', up = 'on top, leaning forward, looking down at another', down = 'lying on back, on bed, looking up at another';   /* 躺著一上一下只是對看：上面的人撐著、下面的人仰躺 */
-    const hx = extra ? 0.25 : 0.35, px = extra ? 0.5 : 0.65;
+    const hx = extra2 ? 0.38 : extra ? 0.25 : 0.35, px = extra2 ? 0.62 : extra ? 0.5 : 0.65;
     chars.push({ prompt: 'girl, ' + herLine(lead, ov ? farmShotJoin_(s.over === 'her' ? up : down, lead.pose) : farmShotJoin_(stage, lead.pose, 'facing another, looking at another')), look: FARM_CAST_[lead.id].look, center: ov ? { x: s.over === 'her' ? 0.45 : 0.55, y: s.over === 'her' ? 0.5 : 0.7 } : { x: hx, y: 0.5 } });
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(ov ? (s.over === 'her' ? down : up) : farmShotJoin_(stage, 'facing another, looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: ov ? { x: s.over === 'her' ? 0.55 : 0.45, y: s.over === 'her' ? 0.7 : 0.5 } : { x: px, y: 0.5 } });
-    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, 0.75) });
+    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, extra2 ? 0.85 : 0.75) });
   }
+  /* 第 4 個人（第二位旁人）：放在最左邊，兩人留在中間，另一位旁人在右邊 */
+  if (extra2) chars.push({ prompt: 'girl, ' + herLine(extra2, s.shot === 'kiss' && !pairW && extra2.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra2)), look: FARM_CAST_[extra2.id].look, center: extra2.role === 'far' ? { x: 0.12, y: 0.38 } : { x: 0.15, y: 0.5 } });
   const girls = chars.length - (male ? 1 : 0), more = [];
   for (let k = girls + 1; k <= 5; k++) more.push(k + 'girls');
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
