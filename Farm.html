@@ -2194,7 +2194,7 @@
   function newYearGoal() { var f = festToday(); return !!(f && f.key === 'newyear' && dateParts().yearIdx === 0 && !festDone('newyear')); }
   function storyGoal() {
     var st = story();
-    if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領里長的紅包）';
+    if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領鎮長的紅包）';
     switch (st.step) {
       case 'c1_find': return '去醉月酒館打聽消息';
       case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到醉月酒館）';
@@ -2229,7 +2229,7 @@
   /* 還 3 貫的這段：怎麼賺、順便可以做什麼（新手試玩：只剩還債時不知道要幹嘛） */
   function debtHelp() {
     var hl = gstate('hongling');
-    return '<ol class="steps"><li>收成的東西放進農場的出貨箱，隔天早上換成錢</li><li>魚、蛋、料理都比生菜好賣</li></ol><h3>順便可以做</h3><ol class="steps">' +
+    return '<ol class="steps"><li>收成拿去鎮上賣，當場拿錢：作物給種子鋪蘇青禾、魚和料理給醉月酒館</li><li>魚、蛋、料理都比生菜好賣</li></ol><h3>順便可以做</h3><ol class="steps">' +
       (hl.joined ? '' : '<li>邀請燕紅綾加入，幫妳顧田（聲望 3 以上、好感 40）</li>') + '<li>到鎮上認識大家，聊天送禮——之後研發新菜要找熟人</li></ol>';
   }
   /* 試吃會：列出現代料理找誰研究、要什麼材料（研發綁角色好感，不知道從哪下手） */
@@ -3085,7 +3085,7 @@
         a.fed = false; a.petted = false; return;
       }
       if (a.fed) { a.days = (a.days || 0) + 1; if (a.days >= def.every && !a.ready) { a.ready = true; a.days = 0; } a.love = Math.min(100, (a.love || 0) + 1); }
-      else a.love = Math.max(0, (a.love || 0) - 3);
+      else if (!def.nofeed) a.love = Math.max(0, (a.love || 0) - 3);   /* 蜂箱冬天休息不算冷落 */
       if (a.petted) a.love = Math.min(100, a.love + 2);
       a.fed = false; a.petted = false;
       if (a.ready) { products++; if (prodNames.indexOf(GOODS[def.product].name) < 0) prodNames.push(GOODS[def.product].name); }
