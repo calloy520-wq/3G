@@ -60,6 +60,12 @@ test('戀人 Q 版真的牽手：被牽的人跟在旁邊走、手之間連線�
   assert.ok(/wq\.link = id; wq\.linkT = T;/.test(h));
   assert.ok(/ctx\.fillText\('♥', \(a\.x \+ b\.x\) \/ 2/.test(h));
 });
+test('衣服半脫拿掉盔甲頭冠、括號「她並肩」改兩人、開花場景擋水果', () => {
+  const c = load();
+  assert.strictEqual(c.farmShotWear_('open', '', 'pink hanfu, red sash, gold shoulder armor'), 'pink hanfu, red sash, open clothes, off shoulder');
+  assert.strictEqual(c.farmParenYou_('嗯（她並肩行走）', '阿禾', '燕紅綾', 'f'), '嗯（兩人並肩行走）');
+  assert.ok(/, fruit$/.test(c.farmImgPrompt_('hongling', { scene: 'peach blossoms, orchard', others: [{ id: 'meier' }] }, false, '').uc));
+});
 test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件（兜帽）', () => {
   const c = load();
   const d = c.farmWedLock_({ scene: 'street', outfit: 'dark purple cloak', others: [{ id: 'lengyue', outfit: 'black dress' }] }, 'black', true);

@@ -303,8 +303,10 @@ function farmShotClean_(v, charId, ids, third, adult) {
 /* 衣服：usual＝角色欄的平常衣服（第三人稱的玩家＝玩家造型的衣服） */
 function farmShotWear_(wear, tags, usual, face) {
   return wear === 'nude' ? (face ? 'nude, collarbone' : 'nude') : wear === 'sleepwear' ? 'white sleepwear, loose neckline' : wear === 'underwear' ? 'dudou, bare shoulders, bare arms' : wear === 'towel' ? 'naked towel, bare shoulders'
-    : wear === 'open' ? [usual, 'open clothes, off shoulder'].filter(Boolean).join(', ') : wear === 'other' && tags ? tags : usual || '';
+    : wear === 'open' ? [farmShotNoArmor_(usual), 'open clothes, off shoulder'].filter(Boolean).join(', ') : wear === 'other' && tags ? tags : usual || '';
 }
+/* 衣服半脫（open）時拿掉盔甲、頭冠這類硬配件：實測 2026-12-01 燕紅綾被解開衣服時還戴著金肩甲 */
+function farmShotNoArmor_(t) { return String(t || '').split(/\s*,\s*/).filter(function (x) { return x && !/armou?r|pauldron|gauntlet|helmet|crown|bracer/i.test(x); }).join(', '); }
 /* 平常那套衣服：一般畫面（talk、站或坐、她穿平常衣服）才帶招牌配件，跟舊導演同一個 farmGear_；親密、床上、水裡不帶 */
 function farmShotUsual_(s, p) {
   const g = FARM_CAST_[p.id];

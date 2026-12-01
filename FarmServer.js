@@ -1229,7 +1229,7 @@ function farmParenYou_(reply, pname, gname, gender) {
     let t = m;
     if (pn.length >= 2) t = t.split(pn).join(you);
     if (gn.length >= 2) t = t.split('她' + gn).join('她').split(gn).join('她');
-    return t.replace(/她兩人/g, '兩人').replace(/(看向|看著|望著|盯著|對著)對方/g, '$1' + you);
+    return t.replace(/她兩人/g, '兩人').replace(/（她並肩/g, '（兩人並肩').replace(/(看向|看著|望著|盯著|對著)對方/g, '$1' + you);
   });
 }
 function farmYouWords_(t, gender) {
@@ -1723,7 +1723,8 @@ function farmImgPrompt_(charId, d, third, look) {
   const girls = 1 + others.length + (third && !male ? 1 : 0), boys = male ? 1 : 0, n = girls + boys;
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
-  let uc = FARM_IMG_YOUNG_UC_ + (third ? '' : ', 1boy, ' + (girls + 1) + 'girls');   /* 第一人稱擋多出來的人：負面放 1boy 和比實際多一位的人數（Alsea 2026-11-30） */
+  let uc = FARM_IMG_YOUNG_UC_ + (third ? '' : ', 1boy, ' + (girls + 1) + 'girls');
+  if (/blossom/i.test(d.scene || '') && !/fruit|peaches\b/i.test(d.scene || '')) uc += ', fruit';   /* 桃花林被畫成花和桃子一起長（實測 2026-12-01）：開花的場景擋水果 */   /* 第一人稱擋多出來的人：負面放 1boy 和比實際多一位的人數（Alsea 2026-11-30） */
   const more = []; for (let k = girls + 1; k <= 5; k++) more.push(k + 'girls');
   if (third) uc += ', ' + more.concat(['6+girls', 'crowd', 'background people']).join(', ');   /* 第三人稱擋背景小人（溫泉最常見）：負面放比實際多的人數＋人群（Alsea 2026-11-30 試做） */
   /* 單人圖加 solo：市集、溫泉不會冒出背景路人（Alsea 2026-11-30） */

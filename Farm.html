@@ -1866,6 +1866,7 @@
   function buyDeed(k) {
     var d = DEEDS[k];
     if (!d || (S.deeds && S.deeds[k]) || S.money < d.price || story().step !== 'c6_deeds') return openNpc('mayor');
+    if (deedCount() === DEED_IDS.length - 1 && !story().qianFell) return openNpc('mayor', '最後一張先等等……錢家母女的事還沒了結，我不想趁人之危。' + (S.day >= (story().c6at || 0) ? '聽說她們在醉月酒館，妳去看看吧。' : '過兩天再說吧。'));   /* 結局不搶在錢家支線前（實測 2026-12-01：一天買齊 7 張，結局先播） */
     S.money -= d.price; S.deeds = S.deeds || {}; S.deeds[k] = S.day; S.rep = (S.rep || 0) + 3; gainXp('trade', 40); refreshHud(); cloudSave('force');
     banner('🏮 收購地契！', NPC[k] ? NPC[k].title + ' 歸妳了' : '');
     if (deedCount() >= DEED_IDS.length) return storyEnding();
@@ -2306,7 +2307,7 @@
     var st = story();
     S.money -= 5000;
     cutscene([
-      { who: 'narr', t: '十天後，州府的快馬揚著塵土奔進了桃源鎮。' },
+      { who: 'narr', t: '信送出去當天傍晚，州府的快馬就揚著塵土奔進了桃源鎮。' },   /* 不寫「十天後」：遊戲日子不會跟著跳（實測 2026-12-01） */
       { who: 'yamen', t: '州府令：縣令徇私枉法、濫收稅銀，即日革職查辦！桃源鎮新商稅——作廢！' },
       { who: 'yamen', t: '萬利錢莊放貸利息遠超官定，所有借據一律作廢，錢莊即刻查封！' },
       { who: 'scar', t: '哈！封得好！老娘早就看那塊招牌不順眼了。' },
@@ -4173,7 +4174,7 @@
     var g = CAST[id], st = gstate(id);
     if (st.married) return '妳的伴侶';
     if (st.joined) return '同伴（' + g.join.helpText + '）';
-    return g.kind === 'town' ? g.title + '的老闆' : '在' + (NPC[g.where] ? NPC[g.where].title : '鎮上');
+    return g.kind === 'town' ? g.title + '的老闆' : inHand(id) ? '正牽著妳的手' : '在' + (NPC[g.where] ? NPC[g.where].title : '鎮上');   /* 牽著手時不寫她原本待的地方（實測 2026-12-01） */
   }
   /* 店家選單裡「在場的人」：武將、香凝閣的姑娘 */
   function genRows(where) {
@@ -4404,6 +4405,7 @@
     if (T) return COLD_LINES[T][Math.floor(Math.random() * COLD_LINES[T].length)];
     var L = st.married && g.wifeLines ? g.wifeLines : (st.aff >= 60 || st.joined) && g.lines2 ? g.lines2 : g.lines;
     if (g.lines0 && g.post && !g.post()) L = g.lines0;
+    if (S.minutes >= 300 && S.minutes < 1020) { var day = L.filter(function (t) { return !/今晚|天黑|夜深|晚上|夜裡/.test(t); }); if (day.length) L = day; }   /* 白天不說「今晚」（實測 2026-12-01：早上 06:45 說「今晚陪本將坐一會兒，天黑了」） */
     return L[Math.floor(Math.random() * L.length)];
   }
   var CHAT_SHOT = {};   /* 每個人上一張聊天圖的地點與穿著（同一天內接續用，不存檔） */
@@ -5925,7 +5927,7 @@
       if (sp === 'ranch') { S.mat.grass += 5; notes.push(name + '送來 5 份草料'); }
       if (sp === 'cuiwei') { S.mat.grass += 6; S.animals.forEach(function (a) { a.love = Math.min(100, (a.love || 0) + 1); }); notes.push(name + '割了 6 份草料，動物們更親人了'); }
       if (sp === 'carpenter') { S.mat.wood += 3; S.mat.stone += 2; notes.push(name + '送來木料 3、石料 2'); }
-      if (sp === 'xiangning') { S.stamina = Math.max(S.stamina, 150); notes.push(name + '昨晚為妳彈了一夜琵琶，今天體力 150'); if (S.day % 7 === 0) { S.bag.cloth = (S.bag.cloth || 0) + 1; notes.push(name + '送妳一匹親手挑的布料'); } }
+      if (sp === 'xiangning') { S.stamina = Math.max(S.stamina, 150); notes.push(name + '昨晚為妳彈了一夜琵琶，今天體力再拉高到 150'); if (S.day % 7 === 0) { S.bag.cloth = (S.bag.cloth || 0) + 1; notes.push(name + '送妳一匹親手挑的布料'); } }
       if (sp === 'xiaotao') { n2 = plotsToWater(6); var f2 = feedAll(); S.stamina = Math.max(S.stamina, 120); notes.push(name + [n2 ? '澆了 ' + n2 + ' 株' : '', f2 ? '餵了 ' + f2 + ' 隻動物' : ''].filter(Boolean).concat(['做了早餐']).join('、')); }
     });
     if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
