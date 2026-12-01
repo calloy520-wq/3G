@@ -560,5 +560,215 @@
 "hug"
 ]
 }
+},
+{
+"k": "day-eat",
+"ids": "xiangning",
+"m": "今天的菜真香，一起吃吧",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-shop",
+"ids": "meier",
+"m": "（我們一起逛市集，她拿起一支髮簪比給我看）",
+"place": "在桃源鎮街上和玩家偶遇（市集）",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-farm",
+"ids": "seed",
+"m": "（我們一起在田裡種菜）這排種蘿蔔好嗎？",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-fest",
+"ids": "hongling",
+"m": "（元宵燈會，我們提著燈籠看花燈）",
+"place": "在桃源鎮街上，元宵燈會",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-walk",
+"ids": "lengyue",
+"m": "（我們沿著海邊散步）",
+"place": "在桃源鎮東邊的海邊散步（沙灘、海浪、椰子樹、曬鹽池，海風徐徐）",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-fish",
+"ids": "cuiwei",
+"m": "（我們坐在河邊釣魚）今天會釣到大魚嗎？",
+"place": "在桃源鎮的河邊",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-cook",
+"ids": "tavern",
+"m": "（如煙在廚房煮湯，我在旁邊看）",
+"place": "在酒館",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-gift",
+"ids": "doctor",
+"m": "這個送妳（遞上一盒點心）",
+"place": "在醫館",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-drink",
+"ids": "casino",
+"m": "來，陪我喝一杯",
+"place": "在金骰坊",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-tea",
+"ids": "xue",
+"m": "（兩人坐在窗邊喝茶下棋）",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-work",
+"ids": "carpenter",
+"m": "妳在做什麼木工？",
+"place": "在木匠舖",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-rain",
+"ids": "mayor",
+"m": "（下雨了，我們共撐一把傘走回家）",
+"place": "在桃源鎮街上",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-sword",
+"ids": "scar",
+"m": "（她在院子裡練刀，我在旁邊看）",
+"place": "在玩家的農場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
+},
+{
+"k": "day-feed",
+"ids": "ranch",
+"m": "（我們一起餵雞）",
+"place": "在牧場",
+"expect": {
+"shot": [
+"talk",
+"rest",
+"hug",
+"touch",
+"kiss"
+]
+}
 }
 ]
