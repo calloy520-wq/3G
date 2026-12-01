@@ -363,7 +363,7 @@
   /* 主角造型（主角是成年女子）：a 是黑色短髮，其他放在 chibi/look_<代號>/；用到才下載。第三人稱事件圖的主角也照這個畫 */
   var LOOKS = { a: '黑色短髮・褐眼', b: '棕色雙辮・綠眼', c: '銀白長髮・藍眼', d: '紅棕馬尾・琥珀眼', e: '粉色丸子頭・粉眼', f: '黑色盤髮・紫眼' };
   var LOOK_IDS = Object.keys(LOOKS);
-  /* 男主角：3 種體型，瀏海蓋住眼睛看不到臉；沒有預畫的 Q 版，上線版創角時當場畫（跟自己設計一樣） */
+  /* 男主角：3 種體型，瀏海蓋住眼睛看不到臉；預設（農家衣）立繪在 hero/m1～m3、Q 版只有走路一張 chibi/male_m1～m3/walk.webp（鋤地、澆水也用它） */
   var MALE_LOOKS = { m1: '壯碩', m2: '微胖', m3: '矮小' };
   var MALE_ICON = { m1: '💪', m2: '🍙', m3: '🌱' };
   function isMale() { return !!(typeof S !== 'undefined' && S && S.avatar && S.avatar.gender === 'm'); }
@@ -372,6 +372,7 @@
   var GX_SWAP = [['怎樣的姑娘', '怎樣的人'], ['小姑娘', '小兄弟'], ['這位姑娘', '這位公子'], ['傻姑娘', '傻小子'], ['種田的姑娘', '種田的公子'], ['外地來的姑娘', '外地來的公子'], ['那姑娘可', '那公子可'],
     ['姑娘來啦', '公子來啦'], ['姑娘，借一步', '公子，借一步'], ['「姑娘還欠', '「公子還欠'], ['姑娘這是什麼', '公子這是什麼'], ['好工具配好姑娘', '好工具配好漢子'], ['姑、姑娘', '公、公子'],
     ['姑娘說要', '公子說要'], ['跟姑娘在一起', '跟公子在一起'], ['喜歡姑娘', '喜歡公子'], ['姑娘……今晚想聽', '公子……今晚想聽'], ['）姑娘來了', '）公子來了'], ['姑娘妳看', '公子你看'], ['姑娘，妳敢不敢', '公子，你敢不敢'], ['？姑娘，這會', '？公子，這會'], ['寫兩遍，姑娘是', '寫兩遍，公子是'], ['？姑娘，我家', '？公子，我家'], ['……姑娘，幫', '……公子，幫'], ['……姑娘，這個', '……公子，這個'], ['姑娘，街上', '公子，街上'], ['姑娘，我酒館', '公子，我酒館'], ['留在姑娘身邊', '留在公子身邊'], ['姑娘放心', '公子放心'], ['姑娘直接上去', '公子直接上去'], ['姑娘別笑', '公子別笑'], ['新來的姑娘', '新來的公子'], ['姑娘要做衣裳', '公子要做衣裳'], ['姑娘要哪塊', '公子要哪塊'], ['姑娘，小桃把', '公子，小桃把'], ['跟姑娘一起去', '跟公子一起去'], ['……姑娘來了。這首', '……公子來了。這首'], ['妳這丫頭', '你這小子'],
+    ['姑娘去忙吧', '公子去忙吧'], ['留給姑娘', '留給公子'], ['姑娘，城裡', '公子，城裡'], ['姑娘種的菜', '公子種的菜'], ['謝謝姑娘', '謝謝公子'], ['姑娘，這夠', '公子，這夠'], ['姑娘心好', '公子心好'], ['鎮上姑娘最常穿', '鎮上人家最常穿'], ['毛衣和牛仔褲', '帽T和牛仔褲'], ['這套紅妝是', '這套紅袍是'],
     ['妍兒，妹子', '妍兒，兄弟'], ['妹子', '小兄弟'], ['「老闆娘，明天', '「老闆，明天'], ['……老闆娘，妳來啦', '……老闆，你來啦'], ['喲，老闆娘', '喲，老闆'], ['妳', '你']];
   /* 只有對男主角說的「妳」才換成「你」：女生之間的「妳」前面放一個看不見的記號（\u2060），gx 不換；AI 的回覆與玩家自己打的字也整句保留（伺服器已要求 AI 對男主角寫「你」） */
   var KEEP_NI = '\u2060';
@@ -382,9 +383,9 @@
     GX_SWAP.forEach(function (p) { t = t.split(p[0]).join(p[1]); });
     return t.split('\uE000').join(KEEP_NI + '妳');
   }
-  function lookKey(look, act) { var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
-  function lookSrc(look, act) { var l = LOOKS[look] ? look : 'a', k = lookKey(l, act); return SRC[k] || ROOT + (l === 'a' ? 'chibi/player/' : 'chibi/look_' + l + '/') + act + '.webp'; }
-  function lookHero(look) { var l = LOOKS[look] ? look : 'a'; return SRC['hero_' + l] || ROOT + 'hero/' + l + '.webp'; }
+  function lookKey(look, act) { if (MALE_LOOKS[look]) return 'mk_' + look; var l = LOOKS[look] ? look : 'a'; return l === 'a' ? act : 'lk_' + l + '_' + act; }
+  function lookSrc(look, act) { if (MALE_LOOKS[look]) return ROOT + 'chibi/male_' + look + '/walk.webp'; var l = LOOKS[look] ? look : 'a', k = lookKey(l, act); return SRC[k] || ROOT + (l === 'a' ? 'chibi/player/' : 'chibi/look_' + l + '/') + act + '.webp'; }
+  function lookHero(look) { var l = LOOKS[look] || MALE_LOOKS[look] ? look : 'a'; return SRC['hero_' + l] || ROOT + 'hero/' + l + '.webp'; }
   /* 外形：[髮型髮色眼睛, 預設衣服]（給 AI 畫圖用） */
   var LOOK_TAGS = {
     a: ['short black hair, bob cut, blunt bangs, brown eyes', 'light blue hanfu, white sash'],
@@ -426,10 +427,13 @@
   function cbLoad(sig) { try { return localStorage.getItem(cbKey(sig)) || ''; } catch (e) { return ''; } }
   function cbSave(sig, d) { try { localStorage.setItem(cbKey(sig), d); } catch (e) { /* 空間不夠就只放雲端 */ } }
   var MYCB = { sig: '', img: null, pending: false };
-  function chibiVer() { return S.avatar.cv && S.avatar.chibiSig === avatarSig() ? S.avatar.cv : 0; }
+  /* 男主角的預設 Q 版只有農家衣：換了沒畫過的其他打扮，先沿用上一張自己的 Q 版（不要變回農家衣小人） */
+  function maleKeep() { return isMale() && !!S.avatar.chibiSig && (!!S.avatar.bodyTags || S.avatar.outfit !== 'farm'); }
+  function chibiVer() { return S.avatar.cv && (S.avatar.chibiSig === avatarSig() || maleKeep()) ? S.avatar.cv : 0; }
+  function meCbSig() { var s = avatarSig(); return maleKeep() && !cbLoad(s) ? S.avatar.chibiSig : s; }
   function myChibiImg() {
     if (!chibiVer()) return null;
-    var sig = avatarSig();
+    var sig = meCbSig();
     if (MYCB.sig !== sig) {
       MYCB.sig = sig; MYCB.img = null;
       var d = cbLoad(sig);
@@ -442,7 +446,7 @@
     }
     return MYCB.img && MYCB.img.complete && MYCB.img.naturalWidth ? MYCB.img : null;
   }
-  function mySpriteSrc() { var d = chibiVer() ? cbLoad(avatarSig()) : ''; return d || lookSrc(S.avatar.base, 'walk'); }
+  function mySpriteSrc() { var d = chibiVer() ? cbLoad(meCbSig()) : ''; return d || lookSrc(S.avatar.base, 'walk'); }
   /* 換衣服、換外形後：這身打扮以前做過 Q 版就直接拿出來用（重新上傳給別人看），沒做過就先用預設造型 */
   function syncChibi() {
     var sig = avatarSig(), d = cbLoad(sig);
@@ -3244,7 +3248,7 @@
     if (b.dataset.look && (LOOKS[b.dataset.look] || (isMale() && MALE_LOOKS[b.dataset.look]))) {
       S.avatar.base = b.dataset.look; S.avatar.bodyText = ''; S.avatar.bodyTags = ''; save();
       if (introAt >= 0) {   /* 創角：先給妳看一眼再確定 */
-        var lk = b.dataset.look, pic = LOOKS[lk] ? '<div class="cbprev" style="background:none"><img src="' + lookHero(lk) + '" alt="" data-zoom="1" style="height:auto;max-height:46vh;max-width:100%"></div>' : '<p style="font-size:42px;text-align:center;margin:10px 0">' + MALE_ICON[lk] + '</p><p class="pr" style="text-align:center">瀏海蓋住眼睛；選好衣服後會照這個樣子畫妳的立繪和 Q 版，到時還能再確認一次。</p>';
+        var lk = b.dataset.look, pic = LOOKS[lk] || MALE_LOOKS[lk] ? '<div class="cbprev" style="background:none"><img src="' + lookHero(lk) + '" alt="" data-zoom="1" style="height:auto;max-height:46vh;max-width:100%"></div>' : '<p style="font-size:42px;text-align:center;margin:10px 0">' + MALE_ICON[lk] + '</p><p class="pr" style="text-align:center">瀏海蓋住眼睛；選好衣服後會照這個樣子畫妳的立繪和 Q 版，到時還能再確認一次。</p>';
         return showPanel('<h2>選「' + lookName(lk) + '」？</h2>' + pic + '<div class="btns"><button type="button" data-look="first">重選</button><button class="main" type="button" data-lookok="1">就選這個</button></div>', true);
       }
       cloudSave(); syncChibi(); return openWardrobe('換好外形了：' + lookName(S.avatar.base));
@@ -3255,7 +3259,7 @@
     if (b.dataset.mdesign === 'ok') return saveModernDesign();
     if (b.dataset.starter && OUTFITS[b.dataset.starter] && introAt >= 0) {
       var stk = b.dataset.starter; resetStarter(); if (S.avatar.wardrobe.indexOf(stk) < 0) S.avatar.wardrobe.push(stk); S.avatar.outfit = stk; save();
-      if (HAS_GAS && imgOn() && (S.avatar.bodyTags || stk !== 'farm' || isMale())) return introPortrait();   /* 關閉生圖：用預設立繪和 Q 版，不畫 */
+      if (HAS_GAS && imgOn() && (S.avatar.bodyTags || stk !== 'farm')) return introPortrait();   /* 關閉生圖：用預設立繪和 Q 版，不畫 */
       introAt++; return showIntro();
     }
     if (b.dataset.ip === 'again') return introPortrait();
@@ -3362,7 +3366,7 @@
       return openLot(sm[0], gid ? CAST[gid].name + '：「店交給我，妳放心。」' : '不用掌櫃了。');
     }
     if (b.dataset.buyout && OUTFITS[b.dataset.buyout]) {
-      var ob = OUTFITS[b.dataset.buyout];
+      var ob = outfitOf(b.dataset.buyout);
       if (S.avatar.wardrobe.indexOf(b.dataset.buyout) >= 0) return;
       var obp = Math.round(ob.price * (1 - dealRate('ranch')));
       if (S.money < obp) return openNpc('ranch', '錢不太夠呢，' + ob.name + '要 ' + fmtMoney(obp) + '。');
@@ -3512,7 +3516,7 @@
         return '<div class="row"><span class="nm">' + a.name + '<br><span class="pr">' + a.price + ' 文・住' + (a.home === 'coop' ? '雞舍' : '牛棚') + '（' + have + '／' + HOME_CAP[a.home] + '）・產' + GOODS[a.product].name + '</span></span><button type="button" data-animal="' + k + '">買</button></div>';
       }).join('') + sellAnimalRows() + '<div class="row"><span class="nm">草料 10 份<br><span class="pr">80 文・放進飼料槽餵動物（有 ' + S.mat.grass + '）</span></span><button type="button" data-fodder="1">買</button></div>' +
         '<h3>布莊（用牧場的羊毛和蠶絲織的）</h3>' + '<div class="row"><span class="nm">萬能布料<br><span class="pr">' + clothPrice() + ' 文・裁縫台自訂衣服用（有 ' + (S.bag.cloth || 0) + '）</span></span><button type="button" data-buycloth="1">買</button></div>' + Object.keys(OUTFITS).filter(function (k) { return OUTFITS[k].where === 'ranch'; }).map(function (k) {
-          var o = OUTFITS[k], own = S.avatar.wardrobe.indexOf(k) >= 0;
+          var o = outfitOf(k), own = S.avatar.wardrobe.indexOf(k) >= 0;
           return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + fmtMoney(o.price) + '</span></span><button type="button" data-buyout="' + k + '"' + (own ? ' disabled' : '') + '>' + (own ? '已有' : '買') + '</button></div>';
         }).join('');
     } else if (id === 'carpenter') {
@@ -4880,7 +4884,7 @@
       (first ? '<div class="btns"><button type="button" data-gender="f"' + (male ? '' : ' class="main"') + '>👩 女主角</button><button type="button" data-gender="m"' + (male ? ' class="main"' : '') + '>👨 男主角</button></div>' : '') +
       '<p>' + (first ? '先選女主角或男主角，再挑一個樣子（只選外形，衣服等一下換）；之後可以在選單的「衣櫃」換。' : '鎮上的人和來拜訪的朋友都會看到新樣子。') + '</p><div class="looks">';
     if (male) Object.keys(MALE_LOOKS).forEach(function (l) {
-      h += '<button type="button" data-look="' + l + '" class="mk' + (S.avatar.base === l ? ' on' : '') + '"><b>' + MALE_ICON[l] + '</b><span>' + MALE_LOOKS[l] + '</span><small>瀏海蓋住眼睛' + (HAS_GAS ? '，AI 當場畫 Q 版' : '') + '</small></button>';
+      h += '<button type="button" data-look="' + l + '" class="' + (S.avatar.base === l ? 'on' : '') + '"><img src="' + lookSrc(l, 'walk') + '" alt=""><span>' + MALE_LOOKS[l] + '</span></button>';
     });
     else LOOK_IDS.forEach(function (l) {
       h += '<button type="button" data-look="' + l + '" class="' + (S.avatar.base === l ? 'on' : '') + '"><img src="' + lookSrc(l, 'walk') + '" alt=""><span>' + LOOKS[l] + '</span></button>';
@@ -4894,7 +4898,7 @@
     var h = '<h2>衣櫃</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
       '<div class="ward"><div class="wpic">' + (pic ? '<img src="' + pic + '" alt="">' : '<div class="wnone">還沒有這身打扮的立繪</div>') +
       (HAS_GAS ? '<button type="button" data-ward="draw">畫一張現在的我</button>' : '') + '</div><div class="wside">' +
-      '<h3>Q 版</h3><div class="wcb"><img src="' + mySpriteSrc() + '" alt=""><span class="pr">' + (chibiVer() ? '這身打扮的自訂 Q 版' : (a.bodyTags || a.outfit !== 'farm' ? '這身打扮還沒有 Q 版，先用預設造型' : '預設造型')) + '</span></div>' +
+      '<h3>Q 版</h3><div class="wcb"><img src="' + mySpriteSrc() + '" alt=""><span class="pr">' + (chibiVer() ? (meCbSig() !== avatarSig() ? '這身打扮還沒有 Q 版，先用上一張' : '這身打扮的自訂 Q 版') : (a.bodyTags || a.outfit !== 'farm' ? '這身打扮還沒有 Q 版，先用預設造型' : '預設造型')) + '</span></div>' +
       (HAS_GAS ? '<div class="btns"><button type="button" data-ward="chibi">照現在的打扮做 Q 版</button></div>' : '') +
       '<h3>外形</h3><p class="pr">' + (a.bodyText ? '自訂：' + esc(a.bodyText) + '（Q 版用「' + lookName(a.base) + '」）' : lookName(a.base)) + '</p>' +
       '<div class="btns"><button type="button" data-look="pick">換外形</button>' + (HAS_GAS && S.tailor ? '<button type="button" data-ward="body"' + (S.bag.cloth > 0 ? '' : ' disabled') + '>自訂外形（布料 1）</button>' : '') + '</div>' +
@@ -4937,7 +4941,7 @@
   }
   /* ---------- 「我」：主角的大立繪、基本資料，可以放大看、換姿勢重畫 ---------- */
   var ME_POSES = { stand: '站姿', farm: '扛鋤頭', sit: '簷下坐著', flower: '捧花', night: '提燈夜景' };
-  function mePortrait() { return CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && !isMale() && (S.avatar.outfit === 'farm' || !imgOn()) ? lookHero(S.avatar.base) : ''); }   /* 關閉生圖時退回預設造型立繪 */
+  function mePortrait() { return CHAT_IMG[avatarSig()] || (!S.avatar.bodyTags && (S.avatar.outfit === 'farm' || !imgOn()) ? lookHero(S.avatar.base) : ''); }   /* 關閉生圖時退回預設造型立繪 */
   function openMe(msg) {
     var pic = mePortrait(), d = dateParts(), o = outfitOf(S.avatar.outfit);
     var sk = SKILL_KEYS.map(function (k) { return SKILLS[k].name + ' ' + skillLv(k); }).join('・');
@@ -5112,7 +5116,7 @@
       S.debt = 0; S.rep += 5; mayorBonus('debt'); if (S.avatar.wardrobe.indexOf('red') < 0) S.avatar.wardrobe.push('red');
       cloudSave('force');
       return showPanel(npcHead('mayor', '……十貫，一文不少。妳真的做到了！從今天起，妳就是桃源鎮堂堂正正的一份子。這套紅妝是我的一點心意，收下吧。') +
-        '<p><b>安家債務還清了！</b>聲望 +5、程婉好感 +10，衣櫃多了「紅妝襦裙」。</p><div class="btns"><button class="main" type="button" data-wake="1">謝謝鎮長</button></div>', true);
+        '<p><b>安家債務還清了！</b>聲望 +5、程婉好感 +10，衣櫃多了「' + outfitOf('red').name + '」。</p><div class="btns"><button class="main" type="button" data-wake="1">謝謝鎮長</button></div>', true);
     }
     cloudSave('force');
     openNpc('mayor', '收到 ' + fmtMoney(amt) + '。還差 ' + fmtMoney(S.debt) + '，慢慢來，別累壞了。');

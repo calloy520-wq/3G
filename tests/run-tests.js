@@ -82,6 +82,8 @@ test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件�
   assert.ok(/wedding chamber/.test(d.scene));
   assert.ok(/red wedding hanfu/.test(d.outfit) && /red wedding hanfu/.test(d.others[0].outfit) && /crescent moon/.test(d.others[0].outfit));
   assert.ok(/red wedding hanfu/.test(d.player_outfit));
+  assert.ok(!/groom/.test(d.player_outfit));
+  assert.ok(/groom/.test(c.farmWedLock_({ others: [] }, 'black', true, true).player_outfit));   /* 男主角是新郎 */
   const p = c.farmImgPrompt_('black', d, true, 'girl');
   assert.ok(!/hood up/.test(JSON.stringify(p)));
 });
