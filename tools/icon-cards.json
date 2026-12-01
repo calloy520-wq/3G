@@ -999,6 +999,13 @@
   ]
  },
  "h_dumpling": {
+  "item": "white crescent jiaozi dumplings",
+  "look": "crimped pleated ridge on top, lined up in a row, on a celadon plate",
+  "marks": [
+   "small dish of dark vinegar"
+  ]
+ },
+ "h_xlb": {
   "item": "boiled pork dumplings",
   "look": "plump white jiaozi on a celadon plate",
   "marks": [
