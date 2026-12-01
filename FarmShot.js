@@ -127,6 +127,7 @@ function farmShot_(g, charId, ctx, adult) {
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(farmShotUser_(g, ctx, ids, third)), { model: FARM_DIRECTOR_MODEL_, temperature: 0, maxTokens: 500 + 120 * ids.length, schema: farmShotSchema_(ids, third) }); } catch (e) { d = null; }
   if (d && FARM_SHOT_SEX_RE_.test(String(d.moment || ''))) d.shot = 'other';
+  if (d && d.shot !== 'talk' && /脫|褪|解開|扯開|掀開|拉下/.test(String(d.moment || '')) && /衣|衫|裙|袍|褲|帶|扣|襟|肚兜|浴巾/.test(String(d.moment || ''))) d.shot = 'other';   /* 正在幫對方脫衣：模板沒有這個畫面，交給舊導演 */
   /* 玩家自己打的「我舔／親她的＿＿」或「她舔／親我的＿＿」：她沒拒絕就照這個動詞與部位畫（導演常被小卡較含糊的字或回覆結尾的表情帶走） */
   if (d && d.refuse !== true && d.partner === 'player' && !ctx.event && d.shot !== 'other') {
     const pm = String(ctx.msg || ''), mB = pm.match(/(舔|親吻|親|吻)(?:了一下|了|著)?我的?([^，。、）)\n]{0,8})/), mA = mB ? null : pm.match(/我[^，。、）)\n]{0,8}?(舔|親吻|親|吻)(?!我)([^，。）)\n]{0,12})/), m = mB || mA;
