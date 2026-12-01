@@ -3406,7 +3406,19 @@
   var QUEST_WHO = ['王大娘', '李掌櫃', '張家姑娘', '趙阿婆', '陳書生', '鐵匠劉嫂'];
   function npcHead(id, say) {
     var n = NPC[id], src = SRC['npc_' + (n.img || id)];
-    return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + n.name + '<small>' + n.title + '</small></div>' + esc(say || n.lines[Math.floor(Math.random() * n.lines.length)]) + '</div></div>';
+    return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + n.name + '<small>' + n.title + '</small></div>' + esc(say || shopLine(id)) + '</div></div>';
+  }
+  /* 進店的第一句照關係挑（Alsea 2026-12-01 問：以前不管好感都從初見那幾句抽）：討厭妳→冷淡句；妻子→wifeLines；很熟或同伴→lines2；其他→lines */
+  function shopLine(id) {
+    var n = NPC[id], cid = n.img || id, g = CAST[cid], st = g && S.gen && S.gen[cid], L = n.lines;
+    if (st) {
+      var T = st.married || st.joined ? 0 : affTier(st.aff);
+      if (T) L = COLD_LINES[T];
+      else if (st.married) L = n.wifeLines || g.wifeLines || L;
+      else if (st.aff >= 60 || st.joined) L = n.lines2 || g.lines2 || L;
+    }
+    if (S.minutes >= 300 && S.minutes < 1020) { var day = L.filter(function (t) { return !/今晚|天黑|夜深|晚上|夜裡/.test(t); }); if (day.length) L = day; }
+    return L[Math.floor(Math.random() * L.length)];
   }
   function openNpc(id, say) {
     HAND_PANEL = false;
