@@ -4442,7 +4442,28 @@
     if (id === 'hongling') { var st = S.story || {}; return !!S.debut.hongling || (!!st.step && st.step !== 'c1_wait'); }
     return !!S.debut[id];
   }
-  GEN_IDS.forEach(function (id) { var g = CAST[id], o = Object.getOwnPropertyDescriptor(g, 'avail'); var f = o && o.value; g.avail = function () { return onStage(id) && (!f || f.call(g)); }; });
+  GEN_IDS.forEach(function (id) { var g = CAST[id], o = Object.getOwnPropertyDescriptor(g, 'avail'); var f = o && o.value; g.avail0 = f; g.avail = function () { return onStage(id) && (!f || f.call(g)); }; });
+  /* 新手初一到初四（Alsea 2026-12-01：第一天沒人不熱鬧）：還沒登場的人也出來逛年節，名牌「？」，點了只回一句招呼（登場前不開聊天）。初五後店門改掛「回鄉過年」，就不再上街 */
+  var STRANGER = {
+    hongling: ['扛著長槍的紅衣姑娘', '妳也是來看熱鬧的？這鎮上過年還挺像樣的嘛。'],
+    xue: ['拿著摺扇的白衣姑娘', '新年好。……妳的紅包袋拿反了，錢會掉出來喔。'],
+    cuiwei: ['背著弓的姑娘', '過年山上的兔子也放假，我就下山湊熱鬧了。'],
+    seed: ['抱著布包的姑娘', '新年好呀。妳身上有泥土的味道……是種田的人吧？'],
+    ranch: ['身上沾著乾草的姑娘', '新年好～我家的牛今天也吃年菜喔，多加了一把豆子。'],
+    carpenter: ['腰間插著鑿子的姑娘', '這燈籠架子誰釘的？歪了半寸……算了，過年不挑。'],
+    tavern: ['提著酒壺的姑娘', '新年好。酒館今天不開，想喝的話，初五再來吧。'],
+    casino: ['手裡轉著骰子的姑娘', '新年好呀～猜猜看，我手裡這顆是單還是雙？'],
+    black: ['蹲在牆邊嗑瓜子的姑娘', '……瓜子要不要？過年的，不收錢。'],
+    xiangning: ['戴著面紗的姑娘', '好熱鬧呢。平常很少聽到這麼多人一起笑。'],
+    meier: ['腳步很輕的姑娘', '新年好～這鑼鼓點子打得不錯吧？我腳都想動了。'],
+    lengyue: ['抱著劍的姑娘', '……新年好。別站太近，人一多我就不自在。'],
+    doctor: ['提著藥箱的姑娘', '新年好。……妳臉色有點白，今天早點睡。'],
+    smith: ['袖子捲到手肘的大姊', '新年好啊！這手這麼細，拿過鋤頭沒有？哈哈，沒事沒事。'],
+    xiaotao: ['綁著雙髻的侍女', '姑、姑娘新年好！我是偷溜出來買糖的，別說出去喔！'],
+    qianmom: ['戴滿金飾的女子', '新年好。看什麼？金子掛在身上才不會被偷。']
+  };
+  var NY_SAY = ['新年好！', '恭喜發財～', '今天街上好熱鬧。', '紅包拿了沒？', '（看著燈籠發呆）'];
+  function strangerOk(id) { var g = CAST[id]; return !!(STRANGER[id] && S && S.debut && !S.debut.all && S.day < 5 && !onStage(id) && !gstate(id).met && (!g.avail0 || g.avail0.call(g)) && (id !== 'hongling' || S.day <= 1)); }
   /* 店門口：店主還沒登場就貼紅紙 */
   var SHOP_OWNER = { seed: 'seed', ranch: 'ranch', smith: 'smith', carpenter: 'carpenter', tavern: 'tavern', doctor: 'doctor', casino: 'casino', courtesan: 'xiaotao', black: 'black' };
   function shutText(bid) {
@@ -6054,10 +6075,14 @@
   /* 這個時段出門的人：[{ id, where: 'village'|'farm', spot }] */
   function walkPlan() {
     var slot = walkSlot(); if (slot < 0) return [];
-    if (S.debut && !S.debut.all && S.day <= 1) return [];   /* 新春第一天：大家在家過年，街上沒人走動 */
-    var out = [], town = 0, spa = 0;
+    var out = [], town = 0, spa = 0, d1 = S.debut && !S.debut.all && S.day <= 1;
     GEN_IDS.forEach(function (id) {
       var g = CAST[id], st = gstate(id);
+      if (strangerOk(id)) {   /* 還沒認識的人：只在鎮上逛，初一多一點、集中在廣場 */
+        if (walkRand(id, slot + 50) < (d1 ? 0.6 : 0.35) && town < 10) { town++; out.push({ id: id, where: 'village', stranger: 1, spot: TOWN_SPOTS[d1 ? [0, 0, 1, 2][Math.floor(walkRand(id, slot + 20) * 4)] : Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
+        return;
+      }
+      if (d1) return;   /* 初一：認識的人（鎮長在廣場）照舊不出來走 */
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
       if (id === 'qianmom' && !qianDown()) return out.push({ id: id, where: 'village', spot: QIAN_SPOT });   /* 黃金樓還在：白天都在街上 */
       if (id === 'hongling' && /^c1/.test(story().step || '')) return;   /* 第一章她在酒館等妳送吃的，不出門 */
@@ -6077,8 +6102,8 @@
     spaAll.filter(function (w) { return !w.inv; }).slice(Math.max(0, spaCap() - spaAll.filter(function (w) { return w.inv; }).length)).forEach(function (w) { out.splice(out.indexOf(w), 1); });
     /* 原本一對的戀人：一個出門，另一個多半跟著（同一個地方並肩逛）；來泡溫泉也常一起來（Alsea 2026-12-01），另一半要認識、好感 15 以上，名額滿了就不跟 */
     COUPLES.forEach(function (c) {
-      var A = out.filter(function (w) { return c.indexOf(w.id) >= 0; });
-      if (!A.length) return;
+      var A = out.filter(function (w) { return c.indexOf(w.id) >= 0 && !w.stranger; });   /* 還沒認識的人不湊對 */
+      if (!A.length || out.some(function (w) { return w.stranger && c.indexOf(w.id) >= 0; })) return;
       var other = c[0] === A[0].id ? c[1] : c[0], g = CAST[other], st = gstate(other), ow = out.filter(function (w) { return w.id === other; })[0];
       if (A[0].spot === 'spa') {
         if ((ow && ow.spot === 'spa') || (g.avail && !g.avail()) || st.joined || st.married || isMgr(other) || !st.met || st.aff < 15 || walkRand(other, slot + 30) > 0.7) return;
@@ -6127,7 +6152,7 @@
     var spaCrowd = Object.keys(WALK).filter(function (id) { return WALK[id].w.spot === 'spa'; }).length > 6;   /* 大溫泉人多：多說幾句，才常看到 3 個泡泡（實測只在說話的人少，畫面常只有一個） */
     Object.keys(WALK).forEach(function (id) {
       var c = WALK[id]; c.sayT -= dt;
-      var hostile = c.w.spot !== 'spa' && affTier(gstate(id).aff) === 3;
+      var hostile = c.w.spot !== 'spa' && !c.w.stranger && affTier(gstate(id).aff) === 3;
       if (hostile) {   /* 敵意：妳靠近 3 格內就往遠處躲 */
         c.fleeT = (c.fleeT || 0) - dt;
         if (c.fleeT <= 0 && Math.abs(P.x - c.x) + Math.abs(P.y - c.y) < 4) {
@@ -6147,6 +6172,7 @@
       var o = walkSpotXY(c.w), nx = Math.round(c.x + (Math.random() * 4 - 2)), ny = Math.round(c.y + (Math.random() * 4 - 2));
       if (Math.abs(nx - o.x) <= o.r + 0.5 && Math.abs(ny - o.y) <= o.r + 0.5 && walkOk(nx, ny, c.w)) { c.tx = nx; c.ty = ny; }
       if (hostile) c.fleeSaid = 0;   /* 躲完了，下次被追上再嘀咕一句 */
+      if (c.w.stranger) { if (Math.random() < 0.2) { c.say = NY_SAY[Math.floor(Math.random() * NY_SAY.length)]; c.sayT = 2.5; } return; }   /* 還沒認識：只說年節話，不牽手、不叫名字 */
       var wp = partnerOf(id);
       var wq = wp && WALK[wp];
       if (!hostile && wq && wq.w.spot === c.w.spot && !(c.linkT > 0) && !(c.leadT > 0) && !(wq.linkT > 0) && !(wq.leadT > 0) && Math.random() < 0.3) {
@@ -6169,6 +6195,7 @@
   }
   function meetWalker(id) {
     var g = CAST[id], st = gstate(id), c = WALK[id];
+    if (c && c.w.stranger) { c.wait = 6; c.say = ''; return showPanel('<h2>🏮 ' + STRANGER[id][0] + '</h2><p>「' + esc(STRANGER[id][1]) + '」</p><p class="pr">還不認識她。過幾天，說不定會再見面。</p><div class="btns"><button class="main" type="button" data-close>新年好</button></div>'); }
     if (affTier(st.aff) === 3) return toast(g.name + '：「別跟著我。」');   /* 敵意：不肯停下來說話 */
     if (c) c.wait = 6;
     if (c && c.w.spot === 'spa') {
@@ -6504,7 +6531,7 @@
       ctx.font = 'bold 11px serif'; var nm = gstate(id).met ? CAST[id].name : '？', tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = 'rgba(70,95,140,0.9)'; ctx.fillRect(bx - tw / 2, top - 18, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, top - 7);
       if (c.sayT > 0 && c.say) drawSay(c.say, bx, top - 42, by);
-      else if (sceneMark(id)) drawSceneMark(bx, top - 18);
+      else if (!c.w.stranger && sceneMark(id)) drawSceneMark(bx, top - 18);
     });
     /* 牽著手的兩人：手之間連一條手臂、頭上一顆小愛心（泡湯時手在水裡，只畫愛心） */
     Object.keys(WALK).forEach(function (id) {
