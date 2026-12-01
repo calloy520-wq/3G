@@ -475,7 +475,7 @@ const FARM_CAST_ = {
   black: { name: '影娘', moods: ['smile'],
     look: 'dark purple hair, straight hair, purple eyes, medium breasts',
     outfit: 'dark purple cloak, chinese clothes, black hanfu',
-    gear: 'hood up, black mouth mask',
+    gear: 'hood up',   /* 不戴口罩（Alsea 2026-12-01：影娘不要口罩） */
     expr: '' },
   xiangning: { name: '沈香凝', moods: ['smile'],
     look: 'aqua hair, very long hair, half updo, red eyes, medium breasts',
@@ -707,7 +707,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '試探主角的膽量和手氣。愛跟新面孔打個小賭試膽量，自己輸了也笑。', friend: '教主角看骰、偶爾放水，再笑著討回來。', close: '說第一天就押了主角，半真半假。', wife: '把一家人當成最划算的一把好牌，愛拉大家玩骰子，輸了請客。' } },
   black: {
-    looks: '深紫直髮、紫眼、胸部中等；平常戴兜帽和黑面罩，深紫斗篷、黑衣',
+    looks: '深紫直髮、紫眼、胸部中等；平常戴著兜帽（不戴口罩），深紫斗篷、黑衣',
     role: '黑街商人，話很少',
     persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
     harem: '不太說話，但會不動聲色地幫姊妹們辦好各種小事',
@@ -1923,7 +1923,7 @@ const FARM_WED_OUTFIT_ = {
   hongling: 'gold shoulder armor, red sash, phoenix crown', xue: 'white inner collar, silver embroidery, silver phoenix crown, forehead mark',
   cuiwei: 'green hair ribbon, red bridal veil', seed: 'yellow hair ribbon, flower crown', ranch: 'floral embroidery, blue sash, red bridal veil',
   carpenter: 'gold hair stick, red bridal veil', mayor: 'white collar, green jade hairpin, phoenix crown', tavern: 'off shoulder, gold hairpin, earrings, red bridal veil',
-  casino: 'mandarin collar, dragon and phoenix embroidery, yellow hair ribbons', black: 'dark purple outer robe, sheer red veil covering lower face',
+  casino: 'mandarin collar, dragon and phoenix embroidery, yellow hair ribbons', black: 'dark purple outer robe, red bridal veil',
   xiangning: 'white inner robe, black hair bow, gold hairpin, red bridal veil', meier: 'see-through red sleeves, gold armlet, hair bell, red bridal veil',
   lengyue: 'mandarin collar, silver trim, crescent moon hair ornament, sheer red veil', scar: 'crossed collar, red sash, red neckerchief, bandaged forearms',
   qianmom: 'white fur shawl, gold phoenix crown', qiandau: 'yellow hair ribbons, flower hair ornament, red bridal veil', doctor: 'black collar, silver hairpin, red bridal veil',

@@ -1595,9 +1595,9 @@ test('farmNaiQuota 沒金鑰或讀不到時 ok:false', () => {
 test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換衣服都不帶（Alsea 2026-12-01）', () => {
   const c = load();
   const daily = c.farmImgPrompt_('black', { scene: 'cowboy shot, town street', action: 'waving' }, false, null);
-  assert.ok(/hood up, black mouth mask/.test(daily.prompt));
+  assert.ok(/hood up/.test(daily.prompt) && !/mask/.test(daily.prompt));   /* 影娘不戴口罩（Alsea 2026-12-01） */
   const kiss = c.farmImgPrompt_('black', { scene: 'close-up', action: 'kissing, eyes closed' }, false, null);
-  assert.ok(!/mouth mask/.test(kiss.prompt));
+  assert.ok(!/hood up/.test(kiss.prompt));
   const bath = c.farmImgPrompt_('madam', { scene: 'onsen, steam', action: 'smile' }, false, null);
   assert.ok(!/spider lily/.test(bath.prompt));
   const changed = c.farmImgPrompt_('scar', { outfit: 'red festive hanfu', action: 'smile' }, false, null);
@@ -1610,9 +1610,9 @@ test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換
 test('招牌配件 gear：導演照抄平常衣服也算平常衣服', () => {
   const c = load();
   const p = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'dark purple cloak, black hanfu, chinese clothes', action: 'walking' }, false, null);
-  assert.ok(/black hanfu, chinese clothes, hood up, black mouth mask/.test(p.prompt));
+  assert.ok(/black hanfu, chinese clothes, hood up/.test(p.prompt));
   const q = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'white sundress', action: 'walking' }, false, null);
-  assert.ok(!/mouth mask/.test(q.prompt));
+  assert.ok(!/hood up/.test(q.prompt));
 });
 test('聊天分類：不認得的類別當閒聊；約會帶地點；拒絕時導演不畫成功', () => {
   const c = load();
