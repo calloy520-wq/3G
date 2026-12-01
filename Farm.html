@@ -5379,6 +5379,13 @@
     river: ['🌊', '河邊', '河邊（垂柳、流水）'],
     peach: ['🌸', '桃樹下', '桃源鎮街邊的桃花樹下（花瓣飄落）'],
     beach: ['🏖', '海邊', '桃源鎮東邊的海邊沙灘（海浪、椰子樹）'],
+    tavern: ['🍶', '醉月酒館', '醉月酒館，挑了樓上的雅座包廂（竹簾、燭光、桃花釀）'],
+    courtesan: ['🏮', '香凝閣', '香凝閣樓上的香閨（紗帳、燻香、琵琶聲）'],
+    doctor: ['🌿', '白芷醫館', '白芷醫館的後堂（診榻、草藥香、藥櫃）'],
+    smith: ['🔥', '鐵匠鋪', '鐵匠鋪的爐火邊（爐火通紅、熱氣蒸騰）'],
+    field: ['🌾', '田邊', '玩家農場的田埂邊（作物長得高、四下沒有別人）'],
+    forest: ['🌳', '樹林', '玩家農場的樹林深處（樹蔭濃密、落葉鋪地）'],
+    barn: ['🐄', '牛棚', '玩家農場的牛棚（乾草堆、木樑透光）'],
     town: ['🏮', '鎮上街頭', '桃源鎮街上（人來人往）'],
     farm: ['🌾', '農場', '玩家的農場']
   };
@@ -5430,9 +5437,13 @@
     if (id === 'house') return 'bed';
     if (id === 'hill') return 'hill';
     if (id === 'beach') return 'beach';
+    if (id === 'barn') return 'barn';
+    if (id === 'village') { var bk = TOWN_BUILDINGS.filter(function (b) { return HAND_SPOTS[b.id] && P.x >= b.x - 1 && P.x <= b.x + b.w && P.y >= b.y && P.y <= b.y + bldH(b) + 1; })[0]; if (bk) return bk.id; }   /* 站在店門口一帶＝帶她進店裡 */
     if (id === 'farm' && S.spring > 0 && P.x >= SPRING.x0 - 2 && P.x <= SPRING.x1 + 2 && P.y >= SPRING.y0 - 2 && P.y <= SPRING.y1 + 2) return 'spa';
     if (id === 'farm' || id === 'village') for (var y = P.y - 2; y <= P.y + 2; y++) for (var x = P.x - 2; x <= P.x + 2; x++) if (getT(x, y) === 'w') return 'river';
     if (id === 'village' && (M.decoList || []).some(function (d) { return d.k === 'decor:peach' && Math.abs(d.x - P.x) <= 2 && Math.abs(d.y - P.y) <= 2; })) return 'peach';
+    if (id === 'farm' && P.x >= FIELD.x0 - 1 && P.x <= FIELD.x1 + 1 && P.y >= FIELD.y0 - 1 && P.y <= FIELD.y1 + 1) return 'field';
+    if (id === 'farm' && P.x >= FOREST.x0 && P.x <= FOREST.x1 && P.y >= FOREST.y0 && P.y <= FOREST.y1) return 'forest';
     return id === 'village' ? 'town' : 'farm';
   }
   function handGist(id, love) {
@@ -5473,7 +5484,7 @@
     var ids = handIds(); if (!ids.length) return;
     var k = handSpot(), sp = HAND_SPOTS[k], love = handLoveOk(ids, k);
     showPanel('<h2>🤝 牽著' + ids.map(function (x) { return CAST[x].name; }).join('、') + '</h2><p class="chatwhere">' + sp[0] + ' ' + sp[1] + '　' + clockText() + '</p>' +
-      '<p class="pr">' + (LOVE_PLACES[k] ? '來到' + sp[1] + '了，要在這裡做什麼？' : '想帶她去哪都行。到了溫泉、臥房、後山、河邊、桃樹下、海邊，那個地方會帶進聊天。') + '</p>' +
+      '<p class="pr">' + (LOVE_PLACES[k] ? '來到' + sp[1] + '了，要在這裡做什麼？' : '想帶她去哪都行。到了溫泉、臥房、後山、河邊、桃樹下、海邊、田邊、樹林、牛棚，或是酒館、香凝閣、醫館、鐵匠鋪門口，那個地方會帶進聊天。') + '</p>' +
       '<div class="btns" style="flex-wrap:wrap"><button class="main" type="button" data-handtalk="1">💬 在這裡聊</button>' + (love ? '<button type="button" data-handlove="1">🔥 在這裡親熱</button>' : '') + '</div>' +
       '<h3>放開手</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (x) { return '<button type="button" data-handoff="' + x + '">' + CAST[x].name + '</button>'; }).join('') + (ids.length > 1 ? '<button type="button" data-handoff="*">全部</button>' : '') + '</div>' +
       '<div class="btns"><button type="button" data-close>繼續走</button></div>');
@@ -5553,8 +5564,17 @@
     hill: ['🌲', '後山', '玩家家後面的後山林子，四下沒有別人，在瀑布小潭邊親熱'],
     peach: ['🌸', '桃林', '鎮外的桃林，四下沒有別人，在花樹下親熱'],
     river: ['🌊', '河邊', '鎮外的小河邊，四下沒有別人，在垂柳下親熱'],
-    beach: ['🏖', '海邊', '桃源鎮東邊的海邊沙灘，四下沒有別人，在礁石邊的沙灘上親熱']
+    beach: ['🏖', '海邊', '桃源鎮東邊的海邊沙灘，四下沒有別人，在礁石邊的沙灘上親熱'],
+    /* 牽手帶過去才有的地點（Alsea 2026-12-01：現有地點多活用）；換地方的按鈕只列上面六個，免得太亂 */
+    tavern: ['🍶', '酒館雅座', '醉月酒館樓上的雅座包廂，拉上竹簾、燭光搖曳、桌上一壺桃花釀，在這裡親熱'],
+    courtesan: ['🏮', '香凝閣香閨', '香凝閣樓上的香閨，紗帳低垂、燻香裊裊、隱約有琵琶聲，在這裡親熱'],
+    doctor: ['🌿', '醫館後堂', '白芷醫館的後堂，診榻上鋪著白布、滿室草藥香、藥櫃一格格，在這裡親熱'],
+    smith: ['🔥', '鐵匠鋪爐邊', '收工後的鐵匠鋪，爐火還映得滿屋通紅、熱氣蒸騰，在這裡親熱'],
+    field: ['🌾', '田邊', '玩家農場的田埂邊，作物長得比人還高、四下沒有別人，在這裡親熱'],
+    forest: ['🌳', '樹林', '玩家農場的樹林深處，樹蔭濃密、落葉鋪地、四下沒有別人，在這裡親熱'],
+    barn: ['🐄', '牛棚草堆', '玩家農場的牛棚裡，鬆軟的乾草堆上、木樑透進一點光，在這裡親熱']
   };
+  var LOVE_MAIN = ['bed', 'spa', 'hill', 'peach', 'river', 'beach'];
   function loveAt() { return LOVE_PLACES[LOVE_AT] && (LOVE_AT !== 'spa' || S.spring) ? LOVE_AT : 'bed'; }
   function groupIds() { return GROUP_IDS && GROUP_IDS.length ? GROUP_IDS.slice() : spaNow().slice(0, PARTY_MAX); }   /* 大溫泉人再多，群聊也最多 3 位 */
   function openGroupChat(note) {
@@ -5568,7 +5588,7 @@
       '<div class="scroll">' + (log || '<p class="pr">說句話，大家都會回妳；她們也會互相接話。每個人的好感、記憶照常累積。</p>') + (note ? '<p class="pr">' + esc(note) + '</p>' : '') +
       '<div class="login"><textarea id="groupIn" rows="2" maxlength="200" placeholder="對大家說……" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
       '<div class="btns"><button class="main" type="button" data-gchat="1">說話</button></div>' +
-      (bed && BED_LOVE ? '<p class="pr" style="margin:4px 0">🚶 換地方：</p><div class="cchips">' + Object.keys(LOVE_PLACES).filter(function (k) { return k !== 'spa' || S.spring; }).map(function (k) { return '<button type="button" data-loveat="' + k + '"' + (loveAt() === k ? ' class="on"' : '') + '>' + LOVE_PLACES[k][0] + ' ' + LOVE_PLACES[k][1] + '</button>'; }).join('') + '</div>' : '') +
+      (bed && BED_LOVE ? '<p class="pr" style="margin:4px 0">🚶 換地方：</p><div class="cchips">' + Object.keys(LOVE_PLACES).filter(function (k) { return (k !== 'spa' || S.spring) && (LOVE_MAIN.indexOf(k) >= 0 || k === loveAt()); }).map(function (k) { return '<button type="button" data-loveat="' + k + '"' + (loveAt() === k ? ' class="on"' : '') + '>' + LOVE_PLACES[k][0] + ' ' + LOVE_PLACES[k][1] + '</button>'; }).join('') + '</div>' : '') +
       '<p class="pr" style="margin:4px 0">想說悄悄話？一對一：</p><div class="btns gone">' + ids.map(function (id) { return '<button type="button" data-general="' + id + '">' + CAST[id].name + '</button>'; }).join('') + '</div>' +
       '</div><div class="btns">' + (bed && !GROUP_HAND ? '<button class="main" type="button" data-sleep="1">晚安</button>' : '<button type="button" data-close>離開</button>') + '</div>', true);
     var gi = document.getElementById('groupIn');
