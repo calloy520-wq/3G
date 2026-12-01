@@ -11,11 +11,12 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 ## 預設：走遊戲流程（Alsea 2026-12-01 定案）
 畫角色、聊天場景、事件 CG 時，**預設跟遊戲實際遊玩一樣**：聊天 AI（Gemini）寫她的回覆與場景小卡 → 導演 `farmDirect_` → NovelAI。不要自己手寫提示詞；Alsea 指定要手寫、或畫的是道具／建築／Q 版／UI 素材時，才用下面的 `nai-gen.js` 做法。
 ```
-node tools/story-img.js 輸出.png <角色代號> '玩家說的話' [--adult] [--third] [--place '地點'] [--time '春天 晚上 8:00'] [--aff 60] [--married] [--summary '前情']
+node tools/story-img.js 輸出.png <代號[,代號…]> '玩家說的話' [--mode one|couple|spa|bed|feast] [--adult] [--third] [--place '地點'] [--time '春天 晚上 8:00'] [--with 代號,代號]
 ```
-- 直接呼叫遊戲的 `farmChat` 與 `farmChatImage`（`FarmServer.js`＋`Api.js` 同一份程式），提示詞、導演、生圖參數和線上一樣；一次＝聊天 1 次＋導演 1 次（OpenRouter）＋1 張圖（V4.5 Full）。
-- 跟實際遊玩的差別只有「存檔裡的背景」要自己帶：好感、前情、最近對話、地點、時間、主角外形（第三人稱用 `--look`）。沒帶的用預設值，同框其他人目前不帶。
-- 輸出旁的 `.json` 記下回覆、小卡、導演結果與提示詞，給 Alsea 看圖時一起附上她的回覆。
+- 聊天方式跟遊戲一樣五種：`one` 一對一（`farmChat`，`--with` 帶同框）、`couple` 和一對情侶一起聊（兩位，遊戲裡的情侶：smith＋carpenter、lengyue＋meier、tavern＋casino、doctor＋cuiwei）、`spa` 溫泉共浴群聊、`bed` 睡前共床、`feast` 香凝閣家宴；後四種走 `farmGroupChat`，地點預設照遊戲。
+- 直接呼叫遊戲的 `farmChat`／`farmGroupChat` 與 `farmChatImage`（同一份 `FarmServer.js`＋`Api.js`），提示詞、導演、生圖參數和線上一樣；一次＝聊天 1 次＋導演 1 次（OpenRouter）＋1 張圖（V4.5 Full）。`--dry` 只跑聊天不出圖。
+- 存檔背景用預設：好感 100、已成婚、前情「已成婚一段時間，感情穩定、彼此熟悉」；要改用 `--aff`、`--single`、`--summary`、`--turns` 逐張覆寫。第三人稱主角外形用 `--look`。
+- 輸出旁的 `.json` 記下回覆、小卡、提示詞，給 Alsea 看圖時一起附上她們的回覆。
 
 ## 做法
 1. 使用者是美術總監：要什麼樣式就畫，預設畫風（`sweet` 日系甜美）只在沒指定時用；衝突時拿掉預設。需求模糊就挑最合理的解讀先畫，說明寫「我把 X 解讀成 Y」。
