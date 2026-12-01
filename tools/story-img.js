@@ -8,7 +8,7 @@
 //        bed    睡前悄悄話／共床（kind=bed，1 位以上）
 //        feast  香凝閣家宴（kind=feast）
 //   --adult            成人模式開啟（她明說才加）
-//   --third            第三人稱（預設第一人稱）
+//   --third            第三人稱導演（預設第一人稱導演）；跟遊戲一樣只看 ctx.view，兩套指示與輸出格式各自獨立
 //   --place '地點'     不寫就用遊戲裡該模式的預設地點
 //   --time '春天 晚上 8:00'
 //   --aff 100          好感（預設 100）；--married 預設已成婚，--single 改成未婚
@@ -39,6 +39,8 @@ const realAi = (fn, args) => execFileSync('node', [path.join(__dirname, 'real-ai
   { env: Object.assign({}, process.env, { FULL: '1' }), maxBuffer: 64 << 20 }).toString();
 const castName = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'FarmServer.js'), 'utf8').match(/const FARM_CAST_ = \{[\s\S]*?\n\};/)[0].replace('const ', 'this.'), c); return id => (c.FARM_CAST_[id] || {}).name || id; })();
 
+/* 主角外形：遊戲一定會送 avatarTags()；沒指定就用創角預設造型 a（Farm.html LOOK_TAGS.a） */
+const DEFAULT_LOOK = { gender: 'f', base: 'a', body: 'short black hair, bob cut, blunt bangs, brown eyes', outfit: 'light blue hanfu, white sash', wear: '淡藍襦裙' };
 const name = opt.name || '阿禾', married = !opt.single;
 const mem = { summary: opt.summary != null ? opt.summary : '已成婚一段時間，感情穩定、彼此熟悉', turns: opt.turns ? J(opt.turns) : [], aff: Number(opt.aff || 100), joined: true, married };
 const spouses = married ? ids.map((id, i) => ({ id, day: 1 + i })) : [];
@@ -65,7 +67,7 @@ if (mode === 'one') {
 }
 if (opt.dry) { console.log('（--dry：不出圖）同框：', JSON.stringify(others)); process.exit(0); }
 const ctx = { style: opt.style || 'sweet', heat: 'std', msg, reply, place: placeImg, time: opt.time || '', view: opt.third ? 'third' : 'pov',
-  look: opt.look ? J(opt.look) : undefined, others, turns: mem.turns.slice(-2), summary: mem.summary, card };
+  look: opt.look ? J(opt.look) : DEFAULT_LOOK, others, turns: mem.turns.slice(-2), summary: mem.summary, card };
 const img = realAi('farmChatImage', [name, lead, mood || 'smile', scene, !!opt.adult, ctx]);
 console.log(img.trim());
 fs.writeFileSync(out.replace(/\.png$/i, '') + '.json', JSON.stringify({ ids, mode, msg, opt, reply, card, others, log: img }, null, 1));

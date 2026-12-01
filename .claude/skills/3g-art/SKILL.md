@@ -15,6 +15,7 @@ node tools/story-img.js 輸出.png <代號[,代號…]> '玩家說的話' [--mod
 ```
 - 聊天方式跟遊戲一樣五種：`one` 一對一（`farmChat`，`--with` 帶同框）、`couple` 和一對情侶一起聊（兩位，遊戲裡的情侶：smith＋carpenter、lengyue＋meier、tavern＋casino、doctor＋cuiwei）、`spa` 溫泉共浴群聊、`bed` 睡前共床、`feast` 香凝閣家宴；後四種走 `farmGroupChat`，地點預設照遊戲。
 - 直接呼叫遊戲的 `farmChat`／`farmGroupChat` 與 `farmChatImage`（同一份 `FarmServer.js`＋`Api.js`），提示詞、導演、生圖參數和線上一樣；一次＝聊天 1 次＋導演 1 次（OpenRouter）＋1 張圖（V4.5 Full）。`--dry` 只跑聊天不出圖。
+- **兩個導演要確實切換**：第一人稱（預設）與第三人稱各一套指示與輸出格式（`FARM_DIRECTOR_POV_`／`FARM_DIRECTOR_THIRD_`），跟遊戲一樣只由視角決定；要第三人稱就加 `--third`，給 Alsea 的回報要寫明這張用哪個導演。主角外形預設創角造型 a，可用 `--look` 換。
 - 存檔背景用預設：好感 100、已成婚、前情「已成婚一段時間，感情穩定、彼此熟悉」；要改用 `--aff`、`--single`、`--summary`、`--turns` 逐張覆寫。第三人稱主角外形用 `--look`。
 - 輸出旁的 `.json` 記下回覆、小卡、提示詞，給 Alsea 看圖時一起附上她們的回覆。
 
