@@ -364,12 +364,12 @@ function farmTakeMail(name, pin) {
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, young adult, anime, beautiful face, delicate features, fair skin, porcelain skin, detailed eyes, long eyelashes';
 const FARM_CAST_ = {
   hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'],
-    look: 'red hair, high ponytail, orange eyes, medium breasts',
+    look: 'red hair, very long hair, high ponytail, orange eyes, medium breasts',
     outfit: 'chinese clothes, pink hanfu, crossed collar, red sash, gold shoulder armor',
     gear: 'gold hair ornament',
     expr: 'confident smile' },
   xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'],
-    look: 'silver hair, half updo, blue eyes, small breasts',
+    look: 'silver hair, very long hair, half updo, blue eyes, small breasts',
     outfit: 'chinese clothes, white hanfu, light blue trim, silver embroidery, silver sash',
     gear: 'forehead mark, silver hair ornament',
     expr: 'gentle smile' },
@@ -380,6 +380,7 @@ const FARM_CAST_ = {
     expr: 'smile' },
   seed: { name: '蘇青禾', moods: ['smile'],
     look: 'blonde hair, low ponytail, amber eyes, medium breasts',
+    uc: 'brown hair, twintails, two side up, short hair',
     outfit: 'chinese clothes, light green hanfu, wide sleeves, white apron',
     gear: 'yellow hair ribbon, straw hat on back',
     expr: 'gentle smile' },
@@ -391,15 +392,17 @@ const FARM_CAST_ = {
   carpenter: { name: '公輸妍', moods: ['smile'],
     look: 'grey hair, high bun, grey eyes, medium breasts',
     outfit: 'chinese clothes, dark blue hanfu, short sleeves, pink apron',
-    gear: 'white headband, hair stick',
+    gear: 'thin white headband on forehead, hair stick',
+    uc: 'head wrap, bandana, turban',
     expr: 'smirk' },
   mayor: { name: '程婉', moods: ['smile'],
     look: 'dark green hair, single hair bun, amber eyes, large breasts',
+    uc: 'black hair, blue hair',
     outfit: 'chinese clothes, dark green hanfu, wide sleeves, white collar',
     gear: 'green hairpin',
     expr: 'gentle smile' },
   tavern: { name: '柳如煙', moods: ['smile'],
-    look: 'lavender hair, wavy hair, half updo, purple eyes, large breasts',
+    look: 'lavender hair, long hair, wavy hair, half updo, purple eyes, large breasts',
     outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
     gear: 'gold hairpin, earrings',
     expr: 'smile' },
@@ -414,17 +417,17 @@ const FARM_CAST_ = {
     gear: 'hood up, black mouth mask',
     expr: '' },
   xiangning: { name: '沈香凝', moods: ['smile'],
-    look: 'aqua hair, half updo, red eyes, medium breasts',
+    look: 'aqua hair, very long hair, half updo, red eyes, medium breasts',
     outfit: 'chinese clothes, crimson hanfu, white inner robe, white wide sleeves',
     gear: 'black hair bow, gold hairpin',
     expr: 'gentle smile' },
   meier: { name: '蘇媚兒', moods: ['smile'],
-    look: 'pink hair, one side up, yellow eyes, large breasts',
+    look: 'pink hair, very long hair, one side up, yellow eyes, large breasts',
     outfit: 'dancer, pink crop top, bare shoulders, midriff, navel, see-through sleeves, gold armlet, gold bracelet',
     gear: 'hair bell, gold choker',
     expr: 'one eye closed, smile' },
   lengyue: { name: '冷月', moods: ['smile'],
-    look: 'dark blue hair, straight hair, light purple eyes, small breasts',
+    look: 'dark blue hair, very long hair, straight hair, light purple eyes, small breasts',
     outfit: 'chinese clothes, black chinese dress, mandarin collar, silver trim, see-through grey sleeves',
     gear: 'crescent moon hair ornament',
     expr: 'expressionless' },
@@ -434,17 +437,17 @@ const FARM_CAST_ = {
     gear: 'red neckerchief, bandaged forearms',
     expr: 'confident smile' },
   qianmom: { name: '錢金鈴', moods: ['smile'],
-    look: 'black hair, single hair bun, amber eyes, mole under eye, huge breasts',
+    look: 'black hair, very long hair, single hair bun, amber eyes, mole under eye, huge breasts',
     outfit: 'chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl',
     gear: 'gold hairpin',
     expr: 'gentle smile' },
   qiandau: { name: '錢寶兒', moods: ['smile'],
     look: 'black hair, double bun, blunt bangs, orange eyes, small breasts',
     outfit: 'chinese clothes, pink hanfu, gold embroidery, white inner dress, yellow shawl',
-    gear: 'yellow hair ribbons',
+    gear: 'yellow hair ribbons, flower hair ornament',
     expr: 'pout, blush' },
   doctor: { name: '白芷', moods: ['smile'],
-    look: 'black hair, single white streak, low bun, blunt bangs, grey eyes, huge breasts',
+    look: 'black hair, single white streak, very long hair, straight hair, blunt bangs, grey eyes, huge breasts',
     outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
     gear: 'silver hairpin',
     expr: 'gentle smile' },
@@ -459,7 +462,7 @@ const FARM_CAST_ = {
     gear: 'flower hair ornament',
     expr: 'light smile, blush' },
   madam: { name: '溫晚棠', moods: ['smile'], seed: 70505,
-    look: 'white hair, straight hair, red eyes, large breasts',
+    look: 'white hair, very long hair, straight hair, red eyes, large breasts',
     outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves',
     gear: 'red spider lily hair ornament',
     expr: 'cold smile' },
@@ -680,7 +683,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」，說「您」', friend: '叫主角「姑娘」，說「您」', close: '叫主角「姑娘」，說「您」', wife: '叫主角「姑娘」，改說「妳」' },
     stage: { new: '把主角當客人伺候，說話用「您」。', friend: '會多聊兩句，問主角外面的事。仍用「您」。', close: '偶爾忘了說「您」，說完臉紅。', wife: '改口說「妳」，把家裡打掃得亮晶晶，搶著替大家端茶。' } },
   doctor: {
-    looks: '黑髮一撮白挑染、低髻插銀簪、齊瀏海、灰眼、胸部很大；白色寬袖漢服、黑領黑滾邊、黑腰帶',
+    looks: '黑色長直髮一撮白挑染、插銀簪、齊瀏海、灰眼、胸部很大；白色寬袖漢服、黑領黑滾邊、黑腰帶',
     role: '醫館大夫',
     persona: '桃源鎮醫館的女大夫，二十多歲。溫柔沉穩、醫術高明，說話輕聲細語；但對不聽話、不愛惜身體的病人非常兇，會邊包紮邊碎念。喜歡曬草藥、泡茶。',
     harem: '溫柔地說「只要妳們身子健康就好」，盯著全家人按時吃飯睡覺',
@@ -1624,9 +1627,11 @@ function farmXY_(v) {
 function farmImgY_(xy, third) { return xy ? { x: Math.min(Math.max(xy.x, 0.2), 0.8), y: Math.min(Math.max(xy.y, 0.5), 0.7) } : null; }   /* 太靠邊或太低的人會被畫小或多出人；放後排（y<0.5）會被畫成遠處小人、還多冒一個（2026-11-30 同種子對照；第一人稱膝枕也常被放後排） */
 /* 同框兩人髮色一樣（黑髮就有 7 位＋常見的黑髮主角）時髮型會互相串：髮簪跑到對方頭上、盤髻的人變長髮。
    只對「髮色相同」的兩人，把對方的髮型／髮飾標籤（不含髮色）放進自己的角色負面；髮色不同的人不動、自己有的標籤不放 */
-const FARM_HAIR_COLOR_RE_ = /^(?:(?:very )?(?:long|short|medium) )?(?:straight |wavy )?((?:dark |light )?(?:black|brown|silver|white|red|pink|purple|blue|green|orange|grey|gray|peach|auburn|blonde|blond)) hair$/i;
+const FARM_HAIR_COLOR_RE_ = /^(?:(?:very )?(?:long|short|medium) )?(?:straight |wavy )?((?:dark |light )?(?:black|brown|silver|white|red|pink|purple|blue|green|orange|grey|gray|peach|auburn|blonde|blond|aqua|lavender)) hair$/i;
 const FARM_HAIR_STYLE_RE_ = /\b(hair|bun|ponytail|braids?|twintails|updo|side up|bangs|streak|hairpin|ribbon|bob cut)\b/i;
 function farmHairApart_(chars) {
+  /* 多人圖：角色自己的 uc（FARM_CAST_ 裡容易被畫錯的特徵，如蘇青禾不要畫成雙馬尾、公輸妍頭帶不要變頭巾）放進她的角色負面；單人圖不經過這裡 */
+  chars.forEach(function (c) { if (c.male || !c.look) return; const k = Object.keys(FARM_CAST_).filter(function (id) { return FARM_CAST_[id].look === c.look && FARM_CAST_[id].uc; })[0]; if (k) c.uc = [c.uc, FARM_CAST_[k].uc].filter(Boolean).join(', '); });
   const info = chars.map(function (c) { const t = String(c.look || '').split(/\s*,\s*/).filter(Boolean), m = t.map(function (x) { return FARM_HAIR_COLOR_RE_.exec(x); }).filter(Boolean)[0]; return { color: m ? m[1].toLowerCase() : '', tags: t, style: t.filter(function (x) { return FARM_HAIR_STYLE_RE_.test(x) && !FARM_HAIR_COLOR_RE_.test(x); }) }; });
   chars.forEach(function (c, i) {
     if (c.male || !info[i].color) return;
