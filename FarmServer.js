@@ -1159,7 +1159,8 @@ function farmDirOthers_(arr, allowed) {
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
   const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, FARM_PARTY_MAX_);
-  const bed = !!(ctx && ctx.kind === 'bed'), love = bed && !!(ctx && ctx.love === true && ctx.adult === true), couple = !!(ctx && ctx.kind === 'couple'), family = !!(ctx && ctx.kind === 'family'), feast = !!(ctx && ctx.kind === 'feast'), talk = couple || family || feast;
+  const bed = !!(ctx && ctx.kind === 'bed'), love = bed && !!(ctx && ctx.love === true && ctx.adult === true), couple = !!(ctx && ctx.kind === 'couple'), family = !!(ctx && ctx.kind === 'family'), feast = !!(ctx && ctx.kind === 'feast'), hand = !!(ctx && ctx.kind === 'hand'), talk = couple || family || feast || hand;
+  const lovers = love && ctx.wives === false;   /* 牽手帶來親熱的人不一定都是妻子 */
   if (list.length < (bed ? 1 : 2)) throw new Error('要兩個人以上才能一起聊');
   const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
   const msg = farmPlayerMsg_(message);
@@ -1177,7 +1178,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     return '【' + id + '】' + g.name + '：' + (FARM_CARDS_[id] || {}).persona + farmLooks_(FARM_CARDS_[id]) + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + farmHaremText_((FARM_CARDS_[id] || {}).harem) + FARM_HAREM_NOTE_ + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
   });
   const system = [
-    bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，' + (love ? '夜裡和玩家親熱（不是要睡覺；在哪裡看下方的地點，照那個地點寫，不要寫成別的地方），夫妻之間甜蜜、主動、親暱。' : '夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。') : family ? '你同時扮演三國風格田園遊戲裡的錢家母女：錢金鈴（二十五歲）和她十年前撿回家、對外領養為養女的錢寶兒（二十歲，沒有血緣，只差五歲，相處像姊妹；寶兒叫她「娘」起初是演給錢家老人看的，後來叫慣了，兩人私下當玩笑），她們正和玩家三個人一起聊天（地點見下方）。母女倆知道彼此和玩家之間發生過的事，會像平常一樣拌嘴、吐槽、互相幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
+    bed ? '你扮演三國風格田園遊戲裡' + (lovers ? '和玩家兩情相悅的角色' : '玩家的妻子') + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，' + (love ? '和玩家親熱（不是要睡覺；在哪裡看下方的地點，照那個地點寫，不要寫成別的地方；時間看下方的「現在」），' + (lovers ? '彼此' : '夫妻之間') + '甜蜜、主動、親暱。' : '夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。') : family ? '你同時扮演三國風格田園遊戲裡的錢家母女：錢金鈴（二十五歲）和她十年前撿回家、對外領養為養女的錢寶兒（二十歲，沒有血緣，只差五歲，相處像姊妹；寶兒叫她「娘」起初是演給錢家老人看的，後來叫慣了，兩人私下當玩笑），她們正和玩家三個人一起聊天（地點見下方）。母女倆知道彼此和玩家之間發生過的事，會像平常一樣拌嘴、吐槽、互相幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : hand ? '你同時扮演三國風格田園遊戲裡的幾位角色，她們被玩家牽著手一起出來走走，正和玩家一起聊天（地點見下方）。她們會互相接話、打趣、幫腔；照各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
     farmPlayerRule_(c.gender, false) + '所有登場人物都是成年人。',
     farmWorld_(c.gender),
     '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；' + FARM_VARY_RULE_ + '每人 2～3 句、不超過 100 字，每人都要有括號動作（她在做什麼、碰誰、穿多少，畫圖靠這個）' + '；括號裡的動作旁白用「她」，不要寫「我」。' + FARM_ROMANCE_RULE_(c.adult, c.gender, c.heat) + '不要跳出角色，不要說自己是 AI。',

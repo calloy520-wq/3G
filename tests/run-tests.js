@@ -1438,7 +1438,7 @@ test('審查 PR10-12（2026-12-01）：害羞垂眼不改鏡頭、親妳一下�
 test('審查 PR10-12（2026-12-01）：上一回合的穿著只在同一天同一地點接著穿', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/function lastWear\(st, id\) \{[^\n]*t\.d === S\.day && \(!t\.p \|\| t\.p === String\(chatPlace\(id\)\)\.slice\(0, 12\)\)/.test(html));
-  assert.ok(/p: String\(chatPlace\(id\)\)\.slice\(0, 12\) \}\);/.test(html));
+  assert.ok(/p: String\(chatPlace\(id\)\)\.slice\(0, 12\)[ ,]/.test(html));
 });
 test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   const c = load();
@@ -1596,4 +1596,13 @@ test('選擇題導演：性行為字眼直接走舊導演；範圍內的親密�
   })));
   const pov = c.farmShotPrompt_(mk({ part: 'chest', behind: true }), ctx, look);
   assert.ok(/from behind/.test(pov.prompt) && !/hand/.test(pov.prompt.replace(/pov hands/g, '')), pov.prompt);
+});
+
+test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱、戀人只知道大概', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/ids\.length >= PARTY_MAX\) return toast\('最多牽/.test(h));
+  assert.ok(/return HAND\.ids\.length \? out\.filter\(function \(w\) \{ return !inHand\(w\.id\); \}\) : out;/.test(h));
+  assert.ok(/indexOf\('qianmom'\) >= 0 && ids\.indexOf\('qiandau'\) >= 0\) return false;/.test(h));
+  assert.ok(/t\.g \? \{ u: '（她沒細說，只知道：'/.test(h));
+  assert.ok(/handArrive\(\); fade = 1;/.test(h));
 });
