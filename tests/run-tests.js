@@ -66,6 +66,16 @@ test('衣服半脫拿掉盔甲頭冠、括號「她並肩」改兩人、開花�
   assert.strictEqual(c.farmParenYou_('嗯（她並肩行走）', '阿禾', '燕紅綾', 'f'), '嗯（兩人並肩行走）');
   assert.ok(/, fruit$/.test(c.farmImgPrompt_('hongling', { scene: 'peach blossoms, orchard', others: [{ id: 'meier' }] }, false, '').uc));
 });
+test('不在床上躺著：拿掉 on bed／pillow，海邊改 on sand、其他改 on grass', () => {
+  const c = load();
+  const ids = ['hongling', 'xue'];
+  const t = c.farmShotClean_({ shot: 'rest', stage: 'lie', partner: 'player', doer: 'both', people: [{ id: 'hongling', role: 'lead', wear: 'nude', mood: 'shy' }, { id: 'xue', role: 'near', wear: 'nude', mood: 'shy' }] }, 'hongling', ids, false, true);
+  const beach = c.farmShotPrompt_(t, { place: '海邊沒人的沙灘', time: '春天 08:00' });
+  const all = beach.prompt + ' ' + (beach.chars || []).map(x => x.prompt).join(' ');
+  assert.ok(!/on bed|pillow/.test(all) && /on sand/.test(all) && /bed, pillow, indoors/.test(beach.uc), all);
+  const bed = c.farmShotPrompt_(t, { place: '玩家家裡的臥房，同床', time: '春天 22:00' });
+  assert.ok(/on bed/.test(bed.prompt + (bed.chars || []).map(x => x.prompt).join(' ')));
+});
 test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件（兜帽）', () => {
   const c = load();
   const d = c.farmWedLock_({ scene: 'street', outfit: 'dark purple cloak', others: [{ id: 'lengyue', outfit: 'black dress' }] }, 'black', true);
@@ -1568,8 +1578,10 @@ test('選擇題導演：分鏡卡只收清單裡的值，漏人補回、多的�
   assert.strictEqual(s.people[0].pose, 'holding cup');   /* pose 不留接觸動作與站坐躺 */
   assert.strictEqual(s.people[1].wear, 'usual');
   assert.strictEqual(s.people[2].wear, 'nude');   /* 補回來的人穿著跟主角一樣 */
-  /* 成人模式關閉：nude 改浴巾 */
-  assert.strictEqual(c.farmShotClean_(raw, 'hongling', ids, false, false).people[0].wear, 'towel');
+  /* 成人模式關閉：nude 改巧妙遮擋（不是內衣、浴巾），標籤不含會被拿掉的 nude */
+  const off = c.farmShotClean_(raw, 'hongling', ids, false, false);
+  assert.strictEqual(off.people[0].wear, 'hidden');
+  assert.ok(/steam censor|naked sheet|convenient censoring/.test(c.farmShotWear_('hidden', '', 'x', false, off.stage)) && !/\bnude\b|dudou/.test(c.farmShotWear_('hidden', '', 'x', false, off.stage)));
   /* 她拒絕：退回一般畫面 */
   const r = c.farmShotClean_(Object.assign({}, raw, { refuse: true }), 'hongling', ids, false, true);
   assert.strictEqual(r.shot, 'talk'); assert.strictEqual(r.tongue, false);
