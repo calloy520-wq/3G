@@ -1892,10 +1892,16 @@ test('新手前三天：小提示一次一句只出一次、老存檔不跳、�
   ['move', 'farm', 'town', 'water', 'village', 'night', 'sell', 'tired'].forEach(k => assert.ok(tips.includes("['" + k + "',"), k));
   assert.ok(!/成人/.test(tips), '提示不提成人模式');
   assert.ok(/d\.tips = d\.day > 3 \?/.test(html), 'migrate：老玩家不跳');
-  assert.ok(/\n    tipTick\(\);/.test(html), '主迴圈呼叫');
+  assert.ok(/Math\.floor\(now - dt\)\) tipTick\(\);/.test(html), '主迴圈一秒呼叫一次');
   assert.ok(!/里長/.test(html), '鎮長');
   assert.ok(!/放進農場的出貨箱/.test(html), '出貨箱已撤');
   assert.ok(/qg !== GOAL_TXT/.test(html));
+});
+test('低階手機效能：畫布最高 2 倍、太卡降 1.5 倍並記住、DOM 量測不每幀做', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/dpr = Math\.min\(window\.devicePixelRatio \|\| 1, LOWRES \? 1\.5 : 2\)/.test(html));
+  assert.ok(/render\(\); fpsWatch\(raw\);/.test(html) && /localStorage\.setItem\('farm_lowres', '1'\)/.test(html));
+  assert.ok(/if \(now - PAD_AT > 0\.5/.test(html), 'getBoundingClientRect 半秒一次');
 });
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
