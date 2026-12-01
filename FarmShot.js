@@ -439,7 +439,7 @@ function farmShotThird_(s, ctx, look) {
   const playerWear = farmShotWear_(s.player_wear, s.player_wear_tags, lk ? farmTags_(lk.outfit, 160) : '', false);
   const playerLine = function (act) { return farmShotJoin_(farmPlayerBody_(look), playerWear, act); };
   const chars = [];
-  const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, FARM_SHOT_OWN_THIRD_[x.own] || '', x.pose, x.role === 'far' || FARM_SHOT_OWN_THIRD_[x.own] ? 'looking at another' : 'looking at another, smile'); };
+  const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, FARM_SHOT_OWN_THIRD_[x.own] || '', x.pose, x.own === 'lick' ? 'closed eyes' : x.role === 'far' || FARM_SHOT_OWN_THIRD_[x.own] ? 'looking at another' : 'looking at another, smile'); };
   const sideAt = function (x, near) { return x.role === 'far' ? { x: 0.85, y: 0.38 } : { x: near, y: 0.5 }; };   /* 被放遠的人：靠邊、往上（看起來在後面） */
   const shift = extra && !extra2 ? 0.12 : 0, wide = extra2 ? 0.03 : 0;   /* 多一位旁人：兩人往左讓位，玩家留在畫面中間 */
   if (pair && !pairW) {   /* 她 × 玩家 */
