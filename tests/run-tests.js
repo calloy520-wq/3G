@@ -453,6 +453,12 @@ test('farm：原本一對的戀人——一對一提示詞知道另一半，三�
   const r = c.farmGroupChat('小紅', ['smith', 'carpenter'], '兩位好', { smith: { aff: 50 }, carpenter: { aff: 40 } }, { kind: 'couple', place: '鐵匠鋪' });
   assert.ok(sent[1].messages[0].content.includes('一對相愛多年的戀人') && sent[1].messages[1].content.includes('鐵匠鋪'));
   assert.strictEqual(r.lines.length, 2);
+  const nf = sent.length; c.farmGroupChat('小紅', ['qianmom', 'qiandau'], '兩位好', { qianmom: { aff: 50 }, qiandau: { aff: 40 } }, { kind: 'family', place: '黃金樓' });
+  const sf = sent[nf].messages[0].content;
+  assert.ok(sf.includes('錢家母女') && sf.includes('領養') && !sf.includes('相愛多年的戀人') && sent[nf].messages[1].content.includes('黃金樓'), '母女三人聊：照劇情寫成養母女、不寫成戀人');
+  sent = []; c.farmChat('小紅', 'qiandau', '寶兒好', { aff: 50, family: { id: 'qianmom', aff: 60, summary: '玩家常來梨樹下喝茶', turns: [{ u: '金鈴姊今天辛苦了', a: '還好' }] } });
+  const uq = sent[0].messages[1].content;
+  assert.ok(uq.includes('把你從小養大的娘') && uq.includes('錢金鈴那邊的近況') && uq.includes('玩家常來梨樹下喝茶') && !uq.includes('一對戀人'), '母女一對一聊天互通近況');
 });
 
 test('farm：群聊 AI 把代號寫成中文名字也認得', () => {

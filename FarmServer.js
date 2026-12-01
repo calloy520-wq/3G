@@ -843,7 +843,7 @@ function farmCoupleLine_(genId, partner) {
     '玩家想追你，就得連' + pn + '一起：你會顧及' + pn + '的感受，一開始可能吃點小醋、試探玩家是不是認真的，但不吵架、不拆散誰；好感高了，你和' + pn + '會一起接納玩家，願意三個人在一起（要娶就兩個一起娶）。' + farmPartnerNews_(pn, P);
 }
 /* 戀人互通記憶：另一半跟玩家一對一聊過什麼（你們無話不談，她會跟你說）。只當背景，不是剛剛發生的事 */
-function farmPartnerNews_(pn, P) {
+function farmPartnerNews_(pn, P, who) {
   const clean = function (v, n) { return String(v || '').replace(/[\u0000-\u001f<>【】]/g, ' ').trim().slice(0, n); };
   const sum = clean(P.summary, 300);
   const turns = (Array.isArray(P.turns) ? P.turns : []).slice(-3).map(function (t) {
@@ -851,9 +851,17 @@ function farmPartnerNews_(pn, P) {
     return u ? (t && t.t ? '[' + clean(t.t, 20) + '] ' : '') + '玩家對' + pn + '說：' + u + (a ? '／' + pn + '：' + a : '') : '';
   }).filter(Boolean);
   if (!sum && !turns.length) return '';
-  return '\n【另一半那邊的近況（背景，以前發生過的事，不是現在）：你和' + pn + '無話不談，她跟你提過玩家和她最近的相處】' +
+  return '\n【' + (who || '另一半') + '那邊的近況（背景，以前發生過的事，不是現在）：你和' + pn + '無話不談，她跟你提過玩家和她最近的相處】' +
     (sum ? pn + '記得的：' + sum + '。' : '') + (turns.length ? '她轉述的最近對話：' + turns.join('；') + '。' : '') +
     '（只在話題相關、或玩家提到' + pn + '時自然帶到，可以調侃、吃點小醋或替她說話；不要每句都提，不要逐字複述，不要當成剛剛在你面前發生的事。）';
+}
+/* 錢家母女（養母女）：住在一起、互通和玩家的近況，跟戀人一樣三人可以一起聊（Alsea 2026-12-01） */
+const FARM_FAMILY_ = { qianmom: 'qiandau', qiandau: 'qianmom' };
+function farmFamilyLine_(genId, fam) {
+  const pid = FARM_FAMILY_[genId]; if (!pid || !FARM_CAST_[pid]) return '';
+  const pn = FARM_CAST_[pid].name, P = fam && typeof fam === 'object' ? fam : {};
+  return (genId === 'qianmom' ? pn + '是你二十年前領養的女兒（沒有血緣，比親生的還親），' : pn + '是把你從小養大的娘（你是她領養的，沒有血緣，比親生的還親），') + '你們住在一起，聊天時會自然提到她。' +
+    (P.married ? pn + '也嫁給玩家了，你們是一家人。' : '你知道玩家也在和' + pn + '來往（' + pn + '對玩家的好感 ' + Math.round(Number(P.aff) || 0) + '）。') + farmPartnerNews_(pn, P, pn);
 }
 /* 錢家母女在黃金樓被封前（還沒有 qian 旗標）用不劇透的人設；treeEarly＝錢夫人另外補梨樹那段 */
 function farmPersona_(g, lore) {
@@ -979,6 +987,7 @@ function farmChat(name, genId, message, ctx) {
     c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 500) + (/照常反應/.test(String(c.reality)) ? '。' : '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。') : '',
     tier === 3 ? '' : farmRecentActs_(turns, nm, msg),
     farmCoupleLine_(genId, c.partner),
+    farmFamilyLine_(genId, c.family),
     farmLoanLine_(genId, c.loan),
     genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠里長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
     farmWhereLine_(genId, msg, c.where, c.place),
@@ -1030,7 +1039,7 @@ function farmDirOthers_(arr, allowed) {
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
   const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, FARM_PARTY_MAX_);
-  const bed = !!(ctx && ctx.kind === 'bed'), couple = !!(ctx && ctx.kind === 'couple'), feast = !!(ctx && ctx.kind === 'feast'), talk = couple || feast;
+  const bed = !!(ctx && ctx.kind === 'bed'), couple = !!(ctx && ctx.kind === 'couple'), family = !!(ctx && ctx.kind === 'family'), feast = !!(ctx && ctx.kind === 'feast'), talk = couple || family || feast;
   if (list.length < (bed ? 1 : 2)) throw new Error('要兩個人以上才能一起聊');
   const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
   const msg = farmPlayerMsg_(message);
@@ -1048,7 +1057,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     return '【' + id + '】' + g.name + '：' + (FARM_CARDS_[id] || {}).persona + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + farmHaremText_((FARM_CARDS_[id] || {}).harem) + FARM_HAREM_NOTE_ + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
   });
   const system = [
-    bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
+    bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : family ? '你同時扮演三國風格田園遊戲裡的錢家母女：錢金鈴和她二十年前領養的女兒錢寶兒（沒有血緣，比親生的還親），她們正和玩家三個人一起聊天（地點見下方）。母女倆知道彼此和玩家之間發生過的事，會像平常一樣拌嘴、吐槽、互相幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
     farmPlayerRule_(c.gender, false) + '所有登場人物都是成年人。',
     farmWorld_(c.gender),
     '每位角色照自己的個性與口吻回覆玩家，也可以互相接話、打趣或幫腔，像感情很好的一家人，讓氣氛熱鬧溫暖（不爭寵、不吃醋）；' + FARM_VARY_RULE_ + '每人 1～2 句、不超過 60 字' + '；括號裡的動作旁白用「她」，不要寫「我」。' + FARM_ROMANCE_RULE_(c.adult, c.gender, c.heat) + '不要跳出角色，不要說自己是 AI。',

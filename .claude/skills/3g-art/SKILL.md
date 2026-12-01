@@ -11,9 +11,9 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 ## 預設：走遊戲流程（Alsea 2026-12-01 定案）
 畫角色、聊天場景、事件 CG 時，**預設跟遊戲實際遊玩一樣**：聊天 AI（Gemini）寫她的回覆與場景小卡 → 導演 `farmDirect_` → NovelAI。不要自己手寫提示詞；Alsea 指定要手寫、或畫的是道具／建築／Q 版／UI 素材時，才用下面的 `nai-gen.js` 做法。
 ```
-node tools/story-img.js 輸出.png <代號[,代號…]> '玩家說的話' [--mode one|couple|spa|bed|feast] [--adult] [--third] [--place '地點'] [--time '春天 晚上 8:00'] [--with 代號,代號]
+node tools/story-img.js 輸出.png <代號[,代號…]> '玩家說的話' [--mode one|couple|family|spa|bed|feast] [--adult] [--third] [--place '地點'] [--time '春天 晚上 8:00'] [--with 代號,代號]
 ```
-- 聊天方式跟遊戲一樣五種：`one` 一對一（`farmChat`，`--with` 帶同框）、`couple` 和一對情侶一起聊（兩位，遊戲裡的情侶：smith＋carpenter、lengyue＋meier、tavern＋casino、doctor＋cuiwei）、`spa` 溫泉共浴群聊、`bed` 睡前共床、`feast` 香凝閣家宴；後四種走 `farmGroupChat`，地點預設照遊戲。
+- 聊天方式跟遊戲一樣六種：`one` 一對一（`farmChat`，`--with` 帶同框）、`couple` 和一對情侶一起聊（兩位，遊戲裡的情侶：smith＋carpenter、lengyue＋meier、tavern＋casino、doctor＋cuiwei）、`family` 錢金鈴＋錢寶兒母女三人聊、`spa` 溫泉共浴群聊、`bed` 睡前共床、`feast` 香凝閣家宴；後四種走 `farmGroupChat`，地點預設照遊戲。
 - 直接呼叫遊戲的 `farmChat`／`farmGroupChat` 與 `farmChatImage`（同一份 `FarmServer.js`＋`Api.js`），提示詞、導演、生圖參數和線上一樣；一次＝聊天 1 次＋導演 1 次（OpenRouter）＋1 張圖（V4.5 Full）。`--dry` 只跑聊天不出圖。
 - **兩個導演要確實切換**：第一人稱（預設）與第三人稱各一套指示與輸出格式（`FARM_DIRECTOR_POV_`／`FARM_DIRECTOR_THIRD_`），跟遊戲一樣只由視角決定；要第三人稱就加 `--third`，給 Alsea 的回報要寫明這張用哪個導演。主角外形預設創角造型 a，可用 `--look` 換。
 - 存檔背景用預設：好感 100、已成婚、前情「已成婚一段時間，感情穩定、彼此熟悉」；要改用 `--aff`、`--single`、`--summary`、`--turns` 逐張覆寫。第三人稱主角外形用 `--look`。

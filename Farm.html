@@ -3155,7 +3155,7 @@
     if (b.dataset.gtab) { var gt = b.dataset.gtab.split(':'); GEN_TAB = { id: gt[1], tab: gt[0] }; return openGeneral(gt[1]); }
     if (b.dataset.diary) return openDiary(b.dataset.diary);
     if (b.dataset.album) return openAlbum(b.dataset.album);
-    if (b.dataset.group) { GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : b.dataset.group === 'feast' ? 'feast' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
+    if (b.dataset.group) { GROUP_KIND = b.dataset.group === 'bed' ? 'bed' : b.dataset.group === 'couple' ? 'couple' : b.dataset.group === 'family' ? 'family' : b.dataset.group === 'feast' ? 'feast' : 'spa'; GROUP_IDS = b.dataset.group === '1' ? null : b.dataset.gids.split(','); return openGroupChat(); }
     if (b.dataset.gchat) return groupChat();
     if (b.dataset.scene) { closePanel(); return playScene(b.dataset.scene); }
     if (b.dataset.replay) { closePanel(); return replayScene(b.dataset.replay); }
@@ -3898,6 +3898,8 @@
     'tavern+casino': { name: '酒骰老相好', bonus: '兩人都嫁進門後，兩間鋪子每天分紅 1 貫' },
     'doctor+cuiwei': { name: '醫館與獵弓', bonus: '兩人都嫁進門後，每天早上送妳草藥 2、香菇 1' }
   };
+  var FAMILY_PAIRS = [['qianmom', 'qiandau']];   /* 母女（養母女），可以三人一起聊；不是戀人，不進 COUPLES（Alsea 2026-12-01） */
+  function familyOf(id) { for (var i = 0; i < FAMILY_PAIRS.length; i++) { var c = FAMILY_PAIRS[i]; if (c[0] === id) return c[1]; if (c[1] === id) return c[0]; } return null; }
   function partnerOf(id) { for (var i = 0; i < COUPLES.length; i++) { var c = COUPLES[i]; if (c[0] === id) return c[1]; if (c[1] === id) return c[0]; } return null; }
   function coupleKey(id) { var p = partnerOf(id); if (!p) return ''; for (var i = 0; i < COUPLES.length; i++) if (COUPLES[i].indexOf(id) >= 0) return COUPLES[i].join('+'); return ''; }
   /* 香凝閣的姑娘不收贖身費（2026-11-30 Alsea：溫晚棠的規矩是遇到真心的人一文錢都不收），改成證明真心：
@@ -4293,6 +4295,7 @@
       '<div class="btns">' + (brush ? lockBtn('說話', '她不想再理妳了，今天只能道歉') : '<button class="main" type="button" data-chat="' + id + '">說話</button>') +
       (T === 3 ? lockBtn('送禮', '她現在不收妳的東西') : '<button type="button" data-ggift="' + id + '">送禮</button>') +
       (!T && CP && gstate(CP).met && affTier(gstate(CP).aff) === 0 && (!CAST[CP].avail || CAST[CP].avail()) ? '<button type="button" data-group="couple" data-gids="' + id + ',' + CP + '">💞 和她們倆聊</button>' : '') +
+      (!T && familyOf(id) && gstate(familyOf(id)).met && affTier(gstate(familyOf(id)).aff) === 0 && (!CAST[familyOf(id)].avail || CAST[familyOf(id)].avail()) ? '<button type="button" data-group="family" data-gids="' + id + ',' + familyOf(id) + '">👩‍👧 和她們母女聊</button>' : '') +
       (T ? (T === 3 && st.sorryDay === S.day ? lockBtn('道歉', '今天已經道歉過了，明天再試') : '<button type="button" data-sorry="' + id + '">🙇 道歉</button>') : '') + '</div>';
     var html = tabs + (tab === 'chat' ? head : '<div class="npc"><img src="' + img + '" alt="" style="width:64px"><div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div></div></div>') +
       '<div class="scroll">' + body + '</div><div class="btns"><button type="button" data-close>離開</button></div>';
@@ -4333,7 +4336,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText() });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -5286,12 +5289,12 @@
   var GROUP_IDS = null, GROUP_KIND = 'spa';
   function groupIds() { return GROUP_IDS && GROUP_IDS.length ? GROUP_IDS.slice() : spaNow().slice(0, PARTY_MAX); }   /* 大溫泉人再多，群聊也最多 5 位 */
   function openGroupChat(note) {
-    var ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple' || GROUP_KIND === 'feast';
+    var ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple' || GROUP_KIND === 'family' || GROUP_KIND === 'feast';
     if (ids.length < (bed ? 1 : 2)) return toast('溫泉裡要有兩個人以上才能一起聊');
     var key = S.day + ':' + GROUP_KIND + ':' + ids.join(','); if (GROUP.key !== key) GROUP = { key: key, log: [], img: '' };
     var faces = ids.map(function (id) { var src = cp ? genImg(id, 'smile') : SRC['bath_' + id] || ROOT + 'chibi/bath/' + id + '.webp'; return '<div class="gface"><img src="' + src + '" alt=""' + faceAttr(id) + '><b>' + CAST[id].name + '</b><small>' + hearts(gstate(id).aff, true) + '</small></div>'; }).join('');
     var log = GROUP.log.slice(-10).map(function (l) { return '<p class="gl' + (l.who === 'me' ? ' me' : '') + '"><b>' + (l.who === 'me' ? '妳' : CAST[l.who].name) + '：</b>' + esc(l.t) + '</p>'; }).join('');
-    showPanel('<h2>' + (bed ? '🛏 睡前悄悄話' : GROUP_KIND === 'feast' ? '🏮 香凝閣家宴' : cp ? '💞 和她們倆聊' : '♨ 溫泉群聊') + '</h2><p class="chatwhere">' + (bed ? '🛏 妳家臥房・同床（' : GROUP_KIND === 'feast' ? '🏮 香凝閣・家宴（' : cp ? esc(placeShort(ids[0])) + '（' : '♨ 妳家溫泉・泡湯中（') + ids.map(function (id) { return CAST[id].name; }).join('、') + '＋妳，共 ' + (ids.length + 1) + ' 人）　' + clockText() + '</p>' +
+    showPanel('<h2>' + (bed ? '🛏 睡前悄悄話' : GROUP_KIND === 'feast' ? '🏮 香凝閣家宴' : GROUP_KIND === 'family' ? '👩‍👧 和她們母女聊' : cp ? '💞 和她們倆聊' : '♨ 溫泉群聊') + '</h2><p class="chatwhere">' + (bed ? '🛏 妳家臥房・同床（' : GROUP_KIND === 'feast' ? '🏮 香凝閣・家宴（' : cp ? esc(placeShort(ids[0])) + '（' : '♨ 妳家溫泉・泡湯中（') + ids.map(function (id) { return CAST[id].name; }).join('、') + '＋妳，共 ' + (ids.length + 1) + ' 人）　' + clockText() + '</p>' +
       '<div id="groupPic">' + (GROUP.img ? '<div style="text-align:center;margin:4px 0"><img src="' + GROUP.img + '" alt="" style="max-width:100%;max-height:34vh;border-radius:6px;border:1.5px solid #d4bf94"></div>' : '<div class="gfaces">' + faces + '</div>') + '</div>' +
       '<div class="scroll">' + (log || '<p class="pr">說句話，大家都會回妳；她們也會互相接話。每個人的好感、記憶照常累積。</p>') + (note ? '<p class="pr">' + esc(note) + '</p>' : '') +
       '<div class="login"><textarea id="groupIn" rows="2" maxlength="200" placeholder="對大家說……" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418"></textarea></div>' +
@@ -5303,7 +5306,7 @@
     var sc = panel.querySelector('.scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
   }
   function groupChat() {
-    var inp = document.getElementById('groupIn'), msg = (inp && inp.value || '').trim(), ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple', tag = bed ? '（睡前悄悄話）' : cp ? '（三人聊天）' : GROUP_KIND === 'feast' ? '（香凝閣家宴）' : '（溫泉群聊）';
+    var inp = document.getElementById('groupIn'), msg = (inp && inp.value || '').trim(), ids = groupIds(), bed = GROUP_KIND === 'bed', cp = GROUP_KIND === 'couple' || GROUP_KIND === 'family', tag = bed ? '（睡前悄悄話）' : cp ? '（三人聊天）' : GROUP_KIND === 'feast' ? '（香凝閣家宴）' : '（溫泉群聊）';
     if (!msg) return toast('先打一句話');
     if (ids.length < (bed ? 1 : 2)) return openGroupChat();
     var btn = panel.querySelector('[data-gchat]'); if (btn) { btn.disabled = true; btn.textContent = '大家想了想……'; }
