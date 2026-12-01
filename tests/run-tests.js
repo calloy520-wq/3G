@@ -1095,7 +1095,7 @@ test('生圖最小版：第三人稱多人每人一欄，主角欄＝主角外�
   c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: '泡湯', reply: '嗯', view: 'third', others: ['doctor'], look: { gender: 'f', base: 'a', body: 'black hair, amber eyes', outfit: 'blue hanfu' } });
   assert.strictEqual(sent.nai.prompt, '3girls, adult women, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', cowboy shot, hot spring, anime painting, pastel colors, masterpiece');
   assert.strictEqual(sent.nai.characters.length, 3);
-  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, black hair, 1.3::single white streak::, 1.3::very long hair::, 1.3::straight hair::, 1.3::blunt bangs::, grey eyes, huge breasts, nude, calm, on right');   /* 同框另一位也是黑髮：招牌髮型加權 */
+  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, black hair, 1.3::thick white streak::, 1.3::very long hair::, 1.3::straight hair::, 1.3::blunt bangs::, grey eyes, huge breasts, nude, calm, on right');   /* 同框另一位也是黑髮：招牌髮型加權 */
   assert.strictEqual(sent.nai.characters[2].prompt, 'girl, black hair, amber eyes, nude, in center, relaxing');
   assert.ok(/THIRD PERSON/.test(sent.sys) && /player_action/.test(sent.sys));
 });
@@ -1345,7 +1345,7 @@ test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的�
   assert.strictEqual(q.chars[1].uc, Y);
   assert.ok(!/::/.test(q.chars[0].prompt + q.chars[1].prompt));
   const r = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', others: [{ id: 'doctor', action: 'sitting' }, { id: 'meier', action: 'sitting' }] }, false, null);
-  assert.strictEqual(r.chars[0].uc, Y + ', single white streak, straight hair, blunt bangs');
+  assert.strictEqual(r.chars[0].uc, Y + ', thick white streak, straight hair, blunt bangs');
   assert.strictEqual(r.chars[1].uc, Y + ', single hair bun');
   assert.strictEqual(r.chars[2].uc, Y);
 });
