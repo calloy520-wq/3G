@@ -1927,6 +1927,15 @@ test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換�
   assert.ok(/data-fest="give"/.test(html) && /festMark\('newyear_give'\)/.test(html), '新春：玩家發紅包');
 });
 
+test('FarmServer.js 狄三娘照主線進度：黃金樓查封後不再說在黃金樓做事、第一章前不提還沒發生的事', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8');
+  const card = src.slice(src.indexOf('\n  scar: {', src.indexOf('const FARM_CARDS_')), src.indexOf('\n  qianmom: {', src.indexOf('const FARM_CARDS_')));
+  const persona = (card.match(/\n    persona: '([^']*)'/) || [])[1] || '';
+  assert.ok(persona && !/差役|砸主角的店/.test(persona), '人設本體不含第一、四章的事');
+  assert.ok(/byFlag: \{/.test(card) && /c1: '/.test(card) && /c4: '/.test(card) && /qian: '[^']*不當護院/.test(card), 'byFlag 補上');
+  assert.ok(/const more = g\.byFlag/.test(src) && /return g\.persona \+ more;/.test(src), 'farmPersona_ 會接 byFlag');
+});
+
 test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒、第四章不用先有同伴、等待期也有目標', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var DEBT_C2 = 3000;/.test(html));
@@ -1935,4 +1944,40 @@ test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒�
   assert.ok(/function lotCredit\(id\) \{[^\n]*LOTS\[id\]\.price <= 20000 && S\.money < LOTS\[id\]\.price/.test(html), '只賒 20 貫內的第一間、錢夠就付現');
   assert.ok(/if \(ids\.indexOf\('hongling'\) < 0\) ids\.push\('hongling'\)/.test(html), '燕紅綾一定能守店');
   ['c3_wait', 'c4_wait', 'c5_wait'].forEach(k => assert.ok(new RegExp("case '" + k + "': return '").test(html), k + ' 要有目標'));
+  const dh = html.slice(html.indexOf('function debtHelp()'), html.indexOf('function tastingHelp()'));
+  assert.ok(dh.length > 0 && !/出貨箱/.test(dh), '出貨箱已撤掉，還債提示不能再叫玩家放出貨箱');
+  assert.ok(!/里長/.test(html), '里長已改名鎮長');
+  assert.ok(/wives\.filter\(function \(x\) \{ return gstate\(x\)\.lastTalk === S\.day - 1; \}\)\[0\]/.test(html), '妻子好感滿了，昨天有聊的那位也能讓別人吃醋');
+  assert.ok(/else if \(!def\.nofeed\) a\.love = Math\.max\(0, \(a\.love \|\| 0\) - 3\);/.test(html), '蜂箱冬天休息不掉好感');
 });
+test('Farm.html 任務簿與角色支線：20 位都有兩個心願（第二個接第一個）、說話的人存在、要的東西和地點都有、存檔相容、上方小條可以釘', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const blk = html.slice(html.indexOf('  var SIDE_Q = {'), html.indexOf('  function sideWho(k)'));
+  const SIDE_Q = new Function('gstate', 'story', 'S', blk + '; return SIDE_Q;')(() => ({}), () => ({}), {});
+  const castIds = [...html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GENERALS = CAST;')).matchAll(/^    ([a-z]+): \{ name:/gm)].map(m => m[1]);
+  assert.strictEqual(castIds.length, 20);
+  assert.deepStrictEqual(Object.keys(SIDE_Q).sort(), castIds.concat(castIds.map(i => i + '_2')).sort());
+  castIds.forEach(i => assert.ok(SIDE_Q[i + '_2'].after === i && SIDE_Q[i + '_2'].aff === 70, i + ' 第二個心願接在第一個後面'));
+  const spots = html.slice(html.indexOf('  var HAND_SPOTS = {'), html.indexOf('  function handIds()'));
+  const hasGood = k => /^[hm]_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ':\\s+\\{ name:').test(html) : /^k_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ': \\{ name:').test(html) : new RegExp("\\['" + k + "', '").test(html) || new RegExp('\\n    ' + k + ':\\s+\\{ name:').test(html);
+  Object.keys(SIDE_Q).forEach(id => {
+    const q = SIDE_Q[id];
+    assert.ok(q.name && q.ask && q.hint && q.lines.length >= 4, id);
+    assert.ok(q.hand || q.give || q.stat, id + ' 要有目標');
+    if (q.hand) assert.ok(new RegExp('\\n    ' + q.hand + ": \\['").test(spots), id + ' 地點 ' + q.hand);
+    Object.keys(q.give || {}).concat(q.gift ? [q.gift[0]] : []).forEach(k => assert.ok(hasGood(k), id + ' 東西 ' + k));
+    q.lines.forEach(l => assert.ok(l[0] === 'narr' || l[0] === 'me' || castIds.includes(l[0]), id + ' 說話的人 ' + l[0]));
+    q.lines.forEach(l => assert.ok(!/尋歡|服侍/.test(l[1]), id));
+    if (q.with) assert.ok(castIds.includes(q.with), id + ' 同行的人');
+    q.lines.filter(l => l[0] === 'me').forEach(l => assert.ok(!/(^|[^\u2060])妳/.test(l[1]), id + ' 玩家對她說「妳」要加 \\u2060（男主角才不會換成你）：' + l[1]));
+    q.lines.concat([['', q.ask]]).forEach(l => (l[1].match(/姑娘/g) ? assert.ok(/姑、姑娘|貝殼給姑娘|……姑娘有心了/.test(l[1]), id + ' 姑娘要有男主角的換字：' + l[1]) : 0));
+  });
+  assert.ok(/if \(!d\.side \|\| typeof d\.side !== 'object'/.test(html) && /if \(typeof d\.track !== 'string'\) d\.track = '';/.test(html), 'migrate 補 side／track');
+  assert.ok(/qe\.hidden = !hg; if \(hg\) qe\.textContent = hg;/.test(html), '上方小條用 hudGoal');
+  assert.ok(/addEventListener\('click', openQuestBook\)/.test(html));
+  assert.ok(/\|\| sideCheck\(id, 1\)\);/.test(html) && /\|\| sideCheck\(id\); \}/.test(html), '送東西的支線接進「有劇情可以看」');
+  assert.ok(/ids\.map\(sideReadyOf\)\.filter\(Boolean\)/.test(html), '牽手到了地點有按鈕');
+  assert.ok(/storyPanel\(\{ place: place, fresh: true, others: others\.slice\(0, PARTY_MAX - 1\)[^\n]*, id, 'side', /.test(html) && /var KEEP_EV = \{[^}]*side: '心願'/.test(html), '完成畫一張回憶圖、收進相簿「📌 事件」');
+  assert.ok(load().FARM_EVENT_SCENES_ ? true : /\n  side: \{ outfit: '', expr:/.test(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8')), '伺服器有 side 場景');
+});
+

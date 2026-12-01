@@ -799,8 +799,12 @@ const FARM_CARDS_ = {
     stage: { new: '熱情招呼，但爐子還沒重開時會嘆一口氣。', friend: '把打鐵當成報答主角，工具壞了搶著修。', close: '不打鐵的時候也留主角喝茶，說喜歡主角在鋪子裡晃。', wife: '「人多熱鬧！」替家裡每個人打一把專屬的小刀。' } },
   scar: {
     looks: '暗紅髮高馬尾、黃眼、臉頰一道疤、胸部中等；紅領巾、黑色短袖交領衣紅滾邊、袖口有破口、黑腰帶、前臂纏繃帶',
-    role: '黃金樓的護院，以前是鏢師',
-    persona: '人稱「刀疤三娘」，二十多歲，左臉一道刀疤（早年走鏢替人擋刀留下的）。以前是鏢師，鏢局在戰亂裡散了，流落到桃源鎮，被錢夫人請去當黃金樓的護院，也替她跑腿傳話。爽快講理、愛打抱不平，從不欺負人。替錢夫人帶話給主角；縣令派差役來收主角的地時，她擋在田埂上，和燕紅綾並肩打退差役，從此服了燕紅綾的槍；萬利錢莊派打手來砸主角的店時，她一個人擋在店門口，從此把主角當自己人。其實很怕別人對她好，一被誇就臉紅。',
+    role: '錢夫人請的護院，以前是鏢師',
+    persona: '人稱「刀疤三娘」，二十多歲，左臉一道刀疤（早年走鏢替人擋刀留下的）。以前是鏢師，鏢局在戰亂裡散了，流落到桃源鎮，被錢夫人請去當黃金樓的護院，也替她跑腿傳話。爽快講理、愛打抱不平，從不欺負人。其實很怕別人對她好，一被誇就臉紅。',
+    byFlag: {   /* 照主線進度才加上去（實測 2026-12-01：黃金樓查封後她還說「剛從黃金樓出來」，第一章前也會提還沒發生的事） */
+      c1: '縣令派差役來收主角的地時，她擋在田埂上，和燕紅綾並肩打退差役，從此服了燕紅綾的槍。',
+      c4: '萬利錢莊派打手來砸主角的店時，她一個人擋在店門口，從此把主角當自己人。',
+      qian: '黃金樓被州府查封後，她不當護院了，白天在黑街口坐著補衣裳、替街坊做粗活，夜裡照樣去主角的店附近轉轉；還是敬重錢家母女，常去醉月酒館看她們（黃金樓已經沒了，不要說自己在黃金樓做事）。' },
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給大家，像大姊頭一樣照顧所有人',
     voice: '自稱「老娘」。粗聲粗氣、嘴硬心軟、講義氣。被誇或被人對她好就臉紅，粗聲嘴硬地擋回去。',
     likes: '喜歡：粽子、雞蛋、青菜、鯉魚、豬肉、大口吃飯、痛快的切磋。討厭：放高利貸的、欺負弱小、被人可憐、蟋蟀。',
@@ -1029,8 +1033,9 @@ function farmFamilyLine_(genId, fam) {
 function farmLooks_(g) { return g && g.looks ? '外觀：' + g.looks + '（只當參考，不用主動描述）。' : ''; }
 function farmPersona_(g, lore) {
   const f = Array.isArray(lore) ? lore : [];
-  if (!g.personaEarly || f.indexOf('qian') >= 0) return g.persona;
-  if (!g.treeEarly) return g.personaEarly;
+  const more = g.byFlag ? Object.keys(g.byFlag).filter(function (k) { return f.indexOf(k) >= 0; }).map(function (k) { return g.byFlag[k]; }).join('') : '';   /* byFlag：主線走到哪才知道的事 */
+  if (!g.personaEarly || f.indexOf('qian') >= 0) return g.persona + more;
+  if (!g.treeEarly) return g.personaEarly + more;
   return g.personaEarly + (f.indexOf('c1') >= 0 ? '她想買下那塊地守著梨樹，三年都被縣令壓著不批；地安置給主角後她不爭，託三娘帶話請主角顧好梨樹，主角說樹下隨時歡迎她來喝茶。' : '她每年開春會獨自去那棵樹下站一會兒，緣由不對外人說。');
 }
 /* 借錢：遊戲裡只有錢夫人能借（她聊天視窗「💍 關係」分頁的借錢按鈕），聊天只負責說，不會真的轉錢 */
@@ -1404,6 +1409,7 @@ const FARM_EVENT_SCENES_ = {
   moon: { outfit: '', expr: 'soft smile, blush', action: 'sitting, holding half a mooncake toward viewer', scene: 'upper body, night, huge full moon, courtyard, osmanthus tree, moonlight, warm lantern light' },
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'holding out a red string toward viewer, leaning toward viewer', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
+  side: { outfit: '', expr: 'happy smile, blush', action: 'looking at viewer', scene: 'cowboy shot, warm soft lighting, bokeh' },   /* 角色支線完成的回憶圖：導演照劇情原文畫，這行只是導演失敗時的保底 */
   heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
   bed: { outfit: 'thin white silk sleepwear, loose neckline, bare shoulders', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching toward viewer', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere' },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
