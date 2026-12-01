@@ -3163,6 +3163,7 @@
     if (b.dataset.replay) { closePanel(); return replayScene(b.dataset.replay); }
     if (b.dataset.hallscene) { closePanel(); return b.dataset.hallscene === hallScene() ? playHall(b.dataset.hallscene) : toast('這段劇情現在還看不到'); }   /* 只能播現在輪到的那一場 */
     if (b.dataset.artstyle) { try { localStorage.setItem('farm_style', b.dataset.artstyle); } catch (e) { /* 略過 */ } return openImgSettings(); }
+    if (b.dataset.artmodel) { try { localStorage.setItem('farm_model', b.dataset.artmodel); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.view) { try { localStorage.setItem('farm_view', b.dataset.view); } catch (e) { /* 略過 */ } return openImgSettings(); }
     if (b.dataset.albumzoom) return zoomImg(ALBUM[+b.dataset.albumzoom].d);
     if (b.dataset.chat) return chatGeneral(b.dataset.chat);
@@ -4379,7 +4380,7 @@
         var cp = document.getElementById('chatPic'); if (cp && !document.getElementById('imgRedo')) cp.insertAdjacentHTML('beforeend', redoBar(id));
       }
     }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'imgWait', go); var w = document.getElementById('imgWait'); if (w) { w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; w.id = ''; } var cp = document.getElementById('chatPic'); if (!document.getElementById('imgRedo')) { if (cp && cp.tagName !== 'IMG') cp.insertAdjacentHTML('beforeend', redoBar(id)); else if (w) w.insertAdjacentHTML('afterend', redoBar(id)); } })   /* 第一張就失敗（還沒有大圖）：按鈕接在失敗訊息後面 */
-      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null, seed: redo && redo.seed ? redo.seed : 0 }); })(0);
+      .farmChatImage(CLOUD.name, id, mood, scene || '', adultOn(), { style: artStyleSel(), model: artModelSel(), heat: heatSel(), msg: msg || '', reply: reply || '', place: chatPlace(id), time: (function () { var d = dateParts(); return d.season + '天 ' + clockText(); })(), view: viewMode(), look: avatarTags(), others: sameShot(id), turns: gstate(id).mem.turns.slice(0, -1).slice(-2), summary: gstate(id).mem.summary, card: card || null, prev: prevShot, direct: redo && redo.direct ? redo.direct : null, seed: redo && redo.seed ? redo.seed : 0 }); })(0);
   }
 
   /* ---------- 每回合生圖：開關存在這台裝置；圖片只存本機 IndexedDB，最多 30 張，可以一鍵清除 ---------- */
@@ -4473,6 +4474,7 @@
   function adultOn() { try { return localStorage.getItem('farm_adult') === '1'; } catch (e) { return false; } }
   function setAdult(v) { try { localStorage.setItem('farm_adult', v ? '1' : '0'); } catch (e) { /* 略過 */ } }
   /* 生圖畫風：甜美（預設）／動畫截圖風（anime），只存在這台裝置；舊版選過的華麗（glam）當成動畫 */
+  function artModelSel() { try { return localStorage.getItem('farm_model') === 'v45' ? 'v45' : 'v5'; } catch (e) { return 'v5'; } }   /* 生圖模型：V5（預設，2026-12-01 Alsea）／V4.5 */
   function artStyleSel() { try { var v = localStorage.getItem('farm_style'); return v === 'anime' || v === 'glam' ? 'anime' : 'sweet'; } catch (e) { return 'sweet'; } }
   function viewMode() { try { return localStorage.getItem('farm_view') === 'third' ? 'third' : 'pov'; } catch (e) { return 'pov'; } }
   function imgOn() { try { return localStorage.getItem('farm_chat_img') !== '0'; } catch (e) { return true; } }
@@ -4770,6 +4772,7 @@
       (imgOn() ? '' : '<details class="tip"><summary>視角、畫風（打開生圖才用得到）</summary>') + lookHtml + '<details class="tip"><summary>❓ 差在哪</summary><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p></details>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
       '<h3>畫風：' + (artStyleSel() === 'anime' ? '動畫' : '甜美') + '</h3><div class="btns"><button type="button" data-artstyle="sweet"' + (artStyleSel() === 'sweet' ? ' class="main"' : '') + '>🌸 甜美（預設）</button><button type="button" data-artstyle="anime"' + (artStyleSel() === 'anime' ? ' class="main"' : '') + '>🎬 動畫</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">甜美（預設）：柔光、粉嫩、日系插畫。動畫：像動畫截圖，電影感打光、景深、柔和光暈。只影響之後新畫的聊天圖、事件圖和「現在的我」，地圖上的小人與原本立繪不變。</p></details>' + (imgOn() ? '' : '</details>') +
+      '<h3>畫圖模型：' + (artModelSel() === 'v45' ? 'V4.5' : 'V5') + '</h3><div class="btns"><button type="button" data-artmodel="v5"' + (artModelSel() === 'v5' ? ' class="main"' : '') + '>✨ V5（預設）</button><button type="button" data-artmodel="v45"' + (artModelSel() === 'v45' ? ' class="main"' : '') + '>V4.5</button></div><p class="pr">V5 畫得比較細、多人比較不會混；V5 額度用完時會自動改用 V4.5。</p>' +
       (imgOn() ? adultHtml : '') +
       '<div class="btns"><button type="button" data-close>關閉</button></div>');
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
@@ -4783,7 +4786,7 @@
     var cut = LAST_CUT && LAST_CUT.at && Date.now() - LAST_CUT.at < 30000 ? LAST_CUT.text + '\n' : ''; LAST_CUT = null;   /* 剛播完的過場整段給導演 */
     var at = STORY_AT;
     if (at) place = at.place;
-    return { style: artStyleSel(), heat: heatSel(), view: viewMode(), place: place, time: d.season + '天 ' + (at && at.time || clockText()), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: at ? (at.others || []).filter(function (x) { return x !== id && CAST[x]; }).slice(0, PARTY_MAX - 1) : WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
+    return { style: artStyleSel(), model: artModelSel(), heat: heatSel(), view: viewMode(), place: place, time: d.season + '天 ' + (at && at.time || clockText()), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: at ? (at.others || []).filter(function (x) { return x !== id && CAST[x]; }).slice(0, PARTY_MAX - 1) : WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
   }
   function eventPanel(id, ev, title, text, btns, fixed) {   /* fixed：預先畫好的固定事件圖（assets/ 底下的路徑），不即時生圖 */
     var g = CAST[id], img = fixed ? ROOT + fixed : genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
@@ -5328,7 +5331,7 @@
           if (!res || !res.base64) return; GROUP.img = res.base64; GROUP.shot = res.shot ? Object.assign({ view: viewMode() }, res.shot) : null; imgStore(lines[0].id, res.base64);
           if (!veil.hidden && panel.querySelector('[data-gchat]')) openGroupChat();
         }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'gWait', go); var gw = document.getElementById('gWait'); if (gw) gw.textContent = '（圖沒畫出來）'; })
-          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), heat: heatSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, PARTY_MAX).map(function (l) { return l.id; }),
+          .farmChatImage(CLOUD.name, lines[0].id, lines[0].mood, scene || (bed ? 'bedroom, bed, night, candlelight' : cp ? '' : 'hot spring, steam'), adultOn(), { style: artStyleSel(), model: artModelSel(), heat: heatSel(), msg: msg, reply: lines.map(function (l) { return CAST[l.id].name + '：' + l.reply; }).join(' '), place: bed ? '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話' : cp ? chatPlace(lines[0].id) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(lines[0].id)), time: d0.season + '天 ' + clockText(), view: viewMode(), look: avatarTags(), others: lines.slice(1, PARTY_MAX).map(function (l) { return l.id; }),
             /* 接續上一張：群聊自己的上一張；睡前聊聊的第一張接同床事件圖（睡衣、臥房），沒有就給預設的被窩 */
             card: pos ? { pos: pos } : null,
             prev: shotSameView(GROUP.shot) || (bed && EV_SHOT && EV_SHOT.ev === 'bed' && EV_SHOT.day === S.day ? EV_SHOT.shot : null) }); })(0);

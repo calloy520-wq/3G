@@ -18,12 +18,13 @@
 //   --look '<JSON>'    主角外形（第三人稱用），格式同 Farm.html avatarTags()
 //   --name '玩家名'    聊天裡怎麼稱呼玩家（預設 阿禾）
 //   --style sweet|anime
+//   --model v45|v5     生圖模型，預設 v45（開發測試用 V4.5；遊戲線上預設 V5）
 //   --dry              只跑聊天 AI，不導演、不出圖（檢查用）
 // 一次＝聊天 1 次＋導演 1 次（OpenRouter）＋1 張圖（NovelAI V4.5 Full）。輸出旁的 .json 記下回覆、小卡、提示詞。
 const { execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const [, , out, idArg, msg, ...rest] = process.argv;
-if (!out || !idArg || !msg) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 23).join('\n')); process.exit(1); }
+if (!out || !idArg || !msg) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 24).join('\n')); process.exit(1); }
 const opt = { mode: 'one' };
 for (let i = 0; i < rest.length; i++) {
   const k = rest[i].replace(/^--/, '');
@@ -66,7 +67,7 @@ if (mode === 'one') {
   console.log('回覆：', reply); if (r.pos) console.log('站位：', JSON.stringify(r.pos));
 }
 if (opt.dry) { console.log('（--dry：不出圖）同框：', JSON.stringify(others)); process.exit(0); }
-const ctx = { style: opt.style || 'sweet', heat: 'std', msg, reply, place: placeImg, time: opt.time || '', view: opt.third ? 'third' : 'pov',
+const ctx = { style: opt.style || 'sweet', model: opt.model || 'v45',   /* 開發測試一律 V4.5（--model v5 才用 V5） */ heat: 'std', msg, reply, place: placeImg, time: opt.time || '', view: opt.third ? 'third' : 'pov',
   look: opt.look ? J(opt.look) : DEFAULT_LOOK, others, turns: mem.turns.slice(-2), summary: mem.summary, card };
 const img = realAi('farmChatImage', [name, lead, mood || 'smile', scene, !!opt.adult, ctx]);
 console.log(img.trim());
