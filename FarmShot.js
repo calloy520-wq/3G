@@ -363,7 +363,7 @@ const FARM_SHOT_POV_GAZE_ = {
   waist: ['cowboy shot, waist focus, from side', 'hand on own hip, looking at viewer', 'face focus, portrait'],
   back: ['upper body, from behind, back focus', 'back to viewer, looking back at viewer', ''],
   collarbone: ['close-up, collarbone focus, upper body', 'head tilt, head back, looking at viewer, collarbone, bare shoulders', 'lying on side, lying on stomach'],
-  face: ['1.3::close-up, face focus, portrait::', 'face close, looking at viewer', 'cowboy shot, full body, wide shot'],
+  face: ['1.4::close-up, face focus, portrait::', 'face close, looking at viewer', 'upper body, cowboy shot, full body, wide shot, hands'],
 };
 /* 回傳 { eyes 鏡頭, act 每位「一起做」的人的動作, expr 表情（空＝用她的 mood）, face 是否臉部特寫, uc, charUc } */
 function farmShotPovCore_(s, n) {
@@ -443,6 +443,7 @@ function farmShotPovCore_(s, n) {
   if (s.shot === 'touch') {
     if (!her) {
       const t = s.behind && /^(chest|belly)$/.test(s.part) ? ['upper body, from behind', 'back to viewer, looking back at viewer, blush, parted lips'] : s.behind && /^(hair|neck|shoulder|ear|waist)$/.test(s.part) ? ['upper body, from behind', 'back to viewer, blush'] : FARM_SHOT_POV_PART_[s.part] || FARM_SHOT_POV_PART_.cheek;   /* 玩家在她背後（梳頭、從後面親）：畫她的背影 */
+      if (lie && !s.behind && s.part === 'collarbone') return { eyes: 'close-up, from above, collarbone focus', act: farmShotJoin_('lying on back, on bed, head on pillow, head tilt, closed eyes, blush, parted lips, collarbone', water ? place : ''), expr: 'noblend', face: false, uc: 'pov hands, upside-down, head back, from below' };   /* 躺著被親／舔鎖骨：head back＋躺著 V4.5 三張全倒過來（2026-12-01 r2） */
       return { eyes: t[0], act: farmShotJoin_(t[1], /lying|sitting/.test(t[1]) ? '' : lie ? 'lying on back, on bed' : '', water ? place : ''), expr: 'noblend', face: /face focus/.test(t[0]), uc: lie ? 'pov hands, upside-down' : 'pov hands' };   /* 躺著被舔鎖骨：V4.5 常畫成頭下腳上（2026-12-01） */
     }
     /* 她對玩家做：嘴＝湊上來（不是嘴對嘴就不寫 incoming kiss）；手＝朝鏡頭伸手 */
