@@ -2484,7 +2484,7 @@
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (d.affY != null && typeof d.affY !== 'object') delete d.affY;
-    d.hands = Math.max(0, Math.min(3, Math.floor(Number(d.hands) || 0))); if (typeof d.handsN !== 'number') d.handsN = 0;   /* 僱的短工人數 0～3 */   /* 晨報「昨天最開心的人」的前一天好感快照；沒有就下個早上開始記 */
+    d.hands = Math.max(0, Math.min(3, Math.floor(Number(d.hands) || 0))); if (['buy', 'keep', 'off'].indexOf(d.replant) < 0) d.replant = 'buy'; if (typeof d.handsN !== 'number') d.handsN = 0;   /* 僱的短工人數 0～3 */   /* 晨報「昨天最開心的人」的前一天好感快照；沒有就下個早上開始記 */
     if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';
     if (!d.been || typeof d.been !== 'object') { d.been = {}; if (d.beach) d.been.beach = 1; if (d.hill) d.been.hill = 1; if (d.map) d.been[d.map] = 1; }   /* 去過的地圖：舊存檔照海邊、後山的紀錄補 */   /* 成人模式尺度膠囊（標準／大膽／全開），舊存檔＝標準 */
     if (!d.known || typeof d.known !== 'object') d.known = {};
@@ -2707,7 +2707,7 @@
     if (t === 's') return fieldAction(f.x, f.y);
     if (!VISIT && getT(P.x, P.y) === 's' && 'SXLnwEBUkCTNRZMQVJhIYPZ'.indexOf(t) < 0) return fieldAction(P.x, P.y);   /* 前面沒東西可做、腳下是田：處理腳下這格 */
     if (M.id === 'village' && festToday() && f.x >= FEST_AT.x - 1 && f.x <= FEST_AT.x + 2 && f.y >= FEST_AT.y - 1 && f.y <= FEST_AT.y + 1) return openFestival();   /* 點廣場中間的節慶攤（元宵晚上是燈謎攤） */
-    var hi = handAt(f.x, f.y); if (hi >= 0) return toast(HAND_NAMES[hi] + '：「' + HAND_TALK[hi][(S.day + Math.floor(S.minutes / 60)) % 3] + '」');
+    var hi = handAt(f.x, f.y); if (hi === 0) return openWorker(0); if (hi >= 0) return toast(HAND_NAMES[hi] + '：「' + HAND_TALK[hi][(S.day + Math.floor(S.minutes / 60)) % 3] + '」');
     var tprop = techPropAt(f.x, f.y); if (tprop) return toast(tprop.say);   /* 研發後多出來的水車、堆肥堆、帳桌、招牌 */
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined && M.decoList[M.deco[idx(f.x, f.y)]].stall && !stallOpen()) { /* 收攤的位置是空地 */ } else
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined) return tapDeco(M.decoList[M.deco[idx(f.x, f.y)]]);
@@ -2987,12 +2987,19 @@
       (HAS_GAS ? '<p class="pr">進度已存好。</p>' : '') +
       '<div class="btns">' + (fest ? '<button type="button" data-festopen="1">去逛' + fest.name + '</button>' : '') + '<button class="main" type="button" data-wake="1">起床</button></div>');
   }
-  /* 短工（Alsea 2026-12-01，紅果穿越經典橋段）：在鎮長府僱逃難來的鎮民幫忙，一人一天 30 文——對她們是一家幾天的飯錢，對妳是零頭。
+  /* 短工（Alsea 2026-12-01，紅果穿越經典橋段）：在鎮長府僱逃難來的鎮民幫忙，一人一天 30 文——對她們是一家好幾天的飯錢。
      每天早上先付工錢（錢不夠就少來幾個），照僱的順序各管一塊：阿桃嬸顧田、小滿顧動物、秀娘打雜（樹樁大石不碰）；收來的東西先補進店，剩的放背簍 */
-  var HANDS_MAX = 3, HAND_WAGE = 30, HAND_PTS = 10;
+  var HANDS_MAX = 3, HAND_WAGE = 200, HAND_PTS = 10;   /* 工錢 200（Alsea 2026-12-01：太便宜會太早自由） */
+  var REPLANT = { buy: '收完補種同一種（種子不夠就用妳的錢去買）', keep: '收完補種，但沒種子就空著', off: '不補種（妳自己決定種什麼）' };
   var HAND_NAMES = ['阿桃嬸', '小滿', '秀娘'], HAND_IMG = ['atao', 'xiaoman', 'xiuniang'];
   var HAND_SPOT = [{ x: 11, y: 7 }, { x: 13, y: 7 }, { x: 15, y: 7 }];   /* 白天站在田北邊（以前出貨箱那排）；圖 assets/chibi/hands/<代號>.webp */
   var HAND_TALK = [['菜都收好了，姑娘去忙吧！', '這籃最嫩，留給姑娘晚上煮。', '我家那口子說，從沒遇過這麼好的東家。'], ['水挑完啦！我力氣大著呢！', '姑娘，城裡的人都像妳這麼大方嗎？', '今天的工錢，我要給弟弟買雙新鞋！'], ['……田裡的草，拔乾淨了。', '姑娘種的菜，長得比別家好。', '謝謝姑娘收留我們。']];
+  var HAND_PANEL = false;
+  function openWorker(i) {
+    HAND_PANEL = true;
+    showPanel('<h2>🧑‍🌾 ' + HAND_NAMES[i] + '</h2><p>「' + esc(HAND_TALK[i][(S.day + Math.floor(S.minutes / 60)) % 3]) + '」</p>' + replantRow() +
+      '<p class="pr">她照每一格原本種的補。想換別的作物，就先改成「不補種」，自己種好新的再改回來。</p><div class="btns"><button type="button" data-close>好</button></div>');
+  }
   function handsToday() { return S.handsDay === S.day && S.minutes >= 360 && S.minutes < 1080 ? Math.min(S.handsN || 0, HANDS_MAX) : 0; }
   function handAt(x, y) { if (VISIT || !M || M.id !== 'farm') return -1; for (var i = 0; i < handsToday(); i++) if (HAND_SPOT[i].x === x && HAND_SPOT[i].y === y) return i; return -1; }
   function drawHands() {
@@ -3007,7 +3014,7 @@
       ctx.fillStyle = 'rgba(92,62,36,0.85)'; ctx.fillRect(bx - tw / 2, by - h - 15 - bob, tw, 13); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(HAND_NAMES[i], bx, by - h - 5 - bob); ctx.textAlign = 'left';
     }
   }
-  var HAND_SAY = ['三十文？姑娘，這夠我們一家吃三天了！', '姑娘心好，田交給我們，妳放心去鎮上忙。', '家裡孩子今天能吃上白米飯了，謝謝姑娘。', '工錢給得這麼爽快，鎮上找不到第二家。'];
+  var HAND_SAY = ['兩百文？姑娘，這夠我們一家吃好幾天了！', '姑娘心好，田交給我們，妳放心去鎮上忙。', '家裡孩子今天能吃上白米飯了，謝謝姑娘。', '工錢給得這麼爽快，鎮上找不到第二家。'];
   function handsMorning() {
     var want = Math.max(0, Math.min(HANDS_MAX, S.hands || 0)); if (!want) return '';
     var n = Math.min(want, Math.floor(S.money / HAND_WAGE));
@@ -3016,10 +3023,19 @@
     var got = {}, shelf = 0, out = [];
     var take = function (k, q) { got[k] = (got[k] || 0) + q; };
     /* 阿桃嬸管田：收成 → 澆水 */
-    var pts = HAND_PTS, h = 0, w = 0;
-    Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pts <= 0 || !plotReady(pl)) return; pts--; h++; take(pl.crop, 1); addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false; });
+    /* 她們借妳的工具用：水壺每升一級多做 3 件（阿桃嬸），斧頭、十字鎬每升一級多撿 1 份木料、石料（秀娘） */
+    var pts = HAND_PTS + 3 * Math.max(0, toolLv('can') - 1), h = 0, w = 0, rp = 0, bought = {}, noSeed = {}, mode = REPLANT[S.replant] ? S.replant : 'buy';
+    Object.keys(S.plots).forEach(function (k) {
+      var pl = S.plots[k]; if (pts <= 0 || !plotReady(pl)) return; pts--; h++;
+      var c = pl.crop; take(c, 1); addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false;
+      if (mode === 'off' || CROPS[c].seasons.indexOf(seasonIdx()) < 0) return;   /* 換季了不補種，免得種下去就枯 */
+      if (!(S.seeds[c] > 0) && mode === 'buy' && S.money >= seedPrice(c)) { S.money -= seedPrice(c); S.seeds[c] = (S.seeds[c] || 0) + 1; bought[c] = (bought[c] || 0) + 1; }
+      if (S.seeds[c] > 0) { S.seeds[c]--; pl.crop = c; pl.age = 0; rp++; } else noSeed[c] = 1;
+    });
     Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pts > 0 && pl.till && pl.crop && !pl.wet && !plotReady(pl)) { pl.wet = true; pts--; w++; } });
-    out.push(HAND_NAMES[0] + '顧田：' + ([h ? '收成 ' + h + ' 株' : '', w ? '澆水 ' + w + ' 株' : ''].filter(Boolean).join('、') || '田裡沒什麼活'));
+    var buyTxt = Object.keys(bought).map(function (c) { return CROPS[c].name + '種子 ' + bought[c] + ' 包（' + fmtMoney(bought[c] * seedPrice(c)) + '）'; }).join('、');
+    out.push(HAND_NAMES[0] + '顧田：' + ([h ? '收成 ' + h + ' 株' : '', rp ? '補種 ' + rp + ' 株' : '', w ? '澆水 ' + w + ' 株' : ''].filter(Boolean).join('、') || '田裡沒什麼活') +
+      (buyTxt ? '（幫妳買了' + buyTxt + '）' : '') + (Object.keys(noSeed).length ? '（' + Object.keys(noSeed).map(function (c) { return CROPS[c].name; }).join('、') + '沒種子了，先空著）' : ''));
     if (n >= 2) {   /* 小滿管動物：割草當草料 → 餵 → 收蛋奶毛 */
       pts = HAND_PTS; S.mat.grass += 6; var fed = 0, col = 0;
       S.animals.forEach(function (a) { if (pts > 0 && !a.fed && S.mat.grass > 0) { a.fed = true; S.mat.grass--; pts--; fed++; } });
@@ -3033,8 +3049,8 @@
         var D = DEBRIS[S.debris[k].k]; if (pts <= 0 || !D || D.hp > 1) return;
         Object.keys(D.give).forEach(function (m) { S.mat[m] = (S.mat[m] || 0) + D.give[m]; }); delete S.debris[k]; pts--; c++;
       });
-      S.mat.wood += 3; S.mat.stone += 3;
-      out.push(HAND_NAMES[2] + '打雜：' + (c ? '清了 ' + c + ' 處雜草碎石、' : '') + '從後山撿回木料 3、石料 3');
+      var gw = 3 + Math.max(0, toolLv('axe') - 1), gs = 3 + Math.max(0, toolLv('pick') - 1); S.mat.wood += gw; S.mat.stone += gs;
+      out.push(HAND_NAMES[2] + '打雜：' + (c ? '清了 ' + c + ' 處雜草碎石、' : '') + '從後山撿回木料 ' + gw + '、石料 ' + gs);
     }
     Object.keys(got).forEach(function (k) {   /* 收來的東西先補進收這類貨的店，放不下的進背簍 */
       Object.keys(S.shops || {}).forEach(function (id) {
@@ -3051,7 +3067,11 @@
     var n = Math.max(0, Math.min(HANDS_MAX, S.hands || 0));
     return '<h3>僱短工</h3><p class="pr">程婉：「鎮上有幾戶逃難來的，有份工就能吃飽。妳田裡忙不過來，就僱她們吧。」一人一天 ' + HAND_WAGE + ' 文，天亮前就把活做完：' + HAND_NAMES[0] + '顧田（收成、澆水）、' + HAND_NAMES[1] + '顧動物（割草、餵食、收蛋奶毛）、' + HAND_NAMES[2] + '打雜（清雜草碎石、從後山撿木料石料；樹樁和大石留給妳）。收來的東西先補進妳店裡。</p>' +
       '<div class="row"><span class="nm">現在僱了 ' + n + '／' + HANDS_MAX + ' 位' + (n ? '<br><span class="pr">' + HAND_NAMES.slice(0, n).join('、') + '・每天 ' + n * HAND_WAGE + ' 文</span>' : '') + '</span>' +
-      '<button type="button" data-hands="-1"' + (n ? '' : ' disabled') + '>少一位</button><button type="button" class="main" data-hands="1"' + (n < HANDS_MAX ? '' : ' disabled') + '>多僱一位</button></div>';
+      '<button type="button" data-hands="-1"' + (n ? '' : ' disabled') + '>少一位</button><button type="button" class="main" data-hands="1"' + (n < HANDS_MAX ? '' : ' disabled') + '>多僱一位</button></div>' + (n ? replantRow() : '');
+  }
+  function replantRow() {   /* 交代阿桃嬸怎麼補種：鎮長府、田邊點她都能改 */
+    var m = REPLANT[S.replant] ? S.replant : 'buy';
+    return '<p class="pr">交代' + HAND_NAMES[0] + '：</p><div class="btns" style="flex-wrap:wrap">' + Object.keys(REPLANT).map(function (k) { return '<button type="button" data-replant="' + k + '"' + (m === k ? ' class="main" disabled' : '') + '>' + REPLANT[k] + '</button>'; }).join('') + '</div>';
   }
   /* 晨報「昨天最開心的人」（Alsea 2026-12-01）：跟前一天早上記下的好感（S.affY）比，漲最多的那位＋她的一句固定台詞；不叫 AI、不靠伺服器 */
   function happiestYesterday() {
@@ -3080,7 +3100,7 @@
   /* 手機：按「動作」是 pointerdown 就開視窗，手指放開時的 click 會落在新視窗的按鈕上；剛打開的 0.45 秒內不接受點擊 */
   var panelOpenedAt = 0;
   function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.classList.remove('book', 'dating'); panel.style.background = ''; panel.innerHTML = gx(html); veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); panel.scrollTop = 0; }   /* 手機上不要因為對準按鈕就捲到最下面 */
-  function closePanel() { if (lockPanel) return; veil.hidden = true; CHAT_NOW = null; GROUP.img = ''; save(); }
+  function closePanel() { if (lockPanel) return; HAND_PANEL = false; veil.hidden = true; CHAT_NOW = null; GROUP.img = ''; save(); }
   panel.addEventListener('click', function (e) {
     var zi = e.target.closest('img'); if (zi && ((zi.dataset.zoom && (!zi.classList.contains('icard') || zi.closest('[data-rhead]'))) || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -3181,6 +3201,7 @@
     }
     if (b.dataset.repay) return repay(b.dataset.repay);
     if (b.dataset.npcsell) return sellTo(b.dataset.npcsell);
+    if (b.dataset.replant) { S.replant = b.dataset.replant; save(); return HAND_PANEL ? openWorker(0) : openNpc('mayor', '好，我會轉告阿桃嬸。'); }
     if (b.dataset.hands) { S.hands = Math.max(0, Math.min(HANDS_MAX, (S.hands || 0) + (+b.dataset.hands))); save(); return openNpc('mayor', +b.dataset.hands > 0 ? '好，我明天一早就叫她們去妳田裡。' : '知道了，我跟她們說一聲。'); }
     if (b.dataset.haggle) return startHaggle(b.dataset.haggle);
     if (b.dataset.hmove) return haggleMove(b.dataset.hmove);
@@ -3386,6 +3407,7 @@
     return '<div class="npc">' + (src ? '<img src="' + src + '" alt="">' : '') + '<div class="say"><div class="who">' + n.name + '<small>' + n.title + '</small></div>' + esc(say || n.lines[Math.floor(Math.random() * n.lines.length)]) + '</div></div>';
   }
   function openNpc(id, say) {
+    HAND_PANEL = false;
     if (LOTS[id]) return openLot(id);
     if (!NPC[id]) return;
     if (!say && storyCheck('npc:' + id)) return;
