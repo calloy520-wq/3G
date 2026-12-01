@@ -1940,7 +1940,7 @@
       st.step = 'end'; st.lord = 1; S.rep = (S.rep || 0) + 30;
       storyDone('終章　桃源鎮主：買下了整個桃源鎮');
       banner('👑 桃源鎮主', '恭喜！買下了整個桃源鎮');
-      storyPanel({ place: '桃源鎮節慶廣場，張燈結綵，宴席上滿桌酒菜', time: '傍晚', others: ['mayor', 'scar', 'hongling'].filter(function (x) { return x !== (sp || 'mayor'); }) }, sp || 'mayor', 'feast', '桃源鎮主', '全鎮張燈結綵，為妳辦了三天三夜的宴席。<br><br>（這是第一部的結局。往後的日子，就在桃源鎮慢慢過吧。）');
+      storyPanel({ place: '桃源鎮節慶廣場，張燈結綵，宴席上滿桌酒菜', time: '傍晚', others: ['mayor', 'scar', 'hongling'].filter(function (x) { return x !== (sp || 'mayor'); }) }, sp || 'mayor', 'feast', '桃源鎮主', '全鎮張燈結綵，為妳辦了三天三夜的宴席。<br><br>（這是第一部的結局。往後的日子，就在桃源鎮慢慢過吧。）', 'cg/ending.webp');
     });
   }
   /* ---------- 節慶：固定日子，鎮上掛燈籠，到村口廣場或選單「節慶」參加，一年一次 ---------- */
@@ -2064,7 +2064,7 @@
   var LAST_CUT = null;
   /* 主線事件圖：用劇情裡的地點、時間、同框的人，不要用角色當下散步的地點（導演實測 2026-11-29） */
   var STORY_AT = null, EV_SHOT = null;
-  function storyPanel(at, id, ev, title, text) { STORY_AT = at; eventPanel(id, ev, title, text); STORY_AT = null; }
+  function storyPanel(at, id, ev, title, text, fixed, btns) { STORY_AT = at; eventPanel(id, ev, title, text, btns, fixed); STORY_AT = null; }   /* 章節結尾：fixed＝預先畫好的大圖 assets/cg/ */
   function cutText(lines) {
     return lines.map(function (L) {
       if (L.title) return '【' + L.title + '】' + (L.t || '');
@@ -2115,7 +2115,7 @@
   function storyDone(text) { var st = story(); st.log = (st.log || []).concat([text]).slice(-20); }
   function storyHook(ev) {
     var st = story();
-    if (ev === 'shop' && st.step === 'c2_shop') { storyDone('第二章　第一桶金：開了第一家店'); st.step = 'c3_wait'; st.at = S.day + 2; banner('📜 第二章完成', '開了第一家店！'); }
+    if (ev === 'shop' && st.step === 'c2_shop') { storyDone('第二章　第一桶金：開了第一家店'); st.step = 'c3_wait'; st.at = S.day + 2; banner('📜 第二章完成', '開了第一家店！'); return true; }
   }
   /* 劇情觸發點：進鎮、開店家、早上起床、還清債 */
   function storyCheck(where) {
@@ -2188,7 +2188,7 @@
       st.step = 'c2_debt'; S.rep = (S.rep || 0) + 10; addAff('hongling', 20); addAff('seed', 10);
       storyDone('第一章　不速之客：錢夫人想買妳的地，那是她當年撿到寶兒的梨樹下；燕紅綾打贏刀疤三娘，原來三娘是為了姊妹們欠錢莊的債'); gstate('scar').met = true;
       banner('📜 第一章完成', '鎮上聲望 +10・燕紅綾好感 +20');
-      storyPanel({ place: '妳農場的茅草屋前，燕紅綾剛用長槍打敗刀疤三娘', time: '白天', others: ['scar'] }, 'hongling', 'duel', '赤焰槍將', '鎮上都在傳，那個種田的姑娘請得動女將軍。<br><br>（燕紅綾現在可以邀請加入了。下一步：還清安家錢。）');
+      storyPanel({ place: '妳農場的茅草屋前，燕紅綾剛用長槍打敗刀疤三娘', time: '白天', others: ['scar'] }, 'hongling', 'duel', '赤焰槍將', '鎮上都在傳，那個種田的姑娘請得動女將軍。<br><br>（燕紅綾現在可以邀請加入了。下一步：還清安家錢。）', 'cg/ch1.webp');
     });
   }
   function storyC2() {
@@ -2227,7 +2227,7 @@
       st.step = 'c4_wait'; st.at = S.day + 4; st.fame = 1; S.rep = (S.rep || 0) + 10; addAff('mayor', 10);
       storyDone('第三章　大小姐的醋意：試吃會收服了吃醋的錢寶兒'); gstate('qiandau').met = true;
       banner('📜 第三章完成', '店鋪名氣大增：客人永久 +20%・聲望 +10');
-      storyPanel({ place: '里長府前的廣場，妳的店辦試吃會，桌上擺滿妳做的點心', time: '白天', others: ['qiandau', 'seed'] }, 'mayor', 'feast', '試吃會大成功', '人群裡有人喊：「老闆娘，明天還有嗎？」全場都笑了。<br><br>（店裡客人永久 +20%。）');
+      storyPanel({ place: '里長府前的廣場，妳的店辦試吃會，桌上擺滿妳做的點心', time: '白天', others: ['qiandau', 'seed'] }, 'mayor', 'feast', '試吃會大成功', '人群裡有人喊：「老闆娘，明天還有嗎？」全場都笑了。<br><br>（店裡客人永久 +20%。）', 'cg/ch3.webp');
     });
   }
   function storyC4() {
@@ -2278,7 +2278,7 @@
       MAPS.farm = buildFarm(S.houseLv || 1, true); clearUnderBuildings(); if (M && M.id === 'farm' && !VISIT) M = MAPS.farm;   /* 工寮蓋好了；工寮底下的擺設收回布置袋 */
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘帶廟裡的姊妹們來農場做工');
       banner('📜 第四章完成', '破廟姊妹們來幫工：選單→姊妹們，指派她們的工作');
-      storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（破廟的姊妹們住進農場旁的工寮，每天幫妳工作：下田、織布、做飯、顧店、採集，由妳指派（選單→姊妹們）。可以和三娘聊天、邀請、甚至結婚了。）');
+      storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」<br><br>（破廟的姊妹們住進農場旁的工寮，每天幫妳工作：下田、織布、做飯、顧店、採集，由妳指派（選單→姊妹們）。可以和三娘聊天、邀請、甚至結婚了。）', 'cg/ch4.webp');
     });
   }
   function storyC5() {
@@ -2310,7 +2310,7 @@
       st.step = 'c6_deeds'; st.c6at = S.day + 2; S.rep = (S.rep || 0) + 15; addAff('mayor', 15);
       storyDone('第五章　縣令的算盤：州府撤了縣令，准許收購地契');
       banner('📜 第五章完成', '解鎖：收購地契（里長府）');
-      storyPanel({ place: '里長府大堂，程婉手上拿著州府蓋大紅官印的批文', time: '白天', others: [] }, 'mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳拿命拚來的。」<br><br>（到里長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）');
+      storyPanel({ place: '里長府大堂，程婉手上拿著州府蓋大紅官印的批文', time: '白天', others: [] }, 'mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳拿命拚來的。」<br><br>（到里長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）', 'cg/ch5.webp');
     });
   }
   function buildVillage() {
@@ -3144,8 +3144,10 @@
     if (b.dataset.stypeset) {
       var tp = b.dataset.stypeset.split(':'), first = !shopOf(tp[0]).named;
       shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true;
-      if (first) { banner('🏪 開張大吉！', LOTS[tp[0]].name + '的' + SHOP_TYPES[tp[1]].name + '開張了'); storyHook('shop'); }
+      var c2 = false;
+      if (first) { banner('🏪 開張大吉！', LOTS[tp[0]].name + '的' + SHOP_TYPES[tp[1]].name + '開張了'); c2 = storyHook('shop'); }
       save(); cloudSave();   /* 劇情推進（第二章完成）之後才存，雲端才會記到 */
+      if (c2) return storyPanel({ place: '桃源鎮大街，妳的新店開張，門口掛紅綵、放鞭炮', time: '白天', others: ['seed'] }, 'mayor', 'shop', '開張大吉', '鞭炮聲裡，程婉和青禾擠在人群最前面替妳拍手。<br><br>（把貨上架，明天早上就有收入。）', 'cg/ch2.webp', '<button class="main" type="button" data-lot="' + tp[0] + '">去上架</button>');
       return openLot(tp[0], first ? '開張了！把貨上架，明天早上就有收入。' : '改成' + SHOP_TYPES[tp[1]].name + '了。');
     }
     if (b.dataset.stock) return stockShop(b.dataset.stock);

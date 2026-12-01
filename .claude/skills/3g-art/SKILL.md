@@ -103,3 +103,8 @@ node --check Api.js && node tests/run-tests.js
 - 負面詞：`hairclip, earrings, brown hair, short hair`；多人同框時她的角色負面詞擋對方的特徵（例：`white streak`），對方擋 `gradient hair, blue hair, purple hair`。
 - 多人接吻（V4.5 Full，`--chars` 每人寫 `mutual#kiss`）：要看到身體時主提示詞用 `cowboy shot, standing, bodies turned toward viewer, full torso visible, navel, thighs`，負面詞 `close-up, portrait, cropped torso, head out of frame`。只畫接吻、全員成年。
 
+
+## 章節結尾大圖（2026-12-01）
+- 主線第一～五章與終章結尾用預先畫好的固定圖 `assets/cg/ch1～ch5.webp`、`ending.webp`（`storyPanel(..., 'cg/xx.webp')`，不即時生圖）；家宴是 `cg/feast.webp`。橫圖 1216×832 轉 WebP q80，約 100～150KB。
+- V5 多人：每人一個 `--chars`＋座標，5 人一次就準。**20 人同框也可以**：1472×704、兩排各 10 人（y 0.35／0.7，x 從 0.06 每格約 0.098），每人只寫 4～6 個招牌特徵（太長會互相干擾），負面詞加 `border, letterboxed, white border, frame`；誰跟誰長得像就在該人 uc 擋對方特徵（例：尹玲瓏 uc `mask, hood`）。提示詞見 `/mnt/project-files/qa/chapter-cg/`。
+- 終章定稿（Alsea 選；三娘 Q 版易畫成黑皮，她的 chars 加 `fair skin`、uc `dark skin, tan, dirty, bruise`）：Q 版 3 頭身圍圈俯視，`1.3::chibi::, super deformed, three heads tall`、`standing in a tight circle, from above, looking up at viewer, round banquet table in center`，20 人座標排在半徑約 0.32 的圓上（太大中間會空）、1024×1024。

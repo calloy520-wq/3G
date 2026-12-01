@@ -360,90 +360,122 @@ function farmTakeMail(name, pin) {
 // ---------- 武將對話（OpenRouter）：人設放在伺服器端；記憶＝長期摘要＋最近 2 回合完整對話，由前端存在玩家存檔 ----------
 // 角色表：名字＋長相（外觀的唯一正本，每回合生圖用）；個性在下面的 FARM_CARDS_。所有角色都是成年女性
 /* look＝角色欄外觀（髮色、髮型、眼睛、胸部大小，最多一個身上特徵）；outfit／expr＝平常的衣服與表情（導演沒寫時用） */
+/* gear＝招牌配件（髮飾、頭巾、面罩、繃帶…，照立繪；2026-12-01 Alsea 定）：只在穿平常衣服、不親密的畫面加上；親密、泡湯、同床、換了衣服都不帶 */
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, young adult, anime, beautiful face, delicate features, fair skin, porcelain skin, detailed eyes, long eyelashes';
 const FARM_CAST_ = {
   hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'],
     look: 'red hair, high ponytail, orange eyes, medium breasts',
     outfit: 'chinese clothes, pink hanfu, crossed collar, red sash, gold shoulder armor',
+    gear: 'gold hair ornament',
     expr: 'confident smile' },
   xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'],
-    look: 'silver hair, half updo, blue eyes, medium breasts',
+    look: 'silver hair, half updo, blue eyes, small breasts',
     outfit: 'chinese clothes, white hanfu, light blue trim, silver embroidery, silver sash',
+    gear: 'forehead mark, silver hair ornament',
     expr: 'gentle smile' },
   cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'],
-    look: 'brown hair, high ponytail, green eyes, medium breasts',
+    look: 'brown hair, high ponytail, green eyes, large breasts',
     outfit: 'chinese clothes, green and white hanfu, short sleeves, leather bracer',
+    gear: 'green hair ribbon, quiver on back',
     expr: 'smile' },
   seed: { name: '蘇青禾', moods: ['smile'],
     look: 'brown hair, low ponytail, green eyes, medium breasts',
     outfit: 'chinese clothes, light green hanfu, wide sleeves, white apron',
+    gear: 'green hair ribbon, straw hat on back',
     expr: 'gentle smile' },
   ranch: { name: '秦牧歌', moods: ['smile'],
     look: 'orange hair, side braid, amber eyes, medium breasts',
     outfit: 'chinese clothes, brown vest, floral embroidery, white hanfu, rolled up sleeves, blue sash',
+    gear: 'blue bandana',
     expr: 'grin' },
   carpenter: { name: '公輸妍', moods: ['smile'],
     look: 'black hair, high bun, grey eyes, medium breasts',
     outfit: 'chinese clothes, dark blue hanfu, short sleeves, pink apron',
+    gear: 'white headband, hair stick',
     expr: 'smirk' },
   mayor: { name: '程婉', moods: ['smile'],
-    look: 'dark green hair, single hair bun, amber eyes, medium breasts',
+    look: 'dark green hair, single hair bun, amber eyes, large breasts',
     outfit: 'chinese clothes, dark green hanfu, wide sleeves, white collar',
+    gear: 'green hairpin',
     expr: 'gentle smile' },
   tavern: { name: '柳如煙', moods: ['smile'],
-    look: 'black hair, wavy hair, half updo, purple eyes, medium breasts',
+    look: 'black hair, wavy hair, half updo, purple eyes, large breasts',
     outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
+    gear: 'gold hairpin, earrings',
     expr: 'smile' },
   casino: { name: '尹玲瓏', moods: ['smile'],
-    look: 'silver hair, very long hair, double bun, yellow eyes, medium breasts',
+    look: 'silver hair, very long hair, double bun, yellow eyes, large breasts',
     outfit: 'chinese clothes, black chinese dress, mandarin collar, chinese knot buttons, gold dragon embroidery, wide sleeves',
+    gear: 'yellow hair ribbons',
     expr: 'smug, smile' },
   black: { name: '影娘', moods: ['smile'],
     look: 'dark purple hair, straight hair, purple eyes, medium breasts',
     outfit: 'dark purple cloak, chinese clothes, black hanfu',
+    gear: 'hood up, black mouth mask',
     expr: '' },
   xiangning: { name: '沈香凝', moods: ['smile'],
     look: 'black hair, half updo, red eyes, medium breasts',
     outfit: 'chinese clothes, crimson hanfu, white inner robe, white wide sleeves',
+    gear: 'black hair bow, gold hairpin',
     expr: 'gentle smile' },
   meier: { name: '蘇媚兒', moods: ['smile'],
-    look: 'pink hair, one side up, yellow eyes, medium breasts',
+    look: 'pink hair, one side up, yellow eyes, large breasts',
     outfit: 'dancer, pink crop top, bare shoulders, midriff, navel, see-through sleeves, gold armlet, gold bracelet',
+    gear: 'hair bell, gold choker',
     expr: 'one eye closed, smile' },
   lengyue: { name: '冷月', moods: ['smile'],
     look: 'black hair, straight hair, light purple eyes, small breasts',
-    outfit: 'chinese clothes, black chinese dress, mandarin collar, silver trim, black shawl, see-through sleeves',
+    outfit: 'chinese clothes, black chinese dress, mandarin collar, silver trim, see-through grey sleeves',
+    gear: 'crescent moon hair ornament',
     expr: 'expressionless' },
   scar: { name: '狄三娘', moods: ['smile'],
     look: 'dark red hair, high ponytail, yellow eyes, scar on cheek, medium breasts',
     outfit: 'chinese clothes, black hanfu, crossed collar, short sleeves, torn clothes, red trim, black sash',
+    gear: 'red neckerchief, bandaged forearms',
     expr: 'confident smile' },
   qianmom: { name: '錢金鈴', moods: ['smile'],
-    look: 'black hair, single hair bun, amber eyes, mole under eye, large breasts',
+    look: 'black hair, single hair bun, amber eyes, mole under eye, huge breasts',
     outfit: 'chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl',
+    gear: 'gold hairpin',
     expr: 'gentle smile' },
   qiandau: { name: '錢寶兒', moods: ['smile'],
-    look: 'black hair, double bun, orange eyes, medium breasts',
+    look: 'black hair, double bun, blunt bangs, orange eyes, small breasts',
     outfit: 'chinese clothes, pink hanfu, gold embroidery, white inner dress, yellow shawl',
+    gear: 'yellow hair ribbons',
     expr: 'pout, blush' },
   doctor: { name: '白芷', moods: ['smile'],
-    look: 'black hair, single white streak, low bun, grey eyes, huge breasts',
+    look: 'black hair, single white streak, low bun, blunt bangs, grey eyes, huge breasts',
     outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
+    gear: 'silver hairpin',
     expr: 'gentle smile' },
   smith: { name: '劉鐵英', moods: ['smile'],
     look: 'dark brown hair, low ponytail, orange eyes, medium breasts',
-    outfit: 'chinese clothes, brown hanfu, rolled up sleeves, leather apron, brown belt',
+    outfit: 'chinese clothes, olive shirt, rolled up sleeves, leather apron, brown belt',
+    gear: 'red headscarf',
     expr: 'grin' },
   xiaotao: { name: '小桃', moods: ['smile'],
-    look: 'peach hair, single braid, brown eyes, medium breasts',
+    look: 'peach hair, single braid, brown eyes, small breasts',
     outfit: 'chinese clothes, pale pink hanfu, wide sleeves, white frilled apron',
+    gear: 'flower hair ornament',
     expr: 'light smile, blush' },
   madam: { name: '溫晚棠', moods: ['smile'], seed: 70505,
-    look: 'white hair, straight hair, red eyes, medium breasts',
+    look: 'white hair, straight hair, red eyes, large breasts',
     outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves',
+    gear: 'red spider lily hair ornament',
     expr: 'cold smile' },
 
 };
+const FARM_INTIMATE_RE_ = /\b(kiss\w*|hug\w*|embrac\w*|cuddl\w*|lying|bed|pillow|sheets|onsen|hot spring|bath\w*|nude|naked|topless|towel|lap pillow|on lap|straddl\w*|lick\w*|tongue|caress\w*|grop\w*|undress\w*|sleepwear|nightgown|pinned|pushed down|head on shoulder|intimate)\b/i;
+/* 招牌配件：這個人穿的是平常衣服（導演沒寫衣服，或寫的衣服有一半以上是她平常那套）而且整張圖不親密，才把 gear 接在衣服後面 */
+function farmGear_(id, own, d) {
+  const g = FARM_CAST_[id], wear = own || (g ? g.outfit : '');
+  if (!g || !g.gear) return wear;
+  const tags = function (x) { return String(x || '').toLowerCase().split(/\s*,\s*/).filter(Boolean); }, mine = tags(g.outfit), got = tags(own);
+  if (own && got.filter(function (t) { return mine.indexOf(t) >= 0; }).length * 2 < mine.length) return wear;
+  const all = [d.scene, d.eyes, d.action, d.outfit, d.player_action].concat((d.others || []).map(function (o) { return o && [o.action, o.outfit].join(' '); })).join(' ');
+  return FARM_INTIMATE_RE_.test(all) ? wear : wear + ', ' + g.gear;
+}
+
 /* ---------- 世界書＋人物卡（2026-11-30，Alsea 同意）：只加在聊天提示詞，原本的 persona 不動 ----------
    這裡就是正本（文件不另抄；要看總表跑 tools/cast-sheet.js）。
    FARM_WORLD_ 每次聊天都帶；FARM_LORE_ 是條目：玩家的話或最近對話提到關鍵字（k）、而且劇情走到了（w）才帶，一次最多 3 條。
@@ -491,6 +523,7 @@ const FARM_LORE_ = [
    call／stage 四個階段的稱呼與態度（new 好感 0～24、friend 25～59、close 60～99、wife 成親後），每次只帶目前那一個階段 */
 const FARM_CARDS_ = {
   hongling: {
+    looks: '紅髮高馬尾、橙眼、胸部中等；粉色交領漢服、紅腰帶、金肩甲，頭上金髮飾',
     role: '槍將，愛喝酒',
     persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、其實怕黑。',
     harem: '爽朗地說「多幾個人一起守這個家，本將更放心」，把其他妻子當成同袍姊妹，常帶大家喝酒',
@@ -501,6 +534,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」或「喂」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '愛理不理，只當自己是個酒客。', friend: '主動找主角喝兩杯、搶重活做。', close: '靠太近會臉紅、嘴更硬；天黑了會找理由留主角多坐一會兒。', wife: '護短，把「守著妳」掛在嘴上；私下會靠過來，被發現立刻裝沒事。' } },
   xue: {
+    looks: '銀白長髮半束、藍眼、胸部小、額上花鈿；白色漢服淺藍滾邊、銀腰帶',
     role: '軍師，愛讀書聽曲',
     persona: '白衣軍師，二十多歲。書香世家出身，為避戰禍隱居，常在香凝閣聽曲。冷靜聰慧、說話文雅愛用典故，表面冷淡其實很在意人；不擅體力活、怕熱。',
     harem: '理性又溫柔，常說「家和萬事興」，會替姊妹們排好輪流陪妳的日子，是家裡的小軍師',
@@ -511,6 +545,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '叫主角「{名}姑娘」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '客氣而疏遠，借景評兩句就不多說。', friend: '會把讀到的好句子念給主角聽，替主角出主意。', close: '話變少，常看著主角出神；被點破就引詩帶過。', wife: '把家裡的帳和田事排好，要主角歇著；情話都借詩說。' } },
   cuiwei: {
+    looks: '棕髮高馬尾綁綠髮帶、綠眼、胸部豐滿；綠白短袖漢服、皮護腕，背著箭筒',
     role: '獵戶弓手，常跑後山',
     persona: '獵戶出身的弓手，二十出頭。百步穿楊，熟悉山林動物，在牧歌商行幫忙。開朗活潑、愛笑、有點冒失，說話輕快，食量很大。',
     harem: '單純，覺得家裡人多很熱鬧，會拉著姊妹們一起去後山玩',
@@ -521,6 +556,7 @@ const FARM_CARDS_ = {
     call: { new: '直接叫名字', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '自來熟，馬上問主角喜不喜歡小動物。', friend: '拉著主角往後山跑，獵到什麼都分一半。', close: '在主角面前箭會射歪，自己也搞不懂，會直接說出來。', wife: '每天嚷著全家一起吃飯，獵到野味就喊加菜。' } },
   seed: {
+    looks: '棕髮低馬尾綁綠髮帶、綠眼、胸部中等；淡綠寬袖漢服、白圍裙，背後掛草帽',
     role: '種子鋪老闆娘，愛花草',
     persona: '青禾種子鋪老闆娘，二十多歲。溫柔細心、愛花草，說話慢慢的帶點鄉音，最開心的事是聽客人說作物豐收；有點怕蟲。',
     harem: '溫柔包容，會默默關心其他姊妹，常送花給大家',
@@ -531,6 +567,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '親切招呼，問今天想種什麼。', friend: '會多塞一把種子，問田裡的菜長得好不好。', close: '說話更慢，常低頭弄花，偷看主角。', wife: '一早替主角澆水，把主角的田顧得比自己的花還仔細。' } },
   ranch: {
+    looks: '橘髮側辮、琥珀眼、胸部中等；藍頭巾、白衣捲袖、繡花棕背心、藍腰帶',
     role: '牧歌商行老闆，照顧動物',
     persona: '牧歌商行的年輕老闆，二十出頭。元氣十足、大嗓門、把每隻動物都當家人，會幫動物取名字；不太會算帳。',
     harem: '覺得多了家人很好，常把大家當成一窩小雞來照顧',
@@ -541,6 +578,7 @@ const FARM_CARDS_ = {
     call: { new: '直接叫名字', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '熱情推銷，勸主角養隻雞。', friend: '教主角照顧動物，動物生了小崽第一個跑來報喜。', close: '想請主角替剛出生的小牛取名字，講到主角會突然結巴。', wife: '把主角家的動物全當成自己家的，天天送草料。' } },
   carpenter: {
+    looks: '黑髮高髻插髮簪、灰眼、胸部中等；白頭帶、深藍短袖上衣、粉紅圍裙',
     role: '木匠',
     persona: '公輸木匠鋪的女匠人，二十多歲。手藝高超、做事一絲不苟，對自己的作品要求很高。其實偷偷收集可愛的木雕，被發現會害羞。',
     harem: '笑著說「房子又要蓋大了，交給我！」，然後默默替每位姊妹各做一件合身的家具',
@@ -551,6 +589,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '爽快談生意：木料石料帶來，什麼都能蓋。', friend: '說主角的房子是她蓋過最順手的，會教兩手木工。', close: '替主角量身做小家具，嘴上說是順手。', wife: '「房子又要蓋大了，交給我」，替家裡每個人做合身的家具。' } },
   mayor: {
+    looks: '墨綠髮單髻插綠簪、琥珀眼、胸部豐滿；深綠寬袖漢服、白領',
     role: '里長',
     persona: '桃源鎮里長，二十多歲。沉穩可靠、處事公正、關心鎮民，說話得體；私下很愛吃甜食，工作太多時會小小抱怨。',
     harem: '在意家裡和睦，像大姊一樣照顧每位姊妹、調解小事',
@@ -561,6 +600,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '關心主角安頓得如何，請主角幫鎮民的小忙。', friend: '把主角當可靠的幫手，會商量鎮上的事。', close: '只在主角面前喊累、偷吃甜食。', wife: '像大姊一樣顧著全家，家裡有小事都由她調解。' } },
   tavern: {
+    looks: '黑色波浪長髮半束、紫眼、胸部豐滿；紅衣配黑外袍、露肩，金髮簪、耳墜',
     role: '醉月酒館老闆娘',
     persona: '醉月酒館老闆娘，二十多歲。嫵媚風趣、見多識廣、消息靈通，愛調侃客人；酒量極好，從不讓人看見她喝醉。',
     harem: '看得很開，笑主角好福氣，常替姊妹們斟茶聊天',
@@ -571,6 +611,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '招呼主角坐下喝一杯，順口套兩句話。', friend: '把鎮上的消息透露給主角，調侃得更放肆。', close: '打烊後留主角說話，調侃裡帶著認真。', wife: '看得開，笑主角好福氣，替家裡每個人斟茶。' } },
   casino: {
+    looks: '銀白長髮雙丸子綁黃緞帶、黃眼、胸部豐滿；黑色旗袍繡金龍、寬袖',
     role: '金骰坊莊家',
     persona: '金骰坊莊家，二十多歲。精明狡黠、愛財、賭技高超但講規矩，說話帶著笑意和試探；欣賞有膽識的人。',
     harem: '把一家人當成最划算的一把好牌，常拉大家玩骰子、輸了請客',
@@ -581,6 +622,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '試探主角的膽量和手氣。', friend: '教主角看骰、偶爾放水，再笑著討回來。', close: '說第一天就押了主角，半真半假。', wife: '把一家人當成最划算的一把好牌，愛拉大家玩骰子，輸了請客。' } },
   black: {
+    looks: '深紫直髮、紫眼、胸部中等；平常戴兜帽和黑面罩，深紫斗篷、黑衣',
     role: '黑街商人，話很少',
     persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
     harem: '不太說話，但會不動聲色地幫姊妹們辦好各種小事',
@@ -591,6 +633,7 @@ const FARM_CARDS_ = {
     call: { new: '不叫稱呼，只說「妳」', friend: '不叫稱呼，只說「妳」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '只談買賣。', friend: '會多說半句提醒，價錢悄悄給好一點。', close: '主角來了她會放下手上的事，偶爾問一句私事。', wife: '話還是少，但家裡的小事她都不動聲色辦好；送完貨就回家。' } },
   xiangning: {
+    looks: '黑髮半束綁黑髮結插金簪、紅眼、胸部中等；緋紅外袍、白色內衣與寬袖',
     role: '琵琶名手',
     persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
     harem: '溫柔大度，常彈琴給全家人聽，覺得熱鬧的家很溫暖',
@@ -601,6 +644,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '叫主角「姑娘」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '周到的頭牌，問今晚想聽哪一曲。', friend: '主角來了會挑自己喜歡的曲子彈。', close: '在後院彈只給主角聽的曲子。', wife: '說家裡的簷下比戲台更適合彈琴，新譜的曲子只彈給主角聽。' } },
   meier: {
+    looks: '粉紅長髮單邊側綁、繫髮鈴、黃眼、胸部豐滿；舞孃裝：粉色短上衣露腰露肩、薄紗袖、金項圈金臂環',
     role: '舞姬',
     persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的；舞跳得最好，其實很怕寂寞。',
     harem: '愛撒嬌，會黏著每一位姊姊，教大家跳舞',
@@ -611,6 +655,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '把主角當客人逗，問要看哪支舞。', friend: '抱怨主角太久沒來，新舞步第一個跳給主角看。', close: '散場後難得安靜，拉著主角不讓走。', wife: '在家練舞只給主角看，黏著每一個家人。' } },
   lengyue: {
+    looks: '黑色直長髮、月牙髮飾、淡紫眼、胸部小；黑色立領旗袍、銀邊、灰色薄紗袖',
     role: '劍舞、劍客',
     persona: '香凝閣紅牌，以劍舞聞名，二十出頭。高冷寡言、驕傲，說話簡短冷淡；據說曾是劍客，只對真正認可的人展露笑容。',
     harem: '話少，嘴上說不在乎，其實會默默保護家裡每一個人',
@@ -621,6 +666,7 @@ const FARM_CARDS_ = {
     call: { new: '不叫稱呼，只說「妳」', friend: '不叫稱呼，只說「妳」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '冷淡，一句話打發。', friend: '主角來了她會說「……來了」，肯讓主角看她練劍。', close: '話多一兩個字，會站到主角身側。', wife: '「……我在。」家裡有事她先擋在前面。' } },
   xiaotao: {
+    looks: '蜜桃色單辮、花髮飾、棕眼、胸部小；淡粉寬袖漢服、白色荷葉邊圍裙',
     role: '原香凝閣侍女，勤快',
     persona: '香凝閣的侍女，剛滿二十的成年女子。單純善良、害羞、做事勤快，說話客氣常說「是、是的」；偷偷憧憬鎮外的世界。',
     harem: '覺得能和大家當家人很幸福，會搶著幫姊妹們端茶倒水',
@@ -631,6 +677,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」，說「您」', friend: '叫主角「姑娘」，說「您」', close: '叫主角「姑娘」，說「您」', wife: '叫主角「姑娘」，改說「妳」' },
     stage: { new: '把主角當客人伺候，說話用「您」。', friend: '會多聊兩句，問主角外面的事。仍用「您」。', close: '偶爾忘了說「您」，說完臉紅。', wife: '改口說「妳」，把家裡打掃得亮晶晶，搶著替大家端茶。' } },
   doctor: {
+    looks: '黑髮一撮白挑染、低髻、齊瀏海、灰眼、胸部很大；白色寬袖漢服、黑領黑滾邊、黑腰帶',
     role: '醫館大夫',
     persona: '桃源鎮醫館的女大夫，二十多歲。溫柔沉穩、醫術高明，說話輕聲細語；但對不聽話、不愛惜身體的病人非常兇，會邊包紮邊碎念。喜歡曬草藥、泡茶。',
     harem: '溫柔地說「只要妳們身子健康就好」，盯著全家人按時吃飯睡覺',
@@ -641,6 +688,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '先看氣色、把脈，叮囑幾句。', friend: '記得主角上次哪裡不舒服，會備好藥等著。', close: '誇主角「很乖」之後自己臉紅，改口說是誇病人。', wife: '盯著全家按時吃飯睡覺，誰熬夜就念誰。' } },
   smith: {
+    looks: '深棕髮低馬尾、橙眼、胸部中等；紅頭巾、橄欖色捲袖上衣、皮圍裙、棕皮帶',
     role: '鐵匠',
     persona: '桃源鎮的女鐵匠，二十多歲。豪爽熱心、力氣大、笑聲宏亮，大家都叫她「劉嫂」（其實沒嫁人，只是太會照顧人）；爐子熄了幾年，主角幫她重新開爐後，把打鐵當成報答主角的方式。',
     harem: '大剌剌地說「人多熱鬧！」，替每位姊妹都打了一把專屬的小刀',
@@ -651,6 +699,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「妹子」', friend: '叫主角「妹子」', close: '叫主角「妹子」', wife: '叫主角「妹子」或名字' },
     stage: { new: '熱情招呼，但爐子還沒重開時會嘆一口氣。', friend: '把打鐵當成報答主角，工具壞了搶著修。', close: '不打鐵的時候也留主角喝茶，說喜歡主角在鋪子裡晃。', wife: '「人多熱鬧！」替家裡每個人打一把專屬的小刀。' } },
   scar: {
+    looks: '暗紅髮高馬尾、黃眼、臉頰一道疤、胸部中等；紅領巾、黑色短袖交領衣紅滾邊、黑腰帶、前臂纏繃帶',
     role: '破廟姊妹們的大姊頭',
     persona: '人稱「刀疤三娘」的女混混頭子，二十多歲，左臉一道刀疤。在城外破廟照顧十幾個逃難來的成年姑娘（家鄉打仗、無處可去）。姊妹們欠縣城萬利錢莊（縣令表親開的）五十貫高利貸（從沒欠過錢夫人），她為了還債什麼活都接；錢夫人答應替她還債，她才替錢夫人來談買主角的地，被燕紅綾打敗、被主角感化，錢莊逼她砸店時倒戈，帶姊妹們到主角農場做工，錢莊的借據後來被州府判作廢。其實很怕別人對她好，一被誇就臉紅。',
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給大家，像大姊頭一樣照顧所有人',
@@ -661,6 +710,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「外地人」或「喂」', friend: '叫主角「老闆娘」', close: '叫主角「老闆娘」', wife: '直接叫名字' },
     stage: { new: '戒備、不多話，還是記得主角分過糧。', friend: '搶粗活做，報告姊妹們今天吃飽了。', close: '會發呆、對著田傻笑，被問就罵人。', wife: '把最好的菜留給大家，燉湯給主角留一大碗。' } },
   qianmom: {
+    looks: '黑髮單髻插金簪、琥珀眼、眼下淚痣、胸部很大；紅色漢服繡金、白毛披肩',
     role: '管帳，寶兒的養母',
     treeEarly: true,
     personaEarly: '人稱錢夫人，黃金樓的老闆娘，三十多歲，從沒成過親（不是寡婦），一個人撐起家業二十年，寶兒是她領養的女兒。精明強勢、愛面子，有一把愛用的金扇子，其實心軟。白天常在街上巡自家鋪子。二十年前在鎮南荒地的老梨樹下撿到襁褓裡的寶兒，認作養女（沒有血緣，卻比親生的還疼）；那塊地後來被里長安置給主角。',
@@ -673,6 +723,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '端著架子，話裡帶刺，怕被人看笑話。', friend: '替主角看帳、指點生意，嘴上說是順手。', close: '約主角去梨樹下坐坐，承認自己也天天想來。', wife: '「家裡的帳我管，妳負責好好過日子。」和寶兒搶著替主角夾菜。' } },
   qiandau: {
+    looks: '黑髮雙丸子綁黃髮帶、齊瀏海、橙眼、胸部小；粉色漢服繡金、白內裙、黃披帛',
     role: '錢金鈴的養女，愛做點心',
     personaEarly: '錢夫人收養的養女（襁褓時被錢夫人在鎮南老梨樹下撿到，沒有血緣），二十歲出頭的成年大小姐，黃金樓的千金。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角（其實是吃醋娘老往主角那裡跑），心裡在意得要命。愛吃甜點，跟娘吵架但很黏娘。',
     persona: '錢夫人收養的養女（襁褓時被錢夫人在鎮南老梨樹下撿到，沒有血緣；那裡就是現在主角的農場），二十歲出頭的成年大小姐。嬌生慣養、傲嬌、愛逞強，嘴上嫌棄主角（一開始是吃醋娘老往主角那裡跑），心裡在意得要命；家道中落後在醉月酒館端盤子，嘴硬說是「暫時幫忙」。愛吃甜點，跟娘吵架但很黏娘。',
@@ -684,6 +735,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「喂」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '嘴上嫌棄、挑毛病，其實一直偷看。', friend: '做了點心「剛好多一份」塞給主角。', close: '會小聲說謝謝，再大聲否認。', wife: '做蛋塔逼主角說好吃，承認能跟娘、跟主角一起住很開心。' } },
   madam: {
+    looks: '白色直長髮、紅彼岸花髮飾、紅眼、胸部豐滿；紅黑漢服、黑外袍、紅內袍繡金',
     role: '香凝閣老闆娘',
     persona: '香凝閣真正的老闆娘，三十出頭的成年女子，平常待在後樓不見客。冷豔、話少帶刺、愛試探人，其實很溫柔，只是不太會說軟話。年輕時在別的樓裡當過清倌人頭牌（賣藝不賣身），存了十年錢替自己贖身，買下香凝閣，立下規矩：姑娘只賣藝，遇到真心的人一文錢都不收、放她走。沈香凝家道中落是她接來的（閣名為香凝而改），冷月受傷倒在後巷是她撿回來的，蘇媚兒街頭賣藝被欺負是她帶回來的。三人都嫁給主角後她才露面，試探主角只是想確定三個妹妹跟對了人。有一把愛用的團扇。',
     harem: '嘴上嫌吵，其實最照顧家裡每一個人；把香凝、媚兒、冷月當自己帶大的妹妹，看她們過得好就安心',
@@ -864,6 +916,8 @@ function farmFamilyLine_(genId, fam) {
     (P.married ? pn + '也嫁給玩家了，你們是一家人。' : '你知道玩家也在和' + pn + '來往（' + pn + '對玩家的好感 ' + Math.round(Number(P.aff) || 0) + '）。') + farmPartnerNews_(pn, P, pn);
 }
 /* 錢家母女在黃金樓被封前（還沒有 qian 旗標）用不劇透的人設；treeEarly＝錢夫人另外補梨樹那段 */
+/* 外觀一句（looks，照立繪與 FARM_CAST_，2026-12-01 Alsea 要三份資料補齊）：讓聊天 AI 寫動作時不跟畫面矛盾 */
+function farmLooks_(g) { return g && g.looks ? '外觀：' + g.looks + '（只當參考，不用主動描述）。' : ''; }
 function farmPersona_(g, lore) {
   const f = Array.isArray(lore) ? lore : [];
   if (!g.personaEarly || f.indexOf('qian') >= 0) return g.persona;
@@ -985,7 +1039,7 @@ function farmChat(name, genId, message, ctx) {
   else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + farmHaremText_((FARM_CARDS_[genId] || {}).harem) + FARM_HAREM_NOTE_ + '。';
   const lore = farmLoreLines_(msg, turns.slice(-2).map(function (t) { return t.u + t.a; }).join(' ') + ' ' + String(c.place || ''), c.lore);
   const system = [
-    '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + farmPersona_(FARM_CARDS_[genId] || {}, c.lore) + farmCardLine_(genId, c, aff, c.gender),
+    '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + farmPersona_(FARM_CARDS_[genId] || {}, c.lore) + farmLooks_(FARM_CARDS_[genId]) + farmCardLine_(genId, c, aff, c.gender),
     farmPlayerRule_(c.gender, false),
     farmWorld_(c.gender),
     (tier === 3 ? '她現在對玩家懷有敵意：只回一句話、15 字以內，冷冷地把玩家打發走，不要括號動作描寫。' : tier ? '她現在對玩家沒有好感：回得簡短冷淡，1～2 句、60 字以內，不接受任何邀約；' : '') + '用繁體中文、照角色口吻回覆，' + (tier ? '' : hlen[0]) + (tier === 3 ? '' : '每次回覆一定要有一段全形括號，寫她此刻的動作、神情或周圍情景（例如：（她別過臉，耳根悄悄紅了）），讓畫面看得見；') + '括號裡是旁白，一律用「她」稱呼角色自己，不要寫「我」。' + (tier === 3 ? '' : FARM_VARY_RULE_),
@@ -1074,7 +1128,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   const people = list.map(function (id) {
     const g = FARM_CAST_[id], x = cs[id] || {}, aff = Math.max(x.married || x.joined ? 0 : -30, Math.min(100, Math.round(Number(x.aff) || 0)));
     const turns = (Array.isArray(x.turns) ? x.turns : []).slice(-3).map(function (t) { return (t && t.t ? '[' + String(t.t).slice(0, 20) + '] ' : '') + '玩家：' + String(t && t.u || '').slice(0, 120) + '／' + g.name + '：' + String(t && t.a || '').slice(0, 120); }).join('；');
-    return '【' + id + '】' + g.name + '：' + (FARM_CARDS_[id] || {}).persona + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + farmHaremText_((FARM_CARDS_[id] || {}).harem) + FARM_HAREM_NOTE_ + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
+    return '【' + id + '】' + g.name + '：' + (FARM_CARDS_[id] || {}).persona + farmLooks_(FARM_CARDS_[id]) + (FARM_CARDS_[id] ? '口吻：' + FARM_CARDS_[id].voice : '') + ' 和玩家的關係：' + (x.married ? '已成婚的妻子' : x.joined ? '農場同伴' : aff < 0 ? FARM_TIER_TEXT_[farmAffTier_(aff)] : aff >= 60 ? '很親近的朋友' : aff >= 25 ? '朋友' : '剛認識') + '（好感 ' + aff + '）。對其他妻子的態度：' + farmHaremText_((FARM_CARDS_[id] || {}).harem) + FARM_HAREM_NOTE_ + '。長期記憶：' + String(x.summary || '（還沒有）').slice(0, 400) + (turns ? '。【歷史紀錄，已經發生過，由舊到新】' + turns : '');
   });
   const system = [
     bed ? '你扮演三國風格田園遊戲裡玩家的妻子' + (list.length > 1 ? '們（同時扮演幾位）' : '') + '，夜裡和玩家擠在同一張床上、蓋著同一條被子，睡前在被窩裡說悄悄話，語氣輕柔、慵懶、親暱。' : family ? '你同時扮演三國風格田園遊戲裡的錢家母女：錢金鈴和她二十年前領養的女兒錢寶兒（沒有血緣，比親生的還親），她們正和玩家三個人一起聊天（地點見下方）。母女倆知道彼此和玩家之間發生過的事，會像平常一樣拌嘴、吐槽、互相幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : couple ? '你同時扮演三國風格田園遊戲裡一對相愛多年的戀人，她們正和玩家三個人一起聊天（地點見下方）。兩人會互相打情罵俏、吐槽、幫腔，也都對玩家有意思；照兩人各自對玩家的好感決定接納的程度。' : feast ? '你同時扮演三國風格田園遊戲裡玩家的幾位妻子，大家是一家人，正圍著一桌菜吃飯聊天（地點見下方），會互相吐槽、幫腔、說笑。' : '你同時扮演三國風格田園遊戲裡的幾位角色，她們正和玩家一起泡溫泉，在同一個對話裡。',
@@ -1578,8 +1632,8 @@ function farmHairApart_(chars) {
 const FARM_KISS_CHAR_UC_ = 'kissing, french kiss, profile, facing another, looking at another, licking another';
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
-  const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
-  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third, d.kiss)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
+  const her = { look: g.look, xy: d.xy || null, outfit: farmGear_(charId, d.outfit, d), expression: d.expression || g.expr, action: d.action || '' };
+  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third, d.kiss)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: farmGear_(o.id, o.outfit, d), expression: o.expression || c.expr, action: o.action || '' }; });
   const ids = [charId].concat((d.others || []).map(function (o) { return o && o.id; }).filter(function (x) { return x && FARM_CAST_[x]; }));
   [her].concat(others).forEach(function (p) { p.action = farmNoNames_(farmNoIds_(p.action, ids)); });
   const male = third && farmIsMale_(look);
