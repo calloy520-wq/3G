@@ -5979,7 +5979,7 @@
       ['move', M.id === 'house', '👣 點地面或按方向鍵走路，往下走出家門。'],
       ['farm', M.id === 'farm' && toolLv('hoe') > 0, '🌱 點一格田地（或面對田按「動作」）就會翻土；翻好幾格後按「一鍵農事」，會自動撒種、澆水。'],
       ['sow', M.id === 'farm' && !toolLv('hoe') && toolLv('can') > 0 && S.seeds.cabbage > 0, '🌱 點紅衣女子翻好的田就會撒種，再點一次澆水；水壺空了到井邊裝。'],
-      ['town', M.id === 'farm' && newYearGoal(), '🏮 沿石板路往右走就到鎮上，廣場中間有節慶攤。'],
+      ['town', M.id === 'farm' && newYearGoal(), '🏮 沿石板路往右、再往上走就到鎮上，廣場中間有節慶攤。'],
       ['water', M.id === 'farm' && wet && !newYearGoal(), '💧 菜要每天澆水才會長；水壺空了到井邊裝。'],
       ['village', M.id === 'village', '🏘 走到店門口就能進店；點路人可以打招呼、聊天。'],
       ['night', M.outdoor && S.minutes >= 1200, '🌙 天黑了，回家點床就能睡覺；熬過半夜 12 點會昏倒。'],
@@ -7210,7 +7210,7 @@
   }
   function showLogin(msg) {
     var last = ''; try { last = localStorage.getItem('farm_name') || ''; } catch (e) { /* 略過 */ }
-    showPanel('<h2>三國小農場</h2><p>輸入妳的名字。同一個名字在任何裝置都能接著玩，進度存在雲端。</p><div class="login"><input id="loginName" maxlength="12" autocomplete="off" value="' + esc(last) + '" placeholder="妳的名字"></div>' +
+    showPanel('<h2>三國小農場</h2><p>輸入名字。同一個名字在任何裝置都能接著玩，進度存在雲端。</p><div class="login"><input id="loginName" maxlength="12" autocomplete="off" value="' + esc(last) + '" placeholder="妳的名字"></div>' +
       (msg ? '<p style="color:var(--cinnabar)">' + esc(msg) + '</p>' : '') + '<div class="btns"><button class="main" type="button" data-login="1">進入農場</button></div>');
     var inp = document.getElementById('loginName'); inp.focus();
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
