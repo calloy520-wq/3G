@@ -430,7 +430,7 @@ const FARM_CAST_ = {
     expr: 'expressionless' },
   scar: { name: '狄三娘', moods: ['smile'],
     look: 'dark red hair, high ponytail, yellow eyes, scar on cheek, medium breasts',
-    outfit: 'chinese clothes, black hanfu, crossed collar, short sleeves, torn clothes, red trim, black sash',
+    outfit: 'chinese clothes, black hanfu, crossed collar, short sleeves, torn sleeves, red trim, black sash',
     gear: 'red neckerchief, bandaged forearms',
     expr: 'confident smile' },
   qianmom: { name: '錢金鈴', moods: ['smile'],
@@ -702,7 +702,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「妹子」', friend: '叫主角「妹子」', close: '叫主角「妹子」', wife: '叫主角「妹子」或名字' },
     stage: { new: '熱情招呼，但爐子還沒重開時會嘆一口氣。', friend: '把打鐵當成報答主角，工具壞了搶著修。', close: '不打鐵的時候也留主角喝茶，說喜歡主角在鋪子裡晃。', wife: '「人多熱鬧！」替家裡每個人打一把專屬的小刀。' } },
   scar: {
-    looks: '暗紅髮高馬尾、黃眼、臉頰一道疤、胸部中等；紅領巾、黑色短袖交領衣紅滾邊、衣服有破口、黑腰帶、前臂纏繃帶',
+    looks: '暗紅髮高馬尾、黃眼、臉頰一道疤、胸部中等；紅領巾、黑色短袖交領衣紅滾邊、袖口有破口、黑腰帶、前臂纏繃帶',
     role: '黃金樓的護院，以前是鏢師',
     persona: '人稱「刀疤三娘」，二十多歲，左臉一道刀疤（早年走鏢替人擋刀留下的）。以前是鏢師，鏢局在戰亂裡散了，流落到桃源鎮，被錢夫人請去當黃金樓的護院，也替她跑腿傳話。爽快講理、愛打抱不平，從不欺負人。替錢夫人帶話給主角；縣令派差役來收主角的地時，她擋在田埂上被撞倒，燕紅綾三招打退差役、拉她起來，她從此服了燕紅綾；萬利錢莊派打手來砸主角的店時，她一個人擋在店門口，從此把主角當自己人。其實很怕別人對她好，一被誇就臉紅。',
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給大家，像大姊頭一樣照顧所有人',
