@@ -1867,6 +1867,32 @@ test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換�
   assert.ok(/data-fest="give"/.test(html) && /festMark\('newyear_give'\)/.test(html), '新春：玩家發紅包');
 });
 
+test('Farm.html：任務簿＋角色支線（20 位都有、說話的人對、要的東西真的有、牽手地點存在、存檔相容）', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const cast = html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GEN_IDS = Object.keys(CAST);'));
+  const ids = [...cast.matchAll(/\n    (\w+): \{ name:/g)].map(m => m[1]);
+  const blk = html.slice(html.indexOf('  var SIDE_Q = {'), html.indexOf('  var SIDE_SPOT = '));
+  const SIDE_Q = new Function('S', 'story', blk + '; return SIDE_Q;')({}, () => ({}));
+  const spots = html.slice(html.indexOf('  var HAND_SPOTS = {'), html.indexOf('  function handIds()'));
+  const rest = html.replace(blk, '');
+  ids.forEach(id => {
+    const q = SIDE_Q[id]; assert.ok(q, id + ' 缺支線');
+    assert.ok(q.t && q.ask && q.place && q.lines.length >= 4 && q.aff >= 30, id + ' 支線欄位');
+    q.lines.forEach(L => assert.ok(L[0] === 'me' || L[0] === 'narr' || ids.indexOf(L[0]) >= 0, id + ' 說話的人 ' + L[0]));
+    const G = q.goal;
+    if (G.hand) assert.ok(G.hand === 'pear' || new RegExp('\\n    ' + G.hand + ': \\[').test(spots), id + ' 牽手地點 ' + G.hand);
+    Object.keys(Object.assign({}, G.bring, q.give)).forEach(k => assert.ok(k.indexOf('seeds.') === 0 || new RegExp("\\b" + k + "\\b").test(rest), id + ' 物品 ' + k));
+    if (G.stat) assert.ok(new RegExp("addStat\\('" + G.stat + "'").test(html), id + ' 統計 ' + G.stat);
+    q.lines.forEach(L => assert.ok(!/\/\//.test(L[1]), '台詞不能有雙斜線'));
+  });
+  assert.ok(/d\.side = \{\};/.test(html) && /d\.track = null;/.test(html), 'migrate 補 side、track');
+  assert.ok(/\['questbook', '📒', '任務簿'/.test(html), '選單有任務簿');
+  assert.ok(/getElementById\('hQuest'\)\.addEventListener\('click', function \(\) \{ if \(veil\.hidden\) openQuestBook\(\); \}\)/.test(html), '上方目標列打開任務簿');
+  assert.ok(/if \(S\.track && !qt\) S\.track = null;/.test(html), '釘的任務做完換回主線');
+  const srv = fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8');
+  assert.ok(/\n  side: \{ outfit:/.test(srv), '伺服器有支線事件圖場景');
+});
+
 test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒、第四章不用先有同伴、等待期也有目標', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var DEBT_C2 = 3000;/.test(html));
