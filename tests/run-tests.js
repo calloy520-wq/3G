@@ -2008,7 +2008,9 @@ test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔�
   assert.ok(/if \(!d\.debut \|\| typeof d\.debut !== 'object'\) d\.debut = \{ all: 1 \};/.test(html), '老存檔全部打開');
   assert.ok(/debut: \{\}, debTask: null/.test(html), '新存檔從頭登場');
   assert.ok(/g\.avail = function \(\) \{ return onStage\(id\) && /.test(html), '還沒登場的人走 avail 一起藏');
-  assert.ok(/S\.debut && !S\.debut\.all && S\.day <= 1\) return \[\];/.test(html), '新春第一天街上沒人');
+  assert.ok(/if \(d1\) return;/.test(html), '新春第一天認識的人照舊不上街');
+  assert.ok(/function strangerOk\(id\)[^\n]*S\.day < 5 && !onStage\(id\) && !gstate\(id\)\.met/.test(html), '初一到初四：還沒登場的人以「？」上街逛年節');
+  assert.ok(/if \(c && c\.w\.stranger\) \{[^\n]*showPanel\(/.test(html) && !/c\.w\.stranger\) \{[^\n]*openGeneral/.test(html), '點還沒認識的人只回一句招呼，不開聊天');
   assert.ok(/if \(!debutMorning\(\)\) storyCheck\('morning'\)/.test(html), '起床先看誰上門');
   assert.ok(/tools: \{ hoe: 0, can: 0, axe: 0, pick: 0, rod: 0, net: 0 \}, debut/.test(html), '新玩家第 1 天沒有工具');
   assert.ok(/S\.tools\.can = Math\.max\(1/.test(html) && /\['hoe', 'axe', 'pick'\]\.forEach/.test(html) && /S\.tools\.rod = Math\.max\(1/.test(html), '第 2～4 天角色送工具');
