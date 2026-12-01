@@ -6,8 +6,8 @@
    第一人稱（farmShotPov_）與第三人稱（farmShotThird_）的模板各自獨立，改一邊不動另一邊。 */
 
 const FARM_SHOT_SHOTS_ = ['talk', 'hug', 'rest', 'touch', 'other'];   /* 導演的選項；嘴對嘴的 touch 整理時轉成內部的 kiss */
-/* 部位清單只放日常的；胸口、肚子只給「靠著」用。清單以外的部位（腿、腳、臀…）導演選 other，整張圖走舊導演（那邊有各部位調好的畫法），不硬套模板 */
-const FARM_SHOT_PARTS_ = ['none', 'lips', 'cheek', 'forehead', 'ear', 'hair', 'neck', 'nape', 'shoulder', 'collarbone', 'chest', 'belly', 'waist', 'back', 'hand', 'lap'];
+/* 部位清單：臉、頸肩、胸口、肚子腰背、手、大腿。清單以外的部位（小腿、腳、臀…）導演選 other，整張圖走舊導演（那邊有各部位調好的畫法），不硬套模板 */
+const FARM_SHOT_PARTS_ = ['none', 'lips', 'cheek', 'forehead', 'ear', 'hair', 'neck', 'nape', 'shoulder', 'collarbone', 'chest', 'belly', 'waist', 'back', 'hand', 'lap', 'thigh'];
 const FARM_SHOT_WEAR_ = ['usual', 'sleepwear', 'underwear', 'towel', 'open', 'nude', 'other'];
 const FARM_SHOT_MOODS_ = ['smile', 'laugh', 'shy', 'tender', 'aroused', 'sleepy', 'surprised', 'pout', 'angry', 'cry', 'serious', 'smug'];
 const FARM_SHOT_MOOD_TAGS_ = { smile: 'smile', laugh: 'laughing, happy', shy: 'blush, shy, embarrassed', tender: 'gentle smile, blush', aroused: 'blush, half-closed eyes, parted lips', sleepy: 'sleepy, half-closed eyes',
@@ -29,7 +29,7 @@ const FARM_SHOT_SYS_ = [
   'partner: "player" whenever the PLAYERWORD is one of the two (also when the PLAYERWORD kisses or hugs several women in turn: then each of them is "same"); "woman" only when two women in the list kiss, hug or touch EACH OTHER and the PLAYERWORD only watches.',
   'doer: who actively does it. "lead" = the lead woman does it to her partner; "partner" = the partner (the PLAYERWORD, when partner is player) does it to the lead woman; "both" = both equally (相擁, 互相接吻). The player\'s own words 我＋verb (我抱她, 我親她, 我摸她, 我躺在她腿上) or a verb with no subject mean the PLAYERWORD does it = "partner". A hug from behind is never "both": the one behind is the doer. For rest: the doer is the one whose head or body rests on the other.',
   'by: for touch only: mouth (親, 吻, 舔, 咬, 含), nose (聞, 嗅), hand (摸, 撫, 捧, 牽, 揉, 梳, 擦, 按); otherwise none. When a kiss and a hand happen together (捧著臉吻), choose mouth.',
-  'part: for touch: the body part being touched; for rest: the part being rested on (靠肩 = shoulder, 膝枕／枕大腿 = lap, 躺胸口／靠懷裡 = chest); for talk and hug: none. 嘴／唇／接吻 = lips, 後頸 = nape, 鎖骨 = collarbone, 肚子／小腹 = belly, 腰 = waist, 頭／頭髮 = hair, 嘴唇 touched by a hand = lips. chest, belly and lap are only for rest (a head lying there); a mouth or hand on the chest, belly, legs, feet, hips or any part not listed = shot other.',
+  'part: for touch: the body part being touched; for rest: the part being rested on (靠肩 = shoulder, 膝枕／枕大腿 = lap, 躺胸口／靠懷裡 = chest); for talk and hug: none. 嘴／唇／接吻 = lips, 後頸 = nape, 鎖骨 = collarbone, 胸／胸口／乳 = chest, 肚子／小腹 = belly, 腰 = waist, 大腿 = thigh (lap only when a head rests on it), 頭／頭髮 = hair, 嘴唇 touched by a hand = lips. A mouth or hand on the lower legs, feet, hips or any part not listed = shot other.',
   'behind: true only when the doer is at the other\'s back (從背後抱, 從身後, 親後頸, 趴在背上).',
   'over: is the lead woman\'s face above or below her partner\'s? "woman_above" = she looks DOWN at the partner: she is on top (她壓著, 她跨坐, 她俯身), or the partner\'s head lies on HER lap or chest; "woman_below" = she looks UP at the partner: she lies underneath (推倒她, 壓在她身上, 趴在她身上), or HER head lies on the partner\'s lap; "level" = side by side or face to face at the same height.',
   'stage: where their bodies are: stand, sit, lie (lying on a bed or the ground), water (in a bath or hot spring).',
@@ -152,7 +152,7 @@ function farmShotClean_(v, charId, ids, third, adult) {
   if (s.shot === 'hug' && s.behind && s.doer === 'both') s.doer = 'partner';   /* 從背後抱沒有「互相」 */
   if (s.shot === 'talk' || s.shot === 'kiss' || s.shot === 'hug') { s.part = 'none'; s.by = 'none'; }
   if (s.shot === 'touch' && s.by === 'none') s.by = 'hand';
-  if (s.shot === 'touch' && /^(chest|belly|lap)$/.test(s.part)) s.shot = 'other';   /* 這幾個部位只有「靠著」有模板；嘴或手在上面＝清單外，走舊導演 */
+  if (s.shot === 'touch' && s.part === 'lap') s.part = 'thigh';
   if (s.shot === 'touch' && s.part === 'none') s.shot = 'other';
   if (s.shot === 'rest' && (s.part === 'none' || s.part === 'lips')) s.part = 'shoulder';
   if (s.shot === 'rest' && s.doer === 'both') s.doer = 'her';
@@ -210,7 +210,10 @@ const FARM_SHOT_POV_PART_ = {
   nape: ['close-up, from behind, nape', 'back to viewer, blush, head down'],
   shoulder: ['close-up, from side, shoulder focus', 'bare shoulders, head tilt, closed eyes, blush'],
   collarbone: ['close-up, collarbone focus', 'head back, closed eyes, blush, collarbone'],
+  chest: ['close-up, from below, breasts', 'looking down at viewer, blush, parted lips'],
+  belly: ['close-up, from below, navel, stomach', 'looking down at viewer, blush'],
   waist: ['upper body, from below, stomach', 'looking down at viewer, blush'],
+  thigh: ['from above, thighs, thigh focus', 'sitting, looking down at viewer, blush'],
   back: ['upper body, from behind, back focus', 'back to viewer, looking back at viewer, blush'],
   hand: ['upper body', 'reaching toward viewer, outstretched hand, looking at viewer, blush'],
 };
@@ -284,9 +287,9 @@ function farmShotPov_(s, ctx) {
 }
 
 /* ---------- 兩人互動模板（第三人稱的她＋玩家；或第一人稱裡兩位女生互相）：回傳 { eyes, a 她的動作, b 對方的動作, ax, bx, uc } ---------- */
-const FARM_SHOT_PAIR_MOUTH_ = { cheek: 'kissing cheek', forehead: 'kissing forehead', ear: 'kissing ear', hair: 'kissing hair', neck: 'kissing neck', nape: 'kissing neck', shoulder: 'kissing shoulder', collarbone: 'kissing neck', waist: 'kissing stomach', back: 'kissing back', hand: 'kissing hand' };
+const FARM_SHOT_PAIR_MOUTH_ = { cheek: 'kissing cheek', forehead: 'kissing forehead', ear: 'kissing ear', hair: 'kissing hair', neck: 'kissing neck', nape: 'kissing neck', shoulder: 'kissing shoulder', collarbone: 'kissing neck', chest: 'face in another\'s chest', belly: 'kissing stomach', thigh: 'kissing thigh', waist: 'kissing stomach', back: 'kissing back', hand: 'kissing hand' };
 const FARM_SHOT_PAIR_HAND_ = { lips: 'finger to another\'s mouth', cheek: 'hand on another\'s cheek', forehead: 'hand on another\'s forehead', ear: 'hand on another\'s ear', hair: 'headpat', neck: 'hand on another\'s neck', nape: 'hand on another\'s neck',
-  shoulder: 'hands on another\'s shoulders', collarbone: 'hand on another\'s shoulder', waist: 'hand on another\'s waist', back: 'hand on another\'s back', hand: 'holding hands' };
+  shoulder: 'hands on another\'s shoulders', collarbone: 'hand on another\'s shoulder', chest: 'hand on another\'s chest', belly: 'hand on another\'s stomach', thigh: 'hand on another\'s thigh', waist: 'hand on another\'s waist', back: 'hand on another\'s back', hand: 'holding hands' };
 function farmShotPair_(s, withPlayer) {
   const lie = s.stage === 'lie', water = s.stage === 'water', her = s.doer === 'her', both = s.doer === 'both';
   const base = lie ? '' : water ? 'partially submerged, wet skin' : s.stage === 'sit' ? 'sitting' : 'standing';
@@ -324,7 +327,7 @@ function farmShotPair_(s, withPlayer) {
     const verb = s.by === 'nose' ? 'sniffing' : s.by === 'mouth' ? (FARM_SHOT_PAIR_MOUTH_[s.part] || 'kissing cheek') : (FARM_SHOT_PAIR_HAND_[s.part] || 'hand on another\'s cheek');
     if (verb === 'holding hands') { const t = farmShotJoin_('mutual#holding hands, facing another, looking at another', lying || base); return { eyes: 'upper body', a: t, b: t, ax: 0.4, bx: 0.6, ay: 0.5, by: 0.5 }; }
     const rear = s.behind || s.part === 'nape' || s.part === 'back';
-    const low = s.part === 'waist';
+    const low = /^(belly|waist|thigh)$/.test(s.part);
     const src = farmShotJoin_('source#' + verb, s.by === 'mouth' || s.by === 'nose' ? 'closed eyes, leaning in' : 'looking at another', low ? 'leaning forward' : lying || base, rear ? 'behind another' : 'facing another');
     const dst = farmShotJoin_('target#' + verb, 'blush', s.by === 'mouth' && /^(neck|collarbone|shoulder)$/.test(s.part) ? 'head tilt, closed eyes' : rear ? 'back to another' : 'looking at another', lying || base);
     if (s.by === 'mouth' && /^(neck|nape|collarbone)$/.test(s.part)) return stack(out('neck kiss, upper body', farmShotJoin_('source#kissing neck, face in another\'s neck, closed eyes', lying || base), farmShotJoin_('target#kissing neck, head tilted back, exposed neck, blush, closed eyes', lying || base), { uc: 'kissing lips, french kiss' }));   /* r1 金樣 t-neck */
