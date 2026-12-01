@@ -239,6 +239,7 @@
   .panel .pr button.cbulb { flex: 0 0 auto; padding: 0 6px; font-size: 15px; font-weight: 400; border-radius: 12px; line-height: 1.5; vertical-align: middle; }
   .panel .pr button.cbulb.on { background: #fff3c4; border-color: #e2c26a; }
   .cchips[hidden] { display: none; }
+  .panel .say button.csnap { flex: 0 0 auto; padding: 0 6px; font-size: 15px; font-weight: 400; border-radius: 12px; line-height: 1.5; vertical-align: middle; }
   .cchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; }
   .panel .cchips button { flex: 0 0 auto; font-weight: 400; padding: 3px 10px; font-size: 13px; border-radius: 14px; border-style: dashed; background: #fff6e2; }
   .panel .cchips button.on { border-style: solid; background: #f3d9b1; font-weight: 700; }
@@ -3175,8 +3176,9 @@
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
     if (b.dataset.locked) return toast(b.dataset.locked);
     if (b.dataset.general) { GEN_TAB = { id: '', tab: 'chat' }; if (CHAT_MODE.id !== b.dataset.general) CHAT_MODE = { id: '', m: 'chat' }; if (b.dataset.from === 'roster') CHAT_AT = b.dataset.general; else if (b.dataset.from !== 'keep') CHAT_AT = ''; return openGeneral(b.dataset.general); }
-    if (b.dataset.cmode) { var cmv = b.dataset.cmode.split(':'), cin = document.getElementById('chatIn'), keepTxt = cin ? cin.value : ''; CHAT_MODE = { id: cmv[1], m: cmv[0] }; openGeneral(cmv[1], String((document.getElementById('chatSay') || {}).textContent || '').replace(/（(畫圖中|排隊中|圖沒畫出來)[^）]*）\s*$/, '').replace(/\s*(💗|💔)\s*$/, '') || undefined); var cin2 = document.getElementById('chatIn'); if (cin2) cin2.value = keepTxt; return; }
+    if (b.dataset.cmode) { var cmv = b.dataset.cmode.split(':'), cin = document.getElementById('chatIn'), keepTxt = cin ? cin.value : ''; CHAT_MODE = { id: cmv[1], m: cmv[0] }; openGeneral(cmv[1], String((document.getElementById('chatSay') || {}).textContent || '').replace(/（(畫圖中|排隊中|圖沒畫出來)[^）]*）\s*$/, '').replace(/(\s|📷|💗|💔)+$/, '') || undefined); var cin2 = document.getElementById('chatIn'); if (cin2) cin2.value = keepTxt; return; }
     if (b.dataset.dspot) { var dsv = b.dataset.dspot.split(':'); DATE_PICK = dsv[0]; panel.querySelectorAll('[data-dspot]').forEach(function (x) { x.classList.toggle('on', x === b); }); var cb = panel.querySelector('[data-chat]'); if (cb) cb.textContent = '邀她去' + DATE_SPOTS[DATE_PICK].name; return; }
+    if (b.dataset.snap) { var sn = CHAT_SNAP; if (!sn || sn.drawn || document.getElementById('imgWait')) return; sn.drawn = true; b.remove(); return drawChatImage(sn.id, sn.mood, sn.scene, sn.msg, sn.reply, sn.card); }
     if (b.dataset.cbulb) { CHIP_OPEN = !CHIP_OPEN; b.classList.toggle('on', CHIP_OPEN); var chs = document.getElementById('cchips'); if (chs) chs.hidden = !CHIP_OPEN; return; }
     if (b.dataset.cchip) { var cin3 = document.getElementById('chatIn'); if (cin3) { cin3.value = b.dataset.cchip; cin3.focus(); } return; }
     if (b.dataset.dateend) { var did = b.dataset.dateend; DATE = null; toast('約會結束了，' + CAST[did].name + '回去了'); return openGeneral(did); }
@@ -4275,7 +4277,7 @@
   /* ---------- 聊天分類（Alsea 2026-12-01）：💬 閒聊／🚶 約會／💕 調情／🔥 親密（成人模式開啟才出現）／🎁 送禮 ----------
      點了哪一類就當成提示交給聊天 AI 與導演（ctx.mode），玩家照樣可以自由打字。約會答應了就換場景：轉場字卡＋背景圖＋「約會中」條。
      約會狀態不存檔（同一天、到按「結束約會」為止） */
-  var CHAT_MODE = { id: '', m: 'chat' }, DATE = null, DATE_PICK = '', CHAT_MI = null, CHIP_OPEN = false;   /* 快捷話題預設收在 💡 裡（Alsea 2026-12-01） */
+  var CHAT_MODE = { id: '', m: 'chat' }, DATE = null, DATE_PICK = '', CHAT_MI = null, CHIP_OPEN = false, CHAT_SNAP = null;   /* 快捷話題預設收在 💡 裡（Alsea 2026-12-01） */
   var CHAT_MODES = { chat: ['💬', '閒聊'], date: ['🚶', '約會'], flirt: ['💕', '調情'], intimate: ['🔥', '親密'] };
   var DATE_SPOTS = {
     market: { icon: '🛍', name: '市集', go: '並肩逛進了熱鬧的市集', place: '桃源鎮的市集，兩人一起逛攤子（人來人往、攤販吆喝、紅燈籠）', bg: 'linear-gradient(180deg,#f6d9a8,#e9a86b 60%,#b9774a)' },
@@ -4343,7 +4345,7 @@
     var sad = (st.married || st.joined) && S.day - (S.mediateDay || -99) >= 7 ? GEN_IDS.filter(function (x) { var s2 = S.gen && S.gen[x]; return x !== id && s2 && s2.met && s2.aff < 0; }) : [];
     var tabs = (hasScene(id) ? '<div class="btns" style="margin:0 0 6px"><button class="main" type="button" data-scene="' + id + '">📖 有劇情可以看</button></div>' : '') + '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (works ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk || sad.length || (CP && coupleWedOk(id)) ? '<i class="rdot" title="有事可以做"></i>' : '')) +
       '<button type="button" data-diary="' + id + '">📔 日記</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>';
-    var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + (say && CHAT_MI && CHAT_MI.id === id && typeof CHAT_MI.ok === 'boolean' ? ' <span class="cres">' + (CHAT_MI.ok ? '💗' : '💔') + '</span>' : '') + '</span></div></div>' +
+    var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + (say && CHAT_MI && CHAT_MI.id === id && typeof CHAT_MI.ok === 'boolean' ? ' <span class="cres">' + (CHAT_MI.ok ? '💗' : '💔') + '</span>' : '') + (say && imgOn() && HAS_GAS && CHAT_SNAP && CHAT_SNAP.id === id && !CHAT_SNAP.drawn ? ' <button type="button" class="csnap" data-snap="1" title="把這一幕畫下來">📷</button>' : '') + '</span></div></div>' +
       '<div class="cwrow"><p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>' + (T ? '' : '<button type="button" class="cgift" data-ggift="' + id + '">🎁 送禮</button>') + '</div>';
     var body;
     if (tab === 'work') body = '<h3>今天請' + g.name + '做什麼？</h3><div class="wgrid">' + Object.keys(WORK_MODES).map(function (m) {
@@ -4398,6 +4400,9 @@
       CHAT_MI = { id: id, m: cm, ok: typeof ok === 'boolean' ? ok : null };
       var arrive = spot && ok === true;
       if (arrive) DATE = { id: id, key: spotKey, day: S.day };
+      /* 自動生圖只在調情、親密，和約會剛到一個地方時（紀念照）；閒聊、約會中的對話不自動畫，要畫按 📷（Alsea 2026-12-01） */
+      var autoImg = cm === 'flirt' || cm === 'intimate' || arrive;
+      CHAT_SNAP = { id: id, mood: mood, scene: scene, msg: msg, reply: reply, card: card, drawn: autoImg };
       diaryAdd(id, keepNi((sorry ? '（道歉）' : '') + msg), keepNi(reply)); st.mem.turns.push({ u: (sorry ? '（道歉）' : '') + msg, a: reply, t: memStamp(), w: card && card.wear ? String(card.wear).slice(0, 40) : '', d: S.day, p: String(chatPlace(id)).slice(0, 12) }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS); st.lastTalk = S.day;
       if (summary) st.mem.summary = summary;
       gainXp('talk', 2);
@@ -4410,7 +4415,7 @@
       cloudSave('force'); openGeneral(id, keepNi(reply), mood);
       if (arrive) dateArrive(id, spotKey);
       if (got > 0) toast(g.name + '的好感 +' + got); else if (got < 0 && (T || st.aff < 0)) toast(g.name + '的好感 ' + got); else if (sorry) toast(g.name + '還沒有原諒妳');
-      if (imgOn() && HAS_GAS) drawChatImage(id, mood, scene, msg, reply, card);
+      if (imgOn() && HAS_GAS && autoImg) drawChatImage(id, mood, scene, msg, reply, card);
     };
     if (!HAS_GAS) { setTimeout(function () { done(g.lines[Math.floor(Math.random() * g.lines.length)] + '（試玩版沒有連 AI，上線後就能自由對話、每回合生圖）', 'smile', 1, st.mem.summary, ''); }, 300); return; }
     var d = dateParts();
