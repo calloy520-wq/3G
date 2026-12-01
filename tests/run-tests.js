@@ -1595,6 +1595,34 @@ test('選擇題導演：分鏡卡只收清單裡的值，漏人補回、多的�
   assert.strictEqual(c.farmShotClean_({ scene: 'x', action: 'y' }, 'hongling', ids, false, true), null);
   assert.strictEqual(c.farmShotPrompt_(Object.assign({}, s, { shot: 'other' }), {}, null), null);
 });
+test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上照玩家的話、公主抱改第三人稱（2026-12-01 實測 100 張）', () => {
+  const c = load();
+  const ids = ['tavern', 'casino'];
+  const P = (o) => Object.assign({ wear: 'nude', wear_tags: '', mood: 'shy', pose: '' }, o);
+  const mk = (o, people) => c.farmShotClean_(Object.assign({ moment: '', lead: 'tavern', refuse: false, shot: 'talk', partner: 'player', doer: 'her', by: 'none', part: 'none', behind: false, over: 'none', stage: 'stand', tongue: false, after: false, people: people, player_wear: 'usual' }, o), 'tavern', ids, false, true);
+  /* 導演判成兩位女生互動、或旁人 own=kiss：第一人稱一律對著鏡頭，不寫 another */
+  const w = c.farmShotPrompt_(mk({ shot: 'kiss', partner: 'casino', doer: 'both' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'same' })]), {}, null);
+  assert.ok(w.chars.every(x => !/another/.test(x.prompt)) && w.chars.every(x => /incoming kiss/.test(x.prompt)), JSON.stringify(w.chars));
+  const own = c.farmShotPrompt_(mk({ shot: 'hug', doer: 'her' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'near', own: 'kiss' })]), {}, null);
+  assert.ok(own.chars.every(x => !/another|outstretched arms/.test(x.prompt)), JSON.stringify(own.chars));
+  assert.ok(/selfie/.test(own.uc) && /girls kissing each other/.test(own.uc));
+  /* 壓倒：她壓玩家＝躺著、她在上；玩家壓她＝她在下 */
+  const pin = c.farmShotPovMsg_(mk({ shot: 'kiss' }, [P({ id: 'tavern', role: 'lead' })]), '柳如煙把我壓倒在身下吻我');
+  assert.strictEqual(pin.stage, 'lie'); assert.strictEqual(pin.over, 'her');
+  { const pq = c.farmShotPrompt_(pin, {}, null); assert.ok(/on top, hair hanging down/.test(JSON.stringify(pq)), JSON.stringify(pq)); }
+  const pin2 = c.farmShotPovMsg_(mk({ shot: 'kiss' }, [P({ id: 'tavern', role: 'lead' })]), '我把柳如煙壓倒，吻她');
+  assert.strictEqual(pin2.over, 'partner');
+  /* 她坐在玩家腿上親：從上往下看她 */
+  const lap = c.farmShotPovMsg_(mk({ shot: 'kiss' }, [P({ id: 'tavern', role: 'lead' })]), '柳如煙坐在我腿上親我');
+  assert.ok(lap.lap && /from above/.test(JSON.stringify(c.farmShotPrompt_(lap, {}, null))) && /sitting on lap/.test(JSON.stringify(c.farmShotPrompt_(lap, {}, null))));
+  const hl = c.farmShotPrompt_(mk({ shot: 'hold', how: 'lap', doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), {}, null);
+  assert.ok(/from above/.test(JSON.stringify(hl)) && /sitting on lap/.test(JSON.stringify(hl)));
+  /* 公主抱：第一人稱改畫第三人稱（玩家也入鏡） */
+  const pc = c.farmShotPovMsg_(mk({ shot: 'hold', how: 'princess', doer: 'partner' }, [P({ id: 'tavern', role: 'lead' })]), '我公主抱起柳如煙');
+  assert.strictEqual(pc.third, true); assert.strictEqual(pc.player_wear, 'nude');
+  const pp = c.farmShotPrompt_(pc, {}, { gender: 'f', base: 'a', body: 'long blonde hair', outfit: 'green hanfu' });
+  assert.ok(/princess carry/.test(JSON.stringify(pp)) && /long blonde hair/.test(JSON.stringify(pp)));
+});
 test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；第三人稱誰動手方向正確）', () => {
   const c = load();
   const mk = (o, people, third) => c.farmShotClean_(Object.assign({ moment: '', lead: 'hongling', refuse: false, shot: 'talk', partner: 'player', doer: 'both', by: 'none', part: 'none', behind: false, over: 'level', stage: 'stand', tongue: false, after: false, frame: 'upper', bg: 'bedroom, bed',
