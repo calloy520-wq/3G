@@ -3984,7 +3984,7 @@
     var V = COUPLE_VOWS[coupleKey(id)] || [[id, ga.yes], [p, gb.yes]];
     cutscene([{ title: '雙喜臨門', t: ga.name + '與' + gb.name }].concat(V.map(function (x) { return { who: x[0], t: x[1] }; })).concat([{ who: 'narr', t: '紅燭點了兩對。鎮上的人擠滿院子，說頭一回見到兩位新娘一起進門。' }]), function () {
       WED_WITH = p;
-      eventPanel(id, 'wedding', '🎉 雙喜臨門！', ga.name + '和' + gb.name + '一起搬進妳家了。<br>婚後加成：<b>' + esc(ga.bonus) + '</b>；<b>' + esc(gb.bonus) + '</b>。<br>' + (info ? '兩人一起：<b>' + esc(info.bonus) + '</b>' : ''));
+      storyPanel({ place: '成親當天的喜堂（紅燭、喜字），穿著大紅嫁衣', fresh: true, others: [p] }, id, 'wedding', '🎉 雙喜臨門！', ga.name + '和' + gb.name + '一起搬進妳家了。<br>婚後加成：<b>' + esc(ga.bonus) + '</b>；<b>' + esc(gb.bonus) + '</b>。<br>' + (info ? '兩人一起：<b>' + esc(info.bonus) + '</b>' : ''));
       WED_WITH = null;
     });
   }
@@ -4993,7 +4993,7 @@
     if (partnerOf(id) && !gstate(partnerOf(id)).married) return;   /* 原本一對：要一起娶 */
     S.ring -= 1; S.money -= g.wed.fee; st.married = true; st.lastTalk = S.day; S.spouses = (S.spouses || []).concat([{ id: id, day: S.day }]); refreshHud(); cloudSave('force');
     var live = st.joined || g.kind === 'courtesan' ? g.name + '搬進妳家了。' : id === 'madam' ? '香凝閣成了自家的生意，帳交給小桃管。溫晚棠白天照常在後樓，晚上回家。' : g.name + '白天照常在' + (NPC[g.where] ? NPC[g.where].title : '老地方') + '，晚上回家。';
-    var show = function () { eventPanel(id, 'wedding', '🎉 成親了！', '<b>' + g.name + '：</b>' + esc(g.yes) + '<br><br>' + live + '婚後加成：<b>' + esc(g.bonus) + '</b>。'); };
+    var show = function () { storyPanel({ place: '成親當天的喜堂（紅燭、喜字），穿著大紅嫁衣', fresh: true }, id, 'wedding', '🎉 成親了！', '<b>' + g.name + '：</b>' + esc(g.yes) + '<br><br>' + live + '婚後加成：<b>' + esc(g.bonus) + '</b>。'); };
     if (id !== 'madam') return show();
     cutscene([
       { title: '嫁妝', t: '成親那天一早，三個人擠進後樓。' },
