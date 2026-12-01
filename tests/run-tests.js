@@ -1062,7 +1062,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(/一直提到：[^。]*白芷/.test(c.farmRecentActs_([{ a: '白芷剛送了藥茶來。（她笑）' }], '小紅', '妳好')), '上一句才提過的人，這句先不提');
   assert.strictEqual(c.farmHaremText_('優雅地說「錢家的女人從不爭寵」，真心把大家當一家人'), '真心把大家當一家人');
   assert.ok(!ask('qianmom', '妳好', { aff: 100, married: true, spouses: [{ id: 'qianmom', day: 3 }, { id: 'cuiwei', day: 5 }] })[0].content.includes('從不爭寵'), '後宮招牌話不送給 AI');
-  assert.ok(m[1].content.includes('林翠微（獵戶弓手，常跑後山；第 5 天成親）'), '妻子名單帶行當');
+  assert.ok(m[1].content.includes('林翠微（後山獵戶，箭法很準；第 5 天成親）'), '妻子名單帶行當');
   assert.ok(!ask('xue', '妳好', { aff: 30 })[1].content.includes('【避免重複】'), '沒有歷史就不列');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('黑街口') && !c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('工寮'), '夜襲前三娘在黑街口');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('不在酒館') && !c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('利滾利還不完'), '夜襲後舊條目不再帶');
