@@ -1530,10 +1530,10 @@ test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；�
 });
 test('選擇題導演：性行為字眼直接走舊導演；範圍內的親密不會被擋；舔與背後抱揉胸有模板', () => {
   const c = load();
-  ['（我插入她）', '（她幫我口交）', '（我舔她的私處）', '（把臉埋進她腿間）', '（我的手探向她的下體）', '我們做愛吧'].forEach(m => assert.strictEqual(c.farmShotSexWords_({ msg: m }), true, m));
+  ['（我插入她）', '（她幫我口交）', '（我舔她的私處）', '（我的手探向她的下體）', '我們做愛吧'].forEach(m => assert.strictEqual(c.farmShotSexWords_({ msg: m }), true, m));
   assert.strictEqual(c.farmShotSexWords_({ msg: '嗯', reply: '（她跨坐上來，緩緩讓肉棒進入體內）' }), true);
   ['（我脫光她的衣服，抱著全裸的她）', '（我和她舌吻，唾液牽成絲）', '（我從背後抱住她，雙手玩弄她的胸部）', '（我舔她的胸口和乳頭）', '（我們一絲不掛泡在溫泉裡）', '（激情過後，她躺在我懷裡喘息）',
-    '（我舔她的腋下和腳背）', '（我撫摸她的大腿和屁股）', '（我親吻她的小腹）'].forEach(m => assert.strictEqual(c.farmShotSexWords_({ msg: m, reply: m }), false, m));
+    '（我舔她的腋下和腳背）', '（我撫摸她的大腿和屁股）', '（我親吻她的小腹）', '（我站在她雙腿之間抱住她）'].forEach(m => assert.strictEqual(c.farmShotSexWords_({ msg: m, reply: m }), false, m));
   const mk = (o, third) => c.farmShotClean_(Object.assign({ moment: '', lead: 'hongling', refuse: false, shot: 'touch', partner: 'player', doer: 'partner', by: 'hand', part: 'cheek', behind: false, over: 'level', stage: 'stand', tongue: false, after: false, frame: 'upper', bg: '',
     people: [{ id: 'hongling', role: 'lead', wear: 'usual', wear_tags: '', mood: 'shy', pose: '' }], player_wear: 'usual', player_wear_tags: '' }, o), 'hongling', ['hongling'], !!third, true);
   const ctx = { time: '春天 晚上 22:00' }, look = { gender: 'f', base: 'a', body: 'short black hair, bob cut', outfit: 'light blue hanfu' };

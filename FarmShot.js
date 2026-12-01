@@ -106,7 +106,7 @@ function farmShotGroupCard_(card) {
 /* 導演：回傳整理過的分鏡卡；失敗回 null（呼叫端退回舊導演或預設畫面） */
 /* 保險：這一句（玩家的話、她的回覆、事件結尾）明寫性行為字眼，就不問選擇題導演，整張圖直接走舊導演，原本畫得出來的不會被模板吃掉。
    只列「性交、口交、性器官」這類字眼；全裸、舌吻、摸或舔胸口、背後抱揉胸、同床、共浴、事後都不在這裡，照常走模板。 */
-const FARM_SHOT_SEX_RE_ = /性交|做愛|交合|交歡|插入|抽插|抽送|挺入|頂入|進入(她|我|妳|你)的?(體內|身體|裡面)|口交|乳交|足交|肉棒|陽具|陰莖|龜頭|陰蒂|陰唇|陰部|私處|下體|[花蜜小肉嫩]穴|穴口|射精|內射|潮吹|愛液|精液|自慰|手淫|後入|騎乘位|胯下|腿間|腿心|[兩雙]腿之間/;
+const FARM_SHOT_SEX_RE_ = /性交|做愛|交合|交歡|插入|抽插|抽送|挺入|頂入|進入(她|我|妳|你)的?(體內|身體|裡面)|口交|乳交|足交|肉棒|陽具|陰莖|龜頭|陰蒂|陰唇|陰部|私處|下體|[花蜜小肉嫩]穴|穴口|射精|內射|潮吹|愛液|精液|自慰|手淫|後入|騎乘位|胯下|腿心/;
 function farmShotSexWords_(ctx) {
   return FARM_SHOT_SEX_RE_.test([ctx && ctx.msg, ctx && ctx.reply, ctx && ctx.event ? String(ctx.story || '').slice(-300) : ''].map(function (x) { return String(x || ''); }).join('\n'));
 }
@@ -358,8 +358,14 @@ function farmShotPair_(s, withPlayer) {
       return out(lie ? 'hug from behind, spooning' : 'hug from behind, upper body', farmShotJoin_('source#' + grab, 'behind another, arms around another', lying || base), farmShotJoin_('target#' + grab, 'back to another, blush', lying || base),
         { ax: her ? 0.55 : 0.45, bx: her ? 0.45 : 0.55, ay: her ? 0.45 : 0.55, by: her ? 0.55 : 0.45, uc: 'face to face, facing another' });
     }
+    if (s.part === 'leg' || (s.part === 'thigh' && !top)) {   /* 小腿、大腿：她坐著往後撐、腿伸出來，玩家跪著握住（r3 金樣；不寫 arms behind back，會畫出繩子） */
+      const place2 = s.part === 'leg' ? 'calf' : 'thigh';
+      return out('full body', farmShotJoin_('source#' + verb, lick ? 'tongue out' : '', 'kneeling, holding another\'s leg', s.by === 'hand' ? 'hand on another\'s ' + place2 : 'leaning in', 'facing another'),
+        farmShotJoin_('target#' + verb, 'blush, looking at another, sitting, leaning back, hands on bed, leg up, extended leg', s.part === 'leg' ? 'barefoot' : ''), oral ? { uc: 'kissing lips, french kiss' } : null);
+    }
+    if (s.part === 'armpit') return out('upper body', farmShotJoin_('source#' + verb, lick ? 'tongue out' : '', oral ? 'leaning in, face close to another' : 'looking at another', lying || base, 'facing another'),
+      farmShotJoin_('target#' + verb, 'blush, arm up, arm behind head, armpits, looking at another', lie ? 'lying on back, on bed' : base), oral ? { uc: 'kissing lips, french kiss' } : null);   /* 腋下 NovelAI 畫不準：只求她舉手、對方靠近 */
     if (foot) return out('full body', src, dst, oral ? { uc: 'kissing lips, french kiss' } : null);
-    if (s.part === 'thigh' && !top) return out('cowboy shot, thigh focus', src, farmShotJoin_('target#' + verb, 'blush, looking at another', lie ? 'lying on back, on bed' : water ? base : 'sitting'), oral ? { uc: 'kissing lips, french kiss' } : null);   /* 大腿要入鏡（r2 t-thigh） */   /* 小腿、腳：一坐一跪，畫全身 */
     return stack(out('upper body', src, dst, oral && s.part !== 'lips' ? { uc: 'kissing lips, french kiss' } : null));
   }
   return null;
@@ -410,7 +416,9 @@ function farmShotThird_(s, ctx, look) {
 /* 分鏡卡 → 提示詞。回傳 { prompt, chars, uc, land }；這個鏡頭沒有模板（shot other）回 null，呼叫端退回舊導演 */
 function farmShotPrompt_(s, ctx, look) {
   if (!s || s.v !== 2 || s.shot === 'other') return null;
-  return s.third ? farmShotThird_(s, ctx || {}, look) : farmShotPov_(s, ctx || {});
+  const p = s.third ? farmShotThird_(s, ctx || {}, look) : farmShotPov_(s, ctx || {});
+  if (p && s.people.some(function (x) { return x.wear === 'nude'; }) && !s.people.some(function (x) { return x.wear === 'towel'; })) p.uc += ', towel';   /* 全裸常被多畫一條毛巾 */
+  return p;
 }
 /* 下一張的「上一張」：只記姿態與每人穿著（延續用），不記標籤。欄位名沿用舊版（前端只存 scene／outfit／action／who／player） */
 function farmShotPrev_(s) {
