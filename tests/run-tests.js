@@ -1428,3 +1428,11 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   assert.strictEqual(d.others[0].outfit, 'nude');
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
+test('聊天分類：不認得的類別當閒聊；約會帶地點；拒絕時導演不畫成功', () => {
+  const c = load();
+  assert.strictEqual(c.farmChatMode_('xxx'), 'chat');
+  assert.ok(c.farmChatModeLine_('date', '鎮外的桃林').indexOf('鎮外的桃林') >= 0);
+  assert.ok(/REFUSED/.test(c.farmDirModeLine_('flirt', false)));
+  assert.ok(!/REFUSED/.test(c.farmDirModeLine_('flirt', true)));
+  assert.ok(/declined/.test(c.farmDirModeLine_('date', false)));
+});
