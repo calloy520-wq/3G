@@ -1157,7 +1157,7 @@ function farmChat(name, genId, message, ctx) {
   ].join('\n');
   const user = [
     c.place ? '你現在的地點與情境：' + String(c.place).slice(0, 120) + '（回覆要符合這個情境；這是這段聊天開始的地方，如果最近的對話裡你們已經一起走去別處，就照新的地點演，場景小卡的 where 也寫新地點）' : '',
-    c.fest ? '節慶：' + String(c.fest).slice(0, 120) + '（話題相關或剛見面時自然提一兩句就好，不要每句都講）' : '',
+    c.fest ? '今天的天氣與節慶：' + String(c.fest).slice(0, 140) + '（話題相關或剛見面時自然提一兩句就好，不要每句都講）' : '',
     '現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock || c.date) + '好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
     '感情狀況：' + love,
     '長期記憶：' + (summary || '（還沒有）'),
@@ -1304,7 +1304,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   ].join('\n');
   const user = [
     '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock || c.date) + '玩家名字：' + nm + '。',
-    c.fest ? '節慶：' + String(c.fest).slice(0, 120) + '（自然提一兩句就好）' : '',
+    c.fest ? '今天的天氣與節慶：' + String(c.fest).slice(0, 140) + '（自然提一兩句就好）' : '',
     '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (love ? '' : bed ? '（現在換了睡衣躺在床上）' : talk ? '' : '（現在在泡湯）') : '',
     '在場的角色：', people.join('\n'),

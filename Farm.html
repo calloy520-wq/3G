@@ -2636,6 +2636,35 @@
   var S;
   function fillKeys(keys, init) { var o = {}; keys.forEach(function (k) { o[k] = init[k] || 0; }); return o; }
   function seasonIdx() { return Math.floor((S.day - 1) / 30) % 4; }
+  /* 天氣（Alsea 2026-12-01）：由日子算出來，不用存檔；雨天田自動澆透，冬天偶爾下雪；節慶和開頭三天一定放晴 */
+  function weatherToday() {
+    if (S.day <= 3 || festToday()) return 'sun';
+    var h = (Math.imul(S.day, 2654435761) >>> 0) % 100, si = seasonIdx();
+    return si === 3 ? (h < 30 ? 'snow' : 'sun') : h < [25, 30, 15][si] ? 'rain' : 'sun';
+  }
+  function weatherNote() { var w = weatherToday(); return w === 'rain' ? '今天下雨，大家多半待在屋簷下。' : w === 'snow' ? '今天下雪，鎮上一片白。' : ''; }
+  /* 天氣與季節的畫面：螢幕座標的少量粒子＋淡淡色調，手機也不吃力（不建陣列，每格用公式算位置） */
+  function drawWeatherFx() {
+    if (!M.outdoor) return;
+    var w = weatherToday(), si = seasonIdx(), t = now, i, x, y;
+    var tint = w === 'rain' ? 'rgba(60,80,110,0.18)' : w === 'snow' ? 'rgba(235,242,255,0.16)' : ['', '', 'rgba(255,170,60,0.06)', 'rgba(220,235,255,0.12)'][si];
+    if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, vw, vh); }
+    if (w === 'rain') {
+      ctx.strokeStyle = 'rgba(215,230,255,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (i = 0; i < 90; i++) { x = (i * 53.7 + t * 40) % (vw + 40) - 20; y = (i * 97.3 + t * (520 + (i % 5) * 40)) % (vh + 40) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); }
+      ctx.stroke(); return;
+    }
+    var n = w === 'snow' ? 60 : si === 3 ? 18 : si === 0 || si === 2 ? 14 : 0; if (!n) return;
+    var col = w === 'snow' || si === 3 ? ['#ffffff', '#eef4ff'] : si === 0 ? ['#f6c1d0', '#fbe0e8'] : ['#d9822b', '#b9471f', '#e8b04a'];
+    for (i = 0; i < n; i++) {
+      var sp = w === 'snow' || si === 3 ? 30 + (i % 4) * 8 : 22 + (i % 3) * 6;
+      x = ((i * 89.1 + Math.sin(t * 0.8 + i) * 18 + t * 12) % (vw + 30) + vw + 30) % (vw + 30) - 15; y = (i * 131.7 + t * sp) % (vh + 30) - 15;
+      ctx.fillStyle = col[i % col.length]; ctx.beginPath();
+      if (w === 'snow' || si === 3) ctx.arc(x, y, 1.5 + (i % 3) * 0.7, 0, Math.PI * 2);
+      else ctx.ellipse(x, y, si === 0 ? 3 : 4.5, si === 0 ? 2 : 2.5, t * 1.5 + i, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   function freshState() {
     var plots = {}, debris = {}, x, y, r = rng(2026);
     for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) {
@@ -3108,10 +3137,10 @@
   /* ---------- 換日 ---------- */
   function newDay(fainted) {
     P.job = null;
-    var grew = 0, built = false;
+    var grew = 0, built = false, rainY = weatherToday() === 'rain';   /* 昨天下雨：當天才種下的也算澆過 */
     Object.keys(S.plots).forEach(function (k) {
       var pl = S.plots[k];
-      if (pl.crop && pl.wet && pl.age < CROPS[pl.crop].days) { pl.age += (hasTech('compost') && Math.random() < 0.3) ? 2 : 1; pl.age = Math.min(pl.age, CROPS[pl.crop].days); grew += 1; }
+      if (pl.crop && (pl.wet || rainY && pl.till) && pl.age < CROPS[pl.crop].days) { pl.age += (hasTech('compost') && Math.random() < 0.3) ? 2 : 1; pl.age = Math.min(pl.age, CROPS[pl.crop].days); grew += 1; }
       pl.wet = hasTech('waterwheel') && pl.till && !!pl.crop;
     });
     var r = Math.random, sprout = 0;
@@ -3156,6 +3185,7 @@
     if (missF) shopNotes.push(festLetter(missF, missInv)); S.stamina = fainted ? 60 : stamMax();
     coupleMorning().forEach(function (t) { shopNotes.push(t); });
     var askNote = festInviteMorning(); if (askNote) shopNotes.push(askNote);
+    var rainWet = 0; if (weatherToday() === 'rain') Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.till && pl.crop && !pl.wet) { pl.wet = true; rainWet++; } });
     if (S.toolSend && S.toolSend.day < S.day) {   /* 遠距離升級的工具送回來了 */
       var ts = S.toolSend; S.toolSend = null;
       if (toolLv(ts.k) < ts.lv) { S.tools[ts.k] = ts.lv; gainXp('craft', 6 * (ts.lv - 1)); addAff('smith', 1); }
@@ -3175,7 +3205,7 @@
     refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200); setTimeout(takeMail, 2000);
     var d = dateParts();
     var fest = festToday();
-    showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') +
+    showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') + (weatherToday() === 'rain' ? '<p>🌧 今天下雨' + (rainWet ? '，田裡 <b class="num">' + rainWet + '</b> 株都喝飽了水，不用澆。' : '。') + '</p>' : weatherToday() === 'snow' ? '<p>❄️ 下雪了，鎮上一片白。</p>' : '') +
       (built ? '<p><b>工匠連夜趕工，擴建成' + houseOf(S.houseLv).name + '了！</b>' + houseOf(S.houseLv).desc + '</p>' : '') +
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
       (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + '<p>田裡又冒出一些雜草。</p>' +
@@ -4913,7 +4943,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card, res.ok); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText(), mode: cm, fest: festChatNote(id), dest: spot ? spot.place : '' });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText(), mode: cm, fest: weatherNote() + festChatNote(id), dest: spot ? spot.place : '' });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -6183,7 +6213,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res && res.lines || [], res && res.scene, res && res.pos, res && res.card); })
       .withFailureHandler(function (err) { openGroupChat('（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, love: bed && BED_LOVE, wives: ids.every(function (x) { return gstate(x).married; }), place: bed ? (BED_LOVE ? LOVE_PLACES[loveAt()][2] : '玩家家裡的臥房，夜裡同床') : GROUP_KIND === 'feast' ? '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, fest: GROUP_KIND === 'feast' ? '' : festChatNote(''), clock: clockText(), wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), heat: heatSel(), gender: S.avatar.gender });
+      .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, love: bed && BED_LOVE, wives: ids.every(function (x) { return gstate(x).married; }), place: bed ? (BED_LOVE ? LOVE_PLACES[loveAt()][2] : '玩家家裡的臥房，夜裡同床') : GROUP_KIND === 'feast' ? '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, fest: GROUP_KIND === 'feast' ? '' : weatherNote() + festChatNote(''), clock: clockText(), wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), heat: heatSel(), gender: S.avatar.gender });
   }
   function drawWalkers() {
     /* 溫泉人多（超過 6 位）時保持整齊：名牌只給妳身邊 3 格內、正在說話、勾來一起聊的人；對話泡泡最多同時 3 個、彼此錯開不重疊（Alsea 2026-12-01） */
@@ -6809,7 +6839,7 @@
     var fz = festToday();
     document.getElementById('hEra').textContent = d.month;
     document.getElementById('hSeason').textContent = d.season;
-    document.getElementById('hDay').textContent = d.dayTxt + (fz ? '・' + fz.name : '');
+    document.getElementById('hDay').textContent = d.dayTxt + (fz ? '・' + fz.name : '') + ({ rain: '🌧', snow: '❄️' }[weatherToday()] || '');
     document.getElementById('hMoney').textContent = '💰' + fmtMoney(S.money).replace(/ /g, '');
     document.getElementById('hDebtChip').hidden = !(S.debt > 0);
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
@@ -7662,6 +7692,7 @@
     var m = S.minutes, dark = m > 1020 ? Math.min(0.42, (m - 1020) / 360 * 0.42) : 0;
     if (dark > 0 && M.outdoor) { ctx.fillStyle = m < 1200 ? 'rgba(230,130,60,' + dark * 0.55 + ')' : 'rgba(25,35,80,' + dark + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (dark > 0 && !M.outdoor) { ctx.fillStyle = 'rgba(40,25,10,' + dark * 0.5 + ')'; ctx.fillRect(0, 0, vw, vh); }
+    drawWeatherFx();
     drawFireflyGlow();
     drawFishingUi();
     if (fade > 0) { ctx.fillStyle = 'rgba(20,14,8,' + fade + ')'; ctx.fillRect(0, 0, vw, vh); }
