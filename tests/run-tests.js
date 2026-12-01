@@ -892,7 +892,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(m[1].content.includes('被官府收走'), '倒台後才帶查封');
   assert.ok(m[0].content.includes('如今在醉月酒館當帳房'), '支線後用原本的人設');
   m = ask('qianmom', '想跟妳借錢', { aff: 30, lore: ['c1'] });
-  assert.ok(m[0].content.includes('黃金樓的老闆娘') && !m[0].content.includes('告倒縣令') && !m[0].content.includes('當帳房') && m[0].content.includes('派三娘去談'), '黃金樓被封前的人設不劇透');
+  assert.ok(m[0].content.includes('黃金樓的老闆娘') && !m[0].content.includes('告倒縣令') && !m[0].content.includes('當帳房') && m[0].content.includes('託三娘帶話'), '黃金樓被封前的人設不劇透');
   assert.ok(m[1].content.includes('一成利') && !m[1].content.includes('周轉不過來'), '被封前世界書說她肯借');
   m = ask('xiaotao', '香凝姊在閣裡待多久了', { aff: 30, lore: [] });
   assert.ok(m[1].content.includes('站了四年'), '試玩：小桃說香凝在閣裡十幾年');
