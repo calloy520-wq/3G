@@ -16,7 +16,7 @@ const FARM_SHOT_MOOD_TAGS_ = { smile: 'smile', laugh: 'laughing, happy', shy: 'b
 /* 導演的指示：第一／第三人稱共用同一份選項說明（選項本身不分視角），差別只有「玩家是鏡頭」還是「玩家也入鏡」這一句與人數上限 */
 /* 旁邊的人自己對玩家做的事（不是主要鏡頭的那一對）：只有這幾種，各有固定寫法 */
 const FARM_SHOT_OWN_ = ['none', 'lean', 'hug', 'hug_behind', 'stroke', 'lick'];
-const FARM_SHOT_OWN_THIRD_ = { lean: 'leaning on another, head on another\'s shoulder', hug: 'hugging another, arms around another', hug_behind: 'behind another\'s back, chin on another\'s shoulder, arms around another\'s waist', stroke: 'hand on another\'s back', lick: 'licking another\'s breast, tongue out, face on another\'s chest' };
+const FARM_SHOT_OWN_THIRD_ = { lean: 'leaning on another, head on another\'s shoulder', hug: 'hugging another, arms around another', hug_behind: 'behind another\'s back, chin on another\'s shoulder, arms around another\'s waist', stroke: 'hand on another\'s back', lick: 'licking another\'s breast, tongue out, head on another\'s chest, face on another\'s chest' };
 const FARM_SHOT_OWN_POV_ = { lean: 'leaning toward viewer, head tilt', hug: 'reaching toward viewer, outstretched arms', hug_behind: 'leaning forward, peeking from side', stroke: 'reaching toward viewer', lick: 'leaning forward, looking up at viewer, tongue out, licking' };
 const FARM_SHOT_SYS_ = [
   'You pick ONE picture for an ancient-China romance game by filling a form of fixed options. Everyone is an adult. The story is Traditional Chinese.',
@@ -439,7 +439,7 @@ function farmShotThird_(s, ctx, look) {
   const playerWear = farmShotWear_(s.player_wear, s.player_wear_tags, lk ? farmTags_(lk.outfit, 160) : '', false);
   const playerLine = function (act) { return farmShotJoin_(farmPlayerBody_(look), playerWear, act); };
   const chars = [];
-  const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, FARM_SHOT_OWN_THIRD_[x.own] || '', x.pose, x.role === 'far' || FARM_SHOT_OWN_THIRD_[x.own] ? 'looking at another' : 'looking at another, smile'); };
+  const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, FARM_SHOT_OWN_THIRD_[x.own] || '', x.pose, x.own === 'lick' ? 'closed eyes' : x.role === 'far' || FARM_SHOT_OWN_THIRD_[x.own] ? 'looking at another' : 'looking at another, smile'); };
   const sideAt = function (x, near) { return x.role === 'far' ? { x: 0.85, y: 0.38 } : { x: near, y: 0.5 }; };   /* 被放遠的人：靠邊、往上（看起來在後面） */
   const shift = extra && !extra2 ? 0.12 : 0, wide = extra2 ? 0.03 : 0;   /* 多一位旁人：兩人往左讓位，玩家留在畫面中間 */
   if (pair && !pairW) {   /* 她 × 玩家 */
@@ -463,7 +463,10 @@ function farmShotThird_(s, ctx, look) {
   if (!pairW) { let k = 0; [extra, extra2].forEach(function (x, i) {
     if (!x || !FARM_SHOT_OWN_THIRD_[x.own] || !chars[2 + i]) return;
     const pl = chars[1].center, dir = pl.x >= chars[0].center.x ? 1 : -1; k++;
-    chars[2 + i].center = { x: Math.max(0.08, Math.min(0.92, pl.x + dir * 0.15 * k)), y: x.own === 'lick' ? Math.min(0.75, pl.y + 0.15) : Math.max(0.3, pl.y - 0.08) };   /* 舔玩家身體的人頭在玩家胸口高度（偏下），抱的人略高 */
+    let nl = 0; if (x.own === 'lick') { nl = [extra, extra2].slice(0, i + 1).filter(function (y) { return y && y.own === 'lick'; }).length; }
+    /* 舔玩家身體的人：頭在玩家胸口（玩家正下方），第一位偏外側、第二位偏內側，一左一右夾著；抱或貼的人在外側略高 */
+    chars[2 + i].center = nl ? { x: Math.max(0.08, Math.min(0.92, pl.x + (nl === 1 ? dir * 0.11 : -dir * 0.11))), y: Math.min(0.8, pl.y + 0.2) }
+      : { x: Math.max(0.08, Math.min(0.92, pl.x + dir * 0.15 * k)), y: Math.max(0.3, pl.y - 0.08) };
   }); }
   const girls = chars.length - (male ? 1 : 0), more = [];
   for (let k = girls + 1; k <= 5; k++) more.push(k + 'girls');
