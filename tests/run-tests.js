@@ -937,11 +937,11 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   const ask = (id, msg, ctx) => { sent = []; c.farmChat('小紅', id, msg, ctx); return sent[0].messages; };
   ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('這是她的底色，不是每句都要表現') && m[0].content.includes('口吻：') && m[0].content.includes('稱呼（不必每句都叫）'), id + ' 有人物卡'); });
   let m = ask('hongling', '妳好', { aff: 10 });
-  assert.ok(m[0].content.includes('赤焰槍將，二十多歲。曾率千騎征戰'), '原本的人設還在');
-  assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('怕黑，打了十年仗'), '只帶目前階段，祕密不帶');
+  assert.ok(m[0].content.includes('自稱「赤焰槍將」的槍手，二十多歲。在山上跟師父學了十年槍'), '原本的人設還在');
+  assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('從小怕黑，在山上'), '只帶目前階段，祕密不帶');
   assert.ok(m[0].content.includes('【世界】亂世'), '世界書核心每次都帶');
   m = ask('hongling', '妳好', { aff: 100, married: true, h60: true });
-  assert.ok(m[0].content.includes('護短') && !m[0].content.includes('愛理不理') && m[0].content.includes('怕黑，打了十年仗'), '妻子階段＋看過 60 劇情才帶祕密');
+  assert.ok(m[0].content.includes('護短') && !m[0].content.includes('愛理不理') && m[0].content.includes('從小怕黑，在山上'), '妻子階段＋看過 60 劇情才帶祕密');
   m = ask('hongling', '妳好', { aff: -15 });
   assert.ok(m[0].content.includes('口吻：自稱「本將」') && !m[0].content.includes('現在對主角的態度'), '負好感只帶口吻');
   m = ask('smith', '妳好', { aff: 30, gender: 'm' });
@@ -1681,4 +1681,16 @@ test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱�
   assert.ok(/indexOf\('qianmom'\) >= 0 && ids\.indexOf\('qiandau'\) >= 0\) return false;/.test(h));
   assert.ok(/u: '（她沒細說，只知道：' \+ \(t\.g \?/.test(h));
   assert.ok(/handArrive\(\); fade = 1;/.test(h));
+});
+
+test('男主角：好感劇情裡叫主角的「姑娘」都換成「公子」', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const GX = eval(html.match(/var GX_SWAP = (\[[\s\S]*?\]\]);/)[1]);
+  const H = JSON.parse(html.match(/ {2}var HEART = (\{.*?\});\n/)[1]);
+  const left = [];
+  Object.keys(H).forEach(function (id) { Object.keys(H[id]).forEach(function (lv) { H[id][lv].forEach(function (L) {
+    let x = L[1]; GX.forEach(function (p) { x = x.split(p[0]).join(p[1]); });
+    if (x.includes('姑娘') && !x.includes('姑娘只賣藝')) left.push(id + ':' + lv + ' ' + x);
+  }); }); });
+  assert.deepStrictEqual(left, []);
 });
