@@ -236,6 +236,9 @@
   .cwrow { display: flex; align-items: center; gap: 6px; }
   .cwrow .chatwhere { flex: 1 1 auto; min-width: 0; }
   .panel .cwrow button.cgift { flex: 0 0 auto; padding: 3px 8px; font-size: 12px; font-weight: 400; border-radius: 12px; }
+  .panel .pr button.cbulb { flex: 0 0 auto; padding: 0 6px; font-size: 15px; font-weight: 400; border-radius: 12px; line-height: 1.5; vertical-align: middle; }
+  .panel .pr button.cbulb.on { background: #fff3c4; border-color: #e2c26a; }
+  .cchips[hidden] { display: none; }
   .cchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; }
   .panel .cchips button { flex: 0 0 auto; font-weight: 400; padding: 3px 10px; font-size: 13px; border-radius: 14px; border-style: dashed; background: #fff6e2; }
   .panel .cchips button.on { border-style: solid; background: #f3d9b1; font-weight: 700; }
@@ -3174,6 +3177,7 @@
     if (b.dataset.general) { GEN_TAB = { id: '', tab: 'chat' }; if (CHAT_MODE.id !== b.dataset.general) CHAT_MODE = { id: '', m: 'chat' }; if (b.dataset.from === 'roster') CHAT_AT = b.dataset.general; else if (b.dataset.from !== 'keep') CHAT_AT = ''; return openGeneral(b.dataset.general); }
     if (b.dataset.cmode) { var cmv = b.dataset.cmode.split(':'), cin = document.getElementById('chatIn'), keepTxt = cin ? cin.value : ''; CHAT_MODE = { id: cmv[1], m: cmv[0] }; openGeneral(cmv[1], String((document.getElementById('chatSay') || {}).textContent || '').replace(/（(畫圖中|排隊中|圖沒畫出來)[^）]*）\s*$/, '').replace(/\s*(💗|💔)\s*$/, '') || undefined); var cin2 = document.getElementById('chatIn'); if (cin2) cin2.value = keepTxt; return; }
     if (b.dataset.dspot) { var dsv = b.dataset.dspot.split(':'); DATE_PICK = dsv[0]; panel.querySelectorAll('[data-dspot]').forEach(function (x) { x.classList.toggle('on', x === b); }); var cb = panel.querySelector('[data-chat]'); if (cb) cb.textContent = '邀她去' + DATE_SPOTS[DATE_PICK].name; return; }
+    if (b.dataset.cbulb) { CHIP_OPEN = !CHIP_OPEN; b.classList.toggle('on', CHIP_OPEN); var chs = document.getElementById('cchips'); if (chs) chs.hidden = !CHIP_OPEN; return; }
     if (b.dataset.cchip) { var cin3 = document.getElementById('chatIn'); if (cin3) { cin3.value = b.dataset.cchip; cin3.focus(); } return; }
     if (b.dataset.dateend) { var did = b.dataset.dateend; DATE = null; toast('約會結束了，' + CAST[did].name + '回去了'); return openGeneral(did); }
     if (b.dataset.gtab) { var gt = b.dataset.gtab.split(':'); GEN_TAB = { id: gt[1], tab: gt[0] }; return openGeneral(gt[1]); }
@@ -4271,7 +4275,7 @@
   /* ---------- 聊天分類（Alsea 2026-12-01）：💬 閒聊／🚶 約會／💕 調情／🔥 親密（成人模式開啟才出現）／🎁 送禮 ----------
      點了哪一類就當成提示交給聊天 AI 與導演（ctx.mode），玩家照樣可以自由打字。約會答應了就換場景：轉場字卡＋背景圖＋「約會中」條。
      約會狀態不存檔（同一天、到按「結束約會」為止） */
-  var CHAT_MODE = { id: '', m: 'chat' }, DATE = null, DATE_PICK = '', CHAT_MI = null;
+  var CHAT_MODE = { id: '', m: 'chat' }, DATE = null, DATE_PICK = '', CHAT_MI = null, CHIP_OPEN = false;   /* 快捷話題預設收在 💡 裡（Alsea 2026-12-01） */
   var CHAT_MODES = { chat: ['💬', '閒聊'], date: ['🚶', '約會'], flirt: ['💕', '調情'], intimate: ['🔥', '親密'] };
   var DATE_SPOTS = {
     market: { icon: '🛍', name: '市集', go: '並肩逛進了熱鬧的市集', place: '桃源鎮的市集，兩人一起逛攤子（人來人往、攤販吆喝、紅燈籠）', bg: 'linear-gradient(180deg,#f6d9a8,#e9a86b 60%,#b9774a)' },
@@ -4303,12 +4307,12 @@
       if (modeLocked(id, k)) return '<button type="button" class="locked" data-locked="' + esc('好感 ' + MODE_NEED[k] + ' 才能' + CHAT_MODES[k][1] + '（現在 ' + gstate(id).aff + '）') + '"><b>🔒</b>' + CHAT_MODES[k][1] + ' ' + MODE_NEED[k] + '</button>';
       return '<button type="button" data-cmode="' + k + ':' + id + '"' + (m === k ? ' class="on"' : '') + '><b>' + CHAT_MODES[k][0] + '</b>' + (k === 'date' && here ? '換地方' : CHAT_MODES[k][1]) + '</button>';
     }).join('') + '</div>';
-    out += '<p class="pr" style="margin:0 0 4px">' + MODE_DESC[m] + '</p>';
+    out += '<p class="pr" style="margin:0 0 4px">' + MODE_DESC[m] + (m === 'date' ? '' : ' <button type="button" class="cbulb' + (CHIP_OPEN ? ' on' : '') + '" data-cbulb="1" title="給點靈感">💡</button>') + '</p>';
     if (m === 'date') {
       var keys = Object.keys(DATE_SPOTS).filter(function (k) { return !(here && DATE.key === k); });
       if (keys.indexOf(DATE_PICK) < 0) DATE_PICK = keys[0];
       out += '<div class="cchips">' + keys.map(function (k) { return '<button type="button" data-dspot="' + k + ':' + id + '"' + (DATE_PICK === k ? ' class="on"' : '') + '>' + DATE_SPOTS[k].icon + ' ' + DATE_SPOTS[k].name + '</button>'; }).join('') + '</div>';
-    } else out += '<div class="cchips">' + MODE_CHIPS[m].map(function (t) { return '<button type="button" data-cchip="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+    } else out += '<div class="cchips" id="cchips"' + (CHIP_OPEN ? '' : ' hidden') + '>' + MODE_CHIPS[m].map(function (t) { return '<button type="button" data-cchip="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
     return out;
   }
   function openGeneral(id, say, mood) {
