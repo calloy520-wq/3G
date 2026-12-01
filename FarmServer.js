@@ -1754,6 +1754,27 @@ function farmChatImage(name, charId, mood, scene, adult, ctx) {
   return out;
 }
 // 事件圖：一起泡溫泉、成親、派去釣魚挖礦……導演讀事件劇情；失敗才用事件的預設畫面
+/* 成親圖固定畫喜堂＋每人一套紅嫁衣（留她的招牌特徵），導演只決定鏡頭、表情、動作（Alsea 2026-12-01：求婚圖穿什麼、在哪都不固定，一言難盡） */
+const FARM_WED_SCENE_ = 'wedding chamber, red candles, double happiness symbol, red lanterns, red silk curtains, warm candlelight, indoors';
+const FARM_WED_BASE_ = 'red wedding hanfu, gold embroidery';
+const FARM_WED_OUTFIT_ = {
+  hongling: 'gold shoulder armor, red sash, phoenix crown', xue: 'white inner collar, silver embroidery, silver phoenix crown, forehead mark',
+  cuiwei: 'green hair ribbon, red bridal veil', seed: 'yellow hair ribbon, flower crown', ranch: 'floral embroidery, blue sash, red bridal veil',
+  carpenter: 'gold hair stick, red bridal veil', mayor: 'white collar, green jade hairpin, phoenix crown', tavern: 'off shoulder, gold hairpin, earrings, red bridal veil',
+  casino: 'mandarin collar, dragon and phoenix embroidery, yellow hair ribbons', black: 'dark purple outer robe, sheer red veil covering lower face',
+  xiangning: 'white inner robe, black hair bow, gold hairpin, red bridal veil', meier: 'see-through red sleeves, gold armlet, hair bell, red bridal veil',
+  lengyue: 'mandarin collar, silver trim, crescent moon hair ornament, sheer red veil', scar: 'crossed collar, red sash, red neckerchief, bandaged forearms',
+  qianmom: 'white fur shawl, gold phoenix crown', qiandau: 'yellow hair ribbons, flower hair ornament, red bridal veil', doctor: 'black collar, silver hairpin, red bridal veil',
+  smith: 'rolled up sleeves, red headscarf', xiaotao: 'flower hair ornament, red bridal veil', madam: 'black outer robe, red spider lily hair ornament, phoenix crown'
+};
+function farmWedOutfit_(id) { return FARM_WED_BASE_ + (FARM_WED_OUTFIT_[id] ? ', ' + FARM_WED_OUTFIT_[id] : ', red bridal veil'); }
+function farmWedLock_(d, charId, third) {
+  d.scene = FARM_WED_SCENE_;
+  d.outfit = farmWedOutfit_(charId);
+  (d.others || []).forEach(function (o) { if (o && o.id) o.outfit = farmWedOutfit_(o.id); });
+  if (third) d.player_outfit = FARM_WED_BASE_;
+  return d;
+}
 function farmEventImage(name, charId, eventId, adult, look, ctx) {
   farmSetStyle_(ctx && ctx.style);
   farmSetModel_(!!(ctx && ctx.v45));
@@ -1764,6 +1785,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   const c = Object.assign({}, ctx || {}, { event: ev, look: look , pname: farmCleanName_(name) }), third = c.view === 'third';
   const d = farmDirect_(g, c, adult) || { scene: ev.scene, outfit: ev.outfit, expression: ev.expr, action: third ? '' : ev.action, player_action: third ? ev.player || '' : '', others: (c.others || []).map(function (id) { return { id: id }; }) };
   d.others = farmDirOthers_(d.others, c.others);
+  if (eventId === 'wedding') farmWedLock_(d, charId, third);
   const out = farmImgDraw_(name, charId, d, third, look, adult, 0);
   out.shot = { scene: d.scene || '', outfit: d.outfit || '', action: d.action || '', who: d.others.map(function (o) { return o.id; }) };
   return out;

@@ -47,6 +47,15 @@ test('括號旁白：玩家名字換成妳、她自己的名字換成她、括�
   assert.strictEqual(c.farmParenYou_('阿禾，別鬧。（她兩人並肩躺在床上，錢金鈴被阿禾緊緊摟在懷裡）', '阿禾', '錢金鈴', 'f'), '阿禾，別鬧。（兩人並肩躺在床上，她被妳緊緊摟在懷裡）');
   assert.strictEqual(c.farmParenYou_('嗯（她眼神專注地看向對方）', '阿禾', '程婉', 'm'), '嗯（她眼神專注地看向你）');
 });
+test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件（兜帽）', () => {
+  const c = load();
+  const d = c.farmWedLock_({ scene: 'street', outfit: 'dark purple cloak', others: [{ id: 'lengyue', outfit: 'black dress' }] }, 'black', true);
+  assert.ok(/wedding chamber/.test(d.scene));
+  assert.ok(/red wedding hanfu/.test(d.outfit) && /red wedding hanfu/.test(d.others[0].outfit) && /crescent moon/.test(d.others[0].outfit));
+  assert.ok(/red wedding hanfu/.test(d.player_outfit));
+  const p = c.farmImgPrompt_('black', d, true, 'girl');
+  assert.ok(!/hood up/.test(JSON.stringify(p)));
+});
 test('parseJsonLoose_ 去除 ```json 圍欄', () => {
   const c = load();
   assert.strictEqual(c.parseJsonLoose_('```json\n{"a":1}\n```').a, 1);
