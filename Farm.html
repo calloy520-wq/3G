@@ -1476,7 +1476,7 @@
     lotD: { name: '南街大鋪', price: 50000, size: 1.5 }
   };
   var SHOP_TYPES = {
-    snack: { name: '小吃攤', ic: '🥟', kinds: ['crop', 'animal', 'dish'], base: 10 },
+    snack: { name: '小吃攤', ic: '🥟', kinds: ['dish'], base: 10 },   /* 小吃攤只賣自己做的料理，生菜、蛋去種子鋪／牧場賣（Alsea 2026-12-02） */
     tea:   { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], base: 8 },
     fish:  { name: '魚鋪', ic: '🐟', kinds: ['fish'], base: 9 },
     cloth: { name: '布莊', ic: '🧵', kinds: ['animal', 'craft'], base: 6 },
@@ -1487,6 +1487,11 @@
   var SHOP_FAN = { scar: ['snack', 'fish'], qianmom: ['snack', 'tea', 'fish', 'cloth', 'curio'], qiandau: ['cloth', 'curio'], doctor: ['tea', 'curio'], smith: ['curio', 'fish'], tavern: ['snack', 'tea'], ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'],
     xiaotao: ['snack', 'tea'], carpenter: ['curio', 'cloth'], mayor: ['snack', 'tea', 'fish', 'cloth', 'curio'], cuiwei: ['fish'], lengyue: ['fish', 'curio'], xue: ['tea', 'curio'], hongling: ['snack'] };
   function shopOf(id) { return S.shops && S.shops[id]; }
+  function shopTidy(sh, bag) {   /* 店種不收的庫存退回背簍（改店種、舊存檔），回傳退了幾件 */
+    var T = SHOP_TYPES[sh.type], n = 0;
+    Object.keys(sh.stock || {}).forEach(function (k) { if (GOODS[k] && T.kinds.indexOf(GOODS[k].kind) < 0) { bag[k] = (bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; delete sh.stock[k]; } });
+    return n;
+  }
   function shopName(id) { var sh = shopOf(id); return sh ? (sh.name || SHOP_TYPES[sh.type].name) : ''; }
   function lotLabel(b) { var sh = shopOf(b.id); return sh ? SHOP_TYPES[sh.type].ic + ' ' + shopName(b.id) : (b.w >= 3 ? '空鋪・待售' : '待售'); }
   function shopCap(id) { return Math.round(60 * LOTS[id].size); }
@@ -1542,7 +1547,7 @@
     Object.keys(S.bag).forEach(function (k) { if (GOODS[k] && T.kinds.indexOf(GOODS[k].kind) >= 0) n += S.bag[k] || 0; });
     return n;
   }
-  function stockHint(id) { return '這家店收' + SHOP_TYPES[shopOf(id).type].kinds.map(function (k) { return KIND_NAME[k]; }).join('、') + '，背簍裡還沒有，先去準備再回來上架。'; }
+  function stockHint(id) { var ks = SHOP_TYPES[shopOf(id).type].kinds; return '這家店收' + ks.map(function (k) { return KIND_NAME[k]; }).join('、') + '，背簍裡還沒有，先去準備再回來上架。' + (ks.indexOf('dish') >= 0 ? '（料理在「🧰 合成」裡做，例如荷包蛋、醃蘿蔔、鹹魚乾）' : ''); }
   function stockShop(id) {
     var sh = shopOf(id), T = SHOP_TYPES[sh.type], room = shopCap(id) - stockCount(sh), moved = 0;
     Object.keys(S.bag).forEach(function (k) {
@@ -2229,6 +2234,12 @@
     }
   }
   var DEBT_C2 = 3000;   /* 第二章：先還 3 貫表示有心留下，就能賒鋪面開店（Alsea 2026-12-01） */
+  function debtBtns() {   /* 還沒還到 3 貫：主按鈕是「先還 3 貫」，不要一按就整筆十貫還掉（試玩：按「能還多少還多少」直接還清，以為一定要還十貫） */
+    var need = story().credit ? 0 : Math.max(0, S.debt - (10000 - DEBT_C2));
+    return (need ? '<p class="pr">程婉：「先還 ' + fmtMoney(DEBT_C2) + '，讓我知道妳想留下就好；剩下的不急，開了店再慢慢還。」（已還 ' + fmtMoney(DEBT_C2 - need) + '／' + fmtMoney(DEBT_C2) + '）</p>' : '') +
+      '<div class="btns" style="flex-wrap:wrap"><button type="button" data-repay="100">還 100 文</button><button type="button" data-repay="1000">還 1 貫</button>' +
+      (need ? '<button type="button" data-repay="all">能還多少還多少</button><button class="main" type="button" data-repay="' + need + '"' + (S.money >= need ? '' : ' disabled') + '>先還 ' + fmtMoney(need) + '</button>' : '<button class="main" type="button" data-repay="all">能還多少還多少</button>') + '</div>';
+  }
   function debtText() { return (story().credit ? '還清鎮長府的帳（安家錢＋鋪面錢・' : '還清安家錢（') + '還欠 ' + fmtMoney(S.debt) + '，到鎮上鎮長府還）'; }
   function storyDaysLeft(at) { return Math.max(1, (at || 0) - S.day); }
   /* ---------- 📒 任務簿（Alsea 2026-12-01：沒有地方一次看完、追蹤任務）：主線、今日委託、角色支線、好感劇情放在一起；
@@ -2890,6 +2901,7 @@
       if (!sh.stock || typeof sh.stock !== 'object') sh.stock = {};
       Object.keys(sh.stock).forEach(function (k) { if (!GOODS[k] || !(sh.stock[k] > 0)) delete sh.stock[k]; });
       if (typeof sh.mgr !== 'string' || (sh.mgr && !CAST[sh.mgr])) sh.mgr = '';
+      if (d.bag && typeof d.bag === 'object') shopTidy(sh, d.bag);   /* 小吃攤改只賣料理：舊庫存裡的生菜、蛋退回背簍 */
     });
     if (typeof d.ring !== 'number') d.ring = 0;
     if (!d.stats || typeof d.stats !== 'object') d.stats = {};
@@ -3524,7 +3536,7 @@
     if (b.dataset.stype) return pickShopType(b.dataset.stype);
     if (b.dataset.stypeset) {
       var tp = b.dataset.stypeset.split(':'), first = !shopOf(tp[0]).named;
-      shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true;
+      shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true; shopTidy(shopOf(tp[0]), S.bag);
       var c2 = false;
       if (first) { banner('🏪 開張大吉！', LOTS[tp[0]].name + '的' + SHOP_TYPES[tp[1]].name + '開張了'); c2 = storyHook('shop'); }
       save(); cloudSave();   /* 劇情推進（第二章完成）之後才存，雲端才會記到 */
@@ -3704,7 +3716,7 @@
     } else if (id === 'mayor') {
       ensureQuests();
       body = (S.debt > 0 ? '<h3>安家債務</h3><p>還欠 <b class="num">' + fmtMoney(S.debt) + '</b>，身上有 ' + fmtMoney(S.money) + '。不收利息、不限期限。</p>' +
-        '<div class="btns"><button type="button" data-repay="100">還 100 文</button><button type="button" data-repay="1000">還 1 貫</button><button class="main" type="button" data-repay="all">能還多少還多少</button></div><h3>委託</h3>' : '') +
+        debtBtns() + '<h3>委託</h3>' : '') +
         (!debOn('board') ? '<p class="pr">過年這幾天鎮上大家都歇著，還沒有人來託事。</p>' : '') + (debOn('board') ? '<p>每天都有新的委託，完成能拿報酬，也會提高聲望（目前 <b class="num">' + S.rep + '</b>：鎮上的人越信任妳，店裡客人越多，有些人也要聲望夠了才肯當同伴）。</p>' + S.quests.list.map(function (q, i) {
         var have = S.bag[q.k] || 0, can = !q.done && have >= q.n;
         return '<div class="row"><span class="nm">' + q.who + '想要 ' + GOODS[q.k].name + ' ×' + q.n + '<br><span class="pr">報酬 ' + Math.round(q.reward * questRate()) + ' 文・妳有 ' + have + '</span></span><button type="button" data-quest="' + i + '"' + (can ? '' : ' disabled') + '>' + (q.done ? '完成' : '交付') + '</button></div>';
