@@ -1549,14 +1549,14 @@
   }
   function stockHint(id) { var ks = SHOP_TYPES[shopOf(id).type].kinds; return '這家店收' + ks.map(function (k) { return KIND_NAME[k]; }).join('、') + '，背簍裡還沒有，先去準備再回來上架。' + (ks.indexOf('dish') >= 0 ? '（料理在「🧰 合成」裡做，例如荷包蛋、醃蘿蔔、鹹魚乾）' : ''); }
   function stockShop(id) {
-    var sh = shopOf(id), T = SHOP_TYPES[sh.type], room = shopCap(id) - stockCount(sh), moved = 0;
+    var sh = shopOf(id), T = SHOP_TYPES[sh.type], room = shopCap(id) - stockCount(sh), moved = 0, keep = shipKeep();
     Object.keys(S.bag).forEach(function (k) {
       if (room <= 0 || !GOODS[k] || T.kinds.indexOf(GOODS[k].kind) < 0) return;
-      var q = Math.min(S.bag[k] || 0, room); if (q <= 0) return;
+      var q = Math.min((S.bag[k] || 0) - Math.min(S.bag[k] || 0, keep[k] || 0), room); if (q <= 0) return;
       S.bag[k] -= q; sh.stock[k] = (sh.stock[k] || 0) + q; room -= q; moved += q;
     });
     refreshHud(); save();
-    openLot(id, moved ? '上架了 ' + moved + ' 件。' : (room <= 0 ? '店裡放滿了。' : '背簍裡沒有這家店收的東西。'));
+    openLot(id, moved ? '上架了 ' + moved + ' 件。' : (room <= 0 ? '店裡放滿了。' : bagFor(id) ? '背簍裡的都設成要留著（主線、委託或妳自己設的保留量）。' : '背簍裡沒有這家店收的東西。'));
   }
   function unstockShop(id) {
     var sh = shopOf(id), n = 0;
@@ -2904,6 +2904,8 @@
       if (d.bag && typeof d.bag === 'object') shopTidy(sh, d.bag);   /* 小吃攤改只賣料理：舊庫存裡的生菜、蛋退回背簍 */
     });
     if (typeof d.ring !== 'number') d.ring = 0;
+    if (!d.keep || typeof d.keep !== 'object' || Array.isArray(d.keep)) d.keep = {};
+    Object.keys(d.keep).forEach(function (k) { var v = Math.floor(Number(d.keep[k]) || 0); if (!GOODS[k] || v <= 0) delete d.keep[k]; else d.keep[k] = Math.min(999, v); });
     if (!d.stats || typeof d.stats !== 'object') d.stats = {};
     if (!Array.isArray(d.spouses)) d.spouses = (d.spouse && GENERALS[d.spouse]) ? [{ id: d.spouse, day: d.day }] : [];
     d.spouses = d.spouses.filter(function (x) { return x && GENERALS[x.id]; });
@@ -3167,6 +3169,7 @@
       var fishLeft = 3; GOOD_KEYS.filter(function (k) { return GOODS[k].kind === 'fish' && S.bag[k] > 0; }).sort(function (a, b) { return GOODS[a].sell - GOODS[b].sell; }).forEach(function (k) { var t = Math.min(fishLeft, S.bag[k]); if (t > 0) { add(k, t); fishLeft -= t; } });
     }
     if (S.quests && S.quests.day === S.day) S.quests.list.forEach(function (q) { if (!q.done) add(q.k, q.n); });
+    Object.keys(S.keep || {}).forEach(function (k) { add(k, S.keep[k]); });   /* 玩家自己設的「每樣留幾個」（Alsea 2026-12-02：全賣會把要送禮、做菜的也賣掉） */
     return keep;
   }
   /* 鎮上店家收購（取代出貨箱）：青禾收作物草藥、牧歌收蛋奶毛手工品、酒館收料理飲品魚、鐵匠收礦石；當場付錢，價格同以前出貨。自己開店賣得更好 */
@@ -3176,7 +3179,26 @@
     var keep = shipKeep(), L = buyerGoods(id), total = 0, n = 0;
     L.forEach(function (k) { var go = S.bag[k] - Math.min(S.bag[k], keep[k] || 0); if (go > 0) { n += go; total += go * Math.round(sellPrice(k) * tradeRate()); } });
     return '<h3>收購</h3><p class="pr">收' + BUYERS[id].map(function (k) { return KIND_NAME[k]; }).join('、') + '，當場付錢。放進自己的店裡賣，能賣得更好。</p>' +
-      '<div class="row"><span class="nm">' + (n ? '背簍裡能賣的 ' + n + ' 件<br><span class="pr">共 ' + fmtMoney(total) + '（主線、委託要的會先留著）</span>' : '背簍裡沒有她收的東西') + '</span><button type="button" class="main" data-npcsell="' + id + '"' + (n ? '' : ' disabled') + '>全賣</button></div>';
+      '<div class="row"><span class="nm">' + (n ? '背簍裡能賣的 ' + n + ' 件<br><span class="pr">共 ' + fmtMoney(total) + '（主線、委託和妳設定要留的會先留著）</span>' : '背簍裡沒有她收的東西') + '</span><button type="button" class="main" data-npcsell="' + id + '"' + (n ? '' : ' disabled') + '>全賣</button></div>' + keepRows(id, L);
+  }
+  var keepOpen = false;   /* 剛調過保留量就讓清單維持展開 */
+  function keepRows(id, L) {
+    var ks = L.concat(Object.keys(S.keep || {}).filter(function (k) { return L.indexOf(k) < 0 && GOODS[k] && BUYERS[id].indexOf(GOODS[k].kind) >= 0; }));
+    if (!ks.length) return '';
+    var o = keepOpen; keepOpen = false;
+    return '<details' + (o ? ' open' : '') + '><summary>每樣要留幾個（全賣、上架都不會動到）</summary>' + ks.map(function (k) {
+      var kp = (S.keep && S.keep[k]) || 0;
+      return '<div class="row"><span class="nm">' + itemIc(k) + ' ' + GOODS[k].name + '<br><span class="pr">妳有 ' + (S.bag[k] || 0) + '・留 <b class="num">' + kp + '</b></span></span><span class="btns" style="margin:0;flex-wrap:nowrap">' +
+        '<button type="button" data-keep="' + id + ':' + k + ':-1"' + (kp ? '' : ' disabled') + '>－</button><button type="button" data-keep="' + id + ':' + k + ':1">＋</button><button type="button" data-keep="' + id + ':' + k + ':5">＋5</button>' + (kp ? '<button type="button" data-keep="' + id + ':' + k + ':0">不留</button>' : '') + '</span></div>';
+    }).join('') + '</details>';
+  }
+  function setKeep(arg) {
+    var a = arg.split(':'), k = a[1], d = Number(a[2]) || 0;
+    if (!GOODS[k]) return;
+    S.keep = S.keep || {};
+    var v = d === 0 ? 0 : Math.max(0, Math.min(999, ((S.keep[k] || 0) + d)));
+    if (v) S.keep[k] = v; else delete S.keep[k];
+    keepOpen = true; save(); openNpc(a[0]);
   }
   function sellTo(id) {
     var total = 0, n = 0, keep = shipKeep(), kept = [];
@@ -3464,6 +3486,7 @@
     }
     if (b.dataset.repay) return repay(b.dataset.repay);
     if (b.dataset.npcsell) return sellTo(b.dataset.npcsell);
+    if (b.dataset.keep) return setKeep(b.dataset.keep);
     if (b.dataset.haggle) return startHaggle(b.dataset.haggle);
     if (b.dataset.hmove) return haggleMove(b.dataset.hmove);
     if (b.dataset.npc) return openNpc(b.dataset.npc);

@@ -1075,6 +1075,9 @@ test('小吃攤只賣料理、舊庫存退回背簍；還債主按鈕是「先�
   assert.strictEqual(tidy(sh, bag), 7); assert.deepStrictEqual(sh.stock, { h_fegg: 3 }); assert.deepStrictEqual(bag, { cabbage: 6, egg: 2 });
   assert.ok(/if \(d\.bag && typeof d\.bag === 'object'\) shopTidy\(sh, d\.bag\);/.test(html), '舊存檔 migrate 退庫存');
   assert.ok(/shopOf\(tp\[0\]\)\.named = true; shopTidy\(shopOf\(tp\[0\]\), S\.bag\);/.test(html), '改店種也退');
+  assert.ok(/Object\.keys\(S\.keep \|\| \{\}\)\.forEach\(function \(k\) \{ add\(k, S\.keep\[k\]\); \}\);/.test(html), '玩家設的保留量併進 shipKeep');
+  assert.ok(/keep = shipKeep\(\);\n    Object\.keys\(S\.bag\)/.test(html), '上架也照保留量');
+  assert.ok(/if \(!d\.keep \|\| typeof d\.keep !== 'object'/.test(html), '舊存檔補 keep');
   assert.ok(/var need = story\(\)\.credit \? 0 : Math\.max\(0, S\.debt - \(10000 - DEBT_C2\)\);/.test(html), '還沒還到 3 貫才換主按鈕');
 });
 
