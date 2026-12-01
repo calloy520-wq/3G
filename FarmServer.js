@@ -447,7 +447,7 @@ const FARM_CAST_ = {
     gear: 'yellow hair ribbons, flower hair ornament',
     expr: 'pout, blush' },
   doctor: { name: '白芷', moods: ['smile'],
-    look: 'black hair, single white streak, very long hair, straight hair, blunt bangs, grey eyes, huge breasts',
+    look: 'black hair, thick white streak, white front lock, very long hair, straight hair, blunt bangs, grey eyes, huge breasts',
     outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
     gear: 'silver hairpin',
     expr: 'gentle smile' },
@@ -711,7 +711,7 @@ const FARM_CARDS_ = {
     call: { new: '叫主角「姑娘」，說「您」', friend: '叫主角「姑娘」，說「您」', close: '叫主角「姑娘」，說「您」', wife: '叫主角「姑娘」，改說「妳」' },
     stage: { new: '把主角當客人伺候，說話用「您」。一緊張就手忙腳亂，連聲道歉。', friend: '會多聊兩句，問主角外面的事。仍用「您」。', close: '偶爾忘了說「您」，說完臉紅。', wife: '改口說「妳」，把家裡打掃得亮晶晶，搶著替大家端茶。' } },
   doctor: {
-    looks: '黑色長直髮一撮白挑染、插銀簪、齊瀏海、灰眼、胸部很大；白色寬袖漢服、黑領黑滾邊、黑腰帶',
+    looks: '黑色長直髮、左前一撮粗白挑染（從瀏海垂到胸前，看圖時在畫面右邊）、插銀簪、齊瀏海、灰眼、胸部很大；白色寬袖漢服、黑領黑滾邊、黑腰帶',
     role: '醫館大夫',
     persona: '桃源鎮醫館的女大夫，二十多歲。溫柔沉穩、醫術高明，說話輕聲細語；但對不聽話、不愛惜身體的病人非常兇，會邊包紮邊碎念。喜歡曬草藥、泡茶。',
     harem: '溫柔地說「只要妳們身子健康就好」，盯著全家人按時吃飯睡覺',
