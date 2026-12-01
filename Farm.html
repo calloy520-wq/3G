@@ -5510,6 +5510,21 @@
     var L = WALK_SAY[c && c.w.spot === 'hill' ? 'hill' : g.kind] || WALK_SAY.town;
     openGeneral(id, st.met ? (free ? '（在街上偶遇，不用點牌費）' : '') + L[Math.floor(Math.random() * L.length)] : undefined);
   }
+  /* 戀人一起牽手的專屬 Q 版（Alsea 2026-12-01）：assets/chibi/pair/<COUPLES 順序 a_b>.webp；沒載好就退回各畫各的 */
+  function pairKey(a, b) { var k = COUPLES.filter(function (x) { return x.indexOf(a) >= 0 && x.indexOf(b) >= 0 && a !== b; })[0]; return k ? k[0] + '_' + k[1] : ''; }
+  function pairImg(a, b) {
+    var key = pairKey(a, b); if (!key) return null;
+    var k = 'pair_' + key; if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = SRC[k] || ROOT + 'chibi/pair/' + key + '.webp'; }
+    return IMG[k].complete && IMG[k].naturalWidth ? IMG[k] : null;
+  }
+  function drawPair(im, a, b, ax, bx, by, bob, names) {   /* 兩人中間畫一張，名牌兩個並排、頭上一顆愛心 */
+    var h = 62, w = h * im.naturalWidth / im.naturalHeight, cx = (ax + bx) / 2, left = ax <= bx ? a : b, right = left === a ? b : a;
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(cx, by, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(im, cx - w / 2, by - h - bob, w, h);
+    ctx.font = 'bold 11px serif'; ctx.textAlign = 'center';
+    [[left, cx - w * 0.25], [right, cx + w * 0.25]].forEach(function (q) { var nm = names(q[0]), tw = ctx.measureText(nm).width + 10; ctx.fillStyle = 'rgba(200,70,110,0.9)'; ctx.fillRect(q[1] - tw / 2, by - h - 18 - bob, tw, 15); ctx.fillStyle = '#fff'; ctx.fillText(nm, q[1], by - h - 7 - bob); });
+    ctx.font = 'bold 14px serif'; ctx.fillStyle = '#e8577a'; ctx.fillText('♥', cx, by - h - 24 - bob + Math.sin(now * 3) * 2);
+  }
   function bathImg(id) {
     var k = 'bath_' + id;
     if (!IMG[k]) { IMG[k] = new Image(); IMG[k].src = SRC[k] || ROOT + 'chibi/bath/' + id + '.webp'; }
@@ -5639,10 +5654,19 @@
     el.textContent = t; el.hidden = !t; el.classList.toggle('lit', !!LOVE_PLACES[k]);
   }
   function drawHand(front) {
-    handIds().forEach(function (id, i) {
-      var c = HAND.pos[id]; if (!c || (c.y > P.py) !== front) return;
-      var im = crewImg(id), bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4, bob = c.mv ? Math.abs(Math.sin(now * 12 + i)) * 3 : Math.abs(Math.sin(now * 2 + i)) * 1.2, h = 62;
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+    var ids = handIds(), done = {};
+    var inSpa = function (c) { return M && M.id === 'farm' && S.spring > 0 && getT(Math.round(c.x), Math.round(c.y)) === 'h'; };
+    ids.forEach(function (id, i) {
+      var c = HAND.pos[id]; if (!c || done[id] || (c.y > P.py) !== front) return;
+      var bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4, bob = c.mv ? Math.abs(Math.sin(now * 12 + i)) * 3 : Math.abs(Math.sin(now * 2 + i)) * 1.2, h = 62;
+      /* 一對戀人都被妳牽著（Alsea 2026-12-01）：兩人換成牽手專屬 Q 版，畫在兩人中間；只牽其中一位就照舊單人 */
+      var mate = ids.filter(function (x) { return x !== id && pairKey(id, x); })[0], mc = mate && HAND.pos[mate], pim = mc && !inSpa(c) && !inSpa(mc) && pairImg(id, mate);
+      if (pim) { if (ids.indexOf(id) > ids.indexOf(mate)) return; done[id] = done[mate] = 1; drawPair(pim, id, mate, bx, mc.x * TS + TS / 2, Math.max(by, mc.y * TS + TS - 4), bob, function (x) { return '♥ ' + CAST[x].name; }); return; }
+      /* 牽著走進溫泉池：換成泡湯 Q 版，走出來換回來 */
+      var bim = inSpa(c) ? bathImg(id) : null;
+      if (bim) { var bw = 58, bh = bw * bim.naturalHeight / bim.naturalWidth; ctx.drawImage(bim, bx - bw / 2, by - bh + 6 - bob, bw, bh); h = bh + 20; }
+      var im = bim ? null : crewImg(id);
+      if (!bim) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); }
       if (im && im.face) drawFace(im, bx, by - 8 - bob, 40);
       else if (im) { var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob); if (c.dir < 0) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
       ctx.font = 'bold 11px serif'; var nm = '♥ ' + CAST[id].name, tw = ctx.measureText(nm).width + 10;
@@ -5829,9 +5853,16 @@
     if (crowd) spaIds.filter(function (id) { return WALK[id].sayT > 0 && WALK[id].say; }).sort(function (a, b) { return WALK[b].sayT - WALK[a].sayT; }).forEach(function (id) {
       var c = WALK[id]; if (talkers.length < 3 && talkers.every(function (t) { return Math.abs(WALK[t].x - c.x) >= 3 || Math.abs(WALK[t].y - c.y) >= 2; })) talkers.push(id);
     });
-    var linkAt = {};
+    var linkAt = {}, PAIRED = {};
+    Object.keys(WALK).forEach(function (id) { var c = WALK[id], L = c.linkT > 0 && WALK[c.link]; if (L && c.w.spot !== 'spa' && pairImg(id, c.link)) { PAIRED[id] = 'follow'; PAIRED[c.link] = 'lead'; } });
     Object.keys(WALK).sort(function (a, b) { return WALK[a].y - WALK[b].y; }).forEach(function (id) {
       var c = WALK[id], im = crewImg(id), bx = c.x * TS + TS / 2, by = c.y * TS + TS - 4, spa = c.w.spot === 'spa';
+      if (PAIRED[id] === 'lead') return;
+      if (PAIRED[id] === 'follow') {
+        var L = WALK[c.link], lx = L.x * TS + TS / 2, ly = Math.max(by, L.y * TS + TS - 4), mv = Math.abs(L.tx - L.x) + Math.abs(L.ty - L.y) > 0.05;
+        drawPair(pairImg(id, c.link), id, c.link, bx, lx, ly, mv ? Math.abs(Math.sin(now * 9 + bx)) * 3 : Math.abs(Math.sin(now * 2 + bx)) * 1.2, function (x) { return gstate(x).met ? CAST[x].name : '？'; });
+        return;
+      }
       var moving = Math.abs(c.tx - c.x) + Math.abs(c.ty - c.y) > 0.05, bob = moving ? Math.abs(Math.sin(now * 9 + bx)) * 3 : Math.abs(Math.sin(now * 2 + bx)) * 1.2, h = 62;
       if (!spa) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); }
       var bim = spa ? bathImg(id) : null;
