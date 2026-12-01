@@ -1886,6 +1886,17 @@ test('天氣與季節：雨天田自動澆透、節慶與開頭放晴、只在�
   assert.ok(/if \(!M\.outdoor\) return;/.test(html.slice(html.indexOf('function drawWeatherFx'))), '只在戶外');
   assert.ok(/if \(weatherToday\(\) === 'rain'\) Object\.keys\(S\.plots\)/.test(html) && /rainY && pl\.till/.test(html), '雨天澆水');
 });
+test('新手前三天：小提示一次一句只出一次、老存檔不跳、鎮長不叫里長、不提出貨箱、同一目標不重跳', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const tips = html.slice(html.indexOf('function tipTick()'), html.indexOf('function startIntro()'));
+  ['move', 'farm', 'town', 'water', 'village', 'night', 'sell', 'tired'].forEach(k => assert.ok(tips.includes("['" + k + "',"), k));
+  assert.ok(!/成人/.test(tips), '提示不提成人模式');
+  assert.ok(/d\.tips = d\.day > 3 \?/.test(html), 'migrate：老玩家不跳');
+  assert.ok(/\n    tipTick\(\);/.test(html), '主迴圈呼叫');
+  assert.ok(!/里長/.test(html), '鎮長');
+  assert.ok(!/放進農場的出貨箱/.test(html), '出貨箱已撤');
+  assert.ok(/qg !== GOAL_TXT/.test(html));
+});
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
