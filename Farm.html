@@ -3401,7 +3401,8 @@
     });
     var first = !S.affY; S.affY = now;
     if (!best || first) return null;
-    var L = CAST[best.id].lines2 || CAST[best.id].lines || ['昨天謝謝妳。'];
+    var g = CAST[best.id], st = gstate(best.id);   /* 試玩：還沒加入的三娘說「今天的活老娘都幹完了」；照聊天同一套：妻子、同伴或好感 60 才用熟人台詞 */
+    var L = (st.married && g.wifeLines) || ((st.aff >= 60 || st.joined) && g.lines2) || g.lines || ['昨天謝謝妳。'];
     best.line = L[S.day % L.length];
     return best;
   }
@@ -6004,8 +6005,10 @@
     if (amt <= 0) return openNpc('mayor', '身上的錢不太夠呢，先去賺一點吧。');
     S.money -= amt; S.debt -= amt; refreshHud();
     if (S.debt <= 0) {
+      var again = !!(S.mayorB && S.mayorB.debt);   /* 試玩：第一章就還清十貫、之後賒鋪面再還清，紅妝和「好感 +10」又跳一次；第二次只說鋪面錢還清了 */
       S.debt = 0; S.rep += 5; mayorBonus('debt'); if (S.avatar.wardrobe.indexOf('red') < 0) S.avatar.wardrobe.push('red');
       cloudSave('force');
+      if (again) return showPanel(npcHead('mayor', '……鋪面錢也一文不少。這下店是妳自己的了，帳本我就收起來囉。') + '<p><b>鋪面錢還清了！</b>聲望 +5。</p><div class="btns"><button class="main" type="button" data-wake="1">謝謝鎮長</button></div>', true);
       return showPanel(npcHead('mayor', (story().credit ? '……安家錢連同鋪面錢，一文不少。' : '……十貫，一文不少。') + '妳真的做到了！從今天起，妳就是桃源鎮堂堂正正的一份子。這套紅妝是我的一點心意，收下吧。') +
         '<p><b>安家債務還清了！</b>聲望 +5、程婉好感 +10，衣櫃多了「' + outfitOf('red').name + '」。</p><div class="btns"><button class="main" type="button" data-wake="1">謝謝鎮長</button></div>', true);
     }
