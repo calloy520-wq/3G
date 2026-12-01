@@ -1434,7 +1434,7 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   assert.strictEqual(d.others[0].outfit, 'nude');
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
-test('第一人稱舌吻鎖構圖：特寫、一排、擋互親，最多 4 位', () => {
+test('第一人稱舌吻鎖構圖：特寫、一排、擋互親，最多 3 位', () => {
   const c = load();
   /* 單人：鏡頭換特寫、動作整組換掉，導演寫的腿與場景框景拿掉 */
   const d1 = c.farmKissLock_({ eyes: 'full body, from below', scene: 'cowboy shot, bedroom, night', action: 'sitting, spread legs, incoming kiss', others: [] }, { msg: '舌吻', reply: '' });
@@ -1448,13 +1448,13 @@ test('第一人稱舌吻鎖構圖：特寫、一排、擋互親，最多 4 位',
   assert.strictEqual(c.farmKissLock_({ action: 'sitting', others: [] }, {}).kiss, undefined);
   assert.strictEqual(c.farmKissLock_({ action: 'incoming kiss', others: [] }, { card: { refuse: '是' } }).kiss, undefined);
   assert.strictEqual(c.farmKissLock_({ action: 'back to viewer', others: [] }, { kiss: true }).kiss, undefined);
-  /* 多人：座標一排平均拉開、每人負面擋互親、整張擋 yuri；第 4 位也畫 */
+  /* 多人：座標一排平均拉開、每人負面擋互親、整張擋 yuri；最多 3 位，第 4 位不畫 */
   const d = c.farmKissLock_({ action: 'incoming kiss', others: [{ id: 'doctor', action: 'hugging' }, { id: 'xue', action: 'x' }, { id: 'meier', action: 'y' }] }, { kiss: true });
   assert.ok(/^close-up, face focus, faces close together/.test(d.eyes));
   assert.strictEqual(d.others[0].action, 'facing viewer, looking at viewer, incoming kiss, half-closed eyes');
   const p = c.farmImgPrompt_('hongling', d, false, null);
-  assert.strictEqual(p.chars.length, 4);
-  assert.strictEqual(JSON.stringify(p.chars.map(x => x.center)), JSON.stringify([{ x: 0.1, y: 0.5 }, { x: 0.35, y: 0.5 }, { x: 0.65, y: 0.5 }, { x: 0.9, y: 0.5 }]));
+  assert.strictEqual(p.chars.length, 3);
+  assert.strictEqual(JSON.stringify(p.chars.map(x => x.center)), JSON.stringify([{ x: 0.2, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 0.8, y: 0.5 }]));
   assert.ok(p.chars.every(x => x.uc.indexOf('facing another') >= 0));
   assert.ok(/yuri, girls kissing each other$/.test(p.uc));
   /* 沒鎖的多人照舊最多 3 人 */
