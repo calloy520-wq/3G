@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { openGame } = require('../tools/pw-play.js');
 
-const HOOKS = ['newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel'];
+const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel'];
 const EXPOSE = 'FIELD: function () { return FIELD; }';
 let pass = 0, fail = 0;
 async function game(save) { return openGame({ save, hook: HOOKS, expose: EXPOSE }); }
@@ -113,6 +113,17 @@ const fn = (body) => new Function(H + body);
     if (shown) { fail++; console.log('FAIL 新玩家不該跳新功能小紙條'); } else { pass++; console.log('ok  新玩家（前三天）不跳新功能小紙條'); }
     await g2.close();
   }
+
+  await test('家計簿：一頁切換夥伴工作、掌櫃可放回田裡、早上做的事記下來（舊存檔沒有紀錄也能開）', { day: 12 }, new Function(H + `return (async () => { const wait = () => new Promise(r => setTimeout(r, 500));
+    ['hongling', 'xue'].forEach(id => Object.assign(T.gstate(id), { met: true, joined: true, aff: 60 }));
+    T.openLedger(); ok(document.querySelector('[data-lwork="hongling:mine"]'), '列出紅綾的工作'); await wait();
+    document.querySelector('[data-lwork="hongling:mine"]').click(); eq(T.gstate('hongling').work, 'mine', '點了就改');
+    S.shops = { lotA: { type: 'snack', price: 'fair', stock: {}, mgr: 'xue', name: '', opened: 1, last: null } };
+    T.openLedger(); ok(document.querySelector('[data-lwork="xue:auto"]').disabled, '當掌櫃時不能選下田工作'); await wait();
+    document.querySelector('[data-lfree="xue"]').click(); eq(S.shops.lotA.mgr, '', '不當掌櫃');
+    T.newDay(false); T.closePanel(); eq(S.helpLog.day, S.day, '記下今天'); ok(S.helpLog.lines.some(t => t.indexOf('燕紅綾') === 0), '有紅綾做的事');
+    const m = T.migrate(Object.assign(JSON.parse(JSON.stringify(S)), { helpLog: 5 })); eq(m.helpLog, null, '壞掉的紀錄清掉');
+  })();`));
 
   console.log('\n' + pass + ' 項通過，' + fail + ' 項失敗');
   process.exit(fail ? 1 : 0);

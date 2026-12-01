@@ -167,6 +167,15 @@
   .wcard .wemo { font-size: 40px; line-height: 64px; height: 64px; }
   .wcard span { font-weight: bold; font-size: 15px; }
   .wcard small { font-size: 11px; color: #7a6248; line-height: 1.3; text-align: center; }
+  .ldg { border: 1.5px solid #d4bf94; border-radius: 14px; background: #fffaf0; padding: 8px 10px; margin: 6px 0; }
+  .ldg .lhd { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .ldg .lhd small { color: #7a6248; }
+  .lchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .panel .lchips button { flex: 1 0 22%; min-width: 0; min-height: 0; white-space: nowrap; line-height: 1.3; padding: 6px 4px; border: 1.5px solid #d4bf94; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; color: #2f2418; cursor: pointer; }
+  .panel .lchips button.on { border-color: #a8342a; background: #fbe3d6; color: #a8342a; font-weight: bold; }
+  .panel .lchips button:disabled { opacity: .45; cursor: default; }
+  .llog { margin: 4px 0; padding-left: 1.2em; }
+  .llog li { margin: 3px 0; }
   .wcard.on { border-color: #a8342a; background: #fbe3d6; box-shadow: 0 0 0 2px #a8342a inset; }   /* 點一下放大；放大時不超過原圖像素（.zoom img 只縮不放） */
   .btns button.danger { background: #b23a2b; color: #fff; border-color: #7e2216; }
   .btns button.danger:disabled { opacity: 0.6; }
@@ -2799,6 +2808,7 @@
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (d.affY != null && typeof d.affY !== 'object') delete d.affY;
     if (!d.side || typeof d.side !== 'object' || Array.isArray(d.side)) d.side = {};   /* 角色支線（任務簿，2026-12-01）：{ 角色: { on: 出現那天, b: 統計起點, done: 完成那天 } } */
+    if (!d.helpLog || typeof d.helpLog !== 'object' || !Array.isArray(d.helpLog.lines)) d.helpLog = null;   /* 家計簿：今天早上夥伴和妻子做的事 */
     if (typeof d.track !== 'string') d.track = '';   /* 任務簿釘在上方的那一件；'' 是主線 */
     ['hands', 'hire', 'handsN', 'handsOn', 'handsDay', 'handsHint', 'replant'].forEach(function (k) { delete d[k]; });   /* 短工拿掉了（Alsea 2026-12-01）：清掉舊存檔的欄位；自動幫忙只留夥伴、妻子、水車 */
     if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';
@@ -3293,7 +3303,7 @@
     var withered = 0;
     var happy = happiestYesterday();
     var loveNotes = loveDaily(bwN, happy);
-    var helpNotes = generalsMorning(shopNotes);
+    var helpNotes = generalsMorning(shopNotes); S.helpLog = { day: S.day, lines: helpNotes.slice() };
     if (seasonIdx() !== oldSeason) Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.crop && CROPS[pl.crop].seasons.indexOf(seasonIdx()) < 0) { pl.crop = null; pl.age = 0; withered++; } });
     var hm = MAPS.house; enterMap('house', hm.entry.x, hm.entry.y - 1, 'down'); fade = 0;
     refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200); setTimeout(takeMail, 2000);
@@ -3398,7 +3408,7 @@
     if (b.dataset.spring) return buildSpring();
     if (b.dataset.springup) return openSpringBuild();
     if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '?' ? undefined : b.dataset.spa === '-' ? null : b.dataset.spa); }
-    if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); var wsay = { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]; toast(CAST[wi[0]].name + '：' + wsay); return openGeneral(wi[0], wsay); }
+    if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); var wsay = WORK_SAY[wi[1]]; toast(CAST[wi[0]].name + '：' + wsay); return openGeneral(wi[0], wsay); }
     if (b.dataset.imgset) return openImgSettings();
     if (b.dataset.testtool) return openTestTool();
     if (b.dataset.tmoney) { var tmv = b.dataset.tmoney === 'set' ? parseInt((document.getElementById('tMoney') || {}).value, 10) : S.money + parseInt(b.dataset.tmoney, 10); if (isNaN(tmv)) return toast('請輸入數字'); S.money = Math.max(0, tmv); refreshHud(); cloudSave('force'); toast('金錢改成 ' + fmtMoney(S.money)); return openTestTool(); }
@@ -3469,6 +3479,9 @@
     if (b.dataset.leave === 'go') return doLeave();
     if (b.dataset.festopen) return openFestival();
     if (b.dataset.backup) return openBackup();
+    if (b.dataset.ledger) return openLedger();
+    if (b.dataset.lwork) { var lw = b.dataset.lwork.split(':'); if (!CAST[lw[0]] || !WORK_MODES[lw[1]]) return; gstate(lw[0]).work = lw[1]; cloudSave('force'); toast(CAST[lw[0]].name + '：' + WORK_SAY[lw[1]]); return openLedger(); }
+    if (b.dataset.lfree) { var lf = b.dataset.lfree; Object.keys(S.shops || {}).forEach(function (l) { if (S.shops[l].mgr === lf) S.shops[l].mgr = ''; }); save(); cloudSave(); toast(CAST[lf].name + '：「好，那我回田裡幫忙。」'); return openLedger(); }
     if (b.dataset.news) return openNews();
     if (b.dataset.bkexport) { bkExport(); return b.dataset.bkexport === 'conflict' ? null : openBackup('已經存成檔案了，請到手機的「下載」或「檔案」找。'); }
     if (b.dataset.bkpick) { var fi = document.getElementById('bkFile'); if (fi) fi.click(); return; }
@@ -6575,6 +6588,30 @@
   var WORK_MODES = { auto: '自動（看有什麼做什麼）', field: '顧田（收成、澆水）', animal: '顧動物（餵食、收產物）', clear: '開墾（清雜物）', fish: '去釣魚（魚放進背簍）', mine: '去後山挖礦（石料、礦石）', rest: '今天休息' };
   var WORK_EMOJI = { auto: '🌟', field: '🌱', animal: '🐣', clear: '🪓', fish: '🎣', mine: '⛏️', rest: '🌙' };
   var WORK_ORDER = { auto: ['harvest', 'water', 'feed', 'collect', 'clear'], field: ['harvest', 'water'], animal: ['feed', 'collect'], clear: ['clear'], fish: ['fish'], mine: ['mine'], rest: [] };
+  var WORK_SAY = { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' };
+  /* 家計簿（Alsea 2026-12-01：夥伴工作要一個一個點進去改很麻煩）：一頁看完夥伴的工作安排、掌櫃、今天早上大家做了什麼；不改任何規則 */
+  function ledgerHelpers() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return CAST[id].join && st && (st.joined || st.married); }); }
+  function mgrLot(gid) { var l = Object.keys(S.shops || {}).filter(function (k) { return S.shops[k].mgr === gid; })[0]; return l || ''; }
+  function openLedger() {
+    var hs = ledgerHelpers();
+    var rows = hs.map(function (id) {
+      var g = CAST[id], st = gstate(id), cur = WORK_MODES[st.work] ? st.work : 'auto', lot = mgrLot(id);
+      return '<div class="ldg"><div class="lhd"><b>' + g.name + '</b><small>' + (st.married ? '妻子' : '同伴') + '・擅長' + g.join.skill.map(function (t) { return { fish: '釣魚', mine: '挖礦', collect: '收產物' }[t] || TASK_NAME[t]; }).join('、') + '</small></div>' +
+        (lot ? '<p class="pr" style="margin:4px 0">🏪 在「' + esc(shopName(lot)) + '」當掌櫃，白天顧店、不下田。</p><div class="btns" style="margin:4px 0"><button type="button" data-lfree="' + id + '">不當掌櫃，回田裡幫忙</button></div>' : '') +
+        '<div class="lchips">' + Object.keys(WORK_MODES).map(function (m) {
+          return '<button type="button" data-lwork="' + id + ':' + m + '"' + (cur === m && !lot ? ' class="on"' : '') + (lot ? ' disabled' : '') + '>' + WORK_EMOJI[m] + ' ' + WORK_MODES[m].split('（')[0].replace('去後山', '').replace('今天', '').replace('去', '') + '</button>';
+        }).join('') + '</div></div>';
+    }).join('');
+    var log = S.helpLog && S.helpLog.day === S.day ? S.helpLog.lines : null;
+    var shops = Object.keys(S.shops || {}).filter(function (l) { return S.shops[l].last; }).map(function (l) {
+      var sh = S.shops[l]; return '<li>' + esc(shopName(l)) + '：賣出 <b class="num">' + sh.last.sold + '</b> 件、進帳 <b class="num">' + fmtMoney(sh.last.income) + '</b>' + (sh.mgr && CAST[sh.mgr] ? '（掌櫃' + CAST[sh.mgr].name + '）' : '（沒人顧店）') + '</li>';
+    }).join('');
+    showPanel('<h2>🧾 家計簿</h2><p class="pr">在這裡一次安排夥伴明天早上做什麼；跟在她的「🛠 工作」裡選是同一件事。</p>' +
+      (hs.length ? '<h3>夥伴的工作</h3>' + rows : '<p class="pr">還沒有夥伴入夥。好感 40 以上、條件達成，就能邀請她們來幫忙。</p>') +
+      '<h3>今天早上大家做了什麼</h3>' + (log && log.length ? '<ul class="llog">' + log.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="pr">' + (log ? '今天早上沒有人幫忙做事。' : '睡一覺起來，這裡就會記下大家早上做的事。') + '</p>') +
+      (shops ? '<h3>店鋪昨天的生意</h3><ul class="llog">' + shops + '</ul>' : '') +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
+  }
   var TASK_NAME = { harvest: '收成', water: '澆水', feed: '餵動物', collect: '收蛋奶毛', clear: '清雜物', fish: '釣到魚', mine: '挖礦' };
   function inFieldK(k) { var x = k % FW, y = Math.floor(k / FW); return x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1; }
   function helperWork(id) {
@@ -6669,6 +6706,7 @@
       ['craftopen', '🧰', '合成', '點一下就做好'],
       ['skills', '📈', '技能', '五種技能等級'],
       ['storylog', '📒', '任務簿', '主線、委託、支線'],
+      (ledgerHelpers().length || (S.spouses || []).length) ? ['ledger', '🧾', '家計簿', '夥伴工作、今天收穫'] : null,
       ['decor', '🏮', '布置', '擺家具花木'],
       ['festopen', '🎊', '節慶', '今年的節日'],
       ['backup', '💾', '存檔備份', '存成檔案、從檔案讀回'],
