@@ -2987,8 +2987,8 @@
       (HAS_GAS ? '<p class="pr">進度已存好。</p>' : '') +
       '<div class="btns">' + (fest ? '<button type="button" data-festopen="1">去逛' + fest.name + '</button>' : '') + '<button class="main" type="button" data-wake="1">起床</button></div>');
   }
-  /* 短工（Alsea 2026-12-01，紅果穿越經典橋段）：在鎮長府僱逃難來的鎮民幫忙種田，一人一天 30 文——對她們是一家幾天的飯錢，對妳是零頭。
-     每天早上先付工錢（錢不夠就少來幾個），每人 10 份力氣：收成 → 澆水 → 拔雜草；收下來的作物先補進收作物的店，剩的放背簍 */
+  /* 短工（Alsea 2026-12-01，紅果穿越經典橋段）：在鎮長府僱逃難來的鎮民幫忙，一人一天 30 文——對她們是一家幾天的飯錢，對妳是零頭。
+     每天早上先付工錢（錢不夠就少來幾個），照僱的順序各管一塊：阿桃嬸顧田、小滿顧動物、秀娘打雜（樹樁大石不碰）；收來的東西先補進店，剩的放背簍 */
   var HANDS_MAX = 3, HAND_WAGE = 30, HAND_PTS = 10;
   var HAND_NAMES = ['阿桃嬸', '小滿', '秀娘'], HAND_IMG = ['atao', 'xiaoman', 'xiuniang'];
   var HAND_SPOT = [{ x: 11, y: 7 }, { x: 13, y: 7 }, { x: 15, y: 7 }];   /* 白天站在田北邊（以前出貨箱那排）；圖 assets/chibi/hands/<代號>.webp */
@@ -3013,27 +3013,43 @@
     var n = Math.min(want, Math.floor(S.money / HAND_WAGE));
     if (!n) return '身上的錢不夠付工錢，短工們今天沒來（一人一天 ' + HAND_WAGE + ' 文）。';
     S.money -= n * HAND_WAGE; S.handsDay = S.day; S.handsN = n;
-    var pts = n * HAND_PTS, got = {}, h = 0, w = 0, c = 0, shelf = 0;
-    Object.keys(S.plots).forEach(function (k) {
-      var pl = S.plots[k]; if (pts <= 0 || !plotReady(pl)) return;
-      pts--; h++; got[pl.crop] = (got[pl.crop] || 0) + 1; addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false;
-    });
-    Object.keys(got).forEach(function (k) {   /* 先補店裡的貨（收作物的店），放不下的進背簍 */
+    var got = {}, shelf = 0, out = [];
+    var take = function (k, q) { got[k] = (got[k] || 0) + q; };
+    /* 阿桃嬸管田：收成 → 澆水 */
+    var pts = HAND_PTS, h = 0, w = 0;
+    Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pts <= 0 || !plotReady(pl)) return; pts--; h++; take(pl.crop, 1); addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false; });
+    Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pts > 0 && pl.till && pl.crop && !pl.wet && !plotReady(pl)) { pl.wet = true; pts--; w++; } });
+    out.push(HAND_NAMES[0] + '顧田：' + ([h ? '收成 ' + h + ' 株' : '', w ? '澆水 ' + w + ' 株' : ''].filter(Boolean).join('、') || '田裡沒什麼活'));
+    if (n >= 2) {   /* 小滿管動物：割草當草料 → 餵 → 收蛋奶毛 */
+      pts = HAND_PTS; S.mat.grass += 6; var fed = 0, col = 0;
+      S.animals.forEach(function (a) { if (pts > 0 && !a.fed && S.mat.grass > 0) { a.fed = true; S.mat.grass--; pts--; fed++; } });
+      S.animals.forEach(function (a) { if (pts > 0 && a.ready) { a.ready = false; take(ANIMALS[a.kind].product, 1); pts--; col++; } });
+      if (pts > 0 && S.nest > 0) { take('egg', S.nest); col += S.nest; S.nest = 0; }
+      out.push(HAND_NAMES[1] + '顧動物：割了 6 份草料' + (fed ? '、餵了 ' + fed + ' 隻' : '') + (col ? '、收了 ' + col + ' 份蛋奶毛' : ''));
+    }
+    if (n >= 3) {   /* 秀娘管雜事：清雜草、樹枝、小石頭（樹樁、大石留給妳），再從後山撿木料石料各 3 */
+      pts = HAND_PTS; var c = 0;
+      Object.keys(S.debris).filter(inFieldK).forEach(function (k) {
+        var D = DEBRIS[S.debris[k].k]; if (pts <= 0 || !D || D.hp > 1) return;
+        Object.keys(D.give).forEach(function (m) { S.mat[m] = (S.mat[m] || 0) + D.give[m]; }); delete S.debris[k]; pts--; c++;
+      });
+      S.mat.wood += 3; S.mat.stone += 3;
+      out.push(HAND_NAMES[2] + '打雜：' + (c ? '清了 ' + c + ' 處雜草碎石、' : '') + '從後山撿回木料 3、石料 3');
+    }
+    Object.keys(got).forEach(function (k) {   /* 收來的東西先補進收這類貨的店，放不下的進背簍 */
       Object.keys(S.shops || {}).forEach(function (id) {
-        var sh = S.shops[id], T = SHOP_TYPES[sh.type]; if (!got[k] || !T || T.kinds.indexOf(GOODS[k].kind) < 0) return;
+        var sh = S.shops[id], T = SHOP_TYPES[sh.type]; if (!got[k] || !T || !GOODS[k] || T.kinds.indexOf(GOODS[k].kind) < 0) return;
         var q = Math.min(got[k], shopCap(id) - stockCount(sh)); if (q <= 0) return;
         sh.stock[k] = (sh.stock[k] || 0) + q; got[k] -= q; shelf += q;
       });
       if (got[k]) S.bag[k] = (S.bag[k] || 0) + got[k];
     });
-    Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pts > 0 && pl.till && pl.crop && !pl.wet && !plotReady(pl)) { pl.wet = true; pts--; w++; } });
-    Object.keys(S.debris).filter(inFieldK).forEach(function (k) { if (pts > 0 && DEBRIS[S.debris[k].k].hp <= 1) { delete S.debris[k]; pts--; c++; } });
-    var did = [h ? '收成 ' + h + ' 株' + (shelf ? '（' + shelf + ' 份直接補進店裡）' : '') : '', w ? '澆水 ' + w + ' 株' : '', c ? '拔草 ' + c + ' 處' : ''].filter(Boolean).join('、');
-    return HAND_NAMES.slice(0, n).join('、') + '來上工：' + (did || '田裡沒什麼活，幫妳掃了院子') + '。工錢 ' + n * HAND_WAGE + ' 文。' + HAND_NAMES[S.day % n] + '：「' + HAND_SAY[S.day % HAND_SAY.length] + '」';
+    var i = S.day % n;
+    return out.join('；') + '。' + (shelf ? shelf + ' 份直接補進店裡。' : '') + '工錢 ' + n * HAND_WAGE + ' 文。' + HAND_NAMES[i] + '：「' + HAND_SAY[S.day % HAND_SAY.length] + '」';
   }
   function handsRow() {
     var n = Math.max(0, Math.min(HANDS_MAX, S.hands || 0));
-    return '<h3>僱短工</h3><p class="pr">程婉：「鎮上有幾戶逃難來的，有份工就能吃飽。妳田裡忙不過來，就僱她們吧。」一人一天 ' + HAND_WAGE + ' 文，早上來幫妳收成、澆水、拔草，收的菜會先補進妳店裡。</p>' +
+    return '<h3>僱短工</h3><p class="pr">程婉：「鎮上有幾戶逃難來的，有份工就能吃飽。妳田裡忙不過來，就僱她們吧。」一人一天 ' + HAND_WAGE + ' 文，天亮前就把活做完：' + HAND_NAMES[0] + '顧田（收成、澆水）、' + HAND_NAMES[1] + '顧動物（割草、餵食、收蛋奶毛）、' + HAND_NAMES[2] + '打雜（清雜草碎石、從後山撿木料石料；樹樁和大石留給妳）。收來的東西先補進妳店裡。</p>' +
       '<div class="row"><span class="nm">現在僱了 ' + n + '／' + HANDS_MAX + ' 位' + (n ? '<br><span class="pr">' + HAND_NAMES.slice(0, n).join('、') + '・每天 ' + n * HAND_WAGE + ' 文</span>' : '') + '</span>' +
       '<button type="button" data-hands="-1"' + (n ? '' : ' disabled') + '>少一位</button><button type="button" class="main" data-hands="1"' + (n < HANDS_MAX ? '' : ' disabled') + '>多僱一位</button></div>';
   }
