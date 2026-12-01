@@ -6485,7 +6485,8 @@
     var bag = cnt ? [cnt + ' 件'] : [];
     document.getElementById('hBag').textContent = '背簍 ' + (bag.length ? bag.join(' ') : '空') + '';
     var crowd = Object.keys(PRES.others).length;
-    document.getElementById('emotes').hidden = !(HAS_GAS && CLOUD.name && M && (M.shared || crowd || VISIT));
+    var emoBox = document.getElementById('emotes'); emoBox.hidden = !(HAS_GAS && CLOUD.name && M && (M.shared || crowd || VISIT));
+    if (!emoBox.hidden) emoBox.style.top = Math.round(document.getElementById('hud').getBoundingClientRect().bottom + 28) + 'px';   /* 表情按鈕放在狀態列（含委託列、展開資訊）正下方，不擋選單 */
     document.getElementById('hPlace').textContent = M ? M.name + ((M.shared || crowd) ? '・' + (1 + crowd) + ' 人' : '') : '';
     document.getElementById('tCanLb').textContent = '水 ' + S.water;
     document.getElementById('tSeedLb').textContent = CROPS[S.cropSel].name + ' ' + S.seeds[S.cropSel];
