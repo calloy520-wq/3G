@@ -985,5 +985,58 @@
 "over": "her",
 "stage": "lie"
 }
+},
+{
+"k": "lick-herneck",
+"ids": "hongling",
+"m": "（紅綾湊過來舔我的脖子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": [
+"tongue",
+"mouth"
+],
+"part": [
+"neck",
+"nape"
+],
+"doer": "her"
+}
+},
+{
+"k": "lick-herchest",
+"ids": "tavern",
+"m": "（如煙低頭舔我的鎖骨和胸口）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": [
+"chest",
+"collarbone"
+],
+"doer": "her"
+}
+},
+{
+"k": "g-wlick",
+"ids": "tavern,meier",
+"m": "（我在旁邊看著，如煙湊過去舔媚兒的臉頰）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"by": "tongue",
+"part": "cheek",
+"partner": "woman",
+"lead": [
+"tavern",
+"meier"
+]
+},
+"mode": "couple"
 }
 ]

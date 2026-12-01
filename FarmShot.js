@@ -16,22 +16,22 @@ const FARM_SHOT_MOOD_TAGS_ = { smile: 'smile', laugh: 'laughing, happy', shy: 'b
 /* 導演的指示：第一／第三人稱共用同一份選項說明（選項本身不分視角），差別只有「玩家是鏡頭」還是「玩家也入鏡」這一句與人數上限 */
 /* 旁邊的人自己對玩家做的事（不是主要鏡頭的那一對）：只有這幾種，各有固定寫法 */
 const FARM_SHOT_OWN_ = ['none', 'lean', 'hug', 'hug_behind', 'stroke'];
-const FARM_SHOT_OWN_THIRD_ = { lean: 'leaning on another, head on another\'s shoulder', hug: 'hugging another, arms around another', hug_behind: 'hugging another from behind, behind another, arms around another', stroke: 'hand on another\'s back' };
+const FARM_SHOT_OWN_THIRD_ = { lean: 'leaning on another, head on another\'s shoulder', hug: 'hugging another, arms around another', hug_behind: 'behind another\'s back, chin on another\'s shoulder, arms around another\'s waist', stroke: 'hand on another\'s back' };
 const FARM_SHOT_OWN_POV_ = { lean: 'leaning toward viewer, head tilt', hug: 'reaching toward viewer, outstretched arms', hug_behind: 'leaning forward, peeking from side', stroke: 'reaching toward viewer' };
 const FARM_SHOT_SYS_ = [
   'You pick ONE picture for an ancient-China romance game by filling a form of fixed options. Everyone is an adult. The story is Traditional Chinese.',
   'FACTS: what she (they) actually do in the reply and its （） narration, plus the Scene card. The player\'s line alone is only a wish: when she accepts or simply goes along (no refusal written), it happens as the player said; when she really refuses, pushes away or dodges, set refuse true and choose what she does instead. Draw the moment at the END.',
   'VIEWLINE',
-  'moment: first write one short Chinese sentence about the main two only (the lead woman and her partner): at that final moment, who does what to whom, and where their bodies are. Leave what the other women do out of this sentence. Only what the story states; never add a touch, kiss or hug it does not mention.',
+  'moment: first write one short Chinese sentence about the main two only (the lead woman and her partner): at that final moment, who does what to whom, and where their bodies are. Leave what the other women do out of this sentence. A kiss, lick, hug or touch that the PLAYERWORD\'s words or the reply state for this turn IS the moment, even when the reply then ends with her lifting her head, smiling or speaking. Only what the story states; never add a touch, kiss or hug it does not mention.',
   'lead: the woman most involved in that moment.',
   'shot: the single most important thing between the lead and her partner:',
-  '- touch: a mouth, tongue, nose or hand on ONE body part: a kiss on the lips (接吻, 親嘴, 舌吻 = by mouth, part lips), a kiss anywhere else (親臉頰, 吻脖子, 親後頸, 咬耳朵 = by mouth, that part), a lick (舔臉頰, 舔耳朵, 舔脖子 = by tongue, that part), smelling (聞頭髮), or a hand (摸頭, 摸臉, 捧臉, 牽手, 揉肩, 梳頭, 擦背, 捏腳, 揉胸, 搔腋下). Kissing, licking, rubbing, squeezing, tickling or playing with a part that IS in the part list (chest included) is always touch, never other. Hugging from behind while the hands touch a listed part (從背後抱住揉胸) = touch, by hand, that part, behind true. Wins over hug and rest happening at the same time. Only when the story states the touching: handing or taking an object, or only offering in words to do it later, is talk.',
+  '- touch: a mouth, tongue, nose or hand on ONE body part: a kiss on the lips (接吻, 親嘴, 舌吻 = by mouth, part lips), a kiss anywhere else (親臉頰, 吻脖子, 親後頸, 咬耳朵 = by mouth, that part), a lick (舔臉頰, 舔耳朵, 舔脖子 = by tongue, that part), smelling (聞頭髮), or a hand (摸頭, 摸臉, 捧臉, 牽手, 揉肩, 梳頭, 擦背, 捏腳, 揉胸, 搔腋下). Kissing, licking, rubbing, squeezing, tickling or playing with a part that IS in the part list (chest included) is always touch, never other, also when it is one woman doing it to another woman. Hugging from behind while the hands touch a listed part (從背後抱住揉胸) = touch, by hand, that part, behind true. Wins over hug and rest happening at the same time. Only when the story states the touching: handing or taking an object, or only offering in words to do it later, is talk.',
   '- rest: a head or body resting on the other with no arms around (靠肩, 依偎, 膝枕／枕大腿, 躺在胸口, 臉埋進胸口, 趴在背上). A head lying on a lap (膝枕, 枕腿, 躺在腿上) is always rest with part lap, even when a hand strokes hair or a cheek at the same time. When the story says 抱, 摟, 擁 or 相擁 it is hug, not rest.',
   '- hug: arms around (抱, 摟, 擁, 撲進懷裡, 相擁而眠, 從背後抱).',
-  '- talk: no body contact between people worth drawing: chatting, working, eating, showing or handing something, holding or smelling an object, looking, lying side by side just talking.',
+  '- talk: no body contact between people worth drawing: chatting, working, eating, showing or handing something, holding or smelling an object, looking, lying side by side just talking. Never talk when the Scene card\'s touch line, the reply or the PLAYERWORD\'s words state a kiss, lick, hug or touch for this turn: draw that contact.',
   '- Several contacts at once (while the PLAYERWORD kisses, licks or touches the lead, another woman also leans on, hugs or strokes someone): still choose the shot of the main contact between the lead and her partner, with its by and part; never other for that reason. A woman who is not part of that main contact but does her own thing to the PLAYERWORD at the same time is "near" with her own action in "own"; several women doing the SAME thing with the PLAYERWORD (all kissing, all cuddling) are "same".',
   '- other: everything beyond the list above: any sexual act, any touch on a body part that is not in the part list, undressing someone, or any other body action the options cannot describe. A third woman who also leans on, hugs or strokes the PLAYERWORD or the lead at the same time is NOT a reason for other. Never squeeze such a moment into hug, rest or touch: when unsure between a listed shot and other, choose other (it is drawn by a different, free director).',
-  'partner: "player" whenever the PLAYERWORD is one of the two (also when the PLAYERWORD kisses or hugs several women in turn: then each of them is "same"); "woman" only when two women in the list kiss, hug or touch EACH OTHER and the PLAYERWORD only watches.',
+  'partner: the other one of the two in that moment sentence: "player" whenever the PLAYERWORD is one of the two (also when the PLAYERWORD kisses or hugs several women in turn: then each of them is "same"); or the id of the other WOMAN when the contact is between two women in the list and the PLAYERWORD is not one of the two (如煙舔媚兒的臉頰, 她們兩個接吻; one-way or mutual): that woman also gets role "same", and doer says which of them acts ("lead" = the lead does it to her, "partner" = she does it to the lead).',
   'doer: who actively does it. "lead" = the lead woman does it to her partner; "partner" = the partner (the PLAYERWORD, when partner is player) does it to the lead woman; "both" = both equally (相擁, 互相接吻). The player\'s own words 我＋verb (我抱她, 我親她, 我摸她, 我躺在她腿上) or a verb with no subject mean the PLAYERWORD does it = "partner"; unless she refuses, that stated verb and body part (我舔她的胸部 = by tongue, part chest) also decide by and part, even when the reply or card words it more vaguely (親暱, 親吻). A hug from behind is never "both": the one behind is the doer. For rest: the doer is the one whose head or body rests on the other.',
   'by: for touch only: mouth (親, 吻, 咬, 含), tongue (舔, 舔舐), nose (聞, 嗅), hand (摸, 撫, 捧, 牽, 揉, 捏, 搔, 玩弄, 梳, 擦, 按); otherwise none. When a kiss and a hand happen together (捧著臉吻), choose mouth.',
   'part: for touch: the body part being touched; for rest: the part being rested on (靠肩 = shoulder, 膝枕／枕大腿 = lap, 躺胸口／靠懷裡 = chest); for talk and hug: none. 嘴／唇／接吻 = lips, 後頸 = nape, 鎖骨 = collarbone, 胸／胸口／乳 = chest, 肚子／小腹 = belly, 腰 = waist, 大腿 = thigh (lap only when a head rests on it), 頭／頭髮 = hair, 背／後腰 = back, 肩 = shoulder, 腋下 = armpit, 小腿 = leg, 腳／腳背／腳掌 = foot, 嘴唇 touched by a hand = lips. A mouth, tongue or hand on the hips or any part not listed = shot other.',
@@ -55,7 +55,7 @@ const FARM_SHOT_VIEW_THIRD_ = 'VIEW: third person. The player is drawn too, besi
 function farmShotSchema_(ids, third) {
   const str = { type: 'string' }, bool = { type: 'boolean' }, en = function (a) { return { type: 'string', enum: a }; };
   const props = {
-    moment: str, lead: en(ids), refuse: bool, shot: en(FARM_SHOT_SHOTS_), partner: en(['player', 'woman']), doer: en(['lead', 'partner', 'both']),
+    moment: str, lead: en(ids), refuse: bool, shot: en(FARM_SHOT_SHOTS_), partner: en(['player'].concat(ids.length > 1 ? ids : [])), doer: en(['lead', 'partner', 'both']),
     by: en(['none', 'mouth', 'tongue', 'nose', 'hand']), part: en(FARM_SHOT_PARTS_), behind: bool, over: en(['level', 'woman_above', 'woman_below']), stage: en(['stand', 'sit', 'lie', 'water']),
     tongue: bool, after: bool, frame: en(['upper', 'full', 'face']), bg: str,
     people: { type: 'array', items: { type: 'object', properties: { id: en(ids), role: en(['lead', 'same', 'near', 'far', 'out']), wear: en(FARM_SHOT_WEAR_), wear_tags: str, mood: en(FARM_SHOT_MOODS_), pose: str, own: en(FARM_SHOT_OWN_) },
@@ -113,6 +113,7 @@ function farmShotGroupCard_(card) {
 /* 保險：這一句（玩家的話、她的回覆、事件結尾）明寫性行為字眼，就不問選擇題導演，整張圖直接走舊導演，原本畫得出來的不會被模板吃掉。
    只列「性交、口交、性器官」這類字眼；全裸、舌吻、摸或舔胸口、背後抱揉胸、同床、共浴、事後都不在這裡，照常走模板。 */
 const FARM_SHOT_SEX_RE_ = /性交|做愛|交合|交歡|插入|抽插|抽送|挺入|頂入|進入(她|我|妳|你)的?(體內|身體|裡面)|口交|乳交|足交|肉棒|陽具|陰莖|龜頭|陰蒂|陰唇|陰部|私處|下體|[花蜜小肉嫩]穴|穴口|射精|內射|潮吹|愛液|精液|自慰|手淫|後入|騎乘位|胯下|腿心/;
+const FARM_SHOT_MSG_PART_ = [[/嘴|唇/, 'lips'], [/臉|頰/, 'cheek'], [/額/, 'forehead'], [/耳/, 'ear'], [/後頸/, 'nape'], [/脖|頸/, 'neck'], [/鎖骨/, 'collarbone'], [/肩/, 'shoulder'], [/胸|乳/, 'chest'], [/肚|小腹/, 'belly'], [/腋/, 'armpit'], [/大腿/, 'thigh'], [/小腿/, 'leg'], [/腳/, 'foot'], [/腰/, 'waist'], [/背/, 'back'], [/手/, 'hand'], [/頭髮|髮/, 'hair']];
 function farmShotSexWords_(ctx) {
   return FARM_SHOT_SEX_RE_.test([ctx && ctx.msg, ctx && ctx.reply, ctx && ctx.event ? String(ctx.story || '').slice(-300) : ''].map(function (x) { return String(x || ''); }).join('\n'));
 }
@@ -126,6 +127,29 @@ function farmShot_(g, charId, ctx, adult) {
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(farmShotUser_(g, ctx, ids, third)), { model: FARM_DIRECTOR_MODEL_, temperature: 0, maxTokens: 500 + 120 * ids.length, schema: farmShotSchema_(ids, third) }); } catch (e) { d = null; }
   if (d && FARM_SHOT_SEX_RE_.test(String(d.moment || ''))) d.shot = 'other';
+  /* 玩家自己打的「我舔／親她的＿＿」或「她舔／親我的＿＿」：她沒拒絕就照這個動詞與部位畫（導演常被小卡較含糊的字或回覆結尾的表情帶走） */
+  if (d && d.refuse !== true && d.partner === 'player' && !ctx.event && d.shot !== 'other') {
+    const pm = String(ctx.msg || ''), mB = pm.match(/(舔|親吻|親|吻)(?:了一下|了|著)?我的?([^，。、）)\n]{0,8})/), mA = mB ? null : pm.match(/我[^，。、）)\n]{0,8}?(舔|親吻|親|吻)(?!我)([^，。）)\n]{0,12})/), m = mB || mA;
+    const part = m ? (FARM_SHOT_MSG_PART_.filter(function (x) { return x[0].test(m[2]); })[0] || [])[1] : '';
+    if (part) { d.shot = 'touch'; d.by = m[1] === '舔' ? 'tongue' : 'mouth'; d.part = part; d.doer = mB ? 'lead' : 'partner'; }
+  }
+  /* 群聊小卡寫每個人都在做同一件事（大家都在吻、都抱著）：導演只給主角 same 以外的人 near 時補成 same，動作才會套到每一位 */
+  const gc = ctx.card && Array.isArray(ctx.card.people) ? ctx.card.people : [], sameRe = d && d.partner === 'player' ? { kiss: /吻|親嘴|舌/, touch: null, hug: /抱|摟|擁/, rest: /靠|依偎|枕|貼/ }[d.shot === 'touch' && (d.by === 'mouth' || d.by === 'tongue') && d.part === 'lips' ? 'kiss' : d.shot] : null;
+  if (sameRe && Array.isArray(d.people)) d.people.forEach(function (p) {
+    const row = gc.filter(function (x) { return x && farmCastId_(x.id, ids) === farmCastId_(p && p.id, ids); })[0];
+    if (p && p.role === 'near' && (!p.own || p.own === 'none') && row && sameRe.test(String(row.act || '')) && !/^否/.test(String(row.ok || ''))) p.role = 'same';
+  });
+  /* 群聊小卡寫旁人自己抱著／貼著玩家，導演卻沒填 own：照小卡補上（只看有提到玩家的那一句） */
+  const meRe = new RegExp('玩家|妳|你' + (ctx.pname ? '|' + String(ctx.pname).replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, '').slice(0, 20) : ''));
+  if (d && Array.isArray(d.people) && d.partner === 'player' && d.shot !== 'talk') d.people.forEach(function (p) {
+    const row = gc.filter(function (x) { return x && farmCastId_(x.id, ids) === farmCastId_(p && p.id, ids); })[0], act = String(row && row.act || '');
+    if (!p || (p.role !== 'near' && p.role !== 'same')) return;
+    if (p.role === 'same' && (d.shot !== 'touch' || d.part === 'lips')) return;   /* 一起吻、一起抱、一起依偎的 same 不動 */
+    if (p.own && p.own !== 'none') { p.role = 'near'; return; }   /* 導演填了她自己的動作卻標成 same：當旁人各做各的 */
+    if (!meRe.test(act) || /^否/.test(String(row && row.ok || ''))) return;
+    const own = /從(背後|身後|後面)|背上|背後/.test(act) ? 'hug_behind' : /抱|摟|環/.test(act) ? 'hug' : /靠|貼|依偎|埋/.test(act) ? 'lean' : /撫|摸|摩挲/.test(act) ? 'stroke' : '';
+    if (own) { p.own = own; p.role = 'near'; }
+  });
   /* 小卡寫明誰枕在誰腿上：一定是膝枕（導演常被「順手摸頭髮」帶去選撫摸） */
   const head = String((farmCleanCard_(ctx.card) || {}).head || '');
   if (d && /[枕躺靠].{0,6}(腿|膝)/.test(head) && d.refuse !== true && /^(touch|rest|talk|hug)$/.test(d.shot) && !(d.shot === 'touch' && d.by !== 'hand')) { d.shot = 'rest'; d.part = 'lap'; d.by = 'none'; d.doer = /^她/.test(head) ? 'lead' : 'partner'; }
@@ -144,7 +168,7 @@ function farmShotClean_(v, charId, ids, third, adult) {
   const pick = function (x, list, dflt) { return list.indexOf(x) >= 0 ? x : dflt; };
   const wear = function (x) { const w = pick(x, FARM_SHOT_WEAR_, 'usual'); return w === 'nude' && adult !== true ? 'towel' : w; };
   const s = { v: 2, third: !!third, moment: String(v.moment || '').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 80), refuse: v.refuse === true, shot: v.shot,
-    partner: pick(v.partner, ['player', 'woman'], 'player'), doer: pick(v.doer === 'lead' ? 'her' : v.doer, ['her', 'partner', 'both'], 'both'), by: pick(v.by, ['none', 'mouth', 'tongue', 'nose', 'hand'], 'none'), part: pick(v.part, FARM_SHOT_PARTS_, 'none'),
+    partner: v.partner === 'woman' ? 'woman' : 'player', doer: pick(v.doer === 'lead' ? 'her' : v.doer, ['her', 'partner', 'both'], 'both'), by: pick(v.by, ['none', 'mouth', 'tongue', 'nose', 'hand'], 'none'), part: pick(v.part, FARM_SHOT_PARTS_, 'none'),
     behind: v.behind === true, over: pick(v.over === 'woman_above' ? 'her' : v.over === 'woman_below' ? 'partner' : v.over, ['none', 'her', 'partner'], 'none'), stage: pick(v.stage, ['stand', 'sit', 'lie', 'water'], 'stand'), tongue: v.tongue === true, after: v.after === true,
     frame: pick(v.frame, ['upper', 'full', 'face'], 'upper'), bg: farmShotFree_(v.bg, 4, FARM_SHOT_BG_BAD_) };
   const seen = {};
@@ -172,12 +196,19 @@ function farmShotClean_(v, charId, ids, third, adult) {
   if (s.shot === 'talk' || s.shot === 'kiss' || s.shot === 'hug') { s.part = 'none'; s.by = 'none'; }
   if (s.shot === 'touch' && s.by === 'none') s.by = 'hand';
   if (s.shot === 'touch' && s.part === 'lap') s.part = 'thigh';
+  /* 躺著親或舔身體：動口的人在上面（導演的上下常填反） */
+  if (s.shot === 'touch' && s.stage === 'lie' && s.over !== 'none' && (s.by === 'mouth' || s.by === 'tongue') && s.doer !== 'both' && /^(neck|collarbone|chest|belly|waist|thigh)$/.test(s.part)) s.over = s.doer === 'her' ? 'her' : 'partner';
   if (s.shot === 'touch' && s.part === 'none') s.shot = 'other';
   if (s.shot === 'rest' && (s.part === 'none' || s.part === 'lips')) s.part = 'shoulder';
   if (s.shot === 'rest' && s.doer === 'both') s.doer = 'her';
   if (s.shot === 'rest' && s.part === 'lap') s.over = s.doer === 'her' ? 'partner' : 'her';   /* 膝枕：坐著的人在上面 */
   else if (s.stage === 'stand' || s.stage === 'water') s.over = 'none';   /* 站著、泡在水裡沒有誰壓著誰 */
   /* 兩個女生互動：一定要有第二位（role same），沒有就當成跟玩家 */
+  /* 導演填的 partner 是另一位女生的代號：那一位就是 same、其他 same 降成 near；🎲 重抽送回來的是整理過的 'woman' */
+  const pw = farmCastId_(v.partner, ids);
+  if (v.partner !== 'woman' && v.partner !== 'player' && pw !== lead && people.some(function (p) { return p.id === pw && p.role !== 'out'; }) && s.shot !== 'talk') {
+    s.partner = 'woman'; people.forEach(function (p) { if (p.id === pw) p.role = 'same'; else if (p.role === 'same') p.role = 'near'; });
+  }
   if (s.partner === 'woman' && !people.some(function (p) { return p.role === 'same'; })) s.partner = 'player';
   /* 同框上限：主角優先，其次一起做的、近的、遠的；超過的不畫 */
   const room = FARM_IMG_MAX_ - 1, rank = { same: 0, near: 1, far: 2 };
@@ -281,6 +312,8 @@ function farmShotPovCore_(s, n) {
     }
     /* 她對玩家做：嘴＝湊上來（不是嘴對嘴就不寫 incoming kiss）；手＝朝鏡頭伸手 */
     if (s.by === 'hand') return { eyes: 'upper body', act: farmShotJoin_('reaching toward viewer, outstretched hand, looking at viewer', lie ? 'lying on side, on bed' : '', water ? place : ''), expr: '', uc: 'pov hands' };
+    /* 她親或舔玩家胸口以下：玩家低頭看她，她抬眼看鏡頭 */
+    if (s.by !== 'nose' && /^(chest|belly|waist|thigh|leg|foot|hand|collarbone)$/.test(s.part)) return { eyes: 'from above, upper body', act: farmShotJoin_('leaning forward, looking up at viewer', s.by === 'tongue' ? 'tongue out, licking, open mouth' : 'puckered lips', place), expr: 'blush', uc: 'pov hands' };
     return { eyes: 'close-up, face focus', act: farmShotJoin_('leaning forward, head tilt, closed eyes', s.by === 'nose' ? 'sniffing' : s.by === 'tongue' ? 'tongue out, licking, open mouth' : 'puckered lips', place), expr: 'blush', face: true, uc: 'pov hands' };
   }
   return null;   /* talk／other：走一般畫面 */
@@ -391,11 +424,11 @@ function farmShotThird_(s, ctx, look) {
   const chars = [];
   const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, FARM_SHOT_OWN_THIRD_[x.own] || '', x.pose, x.role === 'far' || FARM_SHOT_OWN_THIRD_[x.own] ? 'looking at another' : 'looking at another, smile'); };
   const sideAt = function (x, near) { return x.role === 'far' ? { x: 0.85, y: 0.38 } : { x: near, y: 0.5 }; };   /* 被放遠的人：靠邊、往上（看起來在後面） */
-  const shift = extra && !extra2 ? 0.12 : 0;   /* 多一位旁人：兩人往左讓位，玩家留在畫面中間 */
+  const shift = extra && !extra2 ? 0.12 : 0, wide = extra2 ? 0.03 : 0;   /* 多一位旁人：兩人往左讓位，玩家留在畫面中間 */
   if (pair && !pairW) {   /* 她 × 玩家 */
-    chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - shift, y: pair.ay } });
-    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(pair.b), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: pair.bx - shift, y: pair.by } });
-    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, s.shot === 'kiss' && extra.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, extra2 ? 0.85 : 0.8) });
+    chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - shift - wide, y: pair.ay } });
+    chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(pair.b), look: male ? '' : farmPlayerBody_(look), male: male, center: { x: pair.bx - shift + wide, y: pair.by } });
+    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, s.shot === 'kiss' && extra.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, extra2 ? 0.88 : 0.8) });
   } else if (pair && pairW) {   /* 兩位女生互相，玩家在旁邊看 */
     chars.push({ prompt: 'girl, ' + herLine(lead, pair.a), look: FARM_CAST_[lead.id].look, center: { x: pair.ax - (extra2 ? 0 : 0.1), y: pair.ay } });
     chars.push({ prompt: 'girl, ' + herLine(extra, pair.b), look: FARM_CAST_[extra.id].look, center: { x: pair.bx - (extra2 ? 0 : 0.1), y: pair.by } });
@@ -405,16 +438,22 @@ function farmShotThird_(s, ctx, look) {
     const hx = extra2 ? 0.38 : extra ? 0.25 : 0.35, px = extra2 ? 0.62 : extra ? 0.5 : 0.65;
     chars.push({ prompt: 'girl, ' + herLine(lead, ov ? farmShotJoin_(s.over === 'her' ? up : down, lead.pose) : farmShotJoin_(stage, lead.pose, 'facing another, looking at another')), look: FARM_CAST_[lead.id].look, center: ov ? { x: s.over === 'her' ? 0.45 : 0.55, y: s.over === 'her' ? 0.5 : 0.7 } : { x: hx, y: 0.5 } });
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(ov ? (s.over === 'her' ? down : up) : farmShotJoin_(stage, 'facing another, looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: ov ? { x: s.over === 'her' ? 0.55 : 0.45, y: s.over === 'her' ? 0.7 : 0.5 } : { x: px, y: 0.5 } });
-    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, extra2 ? 0.85 : 0.75) });
+    if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, extra2 ? 0.88 : 0.75) });
   }
   /* 第 4 個人（第二位旁人）：放在最左邊，兩人留在中間，另一位旁人在右邊 */
-  if (extra2) chars.push({ prompt: 'girl, ' + herLine(extra2, s.shot === 'kiss' && !pairW && extra2.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra2)), look: FARM_CAST_[extra2.id].look, center: extra2.role === 'far' ? { x: 0.12, y: 0.38 } : { x: 0.15, y: 0.5 } });
+  if (extra2) chars.push({ prompt: 'girl, ' + herLine(extra2, s.shot === 'kiss' && !pairW && extra2.role === 'same' ? farmShotJoin_('leaning in', s.tongue ? 'tongue out' : '', 'looking at another') : beside(extra2)), look: FARM_CAST_[extra2.id].look, center: extra2.role === 'far' ? { x: 0.12, y: 0.38 } : { x: 0.12, y: 0.5 } });
+  /* 旁人自己抱著／貼著玩家：位置緊貼玩家外側、略高（看起來在玩家身後），不要跑去貼主角 */
+  if (!pairW) { let k = 0; [extra, extra2].forEach(function (x, i) {
+    if (!x || !FARM_SHOT_OWN_THIRD_[x.own] || !chars[2 + i]) return;
+    const pl = chars[1].center, dir = pl.x >= chars[0].center.x ? 1 : -1; k++;
+    chars[2 + i].center = { x: Math.max(0.08, Math.min(0.92, pl.x + dir * 0.15 * k)), y: Math.max(0.3, pl.y - 0.08) };
+  }); }
   const girls = chars.length - (male ? 1 : 0), more = [];
   for (let k = girls + 1; k <= 5; k++) more.push(k + 'girls');
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_; });
   farmHairApart_(chars);
   chars.forEach(function (c) { delete c.look; delete c.male; });
-  const count = (male ? '1boy, ' : '') + farmGirlsTag_(girls), eyes = pair ? pair.eyes : s.frame === 'full' ? 'full body' : chars.length > 2 ? 'upper body' : 'cowboy shot';
+  const count = (male ? '1boy, ' : '') + farmGirlsTag_(girls), eyes = pair ? (chars.length > 3 ? pair.eyes.replace(/upper body/, 'cowboy shot') : pair.eyes) : s.frame === 'full' ? 'full body' : chars.length === 3 ? 'upper body' : 'cowboy shot';
   const lying = s.stage === 'lie' || (pair && /lying/.test(pair.a + pair.b));
   return { prompt: farmShotJoin_(count + ', ' + (male ? 'adult man, adult women' : 'adult women'), FARM_IMG_STYLE_, eyes, farmShotScene_(s, ctx)), chars: chars,
     uc: FARM_IMG_YOUNG_UC_ + ', ' + more.concat(['6+girls', 'crowd', 'background people']).join(', ') + (pair && pair.uc ? ', ' + pair.uc : ''), land: lying || chars.length > 2 };
