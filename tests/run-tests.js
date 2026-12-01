@@ -1637,6 +1637,9 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   const two = (msg) => c.farmShotPrompt_(c.farmShotPovMsg_(mk({ shot: 'kiss', doer: 'both' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'same' })]), msg), {}, null);
   const tb = two('柳如煙從背後抱住我親我的脖子，尹玲瓏在前面吻我');
   assert.ok(/kissing viewer's neck/.test(tb.chars[0].prompt) && !/hug/.test(tb.chars[0].prompt) && !/kissing viewer's neck/.test(tb.chars[1].prompt) && /hugging each other/.test(tb.uc) && !/invisible man/.test(tb.prompt + tb.chars.map(x => x.prompt).join()), JSON.stringify(tb));
+  /* 第三人稱坐腿上親：她跨坐在玩家腿上，不畫成躺著（2026-12-01 本機 V5） */
+  { const t3 = c.farmShotPovMsg_(c.farmShotClean_({ moment: '', lead: 'casino', refuse: false, shot: 'kiss', partner: 'player', doer: 'her', by: 'mouth', part: 'lips', behind: false, over: 'none', stage: 'lie', tongue: false, after: false, people: [P({ id: 'casino', role: 'lead' })], player_wear: 'usual' }, 'casino', ['casino'], true, true), '尹玲瓏坐在我腿上親我');
+    assert.ok(t3.lap && /sitting on lap, straddling/.test(JSON.stringify(c.farmShotPrompt_(t3, {}, null))), JSON.stringify(c.farmShotPrompt_(t3, {}, null))); }
   const tl = two('我讓尹玲瓏坐在我腿上親她，柳如煙從旁邊抱住我們');
   assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt) && !/cheek-to-cheek|faces close together/.test(tl.prompt + tl.chars[0].prompt), JSON.stringify(tl));
 });
