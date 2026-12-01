@@ -2433,24 +2433,23 @@
       { who: 'scar', t: '還有一句：小心縣令。他不讓別人買，是自己想要這塊地。縣衙的差役已經放話，三天後要來「收回官地」。' },
       { who: 'mayor', t: '地是我照規矩安置的，文書齊全，他沒道理收。可差役帶著棍棒來，道理未必講得通……' },
       { who: 'tavern', t: '姑娘，我酒館這幾天來了個紅衣女子，長槍從不離身。有她在，差役不敢亂來。' }
-    ].slice(0, S.debut && S.debut.redHelp ? -1 : 99).concat(S.debut && S.debut.redHelp ? [{ who: 'tavern', t: '替妳開田的那位槍將還住在我酒館，長槍從不離身。有她在，差役不敢亂來。去跟她說一聲吧。' }] : []), function () { st.step = 'c1_find'; gstate('tavern').met = true; toast('📜 去醉月酒館找那位紅衣女子'); });
+    ].slice(0, S.debut && S.debut.redHelp ? -1 : 99).concat(S.debut && S.debut.redHelp ? [{ who: 'tavern', t: '替妳開田的那位紅衣俠女還住在我酒館，長槍從不離身。有她在，差役不敢亂來。去跟她說一聲吧。' }] : []), function () { st.step = 'c1_find'; gstate('tavern').met = true; toast('📜 去醉月酒館找那位紅衣女子'); });
   }
   function storyC1b() {
     var st = story();
     cutscene(S.debut && S.debut.redHelp ? [
-      { who: 'tavern', t: '喏，角落那位。今天第三罈了。' },
+      { who: 'tavern', t: '喏，角落那位。' },
       { who: 'hongling', mood: 'angry', t: '……又是妳。田的事別來謝，說過是順手。' },
       { who: 'me', t: '不是來謝的。縣衙的差役三天後要來收我家的地。鎮長說文書齊全，可他們只認棍棒。' },
-      { who: 'hongling', mood: 'surprised', t: '收地？……那六塊田，是本將開的。' },
-      { who: 'hongling', mood: 'angry', t: '本將開的田，輪得到別人來收？' },
-      { who: 'hongling', mood: 'smile', t: '不過先說好。本將已經三天沒吃上一頓像樣的飯了，空著肚子，槍會抖。' },
-      { who: 'hongling', mood: 'laugh', t: '魚三條、青菜兩把。青菜就拔那幾塊田裡的，本將要嚐嚐自己戳出來的地。' }
-    ] : [
+      { who: 'hongling', mood: 'surprised', t: '收地？……那六塊田，是我開的。' },
+      { who: 'hongling', mood: 'angry', t: '我開的田，輪得到別人來收？' },
+      { who: 'hongling', mood: 'smile', t: '不過先說好。我已經三天沒吃上一頓像樣的飯了。下山才知道，吃飯原來要錢。空著肚子，槍會抖。' },
+      { who: 'hongling', mood: 'laugh', t: '魚三條、青菜兩把。青菜就拔那幾塊田裡的，我要嚐嚐自己戳出來的地。' }] : [
       { who: 'tavern', t: '喏，就是角落那位。' },
-      { who: 'hongling', mood: 'angry', t: '……看什麼看？本將如今只是個喝酒的閒人。' },
+      { who: 'hongling', mood: 'angry', t: '……看什麼看？我如今只是個喝酒的閒人。' },
       { who: 'me', t: '縣衙的差役三天後要來搶我家的地。鎮長說文書齊全，可他們只認棍棒……\u2060妳能幫幫我嗎？' },
-      { who: 'hongling', t: '（擱下酒碗，上下打量妳）……膽子倒不小，敢直接走到本將面前討人情。' },
-      { who: 'hongling', t: '想請本將出手？先說好——本將已經三天沒吃上一頓像樣的飯了。' },
+      { who: 'hongling', t: '（擱下酒碗，上下打量妳）……膽子倒不小，敢直接走到我面前討人情。' },
+      { who: 'hongling', t: '想請我出手？先說好——我已經三天沒吃上一頓像樣的飯了。' },
       { who: 'hongling', mood: 'laugh', t: '去弄點吃的來：魚三條、青菜兩把。吃飽了，什麼都好說。' }
     ], function () { st.step = 'c1_food'; gstate('hongling').met = true; showPanel('<h2>📜 燕紅綾要的</h2><p>魚 3 條、青菜 2 把，帶到醉月酒館給她。</p>' + rodHelp() + '<div class="btns"><button class="main" type="button" data-close>知道了</button></div>', true); });
   }
@@ -4310,25 +4309,26 @@
       { who: 'narr', t: '田埂上坐著一個紅衣女子。長槍插在土裡，槍尖上還沾著泥。' },
       { who: 'hongling', mood: 'smile', t: '……醒了？日頭都曬到門檻了。' },
       { who: 'me', t: '這些田，是\u2060妳翻的？' },
-      { who: 'hongling', mood: 'angry', t: '晨練。這塊地太硬，本將的槍看它不順眼，順手戳了幾下。' },
+      { who: 'hongling', mood: 'angry', t: '練槍。師父說一天不練手就生。這塊地太硬，我的槍看它不順眼，順手戳了幾下。' },
       { who: 'me', t: '……戳了六塊？' },
-      { who: 'hongling', mood: 'shy', t: '槍法一套要練滿六趟。別問，問就是順手。' },
-      { who: 'hongling', mood: 'smile', t: '本將燕紅綾，人稱赤焰槍將，暫住鎮上的醉月酒館。昨天在廣場聽鎮長說，鎮南來了個連鋤頭都沒有的。' },
+      { who: 'hongling', mood: 'shy', t: '一套槍法要走滿六趟。別問，問就是順手。' },
+      { who: 'hongling', mood: 'smile', t: '我叫燕紅綾，剛下山沒多久，暫住鎮上的醉月酒館。昨天在廣場聽鎮長說，鎮南來了個連鋤頭都沒有的。' },
+      { who: 'hongling', mood: 'smile', t: '師父說，行走江湖，路見不平要拔刀相助。……我沒有刀，只有槍。所以就戳了。' },
       { who: 'narr', t: '橋那頭走來兩個人。走在前面的是鎮長，她手裡提著一個水壺，後面跟著一個抱著布包的女子。' },
       { who: 'mayor', t: '早。我帶人來給妳送種子……咦，田已經開好了？' },
-      { who: 'hongling', mood: 'angry', t: '本將是路過！晨練！' },
+      { who: 'hongling', mood: 'angry', t: '我是路過！練槍！' },
       { who: 'mayor', t: '嗯，路過。從酒館路過到鎮南，要過一座橋呢。' },
       { who: 'seed', t: '早、早安呀。我是青禾種子鋪的蘇青禾。天剛亮我開窗，就看見燕姑娘扛著槍往南走，原來是來這兒呀。' },
       { who: 'hongling', mood: 'shy', t: '……\u2060妳們鎮上的人，眼睛怎麼都這麼尖。' },
       { who: 'seed', t: '用槍翻的土，壟有一點點歪，不過種子不挑的。' },
-      { who: 'hongling', mood: 'surprised', t: '那不是歪，是陣形！' },
+      { who: 'hongling', mood: 'surprised', t: '那不是歪，是槍路！' },
       { who: 'seed', t: '這是青菜種子。鎮長說給五包。……我的秤壞了呀，多的一包妳就收著吧。' },
       { who: 'mayor', t: '水壺是我帶的。（把水壺遞給妳）種子有了，沒有水可不行。' },
       { who: 'mayor', t: '鋤頭、斧頭那些，木匠和鐵匠也都知道了，明天會送來。今天不用急，先學放種子、澆水就好。' },
       { who: 'seed', t: '點一下田放種子，再拿水壺澆。青菜三天就能收，收了拿來我鋪子，我收。水壺空了，到河邊裝。' },
       { who: 'seed', t: '每天記得澆水，它們就會很努力地長。地裡的東西，是不過年的呢。' },
       { who: 'mayor', t: '還有這張桃源鎮的地圖，想去哪裡點一下就好。灰色的鋪子還在過年，過幾天就會開。' },
-      { who: 'hongling', mood: 'smile', t: '田是本將開的。妳要是把菜種死了，本將可不認。' },
+      { who: 'hongling', mood: 'smile', t: '田是我開的。妳要是把菜種死了，我可不認。' },
       { who: 'narr', t: '她扛起槍走了。走到橋頭，又回頭看了一眼那六塊田。' }] },
     { day: 3, key: 'carpenter', ids: ['carpenter', 'smith'], gift: function () { ['hoe', 'axe', 'pick'].forEach(function (k) { S.tools[k] = Math.max(1, S.tools[k] || 0); }); return '⛏ 鋤頭・🪓 斧頭・🔨 十字鎬'; },
       task: { t: '清一格雜物、用鋤頭翻成新的田（樹枝樹樁用斧頭、石頭用十字鎬）', k: 'till', ok: ['carpenter', '……嗯，握法還算像樣。'] }, lines: [
@@ -4369,7 +4369,7 @@
       task: { t: '到醉月酒館坐坐（魚和料理可以賣給柳如煙）', k: 'visit:tavern', ok: ['tavern', '來了？坐，第一杯我請。'] }, lines: [
       { who: 'narr', t: '初五，破五開市。鎮上的鞭炮聲一路響到妳家門口。有人笑著敲了兩下門框。' },
       { who: 'tavern', t: '喲，鎮長說的新人，就是妳呀。我是醉月酒館的柳如煙。' },
-      { who: 'tavern', t: '我家那位欠帳的槍將，前幾天一身泥回來，問她就說是摔的。練了十年槍的人，平地能摔成那樣呢。' },
+      { who: 'tavern', t: '我家那位欠帳的俠女，前幾天一身泥回來，問她就說是摔的。練了十年槍的人，平地能摔成那樣呢。' },
       { who: 'tavern', t: '所以我來看看，是哪塊地這麼會絆人。……嗯，菜苗冒頭了。這塊地荒了好幾年，頭一回有人氣。' },
       { who: 'tavern', t: '酒館今天開市。釣到的魚、煮好的菜拿來，我收，比賣生菜划算。' },
       { who: 'tavern', t: '喏，年糕兩塊。不是過年剩的，是特地留的。……好吧，是剩的裡面最好看的兩塊。' },
