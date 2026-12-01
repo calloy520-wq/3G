@@ -2039,6 +2039,12 @@
     if (f) { S.festGo = S.festGo || {}; S.festGo[f.key] = d.yearIdx; }   /* 今年有參加（錯過的話隔天會收到信） */
     if (f && !S.festUp[f.key]) { S.festUp[f.key] = 1; banner('🎊 第一次參加' + f.name + '！', '沾沾喜氣，體力上限永久 +5（現在 ' + stamMax() + '）'); cloudSave('force'); }
   }
+  /* 節慶回憶：參加過的節慶記一行（S.festLog，最多 40 筆），節慶面板最下面看得到 */
+  function festRec(t) { var f = festToday(); if (!f) return; S.festLog = S.festLog || []; S.festLog.push({ y: dateParts().yearIdx, k: f.key, t: String(t).slice(0, 40) }); if (S.festLog.length > 40) S.festLog.splice(0, S.festLog.length - 40); }
+  function festLogHtml() {
+    var L = (S.festLog || []).slice(-6).reverse(); if (!L.length) return '';
+    return '<h3>📜 節慶回憶</h3>' + L.map(function (x) { return '<div class="pr">第' + (['一'].concat(NUMS.slice(1))[x.y] || (x.y + 1)) + '年' + (FESTS[x.k] ? FESTS[x.k].name : '') + '・' + esc(x.t) + '</div>'; }).join('');
+  }
   var RIDDLES = [
     { q: '一點一橫長，口字在中央，大口不封口，小口裡面藏。（打一字）', a: ['高', '言', '回'], ok: 0 },
     { q: '有面無口，有腳無手，聽人講話，陪人吃酒。（打一物）', a: ['桌子', '酒壺', '扇子'], ok: 0 },
@@ -2050,7 +2056,7 @@
   function datable() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.aff >= 20 || st.married); }); }
   function openFestival(msg) {
     var f = festToday();
-    if (!f) { var lines = FEST_KEYS.map(function (k) { var x = FESTS[k]; return '<div class="row"><span class="nm">' + x.name + '<br><span class="pr">' + MONTHS[x.si] + dayName(x.day) + '・' + x.desc + '</span></span></div>'; }).join(''); var up = S.festInv && S.festInv.yr === dateParts().yearIdx && CAST[S.festInv.id] && FESTS[S.festInv.key] && (FESTS[S.festInv.key].si * 30 + FESTS[S.festInv.key].day) > (dateParts().si * 30 + dateParts().day) ? '<p class="festnote">💌 ' + CAST[S.festInv.id].name + '約妳' + FESTS[S.festInv.key].name + '（' + MONTHS[FESTS[S.festInv.key].si] + dayName(FESTS[S.festInv.key].day) + '）一起過。</p>' : ''; return showPanel('<h2>🏮 節慶</h2><p>今天沒有節慶。今天是' + dateParts().full + '。</p>' + up + lines + '<div class="btns"><button type="button" data-close>關閉</button></div>', true); }
+    if (!f) { var lines = FEST_KEYS.map(function (k) { var x = FESTS[k]; return '<div class="row"><span class="nm">' + x.name + '<br><span class="pr">' + MONTHS[x.si] + dayName(x.day) + '・' + x.desc + '</span></span></div>'; }).join(''); var up = S.festInv && S.festInv.yr === dateParts().yearIdx && CAST[S.festInv.id] && FESTS[S.festInv.key] && (FESTS[S.festInv.key].si * 30 + FESTS[S.festInv.key].day) > (dateParts().si * 30 + dateParts().day) ? '<p class="festnote">💌 ' + CAST[S.festInv.id].name + '約妳' + FESTS[S.festInv.key].name + '（' + MONTHS[FESTS[S.festInv.key].si] + dayName(FESTS[S.festInv.key].day) + '）一起過。</p>' : ''; return showPanel('<h2>🏮 節慶</h2><p>今天沒有節慶。今天是' + dateParts().full + '。</p>' + up + lines + festLogHtml() + '<div class="btns"><button type="button" data-close>關閉</button></div>', true); }
     var done = festDone(f.key), body = '', iv = festInv();
     var ivHtml = iv && !done ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，在人群裡等著。</p><div class="btns"><button class="main" type="button" data-' + (f.key === 'eve' ? 'fest="eve"' : 'fdate="' + f.key + ':' + iv.id + '"') + '>' + (f.key === 'eve' ? '帶' + CAST[iv.id].name + '回家吃年夜飯' : '赴' + CAST[iv.id].name + '的約') + '</button></div>' : '';
     var invite = function (ev, label) { var ids = datable(); return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
@@ -2064,48 +2070,84 @@
     else if (f.key === 'laba') body = '<div class="btns"><button class="main" type="button" data-fest="laba">去醫館喝臘八粥</button></div>';
     else if (f.key === 'eve') body = '<div class="btns"><button class="main" type="button" data-fest="eve">回家吃年夜飯</button></div><p class="pr">家裡的妻子和同伴都會一起，大家好感 +5。</p>';
     if (f.key === 'newyear') { var gv = datable(); body += festDone('newyear_give') ? '<p class="pr">今年的紅包發完了。</p>' : gv.length ? '<h3>🧧 換妳發紅包</h3><div class="btns"><button type="button" data-fest="give"' + (S.money >= gv.length * 200 ? '' : ' disabled') + '>發給 ' + gv.length + ' 位熟人（每包 200 文，共 ' + fmtMoney(gv.length * 200) + '）</button></div><p class="pr">好感 20 以上的人一人一包，各 +3。</p>' : ''; }
-    showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + ivHtml + body + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
+    body += festBringHtml(f);
+    showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + ivHtml + body + festLogHtml() + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   var RID = null;
   function riddleStep() {
     var r = RIDDLES[RID.list[RID.i]];
-    if (!r) { var won = RID.ok * 300; S.money += won; festMark('lantern_riddle'); refreshHud(); save(); return openFestival('猜中 ' + RID.ok + ' 題，得到 ' + won + ' 文！' + (RID.ok === 3 ? '（全中！攤主送妳一盞兔子燈）' : '')); }
+    if (!r) { var won = RID.ok * 300; S.money += won; festMark('lantern_riddle'); festRec('猜燈謎，猜中 ' + RID.ok + ' 題'); refreshHud(); save(); return openFestival('猜中 ' + RID.ok + ' 題，得到 ' + won + ' 文！' + (RID.ok === 3 ? '（全中！攤主送妳一盞兔子燈）' : '')); }
     var ord = [0, 1, 2].sort(function () { return Math.random() - 0.5; });
     showPanel('<h2>🏮 燈謎（' + (RID.i + 1) + '／3）</h2><p class="riddle">' + esc(r.q) + '</p><div class="btns" style="flex-wrap:wrap">' + ord.map(function (j) { return '<button type="button" data-rans="' + j + '">' + esc(r.a[j]) + '</button>'; }).join('') + '</div>', true);
   }
   function festDo(k) {
     var f = festToday(); if (!f || (k !== 'riddle' && k !== 'give' && festDone(f.key)) || (k === 'riddle' && festDone('lantern_riddle')) || (k === 'give' && (f.key !== 'newyear' || festDone('newyear_give')))) return openFestival();
     if (k === 'hongbao') {
-      var hb = 300 + (S.rep || 0) * 20; S.money += hb; GEN_IDS.forEach(function (id) { if (S.gen[id] && S.gen[id].met) addAff(id, 3); }); festMark('newyear'); refreshHud(); save();
+      var hb = 300 + (S.rep || 0) * 20; S.money += hb; GEN_IDS.forEach(function (id) { if (S.gen[id] && S.gen[id].met) addAff(id, 3); }); festMark('newyear'); festRec('領了鎮長的紅包，四處拜年'); refreshHud(); save();
       banner('🧧 新年快樂！', '鎮長的紅包 ' + fmtMoney(hb) + '・大家好感 +3');
       return openFestival('程婉笑著遞來紅包：「新年快樂！今年也要好好過喔。」');
     }
     if (k === 'give') {   /* 新春：玩家發紅包給熟人 */
       var gv = datable(); if (!gv.length || S.money < gv.length * 200) return openFestival();
-      S.money -= gv.length * 200; gv.forEach(function (id) { addAff(id, 3); gstate(id).lastTalk = S.day; }); festMark('newyear_give'); refreshHud(); save();
+      S.money -= gv.length * 200; gv.forEach(function (id) { addAff(id, 3); gstate(id).lastTalk = S.day; }); festMark('newyear_give'); festRec('發紅包給 ' + gv.length + ' 位熟人'); refreshHud(); save();
       banner('🧧 紅包發完了！', gv.length + ' 位熟人好感 +3');
       var gid = gv[Math.floor(Math.random() * gv.length)];
       return openFestival(CAST[gid].name + '收下紅包，偷偷捏了捏厚度：「……新年快樂。今年也請多指教。」');
     }
     if (k === 'riddle') { var l = [0, 1, 2, 3, 4, 5].sort(function () { return Math.random() - 0.5; }).slice(0, 3); RID = { list: l, i: 0, ok: 0 }; return riddleStep(); }
     if (k === 'dragon') {
-      var crew = joinedIds().length + (S.spouses || []).length, power = 2 + crew * 1.5 + Math.random() * 6, place = power >= 12 ? 1 : power >= 8 ? 2 : power >= 5 ? 3 : 4;
-      var prize = [0, 3000, 1500, 600, 0][place]; S.money += prize; S.bag.m_zongzi = (S.bag.m_zongzi || 0) + 5; if (place === 1) S.rep = (S.rep || 0) + 5; festMark('dragon'); refreshHud(); save();
+      var crew = joinedIds().length + (S.spouses || []).length, power = 2 + crew * 1.5 + Math.random() * 6 + (festDone('dragon_bring') ? 2 : 0), place = power >= 12 ? 1 : power >= 8 ? 2 : power >= 5 ? 3 : 4;
+      var prize = [0, 3000, 1500, 600, 0][place]; S.money += prize; S.bag.m_zongzi = (S.bag.m_zongzi || 0) + 5; if (place === 1) S.rep = (S.rep || 0) + 5; festMark('dragon'); festRec(place <= 3 ? '龍舟賽第 ' + place + ' 名' : '龍舟賽划到船轉圈'); refreshHud(); save();
       banner(place === 1 ? '🐉 龍舟賽冠軍！' : '🚣 龍舟賽第 ' + place + ' 名', (prize ? '賞金 ' + fmtMoney(prize) + '・' : '') + '粽子 ×5');
       return openFestival(place === 1 ? '妳的隊伍一路領先，衝過終點時全鎮歡聲雷動！' : place <= 3 ? '差一點點！但大家都划得很開心。' : '划到一半船轉了個圈……下次再來吧！');
     }
-    if (k === 'laba') { S.stamina = Math.max(S.stamina, stamMax()) + 50; addAff('doctor', 3); festMark('laba'); refreshHud(); save(); return openFestival('白芷遞來一碗熱騰騰的臘八粥：「趁熱喝，暖身子。」體力 +50。'); }
+    if (k === 'laba') { S.stamina = Math.max(S.stamina, stamMax()) + 50; addAff('doctor', 3); festMark('laba'); festRec('去醫館喝白芷的臘八粥'); refreshHud(); save(); return openFestival('白芷遞來一碗熱騰騰的臘八粥：「趁熱喝，暖身子。」體力 +50。'); }
     if (k === 'eve') {
       var eiv = festInv(), fam = (S.spouses || []).map(function (x) { return x.id; }).concat(joinedIds()).concat(eiv ? [eiv.id] : []).filter(function (v, i, a) { return a.indexOf(v) === i; });
       if (eiv) addAff(eiv.id, 4);   /* 赴約 */
-      fam.forEach(function (id) { addAff(id, 5); }); festMark('eve'); S.stamina = Math.max(S.stamina, stamMax()); refreshHud(); save();
+      fam.forEach(function (id) { addAff(id, 5); }); festMark('eve'); festRec(fam.length ? '和' + fam.map(function (id) { return CAST[id].name; }).join('、') + '吃年夜飯' : '程婉送來餃子，陪妳吃年夜飯'); S.stamina = Math.max(S.stamina, stamMax()); refreshHud(); save();
       if (!fam.length) return openFestival('一個人吃年夜飯……鎮長程婉敲門送來一盤餃子：「一個人過年太冷清了，來，一起吃吧。」');
       return eventPanel(eiv ? eiv.id : fam[0], 'newyear', '除夕・年夜飯', fam.map(function (id) { return CAST[id].name; }).join('、') + '圍著桌子，舉杯說：「新年快樂！」' + (eiv ? '<br>' + CAST[eiv.id].name + '坐在妳旁邊，悄悄替妳夾了一塊最大的魚：「……年年有餘。」' : '') + '<br><br>（大家好感 +5' + (eiv ? '，' + CAST[eiv.id].name + '再 +4' : '') + '，體力回滿。）');
     }
   }
+  /* 節慶帶東西參加（Alsea 2026-12-01）：每個節慶一年可以帶一樣東西去，用背簍裡現成的物品；應景的拿頭名，越值錢名次越好 */
+  var FEST_BRING = {
+    newyear: { h: '🎁 帶年禮去鎮長府拜年', who: 'mayor', ok: function (g) { return g.kind === 'dish' || g.kind === 'craft'; }, best: ['f_niangao', 'h_hcake', 'h_dumpling', 'honey', 'k_candle'], say: ['程婉收下年禮，笑著回了一個小紅包：「有心了，新年大吉。」', '程婉打開年禮直點頭：「做得真好，今年妳一定順順利利。」', '程婉驚喜地拍手：「這年禮太講究了！來，壓歲錢包大一點。」'] },
+    lantern: { h: '🏮 帶東西參加花燈評比', who: 'mayor', ok: function (g, k) { return g.kind === 'craft' || k === 'bug_firefly' || k === 'flower'; }, best: ['k_lantern', 'bug_firefly', 'k_candle'], say: ['評審點點頭：「心意到了，送妳一碗湯圓。」', '花燈掛上燈架，路過的人都停下來看。', '妳的燈一掛上去，整條街都亮了！評審當場判了頭名。'] },
+    dragon: { h: '🫔 帶吃的給龍舟隊加油', who: 'smith', ok: function (g) { return g.kind === 'dish'; }, best: ['m_zongzi', 'h_dragontonic', 'h_hongshao', 'h_mutpot'], say: ['划手們吃完拍拍肚子：「有力氣了！」', '划手們吃得一乾二淨，嗓門都大了。', '划手們捧著碗大喊：「吃了這個，今天非拿頭名不可！」'] },
+    qixi: { h: '🧵 帶手工參加乞巧比巧', who: 'seed', ok: function (g, k) { return g.kind === 'craft' || k === 'silk'; }, best: ['k_sachet', 'k_hanky', 'k_quilt', 'silk', 'k_hairpin'], say: ['姑娘們傳著看：「手真巧呢。」', '大家圍過來看妳的手工，直說要拜妳為師。', '比巧的姑娘們全都服了，織女娘娘也要誇妳一句巧手！'] },
+    moon: { h: '🌾 帶收成參加豐收評比', who: 'ranch', ok: function (g, k) { return g.kind === 'crop' || g.kind === 'animal' || ['honey', 'chestnut', 'pear', 'm_mooncake'].indexOf(k) >= 0; }, best: ['melon', 'm_mooncake', 'honey', 'rice', 'chestnut'], say: ['評審掂了掂：「不錯，今年辛苦了。」', '評審嚐了一口直點頭：「這收成，看得出用心。」', '評審舉起來給大家看：「今年的豐收頭名，就是她！」'] },
+    laba: { h: '🥣 帶食材加進臘八粥', who: 'doctor', ok: function (g, k) { return ['rice', 'chestnut', 'taro', 'berry', 'honey', 'corn', 'wheat', 'pear', 'herb', 'flour'].indexOf(k) >= 0; }, best: ['chestnut', 'honey', 'berry', 'rice'], say: ['白芷把它倒進大鍋：「多一樣，就多一分暖。」', '白芷攪了攪大鍋：「這樣熬出來更香了，謝謝妳。」', '白芷嚐了一口，難得笑開了：「今年的臘八粥，是我熬過最好的一鍋。」'] },
+    eve: { h: '🍲 帶一道菜上年夜飯', who: '', ok: function (g) { return g.kind === 'dish'; }, best: ['f_niangao', 'h_dumpling', 'h_hongshao', 'h_dongpo', 'h_crab'], say: ['菜一上桌，大家就動筷子了。', '大家吃得直說好，盤子很快就見底了。', '這道菜一端上桌，全桌都叫好：「年年有餘、步步高升！」'] }
+  };
+  function festBringTier(fk, k) { var b = FEST_BRING[fk], g = GOODS[k]; if (!b || !g) return 0; if (b.best.indexOf(k) >= 0) return 3; return !b.ok(g, k) ? 0 : g.sell >= 300 ? 2 : 1; }
+  function festBringHtml(f) {
+    var b = FEST_BRING[f.key]; if (!b) return '';
+    if (festDone(f.key + '_bring')) return '<p class="pr">' + b.h.slice(2).trim() + '：今年帶過了。</p>';
+    var have = Object.keys(S.bag || {}).filter(function (k) { return S.bag[k] > 0 && festBringTier(f.key, k); }).sort(function (x, y) { return festBringTier(f.key, y) - festBringTier(f.key, x) || GOODS[y].sell - GOODS[x].sell; }).slice(0, 8);
+    var tip = '應景的：' + b.best.filter(function (k) { return GOODS[k]; }).map(function (k) { return GOODS[k].name; }).join('、') + '（拿頭名）；其他越值錢名次越好。';
+    return '<h3>' + b.h + '（可不帶）</h3>' + (have.length ? '<div class="btns" style="flex-wrap:wrap">' + have.map(function (k) { return '<button type="button" data-fbring="' + k + '">' + itemIc(k) + ' ' + GOODS[k].name + (festBringTier(f.key, k) === 3 ? '⭐' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">背簍裡還沒有合適的東西。</p>') + '<p class="pr">' + tip + '</p>';
+  }
+  function festBring(k) {
+    var f = festToday(), b = f && FEST_BRING[f.key], t = b ? festBringTier(f.key, k) : 0;
+    if (!t || !(S.bag[k] > 0) || festDone(f.key + '_bring')) return openFestival();
+    S.bag[k]--;
+    var prize = [0, 150, 400, 800][t], gain = [0, 2, 3, 5][t], notes = [];
+    S.money += prize; if (t === 3) S.rep = (S.rep || 0) + 2;
+    var host = b.who && CAST[b.who] && gstate(b.who).met ? b.who : '';
+    if (host) { addAff(host, gain); notes.push(CAST[host].name + '好感 +' + gain); }
+    if (f.key === 'eve') { var fam = (S.spouses || []).map(function (x) { return x.id; }).concat(joinedIds()).filter(function (v, i, a) { return a.indexOf(v) === i && CAST[v]; }); fam.forEach(function (id) { addAff(id, gain); }); if (fam.length) notes.push('家人好感各 +' + gain); }
+    var iv = festInv(); if (iv && iv.id !== host) { addAff(iv.id, 2); notes.push(CAST[iv.id].name + '在旁邊替妳鼓掌，好感 +2'); }
+    if (f.key === 'lantern' && t === 1) { S.bag.f_tangyuan = (S.bag.f_tangyuan || 0) + 1; notes.push('湯圓 ×1'); }
+    if (f.key === 'laba') { S.bag.herb = (S.bag.herb || 0) + t; notes.push('白芷回贈草藥 ×' + t); }
+    var rank = ['', '參加獎', '佳作', '頭名'][t];
+    festMark(f.key + '_bring'); festRec('帶' + GOODS[k].name + '去，' + b.h.slice(2).trim().replace(/^帶[^去參上加給]*/, '').replace(/^去/, '') + '拿到' + rank); refreshHud(); save();
+    banner('🎊 ' + f.name + '・' + rank, '賞 ' + fmtMoney(prize) + (t === 3 ? '・名聲 +2' : ''));
+    return openFestival('妳帶了' + GOODS[k].name + '去。' + b.say[t - 1] + '（' + rank + '，賞 ' + fmtMoney(prize) + (notes.length ? '；' + notes.join('；') : '') + (f.key === 'dragon' && !festDone('dragon') ? '；等一下的龍舟賽划得更快' : '') + '）');
+  }
   function festDate(arg) {
     var a = arg.split(':'), ev = a[0], id = a[1], f = festToday(); if (!f || festDone(f.key) || !CAST[id]) return openFestival();
-    var kept = !!(festInv() && festInv().id === id), gain = (ev === 'qixi' ? 12 : 8) + (kept ? 4 : 0); addAff(id, gain); festMark(f.key); gstate(id).lastTalk = S.day;
+    var kept = !!(festInv() && festInv().id === id), gain = (ev === 'qixi' ? 12 : 8) + (kept ? 4 : 0); addAff(id, gain); festMark(f.key); festRec('和' + CAST[id].name + { lantern: '一起賞燈', moon: '一起賞月', qixi: '在鵲橋邊過七夕' }[ev]); gstate(id).lastTalk = S.day;
     if (ev === 'moon') S.bag.m_mooncake = (S.bag.m_mooncake || 0) + 3;
     save();
     var text = { lantern: CAST[id].name + '提著一盞兔子燈，在人群裡回頭對妳笑：「好漂亮……今年能和妳一起看，真好。」', moon: '月光下，' + CAST[id].name + '把月餅掰成兩半，分妳一半：「……月亮好圓。」', qixi: '鵲橋邊，' + CAST[id].name + '紅著臉，把一條紅線繫在妳的手腕上。' }[ev];
@@ -2135,6 +2177,13 @@
     xiaotao: '姑、姑娘……{f}那天，小桃可以跟您一起去嗎？只、只要一下下就好！',
     madam: '{f}那天，她們三個都有人陪了。……我隨口說說，妳要是有空，就來喝杯茶。'
   };
+  /* 聊天時讓角色知道今天／快到的節慶（Alsea 2026-12-01：鎮上要有過節的感覺）；id 是正在聊的人，約了玩家的人會記得 */
+  function festChatNote(id) {
+    var d = dateParts(), f = festToday(), v = S.festInv && S.festInv.yr === d.yearIdx && FESTS[S.festInv.key] ? S.festInv : null;
+    if (f) return '今天是' + f.name + '：' + f.desc + (v && v.key === f.key && v.id === id ? '你約了玩家今天一起過，很期待。' : '') + (festDone(f.key) ? '玩家今天已經去過節慶廣場了。' : '');
+    for (var i = 0; i < FEST_KEYS.length; i++) { var x = FESTS[FEST_KEYS[i]], left = x.day - d.day; if (x.si === d.si && left > 0 && left <= 3) return '再過 ' + left + ' 天就是' + x.name + '（' + x.desc + '）鎮上正在準備。' + (v && v.key === FEST_KEYS[i] && v.id === id ? '你已經約了玩家那天一起過。' : ''); }
+    return '';
+  }
   function festInv() { var v = S.festInv, f = festToday(); return v && f && v.key === f.key && v.yr === dateParts().yearIdx && CAST[v.id] ? v : null; }
   function festInviteMorning() {   /* newDay 換日之後呼叫：三天後是邀約節慶就挑一個人來約 */
     var d = dateParts(), key = INVITE_FESTS.filter(function (k) { return FESTS[k].si === d.si && FESTS[k].day - d.day === 3; })[0];
@@ -2194,7 +2243,7 @@
   function newYearGoal() { var f = festToday(); return !!(f && f.key === 'newyear' && dateParts().yearIdx === 0 && !festDone('newyear')); }
   function storyGoal() {
     var st = story();
-    if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領里長的紅包）';
+    if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領鎮長的紅包）';
     switch (st.step) {
       case 'c1_find': return '去醉月酒館打聽消息';
       case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到醉月酒館）';
@@ -2293,7 +2342,7 @@
   /* 還 3 貫的這段：怎麼賺、順便可以做什麼（新手試玩：只剩還債時不知道要幹嘛） */
   function debtHelp() {
     var hl = gstate('hongling');
-    return '<ol class="steps"><li>收成的東西放進農場的出貨箱，隔天早上換成錢</li><li>魚、蛋、料理都比生菜好賣</li></ol><h3>順便可以做</h3><ol class="steps">' +
+    return '<ol class="steps"><li>收成拿去鎮上賣，當場拿錢：作物給種子鋪蘇青禾、魚和料理給醉月酒館</li><li>魚、蛋、料理都比生菜好賣</li></ol><h3>順便可以做</h3><ol class="steps">' +
       (hl.joined ? '' : '<li>邀請燕紅綾加入，幫妳顧田（聲望 3 以上、好感 40）</li>') + '<li>到鎮上認識大家，聊天送禮——之後研發新菜要找熟人</li></ol>';
   }
   /* 試吃會：列出現代料理找誰研究、要什麼材料（研發綁角色好感，不知道從哪下手） */
@@ -2651,6 +2700,35 @@
   var S;
   function fillKeys(keys, init) { var o = {}; keys.forEach(function (k) { o[k] = init[k] || 0; }); return o; }
   function seasonIdx() { return Math.floor((S.day - 1) / 30) % 4; }
+  /* 天氣（Alsea 2026-12-01）：由日子算出來，不用存檔；雨天田自動澆透，冬天偶爾下雪；節慶和開頭三天一定放晴 */
+  function weatherToday() {
+    if (S.day <= 3 || festToday()) return 'sun';
+    var h = (Math.imul(S.day, 2654435761) >>> 0) % 100, si = seasonIdx();
+    return si === 3 ? (h < 30 ? 'snow' : 'sun') : h < [25, 30, 15][si] ? 'rain' : 'sun';
+  }
+  function weatherNote() { var w = weatherToday(); return w === 'rain' ? '今天下雨，大家多半待在屋簷下。' : w === 'snow' ? '今天下雪，鎮上一片白。' : ''; }
+  /* 天氣與季節的畫面：螢幕座標的少量粒子＋淡淡色調，手機也不吃力（不建陣列，每格用公式算位置） */
+  function drawWeatherFx() {
+    if (!M.outdoor) return;
+    var w = weatherToday(), si = seasonIdx(), t = now, i, x, y;
+    var tint = w === 'rain' ? 'rgba(60,80,110,0.18)' : w === 'snow' ? 'rgba(235,242,255,0.16)' : ['', '', 'rgba(255,170,60,0.06)', 'rgba(220,235,255,0.12)'][si];
+    if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, vw, vh); }
+    if (w === 'rain') {
+      ctx.strokeStyle = 'rgba(215,230,255,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (i = 0; i < 90; i++) { x = (i * 53.7 + t * 40) % (vw + 40) - 20; y = (i * 97.3 + t * (520 + (i % 5) * 40)) % (vh + 40) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); }
+      ctx.stroke(); return;
+    }
+    var n = w === 'snow' ? 60 : si === 3 ? 18 : si === 0 || si === 2 ? 14 : 0; if (!n) return;
+    var col = w === 'snow' || si === 3 ? ['#ffffff', '#eef4ff'] : si === 0 ? ['#f6c1d0', '#fbe0e8'] : ['#d9822b', '#b9471f', '#e8b04a'];
+    for (i = 0; i < n; i++) {
+      var sp = w === 'snow' || si === 3 ? 30 + (i % 4) * 8 : 22 + (i % 3) * 6;
+      x = ((i * 89.1 + Math.sin(t * 0.8 + i) * 18 + t * 12) % (vw + 30) + vw + 30) % (vw + 30) - 15; y = (i * 131.7 + t * sp) % (vh + 30) - 15;
+      ctx.fillStyle = col[i % col.length]; ctx.beginPath();
+      if (w === 'snow' || si === 3) ctx.arc(x, y, 1.5 + (i % 3) * 0.7, 0, Math.PI * 2);
+      else ctx.ellipse(x, y, si === 0 ? 3 : 4.5, si === 0 ? 2 : 2.5, t * 1.5 + i, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   function freshState() {
     var plots = {}, debris = {}, x, y, r = rng(2026);
     for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) {
@@ -2701,7 +2779,8 @@
     if (!d.tonic || typeof d.tonic !== 'object') d.tonic = {};   /* 吃過的補品 */
     if (!d.festUp || typeof d.festUp !== 'object') d.festUp = {};   /* 第一次參加過的節慶 */
     if (!d.festGo || typeof d.festGo !== 'object') d.festGo = {};
-    if (!d.festInv || typeof d.festInv !== 'object' || !d.festInv.key) d.festInv = null;   /* 節慶邀約：{ key, id, yr } */   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
+    if (!d.festInv || typeof d.festInv !== 'object' || !d.festInv.key) d.festInv = null;
+    d.festLog = Array.isArray(d.festLog) ? d.festLog.filter(function (x) { return x && FESTS[x.k] && typeof x.t === 'string'; }).slice(-40) : [];   /* 節慶回憶 */   /* 節慶邀約：{ key, id, yr } */   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
@@ -3124,10 +3203,10 @@
   /* ---------- 換日 ---------- */
   function newDay(fainted) {
     P.job = null;
-    var grew = 0, built = false;
+    var grew = 0, built = false, rainY = weatherToday() === 'rain';   /* 昨天下雨：當天才種下的也算澆過 */
     Object.keys(S.plots).forEach(function (k) {
       var pl = S.plots[k];
-      if (pl.crop && pl.wet && pl.age < CROPS[pl.crop].days) { pl.age += (hasTech('compost') && Math.random() < 0.3) ? 2 : 1; pl.age = Math.min(pl.age, CROPS[pl.crop].days); grew += 1; }
+      if (pl.crop && (pl.wet || rainY && pl.till) && pl.age < CROPS[pl.crop].days) { pl.age += (hasTech('compost') && Math.random() < 0.3) ? 2 : 1; pl.age = Math.min(pl.age, CROPS[pl.crop].days); grew += 1; }
       pl.wet = hasTech('waterwheel') && pl.till && !!pl.crop;
     });
     var r = Math.random, sprout = 0;
@@ -3151,7 +3230,7 @@
         a.fed = false; a.petted = false; return;
       }
       if (a.fed) { a.days = (a.days || 0) + 1; if (a.days >= def.every && !a.ready) { a.ready = true; a.days = 0; } a.love = Math.min(100, (a.love || 0) + 1); }
-      else a.love = Math.max(0, (a.love || 0) - 3);
+      else if (!def.nofeed) a.love = Math.max(0, (a.love || 0) - 3);   /* 蜂箱冬天休息不算冷落 */
       if (a.petted) a.love = Math.min(100, a.love + 2);
       a.fed = false; a.petted = false;
       if (a.ready) { products++; if (prodNames.indexOf(GOODS[def.product].name) < 0) prodNames.push(GOODS[def.product].name); }
@@ -3172,6 +3251,7 @@
     if (missF) shopNotes.push(festLetter(missF, missInv)); S.stamina = fainted ? 60 : stamMax();
     coupleMorning().forEach(function (t) { shopNotes.push(t); });
     var askNote = festInviteMorning(); if (askNote) shopNotes.push(askNote);
+    var rainWet = 0; if (weatherToday() === 'rain') Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.till && pl.crop && !pl.wet) { pl.wet = true; rainWet++; } });
     if (S.toolSend && S.toolSend.day < S.day) {   /* 遠距離升級的工具送回來了 */
       var ts = S.toolSend; S.toolSend = null;
       if (toolLv(ts.k) < ts.lv) { S.tools[ts.k] = ts.lv; gainXp('craft', 6 * (ts.lv - 1)); addAff('smith', 1); }
@@ -3191,7 +3271,7 @@
     refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200); setTimeout(takeMail, 2000);
     var d = dateParts();
     var fest = festToday();
-    showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') +
+    showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') + (weatherToday() === 'rain' ? '<p>🌧 今天下雨' + (rainWet ? '，田裡 <b class="num">' + rainWet + '</b> 株都喝飽了水，不用澆。' : '。') + '</p>' : weatherToday() === 'snow' ? '<p>❄️ 下雪了，鎮上一片白。</p>' : '') +
       (built ? '<p><b>工匠連夜趕工，擴建成' + houseOf(S.houseLv).name + '了！</b>' + houseOf(S.houseLv).desc + '</p>' : '') +
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
       (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + '<p>田裡又冒出一些雜草。</p>' +
@@ -3478,6 +3558,7 @@
     if (b.dataset.mepose && ME_POSES[b.dataset.mepose]) return drawMePose(b.dataset.mepose);
     if (b.dataset.fest) return festDo(b.dataset.fest);
     if (b.dataset.fdate) return festDate(b.dataset.fdate);
+    if (b.dataset.fbring) return festBring(b.dataset.fbring);
     if (b.dataset.rans !== undefined && RID) { var rr = RIDDLES[RID.list[RID.i]], good = Number(b.dataset.rans) === rr.ok; if (good) RID.ok++; RID.i++; toast(good ? '猜對了！' : '答案是「' + rr.a[rr.ok] + '」'); return riddleStep(); }
     if (b.dataset.tmake) return makeTool(b.dataset.tmake);
     if (b.dataset.dbuy) {
@@ -4445,7 +4526,7 @@
     var wives = spouseIds().filter(function (id) { return CAST[id] && LOVE_DAILY[id]; }); if (!wives.length) return out;
     var nm = function (id) { return CAST[id].name; };
     /* 吃醋：昨晚陪的人（或昨天好感漲最多的妻子）以外，昨天沒找她、也沒同床的那位；4 天最多一次 */
-    var rival = (bedIds || []).filter(function (x) { return wives.indexOf(x) >= 0; })[0] || (happy && wives.indexOf(happy.id) >= 0 ? happy.id : '');
+    var rival = (bedIds || []).filter(function (x) { return wives.indexOf(x) >= 0; })[0] || (happy && wives.indexOf(happy.id) >= 0 ? happy.id : '') || wives.filter(function (x) { return gstate(x).lastTalk === S.day - 1; })[0] || '';   /* 好感滿 100 漲不動：昨天有聊的那位也算 */
     if (rival && wives.length > 1 && S.day - (L.jealDay || -99) >= 4 && Math.random() < 0.6) {
       var jc = wives.filter(function (x) { return x !== rival && (bedIds || []).indexOf(x) < 0 && (gstate(x).lastTalk || 0) < S.day - 1 && !qianPair(x, rival); });
       if (jc.length) {
@@ -4617,7 +4698,7 @@
       ['carpenter', '竹子放那。……不是要刻什麼，是練刀工。'], ['narr', '半天後，那一列小木雕旁邊多了一個：頭頂一片葉子、手上抱著一顆白菜。'],
       ['me', '這個……是我吧？'], ['carpenter', '是一個很笨、老在田裡跌倒的人。'],
       ['narr', '她把新的小木偶擺進那一列，左挪一點、右挪一點，挪了好久。'], ['carpenter', '排好了。……一個都不能少。榫頭的道理，不准笑。']] },
-    mayor: { name: '鎮長翹班', ask: '程婉又在鎮長府熬夜了。老里長說過「別什麼都自己扛」，妳想把她拉出去透透氣。', hand: 'river', hint: '牽著她的手，走到河邊', lines: [
+    mayor: { name: '鎮長翹班', ask: '程婉又在鎮長府熬夜了。老鎮長說過「別什麼都自己扛」，妳想把她拉出去透透氣。', hand: 'river', hint: '牽著她的手，走到河邊', lines: [
       ['mayor', '等、等一下，公文還有三疊……'], ['narr', '河邊的風涼涼的，柳枝一下一下掃過水面。程婉站了一會兒，肩膀慢慢鬆了下來。'],
       ['mayor', '……好久沒好好看這條河了。每天從橋上過，都在想今天的帳。'], ['narr', '她從袖子裡摸出一塊桂花糕，掰成兩半，大的那半給妳。'],
       ['mayor', '公事公辦，這是翹班的封口費。……下次，再拉我出來。']], rep: 2 },
@@ -5175,7 +5256,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card, res.ok); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText(), mode: cm, dest: spot ? spot.place : '' });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText(), mode: cm, fest: weatherNote() + festChatNote(id), dest: spot ? spot.place : '' });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -5342,7 +5423,7 @@
       };
     });
   }
-  var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意', lantern: '元宵', qixi: '七夕', moon: '中秋' };
+  var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意', lantern: '元宵', qixi: '七夕', moon: '中秋', newyear: '除夕' };
   /* 相簿：這位角色畫過的圖（本機），可以放大、選一張當立繪，或回到原本立繪 */
   var ALBUM = [];
   function openAlbum(id, tab) {
@@ -6449,7 +6530,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res && res.lines || [], res && res.scene, res && res.pos, res && res.card); })
       .withFailureHandler(function (err) { openGroupChat('（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, love: bed && BED_LOVE, wives: ids.every(function (x) { return gstate(x).married; }), place: bed ? (BED_LOVE ? LOVE_PLACES[loveAt()][2] : '玩家家裡的臥房，夜裡同床') : GROUP_KIND === 'feast' ? '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, clock: clockText(), wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), heat: heatSel(), gender: S.avatar.gender });
+      .farmGroupChat(CLOUD.name, ids, msg, ctxs, { kind: GROUP_KIND, love: bed && BED_LOVE, wives: ids.every(function (x) { return gstate(x).married; }), place: bed ? (BED_LOVE ? LOVE_PLACES[loveAt()][2] : '玩家家裡的臥房，夜裡同床') : GROUP_KIND === 'feast' ? '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' : cp ? chatPlace(ids[0]) : (GROUP_IDS ? '玩家家的溫泉，全家一起泡湯' : chatPlace(ids[0])), date: d.season + '天 ' + d.full, fest: GROUP_KIND === 'feast' ? '' : weatherNote() + festChatNote(''), clock: clockText(), wear: avatarTags().wear, spouses: S.spouses || [], adult: adultOn(), heat: heatSel(), gender: S.avatar.gender });
   }
   function drawWalkers() {
     /* 溫泉人多（超過 6 位）時保持整齊：名牌只給妳身邊 3 格內、正在說話、勾來一起聊的人；對話泡泡最多同時 3 個、彼此錯開不重疊（Alsea 2026-12-01） */
@@ -7075,7 +7156,7 @@
     var fz = festToday();
     document.getElementById('hEra').textContent = d.month;
     document.getElementById('hSeason').textContent = d.season;
-    document.getElementById('hDay').textContent = d.dayTxt + (fz ? '・' + fz.name : '');
+    document.getElementById('hDay').textContent = d.dayTxt + (fz ? '・' + fz.name : '') + ({ rain: '🌧', snow: '❄️' }[weatherToday()] || '');
     document.getElementById('hMoney').textContent = '💰' + fmtMoney(S.money).replace(/ /g, '');
     document.getElementById('hDebtChip').hidden = !(S.debt > 0);
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
@@ -7654,8 +7735,9 @@
   function drawFestDeco() {
     var PZ = TOWN_PLAZA;
     [7, 17].forEach(function (yy) { lanternString(27, 30, yy * TS + 4); });
-    if (!festToday()) return;
+    if (!festToday() && !festSoon()) return;   /* 節慶前三天鎮上就開始掛燈籠準備 */
     for (var fx = 2; fx <= 54; fx += 4) if (fx + 3 < PZ.x0 || fx > PZ.x1) lanternString(fx, fx + 3, 12 * TS - 10);
+    if (!festToday()) return;
     for (var fx2 = PZ.x0; fx2 <= PZ.x1; fx2 += 2) { drawLantern(fx2 * TS + TS / 2, PZ.y0 * TS - 2); drawLantern(fx2 * TS + TS / 2, (PZ.y1 + 1) * TS - 10); }
   }
   /* 節慶廣場正中間：每個節慶擺該節的特色（有圖用 assets/props/f_<節慶>.webp，沒圖用程式畫）；元宵晚上是燈謎攤 */
@@ -7682,9 +7764,16 @@
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(px - lw / 2, py + TS + 2, lw, 18); ctx.fillStyle = '#ffe6a8'; ctx.fillText(P0.label, px, py + TS + 16); ctx.textAlign = 'left';
   }
   /* 民宅：白牆黑瓦（有圖用 town_house1～3，沒圖用程式畫） */
+  /* 節慶當天家家戶戶屋簷下掛一對大燈籠（位置照 drawBldImage 的算法） */
+  function houseLanterns(h, im) {
+    var w = h.w * TS, hh = h.h * TS, sw = w + TS * 0.8, sh = sw * im.naturalHeight / im.naturalWidth;
+    if (sh > hh + TS * 2) { sh = hh + TS * 2; sw = sh * im.naturalWidth / im.naturalHeight; }
+    var x0 = h.x * TS + w / 2 - sw / 2, y0 = h.y * TS + hh - sh + 4;
+    [0.2, 0.8].forEach(function (u) { ctx.save(); ctx.translate(x0 + sw * u, y0 + sh * 0.44); ctx.scale(1.8, 1.8); drawLantern(0, 0); ctx.restore(); });
+  }
   function drawTownHome(h) {
     var im = propImg(h.v === 3 ? 'town_gate' : 'town_house' + (h.v + 1));
-    if (im) return drawBldImage(h.x, h.y, h.w, h.h, im);
+    if (im) { drawBldImage(h.x, h.y, h.w, h.h, im); if (festToday()) houseLanterns(h, im); return; }
     var x = h.x * TS, y = h.y * TS, w = h.w * TS, hh = h.h * TS, roofH = Math.min(hh * 0.55, 70), wallTop = y + hh - (hh - roofH) - 6;
     ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(x + 4, y + hh - 4, w - 2, 7);
     ctx.fillStyle = '#a49d90'; ctx.fillRect(x + 2, y + hh - 8, w - 4, 8);
@@ -7921,6 +8010,7 @@
     var m = S.minutes, dark = m > 1020 ? Math.min(0.42, (m - 1020) / 360 * 0.42) : 0;
     if (dark > 0 && M.outdoor) { ctx.fillStyle = m < 1200 ? 'rgba(230,130,60,' + dark * 0.55 + ')' : 'rgba(25,35,80,' + dark + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (dark > 0 && !M.outdoor) { ctx.fillStyle = 'rgba(40,25,10,' + dark * 0.5 + ')'; ctx.fillRect(0, 0, vw, vh); }
+    drawWeatherFx();
     drawFireflyGlow();
     drawFishingUi();
     if (fade > 0) { ctx.fillStyle = 'rgba(20,14,8,' + fade + ')'; ctx.fillRect(0, 0, vw, vh); }

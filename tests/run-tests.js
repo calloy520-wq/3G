@@ -1853,6 +1853,39 @@ test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標�
   assert.ok(/\{ m: '對了，今天是新春！[^']*廣場[^']*' \}/.test(html), '序章里長提醒去廣場');
 });
 
+test('Farm.html：節慶帶東西參加（七個節慶都有、應景物品都是真的、一年一次、龍舟加油有效）', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const blk = html.slice(html.indexOf('var FEST_BRING = {'), html.indexOf('function festBringTier'));
+  ['newyear', 'lantern', 'dragon', 'qixi', 'moon', 'laba', 'eve'].forEach(k => assert.ok(new RegExp('\\n    ' + k + ': \\{ h: ').test(blk), k));
+  const keys = [...blk.matchAll(/best: \[([^\]]*)\]/g)].flatMap(m => m[1].match(/'[a-z_]+'/g).map(x => x.slice(1, -1)));
+  keys.forEach(k => assert.ok(new RegExp('\'' + k + '\'|GOODS\\.' + k + ' =|h_\'? ?\\+ ?k|' + k.replace(/^[hkm]_/, '') + ':').test(html), '物品存在：' + k));
+  assert.ok(/festDone\(f\.key \+ '_bring'\)/.test(html) && /festMark\(f\.key \+ '_bring'\)/.test(html), '一年一次');
+  assert.ok(/festDone\('dragon_bring'\) \? 2 : 0/.test(html), '龍舟加油');
+  assert.ok(/body \+= festBringHtml\(f\);/.test(html) && /dataset\.fbring\) return festBring/.test(html));
+});
+test('節慶氣氛：聊天知道今天／快到的節慶、節慶回憶存檔相容、家家戶戶掛燈籠、年夜飯收進相簿', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'FarmServer.js'), 'utf8');
+  assert.ok(/mode: cm, fest: weatherNote\(\) \+ festChatNote\(id\)/.test(html) && /fest: GROUP_KIND === 'feast' \? '' : weatherNote\(\) \+ festChatNote\(''\)/.test(html), '單聊、群聊都送節慶');
+  assert.ok((srv.match(/c\.fest \? '今天的天氣與節慶：'/g) || []).length === 2, '伺服器兩種聊天都放進提示');
+  assert.ok(/d\.festLog = Array\.isArray\(d\.festLog\)/.test(html), 'migrate');
+  assert.ok((html.match(/festRec\(/g) || []).length >= 9, '各種參加都記回憶');
+  assert.ok(/if \(festToday\(\)\) houseLanterns\(h, im\)/.test(html) && /newyear: '除夕' \}/.test(html));
+});
+test('天氣與季節：雨天田自動澆透、節慶與開頭放晴、只在戶外畫、聊天知道天氣', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const src = html.slice(html.indexOf('  function weatherToday() {'), html.indexOf('  function weatherNote()'));
+  const fn = new Function('S', 'festToday', 'seasonIdx', src + ' return weatherToday;');
+  const S = { day: 1 }, si = () => Math.floor((S.day - 1) / 30) % 4;
+  const w = d => { S.day = d; return fn(S, () => null, si)(); };
+  assert.strictEqual(w(2), 'sun', '開頭三天放晴');
+  const days = [...Array(116)].map((_, i) => w(i + 5));
+  assert.ok(days.includes('rain') && days.includes('snow'), '有雨有雪');
+  assert.ok(days.slice(0, 85).every(x => x !== 'snow') && days.slice(86).every(x => x !== 'rain'), '雪只在冬天、冬天不下雨');
+  S.day = 8; assert.strictEqual(fn(S, () => ({ key: 'x' }), si)(), 'sun', '節慶放晴');
+  assert.ok(/if \(!M\.outdoor\) return;/.test(html.slice(html.indexOf('function drawWeatherFx'))), '只在戶外');
+  assert.ok(/if \(weatherToday\(\) === 'rain'\) Object\.keys\(S\.plots\)/.test(html) && /rainY && pl\.till/.test(html), '雨天澆水');
+});
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
@@ -1875,6 +1908,11 @@ test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒�
   assert.ok(/function lotCredit\(id\) \{[^\n]*LOTS\[id\]\.price <= 20000 && S\.money < LOTS\[id\]\.price/.test(html), '只賒 20 貫內的第一間、錢夠就付現');
   assert.ok(/if \(ids\.indexOf\('hongling'\) < 0\) ids\.push\('hongling'\)/.test(html), '燕紅綾一定能守店');
   ['c3_wait', 'c4_wait', 'c5_wait'].forEach(k => assert.ok(new RegExp("case '" + k + "': return '").test(html), k + ' 要有目標'));
+  const dh = html.slice(html.indexOf('function debtHelp()'), html.indexOf('function tastingHelp()'));
+  assert.ok(dh.length > 0 && !/出貨箱/.test(dh), '出貨箱已撤掉，還債提示不能再叫玩家放出貨箱');
+  assert.ok(!/里長/.test(html), '里長已改名鎮長');
+  assert.ok(/wives\.filter\(function \(x\) \{ return gstate\(x\)\.lastTalk === S\.day - 1; \}\)\[0\]/.test(html), '妻子好感滿了，昨天有聊的那位也能讓別人吃醋');
+  assert.ok(/else if \(!def\.nofeed\) a\.love = Math\.max\(0, \(a\.love \|\| 0\) - 3\);/.test(html), '蜂箱冬天休息不掉好感');
 });
 test('Farm.html 任務簿與角色支線：20 位都有兩個心願（第二個接第一個）、說話的人存在、要的東西和地點都有、存檔相容、上方小條可以釘', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
