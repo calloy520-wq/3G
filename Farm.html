@@ -2959,7 +2959,7 @@
   function showPanel(html, wide) { if (veil.hidden) panelOpenedAt = Date.now(); picker.hidden = true; panel.classList.toggle('wide', !!wide); panel.classList.remove('book'); panel.innerHTML = gx(html); veil.hidden = false; keys = {}; var b = panel.querySelector('button:not([disabled])'); if (b) b.focus({ preventScroll: true }); panel.scrollTop = 0; }   /* 手機上不要因為對準按鈕就捲到最下面 */
   function closePanel() { if (lockPanel) return; veil.hidden = true; CHAT_NOW = null; GROUP.img = ''; save(); }
   panel.addEventListener('click', function (e) {
-    var zi = e.target.closest('img'); if (zi && ((zi.dataset.zoom && (!zi.classList.contains('icard') || zi.closest('[data-rhead]'))) || zi.closest('.wpic') || (zi.closest('#evPic') && !zi.classList.contains('roll')) || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
+    var zi = e.target.closest('img'); if (zi && ((zi.dataset.zoom && (!zi.classList.contains('icard') || zi.closest('[data-rhead]'))) || zi.closest('.wpic') || zi.closest('#evPic') || zi.closest('#chatPic'))) { if (Date.now() - panelOpenedAt >= 450) zoomImg(zi.src); return; }
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     if (Date.now() - panelOpenedAt < 450) { e.preventDefault(); e.stopPropagation(); return; }
     if (b.hasAttribute('data-close')) return closePanel();
@@ -4788,9 +4788,8 @@
   function eventPanel(id, ev, title, text, btns, fixed) {   /* fixed：預先畫好的固定事件圖（assets/ 底下的路徑），不即時生圖 */
     var g = CAST[id], img = fixed ? ROOT + fixed : genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
     var draw = !fixed && imgOn() && HAS_GAS;
-    var roll = fixed === 'cg/ending.webp';   /* 終章 20 人長卷：左右滑著看 */
-    showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px' + (roll ? ';overflow-x:auto;white-space:nowrap' : '') + '"><img' + (roll ? ' class="roll"' : '') + ' src="' + img + '" alt="" title="' + (roll ? '左右滑動看全部的人' : '點一下放大') + '" style="' + (roll ? 'height:40vh;max-width:none' : 'max-width:100%;max-height:44vh') + ';border-radius:6px;border:1.5px solid #d4bf94">' +
-      (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div>' + (roll ? '<p class="pr" style="text-align:center">← 左右滑動，看全鎮的人 →</p>' : '') + '<p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
+    showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" title="點一下放大" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
+      (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
     if (!draw) return;
     (function go(tries) { google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
