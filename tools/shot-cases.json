@@ -1117,5 +1117,146 @@
 "how": "princess",
 "doer": "her"
 }
+},
+{
+"k": "gest-forehead",
+"ids": "xue",
+"m": "（我輕輕把額頭貼上她的額頭）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "forehead"
+}
+},
+{
+"k": "gest-nuzzle",
+"ids": "cuiwei",
+"m": "（翠微湊過來用臉蹭我的臉頰）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "nuzzle"
+}
+},
+{
+"k": "gest-whisper",
+"ids": "tavern",
+"m": "（如煙湊到我耳邊說悄悄話）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "whisper",
+"doer": "her"
+}
+},
+{
+"k": "gest-mywhisper",
+"ids": "hongling",
+"m": "（我在紅綾耳邊輕聲說：今晚等我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "whisper",
+"doer": "partner"
+}
+},
+{
+"k": "gest-chin",
+"ids": "hongling",
+"m": "（我伸手托起紅綾的下巴，看著她的眼睛）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "chin",
+"doer": "partner"
+}
+},
+{
+"k": "gest-herchin",
+"ids": "tavern",
+"m": "（如煙用手指勾起我的下巴）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "chin",
+"doer": "her"
+}
+},
+{
+"k": "gest-cup",
+"ids": "xue",
+"m": "（我雙手捧著司徒雪的臉）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "cup",
+"doer": "partner"
+}
+},
+{
+"k": "gest-fingers",
+"ids": "meier",
+"m": "（我和媚兒十指交扣）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "fingers"
+}
+},
+{
+"k": "gest-feed",
+"ids": "cuiwei",
+"m": "（我夾了一塊糕點餵翠微吃）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "feed",
+"doer": "partner"
+}
+},
+{
+"k": "gest-herfeed",
+"ids": "meier",
+"m": "（媚兒舀了一匙甜湯餵我）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "feed",
+"doer": "her"
+}
+},
+{
+"k": "gest-wipe",
+"ids": "cuiwei",
+"m": "（我拿手帕幫翠微擦嘴角）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "wipe",
+"doer": "partner"
+}
+},
+{
+"k": "gest-herwipe",
+"ids": "xue",
+"m": "（司徒雪拿帕子替我擦汗）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "touch",
+"how": "wipe",
+"doer": "her"
+}
 }
 ]
