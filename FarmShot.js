@@ -90,6 +90,7 @@ function farmShotUser_(g, ctx, ids, third) {
     'Women at the scene (id name): ' + ids.map(function (id) { return id + ' ' + FARM_CAST_[id].name; }).join(' / ') + (ids.length > 1 ? '' : ' (she is the lead)'),
     ctx.pname ? 'The ' + P.toLowerCase() + ' is also called ' + String(ctx.pname).slice(0, 20) + '.' : '',
     'Place: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
+    ctx.mode && !ctx.event && typeof farmDirModeLine_ === 'function' ? farmDirModeLine_(ctx.mode, ctx.ok) : '',   /* 聊天分類的提示（玩家點的是閒聊／約會／調情／親密、她有沒有答應）；只是提示，不擋玩家自己打的內容 */
     prev && /^stage:/.test(String(prev.action || '')) ? 'Previous picture: ' + String(prev.action).slice(0, 16) + (prev.outfit ? ', wear ' + String(prev.outfit).replace(/[^a-z_:, ]/gi, '').slice(0, 120) : '') + (prev.player ? ', player ' + String(prev.player).replace(/[^a-z:]/gi, '').slice(0, 20) : '') : '',
     ctx.event ? 'Event story (draw its END):\n' + String(ctx.story || '').slice(-1500) : '',
     Array.isArray(ctx.turns) && ctx.turns.length ? 'Just before (already happened; only for continuity of place and clothes): ' + ctx.turns.slice(-1).map(function (t) { return P + ': ' + String(t && t.u || '').slice(0, 120) + ' / She: ' + String(t && t.a || '').slice(0, 160); }).join(' ; ') : '',
@@ -144,6 +145,7 @@ function farmShot_(g, charId, ctx, adult) {
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(farmShotUser_(g, ctx, ids, third)), { model: FARM_DIRECTOR_MODEL_, temperature: 0, maxTokens: 500 + 120 * ids.length, schema: farmShotSchema_(ids, third) }); } catch (e) { d = null; }
   if (d && FARM_SHOT_SEX_RE_.test(String(d.moment || ''))) d.shot = 'other';
+  if (d && !ctx.event && ctx.ok === false && /^(flirt|intimate)$/.test(String(ctx.mode || ''))) d.refuse = true;   /* 聊天 AI 已判定她這次沒答應：不能畫成成功 */
   /* 玩家自己打的「我舔／親她的＿＿」或「她舔／親我的＿＿」：她沒拒絕就照這個動詞與部位畫（導演常被小卡較含糊的字或回覆結尾的表情帶走） */
   let msgHit = false;
   if (d && d.refuse !== true && d.partner === 'player' && !ctx.event && d.shot !== 'other') {
