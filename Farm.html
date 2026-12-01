@@ -5836,7 +5836,7 @@
       var moving = Math.abs(c.tx - c.x) + Math.abs(c.ty - c.y) > 0.05, bob = moving ? Math.abs(Math.sin(now * 9 + bx)) * 3 : Math.abs(Math.sin(now * 2 + bx)) * 1.2, h = 62;
       if (!spa) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 12, 4, 0, 0, Math.PI * 2); ctx.fill(); }
       var bim = spa ? bathImg(id) : null;
-      if (bim) { var bw = 58, bh = bw * bim.naturalHeight / bim.naturalWidth; ctx.drawImage(bim, bx - bw / 2, by - bh + 6 - bob, bw, bh); im = null; h = bh + 20; }
+      if (bim) { var bh = 50, bw = Math.min(70, bh * bim.naturalWidth / bim.naturalHeight); bh = bw * bim.naturalHeight / bim.naturalWidth;   /* 照高度對齊：寬圖（頭髮散開的沈香凝、柳如煙）以前照寬度縮，臉特別小（Alsea 2026-12-01） */ ctx.drawImage(bim, bx - bw / 2, by - bh + 6 - bob, bw, bh); im = null; h = bh + 20; }
       if (im && im.face) { drawFace(im, bx, by - (spa ? 4 : 8) - bob, 40); if (spa) { ctx.fillStyle = 'rgba(127,193,196,0.75)'; ctx.beginPath(); ctx.ellipse(bx, by - 2, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); } im = null; }
       if (im) {
         var w = h * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(bx, by - bob + (spa ? 26 : 0)); if (c.dir < 0) ctx.scale(-1, 1);
