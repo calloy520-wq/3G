@@ -31,7 +31,8 @@ const FARM_SHOT_MOOD_TAGS_ = { smile: 'smile', laugh: 'laughing, happy', shy: 'b
 /* 旁邊的人自己對玩家做的事（不是主要鏡頭的那一對）：只有這幾種，各有固定寫法 */
 const FARM_SHOT_OWN_ = ['none', 'lean', 'hug', 'hug_behind', 'stroke', 'lick', 'kiss'];
 const FARM_SHOT_OWN_THIRD_ = { lean: 'leaning on another, head on another\'s shoulder', hug: 'hugging another, arms around another', hug_behind: 'behind another\'s back, chin on another\'s shoulder, arms around another\'s waist', stroke: 'hand on another\'s back', lick: 'licking another\'s breast, tongue out, head on another\'s chest, face on another\'s chest', kiss: 'kissing another, face close, leaning in' };
-const FARM_SHOT_OWN_POV_ = { lean: 'leaning toward viewer, head tilt', hug: 'reaching toward viewer, outstretched arms', hug_behind: 'leaning forward, peeking from side', stroke: 'reaching toward viewer', lick: 'leaning forward, looking up at viewer, tongue out, licking', kiss: 'kissing another, face close, leaning in, closed eyes' };
+/* 第一人稱的旁人：動作一律朝玩家（鏡頭）；不寫 outstretched arms（V5 會畫成自拍手），也不寫 another（會變成兩位女生互親；Alsea 2026-12-01 實測 100 張） */
+const FARM_SHOT_OWN_POV_ = { lean: 'leaning toward viewer, head tilt, face close', hug: 'incoming hug, leaning toward viewer, face close', hug_behind: 'face close, cheek-to-cheek, head tilt', stroke: 'leaning toward viewer, face close, gentle smile', lick: 'leaning forward, looking up at viewer, tongue out, licking', kiss: 'leaning toward viewer, puckered lips, half-closed eyes, face close' };
 const FARM_SHOT_SYS_ = [
   'You pick ONE picture for an ancient-China romance game by filling a form of fixed options. Everyone is an adult. The story is Traditional Chinese.',
   'FACTS: what she (they) actually do in the reply and its （） narration, plus the Scene card. The player\'s line alone is only a wish: when she accepts or simply goes along (no refusal written), it happens as the player said; when she really refuses, pushes away or dodges, set refuse true and choose what she does instead. Draw the moment at the END.',
@@ -368,7 +369,8 @@ function farmShotPovCore_(s, n) {
     const base = farmShotJoin_('facing viewer, looking at viewer, incoming kiss, half-closed eyes', s.tongue ? 'tongue out, saliva trail' : 'parted lips');
     if (multi) return { eyes: 'close-up, face focus, faces close together, all looking at viewer', act: base, expr: 'blush', face: true, uc: 'yuri, girls kissing each other, pov hands', charUc: FARM_KISS_CHAR_UC_ };
     if (s.over === 'partner') return { eyes: 'close-up, face focus, from above', act: farmShotJoin_('lying on back', lie ? 'on bed, pillow' : '', base), expr: 'blush', face: true, uc: 'pov hands' };
-    if (s.over === 'her') return { eyes: 'close-up, face focus, from below', act: farmShotJoin_('leaning forward', base.replace('looking at viewer', 'looking down at viewer')), expr: 'blush', face: true, uc: 'pov hands' };
+    if (s.lap) return { eyes: 'close-up, face focus, from above', act: farmShotJoin_('sitting on lap, leaning forward', base.replace('looking at viewer', 'looking up at viewer')), expr: 'blush', face: true, uc: 'pov hands' };   /* 她坐在玩家腿上親：玩家低頭看她 */
+    if (s.over === 'her') return { eyes: 'close-up, face focus, from below', act: farmShotJoin_(lie ? 'on top, hair hanging down' : '', 'leaning forward', base.replace('looking at viewer', 'looking down at viewer')), expr: 'blush', face: true, uc: 'pov hands' };
     return { eyes: 'close-up, face focus', act: farmShotJoin_('leaning forward, head tilt', base), expr: 'blush', face: true, uc: 'pov hands' };
   }
   /* 躺著一上一下、沒有別的重點動作：她在上＝從下往上看她撐在上方；她在下＝從上往下看她仰躺（r2 p-over） */
@@ -381,7 +383,7 @@ function farmShotPovCore_(s, n) {
     const H = {
       princess: her ? ['close-up, from below, face focus', 'looking down at viewer, face close, smile'] : ['close-up, from above', 'princess carry, carried, arms around viewer\'s neck, head on viewer\'s shoulder, looking up at viewer'],
       piggyback: her ? ['close-up, from behind', 'back to viewer, looking back at viewer, face close, smile'] : ['close-up, from side, face focus', 'face close, cheek-to-cheek, arms around viewer\'s neck, looking at viewer, smile'],
-      lap: ['close-up, face focus', 'face close, looking at viewer, blush, smile'],   /* 坐腿上、挽手臂第一人稱畫不出動作，退成臉很近的特寫反應（r17） */
+      lap: her ? ['upper body, from above', 'sitting on lap, leaning forward, looking up at viewer, face close, blush, smile'] : ['close-up, from below, face focus', 'looking down at viewer, face close, blush, smile'],   /* 她坐玩家腿上＝玩家低頭看她；玩家坐她腿上＝抬頭看她（Alsea 2026-12-01） */
       straddle: her ? ['on top, from below, upper body', 'straddling, looking down at viewer, leaning forward, hair hanging down'] : ['from above, upper body', 'lying on back, looking up at viewer, hair spread out'],
       wall: her ? ['close-up, face focus', 'kabedon, leaning forward, looking at viewer, arm extended toward viewer'] : ['upper body', 'against wall, back against wall, looking up at viewer, hands on own chest'],
       arm: ['close-up, face focus', 'face close, looking at viewer, blush, smile'] }[s.how];
@@ -391,8 +393,8 @@ function farmShotPovCore_(s, n) {
     if (s.behind && !her) return { eyes: 'upper body, from behind', act: farmShotJoin_('back to viewer, looking back at viewer', place), expr: '', uc: 'pov hands' };
     if (s.behind && her) return { eyes: 'close-up, from side, face focus', act: farmShotJoin_('looking at viewer, head tilt, leaning forward', place), expr: '', face: true, uc: 'pov hands' };
     const after = s.after ? 'sweat, messy hair, heavy breathing' : '';
-    if (lie) return { eyes: multi ? 'upper body, from above' : 'close-up, from above', act: farmShotJoin_('lying on side, on bed', her || s.doer === 'both' ? 'reaching toward viewer, outstretched arms' : '', 'looking at viewer', after), expr: '', uc: 'pov hands' };
-    return { eyes: 'upper body', act: farmShotJoin_(s.doer === 'partner' ? 'looking up at viewer, leaning forward' : 'leaning forward, outstretched arms, reaching toward viewer, looking at viewer', place, after), expr: '', uc: 'pov hands' };
+    if (lie) return { eyes: multi ? 'upper body, from above' : 'close-up, from above', act: farmShotJoin_('lying on side, on bed', her || s.doer === 'both' ? 'incoming hug, face close' : '', 'looking at viewer', after), expr: '', uc: 'pov hands' };
+    return { eyes: 'upper body', act: farmShotJoin_(s.doer === 'partner' ? 'looking up at viewer, leaning forward, face close' : 'incoming hug, leaning forward, face close, looking at viewer', place, after), expr: '', uc: 'pov hands' };
   }
   if (s.shot === 'rest' && s.how === 'armpillow') return her ? { eyes: 'close-up, from side, face focus', act: 'lying on side, on bed, head on arm, face close, looking at viewer, sleepy, smile', expr: 'noblend', face: true, uc: 'pov hands' } : { eyes: 'close-up, from below, face focus', act: 'lying on back, on bed, looking down at viewer, face close, gentle smile', expr: 'noblend', face: true, uc: 'pov hands' };
   if (s.shot === 'rest') {
@@ -439,7 +441,7 @@ function farmShotPovCore_(s, n) {
   return null;   /* talk／other：走一般畫面 */
 }
 function farmShotPov_(s, ctx) {
-  const drawn = s.people.slice(), pairW = s.partner === 'woman' && s.shot !== 'talk';
+  const drawn = s.people.slice(), pairW = false;   /* 第一人稱不畫女生之間互動：每一位都對著玩家（Alsea 2026-12-01：兩位一起時親的是玩家，不是彼此） */
   const joiners = drawn.filter(function (p) { return p.role === 'lead' || (p.role === 'same' && !pairW); });
   const core = pairW ? null : farmShotPovCore_(s, joiners.length);
   const pair = pairW ? farmShotPair_(s, false) : null, partnerId = pairW ? (drawn.filter(function (p) { return p.role === 'same'; })[0] || {}).id : '';
@@ -455,7 +457,7 @@ function farmShotPov_(s, ctx) {
     return farmShotJoin_(g.look, wear, mood, p.role === 'far' && drawn.length > 1 ? 'in background, distant' : '', solo && p.role === 'lead' ? (drawn.length > 1 ? solo.replace(/from behind, /, '') : solo) : farmShotStage_(s.stage, false), FARM_SHOT_OWN_POV_[p.own] || '', p.pose, s.frame === 'full' && drawn.length === 1 ? '' : 'looking at viewer');
   };
   const n = drawn.length, girls = n;
-  let uc = FARM_IMG_YOUNG_UC_ + ', 1boy, ' + (girls + 1) + 'girls' + (core && core.uc ? ', ' + core.uc : ', pov hands') + (pair && pair.uc ? ', ' + pair.uc : '');
+  let uc = FARM_IMG_YOUNG_UC_ + ', 1boy, ' + (girls + 1) + 'girls' + (core && core.uc ? ', ' + core.uc : ', pov hands') + (pair && pair.uc ? ', ' + pair.uc : '') + ', selfie' + (girls > 1 ? ', yuri, girls kissing each other' : '');
   const scene = farmShotScene_(s, ctx);
   if (n === 1) return { prompt: farmShotJoin_('1girl, solo, adult woman', FARM_IMG_STYLE_, eyes, scene, line(drawn[0])), chars: null, uc: uc, land: false };
   /* 多人：一排、平均拉開；被劇情放遠的人（far）排到最外側 */
@@ -641,6 +643,20 @@ function farmFeedKind_(t) {
   if (/嚼.{0,4}(碎|爛|軟).{0,6}(餵|渡)|(口對口|嘴對嘴|用嘴).{0,4}(餵|渡)/.test(t)) return 'food';
   return '';
 }
+/* 第一人稱照玩家的話補鏡頭（Alsea 2026-12-01 實測：壓倒、坐腿上常畫成兩人對鏡頭擺姿勢）：
+   壓倒／撲倒＝躺著、被壓的人在下面；她坐在玩家腿上親＝玩家低頭看她；公主抱第一人稱畫不出來，改畫第三人稱 */
+function farmShotPovMsg_(s, msg) {
+  msg = String(msg || '');
+  if (!s || s.third || s.refuse) return s;
+  const pin = msg.match(/[^，。！？]*(壓倒|撲倒|推倒|壓在身下)[^，。！？]*/);
+  if (pin && /^(kiss|hug|talk|rest|touch)$/.test(s.shot)) { s.stage = 'lie'; s.over = /[把將]我|(壓倒|撲倒|推倒)我|身下/.test(pin[0]) && !/^我|被我/.test(pin[0].replace(/^[讓叫]/, '')) ? 'her' : 'partner'; }
+  if (s.shot === 'kiss' && /坐[在到上]?我的?(腿|大腿|懷)|跨坐[在到上]?我/.test(msg)) s.lap = true;
+  if (s.shot === 'hold' && s.how === 'princess') {
+    const lw = (s.people.filter(function (p) { return p.role === 'lead'; })[0] || {}).wear;
+    s.third = true; s.player_wear = /^(nude|hidden|towel|sleepwear|underwear)$/.test(lw) ? lw : 'usual'; s.player_wear_tags = '';
+  }
+  return s;
+}
 function farmShotImage_(name, charId, c, adult) {
   const g = FARM_CAST_[charId], third = c.view === 'third';
   const ids = [charId].concat((Array.isArray(c.others) ? c.others : []).filter(function (id, i, a) { return FARM_CAST_[id] && id !== charId && a.indexOf(id) === i; })).slice(0, FARM_PARTY_MAX_);
@@ -648,6 +664,7 @@ function farmShotImage_(name, charId, c, adult) {
   /* 只看玩家打的字（地點不會自己觸發） */
   const feed = s && (s.shot === 'kiss' || (s.shot === 'touch' && s.part === 'lips')) ? farmFeedKind_(c.msg) : '';
   if (feed) { s.shot = 'kiss'; s.feed = feed; if (feed === 'saliva') s.tongue = true; }
+  if (s && !third) farmShotPovMsg_(s, c.msg);
   const p = farmShotPrompt_(s, c, c.look);
   if (!p) return s && s.moment ? { moment: s.moment } : null;   /* 清單外：把「這一刻」那句話交給舊導演當重點 */
   farmImgQuota_(farmCleanName_(name));
