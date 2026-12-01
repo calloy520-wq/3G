@@ -232,6 +232,7 @@
   .panel .cmodes button { flex: 1 1 0; min-width: 0; padding: 5px 0 4px; font-size: 12px; line-height: 1.25; white-space: nowrap; }
   .panel .cmodes button b { display: block; font-size: 18px; font-weight: 400; }
   .panel .cmodes button.on { background: #fffaf0; border-color: #a8342a; box-shadow: inset 0 0 0 2px #a8342a; font-weight: 700; }
+  .cres { font-size: 18px; vertical-align: middle; }   /* 約會、調情、親密的結果：只有圖示，不寫字（Alsea 2026-12-01） */
   .cchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 6px; }
   .panel .cchips button { flex: 0 0 auto; font-weight: 400; padding: 3px 10px; font-size: 13px; border-radius: 14px; border-style: dashed; background: #fff6e2; }
   .panel .cchips button.on { border-style: solid; background: #f3d9b1; font-weight: 700; }
@@ -3167,7 +3168,7 @@
     if (b.dataset.bsell) return blackSell(b.dataset.bsell);
     if (b.dataset.locked) return toast(b.dataset.locked);
     if (b.dataset.general) { GEN_TAB = { id: '', tab: 'chat' }; if (CHAT_MODE.id !== b.dataset.general) CHAT_MODE = { id: '', m: 'chat' }; if (b.dataset.from === 'roster') CHAT_AT = b.dataset.general; else if (b.dataset.from !== 'keep') CHAT_AT = ''; return openGeneral(b.dataset.general); }
-    if (b.dataset.cmode) { var cmv = b.dataset.cmode.split(':'), cin = document.getElementById('chatIn'), keepTxt = cin ? cin.value : ''; CHAT_MODE = { id: cmv[1], m: cmv[0] }; openGeneral(cmv[1], String((document.getElementById('chatSay') || {}).textContent || '').replace(/（(畫圖中|排隊中|圖沒畫出來)[^）]*）\s*$/, '') || undefined); var cin2 = document.getElementById('chatIn'); if (cin2) cin2.value = keepTxt; return; }
+    if (b.dataset.cmode) { var cmv = b.dataset.cmode.split(':'), cin = document.getElementById('chatIn'), keepTxt = cin ? cin.value : ''; CHAT_MODE = { id: cmv[1], m: cmv[0] }; openGeneral(cmv[1], String((document.getElementById('chatSay') || {}).textContent || '').replace(/（(畫圖中|排隊中|圖沒畫出來)[^）]*）\s*$/, '').replace(/\s*(💗|💔)\s*$/, '') || undefined); var cin2 = document.getElementById('chatIn'); if (cin2) cin2.value = keepTxt; return; }
     if (b.dataset.dspot) { var dsv = b.dataset.dspot.split(':'); DATE_PICK = dsv[0]; panel.querySelectorAll('[data-dspot]').forEach(function (x) { x.classList.toggle('on', x === b); }); var cb = panel.querySelector('[data-chat]'); if (cb) cb.textContent = '邀她去' + DATE_SPOTS[DATE_PICK].name; return; }
     if (b.dataset.cchip) { var cin3 = document.getElementById('chatIn'); if (cin3) { cin3.value = b.dataset.cchip; cin3.focus(); } return; }
     if (b.dataset.dateend) { var did = b.dataset.dateend; DATE = null; toast('約會結束了，' + CAST[did].name + '回去了'); return openGeneral(did); }
@@ -4330,7 +4331,7 @@
     var sad = (st.married || st.joined) && S.day - (S.mediateDay || -99) >= 7 ? GEN_IDS.filter(function (x) { var s2 = S.gen && S.gen[x]; return x !== id && s2 && s2.met && s2.aff < 0; }) : [];
     var tabs = (hasScene(id) ? '<div class="btns" style="margin:0 0 6px"><button class="main" type="button" data-scene="' + id + '">📖 有劇情可以看</button></div>' : '') + '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (works ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk || sad.length || (CP && coupleWedOk(id)) ? '<i class="rdot" title="有事可以做"></i>' : '')) +
       '<button type="button" data-diary="' + id + '">📔 日記</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>';
-    var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + '</span></div></div>' +
+    var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + (say && CHAT_MI && CHAT_MI.id === id && typeof CHAT_MI.ok === 'boolean' ? ' <span class="cres">' + (CHAT_MI.ok ? '💗' : '💔') + '</span>' : '') + '</span></div></div>' +
       '<p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>';
     var body;
     if (tab === 'work') body = '<h3>今天請' + g.name + '做什麼？</h3><div class="wgrid">' + Object.keys(WORK_MODES).map(function (m) {
