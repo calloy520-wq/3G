@@ -14,7 +14,7 @@
 | `tools/story-img.js` | **生圖預設**：照遊戲流程（聊天 AI → 導演 → NovelAI）出一張圖，用法見檔頭與 3g-art 技能。 |
 | `tools/real-ai.js` | 本機跑 `FarmServer.js` 任一函式、**真的**呼叫 OpenRouter／NovelAI（測聊天、群聊、智能合成、事件圖）。用法見檔頭。 |
 | `tools/pw-play.js` | Playwright 本機開遊戲（假伺服器、不碰真存檔），可掛 `window.__T` 拿內部函式、可用手機尺寸。用法見檔頭。Chromium 已預裝，不要 `playwright install`。 |
-| `tests/play-tests.js` | 用 pw-play 真的開遊戲跑流程回歸測試（換日、金錢與債、短工、節慶、天氣澆水、舊存檔 migrate、男主角稱呼），約 1 分鐘。 |
+| `tests/play-tests.js` | 用 pw-play 真的開遊戲跑流程回歸測試（換日、金錢與債、節慶、天氣澆水、舊存檔 migrate、男主角稱呼），約 1 分鐘。 |
 | `tools/cutout-white.py` | 白底圖去背。 |
 | `tools/img-card.py` | 把圖＋對話＋檢查結論做成卡片給使用者看。 |
 | `.claude/skills/3g-art`、`3g-pose-check`、`3g-pair-test` | 生圖、肢體檢查、陪測流程（技能檔）。 |
