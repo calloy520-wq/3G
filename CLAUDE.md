@@ -27,7 +27,7 @@
 - 文件：`docs/handoff.md`（交接、工具、提示詞範本）、`docs/cast.md`（角色資料正本在哪）、`docs/farm-roadmap.md`；技能在 `.claude/skills/`。舊的完整規格與歷史紀錄已刪除，要查請看 git 歷史。
 
 ## 技術注意
-- 推送前：`for f in *.js; do node --check $f; done` 與 `node tests/run-tests.js`。
+- 推送前：`for f in *.js; do node --check $f; done` 與 `node tests/run-tests.js`；改到 `Farm.html` 再跑 `node tests/play-tests.js`（Playwright 實玩換日、金錢、節慶、天氣、舊存檔、男主角稱呼）。
 - `Farm.html`／`Index.html` 的 JS 裡不能有雙斜線字串（GAS 會當註解刪掉），網址寫 `'https:' + '/' + '/...'`。
 - 部署：push 到 `main` 會觸發 GitHub Actions 自動部署（只改 `*.md`、`docs/`、`.claude/`、`tools/`、`tests/` 不會）。
 - 人數一律含玩家共 4 人：群聊／共浴／共床最多 3 位角色，生圖第一人稱她＋2、第三人稱玩家＋3（舌吻也是 3 位）；成人模式關閉＝性感不露點。

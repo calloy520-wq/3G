@@ -82,6 +82,8 @@ test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件�
   assert.ok(/wedding chamber/.test(d.scene));
   assert.ok(/red wedding hanfu/.test(d.outfit) && /red wedding hanfu/.test(d.others[0].outfit) && /crescent moon/.test(d.others[0].outfit));
   assert.ok(/red wedding hanfu/.test(d.player_outfit));
+  assert.ok(!/groom/.test(d.player_outfit));
+  assert.ok(/groom/.test(c.farmWedLock_({ others: [] }, 'black', true, true).player_outfit));   /* 男主角是新郎 */
   const p = c.farmImgPrompt_('black', d, true, 'girl');
   assert.ok(!/hood up/.test(JSON.stringify(p)));
 });
@@ -449,7 +451,8 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   /* 偽造回覆：改內容只認伺服器記的；沒有記錄的不寄 */
   const r1 = c.farmAnswerOffer('小紅', { id: box[1].id, from: '小藍', give: { money: 99999 }, want: { 'bag.cabbage': 1 } }, true);
   assert.strictEqual(r1.ok, true); assert.strictEqual(r1.give['mat.wood'], 5);
-  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], true).gone, true, '同一筆不能回覆兩次');
+  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], true).dup, true, '同一筆再按一次只認成重送，不會再寄一次');
+  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], false).gone, true, '答應過就不能改成婉拒');
   assert.strictEqual(c.farmAnswerOffer('小紅', { id: 'fake1', from: '小藍', give: { money: 99999 }, want: {} }, false).gone, true, '偽造的邀請不會退回東西');
   c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 });
   const box2 = c.farmTakeMail('小紅');
@@ -464,7 +467,8 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   const bx = c.farmTakeMail('小紅').filter(m => m.type === 'offer').pop();
   assert.throws(() => c.farmAnswerOffer('小紅', bx, true));
   assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).ok, true, '答應失敗後交易還在，可以婉拒');
-  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).gone, true);
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).dup, true, '同樣的回覆再送一次只當重送');
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, true).gone, true, '婉拒過就不能改成答應');
   c.farmTakeMail('小藍');
   assert.throws(() => c.farmSendGift('小紅', '小紅', { money: 1 }), /自己/);
   assert.throws(() => c.farmSendGift('小紅', '小藍', { hack: 1 }), /沒有選/);
@@ -476,6 +480,51 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(JSON.stringify(mail[mail.length - 1].items), '{"bag.egg":2,"bag.fish_gold":1,"seeds.melon":1}');
   c.farmPresence('小藍', 'village', 2, 2, 'down', false, 'heart');
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
+});
+
+test('farm：寄件匣——雲端存檔裡有這筆待寄才寄、重送只寄一次；收信先看不刪、存好再刪', () => {
+  const c = load(farmStubs());
+  c.farmSave('小藍', JSON.stringify({ v: 3, money: 0, bag: {}, outbox: [{ id: 'g1', type: 'gift', items: { 'bag.radish': 3 } }, { id: 'o1', type: 'offer', items: { 'mat.wood': 5 } }] }), 0);
+  c.farmSave('小紅', JSON.stringify({ v: 3, money: 10, bag: { cabbage: 2 } }), 0);
+  assert.throws(() => c.farmSendGift('小藍', '小紅', { 'bag.radish': 3 }, null, '', 'zz9'), /還沒存好/, '沒存上雲端的不寄');
+  assert.throws(() => c.farmSendGift('小藍', '小紅', { 'bag.radish': 9 }, null, '', 'g1'), /對不上/, '數量被改過不寄');
+  assert.strictEqual(c.farmSendGift('小藍', '小紅', { 'bag.radish': 3 }, null, '', 'g1').ok, true, '自己已經扣掉（錢 0）也照寄');
+  assert.strictEqual(c.farmSendGift('小藍', '小紅', { 'bag.radish': 3 }, null, '', 'g1').dup, true, '重送不會變兩封');
+  assert.strictEqual(c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 }, null, '', 'o1').ok, true);
+  assert.strictEqual(c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 }, null, '', 'o1').dup, true);
+  const box = c.farmTakeMail('小紅', '', true);
+  assert.strictEqual(box.length, 2); assert.strictEqual(c.farmTakeMail('小紅', '', true).length, 2, '只看不刪');
+  c.farmAckMail('小紅', [c.farmMailKey_(box[0])]);
+  assert.strictEqual(c.farmTakeMail('小紅', '', true).length, 1, '存好的那封才刪');
+  /* 答應交易：要扣的先記在自己寄件匣；換來的東西寄給自己 */
+  c.farmSave('小紅', JSON.stringify({ v: 3, bag: { cabbage: 0 }, outbox: [{ id: 'ao1', type: 'answer', items: { 'bag.cabbage': 2 } }] }), 1);
+  const r = c.farmAnswerOffer('小紅', { id: 'o1' }, true, null, '', 'ao1');
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.mailed, true);
+  const mine = c.farmTakeMail('小紅', '', true).filter(m => m.type === 'tradegot');
+  assert.strictEqual(mine.length, 1); assert.strictEqual(mine[0].items['mat.wood'], 5);
+  assert.strictEqual(c.farmAnswerOffer('小紅', { id: 'o1' }, true, null, '', 'ao1').dup, true, '沒收到回覆再送一次不會重複');
+  assert.strictEqual(c.farmTakeMail('小藍', '', true).filter(m => m.type === 'traded').length, 1);
+  /* 快取過期（超過 6 小時）才補送答應：換來的東西已經寄過，不能回「失效」讓前端把東西退回去變兩份 */
+  const c3 = load(farmStubs());
+  c3.farmSave('小藍', JSON.stringify({ v: 3, outbox: [{ id: 'o2', type: 'offer', items: { 'mat.wood': 5 } }] }), 0);
+  c3.farmSave('小紅', JSON.stringify({ v: 3, outbox: [{ id: 'ao2', type: 'answer', items: { 'bag.cabbage': 2 } }] }), 0);
+  c3.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 }, null, '', 'o2');
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, true, null, '', 'ao2').ok, true);
+  c3.CacheService.getScriptCache().remove('ans:o2');
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, true, null, '', 'ao2').dup, true, '信還在信箱：當重送');
+  c3.farmAckMail('小紅', ['r' + 'o2', 'oo2']);
+  c3.farmSave('小紅', JSON.stringify({ v: 3, mailSeen: ['ro2'], outbox: [{ id: 'ao2', type: 'answer', items: { 'bag.cabbage': 2 } }] }), 1);
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, true, null, '', 'ao2').dup, true, '信已收下（mailSeen 記著）：也當重送');
+  assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, false).gone, true, '婉拒照舊算失效');
+});
+
+test('存檔健檢：海邊存檔留在海邊、不認得的作物清成空田、雲端回覆沒收到不誤報衝突、沒存上雲端的本機進度接回來、清圖不刪事件圖', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(h.includes("'hill', 'beach'].indexOf(d.map) < 0"));
+  assert.ok(h.includes('if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; }'));
+  assert.ok(h.includes('res.save === json || res.save === CLOUD.failJson'));
+  assert.ok(/function localNewer\(res, cloud\)/.test(h) && h.includes('var loc = d && localNewer(res, d);'));
+  assert.ok(h.includes("if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k);"));
 });
 
 test('farm：原本一對的戀人——一對一提示詞知道另一半，三人聊天用戀人語氣', () => {
@@ -520,6 +569,32 @@ test('farm：群聊 AI 直接回陣列也認得；不是錢家兩人不用母女
   const r = load(st).farmGroupChat('小紅', ['lengyue', 'meier'], '一起泡吧', {}, { kind: 'family', place: '溫泉' });
   assert.strictEqual(r.lines[0].reply, '……嗯。'); assert.strictEqual(r.lines[1].reply, '好呀～');
   assert.ok(!sent[0].messages[0].content.includes('錢家母女'));
+});
+
+test('farm：群聊用嚴格格式；名字當 key、JSON 壞掉、只寫名不寫姓都撈得回來（實測河邊兩人只回預設句）', () => {
+  const run = (contents) => { const st = farmStubs(); const sent = []; let i = 0; st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { sent.push(JSON.parse(o.payload)); return resp(200, JSON.stringify({ choices: [{ message: { content: contents[Math.min(i++, contents.length - 1)] } }] })); } }; return { c: load(st), sent }; };
+  let t = run([JSON.stringify({ lines: [{ id: 'hongling', reply: '哼。', mood: 'shy', affinity: 2, summary: '', act: '', wear: '', ok: '無' }, { id: 'xue', reply: '好。', mood: 'smile', affinity: 1, summary: '', act: '', wear: '', ok: '無' }], focus: 'f', scene: 'river', pos: 'p' })]);
+  let r = t.c.farmGroupChat('小紅', ['hongling', 'xue'], '坐一下', {}, { kind: 'hand' });
+  assert.strictEqual(t.sent[0].response_format.type, 'json_schema'); assert.deepStrictEqual(t.sent[0].response_format.json_schema.schema.properties.lines.items.properties.id.enum.join(), 'hongling,xue');
+  assert.strictEqual(r.scene, 'river'); assert.strictEqual(r.lines[0].reply, '哼。');
+  t = run([JSON.stringify({ 燕紅綾: { reply: '本將在。', mood: 'smile', affinity: 2 }, 司徒雪: { reply: '嗯。', mood: 'smile', affinity: 1 } })]);
+  r = t.c.farmGroupChat('小紅', ['hongling', 'xue'], '坐一下', {}, { kind: 'hand' });
+  assert.strictEqual(r.lines.map(l => l.reply).join('|'), '本將在。|嗯。');
+  t = run(['[{"id":"紅綾","reply":"哼，好吧。","mood":"shy","affinity":2},{"id":"xue","reply":"河水真清。","mood":"smile","affinity":1}] 多的字']);
+  r = t.c.farmGroupChat('小紅', ['hongling', 'xue'], '坐一下', {}, { kind: 'hand' });
+  assert.strictEqual(r.lines.map(l => l.reply).join('|'), '哼，好吧。|河水真清。');
+  assert.ok(r.lines.every(l => !l.fallback));
+});
+
+test('farm：群聊真的撈不到時，預設反應照好感和個性分（討厭妳的人不會靠過來），不白給好感', () => {
+  const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: '{"lines":[]}' } }] })) };
+  st.Utilities.sleep = () => {};
+  const r = load(st).farmGroupChat('小紅', ['hongling', 'xue', 'lengyue'], '嗨', { hongling: { aff: 70 }, xue: { aff: -25 }, lengyue: { aff: 5 } }, { kind: 'hand' });
+  const by = {}; r.lines.forEach(l => { by[l.id] = l; });
+  assert.ok(/哼/.test(by.hongling.reply)); assert.ok(/瞪|挪開/.test(by.xue.reply) && by.xue.mood === 'angry'); assert.ok(/安靜/.test(by.lengyue.reply));
+  assert.ok(r.lines.every(l => l.affinity === 0 && l.fallback));
+  assert.ok(!r.lines.some(l => /靠了靠/.test(l.reply)));
 });
 
 test('farm：智能合成——價格照材料算、只扣放進去的材料、做不出來不扣', () => {
@@ -823,7 +898,7 @@ test('Farm.html：關閉生圖不偷畫、沒有 Q 版用頭像、女生對女�
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmAckMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 test('戀愛尺度：只有 adult === true 才放寬，關閉維持不寫露骨', () => {
@@ -937,11 +1012,11 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   const ask = (id, msg, ctx) => { sent = []; c.farmChat('小紅', id, msg, ctx); return sent[0].messages; };
   ids.forEach(id => { const m = ask(id, '妳好', { aff: 30 }); assert.ok(m[0].content.includes('這是她的底色，不是每句都要表現') && m[0].content.includes('口吻：') && m[0].content.includes('稱呼（不必每句都叫）'), id + ' 有人物卡'); });
   let m = ask('hongling', '妳好', { aff: 10 });
-  assert.ok(m[0].content.includes('赤焰槍將，二十多歲。曾率千騎征戰'), '原本的人設還在');
-  assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('怕黑，打了十年仗'), '只帶目前階段，祕密不帶');
+  assert.ok(m[0].content.includes('自稱「赤焰槍將」的槍手，二十多歲。在山上跟師父學了十年槍'), '原本的人設還在');
+  assert.ok(m[0].content.includes('愛理不理') && !m[0].content.includes('護短') && !m[0].content.includes('從小怕黑，在山上'), '只帶目前階段，祕密不帶');
   assert.ok(m[0].content.includes('【世界】亂世'), '世界書核心每次都帶');
   m = ask('hongling', '妳好', { aff: 100, married: true, h60: true });
-  assert.ok(m[0].content.includes('護短') && !m[0].content.includes('愛理不理') && m[0].content.includes('怕黑，打了十年仗'), '妻子階段＋看過 60 劇情才帶祕密');
+  assert.ok(m[0].content.includes('護短') && !m[0].content.includes('愛理不理') && m[0].content.includes('從小怕黑，在山上'), '妻子階段＋看過 60 劇情才帶祕密');
   m = ask('hongling', '妳好', { aff: -15 });
   assert.ok(m[0].content.includes('口吻：自稱「本將」') && !m[0].content.includes('現在對主角的態度'), '負好感只帶口吻');
   m = ask('smith', '妳好', { aff: 30, gender: 'm' });
@@ -1505,12 +1580,25 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
 
+test('farmNaiQuota 回傳剩餘張數，不洩漏金鑰', () => {
+  const c = load({ PropertiesService: props({ NAI_API_KEY: 'secret-k' }), Utilities: util, UrlFetchApp: { fetch: () => resp(500, '') }, quota: 50 });
+  const r = c.farmNaiQuota();
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.images, Math.floor(50 * 1695 / 98));
+  assert.strictEqual(r.min, 200);
+  assert.ok(JSON.stringify(r).indexOf('secret-k') < 0);
+});
+test('farmNaiQuota 沒金鑰或讀不到時 ok:false', () => {
+  assert.strictEqual(load({ PropertiesService: props({}), UrlFetchApp: { fetch: () => resp(500, '') } }).farmNaiQuota().ok, false);
+  assert.strictEqual(load({ PropertiesService: props({ NAI_API_KEY: 'k' }), UrlFetchApp: { fetch: () => resp(500, '') }, quota: 'fail' }).farmNaiQuota().ok, false);
+});
 test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換衣服都不帶（Alsea 2026-12-01）', () => {
   const c = load();
   const daily = c.farmImgPrompt_('black', { scene: 'cowboy shot, town street', action: 'waving' }, false, null);
-  assert.ok(/hood up, black mouth mask/.test(daily.prompt));
+  assert.ok(/hood up/.test(daily.prompt) && !/mask/.test(daily.prompt));   /* 影娘不戴口罩（Alsea 2026-12-01） */
+  ['Farm.html', 'FarmServer.js'].forEach(f => assert.ok(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('面巾') < 0, f + ' 台詞還有面巾'));
   const kiss = c.farmImgPrompt_('black', { scene: 'close-up', action: 'kissing, eyes closed' }, false, null);
-  assert.ok(!/mouth mask/.test(kiss.prompt));
+  assert.ok(!/hood up/.test(kiss.prompt));
   const bath = c.farmImgPrompt_('madam', { scene: 'onsen, steam', action: 'smile' }, false, null);
   assert.ok(!/spider lily/.test(bath.prompt));
   const changed = c.farmImgPrompt_('scar', { outfit: 'red festive hanfu', action: 'smile' }, false, null);
@@ -1523,9 +1611,9 @@ test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換
 test('招牌配件 gear：導演照抄平常衣服也算平常衣服', () => {
   const c = load();
   const p = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'dark purple cloak, black hanfu, chinese clothes', action: 'walking' }, false, null);
-  assert.ok(/black hanfu, chinese clothes, hood up, black mouth mask/.test(p.prompt));
+  assert.ok(/black hanfu, chinese clothes, hood up/.test(p.prompt));
   const q = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'white sundress', action: 'walking' }, false, null);
-  assert.ok(!/mouth mask/.test(q.prompt));
+  assert.ok(!/hood up/.test(q.prompt));
 });
 test('聊天分類：不認得的類別當閒聊；約會帶地點；拒絕時導演不畫成功', () => {
   const c = load();
@@ -1621,7 +1709,10 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   const pc = c.farmShotPovMsg_(mk({ shot: 'hold', how: 'princess', doer: 'partner' }, [P({ id: 'tavern', role: 'lead' })]), '我公主抱起柳如煙');
   assert.strictEqual(pc.third, false);
   const pp = c.farmShotPrompt_(pc, {}, { gender: 'f', base: 'a', body: 'long blonde hair', outfit: 'green hanfu' });
-  assert.ok(/princess carry/.test(JSON.stringify(pp)) && /invisible man/.test(JSON.stringify(pp)) && /lying on bed/.test(pp.uc) && !/long blonde hair/.test(JSON.stringify(pp)));
+  assert.ok(/being carried/.test(JSON.stringify(pp.chars || pp.prompt)) && /upper body, from above/.test(pp.prompt) && !/invisible man/.test(pp.prompt + JSON.stringify(pp.chars)) && /invisible man/.test(pp.uc) && /lying on bed/.test(pp.uc) && !/long blonde hair/.test(JSON.stringify(pp)), JSON.stringify(pp));
+  /* 公主抱＋親：導演只挑「親」時，照玩家的話改回公主抱 */
+  const ck = c.farmShotPovMsg_(c.farmShotClean_({ moment: '', lead: 'tavern', refuse: false, shot: 'kiss', partner: 'player', doer: 'partner', by: 'mouth', part: 'lips', behind: false, over: 'none', stage: 'stand', tongue: false, after: false, people: [P({ id: 'tavern', role: 'lead' })], player_wear: 'usual' }, 'tavern', ['tavern'], false, true), '我公主抱起柳如煙，低頭親她');
+  assert.ok(ck.shot === 'hold' && ck.how === 'princess' && ck.doer === 'partner' && /puckered lips/.test(JSON.stringify(c.farmShotPrompt_(ck, {}, null))));
   /* 躺在一起、她枕在胸口：躺著，低頭看她趴在身上；沒人伸手時負面詞擋掉伸出來的手 */
   const lie = c.farmShotPovMsg_(mk({ shot: 'rest', part: 'chest', doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), '我們光著身子躺在一起，柳如煙枕著我的胸口');
   assert.strictEqual(lie.stage, 'lie');
@@ -1629,13 +1720,16 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   assert.ok(/head on chest/.test(JSON.stringify(lp)) && /outstretched arm/.test(lp.uc), JSON.stringify(lp));
   /* 她從背後抱玩家：臉從肩上探過來 */
   const bh = c.farmShotPrompt_(mk({ shot: 'hug', behind: true, doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), {}, null);
-  assert.ok(/hug from behind, invisible man/.test(JSON.stringify(bh)) && /back to viewer/.test(bh.uc));
+  assert.ok(/chin on viewer's shoulder/.test(JSON.stringify(bh)) && !/invisible man/.test(bh.prompt + JSON.stringify(bh.chars || '')) && /back to viewer/.test(bh.uc), JSON.stringify(bh));
   /* 玩家透明化（Alsea 2026-12-01）：兩位時，照玩家的話指定誰從背後抱、誰坐腿上，另一位照常對著玩家 */
   const two = (msg) => c.farmShotPrompt_(c.farmShotPovMsg_(mk({ shot: 'kiss', doer: 'both' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'same' })]), msg), {}, null);
   const tb = two('柳如煙從背後抱住我親我的脖子，尹玲瓏在前面吻我');
-  assert.ok(/hug from behind/.test(tb.chars[0].prompt) && !/hug from behind/.test(tb.chars[1].prompt) && /incoming kiss/.test(tb.chars[1].prompt) && /hugging each other/.test(tb.uc), JSON.stringify(tb));
+  assert.ok(/kissing viewer's neck/.test(tb.chars[0].prompt) && !/hug/.test(tb.chars[0].prompt) && !/kissing viewer's neck/.test(tb.chars[1].prompt) && /hugging each other/.test(tb.uc) && !/invisible man/.test(tb.prompt + tb.chars.map(x => x.prompt).join()), JSON.stringify(tb));
+  /* 第三人稱坐腿上親：她跨坐在玩家腿上，不畫成躺著（2026-12-01 本機 V5） */
+  { const t3 = c.farmShotPovMsg_(c.farmShotClean_({ moment: '', lead: 'casino', refuse: false, shot: 'kiss', partner: 'player', doer: 'her', by: 'mouth', part: 'lips', behind: false, over: 'none', stage: 'lie', tongue: false, after: false, people: [P({ id: 'casino', role: 'lead' })], player_wear: 'usual' }, 'casino', ['casino'], true, true), '尹玲瓏坐在我腿上親我');
+    assert.ok(t3.lap && /sitting on lap, straddling/.test(JSON.stringify(c.farmShotPrompt_(t3, {}, null))), JSON.stringify(c.farmShotPrompt_(t3, {}, null))); }
   const tl = two('我讓尹玲瓏坐在我腿上親她，柳如煙從旁邊抱住我們');
-  assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt), JSON.stringify(tl));
+  assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt) && !/cheek-to-cheek|faces close together/.test(tl.prompt + tl.chars[0].prompt), JSON.stringify(tl));
 });
 test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；第三人稱誰動手方向正確）', () => {
   const c = load();
@@ -1711,4 +1805,215 @@ test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱�
   assert.ok(/indexOf\('qianmom'\) >= 0 && ids\.indexOf\('qiandau'\) >= 0\) return false;/.test(h));
   assert.ok(/u: '（她沒細說，只知道：' \+ \(t\.g \?/.test(h));
   assert.ok(/handArrive\(\); fade = 1;/.test(h));
+});
+
+test('戀人日常：20 位都有台詞、禮物是真的物品、吃醋當天哄好 +2、錢家母女不互相吃醋、舊存檔補 loveD', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const a = html.indexOf('  var LOVE_DAILY = {'), b = html.indexOf('  /* 戀人劇情：好感 60');
+  assert.ok(a > 0 && b > a);
+  const castIds = []; const cs = html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GENERALS = CAST;')); let m; const re = /^ {4}(\w+): \{/gm; while ((m = re.exec(cs))) castIds.push(m[1]);
+  const gen = {}; castIds.forEach((id) => { gen[id] = { aff: 50, lastTalk: 0, mem: { turns: [] } }; });
+  const ctx = { S: null, CAST: {}, GOODS: {}, memo: [], toasts: [], Math: Object.create(Math) };
+  castIds.forEach((id) => { ctx.CAST[id] = { name: id.toUpperCase() }; });
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(a, b) + '\nfunction spouseIds() { return S.spouses.map(function (x) { return x.id; }); }\nfunction gstate(id) { return S.gen[id]; }\nfunction giftMemo(id, u, t) { memo.push([id, u, t]); }\nfunction addAff(id, d) { S.gen[id].aff += d; }\nfunction toast(t) { toasts.push(t); }', ctx);
+  const L = ctx.LOVE_DAILY;
+  assert.deepStrictEqual(castIds.filter((id) => !L[id] || !L[id].bf || !L[id].make || !/\{n\}/.test(L[id].jeal) || !L[id].gift), []);
+  Object.keys(L).forEach((id) => { const k = L[id].gift[0]; assert.ok(new RegExp("\\['" + k + "', '|GOODS\\." + k + ' = |^ {4}' + k.replace(/^[hm]_/, '') + ':', 'm').test(html), id + ' 的禮物 ' + k + ' 不是物品'); });
+  // 吃醋：昨晚和 seed 同床、ranch 昨天沒聊 → ranch 吃醋；當天找她哄好 +2，只算一次
+  ctx.Math.random = () => 0;
+  ctx.S = { day: 10, stamina: 100, bag: {}, gen: gen, spouses: [{ id: 'seed', day: 1 }, { id: 'ranch', day: 1 }] };
+  vm.runInContext("GOODS.flower = { name: '野花' }; GOODS.egg = { name: '雞蛋' };", ctx);
+  const out = ctx.loveDaily(['seed'], null);
+  assert.ok(out[0].includes('SEED') && ctx.S.loveD.jeal === 'ranch', JSON.stringify(out));
+  assert.strictEqual(ctx.loveMakeUp('seed'), '');
+  assert.strictEqual(ctx.loveMakeUp('ranch'), L.ranch.make); assert.strictEqual(gen.ranch.aff, 52);
+  assert.strictEqual(ctx.loveMakeUp('ranch'), '');
+  // 錢家母女：只有她們兩位時不吃醋、不排姊妹插曲
+  ctx.S = { day: 30, stamina: 100, bag: {}, gen: gen, spouses: [{ id: 'qianmom', day: 29 }, { id: 'qiandau', day: 29 }] };
+  for (let i = 0; i < 30; i++) { ctx.Math.random = (() => { let n = i; return () => ((n = (n * 7 + 3) % 10) / 10); })(); ctx.S.day++; const o = ctx.loveDaily(['qianmom'], null); assert.ok(!ctx.S.loveD.jeal && o.every((t) => !/QIANMOM和QIANDAU|QIANDAU和QIANMOM/.test(t)), JSON.stringify(o)); }
+  assert.ok(/if \(!d\.loveD \|\| typeof d\.loveD !== 'object' \|\| Array\.isArray\(d\.loveD\)\) d\.loveD = \{\};/.test(html), 'migrate 要補 loveD');
+  assert.ok(/var loveNotes = loveDaily\(bwN, happy\);/.test(html) && /var mk = loveMakeUp\(id\);/.test(html));
+});
+
+test('男主角：好感劇情裡叫主角的「姑娘」都換成「公子」', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const GX = eval(html.match(/var GX_SWAP = (\[[\s\S]*?\]\]);/)[1]);
+  const H = JSON.parse(html.match(/ {2}var HEART = (\{.*?\});\n/)[1]);
+  const left = [];
+  Object.keys(H).forEach(function (id) { Object.keys(H[id]).forEach(function (lv) { H[id][lv].forEach(function (L) {
+    let x = L[1]; GX.forEach(function (p) { x = x.split(p[0]).join(p[1]); });
+    if (x.includes('姑娘') && !x.includes('姑娘只賣藝')) left.push(id + ':' + lv + ' ' + x);
+  }); }); });
+  assert.deepStrictEqual(left, []);
+});
+
+test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標是新春節慶，錯過隔天回到還安家錢', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var wkF = walkerAt\(f\.x, f\.y\) \|\| walkerAt\(P\.x, P\.y\);[^\n]*\n\s*if \(wkF\) return meetWalker\(wkF\);/.test(html), 'doAction 要接路人');
+  assert.ok(/function walkerAt\(tx, ty\)/.test(html) && /var wk = walkerAtPx\(wx, wy\); if \(wk\)/.test(html), '點擊路人要保留');
+  assert.ok(/function newYearGoal\(\) \{[^\n]*f\.key === 'newyear' && dateParts\(\)\.yearIdx === 0 && !festDone\('newyear'\)/.test(html), '只有第一年正月初一、還沒參加才顯示');
+  assert.ok(/if \(newYearGoal\(\) && \(!st\.step \|\| st\.step === 'c1_wait'\)\) return '參加新春節慶/.test(html));
+  assert.ok(/\{ m: '對了，今天是新春！[^']*廣場[^']*' \}/.test(html), '序章里長提醒去廣場');
+});
+
+test('Farm.html：節慶帶東西參加（七個節慶都有、應景物品都是真的、一年一次、龍舟加油有效）', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const blk = html.slice(html.indexOf('var FEST_BRING = {'), html.indexOf('function festBringTier'));
+  ['newyear', 'lantern', 'dragon', 'qixi', 'moon', 'laba', 'eve'].forEach(k => assert.ok(new RegExp('\\n    ' + k + ': \\{ h: ').test(blk), k));
+  const keys = [...blk.matchAll(/best: \[([^\]]*)\]/g)].flatMap(m => m[1].match(/'[a-z_]+'/g).map(x => x.slice(1, -1)));
+  keys.forEach(k => assert.ok(new RegExp('\'' + k + '\'|GOODS\\.' + k + ' =|h_\'? ?\\+ ?k|' + k.replace(/^[hkm]_/, '') + ':').test(html), '物品存在：' + k));
+  assert.ok(/festDone\(f\.key \+ '_bring'\)/.test(html) && /festMark\(f\.key \+ '_bring'\)/.test(html), '一年一次');
+  assert.ok(/festDone\('dragon_bring'\) \? 2 : 0/.test(html), '龍舟加油');
+  assert.ok(/body \+= festBringHtml\(f\);/.test(html) && /dataset\.fbring\) return festBring/.test(html));
+});
+test('節慶氣氛：聊天知道今天／快到的節慶、節慶回憶存檔相容、家家戶戶掛燈籠、年夜飯收進相簿', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'FarmServer.js'), 'utf8');
+  assert.ok(/mode: cm, fest: weatherNote\(\) \+ festChatNote\(id\)/.test(html) && /fest: GROUP_KIND === 'feast' \? '' : weatherNote\(\) \+ festChatNote\(''\)/.test(html), '單聊、群聊都送節慶');
+  assert.ok((srv.match(/c\.fest \? '今天的天氣與節慶：'/g) || []).length === 2, '伺服器兩種聊天都放進提示');
+  assert.ok(/d\.festLog = Array\.isArray\(d\.festLog\)/.test(html), 'migrate');
+  assert.ok((html.match(/festRec\(/g) || []).length >= 9, '各種參加都記回憶');
+  assert.ok(/if \(festToday\(\)\) houseLanterns\(h, im\)/.test(html) && /newyear: '除夕' \}/.test(html));
+});
+test('天氣與季節：雨天田自動澆透、節慶與開頭放晴、只在戶外畫、聊天知道天氣', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const src = html.slice(html.indexOf('  function weatherToday() {'), html.indexOf('  function weatherNote()'));
+  const fn = new Function('S', 'festToday', 'seasonIdx', src + ' return weatherToday;');
+  const S = { day: 1 }, si = () => Math.floor((S.day - 1) / 30) % 4;
+  const w = d => { S.day = d; return fn(S, () => null, si)(); };
+  assert.strictEqual(w(2), 'sun', '開頭三天放晴');
+  const days = [...Array(116)].map((_, i) => w(i + 5));
+  assert.ok(days.includes('rain') && days.includes('snow'), '有雨有雪');
+  assert.ok(days.slice(0, 85).every(x => x !== 'snow') && days.slice(86).every(x => x !== 'rain'), '雪只在冬天、冬天不下雨');
+  S.day = 8; assert.strictEqual(fn(S, () => ({ key: 'x' }), si)(), 'sun', '節慶放晴');
+  assert.ok(/if \(!M\.outdoor\) return;/.test(html.slice(html.indexOf('function drawWeatherFx'))), '只在戶外');
+  assert.ok(/if \(weatherToday\(\) === 'rain'\) Object\.keys\(S\.plots\)/.test(html) && /rainY && pl\.till/.test(html), '雨天澆水');
+});
+test('新手前三天：小提示一次一句只出一次、老存檔不跳、鎮長不叫里長、不提出貨箱、同一目標不重跳', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const tips = html.slice(html.indexOf('function tipTick()'), html.indexOf('function startIntro()'));
+  ['move', 'farm', 'town', 'water', 'village', 'night', 'sell', 'tired'].forEach(k => assert.ok(tips.includes("['" + k + "',"), k));
+  assert.ok(!/成人/.test(tips), '提示不提成人模式');
+  assert.ok(/d\.tips = d\.day > 3 \?/.test(html), 'migrate：老玩家不跳');
+  assert.ok(/Math\.floor\(now - dt\)\) tipTick\(\);/.test(html), '主迴圈一秒呼叫一次');
+  assert.ok(!/里長/.test(html), '鎮長');
+  assert.ok(!/放進農場的出貨箱/.test(html), '出貨箱已撤');
+  assert.ok(/qg !== GOAL_TXT/.test(html));
+});
+test('低階手機效能：畫布最高 2 倍、太卡降 1.5 倍並記住、DOM 量測不每幀做', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/dpr = Math\.min\(window\.devicePixelRatio \|\| 1, LOWRES \? 1\.5 : 2\)/.test(html));
+  assert.ok(/render\(\); fpsWatch\(raw\);/.test(html) && /localStorage\.setItem\('farm_lowres', '1'\)/.test(html));
+  assert.ok(/if \(now - PAD_AT > 0\.5/.test(html), 'getBoundingClientRect 半秒一次');
+});
+test('存檔備份：選單有入口、匯出含 app 標記、讀回先確認才取代、壞檔不動、衝突時可先存這台', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/\['backup', '💾', '存檔備份'/.test(html), '選單');
+  assert.ok(/app: 'sanguo-farm'/.test(html) && /migrate\(o && o\.app === 'sanguo-farm' \? o\.save : o\)/.test(html), '匯出格式、讀回走 migrate');
+  const parse = html.slice(html.indexOf('function bkParse('), html.indexOf('function bkCopy('));
+  assert.ok(/BK_IMPORT = d;/.test(parse) && !/boot\(/.test(parse), '讀檔只暫存，不直接取代');
+  assert.ok(/data-bkimport="yes"/.test(parse) && /data-bkexport="1">先存現在的/.test(parse), '確認步驟');
+  assert.ok(/data-bkexport="conflict">先存這台的進度/.test(html), '衝突畫面');
+  assert.ok(!/\/\//.test(html.slice(html.indexOf('function bkSummary('), html.indexOf('function resetAll()'))), '沒有雙斜線（GAS 會當註解）');
+});
+test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
+  const ask = html.slice(html.indexOf('var FEST_ASK = {'), html.indexOf('function festInv()'));
+  const cast = html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GEN_IDS = Object.keys(CAST);'));
+  const ids = [...cast.matchAll(/\n    (\w+): \{ name:/g)].map(m => m[1]);
+  assert.ok(ids.length >= 20, '角色數');
+  ids.forEach(id => assert.ok(new RegExp('\\n    ' + id + ": '[^']*\\{f\\}").test(ask), id + ' 缺邀約台詞'));
+  assert.ok(/var missInv = missF \? festInv\(\) : null;/.test(html), '換日前先記下邀約');
+  assert.ok(/festLetter\(missF, missInv\)/.test(html));
+  assert.ok(/d\.festInv = null;/.test(html), 'migrate');
+  assert.ok(/data-fest="give"/.test(html) && /festMark\('newyear_give'\)/.test(html), '新春：玩家發紅包');
+});
+
+test('FarmServer.js 狄三娘照主線進度：黃金樓查封後不再說在黃金樓做事、第一章前不提還沒發生的事', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8');
+  const card = src.slice(src.indexOf('\n  scar: {', src.indexOf('const FARM_CARDS_')), src.indexOf('\n  qianmom: {', src.indexOf('const FARM_CARDS_')));
+  const persona = (card.match(/\n    persona: '([^']*)'/) || [])[1] || '';
+  assert.ok(persona && !/差役|砸主角的店/.test(persona), '人設本體不含第一、四章的事');
+  assert.ok(/byFlag: \{/.test(card) && /c1: '/.test(card) && /c4: '/.test(card) && /qian: '[^']*不當護院/.test(card), 'byFlag 補上');
+  assert.ok(/const more = g\.byFlag/.test(src) && /return g\.persona \+ more;/.test(src), 'farmPersona_ 會接 byFlag');
+});
+
+test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒、第四章不用先有同伴、等待期也有目標', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var DEBT_C2 = 3000;/.test(html));
+  assert.ok(/st\.step === 'c2_debt' && S\.debt <= 10000 - DEBT_C2/.test(html), '還到 3 貫就觸發第二章');
+  assert.ok(/if \(storyCheck\('debt'\)\) return;/.test(html), '還錢當下就觸發');
+  assert.ok(/function lotCredit\(id\) \{[^\n]*LOTS\[id\]\.price <= 20000 && S\.money < LOTS\[id\]\.price/.test(html), '只賒 20 貫內的第一間、錢夠就付現');
+  assert.ok(/if \(ids\.indexOf\('hongling'\) < 0\) ids\.push\('hongling'\)/.test(html), '燕紅綾一定能守店');
+  ['c3_wait', 'c4_wait', 'c5_wait'].forEach(k => assert.ok(new RegExp("case '" + k + "': return '").test(html), k + ' 要有目標'));
+  const dh = html.slice(html.indexOf('function debtHelp()'), html.indexOf('function tastingHelp()'));
+  assert.ok(dh.length > 0 && !/出貨箱/.test(dh), '出貨箱已撤掉，還債提示不能再叫玩家放出貨箱');
+  assert.ok(!/里長/.test(html), '里長已改名鎮長');
+  assert.ok(/wives\.filter\(function \(x\) \{ return gstate\(x\)\.lastTalk === S\.day - 1; \}\)\[0\]/.test(html), '妻子好感滿了，昨天有聊的那位也能讓別人吃醋');
+  assert.ok(/else if \(!def\.nofeed\) a\.love = Math\.max\(0, \(a\.love \|\| 0\) - 3\);/.test(html), '蜂箱冬天休息不掉好感');
+});
+test('Farm.html 任務簿與角色支線：20 位都有兩個心願（第二個接第一個）、說話的人存在、要的東西和地點都有、存檔相容、上方小條可以釘', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const blk = html.slice(html.indexOf('  var SIDE_Q = {'), html.indexOf('  function sideWho(k)'));
+  const SIDE_Q = new Function('gstate', 'story', 'S', blk + '; return SIDE_Q;')(() => ({}), () => ({}), {});
+  const castIds = [...html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GENERALS = CAST;')).matchAll(/^    ([a-z]+): \{ name:/gm)].map(m => m[1]);
+  assert.strictEqual(castIds.length, 20);
+  assert.deepStrictEqual(Object.keys(SIDE_Q).sort(), castIds.concat(castIds.map(i => i + '_2')).sort());
+  castIds.forEach(i => assert.ok(SIDE_Q[i + '_2'].after === i && SIDE_Q[i + '_2'].aff === 70, i + ' 第二個心願接在第一個後面'));
+  const spots = html.slice(html.indexOf('  var HAND_SPOTS = {'), html.indexOf('  function handIds()'));
+  const hasGood = k => /^[hm]_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ':\\s+\\{ name:').test(html) : /^k_/.test(k) ? new RegExp('\\n    ' + k.slice(2) + ': \\{ name:').test(html) : new RegExp("\\['" + k + "', '").test(html) || new RegExp('\\n    ' + k + ':\\s+\\{ name:').test(html);
+  Object.keys(SIDE_Q).forEach(id => {
+    const q = SIDE_Q[id];
+    assert.ok(q.name && q.ask && q.hint && q.lines.length >= 4, id);
+    assert.ok(q.hand || q.give || q.stat, id + ' 要有目標');
+    if (q.hand) assert.ok(new RegExp('\\n    ' + q.hand + ": \\['").test(spots), id + ' 地點 ' + q.hand);
+    Object.keys(q.give || {}).concat(q.gift ? [q.gift[0]] : []).forEach(k => assert.ok(hasGood(k), id + ' 東西 ' + k));
+    q.lines.forEach(l => assert.ok(l[0] === 'narr' || l[0] === 'me' || castIds.includes(l[0]), id + ' 說話的人 ' + l[0]));
+    q.lines.forEach(l => assert.ok(!/尋歡|服侍/.test(l[1]), id));
+    if (q.with) assert.ok(castIds.includes(q.with), id + ' 同行的人');
+    q.lines.filter(l => l[0] === 'me').forEach(l => assert.ok(!/(^|[^\u2060])妳/.test(l[1]), id + ' 玩家對她說「妳」要加 \\u2060（男主角才不會換成你）：' + l[1]));
+    q.lines.concat([['', q.ask]]).forEach(l => (l[1].match(/姑娘/g) ? assert.ok(/姑、姑娘|貝殼給姑娘|……姑娘有心了/.test(l[1]), id + ' 姑娘要有男主角的換字：' + l[1]) : 0));
+  });
+  assert.ok(/if \(!d\.side \|\| typeof d\.side !== 'object'/.test(html) && /if \(typeof d\.track !== 'string'\) d\.track = '';/.test(html), 'migrate 補 side／track');
+  assert.ok(/qe\.hidden = !hg; if \(hg\) qe\.textContent = hg;/.test(html), '上方小條用 hudGoal');
+  assert.ok(/addEventListener\('click', (openQuestBook\)|function \(\) \{[^\n]*openQuestBook\(\))/.test(html));
+  assert.ok(/\|\| sideCheck\(id, 1\)\);/.test(html) && /\|\| sideCheck\(id\); \}/.test(html), '送東西的支線接進「有劇情可以看」');
+  assert.ok(/ids\.map\(sideReadyOf\)\.filter\(Boolean\)/.test(html), '牽手到了地點有按鈕');
+  assert.ok(/storyPanel\(\{ place: place, fresh: true, others: others\.slice\(0, PARTY_MAX - 1\)[^\n]*, id, 'side', /.test(html) && /var KEEP_EV = \{[^}]*side: '心願'/.test(html), '完成畫一張回憶圖、收進相簿「📌 事件」');
+  assert.ok(load().FARM_EVENT_SCENES_ ? true : /\n  side: \{ outfit: '', expr:/.test(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8')), '伺服器有 side 場景');
+});
+
+
+test('Farm.html 當季鮮貨：店裡賣這季的作物 1.5 倍，過季和非作物照原價', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var FRESH_RATE = 1\.5;/.test(html));
+  const m = html.match(/function freshRate\(k\) \{[^\n]*\}/); assert.ok(m, '有 freshRate');
+  const fr = new Function('CROPS', 'seasonIdx', 'FRESH_RATE', m[0] + '; return freshRate;')({ cabbage: { seasons: [0] }, melon: { seasons: [1] } }, () => 0, 1.5);
+  assert.strictEqual(fr('cabbage'), 1.5); assert.strictEqual(fr('melon'), 1); assert.strictEqual(fr('egg'), 1);
+  assert.ok(/var fr = freshRate\(k\), one = Math\.round\(GOODS\[k\]\.sell \* fr \*/.test(html), '早上店裡結算有乘上去');
+});
+
+test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、整套基本工具、升級親自找木匠／鐵匠、城鎮地圖', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const castIds = Object.keys(load().FARM_CARDS_ || {}).length ? Object.keys(load().FARM_CARDS_) : null;
+  const m = html.match(/  var DEBUT = \[[\s\S]*?\n  \];/); assert.ok(m, '有登場表');
+  const days = [...m[0].matchAll(/\{ day: (\d+), key: '(\w+)', ids: \[([^\]]*)\]/g)].map(x => ({ day: +x[1], key: x[2], ids: (x[3].match(/'(\w+)'/g) || []).map(s => s.slice(1, -1)) }));
+  assert.ok(days.length >= 9 && days[0].day === 2 && days[0].key === 'seed', '第 2 天蘇青禾');
+  for (let i = 1; i < days.length; i++) assert.ok(days[i].day > days[i - 1].day, '天數遞增');
+  const all = days.flatMap(d => d.ids);
+  ['seed', 'carpenter', 'smith', 'tavern', 'qianmom', 'ranch', 'cuiwei', 'doctor', 'casino', 'black', 'xiaotao', 'xiangning', 'meier', 'lengyue', 'xue'].forEach(id => assert.ok(all.includes(id), id + ' 有排登場'));
+  if (castIds) all.forEach(id => assert.ok(castIds.includes(id), id));
+  assert.ok(/if \(!d\.debut \|\| typeof d\.debut !== 'object'\) d\.debut = \{ all: 1 \};/.test(html), '老存檔全部打開');
+  assert.ok(/debut: \{\}, debTask: null/.test(html), '新存檔從頭登場');
+  assert.ok(/g\.avail = function \(\) \{ return onStage\(id\) && /.test(html), '還沒登場的人走 avail 一起藏');
+  assert.ok(/S\.debut && !S\.debut\.all && S\.day <= 1\) return \[\];/.test(html), '新春第一天街上沒人');
+  assert.ok(/if \(!debutMorning\(\)\) storyCheck\('morning'\)/.test(html), '起床先看誰上門');
+  assert.ok(/tools: \{ hoe: 1, can: 1, axe: 1, pick: 1, rod: 1, net: 1 \}, debut/.test(html), '開局整套基本工具');
+  assert.ok(!/data-tmake|function makeTool|TOOL_BASIC/.test(html), '背包不能自己做工具');
+  assert.ok(!/id: 'u_' \+ k/.test(html), '合成不能遠距離升級');
+  assert.ok(/var TOOL_BY = \{ rod: 'carpenter', net: 'carpenter' \};/.test(html) && /toolRows\(where\) \{ return where === 'carpenter' \? upRows\('carpenter'\)/.test(html), '釣竿捕蟲網找木匠、其他找鐵匠');
+  assert.ok(/data-mapgo/.test(html) && /function townMapGo\(k\)/.test(html) && /debOn\('seed'\) \? \['townmap'/.test(html), '城鎮地圖第 2 天就有');
+  assert.ok(!/'https?:\/\//.test(m[0]), '沒有雙斜線網址');
 });

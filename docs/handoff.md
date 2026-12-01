@@ -14,6 +14,7 @@
 | `tools/story-img.js` | **生圖預設**：照遊戲流程（聊天 AI → 導演 → NovelAI）出一張圖，用法見檔頭與 3g-art 技能。 |
 | `tools/real-ai.js` | 本機跑 `FarmServer.js` 任一函式、**真的**呼叫 OpenRouter／NovelAI（測聊天、群聊、智能合成、事件圖）。用法見檔頭。 |
 | `tools/pw-play.js` | Playwright 本機開遊戲（假伺服器、不碰真存檔），可掛 `window.__T` 拿內部函式、可用手機尺寸。用法見檔頭。Chromium 已預裝，不要 `playwright install`。 |
+| `tests/play-tests.js` | 用 pw-play 真的開遊戲跑流程回歸測試（換日、金錢與債、節慶、天氣澆水、舊存檔 migrate、男主角稱呼），約 1 分鐘。 |
 | `tools/cutout-white.py` | 白底圖去背。 |
 | `tools/img-card.py` | 把圖＋對話＋檢查結論做成卡片給使用者看。 |
 | `.claude/skills/3g-art`、`3g-pose-check`、`3g-pair-test` | 生圖、肢體檢查、陪測流程（技能檔）。 |
@@ -110,6 +111,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 - 聊天圖、事件圖：`FarmServer.js` 的 `farmChatImage`／`farmEventImage`，先經 AI 導演 `farmDirect_` 決定構圖服裝，規則見 `CLAUDE.md` 底線規則第 4 條。
 - 聊天分類（2026-12-01）：一對一聊天分 💬閒聊／🚶約會（好感 30）／💕調情（50）／🔥親密（80，且只在成人模式開啟時出現；已成婚不鎖），🎁送禮在好感列旁；結果只顯示 💗／💔；自動生圖只在調情、親密與約會剛到地點（紀念照），閒聊與約會中按 📷 才畫；快捷話題收在 💡，前端 `chatModeHtml`；類別以 `ctx.mode` 傳給 `farmChat`（`farmChatModeLine_`，非閒聊時回 `ok` 是否答應，只在背後用、不顯示給玩家）與導演（`farmDirModeLine_`）。約會答應後換場景（`DATE`，不存檔），背景圖放 `assets/bg/date_<地點>.webp`（market／river／tavern／peach／home），沒有圖時用漸層色。
 - 牽手（2026-12-01）：聊天時好感列旁「🤝 牽手」（好感 30，同伴／妻子不限），Q 版跟著玩家走、一起換地圖，最多 3 位（`HAND`，不存檔、隔天放開）。到溫泉／臥房／後山／河邊／桃樹下／海邊／田邊／樹林／牛棚，或酒館／香凝閣／醫館／鐵匠鋪門口一帶（`handSpot`，親熱地點在 `LOVE_PLACES`，換地方按鈕只列 `LOVE_MAIN` 六個），上方 🤝 條或點她開「在這裡聊／親熱」：1 位走一對一（地點由 `chatPlace`→`handPlace` 帶進聊天與導演），2～3 位走群聊 `kind:'hand'`（母女、戀人用原本的 family／couple），親熱沿用床的 `BED_LOVE`＋`LOVE_AT`（`GROUP_HAND` 時底下是離開，按換地方 `handMove` 玩家和小人真的傳送過去；床上勾人按親熱也會自動牽起 `handTake`）。錢金鈴＋錢寶兒同時被牽不給多人親熱。被牽時的對話記 `turn.g`，戀人互通記憶（`partnerCtx`）只帶大概、不帶細節。
+- 男主角預設圖（2026-12-01）：3 種體型 m1～m3 的農家衣立繪 `assets/hero/m1～m3.webp`、Q 版只有走路 `assets/chibi/male_m*/walk.webp`（鋤地澆水共用）；換到沒畫過 Q 版的其他衣服時沿用上一張自己的 Q 版（`maleKeep`）。
 - 主角立繪姿勢：`FARM_ME_POSES_`；自訂 Q 版：`farmMakeChibi`（`chibi, super deformed, cute … walking, full body, transparent background, white outline`）。
 - 建築：`buildNaiPayload_` 的 `text` 可放中文招牌（`Text:` 在提示詞最後）。
 - 成人模式：關閉＝性感不露點（`stripNudeTags_`＋負面詞擋裸露，`convenient censoring`）；開啟＝主提示詞前補 `nsfw`、不擋裸露，兩種都擋馬賽克與幼態詞。

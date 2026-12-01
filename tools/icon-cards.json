@@ -960,5 +960,78 @@
   "marks": [
    "red date on top"
   ]
+ },
+ "wheat": {
+  "item": "bundle of wheat stalks",
+  "look": "golden ripe wheat ears, tied together",
+  "marks": [
+   "straw twine bow"
+  ]
+ },
+ "cotton": {
+  "item": "cotton bolls",
+  "look": "fluffy white cotton on brown dried stem",
+  "marks": [
+   "three soft white puffs"
+  ]
+ },
+ "flour": {
+  "item": "cloth sack of flour",
+  "look": "small burlap sack, open top, full of white flour",
+  "marks": [
+   "wooden scoop"
+  ]
+ },
+ "h_bun": {
+  "item": "steamed vegetable buns",
+  "look": "fluffy white baozi, in a bamboo steamer",
+  "marks": [
+   "pleated tops",
+   "green filling peeking"
+  ]
+ },
+ "h_noodle": {
+  "item": "egg noodle soup",
+  "look": "yellow noodles in a blue porcelain bowl",
+  "marks": [
+   "half boiled egg",
+   "green scallions"
+  ]
+ },
+ "h_dumpling": {
+  "item": "white crescent jiaozi dumplings",
+  "look": "crimped pleated ridge on top, lined up in a row, on a celadon plate",
+  "marks": [
+   "small dish of dark vinegar"
+  ]
+ },
+ "h_xlb": {
+  "item": "boiled pork dumplings",
+  "look": "plump white jiaozi on a celadon plate",
+  "marks": [
+   "small dipping sauce dish"
+  ]
+ },
+ "h_shuangpi": {
+  "item": "chinese double-skin milk pudding",
+  "look": "smooth white custard in a blue porcelain bowl",
+  "marks": [
+   "red bean topping"
+  ]
+ },
+ "h_hcake": {
+  "item": "honey castella cake",
+  "look": "rectangular block, golden brown top crust, fluffy yellow sponge sides, on a wooden board",
+  "marks": [
+   "honeycomb piece on top"
+  ]
+ },
+ "k_quilt": {
+  "item": "folded silk quilt",
+  "look": "soft pink embroidered silk, plump and thick",
+  "marks": [
+   "peony embroidery",
+   "gold trim"
+  ]
  }
 }

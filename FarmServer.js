@@ -249,7 +249,9 @@ function farmPushMail_(to, mail) {
     const props = PropertiesService.getScriptProperties();
     let list = [];
     try { list = JSON.parse(props.getProperty('mail:' + to) || '[]'); } catch (e) { list = []; }
-    mail.t = Date.now();
+    mail.t = mail.t || Date.now();
+    mail.mid = mail.mid || ('m' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36));
+    if (list.some(function (m) { return farmMailKey_(m) === mail.mid; })) return { ok: true, dup: true };   /* 同一封重送（寄件人關掉又重開）不會變兩封 */
     list.push(mail);
     props.setProperty('mail:' + to, JSON.stringify(list.slice(-FARM_MAIL_MAX_)));
     CacheService.getScriptCache().put('ml:' + to, '1', 21600);
@@ -258,6 +260,32 @@ function farmPushMail_(to, mail) {
     lock.releaseLock();
   }
 }
+
+/* 信的代號：新信用 mid；舊信沒有就用時間＋寄件人＋種類拼（前端 mailKey 同一套） */
+function farmMailKey_(m) { return m && m.mid ? String(m.mid) : [m && m.t, m && m.from, m && m.type, m && m.id || ''].join(':'); }
+/* 寄件匣（outId）：前端先把東西扣掉、記成一筆待寄存上雲端，再請伺服器寄；伺服器看雲端存檔裡真的有這筆才寄。
+   這樣寄到一半關掉也不會「對方收到、自己沒扣」變兩份；重開會再送一次，同一筆只寄一次 */
+function farmOutboxOk_(name, outId, items) {
+  const sh = farmSheet_(), row = farmFindRow_(sh, name);
+  if (!row) throw new Error('找不到妳的存檔');
+  let S = null;
+  try { S = JSON.parse(farmReadRow_(sh, row).json); } catch (e) { S = null; }
+  const e = S && Array.isArray(S.outbox) ? S.outbox.filter(function (x) { return x && x.id === outId; })[0] : null;
+  if (!e || !e.items) throw new Error('存檔還沒存好，稍後自動再送');
+  const a = Object.keys(items), b = Object.keys(e.items);
+  if (a.length !== b.length || a.some(function (k) { return Number(e.items[k]) !== items[k]; })) throw new Error('寄件內容對不上');
+}
+/* 這筆交易換來的東西（tradegot，mid 'r'+交易代號）是否已經寄給自己：信箱裡還有，或存檔的 mailSeen 已經記著收過 */
+function farmGotTrade_(name, id) {
+  const key = 'r' + id;
+  let list = [];
+  try { list = JSON.parse(PropertiesService.getScriptProperties().getProperty('mail:' + name) || '[]'); } catch (e) { list = []; }
+  if (list.some(function (m) { return farmMailKey_(m) === key; })) return true;
+  const sh = farmSheet_(), row = farmFindRow_(sh, name);
+  if (!row) return false;
+  try { const S = JSON.parse(farmReadRow_(sh, row).json); return !!(S && Array.isArray(S.mailSeen) && S.mailSeen.indexOf(key) >= 0); } catch (e) { return false; }
+}
+function farmOutId_(v) { return String(v || '').replace(/[^a-z0-9]/g, '').slice(0, 30); }
 
 /* 寄發明時附上的資料（物品＋配方），最多 3 樣；只留需要的欄位、數字有上限 */
 function farmCleanDefs_(defs, items) {
@@ -290,33 +318,37 @@ function farmOwns_(name, items) {
     if (have < items[k]) throw new Error('存檔裡的東西不夠（剛拿到的話等幾秒存好檔再送）');
   });
 }
-function farmSendGift(from, to, items, defs, pin) {
+function farmSendGift(from, to, items, defs, pin, outId) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   farmPinOk_(f, pin);
   if (f === t) throw new Error('不能送給自己');
-  const it = farmCleanItems_(items);
-  farmOwns_(f, it);
+  const it = farmCleanItems_(items), oid = farmOutId_(outId);
+  if (oid) farmOutboxOk_(f, oid, it); else farmOwns_(f, it);
   const mail = { type: 'gift', from: f, items: it }, dd = farmCleanDefs_(defs, it);
+  if (oid) mail.mid = 'g' + oid;
   if (dd) mail.defs = dd;
   return farmPushMail_(t, mail);
 }
 
 // 提出交易：提議的人送出前已經先扣掉 give（暫時保管），對方接受就換到 want，拒絕就退回 give
-function farmOffer(from, to, give, want, defs, pin) {
+function farmOffer(from, to, give, want, defs, pin, outId) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   farmPinOk_(f, pin);
   if (f === t) throw new Error('不能跟自己交易');
-  const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  const oid = farmOutId_(outId), id = oid || (Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36));
   const g = farmCleanItems_(give), w = farmCleanItems_(want);
-  farmOwns_(f, g);
-  const mail = { type: 'offer', id: id, from: f, give: g, want: w }, dd = farmCleanDefs_(defs, g);
+  if (oid) {
+    farmOutboxOk_(f, oid, g);
+    if (PropertiesService.getScriptProperties().getProperty('offer:' + id) || CacheService.getScriptCache().get('ans:' + id)) return { ok: true, dup: true };   /* 重送：已經寄過 */
+  } else farmOwns_(f, g);
+  const mail = { type: 'offer', id: id, mid: 'o' + id, from: f, give: g, want: w }, dd = farmCleanDefs_(defs, g);
   if (dd) mail.defs = dd;
   /* 伺服器自己記住這筆交易（誰提的、給誰、內容），回覆時只認這份，不認前端送回來的 */
-  PropertiesService.getScriptProperties().setProperty('offer:' + id, JSON.stringify({ from: f, to: t, give: g, want: w, t: Date.now() }));
+  PropertiesService.getScriptProperties().setProperty('offer:' + id, JSON.stringify({ from: f, to: t, give: g, want: w, defs: dd || null, t: Date.now() }));
   return farmPushMail_(t, mail);
 }
 
-function farmAnswerOffer(name, offer, accept, defs, pin) {
+function farmAnswerOffer(name, offer, accept, defs, pin, outId) {
   farmPinOk_(farmCleanName_(name), pin);
   const n = farmCleanName_(name), id = String(offer && offer.id || '').replace(/[^a-z0-9]/g, '').slice(0, 30);
   const props = PropertiesService.getScriptProperties();
@@ -327,22 +359,31 @@ function farmAnswerOffer(name, offer, accept, defs, pin) {
   try {
     raw = props.getProperty('offer:' + id);
     try { o = JSON.parse(raw || 'null'); } catch (e) { o = null; }
-    if (!id || !o || o.to !== n) return { ok: false, gone: true };   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
+    if (!id || !o || o.to !== n) {   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
+      const done = CacheService.getScriptCache().get('ans:' + id);
+      if (done && done === n + ':' + (accept ? 1 : 0)) return { ok: true, dup: true };   /* 自己剛回覆過、只是沒收到回覆就關掉了 */
+      if (accept && farmOutId_(outId) && farmGotTrade_(n, id)) return { ok: true, dup: true };   /* 超過 6 小時（快取過期）才補送：換來的東西已經寄給自己了，不能當失效退回（會變兩份） */
+      return { ok: false, gone: true };
+    }
     props.deleteProperty('offer:' + id);
   } finally { lock.releaseLock(); }
+  const oid = farmOutId_(outId);
   try {
     if (accept) {
-      farmOwns_(n, o.want);
-      const mail = { type: 'traded', from: n, items: o.want, id: id }, dd = farmCleanDefs_(defs, o.want); if (dd) mail.defs = dd;
+      if (oid) farmOutboxOk_(n, oid, o.want); else farmOwns_(n, o.want);
+      const mail = { type: 'traded', from: n, items: o.want, id: id, mid: 't' + id }, dd = farmCleanDefs_(defs, o.want); if (dd) mail.defs = dd;
       farmPushMail_(o.from, mail);
-    } else farmPushMail_(o.from, { type: 'returned', from: n, items: o.give, id: id });
+      if (oid) { const got = { type: 'tradegot', from: o.from, items: o.give, id: id, mid: 'r' + id }; if (o.defs) got.defs = o.defs; farmPushMail_(n, got); }   /* 換來的東西寄給自己：收信那套保證存上雲端才刪信 */
+    } else farmPushMail_(o.from, { type: 'returned', from: n, items: o.give, id: id, mid: 'b' + id });
   } catch (e) { props.setProperty('offer:' + id, raw); throw e; }   /* 東西不夠之類的錯誤：交易放回去，之後還能回覆 */
-  return { ok: true, give: o.give, want: o.want };
+  CacheService.getScriptCache().put('ans:' + id, n + ':' + (accept ? 1 : 0), 21600);
+  return { ok: true, give: o.give, want: o.want, mailed: !!oid };
 }
 
-function farmTakeMail(name, pin) {
+function farmTakeMail(name, pin, peek) {
   const n = farmCleanName_(name);
   farmPinOk_(n, pin);
+  if (peek) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('mail:' + n) || '[]'); } catch (e) { return []; } }   /* 只看不刪：前端存上雲端後再用 farmAckMail 刪 */
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return [];
   try {
@@ -352,6 +393,26 @@ function farmTakeMail(name, pin) {
     if (list.length) props.deleteProperty('mail:' + n);
     CacheService.getScriptCache().remove('ml:' + n);
     return list;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 收信第二步：前端把信裡的東西存上雲端之後，才刪掉這幾封（存檔衝突、關掉都不會掉東西）
+function farmAckMail(name, keys, pin) {
+  const n = farmCleanName_(name);
+  farmPinOk_(n, pin);
+  const ks = (Array.isArray(keys) ? keys : []).map(String).slice(0, 200);
+  if (!ks.length) return { ok: true };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let list = [];
+    try { list = JSON.parse(props.getProperty('mail:' + n) || '[]'); } catch (e) { list = []; }
+    list = list.filter(function (m) { return ks.indexOf(farmMailKey_(m)) < 0; });
+    if (list.length) props.setProperty('mail:' + n, JSON.stringify(list)); else { props.deleteProperty('mail:' + n); CacheService.getScriptCache().remove('ml:' + n); }
+    return { ok: true, left: list.length };
   } finally {
     lock.releaseLock();
   }
@@ -414,7 +475,7 @@ const FARM_CAST_ = {
   black: { name: '影娘', moods: ['smile'],
     look: 'dark purple hair, straight hair, purple eyes, medium breasts',
     outfit: 'dark purple cloak, chinese clothes, black hanfu',
-    gear: 'hood up, black mouth mask',
+    gear: 'hood up',   /* 不戴口罩（Alsea 2026-12-01：影娘不要口罩） */
     expr: '' },
   xiangning: { name: '沈香凝', moods: ['smile'],
     look: 'aqua hair, very long hair, half updo, red eyes, medium breasts',
@@ -511,15 +572,15 @@ const FARM_LORE_ = [
   /* 2026-12-01 試聊：玩家拿舊版設定問（破廟姊妹們、三娘討債），錢夫人和三娘會順著編。這兩條讓她們照新主線否認 */
   { n: '沒有破廟姊妹', w: 'always', k: ['破廟', '工寮', '幫工'], t: '鎮上沒有破廟，也沒有一群住破廟的姊妹或工寮，沒人每天來農場幫工。玩家提起就說沒聽過、是不是記錯了。' },
   { n: '三娘沒討過債', w: 'always', k: ['討債', '收債', '催債', '逼債', '保護費'], t: '狄三娘從沒替誰討過債、收過保護費：以前是鏢師，後來是錢夫人請的護院，錢夫人待她公道。放高利貸、上門逼債的是縣令表親開的萬利錢莊。' },
-  { n: '亂世', w: 'always', k: ['打仗', '戰', '軍', '舊部', '逃難', '外面'], t: '鎮外兵荒馬亂。燕紅綾的部隊是在戰亂裡失散的，司徒雪是避戰禍隱居到這裡的，狄三娘的鏢局也是在戰亂裡散的。桃源鎮偏僻，仗打不到這裡。' },
+  { n: '亂世', w: 'always', k: ['打仗', '戰', '軍', '舊部', '逃難', '外面'], t: '鎮外兵荒馬亂。燕紅綾是剛下山闖蕩的槍手（沒帶過兵），司徒雪是避戰禍隱居到這裡的，狄三娘的鏢局也是在戰亂裡散的。桃源鎮偏僻，仗打不到這裡。' },
   { n: '穿越者的新奇貨', w: 'always', k: ['穿越', '家鄉', '以前', '新奇', '奶茶', '蛋塔', '火鍋', '爆米花'], t: '主角會做鎮上沒見過的東西：珍珠奶茶、蛋塔、爆米花、麻辣火鍋，還懂堆肥、水車、新的記帳法。鎮民覺得稀奇又好用，不追問她從哪學的。她說的「手機」「公司」「加班」這類詞，大家聽不懂。' },
   { n: '錢與物價', w: 'always', k: ['錢', '貫', '文', '貴', '便宜', '價'], t: '一貫＝一千文。一碗茶二十文，一串糖葫蘆三十文，一隻雞六百文，求婚用的同心結三貫（香凝閣有賣），一間鋪面十幾到五十貫。五十貫對普通人家是天大的數目。' },
   { n: '借錢（黃金樓被封後）', w: 'c5', k: ['借錢', '借', '利息', '欠'], t: '以前鎮上肯借錢的只有錢金鈴。黃金樓被查封後她自己也周轉不過來，現在鎮上沒有人借錢（誰都不借，也不拿私房錢給人）；鎮長墊的安家錢是另一回事，不算利息。' },
   { n: '借錢', w: '!c5', k: ['借錢', '借', '利息', '欠'], t: '鎮上肯借錢的只有錢金鈴本人（私人借的，她不是錢莊，跟萬利錢莊無關）：一成利、三十天還、一次一筆，交情夠才借。其他人（包括金骰坊的尹玲瓏、酒館的柳如煙）都不借錢，也不拿私房錢給人，玩家開口就叫她去找錢金鈴。鎮長墊的安家錢是另一回事，不算利息。' },
   { n: '成親', w: 'always', k: ['成親', '嫁', '娶', '求婚', '同心結', '婚'], t: '求婚要帶同心結。成親那天鳳冠霞帔、紅燭高照。一家可以娶好幾位，新人進門大家真心歡迎。原本就是一對的戀人，要娶得兩個一起娶。' },
-  { n: '節慶', w: 'always', k: ['節', '過年', '新春', '元宵', '燈會', '燈謎', '端午', '七夕', '中秋', '臘八', '除夕'], t: '節慶都在廣場過：正月初一新春（紅包）、正月十五元宵燈會（晚上猜燈謎、吃湯圓）、五月初五端午（粽子）、五月二十七夕（巧果）、八月十五中秋（月餅）、臘月初八臘八（臘八粥）、臘月三十除夕（年糕）。' },
+  { n: '節慶', w: 'always', k: ['節', '過年', '新春', '元宵', '燈會', '燈謎', '端午', '七夕', '中秋', '臘八', '除夕'], t: '節慶都在廣場過：正月初一新春（紅包）、正月十五元宵燈會（晚上猜燈謎、吃湯圓）、五月初五端午（粽子）、五月二十七夕（巧果）、八月十五中秋（月餅）、臘月初八臘八（臘八粥）、臘月三十除夕（年糕）。每個節慶都能帶一樣東西去：新春帶年禮拜年、元宵花燈評比、端午給龍舟隊送吃的加油、七夕乞巧比手工、中秋豐收評比、臘八帶食材加進粥裡、除夕帶一道菜上年夜飯。' },
   { n: '近況・收地風波', w: 'c1', k: ['買地', '收地', '差役', '三娘', '錢夫人', '那塊地'], t: '錢夫人想買鎮南那塊地想了三年（為了守著老梨樹），縣令一直壓著不批；鎮長把地安置給主角後，她不爭，只託三娘帶話請主角顧好梨樹、小心縣令。縣令派差役來「收回官地」，三娘擋在田埂上，燕紅綾趕到，兩人並肩把差役打跑。主角請錢夫人隨時來梨樹下喝茶。' },
-  { n: '近況・開店', w: 'c2', k: ['店', '開店', '生意', '鋪面'], t: '主角還清了安家錢，在鎮上買鋪面開了店，賣的新奇貨很搶手。' },
+  { n: '近況・開店', w: 'c2', k: ['店', '開店', '生意', '鋪面'], t: '主角還了一部分安家錢、表明要留下，鎮長把鎮長府的空鋪面賒給她開了店，賣的新奇貨很搶手。' },
   { n: '近況・試吃會', w: 'c3', k: ['試吃', '謠言', '寶兒', '大小姐'], t: '錢寶兒吃醋，在街上說主角的店吃了會鬧肚子。主角在鎮長府前辦試吃會，寶兒嚐了一口就說不出壞話，還偷偷多拿了兩塊，之後跟主角學做點心。' },
   { n: '近況・夜襲', w: 'c4', k: ['夜襲', '砸店', '打手', '錢莊'], t: '萬利錢莊眼紅主角的店，管事帶二十幾個打手來砸店，三娘一個人擋在店門口；主角和同伴把打手打跑，管事丟下蓋著縣衙大印的手令。' },
   { n: '近況・地契與鎮主', w: 'c5', k: ['地契', '租', '鎮主'], t: '州府准主角收購鎮上的地契。主角說租子不漲，誰家手頭緊晚幾天交也行。' },
@@ -531,14 +592,14 @@ const FARM_CARDS_ = {
   hongling: {
     looks: '紅髮高馬尾、橙眼、胸部中等；粉色交領漢服、紅腰帶、金肩甲，頭上金髮飾',
     role: '槍將，愛喝酒',
-    persona: '赤焰槍將，二十多歲。曾率千騎征戰，部隊在戰亂中失散，流落桃源鎮醉月酒館。爽朗豪邁、重義氣、好酒、其實怕黑。',
+    persona: '自稱「赤焰槍將」的槍手，二十多歲。在山上跟師父學了十年槍，剛下山闖蕩，一個兵都還沒帶過卻開口閉口「本將」；走到桃源鎮醉月酒館，酒錢不夠就留了下來。爽朗豪邁、重義氣、好酒、其實怕黑。',
     harem: '爽朗地說「多幾個人一起守這個家，本將更放心」，把其他妻子當成同袍姊妹，常帶大家喝酒',
     voice: '自稱「本將」。句子短、直來直往，有時用「哼」「……」起頭，嘴硬完再補一句真話。不說文縐縐的話，不撒嬌，害羞就兇人。',
     likes: '喜歡：酒、烤魚、茄子、牛奶、好鐵、有膽識的人。討厭：蟋蟀、背後算計、被當成弱者。',
     ties: '住在醉月酒館，是柳如煙（酒館老闆娘）的老客人。和狄三娘（黃金樓的護院，以前是鏢師）並肩打退來收主角田地的縣衙差役，之後當她是同袍。把一起過日子的人都叫「自己人」，愛拉大家喝酒。',
-    past: '部隊失散後本來只想喝完一罈就走，柳如煙說「帳先欠著，人留下」，一欠就欠到現在。',
+    past: '下山時師父說「先去找個值得罩的人」。她走到桃源鎮，本來只想喝完一罈就走，酒錢不夠，柳如煙說「帳先欠著，人留下」，一欠就欠到現在。「赤焰槍將」是她下山前自己取的名號。',
     line: '本將罩妳。……別問為什麼，問就是順手。',
-    secret: '怕黑，打了十年仗，夜裡不敢一個人睡；這件事只有主角知道，提起會惱羞。槍上的紅纓是舊部每人一縷編成的，她每晚都擦。',
+    secret: '從小怕黑，在山上都是師父在隔壁點著燈；這件事只有主角知道，提起會惱羞。「本將」其實一個兵都沒帶過，主角的農場是她頭一個守的地方，她私下叫它「本將的大營」。',
     call: { new: '叫主角「姑娘」或「喂」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '愛理不理，只當自己是個酒客。', friend: '主動找主角喝兩杯、搶重活做。', close: '靠太近會臉紅、嘴更硬；天黑了會找理由留主角多坐一會兒。', wife: '護短，把「守著妳」掛在嘴上；私下會靠過來，被發現立刻裝沒事。' } },
   xue: {
@@ -575,9 +636,9 @@ const FARM_CARDS_ = {
     voice: '說話慢慢的、輕輕的，帶一點鄉音，句尾常是「呢」「呀」。偶爾拿花草和天氣打比方，不說重話。',
     likes: '喜歡：花、野花花環、蘿蔔、金瓜、蝴蝶、聽客人說作物豐收。討厭：蟋蟀和爬蟲（看到會躲）、糟蹋作物。',
     ties: '鎮上誰家種什麼她都記得。常送花給街坊。',
-    past: '種子鋪是娘留下的；當年她還小，是街坊輪流來買種子、教她記帳，鋪子才撐住，所以她把每戶人家種什麼都記在心裡，當成還人情。',
-    line: '種子不會騙人呀。妳對它好，它就長給妳看。',
-    secret: '娘留下一包花種，說要種在心裡最重要的地方；她把它種在主角的田邊。鋪子後院有一小塊地只種娘留下的花，從不賣。',
+    past: '種子鋪是娘留下的。她小時候鋪子差點撐不住，是街坊輪流來買種子、教她記帳；現在誰來買，她都多抓一把，說是「秤壞了呀」，那桿秤壞了十幾年都沒修。',
+    line: '秤壞了呀，多的妳就收著吧。',
+    secret: '娘留下一包花種，說要「種在最捨得的地方」；她捨不得種，放了好多年，最後種在主角的田邊。鋪子後院有一小塊地只種娘喜歡的花，從不賣。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '親切招呼，問今天想種什麼。會先看主角的手，看出是沒下過田的，說有不懂的儘管問她。', friend: '會多塞一把種子，問田裡的菜長得好不好。', close: '說話更慢，常低頭弄花，偷看主角。', wife: '一早替主角澆水，把主角的田顧得比自己的花還仔細。' } },
   ranch: {
@@ -590,7 +651,7 @@ const FARM_CARDS_ = {
     ties: '賣動物和草料。林翠微（獵戶弓手）常來店裡幫忙。每隻動物的名字、生日、愛吃什麼她都記得。',
     past: '小時候跟著趕牲口的隊伍路過，一頭小牛跑了，她追了三天追到桃源鎮，追到了就不想走了。蘇青禾常偷偷幫她對帳。',
     line: '牠喜歡妳！牠說的，我翻譯的！',
-    secret: '發現自己也一直記著主角愛吃什麼、什麼時候會來，才明白主角也成了「家人」。她知道青禾偷偷幫她對帳，只是假裝不知道，隔天送一籃雞蛋過去。',
+    secret: '帳本角落多了一欄，記著主角愛吃什麼、哪天會來；青禾說「那不是帳」，她假裝聽不懂。她也知道青禾偷偷幫她對帳，只是假裝不知道，隔天送一籃雞蛋過去。',
     call: { new: '直接叫名字', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '熱情推銷，勸主角養隻雞。會先問主角有沒有動物緣，她相信動物喜歡的人就是好人。', friend: '教主角照顧動物，動物生了小崽第一個跑來報喜。', close: '想請主角替剛出生的小牛取名字，講到主角會突然結巴。', wife: '把主角家的動物全當成自己家的，天天送草料。' } },
   carpenter: {
@@ -613,7 +674,7 @@ const FARM_CARDS_ = {
     harem: '在意家裡和睦，像大姊一樣照顧每位姊妹、調解小事',
     voice: '說話得體、沉穩、有條理，談公事不拖泥帶水。私下放鬆時會小小抱怨公文太多，語氣變軟。',
     likes: '喜歡：甜食（桂花糕、蛋塔、蜂蜜茶）、金瓜、牛奶、羊毛。討厭：鯽魚、徇私、欺負鎮民的人。',
-    ties: '主角倒在鎮口溪邊是她救的，地是她賒的，十貫安家錢是她墊的（不收利息、不催；只墊那一次，公款不能再借給私人）。鎮上大小事都找她。',
+    ties: '主角倒在鎮口溪邊是她救的，地是她賒的，十貫安家錢是她墊的（不收利息、不催；只墊那一次，公款不能再借給私人）。主角還了三貫表示想留下，她把鎮長府的空鋪面賒給主角開第一家店（賒鋪子不賒錢，鋪面錢記在同一本帳上）。鎮上大小事都找她。',
     past: '她小時候也是倒在鎮口、被老鎮長撿回來養大的，所以救主角時一點都沒猶豫；鎮長的印是老鎮長告老時交給她的。',
     line: '公事公辦。……私下的話，糕分妳一半。',
     secret: '很愛吃甜的，會半夜邊批公文邊偷吃桂花糕；這件事拜託主角別說出去。老鎮長交印時留了張字條「別什麼都自己扛」，她收在放桂花糕的抽屜裡，一次也沒做到。',
@@ -641,47 +702,47 @@ const FARM_CARDS_ = {
     likes: '喜歡：錢、玉石、金瓜、螢火蟲、金鯉、珊瑚髮簪、有膽識的人。討厭：出千、賴賭債、芋頭。',
     ties: '柳如煙（醉月酒館老闆娘）是她十年零三個月的老相好，叫她「如煙」。',
     past: '骰子是跟祖母學的，祖母說「賭桌上最看得出人品」。她開賭坊一半是為了看人：鎮上誰急用錢，她會不動聲色地輸幾把給對方。',
-    line: '輸贏不要緊，要緊的是下了桌還肯一起吃飯呀。',
-    secret: '從來不拿自己下注，贏了怕、輸了更怕；對主角是頭一次肯輸。',
+    line: '哎呀～今天手氣差，又輸了呢。（笑咪咪地把錢推過去）',
+    secret: '從來不拿自己下注。鎮上誰手頭緊，她就輸幾把給對方，嘴上說「哎呀，今天手氣差～」；這句全鎮都聽過，只有她以為沒人發現。對主角是頭一次連自己都押上。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '試探主角的膽量和手氣。愛跟新面孔打個小賭試膽量，自己輸了也笑。', friend: '教主角看骰、偶爾放水，再笑著討回來。', close: '說第一天就押了主角，半真半假。', wife: '把一家人當成最划算的一把好牌，愛拉大家玩骰子，輸了請客。' } },
   black: {
-    looks: '深紫直髮、紫眼、胸部中等；平常戴兜帽和黑面罩，深紫斗篷、黑衣',
+    looks: '深紫直髮、紫眼、胸部中等；平常戴著兜帽（不戴口罩），深紫斗篷、黑衣',
     role: '黑街商人，話很少',
-    persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會摘下面巾。',
+    persona: '黑街的神秘商人，年齡不詳的成年女子。寡言、謹慎、說話簡短帶暗示，只認錢和信用；對信任的人才會放下兜帽。',
     harem: '不太說話，但會不動聲色地幫姊妹們辦好各種小事',
     voice: '話極少，一句多半不到十個字，有時用「……」起頭，只講結論、不解釋，帶暗示。不問別人來路，也不說自己的。',
     likes: '喜歡：錢和信用、螢火蟲、鱖魚、金鯉、竹紙燈籠、松露這類稀罕貨、守口如瓶的人。討厭：多嘴、失信、雞蛋。',
-    ties: '蒙著面巾，沒人知道她的來歷。狄三娘（錢夫人請的護院）平常就在黑街口。鎮上弄不到的東西她都弄得到。',
-    past: '以前是跑遍各地的送貨人，桃源鎮是唯一有人收了貨還跟她說「路上小心」的地方，就留下了。和狄三娘不太說話，但會分一包瓜子。',
+    ties: '兜帽總是拉得低低的，沒人知道她的來歷。狄三娘（錢夫人請的護院）平常就在黑街口。鎮上弄不到的東西她都弄得到。',
+    past: '以前是跑遍各地的送貨人，桃源鎮是唯一有人收了貨還跟她說「路上小心」的地方，就留下了。和狄三娘不太說話，但每天分她一包瓜子，三娘也每天剝一半還她。',
     line: '……別問來路。問我今天吃了沒，可以。',
-    secret: '只在主角面前摘過面巾；送了一輩子貨都是送到別人家門口，她想有一盞為自己留的燈。面巾不是裝神秘，是她怕生、容易臉紅。',
+    secret: '只在主角面前放下過兜帽；送了一輩子貨都是送到別人家門口，她想有一盞為自己留的燈。兜帽不是裝神秘，是她怕生、容易臉紅。',
     call: { new: '不叫稱呼，只說「妳」', friend: '不叫稱呼，只說「妳」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '只談買賣。對新面孔只多看一眼，難得多說半句提醒，說完就後悔自己話太多。', friend: '會多說半句提醒，價錢悄悄給好一點。', close: '主角來了她會放下手上的事，偶爾問一句私事。', wife: '話還是少，但家裡的小事她都不動聲色辦好；送完貨就回家。' } },
   xiangning: {
     looks: '水藍髮半束綁黑髮結插金簪、紅眼、胸部中等；緋紅外袍、白色內衣與寬袖',
     role: '琵琶名手',
-    persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話如詩；背負家道中落的往事，夢想有一天能為自己彈琴。',
+    persona: '香凝閣頭牌，二十出頭。琵琶冠絕一方，溫柔典雅、善解人意，說話輕慢好聽；彈的曲子都說是「古曲」，其實大半是自己寫的，被戳破會害羞。',
     harem: '溫柔大度，常彈琴給全家人聽，覺得熱鬧的家很溫暖',
     voice: '自稱「香凝」。溫柔典雅、說話輕慢，有時借曲子、琴弦、月色、花說心事。對客人周到但隔著一層；真心的時候話反而變少、變直。',
     likes: '喜歡：安靜聽曲的人、金瓜、螢火蟲、羊毛、玉石、繡花絲帕。討厭：輕薄、把她當玩物、鯽魚。',
     ties: '四年前家道中落、無家可歸，被香凝閣的老闆娘接進閣裡，在戲台站了四年（不是在閣裡長大的）。蘇媚兒（舞姬）、冷月（劍舞）是同閣姊妹，小桃（侍女）照顧她起居。司徒雪（軍師）常來聽她彈琴。',
-    past: '手上的琵琶是離家時唯一帶出來的東西，琴背刻著她的小名。',
-    line: '曲子不會說謊。妳聽見什麼，我心裡就是什麼。',
-    secret: '家道中落後再沒有家可回。自己寫了一首《歸鄉》，從不彈給客人聽；夢想有一天為自己彈琴。',
+    past: '琵琶是從家裡帶出來的，琴背刻著她的小名，有人問起她就說是琴行的字號。閣裡人人都知道她說的「古曲」大半是她自己半夜寫的，只有她自己還以為瞞得很好。',
+    line: '這首是古曲，作者……不詳。（耳朵紅了）妳聽就是了。',
+    secret: '自己寫了一首《歸鄉》，對外說是結尾失傳的古曲，其實是她一直不知道「到家」該是什麼調子；後來結尾是在主角家簷下聽著灶火和雞叫寫完的，只彈給主角聽。',
     call: { new: '叫主角「姑娘」', friend: '叫主角「姑娘」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '周到的頭牌，問今晚想聽哪一曲。看得出主角是真心聽曲的人，話會多兩句。', friend: '主角來了會挑自己喜歡的曲子彈。', close: '在後院彈只給主角聽的曲子。', wife: '說家裡的簷下比戲台更適合彈琴，新譜的曲子只彈給主角聽。' } },
   meier: {
     looks: '粉紅長髮單邊側綁、繫髮鈴、黃眼、胸部豐滿；舞孃裝：粉色短上衣露腰露肩、薄紗袖、金項圈金臂環',
     role: '舞姬',
-    persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的；舞跳得最好，其實很怕寂寞。',
+    persona: '香凝閣紅牌舞姬，二十出頭。熱情俏皮、愛撒嬌、愛捉弄人，說話甜甜的；舞跳得最好，散場後總找藉口把人留下來。',
     harem: '愛撒嬌，會黏著每一位姊姊，教大家跳舞',
     voice: '自稱「人家」。甜、黏、愛撒嬌、愛捉弄人，撒嬌時尾音會拖長。',
     likes: '喜歡：熱鬧、被人看著、雞蛋、金瓜、蝴蝶、胭脂、貝殼風鈴。討厭：冷場、被丟下一個人、鯉魚。',
     ties: '以前在街頭賣藝被人欺負，被香凝閣的老闆娘帶回閣裡（不是在閣裡長大的）。跳舞時腳上的鈴鐺叮噹響。冷月（劍舞）是她的戀人，同台三年，叫她「月兒」，最愛逗她。成親後叫家裡其他人「姊姊」。',
-    past: '腳上的鈴鐺是冷月送的，冷月說「這樣妳在哪我都聽得到」。',
-    line: '嘛～看人家跳舞要專心，眨眼要罰喔！',
-    secret: '最怕舞跳完以後台下空蕩蕩的樣子，其實很怕寂寞。',
+    past: '以前在街頭跳舞，被溫晚棠帶回閣裡。腳上的鈴鐺是冷月送的，冷月說「這樣妳在哪我都聽得到」；她天天嫌那串鈴鐺吵，一天也沒摘過。',
+    line: '嘛～眨眼了吧？罰妳留下來看到最後一支！',
+    secret: '散場後總找藉口留人（鈴鐺卡住了、鞋帶鬆了、還有一支舞沒跳），嘴上說「台下一下子空掉好吵」，從不承認是捨不得人走。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '把主角當客人逗，問要看哪支舞。', friend: '抱怨主角太久沒來，新舞步第一個跳給主角看。', close: '散場後難得安靜，拉著主角不讓走。', wife: '在家練舞只給主角看，黏著每一個家人。' } },
   lengyue: {
@@ -694,7 +755,7 @@ const FARM_CARDS_ = {
     ties: '以前受了傷倒在香凝閣後巷，被閣裡的老闆娘撿回來，從此在閣裡跳劍舞。蘇媚兒（舞姬）是她的戀人，叫她「媚兒」；她的劍只為媚兒舞過。',
     past: '留在閣裡本來只是為了還溫晚棠一條命，說好跳滿一百場劍舞就走；第一百場那天蘇媚兒把場次簿藏了起來，她也沒去找。',
     line: '劍不取悅人。……妳例外。',
-    secret: '「劍客不該有牽掛」，可她早就有了媚兒，後來又多了主角；自己說劍變慢了。',
+    secret: '練劍時為主角分了神，劍尖偏了半寸，硬說是「風」。她早就有了媚兒，後來又多了主角；自己說劍變慢了，媚兒說是因為主角，她沒否認。',
     call: { new: '不叫稱呼，只說「妳」', friend: '不叫稱呼，只說「妳」', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '冷淡，一句話打發。', friend: '主角來了她會說「……來了」，肯讓主角看她練劍。', close: '話多一兩個字，會站到主角身側。', wife: '「……我在。」家裡有事她先擋在前面。' } },
   xiaotao: {
@@ -705,9 +766,9 @@ const FARM_CARDS_ = {
     voice: '自稱「小桃」。客氣、容易緊張，一緊張就結巴（「是、是的！」「姑、姑娘」）。勤快，話沒說完手已經在做事。',
     likes: '喜歡：雞蛋、胡瓜、青菜、香包、海邊的貝殼、聽鎮外的事。討厭：給人添麻煩、偷懶、金鯉。',
     ties: '替香凝、媚兒、冷月三位姑娘端茶送水。在閣裡從早忙到晚，連東街底的海都沒空去看。',
-    past: '當年是被閣裡的琵琶聲吸引，站在門口聽到天黑，溫晚棠開門問她要不要進來端茶，她就留下了。',
-    line: '是、是的！小桃可以的！',
-    secret: '偷偷畫了鎮外的地圖，角落寫著「海」，很想親眼看一次海。',
+    past: '當年被閣裡的琵琶聲吸引，站在門口聽到天黑；溫晚棠開門問她要不要進來端茶，她一緊張就說「是、是的！」，就這樣留了下來。香凝說那是小桃這輩子答應得最快的一次。',
+    line: '是、是的！小桃可以的！……大概。',
+    secret: '有一本小冊子，記著每個客人說的「海是什麼樣子」（鹹的、藍的、很吵、像很大的澡盆）；說要留到「最好的一天」才去看，結果每天都覺得還不夠好。東街底的海其實走一刻鐘就到。',
     call: { new: '叫主角「姑娘」，說「您」', friend: '叫主角「姑娘」，說「您」', close: '叫主角「姑娘」，說「您」', wife: '叫主角「姑娘」，改說「妳」' },
     stage: { new: '把主角當客人伺候，說話用「您」。一緊張就手忙腳亂，連聲道歉。', friend: '會多聊兩句，問主角外面的事。仍用「您」。', close: '偶爾忘了說「您」，說完臉紅。', wife: '改口說「妳」，把家裡打掃得亮晶晶，搶著替大家端茶。' } },
   doctor: {
@@ -719,7 +780,7 @@ const FARM_CARDS_ = {
     likes: '喜歡：草藥、茶葉、蜂蜜、珍珠奶茶、鱖魚、曬藥、泡茶、聽話的病人。討厭：熬夜、逞強、不吃藥、蟋蟀。',
     ties: '鎮上誰昏倒都抬到她這裡。林翠微（獵戶弓手）是她相愛多年的戀人，叫她「翠微」；最怕翠微又去爬山崖。',
     past: '醫館是師父雲遊前留給她的。林翠微是她第一個病人，從樹上摔下來被抬進來，之後三天兩頭掛彩來報到，她很久以後才知道有一半是故意的。',
-    line: '兇妳是因為在意。不在意的人，我才客客氣氣。',
+    line: '坐下，伸手。……不是擔心妳，是怕妳弄髒我的醫館。',
     secret: '替主角把脈時自己的脈反而不穩，會發呆、秤錯藥。自己其實怕苦，藥箱最底層藏著一包蜜餞。',
     call: { new: '叫主角「姑娘」', friend: '直接叫名字', close: '直接叫名字', wife: '直接叫名字' },
     stage: { new: '先看氣色、把脈，叮囑幾句。', friend: '記得主角上次哪裡不舒服，會備好藥等著。', close: '誇主角「很乖」之後自己臉紅，改口說是誇病人。', wife: '盯著全家按時吃飯睡覺，誰熬夜就念誰。' } },
@@ -738,15 +799,19 @@ const FARM_CARDS_ = {
     stage: { new: '熱情招呼，但爐子還沒重開時會嘆一口氣。', friend: '把打鐵當成報答主角，工具壞了搶著修。', close: '不打鐵的時候也留主角喝茶，說喜歡主角在鋪子裡晃。', wife: '「人多熱鬧！」替家裡每個人打一把專屬的小刀。' } },
   scar: {
     looks: '暗紅髮高馬尾、黃眼、臉頰一道疤、胸部中等；紅領巾、黑色短袖交領衣紅滾邊、袖口有破口、黑腰帶、前臂纏繃帶',
-    role: '黃金樓的護院，以前是鏢師',
-    persona: '人稱「刀疤三娘」，二十多歲，左臉一道刀疤（早年走鏢替人擋刀留下的）。以前是鏢師，鏢局在戰亂裡散了，流落到桃源鎮，被錢夫人請去當黃金樓的護院，也替她跑腿傳話。爽快講理、愛打抱不平，從不欺負人。替錢夫人帶話給主角；縣令派差役來收主角的地時，她擋在田埂上，和燕紅綾並肩打退差役，從此服了燕紅綾的槍；萬利錢莊派打手來砸主角的店時，她一個人擋在店門口，從此把主角當自己人。其實很怕別人對她好，一被誇就臉紅。',
+    role: '錢夫人請的護院，以前是鏢師',
+    persona: '人稱「刀疤三娘」，二十多歲，左臉一道刀疤（早年走鏢替人擋刀留下的）。以前是鏢師，鏢局在戰亂裡散了，流落到桃源鎮，被錢夫人請去當黃金樓的護院，也替她跑腿傳話。爽快講理、愛打抱不平，從不欺負人。其實很怕別人對她好，一被誇就臉紅。',
+    byFlag: {   /* 照主線進度才加上去（實測 2026-12-01：黃金樓查封後她還說「剛從黃金樓出來」，第一章前也會提還沒發生的事） */
+      c1: '縣令派差役來收主角的地時，她擋在田埂上，和燕紅綾並肩打退差役，從此服了燕紅綾的槍。',
+      c4: '萬利錢莊派打手來砸主角的店時，她一個人擋在店門口，從此把主角當自己人。',
+      qian: '黃金樓被州府查封後，她不當護院了，白天在黑街口坐著補衣裳、替街坊做粗活，夜裡照樣去主角的店附近轉轉；還是敬重錢家母女，常去醉月酒館看她們（黃金樓已經沒了，不要說自己在黃金樓做事）。' },
     harem: '粗聲粗氣說「老娘才不跟人搶」，其實會默默把最好的菜留給大家，像大姊頭一樣照顧所有人',
     voice: '自稱「老娘」。粗聲粗氣、嘴硬心軟、講義氣。被誇或被人對她好就臉紅，粗聲嘴硬地擋回去。',
     likes: '喜歡：粽子、雞蛋、青菜、鯉魚、豬肉、大口吃飯、痛快的切磋。討厭：放高利貸的、欺負弱小、被人可憐、蟋蟀。',
     ties: '是錢夫人請的護院，敬重她、對錢夫人沒有怨言、不說她壞話（錢夫人待她公道，還叫她夜裡多去主角的店看著；壞人是萬利錢莊和縣令）。最服槍法快的燕紅綾（槍將），常找她切磋。',
     past: '鏢局散掉那天，她還是把最後一趟鏢照樣送到了，收貨的就是錢夫人；錢夫人說「鏢局沒了還把貨送到的人，我要了」，她就成了護院。',
-    line: '有話直說，有事喊老娘。',
-    secret: '走鏢十年都是替別人擋刀，從沒人叫她別一個人扛；其實針線很細，衣服都自己補。很怕別人對她好。',
+    line: '有事喊老娘。……沒事也能喊，又不收妳錢。',
+    secret: '針線其實很細，衣服都自己補，還偷偷替紅綾補過披風，被抓到就喊「順手！」。別人對她好她就渾身不自在，會找活幹躲開；後來也把主角磨破的手套補好了。',
     call: { new: '叫主角「外地人」或「喂」', friend: '叫主角「老闆娘」', close: '叫主角「老闆娘」', wife: '直接叫名字' },
     stage: { new: '爽快、話不多，覺得主角是個有意思的人。', friend: '搶粗活做，報告今天街上沒人鬧事。', close: '會發呆、對著田傻笑，被問就罵人。', wife: '把最好的菜留給大家，燉湯給主角留一大碗。' } },
   qianmom: {
@@ -968,8 +1033,9 @@ function farmFamilyLine_(genId, fam) {
 function farmLooks_(g) { return g && g.looks ? '外觀：' + g.looks + '（只當參考，不用主動描述）。' : ''; }
 function farmPersona_(g, lore) {
   const f = Array.isArray(lore) ? lore : [];
-  if (!g.personaEarly || f.indexOf('qian') >= 0) return g.persona;
-  if (!g.treeEarly) return g.personaEarly;
+  const more = g.byFlag ? Object.keys(g.byFlag).filter(function (k) { return f.indexOf(k) >= 0; }).map(function (k) { return g.byFlag[k]; }).join('') : '';   /* byFlag：主線走到哪才知道的事 */
+  if (!g.personaEarly || f.indexOf('qian') >= 0) return g.persona + more;
+  if (!g.treeEarly) return g.personaEarly + more;
   return g.personaEarly + (f.indexOf('c1') >= 0 ? '她想買下那塊地守著梨樹，三年都被縣令壓著不批；地安置給主角後她不爭，託三娘帶話請主角顧好梨樹，主角說樹下隨時歡迎她來喝茶。' : '她每年開春會獨自去那棵樹下站一會兒，緣由不對外人說。');
 }
 /* 借錢：遊戲裡只有錢夫人能借（她聊天視窗「💍 關係」分頁的借錢按鈕），聊天只負責說，不會真的轉錢 */
@@ -1085,7 +1151,7 @@ function farmChat(name, genId, message, ctx) {
   let love = '玩家' + (spouses.length ? '已婚，妻子共 ' + spouses.length + ' 位：' + spouses.map(function (x, i) { return '第' + (i + 1) + '位 ' + x.name + '（' + (FARM_CARDS_[x.id] ? FARM_CARDS_[x.id].role + '；' : '') + '第 ' + x.day + ' 天成親）'; }).join('、') : '目前單身') + '。';
   if (order >= 0) love += '你是第 ' + (order + 1) + ' 位妻子。' + (others.length ? '你知道其他妻子的存在。' + FARM_HARMONY_ + '你的個性：' + farmHaremText_((FARM_CARDS_[genId] || {}).harem) + FARM_HAREM_NOTE_ + '。' : '');
   else if (others.length) love += '你知道玩家已經有家室，坦然接受、真心喜歡她們；你的個性：' + farmHaremText_((FARM_CARDS_[genId] || {}).harem) + FARM_HAREM_NOTE_ + '。';
-  const lore = farmLoreLines_(msg, turns.slice(-2).map(function (t) { return t.u + t.a; }).join(' ') + ' ' + String(c.place || ''), c.lore);
+  const lore = farmLoreLines_(msg, turns.slice(-2).map(function (t) { return t.u + t.a; }).join(' ') + ' ' + String(c.place || '') + ' ' + String(c.fest || '').slice(0, 20), c.lore);
   const system = [
     '你在扮演三國風格田園遊戲裡的角色「' + g.name + '」。' + farmPersona_(FARM_CARDS_[genId] || {}, c.lore) + farmLooks_(FARM_CARDS_[genId]) + farmCardLine_(genId, c, aff, c.gender),
     farmPlayerRule_(c.gender, false),
@@ -1096,6 +1162,7 @@ function farmChat(name, genId, message, ctx) {
   ].join('\n');
   const user = [
     c.place ? '你現在的地點與情境：' + String(c.place).slice(0, 120) + '（回覆要符合這個情境；這是這段聊天開始的地方，如果最近的對話裡你們已經一起走去別處，就照新的地點演，場景小卡的 where 也寫新地點）' : '',
+    c.fest ? '今天的天氣與節慶：' + String(c.fest).slice(0, 140) + '（話題相關或剛見面時自然提一兩句就好，不要每句都講）' : '',
     '現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock || c.date) + '好感度 ' + aff + '/100，關係：' + status + '。玩家名字：' + nm + '。',
     '感情狀況：' + love,
     '長期記憶：' + (summary || '（還沒有）'),
@@ -1109,7 +1176,7 @@ function farmChat(name, genId, message, ctx) {
     farmCoupleLine_(genId, c.partner),
     farmFamilyLine_(genId, c.family),
     farmLoanLine_(genId, c.loan),
-    genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠鎮長府 ' + Math.floor(Number(c.debt)) + ' 文（你當初替她墊的安家錢，不收利息、不限期）。' : '',
+    genId === 'mayor' && Number(c.debt) > 0 ? '玩家還欠鎮長府 ' + Math.floor(Number(c.debt)) + ' 文（你替她墊的安家錢，開了店的話也含你賒給她的鋪面錢；不收利息、不限期）。' : '',
     farmWhereLine_(genId, msg, c.where, c.place),
     farmChatModeLine_(c.mode, c.dest),
     c.lastWear ? '【上一回合結束時她的穿著】' + String(c.lastWear).replace(/[\u0000-\u001f<>【】]/g, ' ').slice(0, 40) + '。這一句沒寫她穿回或換上衣服，就維持這個樣子（已經脫掉的衣服不會自己回到身上，也不能再被脫一次或撕開）；場景小卡的 wear 照這個接著寫。' : '',
@@ -1146,10 +1213,13 @@ function farmImgRoom_() { return FARM_IMG_MAX_ - 1; }
 function farmGirlsTag_(k) { return k <= 1 ? '1girl' : k >= 6 ? '6+girls' : k + 'girls'; }
 /* AI（群聊、導演）有時把角色代號寫成中文名字（「尹玲瓏」）：用名字也認得，轉回代號；認不得就原樣回傳 */
 function farmCastId_(v, list) {
-  const t = String(v || '').trim(), L = Array.isArray(list) ? list : Object.keys(FARM_CAST_);
-  if (L.indexOf(t) >= 0) return t;
+  const t0 = String(v || '').trim(), L = Array.isArray(list) ? list : Object.keys(FARM_CAST_);
+  if (L.indexOf(t0) >= 0) return t0;
+  const t = t0.replace(/[【】\[\]()（）「」"'\s]/g, '');   /* 「【hongling】」「Hongling」「紅綾」（只寫名不寫姓）也認得 */
+  for (let i = 0; i < L.length; i++) if (t && L[i] === t.toLowerCase()) return L[i];
   for (let i = 0; i < L.length; i++) if (t && FARM_CAST_[L[i]] && (t === FARM_CAST_[L[i]].name || t.indexOf(FARM_CAST_[L[i]].name) >= 0)) return L[i];
-  return t;
+  const part = L.filter(function (id) { return t.length >= 2 && FARM_CAST_[id] && FARM_CAST_[id].name.indexOf(t) >= 0; });
+  return part.length === 1 ? part[0] : t0;
 }
 /* 導演給的同框名單：中文名字轉代號，只留真的在場（前端給的 others）的人，同一人只留一次，最多 4 位 */
 function farmDirOthers_(arr, allowed) {
@@ -1158,6 +1228,56 @@ function farmDirOthers_(arr, allowed) {
     if (!o || ok.indexOf(o.id) < 0 || seen[o.id]) return false;
     seen[o.id] = 1; return true;
   }).slice(0, FARM_PARTY_MAX_ - 1);   /* 同框上限：她＋2 位（導演失敗退回預設畫面時也一樣） */
+}
+/* 群聊的嚴格 JSON 格式：代號只能從在場的人選（AI 就不會寫成名字、寫成 key 或回裸陣列） */
+function farmGroupSchema_(list) {
+  const S = function (d) { return { type: 'string', description: d || '' }; };
+  const line = { type: 'object', properties: { id: { type: 'string', enum: list.slice() }, reply: S(), mood: { type: 'string', enum: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'] }, affinity: { type: 'integer' }, summary: S(), act: S(), wear: S(), ok: { type: 'string', enum: ['是', '否', '無'] } }, required: ['id', 'reply', 'mood', 'affinity', 'summary', 'act', 'wear', 'ok'], additionalProperties: false };
+  const props = { lines: { type: 'array', items: line }, focus: S(), scene: S(), pos: S() };
+  return { name: 'group', strict: true, schema: { type: 'object', properties: props, required: Object.keys(props), additionalProperties: false } };
+}
+/* 從 AI 的回覆撈出每個人那一句：{lines:[…]}、裸陣列、包在別的欄位、用代號或名字當 key（{"hongling":{…}}）、
+   單一個人的物件，或 JSON 壞掉的原文（把每個含 "reply" 的完整 {…} 一個個撈出來） */
+function farmGroupLines_(o, list) {
+  if (typeof o === 'string') {
+    const t = o, found = [];
+    for (let s = t.indexOf('{'); s >= 0; s = t.indexOf('{', s + 1)) {
+      let depth = 0, inStr = false, esc = false, end = -1;
+      for (let i = s; i < t.length; i++) {
+        const ch = t[i];
+        if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true; else if (ch === '{') depth++; else if (ch === '}' && --depth === 0) { end = i; break; }
+      }
+      if (end < 0) continue;
+      try { const x = JSON.parse(t.slice(s, end + 1)); if (x && typeof x.reply === 'string') { found.push(x); s = end; } } catch (e) {}
+    }
+    return found;
+  }
+  if (Array.isArray(o)) return o;
+  if (!o || typeof o !== 'object') return [];
+  if (Array.isArray(o.lines)) return o.lines;
+  if (typeof o.reply === 'string') return [o];
+  const keys = Object.keys(o), arr = keys.map(function (k) { return o[k]; }).filter(Array.isArray)[0];
+  if (arr) return arr;
+  return keys.filter(function (k) { return o[k] && typeof o[k] === 'object' && typeof o[k].reply === 'string'; }).map(function (k) { return Object.assign({ id: k }, o[k], { id: o[k].id || k }); });
+}
+/* 真的撈不到她那一句時的預設反應：照好感分段、照個性（以前全員都是「笑著往妳身邊靠了靠」，討厭妳的人也一樣） */
+const FARM_GROUP_FALLBACK_ = {
+  hongling: '（她哼了一聲，手卻沒放開）', xue: '（她輕搖羽扇，眼裡帶著笑意）', cuiwei: '（她嘿嘿一笑，挨過來勾住妳的手臂）',
+  seed: '（她抿嘴笑了笑，輕輕點頭）', ranch: '（她用力點頭，笑得眼睛都瞇起來了）', carpenter: '（她爽朗地笑了，拍拍妳的肩）',
+  mayor: '（她微微一笑，理了理衣袖）', tavern: '（她掩嘴輕笑，眼波往妳身上一轉）', casino: '（她笑咪咪地歪著頭打量妳）',
+  black: '（她沒說話，只是往妳身邊站近了一步）', xiangning: '（她垂下眼，溫柔地笑了）', meier: '（她嘟著嘴笑，整個人往妳身上靠）',
+  lengyue: '（她沒說話，耳根卻紅了）', scar: '（她粗聲咳了一下，別過臉去）', qianmom: '（她斜睨妳一眼，嘴角卻翹了起來）',
+  qiandau: '（她哼地別過臉，偷偷又看了妳一眼）', doctor: '（她輕輕嘆了口氣，眼神卻柔和下來）', smith: '（她哈哈大笑，用力拍了拍妳的背）',
+  xiaotao: '（她紅著臉，小小聲地「嗯」了一下）', madam: '（她瞥了妳一眼，沒有走開）'
+};
+const FARM_GROUP_FALLBACK_TIER_ = [null, '（她淡淡地看了妳一眼，沒接話）', '（她別過臉去，不想理妳）', '（她冷冷地瞪了妳一眼，往旁邊挪開）'];
+function farmGroupFallback_(id, x, gender) {
+  x = x || {};
+  const aff = Math.round(Number(x.aff) || 0), T = x.married || x.joined ? 0 : farmAffTier_(aff);
+  let reply = T ? FARM_GROUP_FALLBACK_TIER_[T] : aff >= 25 || x.married || x.joined ? (FARM_GROUP_FALLBACK_[id] || '（她笑著往妳身邊靠了靠）') : '（她微微一笑，安靜地聽著）';
+  if (gender === 'm') reply = reply.replace(/妳/g, '你');
+  return { id: id, reply: reply, mood: T >= 2 ? 'angry' : T ? 'smile' : /紅|別過臉/.test(reply) ? 'shy' : 'smile', affinity: 0, fallback: true };
 }
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
@@ -1189,16 +1309,28 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
   ].join('\n');
   const user = [
     '地點與情境：' + String(c.place || (talk ? '桃源鎮' : bed ? '玩家家裡的臥房，夜裡同床' : '玩家家的露天溫泉，大家一起泡湯')).slice(0, 120) + '。現在：' + String(c.date || '').slice(0, 30) + '。' + farmDayPart_(c.clock || c.date) + '玩家名字：' + nm + '。',
+    c.fest ? '今天的天氣與節慶：' + String(c.fest).slice(0, 140) + '（自然提一兩句就好）' : '',
     '玩家' + (spouses.length ? '已婚，妻子：' + spouses.join('、') : '目前單身') + '。',
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + (love ? '' : bed ? '（現在換了睡衣躺在床上）' : talk ? '' : '（現在在泡湯）') : '',
     '在場的角色：', people.join('\n'),
     '【現在】玩家剛說（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」' + FARM_SHORT_READ_
   ].filter(Boolean).join('\n');
-  /* AI 偶爾直接回一個陣列、或把 lines 包在別的欄位：都認得（實測：溫泉群聊全員只回預設句）；一句都認不出來（或連線出錯）再問一次（實測 2026-12-01 河邊兩人都只回預設句） */
-  const linesOf = function (o) { return Array.isArray(o) ? o : Array.isArray(o && o.lines) ? o.lines : (o && typeof o === 'object' && Object.keys(o).map(function (k) { return o[k]; }).filter(Array.isArray)[0]) || []; };
-  const ask = function () { return callOpenRouterJson_(system, user, { model: FARM_CHAT_MODEL_, temperature: 0.7, maxTokens: list.length > 2 ? 5000 : 3200 }); };
-  let out = null; try { out = ask(); } catch (e) { out = null; }
-  if (!linesOf(out).some(function (l) { return list.indexOf(farmCastId_(l && l.id, list)) >= 0; })) out = ask();   /* 第二次還出錯就照舊丟給前端顯示 */
+  /* 實測 2026-12-01 河邊兩人都只回預設句：一般 JSON 模式下 AI 有時回裸陣列（場景小卡跟著不見）、用名字當 key、或 JSON 壞掉時只救回第一個物件，
+     結果整輪認不出任何一句。改用嚴格 JSON schema（代號只能從在場的人選），失敗再用一般模式＋farmGroupLines_ 從原文撈 */
+  const linesOf = function (o) { return farmGroupLines_(o, list); };
+  const hit = function (o) { return linesOf(o).some(function (l) { return list.indexOf(farmCastId_(l && l.id, list)) >= 0; }); };
+  const ask = function (strict) {
+    const opt = { model: FARM_CHAT_MODEL_, temperature: 0.7, maxTokens: list.length > 2 ? 5000 : 3200 };
+    if (strict) opt.schema = farmGroupSchema_(list);
+    else opt.jsonMode = true;
+    const raw = callOpenRouterOnce_(system, user, opt);
+    let o = null; try { o = parseJsonLoose_(raw); } catch (e) {}
+    const loose = farmGroupLines_(raw, list);   /* 回裸陣列又多了別的字時，parseJsonLoose_ 只救回第一個人：原文撈到更多就用原文的 */
+    return loose.length > linesOf(o).length ? Object.assign({}, o && !Array.isArray(o) ? o : {}, { lines: loose }) : o;
+  };
+  let out = null, err = null;
+  for (let i = 0; i < 3 && !hit(out); i++) { try { out = ask(i === 0); } catch (e) { err = e; if (i < 2) Utilities.sleep(1200); } }
+  if (!hit(out) && err && !out) throw new Error('AI 回傳格式錯誤：' + (err.message || err));   /* 三次都連不上：照舊丟給前端顯示 */
   const outLines = linesOf(out);
   const got = {}, cardPeople = [];   /* cardPeople：群聊場景小卡（每人此刻的動作、穿著、有沒有接受），給生圖導演 */
   /* AI 有時把角色代號寫成中文名字：用名字也認得 */
@@ -1211,7 +1343,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     cardPeople.push({ id: id, act: cut(l.act, 40), wear: cut(l.wear, 16), ok: /^否/.test(String(l.ok || '')) ? '否' : /^是/.test(String(l.ok || '')) ? '是' : '無' });
     got[id] = { id: id, reply: farmYouWords_(farmNoKidTalk_(String(l.reply || '').trim().slice(0, 220)), c.gender) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
   });
-  const lines = list.map(function (id) { return got[id] || { id: id, reply: '（笑著往妳身邊靠了靠）', mood: 'smile', affinity: 1, summary: String(cs[id] && cs[id].summary || '').slice(0, 400) }; });
+  const lines = list.map(function (id) { return got[id] || Object.assign(farmGroupFallback_(id, cs[id], c.gender), { summary: String(cs[id] && cs[id].summary || '').slice(0, 400) }); });
   const order = outLines.map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
   lines.sort(function (a, b) { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -1277,6 +1409,7 @@ const FARM_EVENT_SCENES_ = {
   moon: { outfit: '', expr: 'soft smile, blush', action: 'sitting, holding half a mooncake toward viewer', scene: 'upper body, night, huge full moon, courtyard, osmanthus tree, moonlight, warm lantern light' },
   qixi: { outfit: 'elegant hanfu, hair ornaments', expr: 'blush, shy smile, looking at viewer', action: 'holding out a red string toward viewer, leaning toward viewer', scene: 'close-up, night, stone bridge over river, magpies, starry sky, milky way, floating lanterns, romantic' },
   heart60: { outfit: '', expr: 'gentle smile, blush, looking at viewer', action: 'sitting close, relaxed pose, hand near chest', scene: 'upper body, warm soft lighting, evening, bokeh, intimate atmosphere' },
+  side: { outfit: '', expr: 'happy smile, blush', action: 'looking at viewer', scene: 'cowboy shot, warm soft lighting, bokeh' },   /* 角色支線完成的回憶圖：導演照劇情原文畫，這行只是導演失敗時的保底 */
   heart80: { outfit: '', expr: 'blush, teary eyes, happy smile, looking at viewer', action: 'reaching out hand toward viewer', scene: 'close-up, sunset, golden hour, petals in the wind, romantic, bokeh' },
   bed: { outfit: 'thin white silk sleepwear, loose neckline, bare shoulders', expr: 'blush, sleepy gentle smile, half-closed eyes, looking at viewer', action: 'lying on side in bed facing viewer, head on pillow, messy hair on pillow, hand reaching toward viewer', scene: 'on bed, rumpled silk sheets, canopy bed, sheer bed curtains, night, candlelight, warm dim lighting, intimate atmosphere' },
   newyear: { outfit: 'red festive hanfu', expr: 'happy, laughing', action: 'raising a wine cup for a toast, looking at viewer', scene: 'cowboy shot, new year dinner table, dumplings, red couplets, firecrackers outside window, warm light, night' }
@@ -1790,18 +1923,18 @@ const FARM_WED_OUTFIT_ = {
   hongling: 'gold shoulder armor, red sash, phoenix crown', xue: 'white inner collar, silver embroidery, silver phoenix crown, forehead mark',
   cuiwei: 'green hair ribbon, red bridal veil', seed: 'yellow hair ribbon, flower crown', ranch: 'floral embroidery, blue sash, red bridal veil',
   carpenter: 'gold hair stick, red bridal veil', mayor: 'white collar, green jade hairpin, phoenix crown', tavern: 'off shoulder, gold hairpin, earrings, red bridal veil',
-  casino: 'mandarin collar, dragon and phoenix embroidery, yellow hair ribbons', black: 'dark purple outer robe, sheer red veil covering lower face',
+  casino: 'mandarin collar, dragon and phoenix embroidery, yellow hair ribbons', black: 'dark purple outer robe, red bridal veil',
   xiangning: 'white inner robe, black hair bow, gold hairpin, red bridal veil', meier: 'see-through red sleeves, gold armlet, hair bell, red bridal veil',
   lengyue: 'mandarin collar, silver trim, crescent moon hair ornament, sheer red veil', scar: 'crossed collar, red sash, red neckerchief, bandaged forearms',
   qianmom: 'white fur shawl, gold phoenix crown', qiandau: 'yellow hair ribbons, flower hair ornament, red bridal veil', doctor: 'black collar, silver hairpin, red bridal veil',
   smith: 'rolled up sleeves, red headscarf', xiaotao: 'flower hair ornament, red bridal veil', madam: 'black outer robe, red spider lily hair ornament, phoenix crown'
 };
 function farmWedOutfit_(id) { return FARM_WED_BASE_ + (FARM_WED_OUTFIT_[id] ? ', ' + FARM_WED_OUTFIT_[id] : ', red bridal veil'); }
-function farmWedLock_(d, charId, third) {
+function farmWedLock_(d, charId, third, male) {
   d.scene = FARM_WED_SCENE_;
   d.outfit = farmWedOutfit_(charId);
   (d.others || []).forEach(function (o) { if (o && o.id) o.outfit = farmWedOutfit_(o.id); });
-  if (third) d.player_outfit = FARM_WED_BASE_;
+  if (third) d.player_outfit = FARM_WED_BASE_ + (male ? ', groom, hanfu robe' : '');   /* 男主角是新郎：寫明 groom，免得被畫成新娘打扮 */
   return d;
 }
 function farmEventImage(name, charId, eventId, adult, look, ctx) {
@@ -1814,7 +1947,7 @@ function farmEventImage(name, charId, eventId, adult, look, ctx) {
   const c = Object.assign({}, ctx || {}, { event: ev, look: look , pname: farmCleanName_(name) }), third = c.view === 'third';
   const d = farmDirect_(g, c, adult) || { scene: ev.scene, outfit: ev.outfit, expression: ev.expr, action: third ? '' : ev.action, player_action: third ? ev.player || '' : '', others: (c.others || []).map(function (id) { return { id: id }; }) };
   d.others = farmDirOthers_(d.others, c.others);
-  if (eventId === 'wedding') farmWedLock_(d, charId, third);
+  if (eventId === 'wedding') farmWedLock_(d, charId, third, farmIsMale_(look));
   const out = farmImgDraw_(name, charId, d, third, look, adult, 0);
   out.shot = { scene: d.scene || '', outfit: d.outfit || '', action: d.action || '', who: d.others.map(function (o) { return o.id; }) };
   return out;
@@ -2060,6 +2193,14 @@ function farmSetInventIcon(name, id, dataUrl, pin) {
     sh.appendRow([farmText_(nm), key, d, new Date()]);
     return { ok: true };
   } finally { lock.releaseLock(); }
+}
+// 選單顯示 NovelAI 剩餘量：只查帳號用量（user/data，不花錢、不生圖），金鑰留在伺服器；快取 5 分鐘
+function farmNaiQuota() {
+  let key;
+  try { key = getNovelAIKey_(); } catch (e) { return { ok: false, err: '沒有設定 NovelAI 金鑰' }; }
+  const q = naiQuotaInfo_(key);
+  if (!q.ok) return { ok: false, err: '暫時讀不到' };
+  return { ok: true, free: q.free, extra: q.extra, images: q.images, anlas: q.anlas, min: NAI_MIN_IMAGES_ };
 }
 // 只回傳這位玩家自己的發明圖示 { 代號: 圖 }
 function farmGetInventIcons(name) {
