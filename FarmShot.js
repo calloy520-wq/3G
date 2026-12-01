@@ -12,7 +12,7 @@ const FARM_SHOT_HOLD_ = ['princess', 'piggyback', 'lap', 'straddle', 'wall', 'ar
 const FARM_SHOT_GEST_ = ['forehead', 'nuzzle', 'whisper', 'chin', 'cup', 'fingers', 'feed', 'wipe', 'wash', 'dry', 'massage', 'tuck'];
 /* talk（沒有接觸）的細項：她自己的招牌姿勢 */
 const FARM_SHOT_SOLO_ = ['bathout', 'stretch', 'beckon', 'prone', 'dance', 'lookback'];
-const FARM_SHOT_SOLO_TAGS_ = { bathout: 'after bath, wet hair, wet skin, steam, towel around neck, standing', stretch: 'stretching, arms up, arched back, one eye closed, standing', beckon: 'lying on side, on bed, beckoning, outstretched hand, come hither',
+const FARM_SHOT_SOLO_TAGS_ = { bathout: 'after bath, wet hair, wet skin, steam, towel around neck, holding towel, standing', stretch: 'stretching, arms up, arched back, one eye closed, standing', beckon: 'lying on side, on bed, beckoning, outstretched hand, come hither',
   prone: 'lying on stomach, on bed, legs up, feet up, chin rest, head rest', dance: 'dancing, arms up, twirling, dynamic pose', lookback: 'from behind, looking back, back, head turn, standing' };
 const FARM_SHOT_SOLO_EYES_ = { bathout: 'upper body', stretch: 'cowboy shot', beckon: 'upper body', prone: 'full body, from side', dance: 'full body', lookback: 'upper body, from behind' };
 const FARM_SHOT_SOLO_RE_ = [[/剛(洗完|泡完|出浴|洗好)|出浴/, 'bathout'], [/伸.{0,2}懶腰/, 'stretch'], [/招手|勾.{0,2}手指/, 'beckon'], [/趴.{0,8}[翹晃踢].{0,4}[腳腿]/, 'prone'], [/跳.{0,4}舞|起舞|舞一曲|獻舞/, 'dance'], [/回眸|回頭看/, 'lookback']];
@@ -573,7 +573,7 @@ function farmShotThird_(s, ctx, look) {
   } else {   /* 一般畫面：面對面說話，各做各的 */
     const ov = s.stage === 'lie' && s.over !== 'none', up = 'on top, leaning forward, looking down at another', down = 'lying on back, on bed, looking up at another';   /* 躺著一上一下只是對看：上面的人撐著、下面的人仰躺 */
     const soloT = !ov && FARM_SHOT_SOLO_TAGS_[s.how] ? FARM_SHOT_SOLO_TAGS_[s.how].replace(/from behind, /, '') : '';   /* 她自己的姿勢：玩家固定站／坐著看、離她遠一點，她的動作不帶對象（r17） */
-    const hx = extra2 ? 0.38 : extra ? 0.25 : soloT ? 0.3 : 0.35, px = extra2 ? 0.62 : extra ? 0.5 : soloT ? 0.75 : 0.65;
+    const hx = extra2 ? 0.38 : extra ? 0.25 : soloT ? (s.how === 'bathout' ? 0.25 : 0.3) : 0.35, px = extra2 ? 0.62 : extra ? 0.5 : soloT ? (s.how === 'bathout' ? 0.82 : 0.75) : 0.65;
     chars.push({ prompt: 'girl, ' + herLine(lead, ov ? farmShotJoin_(s.over === 'her' ? up : down, lead.pose) : soloT ? farmShotJoin_(soloT, lead.pose) : farmShotJoin_(stage, lead.pose, 'facing another, looking at another')), look: FARM_CAST_[lead.id].look, center: ov ? { x: s.over === 'her' ? 0.45 : 0.55, y: s.over === 'her' ? 0.5 : 0.7 } : { x: hx, y: 0.5 } });
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + playerLine(ov ? (s.over === 'her' ? down : up) : soloT ? farmShotJoin_(/^(beckon|prone)$/.test(s.how) ? 'sitting' : 'standing', 'watching, looking at another, arms at sides') : farmShotJoin_(stage, 'facing another, looking at another')), look: male ? '' : farmPlayerBody_(look), male: male, center: ov ? { x: s.over === 'her' ? 0.55 : 0.45, y: s.over === 'her' ? 0.7 : 0.5 } : { x: px, y: 0.5 } });
     if (extra) chars.push({ prompt: 'girl, ' + herLine(extra, beside(extra)), look: FARM_CAST_[extra.id].look, center: sideAt(extra, extra2 ? 0.88 : 0.75) });
