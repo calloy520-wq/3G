@@ -1900,6 +1900,15 @@ test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換�
   assert.ok(/data-fest="give"/.test(html) && /festMark\('newyear_give'\)/.test(html), '新春：玩家發紅包');
 });
 
+test('FarmServer.js 狄三娘照主線進度：黃金樓查封後不再說在黃金樓做事、第一章前不提還沒發生的事', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8');
+  const card = src.slice(src.indexOf('\n  scar: {', src.indexOf('const FARM_CARDS_')), src.indexOf('\n  qianmom: {', src.indexOf('const FARM_CARDS_')));
+  const persona = (card.match(/\n    persona: '([^']*)'/) || [])[1] || '';
+  assert.ok(persona && !/差役|砸主角的店/.test(persona), '人設本體不含第一、四章的事');
+  assert.ok(/byFlag: \{/.test(card) && /c1: '/.test(card) && /c4: '/.test(card) && /qian: '[^']*不當護院/.test(card), 'byFlag 補上');
+  assert.ok(/const more = g\.byFlag/.test(src) && /return g\.persona \+ more;/.test(src), 'farmPersona_ 會接 byFlag');
+});
+
 test('Farm.html 鎮主建設：當上鎮主才出現、每項一次、存檔相容、人口加成', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const tw = html.slice(html.indexOf('var TOWN_WORKS = {'), html.indexOf('function townWorkPop()'));
