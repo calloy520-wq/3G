@@ -771,7 +771,7 @@
     craft: { 2: '巧手：之後開放現代配方', 5: '做東西更快更省材料', 10: '天工開物' }
   };
   function skillLv(k) { var xp = (S.skills && S.skills[k]) || 0, lv = 1; while (lv < 10 && xp >= XP_NEED[lv + 1]) lv++; return lv; }
-  var BANNERS = [];
+  var BANNERS = [], BAN_GEN = 0;
   function gainXp(k, n) {
     if (!S.skills) S.skills = {};
     var before = skillLv(k); S.skills[k] = (S.skills[k] || 0) + n;
@@ -779,6 +779,8 @@
     for (var lv = before + 1; lv <= after; lv++) banner(SKILLS[k].ic + ' ' + SKILLS[k].name + ' 升到 ' + lv + ' 級！', SKILL_PERKS[k][lv] || '熟練度提升');
   }
   function banner(title, sub) {
+    var vl = document.getElementById('veil'), pic = vl && !vl.hidden && document.querySelector('#evPic[data-fixed]'), txt = pic && pic.nextElementSibling;
+    if (txt) { txt.innerHTML += '<br><br><b>' + esc(gx(title)) + '</b>' + (sub ? '・' + esc(gx(sub)) : ''); return; }   /* 大圖開著時不浮在圖上，寫進字幕 */
     BANNERS.push([gx(title), gx(sub)]);
     if (BANNERS.length === 1) showBanner();
   }
@@ -786,7 +788,7 @@
     var b = BANNERS[0], el = document.getElementById('banner'); if (!b || !el) return;
     el.innerHTML = '<b>' + esc(b[0]) + '</b>' + (b[1] ? '<span>' + esc(b[1]) + '</span>' : '');
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    setTimeout(function () { BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
+    var gen = ++BAN_GEN; setTimeout(function () { if (gen !== BAN_GEN) return; BANNERS.shift(); if (BANNERS.length) showBanner(); }, 2700);
   }
   function stamMax() { return 100 + (S.vigor || 0) * 10 + (spouseIs('doctor') ? 20 : 0) + Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10 + stamBonus(); }
   /* 其他提高體力上限的路：農耕 5、10 級各 +10；每種補品第一次吃 +5；每個節慶第一次參加 +5 */
@@ -1894,7 +1896,8 @@
     ], function () {
       st.qianFell = 1; gstate('qianmom').met = true; gstate('qiandau').met = true; addAff('qianmom', 10); addAff('qiandau', 10);
       storyDone('支線　梨樹下的母女：為扳倒縣令賠上黃金樓的錢夫人和錢寶兒，在酒館重新開始');
-      banner('📜 支線完成', '錢夫人、錢寶兒可以認識、邀請、結婚了');
+      banner('📜 支線完成', '錢夫人、錢寶兒好感 +10');
+      storyPanel({ place: '醉月酒館裡，錢金鈴坐在桌邊打算盤記帳，錢寶兒端著茶盤嘴硬臉紅', time: '傍晚', others: ['qiandau'] }, 'qianmom', 'feast', '梨樹下的母女', '黃金樓沒了，錢家母女在醉月酒館重新開始。<br><br>（錢夫人、錢寶兒可以認識、邀請、結婚了。）', 'cg/qian.webp');
     });
   }
   function storyEnding() {
@@ -2035,7 +2038,13 @@
   var LAST_CUT = null;
   /* 主線事件圖：用劇情裡的地點、時間、同框的人，不要用角色當下散步的地點（導演實測 2026-11-29） */
   var STORY_AT = null, EV_SHOT = null;
-  function storyPanel(at, id, ev, title, text, fixed, btns) { STORY_AT = at; eventPanel(id, ev, title, text, btns, fixed); STORY_AT = null; }   /* 章節結尾：fixed＝預先畫好的大圖 assets/cg/ */
+  function storyPanel(at, id, ev, title, text, fixed, btns) {
+    if (fixed && BANNERS.length) {   /* 有大圖時「第○章完成」不浮在圖上，改寫進字幕 */
+      text = BANNERS.map(function (b) { return '<b>' + esc(b[0]) + '</b>' + (b[1] ? '・' + esc(b[1]) : ''); }).join('<br>') + '<br>' + text;
+      BANNERS.length = 0; BAN_GEN++; var el = document.getElementById('banner'); if (el) el.classList.remove('show');
+    }
+    STORY_AT = at; eventPanel(id, ev, title, text, btns, fixed); STORY_AT = null;
+  }   /* 章節結尾：fixed＝預先畫好的大圖 assets/cg/ */
   function cutText(lines) {
     return lines.map(function (L) {
       if (L.title) return '【' + L.title + '】' + (L.t || '');
@@ -2201,7 +2210,7 @@
     ], function () {
       st.step = 'c4_wait'; st.at = S.day + 4; st.fame = 1; S.rep = (S.rep || 0) + 10; addAff('mayor', 10);
       storyDone('第三章　大小姐的醋意：試吃會收服了吃醋的錢寶兒'); gstate('qiandau').met = true;
-      banner('📜 第三章完成', '店鋪名氣大增：客人永久 +20%・聲望 +10');
+      banner('📜 第三章完成', '聲望 +10');
       storyPanel({ place: '里長府前的廣場，妳的店辦試吃會，桌上擺滿妳做的點心', time: '白天', others: ['qiandau', 'seed'] }, 'mayor', 'feast', '試吃會大成功', '人群裡有人喊：「老闆娘，明天還有嗎？」全場都笑了。<br><br>（店裡客人永久 +20%。）', 'cg/ch3.webp');
     });
   }
@@ -2214,6 +2223,7 @@
     ], function () { st.step = 'c4_fight'; toast('📜 找同伴，到里長府集合'); });
   }
   /* 第四章：玩家自己挑帶誰去守店，每個人打法和台詞不同；守店的人好感 +15 */
+  var C4_CG = ['hongling', 'xue', 'cuiwei', 'lengyue', 'smith', 'doctor', 'seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'qianmom', 'qiandau', 'xiaotao', 'madam'];   /* 第四章結尾大圖：每位可能同行的人各一張（assets/cg/ch4-<id>.webp），清單外的用三娘單人 ch4.webp */
   var C4_STYLE = {
     hongling: ['錢莊的狗腿子們，本將的槍好久沒開葷了！', '紅纓長槍一掃，打手們像落葉一樣飛了出去，連屋簷上的瓦片都震了下來。'],
     xue: ['二十人？以寡擊眾，兵法云：攻其不備。', '司徒雪羽扇輕搖，指揮三娘和街坊從巷口兩側包抄，打手們還沒看清楚，就自己撞成一團。'],
@@ -2256,8 +2266,8 @@
     ], function () {
       st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘成了自己人');
-      banner('📜 第四章完成', '可以和三娘聊天、邀請、結婚了');
-      storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下，刀疤三娘把木棍扛在肩上站在門邊，臉紅別開頭', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。<br><br>（可以和三娘聊天、邀請她加入幫忙、甚至結婚了。）', 'cg/ch4.webp');
+      banner('📜 第四章完成', '聲望 +10・' + nm + '好感 +15');
+      storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下，刀疤三娘把木棍扛在肩上站在門邊，臉紅別開頭', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。<br><br>（可以和三娘聊天、邀請她加入幫忙、甚至結婚了。）', (C4_CG.indexOf(pal) >= 0 ? 'cg/ch4-' + pal + '.webp' : 'cg/ch4.webp'));
     });
   }
   function storyC5() {
@@ -2290,7 +2300,7 @@
     ], function () {
       st.step = 'c6_deeds'; st.c6at = S.day + 2; S.rep = (S.rep || 0) + 15; addAff('mayor', 15);
       storyDone('第五章　縣令的算盤：州府撤了縣令，准許收購地契');
-      banner('📜 第五章完成', '解鎖：收購地契（里長府）');
+      banner('📜 第五章完成', '聲望 +15・程婉好感 +15');
       storyPanel({ place: '里長府大堂，程婉手上拿著州府蓋大紅官印的批文', time: '白天', others: [] }, 'mayor', 'feast', '州府的批文', '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳拿命拚來的。」<br><br>（到里長府可以收購地契，每天收租。買下全部，就是桃源鎮主。）', 'cg/ch5.webp');
     });
   }
@@ -4862,7 +4872,7 @@
   function eventPanel(id, ev, title, text, btns, fixed) {   /* fixed：預先畫好的固定事件圖（assets/ 底下的路徑），不即時生圖 */
     var g = CAST[id], img = fixed ? ROOT + fixed : genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
     var draw = !fixed && imgOn() && HAS_GAS;
-    showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" title="點一下放大" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
+    showPanel('<h2>' + title + '</h2><div id="evPic"' + (fixed ? ' data-fixed="1"' : '') + ' style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" title="點一下放大" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
       (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
     if (!draw) return;
     (function go(tries) { google.script.run.withSuccessHandler(function (res) {
