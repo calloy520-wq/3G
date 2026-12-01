@@ -41,7 +41,18 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
-遊戲生圖：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`＋導演寫的＋`FARM_CAST_` 的 look（3～4 個特徵＋胸部大小）＋`FARM_IMG_TAIL_`」，不用 Api 的共用畫風組與品質詞（Alsea：越少越好）。負面詞只有 `FARM_IMG_UC_`＋擋童顏 `FARM_IMG_YOUNG_UC_`。同框兩人髮色相同時 `farmHairApart_` 互擋髮型髮飾、各自加權 1.3。場景小卡的全裸、誰動手（`doer`）由 `farmCardFacts_` 用英文講給導演。導演出來後只做固定校正：`farmNude_`、`farmEyesAngle_`、`farmFaceViewer_`、`farmNoIds_`、兩人同一直線時左右錯開。成人模式關閉由 `Api.js` 拿掉裸露標籤。
+遊戲生圖：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`＋導演寫的＋`FARM_CAST_` 的 look（3～4 個特徵＋胸部大小；穿平常衣服且不親密時再接 `gear` 招牌配件，`farmGear_`）＋`FARM_IMG_TAIL_`」，不用 Api 的共用畫風組與品質詞（Alsea：越少越好）。負面詞只有 `FARM_IMG_UC_`＋擋童顏 `FARM_IMG_YOUNG_UC_`。同框兩人髮色相同時 `farmHairApart_` 互擋髮型髮飾、各自加權 1.3。場景小卡的全裸、誰動手（`doer`）由 `farmCardFacts_` 用英文講給導演。導演出來後只做固定校正：`farmNude_`、`farmEyesAngle_`、`farmFaceViewer_`、`farmNoIds_`、兩人同一直線時左右錯開。成人模式關閉由 `Api.js` 拿掉裸露標籤。
+
+### 4.3 生圖導演（選擇題版，`FarmShot.js`）
+- 流程：聊天 AI（回覆＋場景小卡，群聊也有小卡 `card.people`／`focus`）→ `farmShot_`（Gemini 只做選擇題，嚴格 JSON schema：鏡頭 talk／hug／rest／touch／other、誰動手、部位、前後上下、站坐躺水、每人角色與穿著）→ `farmShotPrompt_` 依鏡頭套模板（第一人稱 `farmShotPov_`、第三人稱 `farmShotThird_` 各自獨立）。
+- 導演不寫長相、不寫動作標籤；只有背景 `bg`、手上的事 `pose`、特殊服裝 `wear_tags` 三格自由寫，且會過濾。角色只能從在場名單的代號選，漏人自動補回。
+- **清單外（`other`：性行為、清單外部位、脫衣等）與導演失敗，整張圖退回舊導演 `farmDirect_`，舊流程不刪不改。** 開關 `FARM_SHOT_ON_`（`FarmServer.js`）。
+- touch 的 `by`：mouth（親）／tongue（舔）／nose／hand；部位含腋下、小腿、腳。背後抱＋手揉胸口＝touch/hand/chest/behind。小卡 `head` 寫誰枕誰的腿就強制膝枕。
+- 多人：大家做同一件事（一起舌吻、一起依偎）＝`same`；只有一對在互動、其他人看＝`near`；旁人自己另外對玩家做事（貼著、抱、從背後抱、撫摸）＝`near`＋`own`，各畫各的。不要把多人互動改成只剩兩人。
+- 擴充姿勢的做法：先選大類再填細項 `how`：`hold`（公主抱、揹、坐腿上、跨坐、壁咚、挽手臂）、`touch`（額頭貼額頭、蹭臉、悄悄話、托下巴、捧臉、十指交扣、餵、擦、洗背洗頭、擦頭髮、按摩、蓋被）、`rest`（枕手臂）、`talk`（出浴、伸懶腰、招手、趴著翹腳、跳舞、回眸）。玩家的話有明確字眼時由 GAS 直接定細項與誰動手，不靠模型猜。拿不準一樣選 other 走舊導演。
+- 口對口 `farmFeedKind_`（FarmShot.js）：玩家打的字有「餵口水／口對口餵藥／嚼碎餵」而且導演判成接吻時，換成對應姿勢（餵口水＝她俯身垂下口水；玩家餵她＝她仰躺張嘴）。只看玩家的話，地點不會自己觸發。
+- 保險 `FARM_SHOT_SEX_RE_`：這一句出現性交、口交、性器官字眼就不問選擇題導演、直接走舊導演。**名單只放真正的性行為字眼**，全裸、舌吻、摸舔胸、同床、共浴、事後不要加進去（加了會讓一般親密場景退回舊導演）。
+- 只測文字不出圖：`node tools/shot-test.js [--only 關鍵字,關鍵字] [--view pov|third] [--n 2]`（題庫 `tools/shot-cases.json`，逐格比對導演選的對不對）。出圖照舊用 `tools/story-img.js`。
 
 ### 4.4 多人同框
 - 實測上限：6 人穩、10 人用官方寫法全對、19 人只畫出 16～17 人；遊戲同框建議她＋4 位以內。小特徵（髮飾、鈴鐺、那撮白髮）容易漏或跳到隔壁人頭上，挑髮色差最大的組合最穩。
@@ -97,6 +108,8 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 
 ### 4.8 遊戲內自動生的圖（程式裡，改程式才會變）
 - 聊天圖、事件圖：`FarmServer.js` 的 `farmChatImage`／`farmEventImage`，先經 AI 導演 `farmDirect_` 決定構圖服裝，規則見 `CLAUDE.md` 底線規則第 4 條。
+- 聊天分類（2026-12-01）：一對一聊天分 💬閒聊／🚶約會（好感 30）／💕調情（50）／🔥親密（80，且只在成人模式開啟時出現；已成婚不鎖），🎁送禮在好感列旁；結果只顯示 💗／💔；自動生圖只在調情、親密與約會剛到地點（紀念照），閒聊與約會中按 📷 才畫；快捷話題收在 💡，前端 `chatModeHtml`；類別以 `ctx.mode` 傳給 `farmChat`（`farmChatModeLine_`，非閒聊時回 `ok` 是否答應，只在背後用、不顯示給玩家）與導演（`farmDirModeLine_`）。約會答應後換場景（`DATE`，不存檔），背景圖放 `assets/bg/date_<地點>.webp`（market／river／tavern／peach／home），沒有圖時用漸層色。
+- 牽手（2026-12-01）：聊天時好感列旁「🤝 牽手」（好感 30，同伴／妻子不限），Q 版跟著玩家走、一起換地圖，最多 3 位（`HAND`，不存檔、隔天放開）。到溫泉／臥房／後山／河邊／桃樹下／海邊／田邊／樹林／牛棚，或酒館／香凝閣／醫館／鐵匠鋪門口一帶（`handSpot`，親熱地點在 `LOVE_PLACES`，換地方按鈕只列 `LOVE_MAIN` 六個），上方 🤝 條或點她開「在這裡聊／親熱」：1 位走一對一（地點由 `chatPlace`→`handPlace` 帶進聊天與導演），2～3 位走群聊 `kind:'hand'`（母女、戀人用原本的 family／couple），親熱沿用床的 `BED_LOVE`＋`LOVE_AT`（`GROUP_HAND` 時底下是離開，按換地方 `handMove` 玩家和小人真的傳送過去；床上勾人按親熱也會自動牽起 `handTake`）。錢金鈴＋錢寶兒同時被牽不給多人親熱。被牽時的對話記 `turn.g`，戀人互通記憶（`partnerCtx`）只帶大概、不帶細節。
 - 主角立繪姿勢：`FARM_ME_POSES_`；自訂 Q 版：`farmMakeChibi`（`chibi, super deformed, cute … walking, full body, transparent background, white outline`）。
 - 建築：`buildNaiPayload_` 的 `text` 可放中文招牌（`Text:` 在提示詞最後）。
 - 成人模式：關閉＝性感不露點（`stripNudeTags_`＋負面詞擋裸露，`convenient censoring`）；開啟＝主提示詞前補 `nsfw`、不擋裸露，兩種都擋馬賽克與幼態詞。

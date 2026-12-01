@@ -7,6 +7,7 @@
 //        spa    溫泉群聊／共浴（kind=spa，2 位以上）
 //        bed    睡前悄悄話／共床（kind=bed，1 位以上）
 //        feast  香凝閣家宴（kind=feast）
+//        family 母女三人聊（kind=family，qianmom,qiandau）
 //   --adult            成人模式開啟（她明說才加）
 //   --third            第三人稱導演（預設第一人稱導演）；跟遊戲一樣只看 ctx.view，兩套指示與輸出格式各自獨立
 //   --place '地點'     不寫就用遊戲裡該模式的預設地點
@@ -23,17 +24,17 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const [, , out, idArg, msg, ...rest] = process.argv;
-if (!out || !idArg || !msg) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 23).join('\n')); process.exit(1); }
+if (!out || !idArg || !msg) { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 24).join('\n')); process.exit(1); }
 const opt = { mode: 'one' };
 for (let i = 0; i < rest.length; i++) {
   const k = rest[i].replace(/^--/, '');
   if (['adult', 'third', 'married', 'single', 'dry'].includes(k)) opt[k] = true; else opt[k] = rest[++i];
 }
 const ids = idArg.split(',').filter(Boolean), mode = opt.mode;
-if (!['one', 'couple', 'spa', 'bed', 'feast'].includes(mode)) throw new Error('沒有這種 --mode：' + mode);
-if (mode === 'couple' && ids.length !== 2) throw new Error('couple 要寫兩位，例如 a,b');
+if (!['one', 'couple', 'family', 'spa', 'bed', 'feast'].includes(mode)) throw new Error('沒有這種 --mode：' + mode);
+if ((mode === 'couple' || mode === 'family') && ids.length !== 2) throw new Error(mode + ' 要寫兩位，例如 a,b');
 if ((mode === 'spa' || mode === 'feast') && ids.length < 2) throw new Error(mode + ' 至少兩位');
-const PARTY_MAX = 5;   /* 同 Farm.html */
+const PARTY_MAX = 3;   /* 同 Farm.html */
 const J = s => { try { return JSON.parse(s); } catch (e) { return s; } };
 const realAi = (fn, args) => execFileSync('node', [path.join(__dirname, 'real-ai.js'), out, fn, ...args.map(a => typeof a === 'string' ? a : JSON.stringify(a))],
   { env: Object.assign({}, process.env, { FULL: '1' }), maxBuffer: 64 << 20 }).toString();
@@ -45,8 +46,8 @@ const name = opt.name || '阿禾', married = !opt.single;
 const mem = { summary: opt.summary != null ? opt.summary : '已成婚一段時間，感情穩定、彼此熟悉', turns: opt.turns ? J(opt.turns) : [], aff: Number(opt.aff || 100), joined: true, married };
 const spouses = married ? ids.map((id, i) => ({ id, day: 1 + i })) : [];
 /* 各模式的預設地點：照 Farm.html groupChat／chatPlace */
-const placeChat = opt.place || { one: '', couple: '', spa: '玩家家的溫泉，全家一起泡湯', bed: '玩家家裡的臥房，夜裡同床', feast: '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' }[mode];
-const placeImg = opt.place || { one: '', couple: '', spa: '玩家家的溫泉，全家一起泡湯', bed: '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話', feast: '' }[mode];
+const placeChat = opt.place || { one: '', couple: '', family: '', spa: '玩家家的溫泉，全家一起泡湯', bed: '玩家家裡的臥房，夜裡同床', feast: '香凝閣，成親後的家宴（夜晚、一桌菜、燈籠、琵琶聲）' }[mode];
+const placeImg = opt.place || { one: '', couple: '', family: '', spa: '玩家家的溫泉，全家一起泡湯', bed: '玩家家裡的臥房，夜裡大家擠在同一張床上，蓋著被子躺著說悄悄話', feast: '' }[mode];
 const common = { adult: !!opt.adult, heat: 'std', gender: 'f', spouses, clock: opt.time || '' };
 
 let lead, mood, scene, reply, card, others;
@@ -62,7 +63,7 @@ if (mode === 'one') {
   if (!lines.length) throw new Error('群聊沒有回覆');
   lead = lines[0].id; mood = lines[0].mood; reply = lines.map(l => castName(l.id) + '：' + l.reply).join(' ');
   scene = r.scene || (mode === 'bed' ? 'bedroom, bed, night, candlelight' : mode === 'spa' ? 'hot spring, steam' : '');
-  card = r.pos ? { pos: r.pos } : null; others = lines.slice(1, PARTY_MAX).map(l => l.id);
+  card = r.card || (r.pos ? { pos: r.pos } : null); others = lines.slice(1, PARTY_MAX).map(l => l.id);
   console.log('回覆：', reply); if (r.pos) console.log('站位：', JSON.stringify(r.pos));
 }
 if (opt.dry) { console.log('（--dry：不出圖）同框：', JSON.stringify(others)); process.exit(0); }

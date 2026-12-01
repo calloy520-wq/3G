@@ -11,10 +11,10 @@ description: 3G 專案的 NovelAI 生圖流程：照使用者要求的任何畫�
 ## 預設：走遊戲流程（Alsea 2026-12-01 定案）
 畫角色、聊天場景、事件 CG 時，**預設跟遊戲實際遊玩一樣**：聊天 AI（Gemini）寫她的回覆與場景小卡 → 導演 `farmDirect_` → NovelAI。不要自己手寫提示詞；Alsea 指定要手寫、或畫的是道具／建築／Q 版／UI 素材時，才用下面的 `nai-gen.js` 做法。
 ```
-node tools/story-img.js 輸出.png <代號[,代號…]> '玩家說的話' [--mode one|couple|spa|bed|feast] [--adult] [--third] [--place '地點'] [--time '春天 晚上 8:00'] [--with 代號,代號]
+node tools/story-img.js 輸出.png <代號[,代號…]> '玩家說的話' [--mode one|couple|family|spa|bed|feast] [--adult] [--third] [--place '地點'] [--time '春天 晚上 8:00'] [--with 代號,代號]
 ```
-- 聊天方式跟遊戲一樣五種：`one` 一對一（`farmChat`，`--with` 帶同框）、`couple` 和一對情侶一起聊（兩位，遊戲裡的情侶：smith＋carpenter、lengyue＋meier、tavern＋casino、doctor＋cuiwei）、`spa` 溫泉共浴群聊、`bed` 睡前共床、`feast` 香凝閣家宴；後四種走 `farmGroupChat`，地點預設照遊戲。
-- 直接呼叫遊戲的 `farmChat`／`farmGroupChat` 與 `farmChatImage`（同一份 `FarmServer.js`＋`Api.js`），提示詞、導演、生圖參數和線上一樣；一次＝聊天 1 次＋導演 1 次（OpenRouter）＋1 張圖（V4.5 Full）。`--dry` 只跑聊天不出圖。
+- 聊天方式跟遊戲一樣六種：`one` 一對一（`farmChat`，`--with` 帶同框）、`couple` 和一對情侶一起聊（兩位，遊戲裡的情侶：smith＋carpenter、lengyue＋meier、tavern＋casino、doctor＋cuiwei）、`family` 錢金鈴＋錢寶兒母女三人聊、`spa` 溫泉共浴群聊、`bed` 睡前共床、`feast` 香凝閣家宴；後四種走 `farmGroupChat`，地點預設照遊戲。
+- 直接呼叫遊戲的 `farmChat`／`farmGroupChat` 與 `farmChatImage`（同一份 `FarmServer.js`＋`Api.js`），提示詞、導演、生圖參數和線上一樣；一次＝聊天 1 次＋導演 1 次（OpenRouter）＋1 張圖（工具固定 V4.5 Full；線上預設 V5，要試 V5 加 `NAI_V5=1`）。`--dry` 只跑聊天不出圖。
 - **兩個導演要確實切換**：第一人稱（預設）與第三人稱各一套指示與輸出格式（`FARM_DIRECTOR_POV_`／`FARM_DIRECTOR_THIRD_`），跟遊戲一樣只由視角決定；要第三人稱就加 `--third`，給 Alsea 的回報要寫明這張用哪個導演。主角外形預設創角造型 a，可用 `--look` 換。
 - 存檔背景用預設：好感 100、已成婚、前情「已成婚一段時間，感情穩定、彼此熟悉」；要改用 `--aff`、`--single`、`--summary`、`--turns` 逐張覆寫。第三人稱主角外形用 `--look`。
 - 輸出旁的 `.json` 記下回覆、小卡、提示詞，給 Alsea 看圖時一起附上她們的回覆。
@@ -75,7 +75,6 @@ node --check Api.js && node tests/run-tests.js
 - 2026-11-28 第一組：general01 的 hoe／water／fish／feed／carry／rest，長相一致，可直接用。
 
 ## 鎮上居民立繪與動物（2026-11-28）
-- **2026-11-29 重畫蘇青禾、秦牧歌、小桃、錢寶兒、狄三娘（待主視窗審）**：基本詞 `1girl, solo, adult woman, early twenties, beautiful face, gentle face, oval face, defined chin, 0.6::cute::, adult body, detailed eyes, long eyelashes, anime, soft lighting, <長相＋服裝＋表情＋動作>, medium breasts, cowboy shot, looking at viewer, soft warm lighting, 2.1::transparent background::`；負面詞 `ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips, child, loli, aged down, petite, chubby cheeks, baby face, round face, huge eyes, big head, bad hands, extra fingers, multiple girls, mole, mole under eye, beauty mark, scenery, detailed background`。`0.6::cute::` 是「年輕一點點」的旋鈕（沒有＝偏成熟、寫滿 cute＝跟舊版一樣幼）。三娘不要陽剛：基本詞換 `mid twenties, feminine, soft features, mature female`、拿掉 cute，負面詞加 `muscular, abs, broad shoulders, masculine, messy hair, thick scar`。
 - 居民立繪：`assets/npc/<id>.webp`（半身、透明、縮到 560×820 內）。負面詞要加 `frame, oval frame, border, flowers, floral background`，不然常畫出相框和花叢。
 - **年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，提示詞仍寫 `adult woman`、成年身形；比這四位更幼的不畫。
 - 角色設定是成熟女性時，提示詞加 `mature female, tall, sharp elegant features`，負面詞加 `round face, childish, blunt bangs`；畫出來偏稚氣就重畫，登場人物一律成年。
@@ -103,3 +102,8 @@ node --check Api.js && node tests/run-tests.js
 - 負面詞：`hairclip, earrings, brown hair, short hair`；多人同框時她的角色負面詞擋對方的特徵（例：`white streak`），對方擋 `gradient hair, blue hair, purple hair`。
 - 多人接吻（V4.5 Full，`--chars` 每人寫 `mutual#kiss`）：要看到身體時主提示詞用 `cowboy shot, standing, bodies turned toward viewer, full torso visible, navel, thighs`，負面詞 `close-up, portrait, cropped torso, head out of frame`。只畫接吻、全員成年。
 
+
+## 章節結尾大圖（2026-12-01）
+- 主線第一～五章與終章結尾用預先畫好的固定圖 `assets/cg/ch1～ch5.webp`、`ending.webp`（`storyPanel(..., 'cg/xx.webp')`，不即時生圖）；家宴是 `cg/feast.webp`。橫圖 1216×832 轉 WebP q80，約 100～150KB。
+- V5 多人：每人一個 `--chars`＋座標，5 人一次就準。**20 人同框也可以**：1472×704、兩排各 10 人（y 0.35／0.7，x 從 0.06 每格約 0.098），每人只寫 4～6 個招牌特徵（太長會互相干擾），負面詞加 `border, letterboxed, white border, frame`；誰跟誰長得像就在該人 uc 擋對方特徵（例：尹玲瓏 uc `mask, hood`）。提示詞見 `/mnt/project-files/qa/chapter-cg/`。
+- 終章定稿（Alsea 選；三娘 Q 版易畫成黑皮，她的 chars 加 `fair skin`、uc `dark skin, tan, dirty, bruise`）：Q 版 3 頭身圍圈俯視，`1.3::chibi::, super deformed, three heads tall`、`standing in a tight circle, from above, looking up at viewer, round banquet table in center`，20 人座標排在半徑約 0.32 的圓上（太大中間會空）、1024×1024。
