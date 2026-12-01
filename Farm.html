@@ -370,7 +370,7 @@
   function lookName(b) { return LOOKS[b] || MALE_LOOKS[b] || LOOKS.a; }
   /* 男主角時把畫面上對主角的稱呼換掉：妳→你、姑娘→公子（只換叫主角的那些，鎮上其他姑娘不動） */
   var GX_SWAP = [['怎樣的姑娘', '怎樣的人'], ['小姑娘', '小兄弟'], ['這位姑娘', '這位公子'], ['傻姑娘', '傻小子'], ['種田的姑娘', '種田的公子'], ['外地來的姑娘', '外地來的公子'], ['那姑娘可', '那公子可'], ['姑娘去忙吧', '公子去忙吧'], ['留給姑娘', '留給公子'], ['姑娘，城裡', '公子，城裡'], ['姑娘種的菜', '公子種的菜'], ['謝謝姑娘', '謝謝公子'], ['姑娘，這夠', '公子，這夠'], ['姑娘心好', '公子心好'], ['鎮上姑娘最常穿', '鎮上人家最常穿'], ['毛衣和牛仔褲', '帽T和牛仔褲'], ['這套紅妝是', '這套紅袍是'],
-    ['姑娘來啦', '公子來啦'], ['姑娘，借一步', '公子，借一步'], ['「姑娘還欠', '「公子還欠'], ['姑娘這是什麼', '公子這是什麼'], ['好工具配好姑娘', '好工具配好漢子'], ['姑、姑娘', '公、公子'],
+    ['姑娘來啦', '公子來啦'], ['姑娘，借一步', '公子，借一步'], ['「姑娘還欠', '「公子還欠'], ['姑娘這是什麼', '公子這是什麼'], ['好工具配好姑娘', '好工具配好漢子'], ['姑、姑娘', '公、公子'], ['貝殼給姑娘', '貝殼給公子'], ['……姑娘有心了', '……公子有心了'],
     ['姑娘說要', '公子說要'], ['跟姑娘在一起', '跟公子在一起'], ['喜歡姑娘', '喜歡公子'], ['姑娘……今晚想聽', '公子……今晚想聽'], ['）姑娘來了', '）公子來了'], ['姑娘妳看', '公子你看'], ['姑娘，妳敢不敢', '公子，你敢不敢'], ['？姑娘，這會', '？公子，這會'], ['寫兩遍，姑娘是', '寫兩遍，公子是'], ['？姑娘，我家', '？公子，我家'], ['……姑娘，幫', '……公子，幫'], ['……姑娘，這個', '……公子，這個'], ['姑娘，街上', '公子，街上'], ['姑娘，我酒館', '公子，我酒館'], ['留在姑娘身邊', '留在公子身邊'], ['姑娘放心', '公子放心'], ['姑娘直接上去', '公子直接上去'], ['姑娘別笑', '公子別笑'], ['新來的姑娘', '新來的公子'], ['姑娘要做衣裳', '公子要做衣裳'], ['姑娘要哪塊', '公子要哪塊'], ['姑娘，小桃把', '公子，小桃把'], ['跟姑娘一起去', '跟公子一起去'], ['……姑娘來了。這首', '……公子來了。這首'], ['妳這丫頭', '你這小子'],
     ['妍兒，妹子', '妍兒，兄弟'], ['妹子', '小兄弟'], ['「老闆娘，明天', '「老闆，明天'], ['……老闆娘，妳來啦', '……老闆，你來啦'], ['喲，老闆娘', '喲，老闆'], ['妳', '你']];
   /* 只有對男主角說的「妳」才換成「你」：女生之間的「妳」前面放一個看不見的記號（\u2060），gx 不換；AI 的回覆與玩家自己打的字也整句保留（伺服器已要求 AI 對男主角寫「你」） */
@@ -2226,7 +2226,7 @@
     t = t == null ? S.track || '' : t;
     var a = t.split(':');
     if (a[0] === 'q') { var q = S.quests && S.quests.day === S.day && S.quests.list[+a[1]]; if (!q || q.done) return ''; return '委託：' + q.who + '要' + GOODS[q.k].name + ' ' + Math.min(q.n, S.bag[q.k] || 0) + '／' + q.n + '（交到鎮長府）'; }
-    if (a[0] === 'side') { if (!sideOpen(a[1])) return ''; return (sideReady(a[1]) ? '❗ ' : '') + SIDE_Q[a[1]].name + '：' + (sideReady(a[1]) ? (SIDE_Q[a[1]].hand ? '點上面的 🤝 條' : '去找' + CAST[a[1]].name) : SIDE_Q[a[1]].hint + '（' + sideNeed(a[1]) + '）'); }
+    if (a[0] === 'side') { if (!sideOpen(a[1])) return ''; return (sideReady(a[1]) ? '❗ ' : '') + SIDE_Q[a[1]].name + '：' + (sideReady(a[1]) ? (SIDE_Q[a[1]].hand ? '點上面的 🤝 條' : '去找' + CAST[sideWho(a[1])].name) : SIDE_Q[a[1]].hint + '（' + sideNeed(a[1]) + '）'); }
     if (a[0] === 'heart') { var n = heartNext(a[1]); if (!n) return ''; return n.ready ? '❗ ' + n.name + '：去找她聊天，可以看了' : n.name + '：' + (n.gap ? '好感 ' + gstate(a[1]).aff + '／' + n.lv : '') + (n.gate ? (n.gap ? '、' : '') + n.gate : ''); }
     return '';
   }
@@ -2253,12 +2253,12 @@
     }).join('');
     sec.push('<h3>📋 今日委託</h3><p class="pr">到鎮長府交付，報酬＋聲望。每天早上換新的。</p>' + ql);
     /* 角色支線（每人一個小心願）＋戀人支線 */
-    var ids = Object.keys(SIDE_Q), open = ids.filter(function (id) { return sideOpen(id) && sideRec(id); });
+    var ids = Object.keys(SIDE_Q), open = ids.filter(function (k) { return sideOpen(k) && sideRec(k); });
     var rank = function (id) { return (sideReady(id) ? 2 : 0) + (S.track === 'side:' + id ? 1 : 0); };
     open.sort(function (a, b) { return rank(b) - rank(a); });
     var sl = open.map(function (id) {
       var q = SIDE_Q[id], rd = sideReady(id);
-      return '<div class="row"><span class="nm">' + (rd ? '❗ ' : '🌸 ') + q.name + '<small>（' + CAST[id].name + '）</small><br><span class="pr">' + esc(q.ask) + '<br>' + (rd ? (q.hand ? '到了！點上方的 🤝 條就能看' : '現在可以看') : q.hint + '（' + sideNeed(id) + '）') + '</span></span>' +
+      return '<div class="row"><span class="nm">' + (rd ? '❗ ' : '🌸 ') + q.name + '<small>（' + CAST[sideWho(id)].name + '）</small><br><span class="pr">' + esc(q.ask) + '<br>' + (rd ? (q.hand ? '到了！點上方的 🤝 條就能看' : '現在可以看') : q.hint + '（' + sideNeed(id) + '）') + '</span></span>' +
         (rd && !q.hand ? '<button type="button" class="main" data-sideq="' + id + '">看</button>' : trackBtn('side:' + id)) + '</div>';
     });
     Object.keys(COUPLE_SIDE).forEach(function (k) {
@@ -2267,15 +2267,14 @@
       var rd = gstate(a).aff >= 70 && gstate(b).aff >= 70;
       sl.push('<div class="row"><span class="nm">' + (rd ? '❗ ' : '💞 ') + COUPLE_SIDE[k][0] + '<small>（' + CAST[a].name + '、' + CAST[b].name + '）</small><br><span class="pr">' + (rd ? '找她們其中一位聊天就能看' : '兩人好感都 70（現在 ' + gstate(a).aff + '、' + gstate(b).aff + '）') + '</span></span></div>');
     });
-    var hid = ids.filter(function (id) { return !sideOpen(id) && !sideDone(id) && CAST[id] && gstate(id).met && !affTier(gstate(id).aff); }).sort(function (a, b) { return gstate(b).aff - gstate(a).aff; });
+    var hid = GEN_IDS.map(sideCur).filter(function (k) { var w = sideWho(k); return k && !sideOpen(k) && gstate(w).met && !affTier(gstate(w).aff); }).sort(function (a, b) { return gstate(sideWho(b)).aff - gstate(sideWho(a)).aff; });
     var done = ids.filter(sideDone);
     if (sl.length > 5) sl = sl.slice(0, 4).concat(['<details><summary>其他心願（' + (sl.length - 4) + '）</summary>' + sl.slice(4).join('') + '</details>']);   /* 一次太多會很亂：可以看的、追蹤中的排前面，其餘收起來 */
-    sec.push('<h3>🌸 角色支線</h3>' + (sl.length ? sl.join('') : '<p class="pr">和鎮上的人好感 ' + SIDE_AFF + ' 以上，她們會說出自己的小心願。</p>') +
+    sec.push('<h3>🌸 角色支線</h3>' + (sl.length ? sl.join('') : '<p class="pr">和鎮上的人好感 ' + SIDE_AFF + ' 以上，她們會說出自己的小心願；做完再熟一點（' + SIDE_AFF2 + '）還有第二個。</p>') +
       (hid.length ? '<details><summary>還沒說出口的心願（' + hid.length + '）</summary>' + hid.map(function (id) {
-        var q = SIDE_Q[id], st2 = gstate(id), need = (st2.aff < SIDE_AFF ? ['好感 ' + SIDE_AFF + '（現在 ' + st2.aff + '）'] : []).concat(q.gate && !q.gate() ? [q.gateText] : []);
-        return '<p class="pr">🔒 ' + CAST[id].name + '：' + (need.join('、') || '再跟她聊聊') + '</p>';
+        return '<p class="pr">🔒 ' + CAST[sideWho(id)].name + (/_2$/.test(id) ? '的第二個心願' : '') + '：' + (sideLock(id).join('、') || '再跟她聊聊') + '</p>';
       }).join('') + '</details>' : '') +
-      (done.length ? '<details><summary>完成的支線（' + done.length + '）</summary>' + done.map(function (id) { return '<div class="row"><span class="nm">✓ ' + SIDE_Q[id].name + '<small>（' + CAST[id].name + '）</small></span><button type="button" data-replay="side:' + id + '">重看</button></div>'; }).join('') + '</details>' : ''));
+      (done.length ? '<details><summary>完成的支線（' + done.length + '）</summary>' + done.map(function (id) { return '<div class="row"><span class="nm">✓ ' + SIDE_Q[id].name + '<small>（' + CAST[sideWho(id)].name + '）</small></span><button type="button" data-replay="side:' + id + '">重看</button></div>'; }).join('') + '</details>' : ''));
     /* 好感劇情：可以看的全列，還沒到的列最接近的 3 個 */
     var hn = GEN_IDS.map(heartNext).filter(Boolean), hr = hn.filter(function (n) { return n.ready; }), hw = hn.filter(function (n) { return !n.ready; }).sort(function (a, b) { return a.gap - b.gap; }).slice(0, 3);
     if (hr.length || hw.length) sec.push('<h3>💗 好感劇情</h3>' + hr.concat(hw).map(function (n) {
@@ -4675,59 +4674,155 @@
       ['madam', '錯了。（團扇點了點窗台）……不過比上個月好。'], ['me', '晚棠姊每一場都在看？'],
       ['madam', '我不見客，可沒說不看戲。（替妳添了茶）妳也常來看吧。……我隨口說說。']] }
   };
-  function sideRec(id) { S.side = S.side || {}; return S.side[id] || null; }
-  function sideDone(id) { var r = sideRec(id); return !!(r && r.done); }
+  /* 第二個心願（好感 SIDE_AFF2，第一個完成後）：接著第一個往下走；代號是「角色_2」 */
+  var SIDE_AFF2 = 70;
+  var SIDE_Q2 = {
+    hongling: { name: '大營的燈', ask: '燕紅綾問：螢火蟲只有夏天有，那冬天的大營怎麼辦？', give: { k_lantern: 1 }, hint: '帶一盞竹紙燈籠（合成：手工）給她', lines: [
+      ['hongling', '螢火蟲只有夏天有。……那冬天，大營不就黑了？'], ['narr', '妳把燈籠遞給她。她愣了一下，跑到田邊，踮著腳把燈籠掛上籬笆最高的那根竹竿。'],
+      ['hongling', '這樣大營一年四季都亮著了。本將巡夜，再也不用……咳，不用擔心妳跌倒。'], ['narr', '燈籠在風裡輕輕晃。她站在燈底下，背挺得筆直，像在守城門。'],
+      ['hongling', '師父說，先去找個值得罩的人。（小聲）……本將連燈都掛好了。']] },
+    xue: { name: '不用路標的路', ask: '司徒雪的扇面上畫滿了從桃樹到妳家的路，畫到糊掉了。', give: { k_fan: 1 }, hint: '帶一把竹骨絲扇（合成：手工）給她', lines: [
+      ['xue', '扇面上的路畫了又畫，糊得連我自己都看不懂了。'], ['narr', '妳把新扇子遞給她。她提筆在扇面上畫了一棵桃樹，然後停住了。'],
+      ['me', '不畫路了？'], ['xue', '不用畫了。（收起筆）這條路，我已經閉著眼睛都走得到。'],
+      ['xue', '「行到水窮處，坐看雲起時。」……我重算過了，往南走的機率，十成。']] },
+    cuiwei: { name: '狐狸搬家', ask: '林翠微說後山的小狐狸不見了，地上的腳印一路往妳家的方向走。', hand: 'forest', hint: '牽著她的手，走到農場的樹林深處', lines: [
+      ['cuiwei', '妳看妳看！這裡也有腳印！'], ['narr', '樹林深處的樹洞旁，三隻小狐狸擠成一團，正在曬太陽。'],
+      ['cuiwei', '牠們搬到妳家來了！一定是記得上次的蛋炒飯！'], ['cuiwei', '動物最知道哪裡安全。……牠們挑的地方，跟我挑的一樣。'],
+      ['narr', '說完她自己先紅了臉，轉身假裝數狐狸。'], ['cuiwei', '一、二、三……嘿嘿，還有妳，四！']] },
+    seed: { name: '一壞壞兩代', ask: '蘇青禾說，想用那桿壞秤，秤一秤妳種的金瓜。', give: { melon: 1 }, hint: '帶一顆自己種的金瓜給她', gift: ['flower', 3], lines: [
+      ['seed', '這是妳種的金瓜？來，秤秤看。'], ['narr', '秤桿翹得老高。青禾瞇著眼看了半天。'],
+      ['seed', '十斤！……嗯，大概八斤。秤壞了嘛。'], ['seed', '跟妳說個秘密。這桿秤，我娘在的時候就壞了。她也是誰來都多抓一把。'],
+      ['seed', '所以呀，不是秤壞了，是我們家的人壞了。一壞壞兩代。'], ['me', '那我也想學這種壞。'], ['seed', '好呀，我教妳。先從多抓一把開始。']] },
+    ranch: { name: '小福來作客', ask: '秦牧歌說小福長大了，吵著要去妳家田邊吃草。……她翻譯的。', hand: 'field', hint: '牽著她的手，走到農場的田邊', gift: ['milk', 3], lines: [
+      ['ranch', '小福說想來看看妳家！我翻譯的。'], ['narr', '田埂邊，小福低頭啃草，妳家的雞一隻一隻湊過來，圍著牠轉圈。'],
+      ['ranch', '牠們說：妳家的草很香、屋頂不漏雨、主人摸頭很舒服。'], ['me', '這也是翻譯的？'],
+      ['ranch', '（抓抓頭）……最後一句，是我自己說的。']] },
+    carpenter: { name: '一列木雕的家', ask: '公輸妍說那一列小木雕該上油了，不然會裂。', give: { resin: 2 }, hint: '帶松脂 2（後山採）去木匠鋪', lines: [
+      ['carpenter', '松脂？……正好，該上油了。'], ['narr', '她一個一個上油，上到最後那個抱白菜的小木偶，動作特別慢。'],
+      ['carpenter', '這個要上三層。妳整天在田裡跌倒，它也得耐摔。'], ['narr', '隔天，妳家牆上多了一塊小木架，那一列木雕排得整整齊齊。'],
+      ['carpenter', '放我那邊太擠了。……放妳家，我來修房子的時候也看得到。不准笑！']] },
+    mayor: { name: '換我拉妳', ask: '程婉說，上次是妳拉她翹班。這次，換她拉妳。', hand: 'beach', hint: '牽著她的手，走到鎮東的海邊', rep: 2, lines: [
+      ['narr', '這次是程婉自己來敲門的，手上提著一包桂花糕。'], ['mayor', '公文我都批完了。……今天是我拉妳出去，不算翹班。'],
+      ['narr', '海邊的風很大，把她梳得整整齊齊的頭髮吹亂了。她也不管，脫了鞋踩進浪裡。'], ['mayor', '老里長說別什麼都自己扛。我想了好久，原來第一步是這樣：先把鞋脫了。'],
+      ['mayor', '糕分妳一半。……這次不是封口費，是謝禮。']] },
+    tavern: { name: '自己的酒', ask: '柳如煙開了十年酒館，說自己從沒好好喝過一壺酒。', give: { pear: 3, honey: 1 }, hint: '帶梨子 3、蜂蜜 1 去醉月酒館', gate: function () { return !!gstate('tavern').h60; }, gateText: '先看「柳如煙的心事」', lines: [
+      ['tavern', '梨子和蜂蜜？妳想讓我釀什麼？'], ['me', '一壺⁠妳自己也喝得了的。'],
+      ['narr', '七天後，柳如煙端出一壺淡淡的梨子釀，甜得像糖水。她替自己倒了一杯，一口喝乾。'], ['tavern', '……沒醉。（她眨眨眼，又倒了一杯）開了十年酒館，頭一回喝到自己的酒。'],
+      ['tavern', '第二杯起拿故事換。這一壺的故事，就叫「有人替我想著」。']] },
+    casino: { name: '押一注', ask: '尹玲瓏說，賭桌上最看得出人品。妳想押她一把。', give: { k_hairpin: 1 }, hint: '帶一支珊瑚髮簪（合成：手工）去金骰坊', lines: [
+      ['casino', '珊瑚髮簪？……妳這是在下注嗎？'], ['me', '押⁠妳。'],
+      ['narr', '她愣了一下，骰盅在手上轉了兩圈，才笑出來。'], ['casino', '哎呀，這一把我可不能輸了。輸了，簪子要還妳的。'],
+      ['narr', '她把髮簪插上，對著骰盅的銅蓋照了又照。'], ['casino', '祖母說賭桌上看人品。那我這輩子押得最大的一注，就押這個人品。']] },
+    black: { name: '這次是真的燙', ask: '影娘說，想在河邊吃一頓飯。只有這樣。', hand: 'river', hint: '牽著她的手，走到河邊', gate: function () { return !!gstate('black').h60; }, gateText: '先看「影娘的心事」', lines: [
+      ['narr', '河邊的大石頭上，影娘打開一個布包。裡頭是兩個菜包子，捏得有點歪。'], ['black', '……我自己做的。照妳那天的樣子。'],
+      ['me', '這次要我轉過去嗎？'], ['black', '（遲疑了一下，把面巾拉了下來）……不用。'],
+      ['narr', '她咬了一大口，燙得直吸氣，臉紅到耳根。'], ['black', '……好燙。這次是真的燙。']] },
+    xiangning: { name: '新弦・第二段', ask: '沈香凝的《新弦》寫了第二段，她說閣裡太悶，彈不出那個味道。', hand: 'peach', hint: '牽著她的手，走到鎮上的桃花樹下', lines: [
+      ['narr', '桃花樹下，她抱著琵琶坐在石凳上。才彈了幾句，路過的阿婆、挑擔的大叔、追著跑的小孩，都停下來聽。'], ['me', '這一段好熱鬧。'],
+      ['xiangning', '嗯。第一段是田埂。第二段……是有人陪著走的街。'], ['xiangning', '這首是古曲，作者不詳。（耳朵紅了）……一起寫的那位，也不詳。']] },
+    meier: { name: '沒有散場的舞', ask: '蘇媚兒說台子太小了，她想跳一支很大很大的舞。', hand: 'beach', hint: '牽著她的手，走到鎮東的海邊', lines: [
+      ['meier', '嘛～台子太小了，人家想跳一支大的！'], ['narr', '沙灘上，蘇媚兒光著腳轉圈，腳上的鈴鐺叮噹響，海浪替她打拍子。'],
+      ['meier', '這裡沒有台下，也就沒有散場。……所以妳可以一直看。'], ['narr', '跳到一半，她一個踉蹌，倒進妳懷裡。'],
+      ['meier', '哎呀，鈴鐺卡住了。……騙妳的。嘻嘻，眨眼了吧？']] },
+    lengyue: { name: '兩條劍穗', ask: '冷月說，媚兒嫌她的劍光禿禿的，該有點顏色。', give: { silk: 2 }, hint: '帶蠶絲 2 去香凝閣', lines: [
+      ['lengyue', '……蠶絲。（她接過去，低頭編了起來）'], ['narr', '她的手指很穩，一會兒就編好一條劍穗，尾端墜著一個小小的結。'],
+      ['me', '這條是給劍的？'], ['lengyue', '……兩條。'],
+      ['narr', '她從袖子裡又拿出一條一模一樣的，塞進妳手裡。'], ['lengyue', '一條在劍上，一條在妳那。練劍的時候，就不算一個人。']] },
+    xiaotao: { name: '第二本小冊子', ask: '小桃買了一本新的小冊子，說這一本要記一個客人們都沒說過的地方。', hand: 'bed', hint: '牽著她的手，回妳家', gift: ['egg', 3], lines: [
+      ['xiaotao', '小桃買了一本新冊子！這本要記……這個家！'], ['narr', '她站在屋裡，左看右看，一筆一筆地寫：「屋頂不漏雨」「灶是暖的」「窗外有梨樹」。'],
+      ['me', '這種事也要記？'], ['xiaotao', '要、要記！客人說過好多地方，可是沒有人說過這裡。'],
+      ['xiaotao', '等這本寫滿了，小桃就知道，最好的地方是什麼樣子了。……雖然好像，已經知道了。']] },
+    doctor: { name: '藥櫃最底層', ask: '白芷說，那罐蜜餞快吃完了。', give: { herb: 3, honey: 1 }, hint: '帶草藥 3、蜂蜜 1 去醫館', lines: [
+      ['doctor', '草藥和蜂蜜……妳最近臉色很好，不用吃藥。'], ['narr', '她還是熬了，熬成一小罐蜜漬草藥茶，和那罐蜜餞並排放在藥櫃最底層。'],
+      ['doctor', '這罐是妳的。那罐是我的。……放一起，比較好找。'], ['narr', '藥櫃側邊多貼了一張紙，寫著「病人：妳」，底下一行小字：「很乖」。'],
+      ['doctor', '……那是病歷。不准看。']] },
+    smith: { name: '大鐵鍋開伙', ask: '劉嫂說那口大鐵鍋還沒開過伙，她跟妍兒都等著。', give: { m_hotpot: 1 }, hint: '做一份麻辣火鍋（灶台研發）帶去鐵匠鋪', lines: [
+      ['narr', '那口大鐵鍋第一次端上桌，紅湯滾得冒泡。'], ['smith', '好香！妍兒，碗！'], ['carpenter', '拿去。……不漏的。'],
+      ['narr', '三個人圍著一口鍋，筷子在湯裡打架。劉嫂辣得直灌水，公輸妍嗆得眼淚汪汪，還是一口接一口。'],
+      ['smith', '我說啊，這一鍋比我的爐子還暖。哈哈！'], ['carpenter', '……下次我帶新做的椅子來。這張會搖。']] },
+    scar: { name: '兩件夾襖', ask: '三娘說天要冷了，有人怕冷又愛逞強。', give: { cotton: 3 }, hint: '帶棉花 3 去黑街口找她', lines: [
+      ['scar', '棉花？天要冷了，是該做件夾襖。'], ['narr', '三娘縫了三天。第四天一早，田埂上掛著兩件夾襖，一件大紅、一件妳的尺寸。'],
+      ['scar', '紅的給那個怕冷又愛逞強的。另一件……順手。'], ['me', '三娘自己的呢？'],
+      ['scar', '老娘皮厚。（頓了頓）……妳要是硬要做，老娘也不攔妳。']] },
+    qianmom: { name: '三個位子', ask: '錢金鈴上次說，下回帶寶兒一起來老梨樹下。', hand: 'pear', with: 'qiandau', hint: '同時牽著錢金鈴和錢寶兒，走到老梨樹下', lines: [
+      ['narr', '老梨樹下，錢寶兒一到就掙開手，繞著樹跑了一圈。'], ['qiandau', '就是這裡？……也、也沒多特別嘛。'],
+      ['qianmom', '\u2060妳那天就躺在這個樹根上，瘦得跟根柴一樣，還咬了我一口。'], ['qiandau', '才、才沒有！'],
+      ['narr', '兩個人吵著吵著，一起靠著樹幹坐下了。錢金鈴拍拍身邊的位子。'], ['qianmom', '坐。……這棵樹下，本來就是三個位子。']] },
+    qiandau: { name: '錢家點心', ask: '錢寶兒說，娘說蛋塔好吃，所以她想賣給別人試試。', give: { egg: 4, milk: 2 }, hint: '帶雞蛋 4、牛奶 2 去醉月酒館', money: 300, lines: [
+      ['qiandau', '本小姐的蛋塔，娘說好吃。所以……本小姐想賣給別人試試。'], ['narr', '隔天，酒館門口多了一張小桌子，寫著「錢家點心」，字歪歪的。'],
+      ['narr', '第一位客人是程婉，第二位是小桃。到了中午，盤子空了。'], ['qiandau', '賣、賣完了！本小姐賣完了！'],
+      ['qiandau', '（把一串銅錢塞給妳）材料錢！本小姐不欠人的。……剩下的，下次再算。']] },
+    madam: { name: '窗外的河', ask: '溫晚棠說，從後樓的窗看出去，只看得到戲台。', hand: 'river', hint: '牽著她的手，走到河邊', lines: [
+      ['madam', '妳要帶我出去？……我在這閣裡待了十年，街上的路都不認得了。'], ['narr', '河邊的柳樹下，溫晚棠搖著團扇，看了很久的水。'],
+      ['madam', '原來外面的河，這麼寬。'], ['me', '晚棠姊以後也多出來走走。'],
+      ['madam', '（團扇遮住半張臉）杯子多備一個是剛好。出門多帶一個人，也是剛好。']] }
+  };
+  Object.keys(SIDE_Q2).forEach(function (id) { var q = SIDE_Q2[id]; q.aff = SIDE_AFF2; q.after = id; SIDE_Q[id + '_2'] = q; });
+  /* k 是心願代號（角色，或「角色_2」）；sideWho 拿回是哪位 */
+  function sideWho(k) { return String(k).split('_')[0]; }
+  function sideRec(k) { S.side = S.side || {}; return S.side[k] || null; }
+  function sideDone(k) { var r = sideRec(k); return !!(r && r.done); }
   function sideNight() { return S.minutes >= 1140 || S.minutes < 300; }
-  function sideGiveOk(q) { return !q.give || Object.keys(q.give).every(function (k) { return (S.bag[k] || 0) >= q.give[k]; }); }
-  /* 心願出現了沒（好感、門檻都到了，還沒完成） */
-  function sideOpen(id) {
-    var q = SIDE_Q[id], st = gstate(id); if (!q || !CAST[id] || !st.met || affTier(st.aff) || sideDone(id)) return false;
+  function sideGiveOk(q) { return !q.give || Object.keys(q.give).every(function (g) { return (S.bag[g] || 0) >= q.give[g]; }); }
+  /* 心願出現了沒（好感、門檻都到了，前一個做完了，這個還沒完成） */
+  function sideOpen(k) {
+    var q = SIDE_Q[k], id = sideWho(k), st = gstate(id); if (!q || !CAST[id] || !st.met || affTier(st.aff) || sideDone(k)) return false;
+    if (q.after && !sideDone(q.after)) return false;
     if (CAST[id].avail && !CAST[id].avail() && !st.joined && !st.married) return false;
-    return st.aff >= SIDE_AFF && (!q.gate || q.gate());
+    return st.aff >= (q.aff || SIDE_AFF) && (!q.gate || q.gate());
   }
-  function sideStat(id) { var q = SIDE_Q[id], r = sideRec(id); return q.stat ? Math.max(0, st_(q.stat[0]) - (r && r.b != null ? r.b : st_(q.stat[0]))) : 0; }
-  function sideReady(id) {
-    var q = SIDE_Q[id]; if (!sideOpen(id) || !sideRec(id)) return false;
-    if (q.hand) return inHand(id) && handSpot() === q.hand && (!q.night || sideNight()) && sideGiveOk(q);
-    if (q.stat) return sideStat(id) >= q.stat[1];
+  function sideStat(k) { var q = SIDE_Q[k], r = sideRec(k); return q.stat ? Math.max(0, st_(q.stat[0]) - (r && r.b != null ? r.b : st_(q.stat[0]))) : 0; }
+  function sideReady(k) {
+    var q = SIDE_Q[k], id = sideWho(k); if (!sideOpen(k) || !sideRec(k)) return false;
+    if (q.hand) return inHand(id) && (!q.with || inHand(q.with)) && handSpot() === q.hand && (!q.night || sideNight()) && sideGiveOk(q);
+    if (q.stat) return sideStat(k) >= q.stat[1];
     return sideGiveOk(q);
   }
+  /* 這位現在可以看的心願代號（沒有就 ''） */
+  function sideReadyOf(id) { return [id, id + '_2'].filter(function (k) { return SIDE_Q[k] && sideReady(k); })[0] || ''; }
+  /* 這位目前輪到的心願（做完第一個才輪到第二個）；全做完回 '' */
+  function sideCur(id) { return [id, id + '_2'].filter(function (k) { return SIDE_Q[k] && !sideDone(k); })[0] || ''; }
+  /* 還沒出現的心願還差什麼 */
+  function sideLock(k) {
+    var q = SIDE_Q[k], st = gstate(sideWho(k)), lv = q.aff || SIDE_AFF;
+    return (q.after && !sideDone(q.after) ? ['先完成「' + SIDE_Q[q.after].name + '」'] : []).concat(st.aff < lv ? ['好感 ' + lv + '（現在 ' + st.aff + '）'] : []).concat(q.gate && !q.gate() ? [q.gateText] : []);
+  }
   /* 進度一行字：還差什麼 */
-  function sideNeed(id) {
-    var q = SIDE_Q[id], out = [];
-    if (q.give) Object.keys(q.give).forEach(function (k) { out.push((GOODS[k] ? GOODS[k].name : k) + ' ' + Math.min(q.give[k], S.bag[k] || 0) + '／' + q.give[k]); });
-    if (q.stat) out.push(q.statName + ' ' + Math.min(q.stat[1], sideStat(id)) + '／' + q.stat[1] + ' 把');
-    if (q.hand) out.push(inHand(id) ? '牽著了・' + (handSpot() === q.hand ? (q.night && !sideNight() ? '等到晚上 7 點' : '到了') : '帶她去' + HAND_SPOTS[q.hand][1]) : '還沒牽手');
+  function sideNeed(k) {
+    var q = SIDE_Q[k], id = sideWho(k), out = [];
+    if (q.give) Object.keys(q.give).forEach(function (g) { out.push((GOODS[g] ? GOODS[g].name : g) + ' ' + Math.min(q.give[g], S.bag[g] || 0) + '／' + q.give[g]); });
+    if (q.stat) out.push(q.statName + ' ' + Math.min(q.stat[1], sideStat(k)) + '／' + q.stat[1] + ' 把');
+    if (q.hand) out.push(!inHand(id) ? '還沒牽手' : q.with && !inHand(q.with) ? '還要牽' + CAST[q.with].name : '牽著了・' + (handSpot() === q.hand ? (q.night && !sideNight() ? '等到晚上 7 點' : '到了') : '帶去' + HAND_SPOTS[q.hand][1]));
     return out.join('、');
   }
   /* 新的心願出現：記下出現那天（stat 從這天開始算），跳一個橫幅 */
   function sideScan() {
     if (!S.intro || CUT) return;
-    var fresh = Object.keys(SIDE_Q).filter(function (id) { return sideOpen(id) && !sideRec(id); });
+    var fresh = Object.keys(SIDE_Q).filter(function (k) { return sideOpen(k) && !sideRec(k); });
     if (!fresh.length) return;
-    fresh.forEach(function (id) { var q = SIDE_Q[id]; S.side[id] = { on: S.day }; if (q.stat) S.side[id].b = st_(q.stat[0]); });
-    banner('🌸 新支線' + (fresh.length > 1 ? ' ×' + fresh.length : '：' + CAST[fresh[0]].name), fresh.length > 1 ? fresh.map(function (id) { return CAST[id].name; }).join('、') + '（選單 → 任務簿）' : SIDE_Q[fresh[0]].ask);
+    fresh.forEach(function (k) { var q = SIDE_Q[k]; S.side[k] = { on: S.day }; if (q.stat) S.side[k].b = st_(q.stat[0]); });
+    banner('🌸 新支線' + (fresh.length > 1 ? ' ×' + fresh.length : '：' + CAST[sideWho(fresh[0])].name), fresh.length > 1 ? fresh.map(function (k) { return CAST[sideWho(k)].name; }).join('、') + '（選單 → 任務簿）' : SIDE_Q[fresh[0]].ask);
   }
   function sideCheck(id, dry) {
-    if (!sideReady(id)) return false;
+    var k = sideReadyOf(id); if (!k) return false;
     if (dry) return true;
-    sidePlay(id); return true;
+    sidePlay(k); return true;
   }
-  function sidePlay(id) {
-    var q = SIDE_Q[id]; if (!sideReady(id)) return;
+  function sidePlay(k) {
+    var q = SIDE_Q[k], id = sideWho(k); if (!sideReady(k)) return;
     var lines = q.lines.map(function (x) { return { who: x[0], t: x[1] }; });
     lines.unshift({ title: '支線　' + q.name, t: '（' + CAST[id].name + '）' + q.ask });
-    if (q.give) Object.keys(q.give).forEach(function (k) { S.bag[k] -= q.give[k]; });
-    S.side[id].done = S.day; addAff(id, 5); S.rep = (S.rep || 0) + (q.rep || 1);
+    if (q.give) Object.keys(q.give).forEach(function (g) { S.bag[g] -= q.give[g]; });
+    S.side[k].done = S.day; addAff(id, 5); if (q.with) addAff(q.with, 3); S.rep = (S.rep || 0) + (q.rep || 1);
     if (q.gift) S.bag[q.gift[0]] = (S.bag[q.gift[0]] || 0) + q.gift[1];
     if (q.money) S.money += q.money;
-    if (S.track === 'side:' + id) S.track = '';
+    if (S.track === 'side:' + k) S.track = '';
     storyDone('支線　' + q.name + '（' + CAST[id].name + '）');
     cloudSave('force');
     var hand = !!q.hand;
     cutscene(lines, function () {
       refreshHud();
-      banner('🌸 支線完成', CAST[id].name + '好感 +5、聲望 +' + (q.rep || 1) + (q.gift ? '、' + GOODS[q.gift[0]].name + ' ×' + q.gift[1] : '') + (q.money ? '、' + fmtMoney(q.money) : ''));
+      banner('🌸 支線完成', CAST[id].name + '好感 +5' + (q.with ? '、' + CAST[q.with].name + '好感 +3' : '') + '、聲望 +' + (q.rep || 1) + (q.gift ? '、' + GOODS[q.gift[0]].name + ' ×' + q.gift[1] : '') + (q.money ? '、' + fmtMoney(q.money) : ''));
       if (!hand) openGeneral(id);
     });
   }
@@ -4779,11 +4874,12 @@
       row(COUPLE_INFO[k].name + '・一起', !!CH[80], !!CH[60] && st.aff >= 80 && pa >= 80 && !CH[80], (st.aff < 80 ? [aff(80)] : []).concat(pa < 80 ? [pn + '好感 80（現在 ' + pa + '）'] : []).concat(CH[60] ? [] : ['先看「另一半」']), 'c:' + k + ':80');
       if (COUPLE_SIDE[k]) row('支線　' + COUPLE_SIDE[k][0], !!CH.side, !!CH[60] && st.aff >= 70 && pa >= 70 && !CH.side, (st.aff < 70 ? [aff(70)] : []).concat(pa < 70 ? [pn + '好感 70（現在 ' + pa + '）'] : []).concat(CH[60] ? [] : ['先看「另一半」']), 's:' + k);
     }
-    if (SIDE_Q[id]) {
-      var sq = SIDE_Q[id], sOpen = sideOpen(id) && sideRec(id);
-      rows.push('<div class="row"><span class="nm">' + (sideDone(id) ? '✓ ' : sOpen && sideReady(id) ? '❗ ' : sOpen ? '🌸 ' : '🔒 ') + '支線　' + sq.name + '<br><span class="pr">' + (sideDone(id) ? '完成了' : sOpen ? (sideReady(id) && !sq.hand ? '現在可以看' : sq.hint + '（' + sideNeed(id) + '）') : '還差：' + ((st.aff < SIDE_AFF ? [aff(SIDE_AFF)] : []).concat(sq.gate && !sq.gate() ? [sq.gateText] : []).join('、') || '再聊聊')) + '</span></span>' +
-        (sideDone(id) ? '<button type="button" data-replay="side:' + id + '">重看</button>' : sOpen && sideReady(id) && !sq.hand ? '<button type="button" data-sideq="' + id + '">看</button>' : sOpen ? trackBtn('side:' + id) : '') + '</div>');
-    }
+    [id, id + '_2'].forEach(function (k) {
+      var sq = SIDE_Q[k]; if (!sq) return;
+      var sOpen = sideOpen(k) && sideRec(k), dn = sideDone(k), rd = sOpen && sideReady(k);
+      rows.push('<div class="row"><span class="nm">' + (dn ? '✓ ' : rd ? '❗ ' : sOpen ? '🌸 ' : '🔒 ') + '心願　' + sq.name + '<br><span class="pr">' + (dn ? '完成了' : sOpen ? (rd ? (sq.hand ? '到了！點上方的 🤝 條' : '現在可以看') : sq.hint + '（' + sideNeed(k) + '）') : '還差：' + (sideLock(k).join('、') || '再聊聊')) + '</span></span>' +
+        (dn ? '<button type="button" data-replay="side:' + k + '">重看</button>' : rd && !sq.hand ? '<button type="button" data-sideq="' + k + '">看</button>' : sOpen ? trackBtn('side:' + k) : '') + '</div>');
+    });
     if (!st.married) {
       var need = (st.aff < 100 ? [aff(100)] : []).concat(g.wed.need() ? [] : [g.wed.text]).concat((S.ring || 0) > 0 ? [] : ['同心結']);
       if (P && !gstate(P).married) need = need.concat(gstate(P).aff < 100 ? [CAST[P].name + '好感 100'] : []).concat(CAST[P].wed.need() ? [] : [CAST[P].wed.text]);
@@ -4794,7 +4890,7 @@
   function replayScene(code) {
     var a = code.split(':'), lines = null, back = a[0];
     if (a[0] === 'madam' && a[1] === '30') lines = madamVisitLines();
-    else if (a[0] === 'side' && SIDE_Q[a[1]]) { back = a[1]; lines = SIDE_Q[a[1]].lines.map(function (x) { return { who: x[0], t: x[1] }; }); }
+    else if (a[0] === 'side' && SIDE_Q[a[1]]) { back = sideWho(a[1]); lines = SIDE_Q[a[1]].lines.map(function (x) { return { who: x[0], t: x[1] }; }); }
     else if (a[0] === 'c' || a[0] === 's') { var D = a[0] === 'c' ? (COUPLE_HEART[a[1]] || {})[a[2]] : (COUPLE_SIDE[a[1]] || [])[1]; back = a[1].split('+')[0]; if (D) lines = D.map(function (x) { return { who: x[0], t: x[1] }; }); }
     else if (HEART[a[0]] && HEART[a[0]][a[1]]) lines = HEART[a[0]][a[1]].map(function (x) { return { who: x[0], t: x[1] }; });
     if (lines) cutscene(lines, function () { openGeneral(back); });
@@ -6157,7 +6253,7 @@
   function handHud() {
     var el = document.getElementById('hHand'); if (!el) return;
     var ids = handIds(), k = ids.length ? handSpot() : '', t = ids.length ? '🤝 ' + ids.map(function (x) { return CAST[x].name; }).join('、') + '　' + HAND_SPOTS[k][0] + ' ' + HAND_SPOTS[k][1] + (LOVE_PLACES[k] ? '・點這裡' : '') : '';
-    var sq = ids.filter(sideReady)[0]; if (sq) t += '・🌸 ' + CAST[sq].name + '有話想說';
+    var sq = ids.map(sideReadyOf).filter(Boolean)[0]; if (sq) t += '・🌸 ' + CAST[sideWho(sq)].name + '有話想說';
     if (t === HAND_HUD) return; HAND_HUD = t;
     el.textContent = t; el.hidden = !t; el.classList.toggle('lit', !!LOVE_PLACES[k] || !!sq);
   }
@@ -6194,7 +6290,7 @@
     var k = handSpot(), sp = HAND_SPOTS[k], love = handLoveOk(ids, k);
     showPanel('<h2>🤝 牽著' + ids.map(function (x) { return CAST[x].name; }).join('、') + '</h2><p class="chatwhere">' + sp[0] + ' ' + sp[1] + '　' + clockText() + '</p>' +
       '<p class="pr">' + (LOVE_PLACES[k] ? '來到' + sp[1] + '了，要在這裡做什麼？' : '想帶她去哪都行。到了溫泉、臥房、後山、河邊、桃樹下、海邊、田邊、樹林、牛棚，或是酒館、香凝閣、醫館、鐵匠鋪門口，那個地方會帶進聊天。') + '</p>' +
-      ids.filter(sideReady).map(function (x) { return '<div class="btns"><button class="main" type="button" data-sideq="' + x + '">🌸 支線：' + SIDE_Q[x].name + '（' + CAST[x].name + '）</button></div>'; }).join('') +
+      ids.map(sideReadyOf).filter(Boolean).map(function (x) { return '<div class="btns"><button class="main" type="button" data-sideq="' + x + '">🌸 支線：' + SIDE_Q[x].name + '（' + CAST[sideWho(x)].name + '）</button></div>'; }).join('') +
       '<div class="btns" style="flex-wrap:wrap"><button class="main" type="button" data-handtalk="1">💬 在這裡聊</button>' + (love ? '<button type="button" data-handlove="1">🔥 在這裡親熱</button>' : '') + '</div>' +
       '<h3>放開手</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (x) { return '<button type="button" data-handoff="' + x + '">' + CAST[x].name + '</button>'; }).join('') + (ids.length > 1 ? '<button type="button" data-handoff="*">全部</button>' : '') + '</div>' +
       '<div class="btns"><button type="button" data-close>繼續走</button></div>');
