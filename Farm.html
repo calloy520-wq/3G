@@ -1133,7 +1133,7 @@
   }
   var CUR_VER = 3;
   var HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-  var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '', pin: '' };   /* pin：登入密碼開關打開時才有用（伺服器 FARM_PIN_ON_） */
+  var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '', failJson: '', retryT: 0, pin: '' };   /* pin：登入密碼開關打開時才有用（伺服器 FARM_PIN_ON_） */
   var PRES = { busy: false, others: {}, lastSend: 0 };
   var lockPanel = false, loopStarted = false;
   var VISIT = null;
@@ -2576,10 +2576,12 @@
     if (d.quests && !Array.isArray(d.quests.list)) d.quests = null;
     d.mat = d.mat || {}; ['wood', 'stone', 'grass'].forEach(function (k) { if (typeof d.mat[k] !== 'number') d.mat[k] = 0; });
     if (!d.debris || typeof d.debris !== 'object') d.debris = {};
-    Object.keys(f.plots).forEach(function (k) { if (!d.plots[k]) d.plots[k] = f.plots[k]; });
+    Object.keys(f.plots).forEach(function (k) { if (!d.plots[k] || typeof d.plots[k] !== 'object') d.plots[k] = f.plots[k]; });
+    Object.keys(d.plots).forEach(function (k) { var pl = d.plots[k]; if (!pl || typeof pl !== 'object') { delete d.plots[k]; return; } if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; } pl.age = Math.max(0, Number(pl.age) || 0); });   /* 不認得的作物（改名、拿掉）清成空田，不然換日會當掉、天數卡住 */
+    if (d.spaInv && (typeof d.spaInv !== 'object' || !Array.isArray(d.spaInv.ids))) d.spaInv = null;
     d.houseLv = Math.max(1, Math.min(HOUSE_MAX, Math.floor(Number(d.houseLv) || 1))); d.upgradePending = !!d.upgradePending && d.houseLv < HOUSE_MAX;
     if (!Array.isArray(d.inbox)) d.inbox = [];
-    if (['farm', 'house', 'coop', 'barn', 'village', 'hill'].indexOf(d.map) < 0) d.map = 'house';
+    if (['farm', 'house', 'coop', 'barn', 'village', 'hill', 'beach'].indexOf(d.map) < 0) { d.map = 'house'; d.pos = null; }   /* 海邊存檔也留在海邊（牽手可以直接帶到海邊）；不認得的地圖回家，位置一起重設 */
     if (!d.pos || typeof d.pos.x !== 'number' || typeof d.pos.y !== 'number') { d.map = 'house'; d.pos = { x: 3, y: 4 }; }
     d.v = CUR_VER;
     return d;
@@ -3297,7 +3299,7 @@
     if (b.dataset.adult === 'ask') return showPanel('<h2>開啟成人模式？</h2><p>開啟後，聊天與事件生圖不再排除裸露內容。請確認妳已年滿 18 歲，並且在私人場合遊玩。</p><div class="btns"><button type="button" data-imgset="1">取消</button><button class="main" type="button" data-adult="on">我已滿 18 歲，開啟</button></div>');
     if (b.dataset.adult === 'on') { setAdult(true); toast('成人模式已開啟'); return openImgSettings(); }
     if (b.dataset.adult === 'off') { setAdult(false); toast('成人模式已關閉'); return openImgSettings(); }
-    if (b.dataset.imgclear) { imgClear(); toast('本機圖片已清除'); return openImgSettings(); }
+    if (b.dataset.imgclear) { imgClear(); toast('聊天圖片已清除（📌 事件圖和妳的立繪留著）'); return openImgSettings(); }
     if (b.dataset.meal) return spendFor('tavern', spouseIs('tavern') ? 0 : Math.round(80 * (1 - dealRate('tavern'))), 40, '熱騰騰的飯菜下肚，體力恢復了。');
     if (b.dataset.music) return spendFor('courtesan', 120, 30, RUMORS[Math.floor(Math.random() * RUMORS.length)]);
     if (b.dataset.tea) return spendFor('courtesan', 40, 12, '一壺清茶，心也靜了下來。');
@@ -4748,7 +4750,11 @@
       var tx = db.transaction('img', 'readwrite'), os = tx.objectStore('img');
       os.add(keep ? { c: id, t: Date.now(), d: data, e: keep } : { c: id, t: Date.now(), d: data });
       var all = os.getAll();
-      all.onsuccess = function () { var ks = (all.result || []).filter(function (x) { return !x.e; }).map(function (x) { return x.k; }); for (var i = 0; i < ks.length - IMG_MAX; i++) os.delete(ks[i]); };
+      all.onsuccess = function () {   /* 主角自己的立繪（me_）不算在 60 張、不會被擠掉，同一身打扮只留最新一張 */
+        var rs = all.result || [], meLast = {};
+        rs.forEach(function (x) { if (String(x.c).indexOf('me_') === 0) { if (meLast[x.c] != null) os.delete(meLast[x.c]); meLast[x.c] = x.k; } });
+        var ks = rs.filter(function (x) { return !x.e && String(x.c).indexOf('me_') !== 0; }).map(function (x) { return x.k; }); for (var i = 0; i < ks.length - IMG_MAX; i++) os.delete(ks[i]);
+      };
     });
   }
   var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意' };
@@ -4775,7 +4781,9 @@
   function chatPortrait(id, mood) { return CHAT_NOW && CHAT_NOW.id === id ? CHAT_NOW.img : genImg(id, mood); }
   function loadPins() {}
   function imgCount(cb) { idb(function (db) { var r = db.transaction('img').objectStore('img').count(); r.onsuccess = function () { cb(r.result); }; }); }
-  function imgClear() { CHAT_IMG = {}; idb(function (db) { db.transaction('img', 'readwrite').objectStore('img').clear(); }); }
+  function imgClear() {   /* 只清聊天圖；📌 事件圖說好永久保留，主角立繪也留著 */
+    idb(function (db) { var os = db.transaction('img', 'readwrite').objectStore('img'), r = os.getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k); }); }; });
+  }
   function imgLoadLatest() {
     idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { if (String(x.c).indexOf('me_') === 0) CHAT_IMG[x.c] = x.d; }); }; });
   }
@@ -5028,7 +5036,7 @@
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div>';
     var lookHtml = '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3>';
     showPanel('<h2>生圖與成人設定</h2>' + (imgOn() ? '' : adultHtml) + '<h3>每回合生圖：' + (imgOn() ? '開' : '關') + '</h3><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
-      '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
+      '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除聊天圖片</button></div>' +
       (imgOn() ? '' : '<details class="tip"><summary>視角、畫風（打開生圖才用得到）</summary>') + lookHtml + '<details class="tip"><summary>❓ 差在哪</summary><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p></details>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
       '<h3>畫圖模型：' + (v45On() ? 'V4.5' : 'V5') + '</h3><div class="btns"><button type="button" data-nmodel="v5"' + (v45On() ? '' : ' class="main"') + '>✨ V5（預設）</button><button type="button" data-nmodel="v45"' + (v45On() ? ' class="main"' : '') + '>V4.5</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">V5：人多時每個人的特徵比較分得清，畫面較柔和。V4.5：舊版。只影響之後新畫的聊天圖、事件圖、主角立繪。</p></details>' +
@@ -6060,24 +6068,42 @@
     if (json === CLOUD.lastJson && reason !== 'force') return;
     if (CLOUD.busy) { CLOUD.again = true; return; }
     CLOUD.busy = true; setCloud('存檔中…');
+    var at = { day: S.day, minutes: S.minutes };
     google.script.run.withSuccessHandler(function (res) {
       CLOUD.busy = false;
-      if (res && res.ok) { CLOUD.rev = res.rev; CLOUD.lastJson = json; setCloud('☁ 已存檔 ' + clockText()); }
-      else if (res && res.conflict) { setCloud('別的裝置有新進度', true); lockPanel = true; showPanel('<h2>這個農場在別的裝置有新進度</h2><p>為了不互相覆蓋，請載入最新的進度。</p><div class="btns"><button class="main" type="button" data-reload="1">載入最新進度</button></div>'); }
+      if (res && res.ok) { setRev(res.rev, at); CLOUD.lastJson = json; CLOUD.failJson = ''; setCloud('☁ 已存檔 ' + clockText()); }
+      else if (res && res.conflict && res.save && (res.save === json || res.save === CLOUD.failJson)) {   /* 上次其實存進去了、只是回覆沒收到（手機網路斷一下）：雲端就是自己的檔，接著存，不跳「別的裝置」 */
+        setRev(res.rev, at); CLOUD.lastJson = res.save; CLOUD.failJson = ''; CLOUD.again = false; return cloudSave();
+      }
+      else if (res && res.conflict) { if (lockPanel && panel.querySelector('[data-reload]')) return; setCloud('別的裝置有新進度', true); lockPanel = true; showPanel('<h2>這個農場在別的裝置有新進度</h2><p>為了不互相覆蓋，請載入最新的進度。</p><div class="btns"><button class="main" type="button" data-reload="1">載入最新進度</button></div>'); return; }
       if (CLOUD.again) { CLOUD.again = false; cloudSave(); }
-    }).withFailureHandler(function () {
-      CLOUD.busy = false; setCloud('存檔失敗，稍後重試', true);
+    }).withFailureHandler(function (err) {
+      CLOUD.busy = false; CLOUD.failJson = json;
+      var big = /太大/.test(err && err.message || '');
+      setCloud(big ? '存檔太大，存不上雲端' : '存檔失敗，稍後重試', true);
+      if (big) toast('雲端存檔太大存不上去，進度先留在這台裝置，請告訴管理員');
+      else if (!CLOUD.retryT) CLOUD.retryT = setTimeout(function () { CLOUD.retryT = 0; cloudSave(); }, 30000);   /* 30 秒後自己再試一次，不用等 3 分鐘 */
     }).farmSave(CLOUD.name, json, CLOUD.rev, CLOUD.pin);
+  }
+  /* 記下雲端存到第幾版（和那版的日子），下次登入時若雲端還停在這版、這台裝置卻有更新的進度（上次沒存上雲端就關掉），就接著用這台的 */
+  function setRev(rev, at) { CLOUD.rev = rev; try { localStorage.setItem('farm_rev:' + CLOUD.name, rev + '|' + (at ? at.day + '|' + at.minutes : '')); } catch (e) { /* 略過 */ } }
+  function localNewer(res, cloud) {
+    try {
+      var mark = String(localStorage.getItem('farm_rev:' + res.name) || '').split('|'), raw = localStorage.getItem(SAVE_KEY + ':' + res.name);
+      if (!raw || raw === res.save || Number(mark[0]) !== res.rev || Number(mark[1]) !== cloud.day || Number(mark[2]) !== cloud.minutes) return null;
+      var loc = migrate(JSON.parse(raw));
+      return loc && (loc.day > cloud.day || (loc.day === cloud.day && loc.minutes >= cloud.minutes)) ? loc : null;
+    } catch (e) { return null; }
   }
   function reloadCloud() {
     google.script.run.withSuccessHandler(function (res) {
       var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
       if (!d) { lockPanel = false; closePanel(); return toast('讀取失敗，稍後再試'); }
-      CLOUD.rev = res.rev; lockPanel = false; veil.hidden = true; boot(d); CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取最新');
+      setRev(res.rev, d); lockPanel = false; veil.hidden = true; boot(d); CLOUD.lastJson = JSON.stringify(S); CLOUD.failJson = ''; setCloud('☁ 已讀取最新');
     }).withFailureHandler(function () { toast('連線失敗，稍後再試'); }).farmLoad(CLOUD.name);
   }
   function resetAll() {
-    var wipeLocal = function () { try { localStorage.removeItem(localKey()); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('farm_cb:' + (CLOUD.name || '') + ':') === 0) localStorage.removeItem(k); }); } catch (e) { /* 略過 */ } };
+    var wipeLocal = function () { try { localStorage.removeItem(localKey()); localStorage.removeItem('farm_rev:' + (CLOUD.name || '')); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('farm_cb:' + (CLOUD.name || '') + ':') === 0) localStorage.removeItem(k); }); } catch (e) { /* 略過 */ } };
     if (!HAS_GAS) { wipeLocal(); S = freshState(); buildAll(); boot(S); lockPanel = false; closePanel(); return startIntro(); }
     var b2 = panel.querySelector('[data-reset="yes"]'); if (b2) { b2.disabled = true; b2.textContent = '刪除中……'; }
     google.script.run.withSuccessHandler(function () {
@@ -6110,11 +6136,14 @@
       if (res.pinOn && !res.pinOk) return askPin(res, auto);   /* 登入密碼開關打開時才會走這裡；關著時跟以前一樣 */
       var d = null;
       if (res.exists) { try { d = migrate(JSON.parse(res.save)); } catch (e) { d = null; } if (!d) return showLogin('存檔讀取失敗（存檔沒有被覆蓋），請聯絡管理員'); }
+      var loc = d && localNewer(res, d);   /* 雲端還是上次同步的那版、這台裝置有更新的進度：用這台的，馬上補存上去 */
       try { localStorage.setItem('farm_name', res.name); localStorage.setItem('farm_auto', '1'); } catch (e) { /* 略過 */ }
-      CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = ''; CLOUD.pin = res.pin || '';
+      CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = ''; CLOUD.failJson = ''; CLOUD.pin = res.pin || '';
       lockPanel = false; veil.hidden = true;
-      boot(d || freshState()); loadInvPics();
-      if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
+      if (!loc && d) setRev(CLOUD.rev, d);
+      boot(loc || d || freshState()); loadInvPics();
+      if (loc) { cloudSave('force'); toast('歡迎回來，' + res.name + '：上次沒存上雲端的進度接回來了'); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
+      else if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
       else { cloudSave('force'); }
       if (!S.intro) startIntro();
     };
