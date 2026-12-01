@@ -19,7 +19,7 @@ function load(stubs) {
     } };
   }
   vm.createContext(ctx);
-  for (const f of ['Api.js', 'Code.js', 'FarmServer.js']) {
+  for (const f of ['Api.js', 'Code.js', 'FarmServer.js', 'FarmShot.js']) {
     let src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     if (stubs && stubs.pinOn) src = src.replace('const FARM_PIN_ON_ = false;', 'const FARM_PIN_ON_ = true;');   /* 測試登入密碼打開的樣子 */
     vm.runInContext(src, ctx, { filename: f });
@@ -1463,4 +1463,64 @@ test('第一人稱舌吻鎖構圖：特寫、一排、擋互親，最多 4 位',
   assert.strictEqual(c.farmKissSaid_({ msg: '我們三個一起舌吻' }, true), true);
   assert.strictEqual(c.farmKissSaid_({ msg: '我們三個一起舌吻' }, false), false);
   assert.strictEqual(c.farmKissSaid_({ msg: '親吻她的胸部' }, true), false);
+});
+test('選擇題導演：分鏡卡只收清單裡的值，漏人補回、多的丟掉、超過上限照順序留', () => {
+  const c = load(), ids = ['hongling', 'xue', 'meier', 'doctor', 'cuiwei'];
+  const raw = { moment: 'x', lead: 'xue', refuse: false, shot: 'touch', partner: 'player', doer: 'both', by: 'mouth', part: 'lips', behind: false, over: 'woman_below', stage: 'lie', tongue: true, after: false, frame: 'upper', bg: 'bedroom, bed, night, 2girls, close-up',
+    people: [{ id: '司徒雪', role: 'lead', wear: 'nude', wear_tags: 'x', mood: 'shy', pose: 'kissing, holding_cup, sitting' }, { id: 'nobody', role: 'same', wear: 'usual', wear_tags: '', mood: 'smile', pose: '' }, { id: 'meier', role: 'same', wear: 'weird', wear_tags: '', mood: 'happy', pose: '' }, { id: 'xue', role: 'near', wear: 'usual', wear_tags: '', mood: 'smile', pose: '' }] };
+  const s = c.farmShotClean_(raw, 'hongling', ids, false, true);
+  assert.strictEqual(s.shot, 'kiss');   /* 嘴對嘴的 touch＝接吻鏡頭 */
+  assert.strictEqual(s.over, 'partner');
+  assert.strictEqual(s.lead, 'xue');
+  assert.strictEqual(s.bg, 'bedroom, bed');   /* 背景欄的人數、鏡頭、時間字眼拿掉 */
+  assert.deepStrictEqual(s.people.map(p => p.id + ':' + p.role), ['xue:lead', 'meier:same', 'hongling:near', 'doctor:near']);   /* 中文名字認得、亂寫的代號丟掉、漏掉的補回、舌吻最多 4 位 */
+  assert.strictEqual(s.people[0].pose, 'holding cup');   /* pose 不留接觸動作與站坐躺 */
+  assert.strictEqual(s.people[1].wear, 'usual');
+  assert.strictEqual(s.people[2].wear, 'nude');   /* 補回來的人穿著跟主角一樣 */
+  /* 成人模式關閉：nude 改浴巾 */
+  assert.strictEqual(c.farmShotClean_(raw, 'hongling', ids, false, false).people[0].wear, 'towel');
+  /* 她拒絕：退回一般畫面 */
+  const r = c.farmShotClean_(Object.assign({}, raw, { refuse: true }), 'hongling', ids, false, true);
+  assert.strictEqual(r.shot, 'talk'); assert.strictEqual(r.tongue, false);
+  /* 第三人稱最多她＋1 位；床上玩家沒寫穿著就跟她一樣 */
+  const t = c.farmShotClean_(Object.assign({}, raw, { player_wear: 'usual', player_wear_tags: '' }), 'hongling', ids, true, true);
+  assert.strictEqual(t.people.length, 2); assert.strictEqual(t.player_wear, 'nude');
+  /* 不是分鏡卡（舊導演格式、空的）＝ null */
+  assert.strictEqual(c.farmShotClean_({ scene: 'x', action: 'y' }, 'hongling', ids, false, true), null);
+  assert.strictEqual(c.farmShotPrompt_(Object.assign({}, s, { shot: 'other' }), {}, null), null);
+});
+test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；第三人稱誰動手方向正確）', () => {
+  const c = load();
+  const mk = (o, people, third) => c.farmShotClean_(Object.assign({ moment: '', lead: 'hongling', refuse: false, shot: 'talk', partner: 'player', doer: 'both', by: 'none', part: 'none', behind: false, over: 'level', stage: 'stand', tongue: false, after: false, frame: 'upper', bg: 'bedroom, bed',
+    people: people || [{ id: 'hongling', role: 'lead', wear: 'usual', wear_tags: '', mood: 'smile', pose: '' }], player_wear: 'usual', player_wear_tags: '' }, o), 'hongling', people ? people.map(p => p.id) : ['hongling'], !!third, true);
+  const ctx = { time: '春天 晚上 22:00' }, look = { gender: 'f', base: 'a', body: 'short black hair, bob cut', outfit: 'light blue hanfu' };
+  /* 第一人稱單人接吻：臉部特寫、迎上來，沒有任何玩家身體的字 */
+  const k = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', tongue: true }), ctx, look);
+  assert.ok(/^1girl, solo, adult woman, ancient chinese setting, close-up, face focus, bedroom, bed, night/.test(k.prompt));
+  assert.ok(/incoming kiss, half-closed eyes, tongue out, saliva trail$/.test(k.prompt));
+  assert.ok(!/another|player|mutual#/.test(k.prompt)); assert.strictEqual(k.chars, null); assert.strictEqual(k.land, false);
+  assert.ok(/1boy, 2girls, pov hands/.test(k.uc));
+  /* 她躺著、玩家在上：從上往下 */
+  assert.ok(/from above.*lying on back/.test(c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', over: 'woman_below', stage: 'lie' }), ctx, look).prompt));
+  /* 膝枕（玩家枕她腿）：由下往上 */
+  const lap = c.farmShotPrompt_(mk({ shot: 'rest', part: 'lap', doer: 'partner', stage: 'sit' }), ctx, look);
+  assert.ok(/lap pillow, pov, from below/.test(lap.prompt) && /looking down at viewer/.test(lap.prompt) && /from above, full body/.test(lap.uc));
+  /* 多人接吻：一排、各自朝鏡頭、擋互親 */
+  const two = [{ id: 'hongling', role: 'lead', wear: 'usual', wear_tags: '', mood: 'smile', pose: '' }, { id: 'xue', role: 'same', wear: 'usual', wear_tags: '', mood: 'smile', pose: '' }];
+  const m = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips' }, two), ctx, look);
+  assert.strictEqual(m.chars.length, 2); assert.strictEqual(m.land, true);
+  assert.deepStrictEqual(m.chars.map(x => x.center.x), [0.3, 0.7]);
+  assert.ok(m.chars.every(x => /incoming kiss/.test(x.prompt) && /facing another/.test(x.uc)));
+  /* 第三人稱從背後抱：玩家抱她＝玩家 source、她 target 且背對；她抱玩家＝反過來 */
+  const hb = c.farmShotPrompt_(mk({ shot: 'hug', doer: 'partner', behind: true }, null, true), ctx, look);
+  assert.ok(/target#hug from behind, back to another/.test(hb.chars[0].prompt) && /red hair/.test(hb.chars[0].prompt));
+  assert.ok(/source#hug from behind, behind another/.test(hb.chars[1].prompt) && /bob cut/.test(hb.chars[1].prompt));
+  const hb2 = c.farmShotPrompt_(mk({ shot: 'hug', doer: 'lead', behind: true }, null, true), ctx, look);
+  assert.ok(/source#hug from behind/.test(hb2.chars[0].prompt) && /target#hug from behind/.test(hb2.chars[1].prompt));
+  /* 第三人稱親脖子：不是嘴對嘴 */
+  const nk = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'neck', doer: 'partner' }, null, true), ctx, look);
+  assert.ok(/target#kissing neck/.test(nk.chars[0].prompt) && /source#kissing neck/.test(nk.chars[1].prompt) && /kissing lips, french kiss/.test(nk.uc) && !/mutual#kiss/.test(nk.chars[0].prompt));
+  /* 一般聊天：她的 pose 才會用上 */
+  const tk = c.farmShotPrompt_(mk({}, [{ id: 'hongling', role: 'lead', wear: 'usual', wear_tags: '', mood: 'laugh', pose: 'holding cup' }]), { time: '春天 下午 15:00' }, look);
+  assert.ok(/upper body/.test(tk.prompt) && /holding cup, looking at viewer$/.test(tk.prompt) && /day/.test(tk.prompt));
 });

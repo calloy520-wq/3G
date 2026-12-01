@@ -41,10 +41,11 @@ const ctx = {
   SpreadsheetApp: {}, Session: { getScriptTimeZone: () => 'Asia/Taipei' }
 };
 vm.createContext(ctx);
-for (const f of ['Api.js', 'FarmServer.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+for (const f of ['Api.js', 'FarmServer.js', 'FarmShot.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 if (process.env.SEED) vm.runInContext('Math.random = function () { return ' + (Number(process.env.SEED) / 4294967295) + '; };', ctx);
 const args = rest.map(a => { try { return JSON.parse(a); } catch (e) { return a; } });
-const r = ctx[fn](...args); if (!r.base64) { console.log(JSON.stringify(process.env.FULL ? r : r.reply ? { reply: r.reply, affinity: r.affinity } : (r.lines || r), null, 1)); process.exit(0); }
+/* 函式名寫 --eval：把第一個參數當成一段 JS 在遊戲的全域裡跑（測沒有對外入口的內部函式，例如 farmShot_） */
+const r = fn === '--eval' ? vm.runInContext(rest[0], ctx) : ctx[fn](...args); if (fn === '--eval') { console.log(JSON.stringify(r)); process.exit(0); } if (!r.base64) { console.log(JSON.stringify(process.env.FULL ? r : r.reply ? { reply: r.reply, affinity: r.affinity } : (r.lines || r), null, 1)); process.exit(0); }
 fs.writeFileSync(out, Buffer.from(r.base64.split(',')[1], 'base64'));
 console.log('PROMPT:', r.prompt); if (r.shot) console.log('SHOT:', JSON.stringify(r.shot));
 const nai = JSON.parse(fs.readFileSync(path.join(OUTDIR, 'last-nai.json')));

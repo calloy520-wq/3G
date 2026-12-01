@@ -43,6 +43,12 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 ```
 遊戲生圖：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`＋導演寫的＋`FARM_CAST_` 的 look（3～4 個特徵＋胸部大小）＋`FARM_IMG_TAIL_`」，不用 Api 的共用畫風組與品質詞（Alsea：越少越好）。負面詞只有 `FARM_IMG_UC_`＋擋童顏 `FARM_IMG_YOUNG_UC_`。同框兩人髮色相同時 `farmHairApart_` 互擋髮型髮飾、各自加權 1.3。場景小卡的全裸、誰動手（`doer`）由 `farmCardFacts_` 用英文講給導演。導演出來後只做固定校正：`farmNude_`、`farmEyesAngle_`、`farmFaceViewer_`、`farmNoIds_`、兩人同一直線時左右錯開。成人模式關閉由 `Api.js` 拿掉裸露標籤。
 
+### 4.3 生圖導演（選擇題版，`FarmShot.js`）
+- 流程：聊天 AI（回覆＋場景小卡，群聊也有小卡 `card.people`／`focus`）→ `farmShot_`（Gemini 只做選擇題，嚴格 JSON schema：鏡頭 talk／hug／rest／touch／other、誰動手、部位、前後上下、站坐躺水、每人角色與穿著）→ `farmShotPrompt_` 依鏡頭套模板（第一人稱 `farmShotPov_`、第三人稱 `farmShotThird_` 各自獨立）。
+- 導演不寫長相、不寫動作標籤；只有背景 `bg`、手上的事 `pose`、特殊服裝 `wear_tags` 三格自由寫，且會過濾。角色只能從在場名單的代號選，漏人自動補回。
+- **清單外（`other`：性行為、清單外部位、脫衣等）與導演失敗，整張圖退回舊導演 `farmDirect_`，舊流程不刪不改。** 開關 `FARM_SHOT_ON_`（`FarmServer.js`）。
+- 只測文字不出圖：`node tools/shot-test.js [--only 關鍵字] [--view pov|third] [--n 2]`（題庫 `tools/shot-cases.json`，逐格比對導演選的對不對）。出圖照舊用 `tools/story-img.js`。
+
 ### 4.4 多人同框
 - 實測上限：6 人穩、10 人用官方寫法全對、19 人只畫出 16～17 人；遊戲同框建議她＋4 位以內。小特徵（髮飾、鈴鐺、那撮白髮）容易漏或跳到隔壁人頭上，挑髮色差最大的組合最穩。
 - 寫法：主提示詞 `3girls, adult women, …`（6 人以上一律 `6+girls, multiple girls`），橫圖；`--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，每人的 uc 只擋 1～2 個易混特徵＋比自己大的胸部。三人站成一排、各做各的動作最穩。
