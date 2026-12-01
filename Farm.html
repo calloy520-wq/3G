@@ -288,6 +288,35 @@
   .cloud { font-size: 13px; }
   .cloud.bad { color: var(--cinnabar); }
   @media (prefers-reduced-motion: reduce) { .toast, .stam i { transition: none; } }
+  /* 圓潤柔和（Alsea 2026-12-01：整體 UI 太方正）：統一圓角、柔和陰影、面板淡入 */
+  :root { --r-lg: 20px; --r-md: 14px; --r-sm: 10px; --soft: 0 6px 18px rgba(47, 36, 24, 0.22); }
+  .chip { border-radius: 999px; box-shadow: 0 2px 8px rgba(47, 36, 24, 0.18); }
+  .date .season { border-radius: 999px; padding: 0 7px; }
+  .stam, .stam i { border-radius: 999px; }
+  .tools { border-radius: var(--r-lg); padding: 6px; box-shadow: var(--soft); }
+  .tool { border-radius: var(--r-md); transition: transform 0.12s ease; }
+  .tool:active, .panel button:active, .menu-grid button:active, .picker button:active { transform: scale(0.96); }
+  .picker { border-radius: var(--r-lg); box-shadow: var(--soft); }
+  .picker button { border-radius: var(--r-md); }
+  .pad button { border-radius: var(--r-md); }
+  .toast { border-radius: 999px; padding: 8px 18px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+  .panel { border-radius: var(--r-lg); box-shadow: 0 10px 30px rgba(47, 36, 24, 0.35), inset 0 0 0 4px #efe3c6; }
+  .panel button { border-radius: var(--r-md); transition: transform 0.12s ease, background-color 0.15s; }
+  .panel .row button { border-radius: var(--r-sm); }
+  .menu-grid button, .looks button, .bagtop div { border-radius: var(--r-md); transition: transform 0.12s ease; }
+  .ctile, .wcard { border-radius: var(--r-md); }
+  .npc img { border-radius: 18px; }
+  .npc .say { border-radius: var(--r-lg); padding: 10px 14px; box-shadow: 0 3px 10px rgba(47, 36, 24, 0.12); }
+  .vn .npc .say { border-radius: 22px; padding: 14px 18px; animation: sayIn 0.32s ease-out; }
+  .npc .emo { border-radius: var(--r-lg); }
+  .wpic img, .wnone, .txt, .zoom img, .album img, .festnote, ul.perks, .cbprev { border-radius: var(--r-md); }
+  .bagi, .cost span, .panel button.bagi.info { border-radius: 999px; }
+  .login input, .panel select, .panel input[type=number] { border-radius: var(--r-sm); }
+  .datebar { border-radius: var(--r-md); }
+  .veil:not([hidden]) .panel { animation: panelIn 0.24s ease-out; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes sayIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .veil:not([hidden]) .panel, .vn .npc .say { animation: none; } }
 </style>
 
 <canvas id="game"></canvas>
