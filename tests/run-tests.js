@@ -1866,11 +1866,25 @@ test('Farm.html：節慶帶東西參加（七個節慶都有、應景物品都�
 test('節慶氣氛：聊天知道今天／快到的節慶、節慶回憶存檔相容、家家戶戶掛燈籠、年夜飯收進相簿', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
   const srv = fs.readFileSync(path.join(__dirname, '..', 'FarmServer.js'), 'utf8');
-  assert.ok(/mode: cm, fest: festChatNote\(id\)/.test(html) && /fest: GROUP_KIND === 'feast' \? '' : festChatNote\(''\)/.test(html), '單聊、群聊都送節慶');
-  assert.ok((srv.match(/c\.fest \? '節慶：'/g) || []).length === 2, '伺服器兩種聊天都放進提示');
+  assert.ok(/mode: cm, fest: weatherNote\(\) \+ festChatNote\(id\)/.test(html) && /fest: GROUP_KIND === 'feast' \? '' : weatherNote\(\) \+ festChatNote\(''\)/.test(html), '單聊、群聊都送節慶');
+  assert.ok((srv.match(/c\.fest \? '今天的天氣與節慶：'/g) || []).length === 2, '伺服器兩種聊天都放進提示');
   assert.ok(/d\.festLog = Array\.isArray\(d\.festLog\)/.test(html), 'migrate');
   assert.ok((html.match(/festRec\(/g) || []).length >= 9, '各種參加都記回憶');
   assert.ok(/if \(festToday\(\)\) houseLanterns\(h, im\)/.test(html) && /newyear: '除夕' \}/.test(html));
+});
+test('天氣與季節：雨天田自動澆透、節慶與開頭放晴、只在戶外畫、聊天知道天氣', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const src = html.slice(html.indexOf('  function weatherToday() {'), html.indexOf('  function weatherNote()'));
+  const fn = new Function('S', 'festToday', 'seasonIdx', src + ' return weatherToday;');
+  const S = { day: 1 }, si = () => Math.floor((S.day - 1) / 30) % 4;
+  const w = d => { S.day = d; return fn(S, () => null, si)(); };
+  assert.strictEqual(w(2), 'sun', '開頭三天放晴');
+  const days = [...Array(116)].map((_, i) => w(i + 5));
+  assert.ok(days.includes('rain') && days.includes('snow'), '有雨有雪');
+  assert.ok(days.slice(0, 85).every(x => x !== 'snow') && days.slice(86).every(x => x !== 'rain'), '雪只在冬天、冬天不下雨');
+  S.day = 8; assert.strictEqual(fn(S, () => ({ key: 'x' }), si)(), 'sun', '節慶放晴');
+  assert.ok(/if \(!M\.outdoor\) return;/.test(html.slice(html.indexOf('function drawWeatherFx'))), '只在戶外');
+  assert.ok(/if \(weatherToday\(\) === 'rain'\) Object\.keys\(S\.plots\)/.test(html) && /rainY && pl\.till/.test(html), '雨天澆水');
 });
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
