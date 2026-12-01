@@ -3860,7 +3860,7 @@
       sharedMemo([withId].concat(SPA_WITH), '一起泡了溫泉', '（熱氣氤氳，大家泡在一起說說笑笑，很放鬆）');
       refreshHud(); cloudSave('force');
       var names = [withId].concat(SPA_WITH).map(function (x) { return CAST[x].name; }).join('、');
-      return eventPanel(withId, 'spring', '♨ 和' + names + '一起泡溫泉', '熱氣氤氳，' + names + (SPA_WITH.length ? '擠在池子裡說說笑笑，' : '臉頰紅紅的，') + '體力恢復了，好感各 +4。' + (fourHere([withId].concat(SPA_WITH)) ? '<br>溫晚棠替三個人一個個盤好頭髮：「以前在閣裡，也是我替她們洗頭的。」' : ''), (SPA_WITH.length ? '<button class="main" type="button" data-group="family" data-gids="' + [withId].concat(SPA_WITH).join(',') + '">♨ 大家一起聊</button>' : '<button class="main" type="button" data-general="' + withId + '">♨ 邊泡邊聊</button>') + '<button type="button" data-close>起身</button>');
+      return eventPanel(withId, 'spring', '♨ 和' + names + '一起泡溫泉', '熱氣氤氳，' + names + (SPA_WITH.length ? '擠在池子裡說說笑笑，' : '臉頰紅紅的，') + '體力恢復了，好感各 +4。' + (fourHere([withId].concat(SPA_WITH)) ? '<br>溫晚棠替三個人一個個盤好頭髮：「以前在閣裡，也是我替她們洗頭的。」' : ''), (SPA_WITH.length ? '<button class="main" type="button" data-group="' + (SPA_WITH.length === 1 && familyOf(withId) === SPA_WITH[0] ? 'family' : 'spa') + '" data-gids="' + [withId].concat(SPA_WITH).join(',') + '">♨ 大家一起聊</button>' : '<button class="main" type="button" data-general="' + withId + '">♨ 邊泡邊聊</button>') + '<button type="button" data-close>起身</button>');
     } S.stamina = Math.max(S.stamina, Math.min(stamMax(), S.stamina + (S.spring >= 2 ? 80 : 60))); S.minutes += 60; fade = 0.7;
     refreshHud(); toast('泡了一小時溫泉，全身暖呼呼，體力恢復了！');
   }

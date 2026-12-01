@@ -1162,7 +1162,7 @@ function farmDirOthers_(arr, allowed) {
 function farmGroupChat(name, ids, message, ctxs, ctx) {
   const nm = farmCleanName_(name);
   const list = (Array.isArray(ids) ? ids : []).filter(function (id, i, a) { return FARM_CAST_[id] && a.indexOf(id) === i; }).slice(0, FARM_PARTY_MAX_);
-  const bed = !!(ctx && ctx.kind === 'bed'), love = bed && !!(ctx && ctx.love === true && ctx.adult === true), couple = !!(ctx && ctx.kind === 'couple'), family = !!(ctx && ctx.kind === 'family'), feast = !!(ctx && ctx.kind === 'feast'), hand = !!(ctx && ctx.kind === 'hand'), talk = couple || family || feast || hand;
+  const bed = !!(ctx && ctx.kind === 'bed'), love = bed && !!(ctx && ctx.love === true && ctx.adult === true), couple = !!(ctx && ctx.kind === 'couple'), family = !!(ctx && ctx.kind === 'family') && list.length === 2 && list.indexOf('qianmom') >= 0 && list.indexOf('qiandau') >= 0,   /* 母女提示詞只給錢家兩人（實測：別人泡完溫泉按「大家一起聊」被當成母女，全員只回預設句） */ feast = !!(ctx && ctx.kind === 'feast'), hand = !!(ctx && ctx.kind === 'hand'), talk = couple || family || feast || hand;
   const lovers = love && ctx.wives === false;   /* 牽手帶來親熱的人不一定都是妻子 */
   if (list.length < (bed ? 1 : 2)) throw new Error('要兩個人以上才能一起聊');
   const moods = ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'];
