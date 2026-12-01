@@ -50,25 +50,26 @@ var DEBUT_LINES = {
     { who: 'narr', t: '田埂上坐著一個紅衣女子。長槍插在土裡，槍尖上還沾著泥。' },
     { who: 'hongling', mood: 'smile', face: '自信的笑', t: '……醒了？日頭都曬到門檻了。' },
     { who: 'me', t: '這些田，是⁠妳翻的？' },
-    { who: 'hongling', mood: 'angry', face: '嘴硬', t: '晨練。這塊地太硬，本將的槍看它不順眼，順手戳了幾下。' },
+    { who: 'hongling', mood: 'angry', face: '嘴硬', t: '練槍。師父說一天不練手就生。這塊地太硬，我的槍看它不順眼，順手戳了幾下。' },
     { who: 'me', t: '……戳了六塊？' },
-    { who: 'hongling', mood: 'shy', face: '臉紅別開頭', t: '槍法一套要練滿六趟。別問，問就是順手。' },
-    { who: 'hongling', mood: 'smile', face: '自信的笑', t: '本將燕紅綾，人稱赤焰槍將，暫住鎮上的醉月酒館。昨天在廣場聽鎮長說，鎮南來了個連鋤頭都沒有的。' },
+    { who: 'hongling', mood: 'shy', face: '臉紅別開頭', t: '一套槍法要走滿六趟。別問，問就是順手。' },
+    { who: 'hongling', mood: 'smile', face: '自信的笑', t: '我叫燕紅綾，剛下山沒多久，暫住鎮上的醉月酒館。昨天在廣場聽鎮長說，鎮南來了個連鋤頭都沒有的。' },
+    { who: 'hongling', mood: 'smile', face: '一本正經', t: '師父說，行走江湖，路見不平要拔刀相助。……我沒有刀，只有槍。所以就戳了。' },
     { who: 'narr', t: '橋那頭走來兩個人。走在前面的是鎮長，她手裡提著一個水壺，後面跟著一個抱著布包的女子。' },
     { who: 'mayor', face: '驚訝，然後笑了', t: '早。我帶人來給妳送種子……咦，田已經開好了？' },
-    { who: 'hongling', mood: 'angry', face: '惱羞', t: '本將是路過！晨練！' },
+    { who: 'hongling', mood: 'angry', face: '惱羞', t: '我是路過！練槍！' },
     { who: 'mayor', face: '忍笑', t: '嗯，路過。從酒館路過到鎮南，要過一座橋呢。' },
     { who: 'seed', face: '有點怕生的微笑', t: '早、早安呀。我是青禾種子鋪的蘇青禾。天剛亮我開窗，就看見燕姑娘扛著槍往南走，原來是來這兒呀。' },
     { who: 'hongling', mood: 'shy', face: '臉紅', t: '……\u2060妳們鎮上的人，眼睛怎麼都這麼尖。' },
     { who: 'seed', face: '低頭偷笑', t: '用槍翻的土，壟有一點點歪，不過種子不挑的。' },
-    { who: 'hongling', mood: 'surprised', face: '瞪大眼', t: '那不是歪，是陣形！' },
+    { who: 'hongling', mood: 'surprised', face: '瞪大眼', t: '那不是歪，是槍路！' },
     { who: 'seed', face: '溫柔', t: '這是青菜種子。鎮長說給五包。……我的秤壞了呀，多的一包妳就收著吧。' },
     { who: 'mayor', face: '微笑', t: '水壺是我帶的。（把水壺遞給妳）種子有了，沒有水可不行。' },
     { who: 'mayor', face: '沉穩', t: '鋤頭、斧頭那些，木匠和鐵匠也都知道了，明天會送來。今天不用急，先學放種子、澆水就好。' },
     { who: 'seed', face: '認真地教', t: '點一下田放種子，再拿水壺澆。青菜三天就能收，收了拿來我鋪子，我收。水壺空了，到河邊裝。' },
     { who: 'seed', face: '溫柔', t: '每天記得澆水，它們就會很努力地長。地裡的東西，是不過年的呢。' },
     { who: 'mayor', face: '微笑', t: '還有這張桃源鎮的地圖，想去哪裡點一下就好。灰色的鋪子還在過年，過幾天就會開。' },
-    { who: 'hongling', mood: 'smile', face: '嘴角上揚', t: '田是本將開的。妳要是把菜種死了，本將可不認。' },
+    { who: 'hongling', mood: 'smile', face: '嘴角上揚', t: '田是我開的。妳要是把菜種死了，我可不認。' },
     { who: 'narr', t: '她扛起槍走了。走到橋頭，又回頭看了一眼那六塊田。' }
   ] },
 
@@ -115,7 +116,7 @@ var DEBUT_LINES = {
   tavern: { day: 5, ids: ['tavern'], lines: [
     { who: 'narr', t: '初五，破五開市。鎮上的鞭炮聲一路響到妳家門口。有人笑著敲了兩下門框。' },
     { who: 'tavern', face: '慵懶的笑', t: '喲，鎮長說的新人，就是妳呀。我是醉月酒館的柳如煙。' },
-    { who: 'tavern', face: '調侃', t: '我家那位欠帳的槍將，前幾天一身泥回來，問她就說是摔的。練了十年槍的人，平地能摔成那樣呢。' },
+    { who: 'tavern', face: '調侃', t: '我家那位欠帳的俠女，前幾天一身泥回來，問她就說是摔的。練了十年槍的人，平地能摔成那樣呢。' },
     { who: 'tavern', face: '看著田、眼神變柔', t: '所以我來看看，是哪塊地這麼會絆人。……嗯，菜苗冒頭了。這塊地荒了好幾年，頭一回有人氣。' },
     { who: 'tavern', face: '微笑', t: '酒館今天開市。釣到的魚、煮好的菜拿來，我收，比賣生菜划算。' },
     { who: 'tavern', face: '眨眼', t: '喏，年糕兩塊。不是過年剩的，是特地留的。……好吧，是剩的裡面最好看的兩塊。' },
@@ -254,16 +255,16 @@ var FIRST_MEET = {
 
 /* ===== 第一章要跟著改的地方（燕紅綾第 2 天就認識了，不能再當陌生人）===== */
 /* storyC1 最後一句（柳如煙）改成： */
-var C1_TAVERN_LINE = { who: 'tavern', face: '微笑', t: '替妳開田的那位槍將還住在我酒館，長槍從不離身。有她在，差役不敢亂來。去跟她說一聲吧。' };
+var C1_TAVERN_LINE = { who: 'tavern', face: '微笑', t: '替妳開田的那位紅衣俠女還住在我酒館，長槍從不離身。有她在，差役不敢亂來。去跟她說一聲吧。' };
 /* storyC1b 整段改成（之後照舊：魚 3 條、青菜 2 把）： */
 var C1B_LINES = [
-  { who: 'tavern', face: '慵懶的笑', t: '喏，角落那位。今天第三罈了。' },
+  { who: 'tavern', face: '慵懶的笑', t: '喏，角落那位。' },
   { who: 'hongling', mood: 'angry', face: '嘴硬', t: '……又是妳。田的事別來謝，說過是順手。' },
   { who: 'me', t: '不是來謝的。縣衙的差役三天後要來收我家的地。鎮長說文書齊全，可他們只認棍棒。' },
-  { who: 'hongling', mood: 'surprised', face: '愣住', t: '收地？……那六塊田，是本將開的。' },
-  { who: 'hongling', mood: 'angry', face: '火大', t: '本將開的田，輪得到別人來收？' },
-  { who: 'hongling', mood: 'smile', face: '擱下酒碗', t: '不過先說好。本將已經三天沒吃上一頓像樣的飯了，空著肚子，槍會抖。' },
-  { who: 'hongling', mood: 'laugh', face: '大笑', t: '魚三條、青菜兩把。青菜就拔那幾塊田裡的，本將要嚐嚐自己戳出來的地。' }
+  { who: 'hongling', mood: 'surprised', face: '愣住', t: '收地？……那六塊田，是我開的。' },
+  { who: 'hongling', mood: 'angry', face: '火大', t: '我開的田，輪得到別人來收？' },
+  { who: 'hongling', mood: 'smile', face: '擱下酒碗', t: '不過先說好。我已經三天沒吃上一頓像樣的飯了。下山才知道，吃飯原來要錢。空著肚子，槍會抖。' },
+  { who: 'hongling', mood: 'laugh', face: '大笑', t: '魚三條、青菜兩把。青菜就拔那幾塊田裡的，我要嚐嚐自己戳出來的地。' }
 ];
 
 if (typeof module !== 'undefined') module.exports = { INTRO_DAY1: INTRO_DAY1, DAY1_HONGBAO: DAY1_HONGBAO, DAY1_SLEEP: DAY1_SLEEP, DEBUT_LINES: DEBUT_LINES, FIRST_MEET: FIRST_MEET, C1_TAVERN_LINE: C1_TAVERN_LINE, C1B_LINES: C1B_LINES };
