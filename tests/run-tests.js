@@ -1670,3 +1670,15 @@ test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱�
   assert.ok(/u: '（她沒細說，只知道：' \+ \(t\.g \?/.test(h));
   assert.ok(/handArrive\(\); fade = 1;/.test(h));
 });
+
+test('男主角：好感劇情裡叫主角的「姑娘」都換成「公子」', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const GX = eval(html.match(/var GX_SWAP = (\[[\s\S]*?\]\]);/)[1]);
+  const H = JSON.parse(html.match(/ {2}var HEART = (\{.*?\});\n/)[1]);
+  const left = [];
+  Object.keys(H).forEach(function (id) { Object.keys(H[id]).forEach(function (lv) { H[id][lv].forEach(function (L) {
+    let x = L[1]; GX.forEach(function (p) { x = x.split(p[0]).join(p[1]); });
+    if (x.includes('姑娘') && !x.includes('姑娘只賣藝')) left.push(id + ':' + lv + ' ' + x);
+  }); }); });
+  assert.deepStrictEqual(left, []);
+});
