@@ -141,7 +141,7 @@ function farmShot_(g, charId, ctx, adult) {
   const ids = [charId].concat((Array.isArray(ctx.others) ? ctx.others : []).filter(function (id, i, a) { return FARM_CAST_[id] && id !== charId && a.indexOf(id) === i; })).slice(0, FARM_PARTY_MAX_);
   const cap = 'At most 3 women are drawn: the lead and the 2 most involved; every other woman is "out".';   /* 含玩家共 4 人（Alsea 2026-12-01） */
   const sys = FARM_SHOT_SYS_.replace('VIEWLINE', third ? FARM_SHOT_VIEW_THIRD_ : FARM_SHOT_VIEW_POV_).replace('PEOPLECAP', cap).split('PLAYERWORD').join(third ? 'player' : 'viewer')
-    .replace('ADULTLINE', adult === true ? 'Adult mode is on (players are 18+): intimacy and nudity follow the story.' : 'Adult mode is off: never choose nude; choose towel, underwear or sleepwear instead.');
+    .replace('ADULTLINE', adult === true ? 'Adult mode is on (players are 18+): intimacy and nudity follow the story.' : 'Adult mode is off: still follow the story (choose nude when she is naked); the picture hides it tastefully.');
   let d = null;
   try { d = callOpenRouterJson_(sys, farmAdultWords_(farmShotUser_(g, ctx, ids, third)), { model: FARM_DIRECTOR_MODEL_, temperature: 0, maxTokens: 500 + 120 * ids.length, schema: farmShotSchema_(ids, third) }); } catch (e) { d = null; }
   if (d && FARM_SHOT_SEX_RE_.test(String(d.moment || ''))) d.shot = 'other';
@@ -237,7 +237,7 @@ function farmShotFree_(v, max, bad) {
 function farmShotClean_(v, charId, ids, third, adult) {
   if (!v || typeof v !== 'object' || FARM_SHOT_SHOTS_.concat(['kiss']).indexOf(v.shot) < 0) return null;
   const pick = function (x, list, dflt) { return list.indexOf(x) >= 0 ? x : dflt; };
-  const wear = function (x) { const w = pick(x, FARM_SHOT_WEAR_, 'usual'); return w === 'nude' && adult !== true ? 'towel' : w; };
+  const wear = function (x) { const w = pick(x, FARM_SHOT_WEAR_, 'usual'); return w === 'nude' && adult !== true ? 'hidden' : w; };   /* 成人模式關閉的全裸＝convenient censoring 巧妙遮擋，不換成內衣（Alsea 2026-12-01） */
   const s = { v: 2, third: !!third, moment: String(v.moment || '').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 80), refuse: v.refuse === true, shot: v.shot,
     partner: v.partner === 'woman' ? 'woman' : 'player', doer: pick(v.doer === 'lead' ? 'her' : v.doer, ['her', 'partner', 'both'], 'both'), by: pick(v.by, ['none', 'mouth', 'tongue', 'nose', 'hand'], 'none'), part: pick(v.part, FARM_SHOT_PARTS_, 'none'),
     behind: v.behind === true, over: pick(v.over === 'woman_above' ? 'her' : v.over === 'woman_below' ? 'partner' : v.over, ['none', 'her', 'partner'], 'none'), stage: pick(v.stage, ['stand', 'sit', 'lie', 'water'], 'stand'), tongue: v.tongue === true, feed: ['saliva', 'medicine', 'food'].indexOf(v.feed) >= 0 ? v.feed : '', after: v.after === true,
@@ -294,14 +294,15 @@ function farmShotClean_(v, charId, ids, third, adult) {
     s.player_wear = wear(v.player_wear); s.player_wear_tags = s.player_wear === 'other' ? farmShotFree_(v.player_wear_tags, 4, FARM_SHOT_POSE_BAD_) : '';
     /* 床上、水裡：導演沒特別寫玩家穿什麼（usual）就跟她一樣，不會她穿睡衣、玩家還穿著外出服泡在水裡 */
     const lw = (s.people.filter(function (p) { return p.role === 'lead'; })[0] || {}).wear;
-    if (s.player_wear === 'usual' && (s.stage === 'lie' || s.stage === 'water') && /^(sleepwear|underwear|towel|nude)$/.test(lw)) s.player_wear = lw;
+    if (s.player_wear === 'usual' && (s.stage === 'lie' || s.stage === 'water') && /^(sleepwear|underwear|towel|nude|hidden)$/.test(lw)) s.player_wear = lw;
   }
   return s;
 }
 
 /* ---------- 模板共用 ---------- */
 /* 衣服：usual＝角色欄的平常衣服（第三人稱的玩家＝玩家造型的衣服） */
-function farmShotWear_(wear, tags, usual, face) {
+function farmShotWear_(wear, tags, usual, face, stage) {
+  if (wear === 'hidden') return 'convenient censoring';   /* 照重寫前的做法：只寫這一個，NovelAI 自己用蒸氣、頭髮、手臂、被子、角度遮 */
   return wear === 'nude' ? (face ? 'nude, collarbone' : 'nude') : wear === 'sleepwear' ? 'white sleepwear, loose neckline' : wear === 'underwear' ? 'dudou, bare shoulders, bare arms' : wear === 'towel' ? 'naked towel, bare shoulders'
     : wear === 'open' ? [farmShotNoArmor_(usual), 'open clothes, off shoulder'].filter(Boolean).join(', ') : wear === 'other' && tags ? tags : usual || '';
 }
@@ -449,7 +450,7 @@ function farmShotPov_(s, ctx) {
     const g = FARM_CAST_[p.id], mood = FARM_SHOT_MOOD_TAGS_[p.mood] || 'smile';
     const mine = pair ? (p.role === 'lead' ? pair.a : p.id === partnerId ? pair.b : '') : core && (p.role === 'lead' || p.role === 'same') ? core.act : '';
     const face = !!(core && core.face && mine);
-    const wear = farmShotWear_(p.wear, p.wear_tags, farmShotUsual_(s, p), face);
+    const wear = farmShotWear_(p.wear, p.wear_tags, farmShotUsual_(s, p), face, s.stage);
     if (mine) return farmShotJoin_(g.look, wear, pair ? mood : core.expr === 'noblend' ? '' : core.expr || mood, mine);
     return farmShotJoin_(g.look, wear, mood, p.role === 'far' && drawn.length > 1 ? 'in background, distant' : '', solo && p.role === 'lead' ? (drawn.length > 1 ? solo.replace(/from behind, /, '') : solo) : farmShotStage_(s.stage, false), FARM_SHOT_OWN_POV_[p.own] || '', p.pose, s.frame === 'full' && drawn.length === 1 ? '' : 'looking at viewer');
   };
@@ -566,8 +567,8 @@ function farmShotThird_(s, ctx, look) {
   const pairW = s.partner === 'woman' && s.shot !== 'talk' && extra && extra.role === 'same';
   const pair = s.shot === 'talk' || s.shot === 'other' ? null : farmShotPair_(s, !pairW);
   const stage = farmShotStage_(s.stage, true);
-  const herLine = function (p, act, face) { const g = FARM_CAST_[p.id]; return farmShotJoin_(g.look, farmShotWear_(p.wear, p.wear_tags, farmShotUsual_(s, p), false), FARM_SHOT_MOOD_TAGS_[p.mood] || 'smile', act); };
-  const playerWear = farmShotWear_(s.player_wear, s.player_wear_tags, lk ? farmTags_(lk.outfit, 160) : '', false);
+  const herLine = function (p, act, face) { const g = FARM_CAST_[p.id]; return farmShotJoin_(g.look, farmShotWear_(p.wear, p.wear_tags, farmShotUsual_(s, p), false, s.stage), FARM_SHOT_MOOD_TAGS_[p.mood] || 'smile', act); };
+  const playerWear = farmShotWear_(s.player_wear, s.player_wear_tags, lk ? farmTags_(lk.outfit, 160) : '', false, s.stage);
   const playerLine = function (act) { return farmShotJoin_(farmPlayerBody_(look), playerWear, act); };
   const chars = [];
   const beside = function (x) { return farmShotJoin_(x.role === 'far' ? 'in background, distant' : '', stage, FARM_SHOT_OWN_THIRD_[x.own] || '', x.pose, x.own === 'lick' || x.own === 'kiss' ? 'closed eyes' : x.role === 'far' || FARM_SHOT_OWN_THIRD_[x.own] ? 'looking at another' : 'looking at another, smile'); };
@@ -617,6 +618,13 @@ function farmShotPrompt_(s, ctx, look) {
   if (!s || s.v !== 2 || s.shot === 'other') return null;
   const p = s.third ? farmShotThird_(s, ctx || {}, look) : farmShotPov_(s, ctx || {});
   if (p && s.people.some(function (x) { return x.wear === 'nude'; }) && !s.people.some(function (x) { return x.wear === 'towel'; })) p.uc += ', towel, swimsuit, bikini';   /* 全裸常被多畫一條毛巾或泳裝 */
+  /* 不在床上（後山、海邊、河邊、桃林…）躺著：模板寫死的 on bed、pillow 拿掉，改寫躺在地上（實測 2026-12-01：海邊畫成室內床上、後山多一顆枕頭） */
+  if (p && ctx && ctx.place && !/床|臥房|被窩|榻|寢|房裡|屋裡/.test(String(ctx.place))) {
+    const ground = /海|沙/.test(ctx.place) ? 'on sand' : /水|河|溪|溫泉|泉|湖/.test(ctx.place) ? '' : 'on grass';
+    const fix = function (t) { let had = false; const out = String(t || '').split(/\s*,\s*/).filter(function (x) { if (/^(on bed|pillow|head on pillow|bed sheet|bed|canopy bed)$/i.test(x)) { had = true; return false; } return x; }); if (had && ground && out.indexOf(ground) < 0) out.push(ground); return out.join(', '); };
+    p.prompt = fix(p.prompt); if (p.chars) p.chars.forEach(function (c) { c.prompt = fix(c.prompt); });
+    p.uc = (p.uc ? p.uc + ', ' : '') + 'bed, pillow, indoors';
+  }
   return p;
 }
 /* 下一張的「上一張」：只記姿態與每人穿著（延續用），不記標籤。欄位名沿用舊版（前端只存 scene／outfit／action／who／player） */
