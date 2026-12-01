@@ -1640,6 +1640,11 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   /* 第三人稱坐腿上親：她跨坐在玩家腿上，不畫成躺著（2026-12-01 本機 V5） */
   { const t3 = c.farmShotPovMsg_(c.farmShotClean_({ moment: '', lead: 'casino', refuse: false, shot: 'kiss', partner: 'player', doer: 'her', by: 'mouth', part: 'lips', behind: false, over: 'none', stage: 'lie', tongue: false, after: false, people: [P({ id: 'casino', role: 'lead' })], player_wear: 'usual' }, 'casino', ['casino'], true, true), '尹玲瓏坐在我腿上親我');
     assert.ok(t3.lap && /sitting on lap, straddling/.test(JSON.stringify(c.farmShotPrompt_(t3, {}, null))), JSON.stringify(c.farmShotPrompt_(t3, {}, null))); }
+  /* 我枕在她大腿上：改判膝枕；兩位輪流親：旁觀那位也一起親（2026-12-01 本機 V5） */
+  { const lp2 = c.farmShotPovMsg_(mk({ shot: 'touch', by: 'hand', part: 'hair', doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), '我枕在柳如煙的大腿上，她摸著我的頭髮');
+    assert.ok(lp2.shot === 'rest' && lp2.part === 'lap' && lp2.doer === 'partner' && /lap pillow/.test(JSON.stringify(c.farmShotPrompt_(lp2, {}, null)))); }
+  { const rk = c.farmShotPovMsg_(mk({ shot: 'kiss', doer: 'her' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'near', pose: 'arms crossed' })]), '柳如煙和尹玲瓏輪流親我');
+    const rp = c.farmShotPrompt_(rk, {}, null); assert.ok(rp.chars.every(x => /incoming kiss/.test(x.prompt)) && !/arms crossed/.test(JSON.stringify(rp)), JSON.stringify(rp)); }
   const tl = two('我讓尹玲瓏坐在我腿上親她，柳如煙從旁邊抱住我們');
   assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt) && !/cheek-to-cheek|faces close together/.test(tl.prompt + tl.chars[0].prompt), JSON.stringify(tl));
 });
@@ -1650,7 +1655,7 @@ test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；�
   const ctx = { time: '春天 晚上 22:00' }, look = { gender: 'f', base: 'a', body: 'short black hair, bob cut', outfit: 'light blue hanfu' };
   /* 第一人稱單人接吻：臉部特寫、迎上來，沒有任何玩家身體的字 */
   const k = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', tongue: true }), ctx, look);
-  assert.ok(/^1girl, solo, adult woman, ancient chinese setting, close-up, face focus, bedroom, bed, night/.test(k.prompt));
+  assert.ok(/^1girl, solo, adult woman, ancient chinese setting, 1\.3::close-up, face focus, portrait::, bedroom, bed, night/.test(k.prompt));
   assert.ok(/incoming kiss, half-closed eyes, tongue out, saliva trail$/.test(k.prompt));
   assert.ok(!/another|player|mutual#/.test(k.prompt)); assert.strictEqual(k.chars, null); assert.strictEqual(k.land, false);
   assert.ok(/1boy, 2girls, pov hands/.test(k.uc));

@@ -371,7 +371,7 @@ function farmShotPovCore_(s, n) {
     if (s.over === 'partner') return { eyes: 'close-up, face focus, from above', act: farmShotJoin_('lying on back', lie ? 'on bed, pillow' : '', base), expr: 'blush', face: true, uc: 'pov hands' };
     if (s.lap) return { eyes: 'close-up, face focus, from above', act: farmShotJoin_('sitting on lap, leaning forward', base.replace('looking at viewer', 'looking up at viewer')), expr: 'blush', face: true, uc: 'pov hands' };   /* 她坐在玩家腿上親：玩家低頭看她 */
     if (s.over === 'her') return { eyes: 'close-up, face focus, from below', act: farmShotJoin_(lie ? 'on top, hair hanging down' : '', 'leaning forward', base.replace('looking at viewer', 'looking down at viewer')), expr: 'blush', face: true, uc: 'pov hands' };
-    return { eyes: 'close-up, face focus', act: farmShotJoin_('leaning forward, head tilt', base), expr: 'blush', face: true, uc: 'pov hands' };
+    return { eyes: '1.3::close-up, face focus, portrait::', act: farmShotJoin_('head tilt', base), expr: 'blush', face: true, uc: 'pov hands, cowboy shot, full body, kneeling, wide shot, sitting' };
   }
   /* 躺著一上一下、沒有別的重點動作：她在上＝從下往上看她撐在上方；她在下＝從上往下看她仰躺（r2 p-over） */
   if (lie && s.over !== 'none' && (s.shot === 'talk' || s.shot === 'hug' || (s.shot === 'rest' && s.part !== 'lap' && s.part !== 'chest' && s.part !== 'belly'))) {
@@ -466,7 +466,7 @@ function farmShotPov_(s, ctx) {
     return farmShotJoin_(g.look, wear, mood, p.role === 'far' && drawn.length > 1 ? 'in background, distant' : '', solo && p.role === 'lead' ? (drawn.length > 1 ? solo.replace(/from behind, /, '') : solo) : farmShotStage_(s.stage, false), FARM_SHOT_OWN_POV_[p.own] || '', p.pose, s.frame === 'full' && drawn.length === 1 ? '' : 'looking at viewer');
   };
   const n = drawn.length, girls = n;
-  let uc = FARM_IMG_YOUNG_UC_ + ', 1boy, ' + (girls + 1) + 'girls' + (core && core.uc ? ', ' + core.uc : ', pov hands') + (pair && pair.uc ? ', ' + pair.uc : '') + ', selfie' + (girls > 1 ? ', yuri, girls kissing each other' + (drawn.some(function (p) { return p.povAct; }) ? ', hugging each other, cheek-to-cheek' : '') : '') + (core && /reaching|outstretched/.test(core.act) ? '' : ', outstretched arm, outstretched hand, reaching toward viewer');
+  let uc = FARM_IMG_YOUNG_UC_ + ', 1boy, ' + (girls + 1) + 'girls' + (core && core.uc ? ', ' + core.uc : ', pov hands') + (pair && pair.uc ? ', ' + pair.uc : '') + ', selfie' + (girls > 1 ? ', yuri, girls kissing each other, hugging each other' + (drawn.some(function (p) { return p.povAct; }) ? ', cheek-to-cheek' : '') : '') + (core && /reaching|outstretched/.test(core.act) ? '' : ', outstretched arm, outstretched hand, reaching toward viewer');
   const scene = farmShotScene_(s, ctx);
   if (n === 1) return { prompt: farmShotJoin_('1girl, solo, adult woman', FARM_IMG_STYLE_, eyes, scene, line(drawn[0])), chars: null, uc: uc, land: false };
   /* 多人：一排、平均拉開；被劇情放遠的人（far）排到最外側 */
@@ -663,11 +663,15 @@ function farmShotPovMsg_(s, msg) {
   if (pin && /^(kiss|hug|talk|rest|touch)$/.test(s.shot)) { s.stage = 'lie'; s.over = /[把將]我|(壓倒|撲倒|推倒)我|身下/.test(pin[0]) && !/^我|被我/.test(pin[0].replace(/^[讓叫]/, '')) ? 'her' : 'partner'; }
   if (s.shot === 'kiss' && /坐[在到上]?我的?(腿|大腿|懷)|跨坐[在到上]?我/.test(msg)) s.lap = true;
   if (/躺在一起|一起躺|躺[在進]我?懷裡|窩在一起/.test(msg) && /^(hug|rest|talk)$/.test(s.shot)) s.stage = 'lie';
+  /* 玩家說「我枕在她大腿上」：導演常挑成她摸頭（站著伸手），改回膝枕（實測 2026-12-01） */
+  if (/我[^，。！？]{0,4}(枕|躺)[在到上]?[^，。！？]{0,6}(大腿|腿上|膝)/.test(msg) && /^(touch|rest|talk|hug)$/.test(s.shot)) { s.shot = 'rest'; s.part = 'lap'; s.doer = 'partner'; s.by = 'none'; s.how = 'none'; s.stage = 'sit'; }
   /* 公主抱＋親：導演常只挑「親」，第一人稱就畫不出抱起來；玩家說了公主抱就以抱為主，親的表情留著 */
   const carry = msg.match(/[^，。！？]*(公主抱|打橫抱|橫抱)[^，。！？]*/);
   if (carry && /^(kiss|hug|talk|touch)$/.test(s.shot) && (!Array.isArray(s.people) || s.people.length === 1)) {
     s.carryKiss = s.shot === 'kiss'; s.shot = 'hold'; s.how = 'princess'; s.doer = /^我|被我/.test(carry[0]) || !/[把將]我|抱[著起]我/.test(carry[0]) ? 'partner' : 'her'; s.by = 'none'; s.part = 'none'; s.behind = false; s.over = 'none';
   }
+  /* 多人「輪流／一起親我」：導演常把第二位判成旁觀（near，雙手抱胸站著），改成一起親（實測 2026-12-01 海邊） */
+  if (Array.isArray(s.people) && s.people.length > 1 && s.shot === 'kiss' && /(輪流|一起|都)[^，。！？]{0,4}(親|吻|舌吻)/.test(msg)) s.people.forEach(function (p) { if (p.role === 'near') { p.role = 'same'; p.pose = ''; } });
   /* 多人：誰從背後抱我、誰坐我腿上，照玩家的話指定到那一位 */
   if (Array.isArray(s.people) && s.people.length > 1) s.people.forEach(function (p) {
     const n = (FARM_CAST_[p.id] || {}).name, cl = n ? msg.split(/[，。！？；]/).filter(function (x) { return x.indexOf(n) >= 0; }).join('，') : '';
