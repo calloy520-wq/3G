@@ -1915,6 +1915,9 @@ test('Farm.html 作物平衡草案：春天青菜蘿蔔不動（前期節奏）�
   assert.deepStrictEqual(crop('cabbage'), { seed: 20, sell: 45, days: 3 });
   assert.deepStrictEqual(crop('radish'), { seed: 30, sell: 80, days: 5 });
   const per = c => (c.sell - c.seed) / c.days, melon = per(crop('melon')), best = Math.max(...['cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'wheat', 'cotton'].map(k => per(crop(k))));
+  assert.ok(/var FRESH_RATE = 1\.5;/.test(html) && /var fr = freshRate\(k\)/.test(html), '店裡當季鮮貨 1.5 倍');
+  assert.ok(/HAND_FIELD_PTS = 30;/.test(html) && /var pts = HAND_FIELD_PTS \+ 5 \*/.test(html), '阿桃嬸一天 30 件，工錢不變');
+  assert.ok(/HAND_WAGE = 200,/.test(html), '工錢照 Alsea 定的 200');
   assert.ok(melon / best < 3, '金瓜每格每天 ' + melon + '，一般最好 ' + best);
 });
 
