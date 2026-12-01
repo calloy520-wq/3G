@@ -2243,7 +2243,7 @@
   function newYearGoal() { var f = festToday(); return !!(f && f.key === 'newyear' && dateParts().yearIdx === 0 && !festDone('newyear')); }
   function storyGoal() {
     var st = story();
-    if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領里長的紅包）';
+    if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領鎮長的紅包）';
     switch (st.step) {
       case 'c1_find': return '去醉月酒館打聽消息';
       case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到醉月酒館）';
@@ -2278,7 +2278,7 @@
   /* 還 3 貫的這段：怎麼賺、順便可以做什麼（新手試玩：只剩還債時不知道要幹嘛） */
   function debtHelp() {
     var hl = gstate('hongling');
-    return '<ol class="steps"><li>收成的東西放進農場的出貨箱，隔天早上換成錢</li><li>魚、蛋、料理都比生菜好賣</li></ol><h3>順便可以做</h3><ol class="steps">' +
+    return '<ol class="steps"><li>收成的東西拿去鎮上店家收購（青禾種子鋪收菜），當場付錢</li><li>魚、蛋、料理都比生菜好賣</li></ol><h3>順便可以做</h3><ol class="steps">' +
       (hl.joined ? '' : '<li>邀請燕紅綾加入，幫妳顧田（聲望 3 以上、好感 40）</li>') + '<li>到鎮上認識大家，聊天送禮——之後研發新菜要找熟人</li></ol>';
   }
   /* 試吃會：列出現代料理找誰研究、要什麼材料（研發綁角色好感，不知道從哪下手） */
@@ -2754,6 +2754,7 @@
     /* 安家債務與開頭劇情：舊存檔沒有債、也不重看劇情 */
     if (typeof d.debt !== 'number' || !isFinite(d.debt) || d.debt < 0) d.debt = 0;
     if (typeof d.intro !== 'number') d.intro = 1;
+    if (!d.tips || typeof d.tips !== 'object') d.tips = d.day > 3 ? { move: 1, farm: 1, town: 1, water: 1, village: 1, night: 1, sell: 1, tired: 1 } : {};   /* 新手小提示：老玩家不再跳 */
     /* 技能經驗與殺價紀錄 */
     if (!d.skills || typeof d.skills !== 'object') d.skills = {};
     SKILL_KEYS.forEach(function (k) { d.skills[k] = Math.max(0, Math.floor(Number(d.skills[k]) || 0)); });
@@ -3208,7 +3209,7 @@
     showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') + (weatherToday() === 'rain' ? '<p>🌧 今天下雨' + (rainWet ? '，田裡 <b class="num">' + rainWet + '</b> 株都喝飽了水，不用澆。' : '。') + '</p>' : weatherToday() === 'snow' ? '<p>❄️ 下雪了，鎮上一片白。</p>' : '') +
       (built ? '<p><b>工匠連夜趕工，擴建成' + houseOf(S.houseLv).name + '了！</b>' + houseOf(S.houseLv).desc + '</p>' : '') +
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
-      (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + '<p>田裡又冒出一些雜草。</p>' +
+      (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + (function () { var n = Object.keys(S.plots).filter(function (k) { return plotReady(S.plots[k]); }).length; return n ? '<p>🧺 有 <b class="num">' + n + '</b> 株可以收成了！收成後拿到鎮上青禾種子鋪賣。</p>' : ''; })() + '<p>田裡又冒出一些雜草。</p>' +
       (income ? '<p>以前出貨箱的錢入帳 <b class="num">' + fmtMoney(income) + '</b>。</p>' : '') +
       (products ? '<p>🐾 動物有 <b class="num">' + products + '</b> 份產物可以收：' + prodNames.join('、') + '。</p>' : '') +
       (S.nest ? '<p>🥚 雞窩有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋' + (nestFull ? '<b style="color:var(--cinnabar)">（滿了，快去收！）</b>' : '') + '。</p>' : '') +
@@ -5358,12 +5359,30 @@
       showPanel('<h2>畫不出來</h2><p>' + esc(err && err.message ? err.message : '連線不穩') + '</p><div class="btns"><button type="button" data-ip="skip">先用預設樣子</button><button class="main" type="button" data-ip="again">再試一次</button></div>', true);
     }).farmPlayerImage(CLOUD.name, avatarTags(), adultOn(), 'stand', artStyleSel(), v45On());
   }
+  /* 新手小提示（Alsea 2026-12-01 新手前三天）：在對的時機跳一句、每句一輩子只出一次（S.tips），彼此至少隔 9 秒，有視窗開著就等 */
+  var TIP_AT = 0;
+  function tipTick() {
+    if (!S.intro || VISIT || !veil.hidden || now - TIP_AT < 9) return;
+    var T = S.tips = S.tips || {}, crops = CROP_KEYS.some(function (k) { return (S.bag[k] || 0) > 0; });
+    var wet = Object.keys(S.plots).some(function (k) { return S.plots[k].wet; });
+    var list = [
+      ['move', M.id === 'house', '👣 點地面或按方向鍵走路，往下走出家門。'],
+      ['farm', M.id === 'farm', '🌱 點一格田地（或面對田按「動作」）就會翻土；翻好幾格後按「一鍵農事」，會自動撒種、澆水。'],
+      ['town', M.id === 'farm' && wet && newYearGoal(), '🏮 田弄好了！沿石板路往右走就到鎮上，廣場中間有節慶攤。'],
+      ['water', M.id === 'farm' && wet && !newYearGoal(), '💧 菜要每天澆水才會長；水壺空了到井邊裝。'],
+      ['village', M.id === 'village', '🏘 走到店門口就能進店；點路人可以打招呼、聊天。'],
+      ['night', M.outdoor && S.minutes >= 1200, '🌙 天黑了，回家點床就能睡覺；熬過半夜 12 點會昏倒。'],
+      ['sell', crops, '🧺 收成了！菜拿到鎮上青禾種子鋪賣，存的錢到鎮長府還債。'],
+      ['tired', S.stamina < 25, '😮‍💨 體力快沒了：背包裡點食物吃，或回家睡一覺。']
+    ];
+    for (var i = 0; i < list.length; i++) if (!T[list[i][0]] && list[i][1]) { T[list[i][0]] = 1; TIP_AT = now; toast(list[i][2], 6500); return; }
+  }
   function startIntro() { introAt = 0; lockPanel = true; showIntro(); }
   function showIntro() {
     var p = INTRO[introAt];
     if (!p) {
       introAt = -1; S.intro = 1; gstate('mayor').met = true; mayorBonus('intro'); lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
-      toast(newYearGoal() ? '先到門外的田裡鋤地、播種，再去鎮上廣場過新春吧！' : '先到門外的田裡鋤地、播種、澆水吧！'); return;
+      toast(newYearGoal() ? '先到門外的田裡鋤地、播種，再去鎮上廣場過新春吧！' : '先到門外的田裡鋤地、播種、澆水吧！', 5000); TIP_AT = now - 3; return;
     }
     if (p.look) return openLookPicker(true);
     if (p.starter) return openStarter();
@@ -6831,8 +6850,8 @@
     }); });
   }
   /* ---------- HUD ---------- */
-  var toastEl = document.getElementById('toast'), toastTimer = 0, GOAL_KEY = null;
-  function toast(msg) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, Math.min(4500, 1800 + Math.max(0, String(msg).length - 20) * 60)); }   /* 長的提示多停一下才看得完 */
+  var toastEl = document.getElementById('toast'), toastTimer = 0, GOAL_KEY = null, GOAL_TXT = '';
+  function toast(msg, ms) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || Math.min(4500, 1800 + Math.max(0, String(msg).length - 20) * 60)); }   /* 長的提示多停一下才看得完 */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function refreshHud() {
     var d = dateParts();
@@ -6845,8 +6864,8 @@
     if (S.debt > 0) document.getElementById('hDebt').textContent = fmtMoney(S.debt);
     var qg = S.intro ? storyGoal() : '', qe = document.getElementById('hQuest'); qe.hidden = !qg; if (qg) qe.textContent = '📜 ' + qg;
     var qk = S.intro ? (story().step || '') + (qg ? '' : '-') : null;
-    if (GOAL_KEY != null && qk !== GOAL_KEY && qg && !CUT) banner('📜 新目標', qg);
-    if (qk != null && !CUT) GOAL_KEY = qk;
+    if (GOAL_KEY != null && qk !== GOAL_KEY && qg && qg !== GOAL_TXT && !CUT) banner('📜 新目標', qg);   /* 步驟變了但目標字一樣（新春當天進鎮）就不再跳 */
+    if (qk != null && !CUT) { GOAL_KEY = qk; GOAL_TXT = qg; }
     var hOpen = document.getElementById('hud').classList.contains('open'); document.getElementById('hMoreIc').textContent = hOpen ? '▴' : '▾';
     document.getElementById('hStamN').textContent = Math.max(0, Math.round(S.stamina)) + '／' + stamMax();
     document.getElementById('hStam').style.width = Math.max(0, Math.min(100, S.stamina / stamMax() * 100)) + '%';
@@ -7704,6 +7723,7 @@
     now += dt;
     if (fade > 0) fade = Math.max(0, fade - dt * 3.5);
     if (veil.hidden) { S.minutes += dt; if (S.minutes >= 1440) { newDay(true); return; } }
+    tipTick();
     if (P.act > 0) P.act = Math.max(0, P.act - dt);
     if (P.hold > 0) P.hold -= dt;
     stepBugs(dt); stepAnimals(dt); stepCrew(dt); stepWalkers(dt); stepHand(dt);
