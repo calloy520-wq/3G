@@ -3386,6 +3386,7 @@
       helpNotes.map(function (t) { return '<p>🤝 ' + esc(t) + '</p>'; }).join('') +
       loveNotes.map(function (t) { return '<p>💕 ' + esc(t) + '</p>'; }).join('') +
       (happy ? '<p>💗 昨天最開心的人：<b>' + CAST[happy.id].name + ' +' + happy.d + '</b><br><span class="pr">' + CAST[happy.id].name + '：「' + esc(happy.line) + '」</span></p>' : '') +
+      joinHintNote() +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
       (S.money < 20 && CROP_KEYS.every(function (k) { return !S.seeds[k]; }) ? '<p>💡 沒錢也沒種子？拿釣竿去河邊釣魚、用網子抓蟲，拿到鎮上店家收購就能換錢（青禾收菜、柳如煙收魚）；鎮上的委託也有報酬。</p>' : '') +
@@ -3395,6 +3396,12 @@
   }
   /* 晨報「昨天最開心的人」（Alsea 2026-12-01）：跟前一天早上記下的好感（S.affY）比，漲最多的那位＋她的一句固定台詞；不叫 AI、不靠伺服器 */
   var YDAY_SAY = { hongling: '昨天挺痛快的。……下次再一起！', xue: '昨天的事我記下了，謝謝妳。', cuiwei: '昨天好開心！今天也要來找我玩喔！', seed: '昨天謝謝妳～我一整晚都在笑呢。', ranch: '昨天真愉快，改天來店裡，我請妳喝茶。', carpenter: '……昨天，謝謝。', mayor: '昨天謝謝妳，鎮上有妳真好。', tavern: '昨天開心得我多喝了兩杯，都怪妳。', casino: '昨天手氣好、心情也好，都是托妳的福！', black: '……昨天的事，不壞。', xiangning: '昨天的琴彈得特別順，大概是因為妳。', meier: '昨天好好玩！今天也要來看我跳舞喔～', lengyue: '……昨天，謝謝妳。', doctor: '昨天謝謝妳。記得吃早飯喔。', scar: '昨天痛快！老娘今天精神特別好。', qianmom: '昨天……嗯，還不錯。別得意。', qiandau: '昨、昨天也沒多開心啦……謝謝。', smith: '哈哈！昨天真痛快，今天打鐵都特別有勁！', xiaotao: '昨天謝謝妳！我今天做事特別有精神！', madam: '昨天謝謝妳，閣裡上下都說我氣色好。' };
+  /* 有人第一次夠熟、可以邀來農場：起床畫面提醒一次（邀請按鈕藏在她的「💍 關係」裡，不提醒很難發現） */
+  function joinHintNote() {
+    var id = GEN_IDS.filter(function (k) { var g = CAST[k], st = S.gen && S.gen[k]; return g.join && st && st.met && !st.joined && !st.joinHint && st.aff >= 40 && g.join.need(); })[0];
+    if (!id) return ''; gstate(id).joinHint = 1;
+    return '<p>💡 <b>' + CAST[id].name + '跟妳很熟了</b>，願意來農場幫忙：在鎮上找到她，點「💍 關係」→「邀請' + CAST[id].name + '來農場」。</p>';
+  }
   function happiestYesterday() {
     var snap = S.affY || {}, best = null, now = {};
     Object.keys(S.gen || {}).forEach(function (id) {
