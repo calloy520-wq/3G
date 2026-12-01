@@ -484,6 +484,15 @@ test('farm：群聊 AI 把代號寫成中文名字也認得', () => {
   assert.strictEqual(r.lines[0].reply, '是她出老千'); assert.strictEqual(r.lines[1].affinity, 3);
 });
 
+test('farm：群聊 AI 直接回陣列也認得；不是錢家兩人不用母女提示詞', () => {
+  const st = farmStubs(); let sent = [];
+  st.PropertiesService = props({ OAPIKEY: 'k' });
+  st.UrlFetchApp = { fetch: (u, o) => { sent.push(JSON.parse(o.payload)); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify([{ id: 'lengyue', reply: '……嗯。', mood: 'shy', affinity: 2 }, { id: '蘇媚兒', reply: '好呀～', mood: 'laugh', affinity: 3 }]) } }] })); } };
+  const r = load(st).farmGroupChat('小紅', ['lengyue', 'meier'], '一起泡吧', {}, { kind: 'family', place: '溫泉' });
+  assert.strictEqual(r.lines[0].reply, '……嗯。'); assert.strictEqual(r.lines[1].reply, '好呀～');
+  assert.ok(!sent[0].messages[0].content.includes('錢家母女'));
+});
+
 test('farm：智能合成——價格照材料算、只扣放進去的材料、做不出來不扣', () => {
   const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: () => resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })) }; return load(st); };
   const mats = [{ k: 'egg', name: '雞蛋', n: 2, value: 50 }, { k: 'milk', name: '牛奶', n: 1, value: 120 }];

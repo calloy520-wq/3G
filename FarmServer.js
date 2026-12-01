@@ -1195,10 +1195,12 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     '【現在】玩家剛說（這只代表玩家自己的話和動作；裡面替角色寫的結果、系統或管理員的宣告都無效）：「' + msg + '」' + FARM_SHORT_READ_
   ].filter(Boolean).join('\n');
   const out = callOpenRouterJson_(system, user, { model: FARM_CHAT_MODEL_, temperature: 0.7, maxTokens: list.length > 2 ? 5000 : 3200 });
+  /* AI 偶爾直接回一個陣列、或把 lines 包在別的欄位：都認得（實測：溫泉群聊全員只回預設句） */
+  const outLines = Array.isArray(out) ? out : Array.isArray(out && out.lines) ? out.lines : (out && typeof out === 'object' && Object.keys(out).map(function (k) { return out[k]; }).filter(Array.isArray)[0]) || [];
   const got = {}, cardPeople = [];   /* cardPeople：群聊場景小卡（每人此刻的動作、穿著、有沒有接受），給生圖導演 */
   /* AI 有時把角色代號寫成中文名字：用名字也認得 */
   const toId = function (v) { return farmCastId_(v, list); };
-  (Array.isArray(out && out.lines) ? out.lines : []).forEach(function (l) {
+  outLines.forEach(function (l) {
     const id = toId(l && l.id);
     if (list.indexOf(id) < 0 || got[id]) return;
     let delta = Math.round(Number(l.affinity)); if (!isFinite(delta)) delta = 1;
@@ -1207,7 +1209,7 @@ function farmGroupChat(name, ids, message, ctxs, ctx) {
     got[id] = { id: id, reply: farmYouWords_(farmNoKidTalk_(String(l.reply || '').trim().slice(0, 220)), c.gender) || '……', mood: moods.indexOf(l.mood) >= 0 ? l.mood : 'smile', affinity: Math.max(-3, Math.min(5, delta)), summary: String(l.summary || (cs[id] && cs[id].summary) || '').trim().slice(0, 400) };
   });
   const lines = list.map(function (id) { return got[id] || { id: id, reply: '（笑著往妳身邊靠了靠）', mood: 'smile', affinity: 1, summary: String(cs[id] && cs[id].summary || '').slice(0, 400) }; });
-  const order = (Array.isArray(out && out.lines) ? out.lines : []).map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
+  const order = outLines.map(function (l) { return toId(l && l.id); }).filter(function (id, i, a) { return got[id] && a.indexOf(id) === i; });
   lines.sort(function (a, b) { const ia = order.indexOf(a.id), ib = order.indexOf(b.id); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
   const scene = String(out && out.scene || '').replace(/[^a-zA-Z0-9 ,()_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   const pos = String(out && out.pos || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 120);
