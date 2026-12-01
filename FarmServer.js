@@ -447,7 +447,7 @@ const FARM_CAST_ = {
     gear: 'yellow hair ribbons, flower hair ornament',
     expr: 'pout, blush' },
   doctor: { name: '白芷', moods: ['smile'],
-    look: 'black hair, thick white streak, white front lock, very long hair, straight hair, blunt bangs, grey eyes, huge breasts',
+    look: 'black hair, thick white streak, very long hair, straight hair, blunt bangs, grey eyes, huge breasts',
     outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
     gear: 'silver hairpin',
     expr: 'gentle smile' },
