@@ -1849,3 +1849,13 @@ test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換�
   assert.ok(/d\.festInv = null;/.test(html), 'migrate');
   assert.ok(/data-fest="give"/.test(html) && /festMark\('newyear_give'\)/.test(html), '新春：玩家發紅包');
 });
+
+test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒、第四章不用先有同伴、等待期也有目標', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var DEBT_C2 = 3000;/.test(html));
+  assert.ok(/st\.step === 'c2_debt' && S\.debt <= 10000 - DEBT_C2/.test(html), '還到 3 貫就觸發第二章');
+  assert.ok(/if \(storyCheck\('debt'\)\) return;/.test(html), '還錢當下就觸發');
+  assert.ok(/function lotCredit\(id\) \{[^\n]*LOTS\[id\]\.price <= 20000 && S\.money < LOTS\[id\]\.price/.test(html), '只賒 20 貫內的第一間、錢夠就付現');
+  assert.ok(/if \(ids\.indexOf\('hongling'\) < 0\) ids\.push\('hongling'\)/.test(html), '燕紅綾一定能守店');
+  ['c3_wait', 'c4_wait', 'c5_wait'].forEach(k => assert.ok(new RegExp("case '" + k + "': return '").test(html), k + ' 要有目標'));
+});
