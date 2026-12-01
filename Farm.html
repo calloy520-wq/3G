@@ -157,9 +157,9 @@
   .ctabs button { flex: 1; padding: 4px 0; font-size: 18px; line-height: 1.1; white-space: nowrap; min-width: 0; }
   @media (max-width: 480px) { .ctabs button { font-size: 15px; } .ctabs { gap: 3px; } }
   .ctabs button small { display: block; font-size: 11px; }
-  .gtabs button { white-space: nowrap; }
+  .panel .gtabs button { white-space: nowrap; }
   .rdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d2362b; margin-left: 3px; vertical-align: middle; }
-  @media (max-width: 480px) { .gtabs { gap: 3px; flex-wrap: nowrap !important; } .gtabs button { font-size: 12px; padding: 6px 2px; flex: 1 1 0; min-width: 0; } }
+  @media (max-width: 480px) { .gtabs { gap: 3px; flex-wrap: nowrap !important; } .panel .gtabs button { font-size: 12px; padding: 6px 2px; flex: 1 1 0; min-width: 0; } }
   .ctile .tn { position: absolute; left: 3px; top: 2px; font-size: 13px; }   /* 補品標記 */
   .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
   .wcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #d4bf94; border-radius: 12px; background: #fffaf0; cursor: pointer; font: inherit; color: #2f2418; }
@@ -3077,7 +3077,7 @@
   }
   function replantRow() {   /* 交代阿桃嬸怎麼補種：鎮長府、田邊點她都能改 */
     var m = REPLANT[S.replant] ? S.replant : 'buy';
-    return '<p class="pr">交代' + HAND_NAMES[0] + '：</p><div class="btns" style="flex-wrap:wrap">' + Object.keys(REPLANT).map(function (k) { return '<button type="button" data-replant="' + k + '"' + (m === k ? ' class="main" disabled' : '') + '>' + REPLANT[k] + '</button>'; }).join('') + '</div>';
+    return '<p class="pr">交代' + HAND_NAMES[0] + '：</p><div class="btns" style="flex-direction:column;gap:6px">' + Object.keys(REPLANT).map(function (k) { return '<button type="button" data-replant="' + k + '"' + (m === k ? ' class="main" disabled' : '') + '>' + REPLANT[k] + '</button>'; }).join('') + '</div>';
   }
   /* 晨報「昨天最開心的人」（Alsea 2026-12-01）：跟前一天早上記下的好感（S.affY）比，漲最多的那位＋她的一句固定台詞；不叫 AI、不靠伺服器 */
   function happiestYesterday() {
