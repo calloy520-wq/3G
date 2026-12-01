@@ -3128,6 +3128,7 @@
     if (b.dataset.roll) return rollDiceNow();
     if (b.dataset.pay) return payVisit(b.dataset.pay);
     if (b.dataset.spring) return buildSpring();
+    if (b.dataset.springup) return openSpringBuild();
     if (b.dataset.spa) { veil.hidden = true; return soak(b.dataset.spa === '?' ? undefined : b.dataset.spa === '-' ? null : b.dataset.spa); }
     if (b.dataset.work) { var wi = b.dataset.work.split(':'); gstate(wi[0]).work = wi[1]; cloudSave('force'); var wsay = { auto: '好，我看著辦。', field: '田就交給我。', animal: '動物們交給我照顧！', clear: '那些石頭雜草，我來收拾。', fish: '去河邊釣魚？好啊，晚飯就靠我了。', mine: '後山的礦，我去挖來。', rest: '那我今天就偷個懶囉。' }[wi[1]]; toast(CAST[wi[0]].name + '：' + wsay); return openGeneral(wi[0], wsay); }
     if (b.dataset.imgset) return openImgSettings();
@@ -5503,7 +5504,8 @@
       '<h3>② 池子裡現在 ' + now.length + ' 位：勾最多 ' + PARTY_MAX + ' 位一起聊、一起泡</h3>' +
       (now.length ? '<div class="btns" style="flex-wrap:wrap">' + now.map(function (id) { return tog('data-spapick', id, SPA_PICK.indexOf(id) >= 0); }).join('') + '</div>' : '<p class="pr">池子裡還沒有人。</p>') +
       '<div class="btns" style="flex-wrap:wrap">' + (SPA_PICK.length >= 2 ? '<button class="main" type="button" data-group="spa" data-gids="' + SPA_PICK.join(',') + '">♨ 一起聊</button>' : SPA_PICK.length === 1 ? '<button class="main" type="button" data-general="' + SPA_PICK[0] + '">♨ 跟她聊</button>' : '') +
-      '<button type="button" data-spa="' + (SPA_PICK.length ? 'pick' : '-') + '">' + (SPA_PICK.length ? '和勾的人一起泡' : '一個人泡') + '</button><button type="button" data-close>不泡了</button></div>', true);
+      '<button type="button" data-spa="' + (SPA_PICK.length ? 'pick' : '-') + '">' + (SPA_PICK.length ? '和勾的人一起泡' : '一個人泡') + '</button><button type="button" data-close>不泡了</button></div>' +
+      (SPRING_COST[(S.spring || 0) + 1] ? '<div class="btns"><button type="button" data-springup="1">🏮 擴建成大溫泉</button></div>' : ''), true);   /* 第 2 級之後點池子只開這裡，升第 3 級的入口放這（實測 2026-12-01：原本到不了） */
   }
   function spaNow() { return walkPlan().filter(function (w) { return w.spot === 'spa'; }).map(function (w) { return w.id; }); }
   /* 聊天時告訴 AI 她現在在哪、在做什麼（溫泉、後山、街上偶遇） */
@@ -5815,7 +5817,7 @@
     var lp = toolLv('pick') < c.pick, ls = S.mat.stone < c.stone, lw = S.mat.wood < c.wood, lm = c.bag ? Object.keys(c.bag).some(function (k) { return (S.bag[k] || 0) < c.bag[k]; }) : false;
     showPanel('<h2>' + (lv >= 2 ? '🏮 竹籬溫泉' : lv ? '♨ 露天溫泉' : '冒著熱氣的石縫') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
       (lv >= 2 ? '<p>把樹林再開闢出一大片，挖成能讓全鎮的人一起泡的大溫泉！傍晚鎮上的人會成群來泡（聊天和邀約最多妳＋3 位）。</p><div class="cost">' + Object.keys(c.bag).map(function (k) { var lk = (S.bag[k] || 0) < c.bag[k]; return '<span class="' + (lk ? 'lack' : '') + '">' + GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k] + '</span>'; }).join('') + '</div>' : '') +
-      (lv === 1 ? '<p>想圍上竹籬、掛幾盞燈籠嗎？蓋好以後，鎮上的人傍晚更常來泡，泡一次多回體力。</p>' : '<p>樹林深處的石縫一直冒著白煙，摸一摸，石頭是溫的……底下好像有溫泉！</p><p class="pr">用十字鎬挖開、砌上石頭，就是妳自己的露天溫泉。傍晚鎮上的人也會來泡。</p>') +
+      (lv >= 2 ? '' : lv === 1 ? '<p>想圍上竹籬、掛幾盞燈籠嗎？蓋好以後，鎮上的人傍晚更常來泡，泡一次多回體力。</p>' : '<p>樹林深處的石縫一直冒著白煙，摸一摸，石頭是溫的……底下好像有溫泉！</p><p class="pr">用十字鎬挖開、砌上石頭，就是妳自己的露天溫泉。傍晚鎮上的人也會來泡。</p>') +
       '<div class="cost"><span class="' + (lp ? 'lack' : '') + '">十字鎬' + (lp ? '（還沒有）' : ' ✓') + '</span><span class="' + (ls ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + c.stone + '</span><span class="' + (lw ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + c.wood + '</span></div><p class="pr">（左邊是妳有的，右邊是需要的。自己的地、自己挖，不用花錢。）</p>' +
       '<div class="btns">' + (lv ? '<button type="button" data-spa="?">先泡一下</button>' : '') + '<button class="main" type="button" data-spring="1"' + (lp || ls || lw || lm ? ' disabled' : '') + '>' + (lv >= 2 ? '挖成大溫泉' : lv ? '蓋竹籬溫泉' : '動手挖溫泉') + '</button><button type="button" data-close>之後再說</button></div>');
   }
