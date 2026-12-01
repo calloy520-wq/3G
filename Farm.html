@@ -3394,6 +3394,7 @@
       '<div class="btns">' + (fest ? '<button type="button" data-festopen="1">去逛' + fest.name + '</button>' : '') + '<button class="main" type="button" data-wake="1">起床</button></div>');
   }
   /* 晨報「昨天最開心的人」（Alsea 2026-12-01）：跟前一天早上記下的好感（S.affY）比，漲最多的那位＋她的一句固定台詞；不叫 AI、不靠伺服器 */
+  var YDAY_SAY = { hongling: '昨天挺痛快的。……下次再一起！', xue: '昨天的事我記下了，謝謝妳。', cuiwei: '昨天好開心！今天也要來找我玩喔！', seed: '昨天謝謝妳～我一整晚都在笑呢。', ranch: '昨天真愉快，改天來店裡，我請妳喝茶。', carpenter: '……昨天，謝謝。', mayor: '昨天謝謝妳，鎮上有妳真好。', tavern: '昨天開心得我多喝了兩杯，都怪妳。', casino: '昨天手氣好、心情也好，都是托妳的福！', black: '……昨天的事，不壞。', xiangning: '昨天的琴彈得特別順，大概是因為妳。', meier: '昨天好好玩！今天也要來看我跳舞喔～', lengyue: '……昨天，謝謝妳。', doctor: '昨天謝謝妳。記得吃早飯喔。', scar: '昨天痛快！老娘今天精神特別好。', qianmom: '昨天……嗯，還不錯。別得意。', qiandau: '昨、昨天也沒多開心啦……謝謝。', smith: '哈哈！昨天真痛快，今天打鐵都特別有勁！', xiaotao: '昨天謝謝妳！我今天做事特別有精神！', madam: '昨天謝謝妳，閣裡上下都說我氣色好。' };
   function happiestYesterday() {
     var snap = S.affY || {}, best = null, now = {};
     Object.keys(S.gen || {}).forEach(function (id) {
@@ -3403,9 +3404,9 @@
     });
     var first = !S.affY; S.affY = now;
     if (!best || first) return null;
-    var g = CAST[best.id], st = gstate(best.id);   /* 試玩：還沒加入的三娘說「今天的活老娘都幹完了」；照聊天同一套：妻子、同伴或好感 60 才用熟人台詞 */
-    var L = (st.married && g.wifeLines) || ((st.aff >= 60 || st.joined) && g.lines2) || g.lines || ['昨天謝謝妳。'];
-    best.line = L[S.day % L.length];
+    var g = CAST[best.id], st = gstate(best.id);
+    var L = st.married && g.wifeLines;
+    best.line = L ? L[S.day % L.length] : (YDAY_SAY[best.id] || '昨天謝謝妳。');   /* 用「想起昨天」的一句，不用店裡的招呼（早上在家聽到「妳來啦」「新進了種子」很怪）；妻子用妻子台詞 */
     return best;
   }
   /* 曆法：一年四季、一季一個月（春＝正月、夏＝五月、秋＝八月、冬＝臘月），一個月 30 天；節慶在固定日子 */
