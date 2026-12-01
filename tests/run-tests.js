@@ -449,7 +449,8 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   /* 偽造回覆：改內容只認伺服器記的；沒有記錄的不寄 */
   const r1 = c.farmAnswerOffer('小紅', { id: box[1].id, from: '小藍', give: { money: 99999 }, want: { 'bag.cabbage': 1 } }, true);
   assert.strictEqual(r1.ok, true); assert.strictEqual(r1.give['mat.wood'], 5);
-  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], true).gone, true, '同一筆不能回覆兩次');
+  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], true).dup, true, '同一筆再按一次只認成重送，不會再寄一次');
+  assert.strictEqual(c.farmAnswerOffer('小紅', box[1], false).gone, true, '答應過就不能改成婉拒');
   assert.strictEqual(c.farmAnswerOffer('小紅', { id: 'fake1', from: '小藍', give: { money: 99999 }, want: {} }, false).gone, true, '偽造的邀請不會退回東西');
   c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 });
   const box2 = c.farmTakeMail('小紅');
@@ -464,7 +465,8 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   const bx = c.farmTakeMail('小紅').filter(m => m.type === 'offer').pop();
   assert.throws(() => c.farmAnswerOffer('小紅', bx, true));
   assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).ok, true, '答應失敗後交易還在，可以婉拒');
-  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).gone, true);
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, false).dup, true, '同樣的回覆再送一次只當重送');
+  assert.strictEqual(c.farmAnswerOffer('小紅', bx, true).gone, true, '婉拒過就不能改成答應');
   c.farmTakeMail('小藍');
   assert.throws(() => c.farmSendGift('小紅', '小紅', { money: 1 }), /自己/);
   assert.throws(() => c.farmSendGift('小紅', '小藍', { hack: 1 }), /沒有選/);
@@ -476,6 +478,30 @@ test('farm：送禮、交易邀請、接受與婉拒都寄到正確的信箱，�
   assert.strictEqual(JSON.stringify(mail[mail.length - 1].items), '{"bag.egg":2,"bag.fish_gold":1,"seeds.melon":1}');
   c.farmPresence('小藍', 'village', 2, 2, 'down', false, 'heart');
   assert.strictEqual(c.farmPresence('小紅', 'village', 1, 1, 'up', false, 'evil').others[0].e, 'heart');
+});
+
+test('farm：寄件匣——雲端存檔裡有這筆待寄才寄、重送只寄一次；收信先看不刪、存好再刪', () => {
+  const c = load(farmStubs());
+  c.farmSave('小藍', JSON.stringify({ v: 3, money: 0, bag: {}, outbox: [{ id: 'g1', type: 'gift', items: { 'bag.radish': 3 } }, { id: 'o1', type: 'offer', items: { 'mat.wood': 5 } }] }), 0);
+  c.farmSave('小紅', JSON.stringify({ v: 3, money: 10, bag: { cabbage: 2 } }), 0);
+  assert.throws(() => c.farmSendGift('小藍', '小紅', { 'bag.radish': 3 }, null, '', 'zz9'), /還沒存好/, '沒存上雲端的不寄');
+  assert.throws(() => c.farmSendGift('小藍', '小紅', { 'bag.radish': 9 }, null, '', 'g1'), /對不上/, '數量被改過不寄');
+  assert.strictEqual(c.farmSendGift('小藍', '小紅', { 'bag.radish': 3 }, null, '', 'g1').ok, true, '自己已經扣掉（錢 0）也照寄');
+  assert.strictEqual(c.farmSendGift('小藍', '小紅', { 'bag.radish': 3 }, null, '', 'g1').dup, true, '重送不會變兩封');
+  assert.strictEqual(c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 }, null, '', 'o1').ok, true);
+  assert.strictEqual(c.farmOffer('小藍', '小紅', { 'mat.wood': 5 }, { 'bag.cabbage': 2 }, null, '', 'o1').dup, true);
+  const box = c.farmTakeMail('小紅', '', true);
+  assert.strictEqual(box.length, 2); assert.strictEqual(c.farmTakeMail('小紅', '', true).length, 2, '只看不刪');
+  c.farmAckMail('小紅', [c.farmMailKey_(box[0])]);
+  assert.strictEqual(c.farmTakeMail('小紅', '', true).length, 1, '存好的那封才刪');
+  /* 答應交易：要扣的先記在自己寄件匣；換來的東西寄給自己 */
+  c.farmSave('小紅', JSON.stringify({ v: 3, bag: { cabbage: 0 }, outbox: [{ id: 'ao1', type: 'answer', items: { 'bag.cabbage': 2 } }] }), 1);
+  const r = c.farmAnswerOffer('小紅', { id: 'o1' }, true, null, '', 'ao1');
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.mailed, true);
+  const mine = c.farmTakeMail('小紅', '', true).filter(m => m.type === 'tradegot');
+  assert.strictEqual(mine.length, 1); assert.strictEqual(mine[0].items['mat.wood'], 5);
+  assert.strictEqual(c.farmAnswerOffer('小紅', { id: 'o1' }, true, null, '', 'ao1').dup, true, '沒收到回覆再送一次不會重複');
+  assert.strictEqual(c.farmTakeMail('小藍', '', true).filter(m => m.type === 'traded').length, 1);
 });
 
 test('farm：原本一對的戀人——一對一提示詞知道另一半，三人聊天用戀人語氣', () => {
@@ -849,7 +875,7 @@ test('Farm.html：關閉生圖不偷畫、沒有 Q 版用頭像、女生對女�
 test('Farm.html 前端呼叫的後端函式都存在', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const c = load();
-  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
+  for (const n of ['farmLoad', 'farmSave', 'farmPresence', 'farmList', 'farmHelp', 'farmTakeHelp', 'farmSendGift', 'farmOffer', 'farmAnswerOffer', 'farmTakeMail', 'farmAckMail', 'farmChat', 'farmChatImage', 'farmEventImage', 'farmDescribe', 'farmPlayerImage', 'farmMakeChibi', 'farmSetChibi', 'farmGetChibi']) { assert.ok(html.includes('.' + n + '('), n); assert.strictEqual(typeof c[n], 'function', n); }
 });
 
 test('戀愛尺度：只有 adult === true 才放寬，關閉維持不寫露骨', () => {
@@ -1719,4 +1745,13 @@ test('男主角：好感劇情裡叫主角的「姑娘」都換成「公子」',
     if (x.includes('姑娘') && !x.includes('姑娘只賣藝')) left.push(id + ':' + lv + ' ' + x);
   }); }); });
   assert.deepStrictEqual(left, []);
+});
+
+test('存檔健檢：海邊存檔留在海邊、不認得的作物清成空田、雲端回覆沒收到不誤報衝突、沒存上雲端的本機進度接回來、清圖不刪事件圖', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(h.includes("'hill', 'beach'].indexOf(d.map) < 0"));
+  assert.ok(h.includes('if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; }'));
+  assert.ok(h.includes('res.save === json || res.save === CLOUD.failJson'));
+  assert.ok(/function localNewer\(res, cloud\)/.test(h) && h.includes('var loc = d && localNewer(res, d);'));
+  assert.ok(h.includes("if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k);"));
 });

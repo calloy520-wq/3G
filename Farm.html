@@ -157,9 +157,9 @@
   .ctabs button { flex: 1; padding: 4px 0; font-size: 18px; line-height: 1.1; white-space: nowrap; min-width: 0; }
   @media (max-width: 480px) { .ctabs button { font-size: 15px; } .ctabs { gap: 3px; } }
   .ctabs button small { display: block; font-size: 11px; }
-  .gtabs button { white-space: nowrap; }
+  .panel .gtabs button { white-space: nowrap; }
   .rdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d2362b; margin-left: 3px; vertical-align: middle; }
-  @media (max-width: 480px) { .gtabs { gap: 3px; flex-wrap: nowrap !important; } .gtabs button { font-size: 12px; padding: 6px 2px; flex: 1 1 0; min-width: 0; } }
+  @media (max-width: 480px) { .gtabs { gap: 3px; flex-wrap: nowrap !important; } .panel .gtabs button { font-size: 12px; padding: 6px 2px; flex: 1 1 0; min-width: 0; } }
   .ctile .tn { position: absolute; left: 3px; top: 2px; font-size: 13px; }   /* 補品標記 */
   .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
   .wcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #d4bf94; border-radius: 12px; background: #fffaf0; cursor: pointer; font: inherit; color: #2f2418; }
@@ -1159,7 +1159,7 @@
   }
   var CUR_VER = 3;
   var HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-  var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '', pin: '' };   /* pin：登入密碼開關打開時才有用（伺服器 FARM_PIN_ON_） */
+  var CLOUD = { name: '', rev: 0, busy: false, again: false, lastJson: '', failJson: '', retryT: 0, ackWant: [], pin: '' };   /* pin：登入密碼開關打開時才有用（伺服器 FARM_PIN_ON_） */
   var PRES = { busy: false, others: {}, lastSend: 0 };
   var lockPanel = false, loopStarted = false;
   var VISIT = null;
@@ -2618,10 +2618,15 @@
     if (d.quests && !Array.isArray(d.quests.list)) d.quests = null;
     d.mat = d.mat || {}; ['wood', 'stone', 'grass'].forEach(function (k) { if (typeof d.mat[k] !== 'number') d.mat[k] = 0; });
     if (!d.debris || typeof d.debris !== 'object') d.debris = {};
-    Object.keys(f.plots).forEach(function (k) { if (!d.plots[k]) d.plots[k] = f.plots[k]; });
+    Object.keys(f.plots).forEach(function (k) { if (!d.plots[k] || typeof d.plots[k] !== 'object') d.plots[k] = f.plots[k]; });
+    Object.keys(d.plots).forEach(function (k) { var pl = d.plots[k]; if (!pl || typeof pl !== 'object') { delete d.plots[k]; return; } if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; } pl.age = Math.max(0, Number(pl.age) || 0); });   /* 不認得的作物（改名、拿掉）清成空田，不然換日會當掉、天數卡住 */
+    if (d.spaInv && (typeof d.spaInv !== 'object' || !Array.isArray(d.spaInv.ids))) d.spaInv = null;
     d.houseLv = Math.max(1, Math.min(HOUSE_MAX, Math.floor(Number(d.houseLv) || 1))); d.upgradePending = !!d.upgradePending && d.houseLv < HOUSE_MAX;
     if (!Array.isArray(d.inbox)) d.inbox = [];
-    if (['farm', 'house', 'coop', 'barn', 'village', 'hill'].indexOf(d.map) < 0) d.map = 'house';
+    if (!Array.isArray(d.outbox)) d.outbox = [];   /* 寄件匣：已經扣掉、還沒寄成的禮物／交易 */
+    d.outbox = d.outbox.filter(function (e) { return e && typeof e.id === 'string' && ['gift', 'offer', 'answer'].indexOf(e.type) >= 0 && e.items && typeof e.items === 'object'; }).slice(-20);
+    d.mailSeen = (Array.isArray(d.mailSeen) ? d.mailSeen : []).map(String).slice(-300);   /* 收過的信（存好才刪信，沒刪掉也不重複給） */
+    if (['farm', 'house', 'coop', 'barn', 'village', 'hill', 'beach'].indexOf(d.map) < 0) { d.map = 'house'; d.pos = null; }   /* 海邊存檔也留在海邊（牽手可以直接帶到海邊）；不認得的地圖回家，位置一起重設 */
     if (!d.pos || typeof d.pos.x !== 'number' || typeof d.pos.y !== 'number') { d.map = 'house'; d.pos = { x: 3, y: 4 }; }
     d.v = CUR_VER;
     return d;
@@ -3140,7 +3145,7 @@
   }
   function replantRow() {   /* 交代阿桃嬸怎麼補種：鎮長府、田邊點她都能改 */
     var m = REPLANT[S.replant] ? S.replant : 'buy';
-    return '<p class="pr">交代' + HAND_NAMES[0] + '：</p><div class="btns" style="flex-wrap:wrap">' + Object.keys(REPLANT).map(function (k) { return '<button type="button" data-replant="' + k + '"' + (m === k ? ' class="main" disabled' : '') + '>' + REPLANT[k] + '</button>'; }).join('') + '</div>';
+    return '<p class="pr">交代' + HAND_NAMES[0] + '：</p><div class="btns" style="flex-direction:column;gap:6px">' + Object.keys(REPLANT).map(function (k) { return '<button type="button" data-replant="' + k + '"' + (m === k ? ' class="main" disabled' : '') + '>' + REPLANT[k] + '</button>'; }).join('') + '</div>';
   }
   /* 晨報「昨天最開心的人」（Alsea 2026-12-01）：跟前一天早上記下的好感（S.affY）比，漲最多的那位＋她的一句固定台詞；不叫 AI、不靠伺服器 */
   function happiestYesterday() {
@@ -3368,7 +3373,7 @@
     if (b.dataset.adult === 'ask') return showPanel('<h2>開啟成人模式？</h2><p>開啟後，聊天與事件生圖不再排除裸露內容。請確認妳已年滿 18 歲，並且在私人場合遊玩。</p><div class="btns"><button type="button" data-imgset="1">取消</button><button class="main" type="button" data-adult="on">我已滿 18 歲，開啟</button></div>');
     if (b.dataset.adult === 'on') { setAdult(true); toast('成人模式已開啟'); return openImgSettings(); }
     if (b.dataset.adult === 'off') { setAdult(false); toast('成人模式已關閉'); return openImgSettings(); }
-    if (b.dataset.imgclear) { imgClear(); toast('本機圖片已清除'); return openImgSettings(); }
+    if (b.dataset.imgclear) { imgClear(); toast('聊天圖片已清除（📌 事件圖和妳的立繪留著）'); return openImgSettings(); }
     if (b.dataset.meal) return spendFor('tavern', spouseIs('tavern') ? 0 : Math.round(80 * (1 - dealRate('tavern'))), 40, '熱騰騰的飯菜下肚，體力恢復了。');
     if (b.dataset.music) return spendFor('courtesan', 120, 30, RUMORS[Math.floor(Math.random() * RUMORS.length)]);
     if (b.dataset.tea) return spendFor('courtesan', 40, 12, '一壺清茶，心也靜了下來。');
@@ -4831,7 +4836,11 @@
       var tx = db.transaction('img', 'readwrite'), os = tx.objectStore('img');
       os.add(keep ? { c: id, t: Date.now(), d: data, e: keep } : { c: id, t: Date.now(), d: data });
       var all = os.getAll();
-      all.onsuccess = function () { var ks = (all.result || []).filter(function (x) { return !x.e; }).map(function (x) { return x.k; }); for (var i = 0; i < ks.length - IMG_MAX; i++) os.delete(ks[i]); };
+      all.onsuccess = function () {   /* 主角自己的立繪（me_）不算在 60 張、不會被擠掉，同一身打扮只留最新一張 */
+        var rs = all.result || [], meLast = {};
+        rs.forEach(function (x) { if (String(x.c).indexOf('me_') === 0) { if (meLast[x.c] != null) os.delete(meLast[x.c]); meLast[x.c] = x.k; } });
+        var ks = rs.filter(function (x) { return !x.e && String(x.c).indexOf('me_') !== 0; }).map(function (x) { return x.k; }); for (var i = 0; i < ks.length - IMG_MAX; i++) os.delete(ks[i]);
+      };
     });
   }
   var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意' };
@@ -4858,7 +4867,9 @@
   function chatPortrait(id, mood) { return CHAT_NOW && CHAT_NOW.id === id ? CHAT_NOW.img : genImg(id, mood); }
   function loadPins() {}
   function imgCount(cb) { idb(function (db) { var r = db.transaction('img').objectStore('img').count(); r.onsuccess = function () { cb(r.result); }; }); }
-  function imgClear() { CHAT_IMG = {}; idb(function (db) { db.transaction('img', 'readwrite').objectStore('img').clear(); }); }
+  function imgClear() {   /* 只清聊天圖；📌 事件圖說好永久保留，主角立繪也留著 */
+    idb(function (db) { var os = db.transaction('img', 'readwrite').objectStore('img'), r = os.getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k); }); }; });
+  }
   function imgLoadLatest() {
     idb(function (db) { var r = db.transaction('img').objectStore('img').getAll(); r.onsuccess = function () { (r.result || []).forEach(function (x) { if (String(x.c).indexOf('me_') === 0) CHAT_IMG[x.c] = x.d; }); }; });
   }
@@ -5111,7 +5122,7 @@
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div>';
     var lookHtml = '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3>';
     showPanel('<h2>生圖與成人設定</h2>' + (imgOn() ? '' : adultHtml) + '<h3>每回合生圖：' + (imgOn() ? '開' : '關') + '</h3><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
-      '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除本機圖片</button></div>' +
+      '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除聊天圖片</button></div>' +
       (imgOn() ? '' : '<details class="tip"><summary>視角、畫風（打開生圖才用得到）</summary>') + lookHtml + '<details class="tip"><summary>❓ 差在哪</summary><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p></details>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
       '<h3>畫圖模型：' + (v45On() ? 'V4.5' : 'V5') + '</h3><div class="btns"><button type="button" data-nmodel="v5"' + (v45On() ? '' : ' class="main"') + '>✨ V5（預設）</button><button type="button" data-nmodel="v45"' + (v45On() ? ' class="main"' : '') + '>V4.5</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">V5：人多時每個人的特徵比較分得清，畫面較柔和。V4.5：舊版。只影響之後新畫的聊天圖、事件圖、主角立繪。</p></details>' +
@@ -6159,27 +6170,45 @@
     save();
     if (!HAS_GAS || !CLOUD.name) return;
     var json = JSON.stringify(S);
-    if (json === CLOUD.lastJson && reason !== 'force') return;
+    if (json === CLOUD.lastJson && reason !== 'force') { if (CLOUD.ackWant.length && !CLOUD.busy) ackMail(); return; }
     if (CLOUD.busy) { CLOUD.again = true; return; }
     CLOUD.busy = true; setCloud('存檔中…');
+    var at = { day: S.day, minutes: S.minutes }, ack = CLOUD.ackWant.slice();   /* 這次存檔裡已經記著收過的信：存好就能刪 */
     google.script.run.withSuccessHandler(function (res) {
       CLOUD.busy = false;
-      if (res && res.ok) { CLOUD.rev = res.rev; CLOUD.lastJson = json; setCloud('☁ 已存檔 ' + clockText()); }
-      else if (res && res.conflict) { setCloud('別的裝置有新進度', true); lockPanel = true; showPanel('<h2>這個農場在別的裝置有新進度</h2><p>為了不互相覆蓋，請載入最新的進度。</p><div class="btns"><button class="main" type="button" data-reload="1">載入最新進度</button></div>'); }
+      if (res && res.ok) { setRev(res.rev, at); CLOUD.lastJson = json; CLOUD.failJson = ''; setCloud('☁ 已存檔 ' + clockText()); if (ack.length) ackMail(ack); if (S.outbox && S.outbox.length) setTimeout(flushOutbox, 600); }
+      else if (res && res.conflict && res.save && (res.save === json || res.save === CLOUD.failJson)) {   /* 上次其實存進去了、只是回覆沒收到（手機網路斷一下）：雲端就是自己的檔，接著存，不跳「別的裝置」 */
+        setRev(res.rev, at); CLOUD.lastJson = res.save; CLOUD.failJson = ''; CLOUD.again = false; return cloudSave();
+      }
+      else if (res && res.conflict) { if (lockPanel && panel.querySelector('[data-reload]')) return; setCloud('別的裝置有新進度', true); lockPanel = true; showPanel('<h2>這個農場在別的裝置有新進度</h2><p>為了不互相覆蓋，請載入最新的進度。</p><div class="btns"><button class="main" type="button" data-reload="1">載入最新進度</button></div>'); return; }
       if (CLOUD.again) { CLOUD.again = false; cloudSave(); }
-    }).withFailureHandler(function () {
-      CLOUD.busy = false; setCloud('存檔失敗，稍後重試', true);
+    }).withFailureHandler(function (err) {
+      CLOUD.busy = false; CLOUD.failJson = json;
+      var big = /太大/.test(err && err.message || '');
+      setCloud(big ? '存檔太大，存不上雲端' : '存檔失敗，稍後重試', true);
+      if (big) toast('雲端存檔太大存不上去，進度先留在這台裝置，請告訴管理員');
+      else if (!CLOUD.retryT) CLOUD.retryT = setTimeout(function () { CLOUD.retryT = 0; cloudSave(); }, 30000);   /* 30 秒後自己再試一次，不用等 3 分鐘 */
     }).farmSave(CLOUD.name, json, CLOUD.rev, CLOUD.pin);
+  }
+  /* 記下雲端存到第幾版（和那版的日子），下次登入時若雲端還停在這版、這台裝置卻有更新的進度（上次沒存上雲端就關掉），就接著用這台的 */
+  function setRev(rev, at) { CLOUD.rev = rev; try { localStorage.setItem('farm_rev:' + CLOUD.name, rev + '|' + (at ? at.day + '|' + at.minutes : '')); } catch (e) { /* 略過 */ } }
+  function localNewer(res, cloud) {
+    try {
+      var mark = String(localStorage.getItem('farm_rev:' + res.name) || '').split('|'), raw = localStorage.getItem(SAVE_KEY + ':' + res.name);
+      if (!raw || raw === res.save || Number(mark[0]) !== res.rev || Number(mark[1]) !== cloud.day || Number(mark[2]) !== cloud.minutes) return null;
+      var loc = migrate(JSON.parse(raw));
+      return loc && (loc.day > cloud.day || (loc.day === cloud.day && loc.minutes >= cloud.minutes)) ? loc : null;
+    } catch (e) { return null; }
   }
   function reloadCloud() {
     google.script.run.withSuccessHandler(function (res) {
       var d = null; try { d = res.exists ? migrate(JSON.parse(res.save)) : null; } catch (e) { d = null; }
       if (!d) { lockPanel = false; closePanel(); return toast('讀取失敗，稍後再試'); }
-      CLOUD.rev = res.rev; lockPanel = false; veil.hidden = true; boot(d); CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取最新');
+      setRev(res.rev, d); CLOUD.ackWant = []; lockPanel = false; veil.hidden = true; boot(d); CLOUD.lastJson = JSON.stringify(S); CLOUD.failJson = ''; setCloud('☁ 已讀取最新');
     }).withFailureHandler(function () { toast('連線失敗，稍後再試'); }).farmLoad(CLOUD.name);
   }
   function resetAll() {
-    var wipeLocal = function () { try { localStorage.removeItem(localKey()); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('farm_cb:' + (CLOUD.name || '') + ':') === 0) localStorage.removeItem(k); }); } catch (e) { /* 略過 */ } };
+    var wipeLocal = function () { try { localStorage.removeItem(localKey()); localStorage.removeItem('farm_rev:' + (CLOUD.name || '')); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('farm_cb:' + (CLOUD.name || '') + ':') === 0) localStorage.removeItem(k); }); } catch (e) { /* 略過 */ } };
     if (!HAS_GAS) { wipeLocal(); S = freshState(); buildAll(); boot(S); lockPanel = false; closePanel(); return startIntro(); }
     var b2 = panel.querySelector('[data-reset="yes"]'); if (b2) { b2.disabled = true; b2.textContent = '刪除中……'; }
     google.script.run.withSuccessHandler(function () {
@@ -6212,11 +6241,14 @@
       if (res.pinOn && !res.pinOk) return askPin(res, auto);   /* 登入密碼開關打開時才會走這裡；關著時跟以前一樣 */
       var d = null;
       if (res.exists) { try { d = migrate(JSON.parse(res.save)); } catch (e) { d = null; } if (!d) return showLogin('存檔讀取失敗（存檔沒有被覆蓋），請聯絡管理員'); }
+      var loc = d && localNewer(res, d);   /* 雲端還是上次同步的那版、這台裝置有更新的進度：用這台的，馬上補存上去 */
       try { localStorage.setItem('farm_name', res.name); localStorage.setItem('farm_auto', '1'); } catch (e) { /* 略過 */ }
-      CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = ''; CLOUD.pin = res.pin || '';
+      CLOUD.name = res.name; CLOUD.rev = res.rev || 0; CLOUD.lastJson = ''; CLOUD.failJson = ''; CLOUD.ackWant = []; CLOUD.pin = res.pin || '';
       lockPanel = false; veil.hidden = true;
-      boot(d || freshState()); loadInvPics();
-      if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(takeMail, 2500); }
+      if (!loc && d) setRev(CLOUD.rev, d);
+      boot(loc || d || freshState()); loadInvPics();
+      if (loc) { cloudSave('force'); toast('歡迎回來，' + res.name + '：上次沒存上雲端的進度接回來了'); setTimeout(takeHelp, 1500); setTimeout(function () { takeMail(true); }, 2500); }
+      else if (d) { CLOUD.lastJson = JSON.stringify(S); setCloud('☁ 已讀取'); toast('歡迎回來，' + res.name); setTimeout(takeHelp, 1500); setTimeout(function () { takeMail(true); }, 2500); setTimeout(flushOutbox, 4000); }
       else { cloudSave('force'); }
       if (!S.intro) startIntro();
     };
@@ -6387,54 +6419,107 @@
     var k = document.getElementById(itemId).value, n = Math.floor(Number(document.getElementById(qtyId).value));
     return { k: k, n: n > 0 ? n : 0 };
   }
+  /* ---------- 寄件匣（2026-12-01 健檢）：送禮、交易先在自己這邊扣掉、記成一筆待寄、存上雲端，再請伺服器寄。
+     寄到一半關掉也不會「對方收到、自己沒扣」變兩份；沒寄成的重開會自己補寄（伺服器同一筆只寄一次） ---------- */
+  var OUT_LIVE = {}, outBusy = false;
+  function outNew(type, to, items, extra) { var e = Object.assign({ id: 'q' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), type: type, to: to, items: items }, extra || {}); S.outbox = S.outbox || []; S.outbox.push(e); return e; }
+  function outDrop(id) { S.outbox = (S.outbox || []).filter(function (x) { return x.id !== id; }); }
+  function outRefund(e) { Object.keys(e.items || {}).forEach(function (k) { addQty(k, e.items[k]); }); outDrop(e.id); }
+  function outCall(e, ok, bad) {
+    var run = google.script.run.withSuccessHandler(ok).withFailureHandler(bad);
+    if (e.type === 'gift') run.farmSendGift(CLOUD.name, e.to, e.items, e.defs || null, CLOUD.pin, e.id);
+    else if (e.type === 'offer') run.farmOffer(CLOUD.name, e.to, e.items, e.want, e.defs || null, CLOUD.pin, e.id);
+    else run.farmAnswerOffer(CLOUD.name, { id: e.offer }, true, e.defs || null, CLOUD.pin, e.id);
+  }
+  function errMsg(err) { return err && err.message ? err.message : '連線失敗'; }
+  function outFatal(err) { return /不夠|自己|沒有選|對不上|找不到妳/.test(errMsg(err)); }   /* 這種錯再送也沒用：東西退回身上 */
+  function outLater() { if (!flushOutbox.t) flushOutbox.t = setTimeout(function () { flushOutbox.t = 0; flushOutbox(); }, 30000); }
+  function flushOutbox() {   /* 補寄上次沒寄完的（登入後、存檔成功後） */
+    if (!HAS_GAS || !CLOUD.name || outBusy || CLOUD.busy) return;
+    var e = (S.outbox || []).filter(function (x) { return !OUT_LIVE[x.id]; })[0]; if (!e) return;
+    outBusy = true;
+    outCall(e, function (r) {
+      outBusy = false;
+      if (e.type === 'answer') { if (r && r.gone) { outRefund(e); toast('和' + e.to + '的交易已經失效，東西退回背簍'); } else { outDrop(e.id); setTimeout(function () { takeMail(true); }, 1200); } }
+      else { outDrop(e.id); toast('📮 上次沒寄完的' + (e.type === 'gift' ? '禮物' : '交易邀請') + '寄給' + e.to + '了'); }
+      refreshHud(); cloudSave('force');
+    }, function (err) {
+      outBusy = false;
+      if (outFatal(err)) { outRefund(e); refreshHud(); cloudSave('force'); return toast('寄給' + e.to + '的東西沒寄成（' + errMsg(err) + '），退回背簍'); }
+      outLater();
+    });
+  }
   function sendGift(to) {
     var g = readDeal('gItem', 'gQty');
     if (!g.n) return toast('數量要大於 0');
     if (qty(g.k) < g.n) return toast(ITEM_NAME[g.k] + '不夠');
     var items = {}; items[g.k] = g.n;
+    var e = outNew('gift', to, items, { defs: invDefsFor(items) }); addQty(g.k, -g.n); OUT_LIVE[e.id] = 1; refreshHud();
     showPanel('<h2>送禮中…</h2>');
-    syncThen(function () { google.script.run.withSuccessHandler(function () {
-      addQty(g.k, -g.n); refreshHud(); cloudSave('force');
+    syncThen(function () { outCall(e, function () {
+      delete OUT_LIVE[e.id]; outDrop(e.id); refreshHud(); cloudSave('force');
       showPanel('<h2>送出了</h2><p>送給' + esc(to) + '：' + esc(itemsText(items)) + '。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
       myEmote = { e: 'heart', until: now + 3 }; PRES.lastSend = 0;
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmSendGift(CLOUD.name, to, items, invDefsFor(items), CLOUD.pin); });
+    }, function (err) {
+      delete OUT_LIVE[e.id];
+      if (outFatal(err)) { outRefund(e); refreshHud(); cloudSave('force'); return showPanel('<h2>沒送出</h2><p>' + esc(errMsg(err)) + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }
+      outLater(); showPanel('<h2>還沒送到</h2><p>' + esc(errMsg(err)) + '。禮物先收在寄件匣，連上線會自己補寄給' + esc(to) + '。</p><div class="btns"><button type="button" data-close>好</button></div>');
+    }); });
   }
-  /* 先把存檔存上雲端再寄（伺服器會照雲端存檔核對東西夠不夠） */
+  /* 先把存檔存上雲端再寄（伺服器會照雲端存檔核對寄件匣裡有這筆） */
   function syncThen(fn) { cloudSave('force'); var t0 = Date.now(); (function w() { if (!CLOUD.busy || Date.now() - t0 > 8000) return fn(); setTimeout(w, 200); })(); }
   function sendOffer(to) {
     var g = readDeal('tGive', 'tGiveQty'), w = readDeal('tWant', 'tWantQty');
     if (!g.n || !w.n) return toast('數量要大於 0');
     if (qty(g.k) < g.n) return toast(ITEM_NAME[g.k] + '不夠');
     var give = {}, want = {}; give[g.k] = g.n; want[w.k] = w.n;
+    var e = outNew('offer', to, give, { want: want, defs: invDefsFor(give) }); addQty(g.k, -g.n); OUT_LIVE[e.id] = 1; refreshHud();
     showPanel('<h2>送出交易邀請…</h2>');
-    syncThen(function () { google.script.run.withSuccessHandler(function () {
-      addQty(g.k, -g.n); refreshHud(); cloudSave('force');
+    syncThen(function () { outCall(e, function () {
+      delete OUT_LIVE[e.id]; outDrop(e.id); refreshHud(); cloudSave('force');
       showPanel('<h2>邀請送出了</h2><p>妳出 ' + esc(itemsText(give)) + '，想換' + esc(to) + '的 ' + esc(itemsText(want)) + '。</p><p>妳的東西先交給交易所保管：對方接受就會收到換來的東西，拒絕就退回給妳。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
-    }).withFailureHandler(function (err) { showPanel('<h2>沒送出</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmOffer(CLOUD.name, to, give, want, invDefsFor(give), CLOUD.pin); });
+    }, function (err) {
+      delete OUT_LIVE[e.id];
+      if (outFatal(err)) { outRefund(e); refreshHud(); cloudSave('force'); return showPanel('<h2>沒送出</h2><p>' + esc(errMsg(err)) + '，東西還在妳身上。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }
+      outLater(); showPanel('<h2>還沒送到</h2><p>' + esc(errMsg(err)) + '。邀請先收在寄件匣，連上線會自己補寄給' + esc(to) + '。</p><div class="btns"><button type="button" data-close>好</button></div>');
+    }); });
   }
-  /* 收信：禮物、交易完成、退回直接入帳；交易邀請存進自己的存檔，等回覆（不會因為關網頁而遺失） */
-  var mailBusy = false;
-  function takeMail() {
+  /* 收信：先看不刪，東西入帳、存上雲端之後才請伺服器刪信（存檔衝突、關掉都不會掉東西）；收過的信記在 S.mailSeen，不會重複給 */
+  var mailBusy = false, mailAt = 0;
+  function mailKey(m) { return m && m.mid ? String(m.mid) : [m && m.t, m && m.from, m && m.type, m && m.id || ''].join(':'); }
+  function ackMail(keys) {
+    keys = (keys || CLOUD.ackWant).slice(); if (!keys.length || !CLOUD.name) return;
+    google.script.run.withSuccessHandler(function () { CLOUD.ackWant = CLOUD.ackWant.filter(function (k) { return keys.indexOf(k) < 0; }); }).withFailureHandler(function () { /* 下次收信再刪 */ }).farmAckMail(CLOUD.name, keys, CLOUD.pin);
+  }
+  function takeMail(force) {
     if (!HAS_GAS || !CLOUD.name || mailBusy) return;
-    mailBusy = true;
+    if (force !== true && Date.now() - mailAt < 8000) return;
+    mailAt = Date.now(); mailBusy = true;
     google.script.run.withSuccessHandler(function (list) {
       mailBusy = false;
       if (!list || !list.length) return;
-      var msgs = [], gotOffer = false;
+      S.mailSeen = S.mailSeen || [];
+      var msgs = [], gotOffer = false, fresh = 0;
       list.forEach(function (m) {
+        var key = mailKey(m); if (CLOUD.ackWant.indexOf(key) < 0) CLOUD.ackWant.push(key);
+        if (S.mailSeen.indexOf(key) >= 0) return;   /* 收過了（上次存好了、信還沒刪掉） */
+        S.mailSeen.push(key); fresh++;
         if (m.type === 'offer') { if (!S.inbox.some(function (o) { return o.id === m.id; })) { S.inbox.push(m); gotOffer = true; } return; }
         if (m.defs) { m.items = takeDefs(m.defs, m.items); var learned = Object.keys(m.defs).map(function (k) { return m.defs[k].name; }); msgs.push('📜 學會了' + m.from + '的發明配方：' + learned.join('、')); }
         Object.keys(m.items || {}).forEach(function (k) { if (ITEM_NAME[k]) addQty(k, m.items[k]); });
         if (m.type === 'gift') msgs.push(m.from + '送妳 ' + itemsText(m.items));
         if (m.type === 'traded') msgs.push(m.from + '接受交易，妳換到 ' + itemsText(m.items));
+        if (m.type === 'tradegot') msgs.push('和' + m.from + '的交易完成，妳換到 ' + itemsText(m.items));
         if (m.type === 'returned') msgs.push(m.from + '婉拒交易，退回 ' + itemsText(m.items));
       });
+      S.mailSeen = S.mailSeen.slice(-300);
+      if (!fresh && CLOUD.lastJson === JSON.stringify(S)) return ackMail();   /* 雲端已經是最新（收過的信都記著）：直接刪信 */
       refreshHud(); cloudSave('force');
       if (msgs.length) {
         if (veil.hidden) showPanel('<h2>收到信件</h2>' + msgs.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">好</button></div>');
         else toast(msgs[0]);
       } else if (gotOffer && veil.hidden) showNextOffer();
-    }).withFailureHandler(function () { mailBusy = false; }).farmTakeMail(CLOUD.name, CLOUD.pin);
+    }).withFailureHandler(function () { mailBusy = false; }).farmTakeMail(CLOUD.name, CLOUD.pin, true);
   }
   function showNextOffer(force) {
     var o = S.inbox[0];
@@ -6448,18 +6533,29 @@
   function answerOffer(accept) {
     var o = S.inbox[0]; if (!o) return closePanel();
     if (accept && !Object.keys(o.want).every(function (k) { return qty(k) >= o.want[k]; })) return toast('東西不夠');
+    var next = function () { return '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>'; };
+    var gone = '<h2>這筆交易已經失效</h2><p>交易所找不到這筆邀請（可能已經回覆過，或是很久以前的），就先收起來了。</p>';
     showPanel('<h2>回覆中…</h2>');
-    syncThen(function () { google.script.run.withSuccessHandler(function (r) {
-      S.inbox.shift();
-      if (r && r.gone) { refreshHud(); cloudSave('force'); return showPanel('<h2>這筆交易已經失效</h2><p>交易所找不到這筆邀請（可能已經回覆過，或是很久以前的），就先收起來了。</p><div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>'); }
-      if (r && r.give) { o.give = r.give; o.want = r.want; }   /* 以交易所記的內容為準 */
-      if (accept) { var gv = takeDefs(o.defs, o.give); Object.keys(o.want).forEach(function (k) { addQty(k, -o.want[k]); }); Object.keys(gv).forEach(function (k) { if (ITEM_NAME[k]) addQty(k, gv[k]); }); }
-      refreshHud(); cloudSave('force');
-      showPanel('<h2>' + (accept ? '交易完成' : '已婉拒') + '</h2><p>' + (accept ? '妳得到 ' + esc(itemsText(o.give)) + '，' + esc(o.from) + '會收到 ' + esc(itemsText(o.want)) + '。' : esc(o.from) + '的東西會退回給他。') + '</p>' +
-        '<div class="btns"><button class="main" type="button" data-' + (S.inbox.length ? 'inbox' : 'close') + '="1">' + (S.inbox.length ? '下一封' : '好') + '</button></div>');
-    }).withFailureHandler(function (err) { showPanel('<h2>沒回覆成功</h2><p>' + esc(err && err.message ? err.message : '連線失敗') + '。交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, accept, accept ? invDefsFor(o.want) : null, CLOUD.pin); });
+    if (!accept) return syncThen(function () { google.script.run.withSuccessHandler(function (r) {
+      S.inbox = S.inbox.filter(function (x) { return x.id !== o.id; }); refreshHud(); cloudSave('force');
+      showPanel(r && r.gone ? gone + next() : '<h2>已婉拒</h2><p>' + esc(o.from) + '的東西會退回給他。</p>' + next());
+    }).withFailureHandler(function (err) { showPanel('<h2>沒回覆成功</h2><p>' + esc(errMsg(err)) + '。交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }).farmAnswerOffer(CLOUD.name, o, false, null, CLOUD.pin); });
+    /* 答應：要給的先扣掉記進寄件匣、邀請收起來；換來的東西伺服器會寄給自己（走收信，存好才刪） */
+    var e = outNew('answer', o.from, Object.assign({}, o.want), { offer: o.id, defs: invDefsFor(o.want) });
+    Object.keys(o.want).forEach(function (k) { addQty(k, -o.want[k]); });
+    S.inbox = S.inbox.filter(function (x) { return x.id !== o.id; }); OUT_LIVE[e.id] = 1; refreshHud();
+    syncThen(function () { outCall(e, function (r) {
+      delete OUT_LIVE[e.id];
+      if (r && r.gone) { outRefund(e); refreshHud(); cloudSave('force'); return showPanel(gone + '<p>妳的東西退回背簍了。</p>' + next()); }
+      outDrop(e.id); refreshHud(); cloudSave('force'); setTimeout(function () { takeMail(true); }, 1200);
+      var gv = r && r.give || o.give;
+      showPanel('<h2>交易完成</h2><p>妳換到 ' + esc(itemsText(gv, o.defs)) + '（馬上會像收信一樣送到），' + esc(o.from) + '會收到 ' + esc(itemsText(o.want)) + '。</p>' + next());
+    }, function (err) {
+      delete OUT_LIVE[e.id];
+      if (outFatal(err)) { outRefund(e); S.inbox.unshift(o); refreshHud(); cloudSave('force'); return showPanel('<h2>沒回覆成功</h2><p>' + esc(errMsg(err)) + '。交易邀請還留著，稍後從選單再回覆。</p><div class="btns"><button type="button" data-close>關閉</button></div>'); }
+      outLater(); showPanel('<h2>還沒回覆到</h2><p>' + esc(errMsg(err)) + '。已經記下妳答應了，連上線會自己補回覆給' + esc(o.from) + '。</p><div class="btns"><button type="button" data-close>好</button></div>');
+    }); });
   }
-
   /* ---------- HUD ---------- */
   var toastEl = document.getElementById('toast'), toastTimer = 0, GOAL_KEY = null;
   function toast(msg) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, Math.min(4500, 1800 + Math.max(0, String(msg).length - 20) * 60)); }   /* 長的提示多停一下才看得完 */
