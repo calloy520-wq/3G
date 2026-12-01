@@ -249,7 +249,9 @@ function farmPushMail_(to, mail) {
     const props = PropertiesService.getScriptProperties();
     let list = [];
     try { list = JSON.parse(props.getProperty('mail:' + to) || '[]'); } catch (e) { list = []; }
-    mail.t = Date.now();
+    mail.t = mail.t || Date.now();
+    mail.mid = mail.mid || ('m' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36));
+    if (list.some(function (m) { return farmMailKey_(m) === mail.mid; })) return { ok: true, dup: true };   /* 同一封重送（寄件人關掉又重開）不會變兩封 */
     list.push(mail);
     props.setProperty('mail:' + to, JSON.stringify(list.slice(-FARM_MAIL_MAX_)));
     CacheService.getScriptCache().put('ml:' + to, '1', 21600);
@@ -258,6 +260,22 @@ function farmPushMail_(to, mail) {
     lock.releaseLock();
   }
 }
+
+/* 信的代號：新信用 mid；舊信沒有就用時間＋寄件人＋種類拼（前端 mailKey 同一套） */
+function farmMailKey_(m) { return m && m.mid ? String(m.mid) : [m && m.t, m && m.from, m && m.type, m && m.id || ''].join(':'); }
+/* 寄件匣（outId）：前端先把東西扣掉、記成一筆待寄存上雲端，再請伺服器寄；伺服器看雲端存檔裡真的有這筆才寄。
+   這樣寄到一半關掉也不會「對方收到、自己沒扣」變兩份；重開會再送一次，同一筆只寄一次 */
+function farmOutboxOk_(name, outId, items) {
+  const sh = farmSheet_(), row = farmFindRow_(sh, name);
+  if (!row) throw new Error('找不到妳的存檔');
+  let S = null;
+  try { S = JSON.parse(farmReadRow_(sh, row).json); } catch (e) { S = null; }
+  const e = S && Array.isArray(S.outbox) ? S.outbox.filter(function (x) { return x && x.id === outId; })[0] : null;
+  if (!e || !e.items) throw new Error('存檔還沒存好，稍後自動再送');
+  const a = Object.keys(items), b = Object.keys(e.items);
+  if (a.length !== b.length || a.some(function (k) { return Number(e.items[k]) !== items[k]; })) throw new Error('寄件內容對不上');
+}
+function farmOutId_(v) { return String(v || '').replace(/[^a-z0-9]/g, '').slice(0, 30); }
 
 /* 寄發明時附上的資料（物品＋配方），最多 3 樣；只留需要的欄位、數字有上限 */
 function farmCleanDefs_(defs, items) {
@@ -290,33 +308,37 @@ function farmOwns_(name, items) {
     if (have < items[k]) throw new Error('存檔裡的東西不夠（剛拿到的話等幾秒存好檔再送）');
   });
 }
-function farmSendGift(from, to, items, defs, pin) {
+function farmSendGift(from, to, items, defs, pin, outId) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   farmPinOk_(f, pin);
   if (f === t) throw new Error('不能送給自己');
-  const it = farmCleanItems_(items);
-  farmOwns_(f, it);
+  const it = farmCleanItems_(items), oid = farmOutId_(outId);
+  if (oid) farmOutboxOk_(f, oid, it); else farmOwns_(f, it);
   const mail = { type: 'gift', from: f, items: it }, dd = farmCleanDefs_(defs, it);
+  if (oid) mail.mid = 'g' + oid;
   if (dd) mail.defs = dd;
   return farmPushMail_(t, mail);
 }
 
 // 提出交易：提議的人送出前已經先扣掉 give（暫時保管），對方接受就換到 want，拒絕就退回 give
-function farmOffer(from, to, give, want, defs, pin) {
+function farmOffer(from, to, give, want, defs, pin, outId) {
   const f = farmCleanName_(from), t = farmCleanName_(to);
   farmPinOk_(f, pin);
   if (f === t) throw new Error('不能跟自己交易');
-  const id = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  const oid = farmOutId_(outId), id = oid || (Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36));
   const g = farmCleanItems_(give), w = farmCleanItems_(want);
-  farmOwns_(f, g);
-  const mail = { type: 'offer', id: id, from: f, give: g, want: w }, dd = farmCleanDefs_(defs, g);
+  if (oid) {
+    farmOutboxOk_(f, oid, g);
+    if (PropertiesService.getScriptProperties().getProperty('offer:' + id) || CacheService.getScriptCache().get('ans:' + id)) return { ok: true, dup: true };   /* 重送：已經寄過 */
+  } else farmOwns_(f, g);
+  const mail = { type: 'offer', id: id, mid: 'o' + id, from: f, give: g, want: w }, dd = farmCleanDefs_(defs, g);
   if (dd) mail.defs = dd;
   /* 伺服器自己記住這筆交易（誰提的、給誰、內容），回覆時只認這份，不認前端送回來的 */
-  PropertiesService.getScriptProperties().setProperty('offer:' + id, JSON.stringify({ from: f, to: t, give: g, want: w, t: Date.now() }));
+  PropertiesService.getScriptProperties().setProperty('offer:' + id, JSON.stringify({ from: f, to: t, give: g, want: w, defs: dd || null, t: Date.now() }));
   return farmPushMail_(t, mail);
 }
 
-function farmAnswerOffer(name, offer, accept, defs, pin) {
+function farmAnswerOffer(name, offer, accept, defs, pin, outId) {
   farmPinOk_(farmCleanName_(name), pin);
   const n = farmCleanName_(name), id = String(offer && offer.id || '').replace(/[^a-z0-9]/g, '').slice(0, 30);
   const props = PropertiesService.getScriptProperties();
@@ -327,22 +349,30 @@ function farmAnswerOffer(name, offer, accept, defs, pin) {
   try {
     raw = props.getProperty('offer:' + id);
     try { o = JSON.parse(raw || 'null'); } catch (e) { o = null; }
-    if (!id || !o || o.to !== n) return { ok: false, gone: true };   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
+    if (!id || !o || o.to !== n) {   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
+      const done = CacheService.getScriptCache().get('ans:' + id);
+      if (done && done === n + ':' + (accept ? 1 : 0)) return { ok: true, dup: true };   /* 自己剛回覆過、只是沒收到回覆就關掉了 */
+      return { ok: false, gone: true };
+    }
     props.deleteProperty('offer:' + id);
   } finally { lock.releaseLock(); }
+  const oid = farmOutId_(outId);
   try {
     if (accept) {
-      farmOwns_(n, o.want);
-      const mail = { type: 'traded', from: n, items: o.want, id: id }, dd = farmCleanDefs_(defs, o.want); if (dd) mail.defs = dd;
+      if (oid) farmOutboxOk_(n, oid, o.want); else farmOwns_(n, o.want);
+      const mail = { type: 'traded', from: n, items: o.want, id: id, mid: 't' + id }, dd = farmCleanDefs_(defs, o.want); if (dd) mail.defs = dd;
       farmPushMail_(o.from, mail);
-    } else farmPushMail_(o.from, { type: 'returned', from: n, items: o.give, id: id });
+      if (oid) { const got = { type: 'tradegot', from: o.from, items: o.give, id: id, mid: 'r' + id }; if (o.defs) got.defs = o.defs; farmPushMail_(n, got); }   /* 換來的東西寄給自己：收信那套保證存上雲端才刪信 */
+    } else farmPushMail_(o.from, { type: 'returned', from: n, items: o.give, id: id, mid: 'b' + id });
   } catch (e) { props.setProperty('offer:' + id, raw); throw e; }   /* 東西不夠之類的錯誤：交易放回去，之後還能回覆 */
-  return { ok: true, give: o.give, want: o.want };
+  CacheService.getScriptCache().put('ans:' + id, n + ':' + (accept ? 1 : 0), 21600);
+  return { ok: true, give: o.give, want: o.want, mailed: !!oid };
 }
 
-function farmTakeMail(name, pin) {
+function farmTakeMail(name, pin, peek) {
   const n = farmCleanName_(name);
   farmPinOk_(n, pin);
+  if (peek) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('mail:' + n) || '[]'); } catch (e) { return []; } }   /* 只看不刪：前端存上雲端後再用 farmAckMail 刪 */
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return [];
   try {
@@ -352,6 +382,26 @@ function farmTakeMail(name, pin) {
     if (list.length) props.deleteProperty('mail:' + n);
     CacheService.getScriptCache().remove('ml:' + n);
     return list;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 收信第二步：前端把信裡的東西存上雲端之後，才刪掉這幾封（存檔衝突、關掉都不會掉東西）
+function farmAckMail(name, keys, pin) {
+  const n = farmCleanName_(name);
+  farmPinOk_(n, pin);
+  const ks = (Array.isArray(keys) ? keys : []).map(String).slice(0, 200);
+  if (!ks.length) return { ok: true };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('伺服器忙碌，稍後再試');
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let list = [];
+    try { list = JSON.parse(props.getProperty('mail:' + n) || '[]'); } catch (e) { list = []; }
+    list = list.filter(function (m) { return ks.indexOf(farmMailKey_(m)) < 0; });
+    if (list.length) props.setProperty('mail:' + n, JSON.stringify(list)); else { props.deleteProperty('mail:' + n); CacheService.getScriptCache().remove('ml:' + n); }
+    return { ok: true, left: list.length };
   } finally {
     lock.releaseLock();
   }
