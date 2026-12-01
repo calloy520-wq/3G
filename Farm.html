@@ -5910,13 +5910,14 @@
     return parts.length ? g.name + '：' + parts.join('、') : g.name + '看了一圈，今天沒什麼要做的';
   }
   function generalsMorning() {
-    var notes = [];
+    var notes = [], idle = [];   /* 沒事做的人併成一行（20 位都閒著時原本是 20 行，Alsea 實測 2026-12-01） */
     GEN_IDS.forEach(function (id) {
       var g = CAST[id], st0 = S.gen[id]; if (!st0) return;
       var dayDone = st0.doneDay || 0; st0.doneDay = 0;
-      if (g.join && (st0.joined || st0.married) && !isMgr(id)) notes.push(helperWork(id) + (dayDone ? '（昨天白天在田裡已經做了 ' + dayDone + ' 件）' : ''));
+      if (g.join && (st0.joined || st0.married) && !isMgr(id)) { var hw = helperWork(id); if (hw === g.name + '看了一圈，今天沒什麼要做的' && !dayDone) idle.push(g.name); else notes.push(hw + (dayDone ? '（昨天白天在田裡已經做了 ' + dayDone + ' 件）' : '')); }
       else st0.used = 0;
     });
+    if (idle.length) notes.push(idle.length === 1 ? idle[0] + '看了一圈，今天沒什麼要做的' : idle.join('、') + '看了一圈，今天都沒什麼要做的');
     var n2;
     spouseIds().forEach(function (sp) {
       var name = CAST[sp].name, st = gstate(sp);
@@ -5925,7 +5926,7 @@
       if (sp === 'cuiwei') { S.mat.grass += 6; S.animals.forEach(function (a) { a.love = Math.min(100, (a.love || 0) + 1); }); notes.push(name + '割了 6 份草料，動物們更親人了'); }
       if (sp === 'carpenter') { S.mat.wood += 3; S.mat.stone += 2; notes.push(name + '送來木料 3、石料 2'); }
       if (sp === 'xiangning') { S.stamina = Math.max(S.stamina, 150); notes.push(name + '昨晚為妳彈了一夜琵琶，今天體力 150'); if (S.day % 7 === 0) { S.bag.cloth = (S.bag.cloth || 0) + 1; notes.push(name + '送妳一匹親手挑的布料'); } }
-      if (sp === 'xiaotao') { n2 = plotsToWater(6); var f2 = feedAll(); S.stamina = Math.max(S.stamina, 120); notes.push(name + '澆了 ' + n2 + ' 株、餵了 ' + f2 + ' 隻動物，還做了早餐'); }
+      if (sp === 'xiaotao') { n2 = plotsToWater(6); var f2 = feedAll(); S.stamina = Math.max(S.stamina, 120); notes.push(name + [n2 ? '澆了 ' + n2 + ' 株' : '', f2 ? '餵了 ' + f2 + ' 隻動物' : ''].filter(Boolean).concat(['做了早餐']).join('、')); }
     });
     if (spouseIds().length) notes.push('早餐桌上：' + spouseIds().map(function (x) { return CAST[x].name; }).join('、') + '，' + ['熱粥配小菜', '蒸餅和雞湯', '桂花糕和清茶'][S.day % 3] + '。');
     return notes;
