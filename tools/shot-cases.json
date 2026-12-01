@@ -1258,5 +1258,180 @@
 "how": "wipe",
 "doer": "her"
 }
+},
+{
+"k": "care-wash",
+"ids": "hongling",
+"m": "（我幫紅綾洗背）",
+"place": "在後山溫泉",
+"time": "春天 晚上 20:00",
+"expect": {
+"shot": "touch",
+"how": "wash",
+"doer": "partner"
+}
+},
+{
+"k": "care-herwash",
+"ids": "cuiwei",
+"m": "（翠微拿著布巾幫我洗背）",
+"place": "在後山溫泉",
+"time": "春天 晚上 20:00",
+"expect": {
+"shot": "touch",
+"how": "wash",
+"doer": "her"
+}
+},
+{
+"k": "care-washhair",
+"ids": "xue",
+"m": "（我幫司徒雪洗頭髮）",
+"place": "在後山溫泉",
+"time": "春天 晚上 20:00",
+"expect": {
+"shot": "touch",
+"how": "wash",
+"part": "hair",
+"doer": "partner"
+}
+},
+{
+"k": "care-dry",
+"ids": "meier",
+"m": "（我拿布巾幫媚兒擦頭髮）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "dry",
+"doer": "partner"
+}
+},
+{
+"k": "care-massage",
+"ids": "hongling",
+"m": "（我讓紅綾趴在床上，幫她按摩背）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "massage",
+"doer": "partner"
+}
+},
+{
+"k": "care-hermassage",
+"ids": "doctor",
+"m": "（白芷幫我按摩肩膀）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "massage",
+"doer": "her"
+}
+},
+{
+"k": "care-tuck",
+"ids": "cuiwei",
+"m": "（翠微睡著了，我幫她蓋好被子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "tuck",
+"doer": "partner"
+}
+},
+{
+"k": "care-hertuck",
+"ids": "xue",
+"m": "（我躺下來，司徒雪替我蓋上被子）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "touch",
+"how": "tuck",
+"doer": "her"
+}
+},
+{
+"k": "care-armpillow",
+"ids": "meier",
+"m": "（媚兒枕著我的手臂睡著了）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "rest",
+"how": "armpillow",
+"doer": "her"
+}
+},
+{
+"k": "solo-dance",
+"ids": "meier",
+"m": "媚兒，跳支舞給我看吧",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "talk",
+"how": "dance"
+}
+},
+{
+"k": "solo-stretch",
+"ids": "cuiwei",
+"m": "（翠微剛睡醒，伸了個懶腰）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "talk",
+"how": "stretch"
+}
+},
+{
+"k": "solo-bathout",
+"ids": "xue",
+"m": "（司徒雪剛出浴，頭髮還濕濕的）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "talk",
+"how": "bathout"
+}
+},
+{
+"k": "solo-beckon",
+"ids": "tavern",
+"m": "（如煙側躺在床上對我招手）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "talk",
+"how": "beckon"
+}
+},
+{
+"k": "solo-prone",
+"ids": "cuiwei",
+"m": "（翠微趴在床上翹著腳看書）",
+"place": "在玩家家裡的臥房",
+"time": "春天 晚上 22:00",
+"expect": {
+"shot": "talk",
+"how": "prone"
+}
+},
+{
+"k": "solo-lookback",
+"ids": "hongling",
+"m": "（紅綾走到門口，回眸看了我一眼）",
+"place": "在玩家家的院子",
+"time": "春天 下午 15:00",
+"expect": {
+"shot": "talk",
+"how": "lookback"
+}
 }
 ]
