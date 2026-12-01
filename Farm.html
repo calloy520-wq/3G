@@ -5216,7 +5216,7 @@
       if (id === 'qianmom' && !qianDown()) return out.push({ id: id, where: 'village', spot: QIAN_SPOT });   /* 黃金樓還在：白天都在街上 */
       if (id === 'hongling' && /^c1/.test(story().step || '')) return;   /* 第一章她在酒館等妳送吃的，不出門 */
       var r = walkRand(id, slot), r2 = walkRand(id, slot + 10);
-      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 3 ? 0.55 : S.spring >= 2 ? 0.3 : 0.18) && spa < (S.spring >= 3 ? 12 : 3)) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
+      if (slot === 2 && S.spring > 0 && st.met && st.aff >= 15 && r2 < (S.spring >= 3 ? 0.55 : S.spring >= 2 ? 0.3 : 0.18) && spa < (S.spring >= 3 ? 20 : 3)) { spa++; return out.push({ id: id, where: 'farm', spot: 'spa' }); }
       if (slot < 2 && st.met && r2 > (g.kind === 'general' ? 0.72 : 0.88)) return out.push({ id: id, where: 'hill', spot: 'hill' });
       if (slot >= 1 && st.met && walkRand(id, slot + 40) > 0.86) return out.push({ id: id, where: 'beach', spot: 'beach' });   /* 下午、傍晚偶爾去海邊散步看夕陽 */
       var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
@@ -5229,7 +5229,7 @@
       var other = c[0] === A[0].id ? c[1] : c[0], g = CAST[other], st = gstate(other), ow = out.filter(function (w) { return w.id === other; })[0];
       if (A[0].spot === 'spa') {
         if ((ow && ow.spot === 'spa') || (g.avail && !g.avail()) || st.joined || st.married || isMgr(other) || !st.met || st.aff < 15 || walkRand(other, slot + 30) > 0.7) return;
-        if (out.filter(function (w) { return w.spot === 'spa'; }).length >= (S.spring >= 3 ? 12 : 3)) {   /* 名額滿了：請最後一位落單的人讓位（她今晚就不來了），沒有落單的才不跟 */
+        if (out.filter(function (w) { return w.spot === 'spa'; }).length >= (S.spring >= 3 ? 20 : 3)) {   /* 名額滿了：請最後一位落單的人讓位（她今晚就不來了），沒有落單的才不跟 */
           var solo = out.filter(function (w) { return w.spot === 'spa' && c.indexOf(w.id) < 0 && !COUPLES.some(function (k) { return k.indexOf(w.id) >= 0 && out.some(function (v) { return v.spot === 'spa' && v.id !== w.id && k.indexOf(v.id) >= 0; }); }); }).pop();
           if (!solo) return;
           out.splice(out.indexOf(solo), 1);
