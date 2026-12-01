@@ -1428,3 +1428,11 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   assert.strictEqual(d.others[0].outfit, 'nude');
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
+test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標是新春節慶，錯過隔天回到還安家錢', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var wkF = walkerAt\(f\.x, f\.y\) \|\| walkerAt\(P\.x, P\.y\);[^\n]*\n\s*if \(wkF\) return meetWalker\(wkF\);/.test(html), 'doAction 要接路人');
+  assert.ok(/function walkerAt\(tx, ty\)/.test(html) && /var wk = walkerAtPx\(wx, wy\); if \(wk\)/.test(html), '點擊路人要保留');
+  assert.ok(/function newYearGoal\(\) \{[^\n]*f\.key === 'newyear' && dateParts\(\)\.yearIdx === 0 && !festDone\('newyear'\)/.test(html), '只有第一年正月初一、還沒參加才顯示');
+  assert.ok(/if \(newYearGoal\(\) && \(!st\.step \|\| st\.step === 'c1_wait'\)\) return '參加新春節慶/.test(html));
+  assert.ok(/\{ m: '對了，今天是新春！[^']*廣場[^']*' \}/.test(html), '序章里長提醒去廣場');
+});
