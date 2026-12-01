@@ -354,10 +354,22 @@ const FARM_SHOT_POV_PART_ = {
   leg: ['from below, legs, leg focus', 'sitting, leg up, looking down at viewer, blush'],
   foot: ['from below, feet, foot focus', 'sitting, barefoot, leg up, looking down at viewer, blush'],
 };
+/* 玩家只是盯著看某個部位：[鏡頭, 她的姿勢與反應, 負面] */
+const FARM_SHOT_POV_GAZE_ = {
+  butt: ['cowboy shot, from behind, ass focus', 'back to viewer, looking back at viewer, over shoulder', 'face focus, portrait, lying on side'],
+  chest: ['close-up, breast focus, upper body', 'looking at viewer, parted lips', 'full body'],
+  belly: ['from above, navel focus, stomach focus, upper body', 'lying on back, on bed, arms at sides, looking at viewer', 'lying on stomach, lying on side, face focus'],
+  legs: ['full body, leg focus, from below', 'sitting, legs together, knees together, barefoot, looking at viewer', 'face focus, portrait'],
+  waist: ['cowboy shot, waist focus, from side', 'hand on own hip, looking at viewer', 'face focus, portrait'],
+  back: ['upper body, from behind, back focus', 'back to viewer, looking back at viewer', ''],
+  collarbone: ['close-up, collarbone focus, upper body', 'head tilt, head back, looking at viewer, collarbone, bare shoulders', 'lying on side, lying on stomach'],
+  face: ['1.3::close-up, face focus, portrait::', 'face close, looking at viewer', 'cowboy shot, full body, wide shot'],
+};
 /* 回傳 { eyes 鏡頭, act 每位「一起做」的人的動作, expr 表情（空＝用她的 mood）, face 是否臉部特寫, uc, charUc } */
 function farmShotPovCore_(s, n) {
   const lie = s.stage === 'lie', water = s.stage === 'water', her = s.doer === 'her', multi = n > 1;
   const place = lie ? 'on bed' : water ? 'partially submerged, wet skin' : '';
+  if (s.gaze && FARM_SHOT_POV_GAZE_[s.gaze]) { const z = FARM_SHOT_POV_GAZE_[s.gaze]; return { eyes: z[0], act: farmShotJoin_(z[1], z[1].indexOf('lying') >= 0 ? '' : place, 'blush, embarrassed'), expr: 'noblend', face: s.gaze === 'face', uc: farmShotJoin_('pov hands', z[2]) }; }
   if (s.shot === 'kiss') {
     /* 口對口（Alsea 2026-12-01）：餵口水＝她俯身在上、舌尖垂下口水；餵藥／嚼碎餵食＝嘴對嘴渡過去。玩家餵她時她仰躺接著（生病躺床最常見） */
     if (s.feed && !multi) {
@@ -431,7 +443,7 @@ function farmShotPovCore_(s, n) {
   if (s.shot === 'touch') {
     if (!her) {
       const t = s.behind && /^(chest|belly)$/.test(s.part) ? ['upper body, from behind', 'back to viewer, looking back at viewer, blush, parted lips'] : s.behind && /^(hair|neck|shoulder|ear|waist)$/.test(s.part) ? ['upper body, from behind', 'back to viewer, blush'] : FARM_SHOT_POV_PART_[s.part] || FARM_SHOT_POV_PART_.cheek;   /* 玩家在她背後（梳頭、從後面親）：畫她的背影 */
-      return { eyes: t[0], act: farmShotJoin_(t[1], /lying|sitting/.test(t[1]) ? '' : lie ? 'lying on back, on bed' : '', water ? place : ''), expr: 'noblend', face: /face focus/.test(t[0]), uc: 'pov hands' };
+      return { eyes: t[0], act: farmShotJoin_(t[1], /lying|sitting/.test(t[1]) ? '' : lie ? 'lying on back, on bed' : '', water ? place : ''), expr: 'noblend', face: /face focus/.test(t[0]), uc: lie ? 'pov hands, upside-down' : 'pov hands' };   /* 躺著被舔鎖骨：V4.5 常畫成頭下腳上（2026-12-01） */
     }
     /* 她對玩家做：嘴＝湊上來（不是嘴對嘴就不寫 incoming kiss）；手＝朝鏡頭伸手 */
     if (s.by === 'hand') return { eyes: 'upper body', act: farmShotJoin_('reaching toward viewer, outstretched hand, looking at viewer', lie ? 'lying on side, on bed' : '', water ? place : ''), expr: '', uc: 'pov hands' };
@@ -657,7 +669,11 @@ function farmFeedKind_(t) {
    壓倒／撲倒＝躺著、被壓的人在下面；她坐在玩家腿上親＝玩家低頭看她；躺在一起＝躺著。公主抱也維持第一人稱（Alsea：第一人稱就第一人稱） */
 function farmShotPovMsg_(s, msg) {
   msg = String(msg || '');
-  if (!s || s.refuse) return s;
+  if (!s) return s;
+  /* 第一人稱「我仔細看／觀察她的屁股、肚子…」：導演只會挑 talk（沒有部位），鏡頭改對準那個部位，她害羞反應（實測 2026-12-01）；她害羞說別看也照畫（看不是動作，她遮也是在那個部位） */
+  const gz = msg.match(/(看|觀察|盯|打量|欣賞|端詳|凝視)[^，。！？]{0,6}?(屁股|臀|胸|乳|肚|小腹|腿|腰|背|鎖骨|臉)/);
+  if (gz && s && !s.third && s.shot === 'talk' && (!Array.isArray(s.people) || s.people.length === 1)) s.gaze = { '屁股': 'butt', '臀': 'butt', '胸': 'chest', '乳': 'chest', '肚': 'belly', '小腹': 'belly', '腿': 'legs', '腰': 'waist', '背': 'back', '鎖骨': 'collarbone', '臉': 'face' }[gz[2]];
+  if (s.refuse) return s;
   if (s.third) { if (s.shot === 'kiss' && /坐[在到上]?我的?(腿|大腿|懷)|跨坐[在到上]?我/.test(msg)) s.lap = true; return s; }   /* 第三人稱：只認坐腿上親（實測畫成躺著） */
   const pin = msg.match(/[^，。！？]*(壓倒|撲倒|推倒|壓在身下)[^，。！？]*/);
   if (pin && /^(kiss|hug|talk|rest|touch)$/.test(s.shot)) { s.stage = 'lie'; s.over = /[把將]我|(壓倒|撲倒|推倒)我|身下/.test(pin[0]) && !/^我|被我/.test(pin[0].replace(/^[讓叫]/, '')) ? 'her' : 'partner'; }

@@ -1645,6 +1645,10 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
     assert.ok(lp2.shot === 'rest' && lp2.part === 'lap' && lp2.doer === 'partner' && /lap pillow/.test(JSON.stringify(c.farmShotPrompt_(lp2, {}, null)))); }
   { const rk = c.farmShotPovMsg_(mk({ shot: 'kiss', doer: 'her' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'near', pose: 'arms crossed' })]), '柳如煙和尹玲瓏輪流親我');
     const rp = c.farmShotPrompt_(rk, {}, null); assert.ok(rp.chars.every(x => /incoming kiss/.test(x.prompt)) && !/arms crossed/.test(JSON.stringify(rp)), JSON.stringify(rp)); }
+  /* 我仔細觀察她的屁股：導演挑 talk，鏡頭改對準那個部位（2026-12-01 V4.5） */
+  { const g0 = mk({ shot: 'talk', doer: 'none' }, [P({ id: 'tavern', role: 'lead' })]); g0.people = g0.people.slice(0, 1);
+    const gb = c.farmShotPovMsg_(g0, '柳如煙背對我，我仔細觀察她的屁股');
+    const gp = c.farmShotPrompt_(gb, {}, null); assert.ok(gb.gaze === 'butt' && /ass focus/.test(gp.prompt) && /looking back at viewer/.test(gp.prompt), JSON.stringify(gp)); }
   const tl = two('我讓尹玲瓏坐在我腿上親她，柳如煙從旁邊抱住我們');
   assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt) && !/cheek-to-cheek|faces close together/.test(tl.prompt + tl.chars[0].prompt), JSON.stringify(tl));
 });
