@@ -11,6 +11,7 @@
 | 工具 | 用途 |
 |---|---|
 | `tools/nai-gen.js` | （另有 `WxH` 自訂尺寸、`--style none`／`--raw`、每張存 `.json`、`--from 上一張.json` 沿用參數只改一項）用遊戲同一套 `buildNaiPayload_` 送 NovelAI。`--out 檔.png --prompt "…" [--uc "…"] [--size portrait/landscape/square] [--seed N] [--style sweet/official/painterly/flat/…] [--scale 7] [--adult] [--chars '<JSON>'] [--dry]`。`--dry` 只印最終提示詞不出圖。金鑰由雲端代理自動帶，不要找、不要印。 |
+| `tools/story-img.js` | **生圖預設**：照遊戲流程（聊天 AI → 導演 → NovelAI）出一張圖，用法見檔頭與 3g-art 技能。 |
 | `tools/real-ai.js` | 本機跑 `FarmServer.js` 任一函式、**真的**呼叫 OpenRouter／NovelAI（測聊天、群聊、智能合成、事件圖）。用法見檔頭。 |
 | `tools/pw-play.js` | Playwright 本機開遊戲（假伺服器、不碰真存檔），可掛 `window.__T` 拿內部函式、可用手機尺寸。用法見檔頭。Chromium 已預裝，不要 `playwright install`。 |
 | `tools/cutout-white.py` | 白底圖去背。 |
