@@ -2485,7 +2485,10 @@
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (d.affY != null && typeof d.affY !== 'object') delete d.affY;
-    d.hands = Math.max(0, Math.min(3, Math.floor(Number(d.hands) || 0))); if (['buy', 'keep', 'off'].indexOf(d.replant) < 0) d.replant = 'buy'; if (typeof d.handsN !== 'number') d.handsN = 0;   /* 僱的短工人數 0～3 */   /* 晨報「昨天最開心的人」的前一天好感快照；沒有就下個早上開始記 */
+    d.hands = Math.max(0, Math.min(3, Math.floor(Number(d.hands) || 0))); if (['buy', 'keep', 'off'].indexOf(d.replant) < 0) d.replant = 'buy'; if (typeof d.handsN !== 'number') d.handsN = 0;   /* 僱的短工人數 0～3 */
+    if (!Array.isArray(d.hire)) { d.hire = []; for (var hi0 = 0; hi0 < d.hands; hi0++) d.hire.push(hi0); }   /* 改成自己挑僱誰（舊存檔照以前的順序：阿桃嬸、小滿、秀娘） */
+    d.hire = d.hire.filter(function (v, k, a) { return v >= 0 && v < 3 && v === Math.floor(v) && a.indexOf(v) === k; }).sort(); d.hands = d.hire.length;
+    if (!Array.isArray(d.handsOn)) { d.handsOn = []; for (var hi1 = 0; hi1 < Math.min(3, d.handsN); hi1++) d.handsOn.push(hi1); }   /* 晨報「昨天最開心的人」的前一天好感快照；沒有就下個早上開始記 */
     if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';
     if (!d.been || typeof d.been !== 'object') { d.been = {}; if (d.beach) d.been.beach = 1; if (d.hill) d.been.hill = 1; if (d.map) d.been[d.map] = 1; }   /* 去過的地圖：舊存檔照海邊、後山的紀錄補 */   /* 成人模式尺度膠囊（標準／大膽／全開），舊存檔＝標準 */
     if (!d.known || typeof d.known !== 'object') d.known = {};
@@ -3001,11 +3004,18 @@
     showPanel('<h2>🧑‍🌾 ' + HAND_NAMES[i] + '</h2><p>「' + esc(HAND_TALK[i][(S.day + Math.floor(S.minutes / 60)) % 3]) + '」</p>' + replantRow() +
       '<p class="pr">她照每一格原本種的補。想換別的作物，就先改成「不補種」，自己種好新的再改回來。</p><div class="btns"><button type="button" data-close>好</button></div>');
   }
-  function handsToday() { return S.handsDay === S.day && S.minutes >= 360 && S.minutes < 1080 ? Math.min(S.handsN || 0, HANDS_MAX) : 0; }
-  function handAt(x, y) { if (VISIT || !M || M.id !== 'farm') return -1; for (var i = 0; i < handsToday(); i++) if (HAND_SPOT[i].x === x && HAND_SPOT[i].y === y) return i; return -1; }
+  var HAND_DAY = 5;   /* 第 5 天起程婉才提短工（Alsea 2026-12-01：新手第一天就僱滿 3 位，錢一下就沒了） */
+  var HAND_ROLE = ['顧田（收成、補種、澆水）', '顧動物（割草、餵食、收蛋奶毛）', '打雜（清雜草碎石、從後山撿木料石料；樹樁和大石留給妳）'];
+  function handsToday() { return S.handsDay === S.day && S.minutes >= 360 && S.minutes < 1080 ? (S.handsOn || []).slice(0, HANDS_MAX) : []; }
+  function handAt(x, y) { if (VISIT || !M || M.id !== 'farm') return -1; var on = handsToday(); for (var j = 0; j < on.length; j++) if (HAND_SPOT[on[j]].x === x && HAND_SPOT[on[j]].y === y) return on[j]; return -1; }
+  function seedReserve() {   /* 補種大概要留的種子錢：翻好的田每格算一包當季最便宜的種子 */
+    var till = Object.keys(S.plots).filter(function (k) { return S.plots[k].till; }).length, cheap = Infinity;
+    Object.keys(CROPS).forEach(function (c) { if (CROPS[c].seasons.indexOf(seasonIdx()) >= 0) cheap = Math.min(cheap, seedPrice(c)); });
+    return S.replant === 'off' || !isFinite(cheap) ? 0 : till * cheap;
+  }
   function drawHands() {
     if (VISIT || !M || M.id !== 'farm') return;
-    for (var i = 0; i < handsToday(); i++) {
+    handsToday().forEach(function (i) {
       var key = 'hand_' + HAND_IMG[i]; if (!IMG[key]) { IMG[key] = new Image(); IMG[key].src = SRC[key] || ROOT + 'chibi/hands/' + HAND_IMG[i] + '.webp'; }
       var im = IMG[key], bx = HAND_SPOT[i].x * TS + TS / 2, by = HAND_SPOT[i].y * TS + TS - 4, bob = Math.abs(Math.sin(now * 2 + i)) * 1.5, h = 56;
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
@@ -3013,19 +3023,22 @@
       else { ctx.font = '24px serif'; ctx.textAlign = 'center'; ctx.fillText('🧑‍🌾', bx, by - 8); }
       ctx.font = '10px serif'; var tw = ctx.measureText(HAND_NAMES[i]).width + 8;
       ctx.fillStyle = 'rgba(92,62,36,0.85)'; ctx.fillRect(bx - tw / 2, by - h - 15 - bob, tw, 13); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(HAND_NAMES[i], bx, by - h - 5 - bob); ctx.textAlign = 'left';
-    }
+    });
   }
-  var HAND_SAY = ['兩百文？姑娘，這夠我們一家吃好幾天了！', '姑娘心好，田交給我們，妳放心去鎮上忙。', '家裡孩子今天能吃上白米飯了，謝謝姑娘。', '工錢給得這麼爽快，鎮上找不到第二家。'];
+  var HAND_SAY = ['兩百文？姑娘，這夠我們一家吃好幾天了！', '姑娘心好，活交給我們，妳放心去鎮上忙。', '家裡孩子今天能吃上白米飯了，謝謝姑娘。', '工錢給得這麼爽快，鎮上找不到第二家。'];
   function handsMorning() {
-    var want = Math.max(0, Math.min(HANDS_MAX, S.hands || 0)); if (!want) return '';
-    var n = Math.min(want, Math.floor(S.money / HAND_WAGE));
+    var want = (S.hire || []).slice(0, HANDS_MAX);
+    if (!want.length) { if (S.day >= HAND_DAY && !S.handsHint) { S.handsHint = 1; return '程婉託人捎話：「鎮上有幾戶逃難來的，想找份工：阿桃嬸會顧田、小滿會顧動物、秀娘會打雜。妳先挑一位試試，錢夠了再多僱，來鎮長府找我就行。」'; } return ''; }
+    var n = Math.min(want.length, Math.floor(S.money / HAND_WAGE)), on = want.slice(0, n);
     if (!n) return '身上的錢不夠付工錢，短工們今天沒來（一人一天 ' + HAND_WAGE + ' 文）。';
-    S.money -= n * HAND_WAGE; S.handsDay = S.day; S.handsN = n;
+    S.money -= n * HAND_WAGE; S.handsDay = S.day; S.handsN = n; S.handsOn = on;
+    var short = n < want.length ? '（錢只夠付 ' + n + ' 位，' + want.slice(n).map(function (k) { return HAND_NAMES[k]; }).join('、') + '今天沒來）' : '';
     var got = {}, shelf = 0, out = [];
     var take = function (k, q) { got[k] = (got[k] || 0) + q; };
     /* 阿桃嬸管田：收成 → 澆水 */
     /* 她們借妳的工具用：水壺每升一級多做 3 件（阿桃嬸），斧頭、十字鎬每升一級多撿 1 份木料、石料（秀娘） */
     var pts = HAND_PTS + 3 * Math.max(0, toolLv('can') - 1), h = 0, w = 0, rp = 0, bought = {}, noSeed = {}, mode = REPLANT[S.replant] ? S.replant : 'buy';
+    if (on.indexOf(0) >= 0) {
     Object.keys(S.plots).forEach(function (k) {
       var pl = S.plots[k]; if (pts <= 0 || !plotReady(pl)) return; pts--; h++;
       var c = pl.crop; take(c, 1); addStat('harvest'); pl.crop = null; pl.age = 0; pl.wet = false;
@@ -3037,14 +3050,15 @@
     var buyTxt = Object.keys(bought).map(function (c) { return CROPS[c].name + '種子 ' + bought[c] + ' 包（' + fmtMoney(bought[c] * seedPrice(c)) + '）'; }).join('、');
     out.push(HAND_NAMES[0] + '顧田：' + ([h ? '收成 ' + h + ' 株' : '', rp ? '補種 ' + rp + ' 株' : '', w ? '澆水 ' + w + ' 株' : ''].filter(Boolean).join('、') || '田裡沒什麼活') +
       (buyTxt ? '（幫妳買了' + buyTxt + '）' : '') + (Object.keys(noSeed).length ? '（' + Object.keys(noSeed).map(function (c) { return CROPS[c].name; }).join('、') + '沒種子了，先空著）' : ''));
-    if (n >= 2) {   /* 小滿管動物：割草當草料 → 餵 → 收蛋奶毛 */
+    }
+    if (on.indexOf(1) >= 0) {   /* 小滿管動物：割草當草料 → 餵 → 收蛋奶毛 */
       pts = HAND_PTS; S.mat.grass += 6; var fed = 0, col = 0;
       S.animals.forEach(function (a) { if (pts > 0 && !a.fed && S.mat.grass > 0) { a.fed = true; S.mat.grass--; pts--; fed++; } });
       S.animals.forEach(function (a) { if (pts > 0 && a.ready) { a.ready = false; take(ANIMALS[a.kind].product, 1); pts--; col++; } });
       if (pts > 0 && S.nest > 0) { take('egg', S.nest); col += S.nest; S.nest = 0; }
       out.push(HAND_NAMES[1] + '顧動物：割了 6 份草料' + (fed ? '、餵了 ' + fed + ' 隻' : '') + (col ? '、收了 ' + col + ' 份蛋奶毛' : ''));
     }
-    if (n >= 3) {   /* 秀娘管雜事：清雜草、樹枝、小石頭（樹樁、大石留給妳），再從後山撿木料石料各 3 */
+    if (on.indexOf(2) >= 0) {   /* 秀娘管雜事：清雜草、樹枝、小石頭（樹樁、大石留給妳），再從後山撿木料石料各 3 */
       pts = HAND_PTS; var c = 0;
       Object.keys(S.debris).filter(inFieldK).forEach(function (k) {
         var D = DEBRIS[S.debris[k].k]; if (pts <= 0 || !D || D.hp > 1) return;
@@ -3061,14 +3075,27 @@
       });
       if (got[k]) S.bag[k] = (S.bag[k] || 0) + got[k];
     });
-    var i = S.day % n;
-    return out.join('；') + '。' + (shelf ? shelf + ' 份直接補進店裡。' : '') + '工錢 ' + n * HAND_WAGE + ' 文。' + HAND_NAMES[i] + '：「' + HAND_SAY[S.day % HAND_SAY.length] + '」';
+    var i = on[S.day % n];
+    return out.join('；') + '。' + (shelf ? shelf + ' 份直接補進店裡。' : '') + '工錢 ' + n * HAND_WAGE + ' 文' + short + '。' + HAND_NAMES[i] + '：「' + HAND_SAY[S.day % HAND_SAY.length] + '」';
   }
   function handsRow() {
-    var n = Math.max(0, Math.min(HANDS_MAX, S.hands || 0));
-    return '<h3>僱短工</h3><p class="pr">程婉：「鎮上有幾戶逃難來的，有份工就能吃飽。妳田裡忙不過來，就僱她們吧。」一人一天 ' + HAND_WAGE + ' 文，天亮前就把活做完：' + HAND_NAMES[0] + '顧田（收成、澆水）、' + HAND_NAMES[1] + '顧動物（割草、餵食、收蛋奶毛）、' + HAND_NAMES[2] + '打雜（清雜草碎石、從後山撿木料石料；樹樁和大石留給妳）。收來的東西先補進妳店裡。</p>' +
-      '<div class="row"><span class="nm">現在僱了 ' + n + '／' + HANDS_MAX + ' 位' + (n ? '<br><span class="pr">' + HAND_NAMES.slice(0, n).join('、') + '・每天 ' + n * HAND_WAGE + ' 文</span>' : '') + '</span>' +
-      '<button type="button" data-hands="-1"' + (n ? '' : ' disabled') + '>少一位</button><button type="button" class="main" data-hands="1"' + (n < HANDS_MAX ? '' : ' disabled') + '>多僱一位</button></div>' + (n ? replantRow() : '');
+    var hire = S.hire || [];
+    if (S.day < HAND_DAY && !hire.length) return '';
+    var wage = hire.length * HAND_WAGE, days = wage ? Math.floor(S.money / wage) : 0;
+    return '<h3>僱短工</h3><p class="pr">程婉：「鎮上有幾戶逃難來的，有份工就能吃飽。三個人各管一塊，妳先挑最缺的一位，錢寬裕了再多僱。」一人一天 ' + HAND_WAGE + ' 文，天亮前就把活做完，收來的東西先補進妳店裡。</p>' +
+      HAND_NAMES.map(function (nm, i) {
+        var on = hire.indexOf(i) >= 0;
+        return '<div class="row"><span class="nm">' + nm + (on ? '・已僱' : '') + '<br><span class="pr">' + HAND_ROLE[i] + '</span></span><button type="button"' + (on ? '' : ' class="main"') + ' data-hire="' + i + '">' + (on ? '不僱了' : '僱她') + '</button></div>';
+      }).join('') +
+      (wage ? '<p class="pr">每天工錢 ' + wage + ' 文，妳身上 ' + fmtMoney(S.money) + '，' + (days ? '大約付得起 ' + days + ' 天' : '明天就付不起了') + '。</p>' + (hire.indexOf(0) >= 0 ? replantRow() : '') : '');
+  }
+  function hireToggle(i, sure) {
+    var hire = (S.hire || []).slice(), k = hire.indexOf(i);
+    if (k >= 0) { hire.splice(k, 1); S.hire = hire; S.hands = hire.length; save(); return openNpc('mayor', '知道了，我跟' + HAND_NAMES[i] + '說一聲。'); }
+    var wage = (hire.length + 1) * HAND_WAGE, seed = i === 0 || hire.indexOf(0) >= 0 ? seedReserve() : 0;
+    if (!sure && S.money < wage + seed) return showPanel('<h2>🧑‍🌾 先算算錢</h2><p>程婉：「妳身上只有 ' + fmtMoney(S.money) + '。僱了' + HAND_NAMES[i] + '，每天工錢就要 ' + wage + ' 文' + (seed ? '，補種的種子大概還要 ' + seed + ' 文' : '') + '。錢不夠的那天，短工就不會來。' + (hire.length ? '先留一位就好，等錢寬裕些再多僱吧。' : '') + '」</p><div class="btns"><button type="button" data-close>先不僱</button><button type="button" class="main" data-hireok="' + i + '">還是僱</button></div>');
+    hire.push(i); hire.sort(); S.hire = hire; S.hands = hire.length; save();
+    return openNpc('mayor', '好，我明天一早就叫' + HAND_NAMES[i] + '去妳那裡。');
   }
   function replantRow() {   /* 交代阿桃嬸怎麼補種：鎮長府、田邊點她都能改 */
     var m = REPLANT[S.replant] ? S.replant : 'buy';
@@ -3204,7 +3231,8 @@
     if (b.dataset.repay) return repay(b.dataset.repay);
     if (b.dataset.npcsell) return sellTo(b.dataset.npcsell);
     if (b.dataset.replant) { S.replant = b.dataset.replant; save(); return HAND_PANEL ? openWorker(0) : openNpc('mayor', '好，我會轉告阿桃嬸。'); }
-    if (b.dataset.hands) { S.hands = Math.max(0, Math.min(HANDS_MAX, (S.hands || 0) + (+b.dataset.hands))); save(); return openNpc('mayor', +b.dataset.hands > 0 ? '好，我明天一早就叫她們去妳田裡。' : '知道了，我跟她們說一聲。'); }
+    if (b.dataset.hire) return hireToggle(+b.dataset.hire, false);
+    if (b.dataset.hireok) return hireToggle(+b.dataset.hireok, true);
     if (b.dataset.haggle) return startHaggle(b.dataset.haggle);
     if (b.dataset.hmove) return haggleMove(b.dataset.hmove);
     if (b.dataset.npc) return openNpc(b.dataset.npc);
