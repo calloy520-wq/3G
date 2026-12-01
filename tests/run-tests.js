@@ -1806,3 +1806,16 @@ test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標�
   assert.ok(/if \(newYearGoal\(\) && \(!st\.step \|\| st\.step === 'c1_wait'\)\) return '參加新春節慶/.test(html));
   assert.ok(/\{ m: '對了，今天是新春！[^']*廣場[^']*' \}/.test(html), '序章里長提醒去廣場');
 });
+
+test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
+  const ask = html.slice(html.indexOf('var FEST_ASK = {'), html.indexOf('function festInv()'));
+  const cast = html.slice(html.indexOf('  var CAST = {'), html.indexOf('  var GEN_IDS = Object.keys(CAST);'));
+  const ids = [...cast.matchAll(/\n    (\w+): \{ name:/g)].map(m => m[1]);
+  assert.ok(ids.length >= 20, '角色數');
+  ids.forEach(id => assert.ok(new RegExp('\\n    ' + id + ": '[^']*\\{f\\}").test(ask), id + ' 缺邀約台詞'));
+  assert.ok(/var missInv = missF \? festInv\(\) : null;/.test(html), '換日前先記下邀約');
+  assert.ok(/festLetter\(missF, missInv\)/.test(html));
+  assert.ok(/d\.festInv = null;/.test(html), 'migrate');
+});

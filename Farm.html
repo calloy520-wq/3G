@@ -2004,11 +2004,12 @@
   }
   function festDone(k) { var d = dateParts(); S.fest = S.fest || {}; return S.fest[k] === d.yearIdx; }
   /* 錯過節慶：隔天早上收到信＋一份節慶食物（體力上限 +5 只給親自參加，明年還有機會） */
-  function festLetter(f) {
+  function festLetter(f, iv) {   /* iv：換日前先記下的邀約（換日後 festToday 已是隔天） */
     var love = GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.married || st.aff >= 60) && (!CAST[id].avail || CAST[id].avail()); }).sort(function (a, b) { return (S.gen[b].married ? 200 : S.gen[b].aff) - (S.gen[a].married ? 200 : S.gen[a].aff); })[0];
     var nm = function (id) { return CAST[id] ? CAST[id].name : '程婉'; }, give = function (k, n) { S.bag[k] = (S.bag[k] || 0) + n; return '（附上 ' + GOODS[k].name + ' ×' + n + '）'; };
     var who, say, gift;
-    if (f.key === 'newyear') { who = '程婉'; say = '拜年怎麼沒見到妳？紅包替妳留著，新的一年也要平平安安。'; S.money += 300; gift = '（附上紅包 300 文）'; }
+    if (iv) { who = CAST[iv.id].name; say = '說好的' + f.name + '，妳沒來……我猜是田裡太忙了吧。東西替妳留了一份，明年可不許再失約喔。'; gift = give({ lantern: 'f_tangyuan', qixi: 'f_qiaoguo', moon: 'm_mooncake', eve: 'f_niangao' }[f.key], 2); }
+    else if (f.key === 'newyear') { who = '程婉'; say = '拜年怎麼沒見到妳？紅包替妳留著，新的一年也要平平安安。'; S.money += 300; gift = '（附上紅包 300 文）'; }
     else if (f.key === 'lantern') { who = love ? nm(love) : '程婉'; say = love ? '昨晚的花燈好漂亮……要是妳也在就好了。留了一碗湯圓給妳。' : '昨晚燈會好熱鬧，妳沒來呢～留了湯圓給妳。'; gift = give('f_tangyuan', 2); }
     else if (f.key === 'dragon') { who = '程婉'; say = '昨天龍舟賽好精彩！家家戶戶包的粽子，分妳幾顆。'; gift = give('m_zongzi', 3); }
     else if (f.key === 'qixi') { who = love ? nm(love) : '蘇青禾'; say = love ? '昨晚等了妳一晚上，星星好多……下次記得陪我看，好嗎？' : '七夕的巧果做多了，分妳一些～'; gift = give('f_qiaoguo', 2); }
@@ -2034,8 +2035,9 @@
   function datable() { return GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.aff >= 20 || st.married); }); }
   function openFestival(msg) {
     var f = festToday();
-    if (!f) { var lines = FEST_KEYS.map(function (k) { var x = FESTS[k]; return '<div class="row"><span class="nm">' + x.name + '<br><span class="pr">' + MONTHS[x.si] + dayName(x.day) + '・' + x.desc + '</span></span></div>'; }).join(''); return showPanel('<h2>🏮 節慶</h2><p>今天沒有節慶。今天是' + dateParts().full + '。</p>' + lines + '<div class="btns"><button type="button" data-close>關閉</button></div>', true); }
-    var done = festDone(f.key), body = '';
+    if (!f) { var lines = FEST_KEYS.map(function (k) { var x = FESTS[k]; return '<div class="row"><span class="nm">' + x.name + '<br><span class="pr">' + MONTHS[x.si] + dayName(x.day) + '・' + x.desc + '</span></span></div>'; }).join(''); var up = S.festInv && S.festInv.yr === dateParts().yearIdx && CAST[S.festInv.id] && FESTS[S.festInv.key] && (FESTS[S.festInv.key].si * 30 + FESTS[S.festInv.key].day) > (dateParts().si * 30 + dateParts().day) ? '<p class="festnote">💌 ' + CAST[S.festInv.id].name + '約妳' + FESTS[S.festInv.key].name + '（' + MONTHS[FESTS[S.festInv.key].si] + dayName(FESTS[S.festInv.key].day) + '）一起過。</p>' : ''; return showPanel('<h2>🏮 節慶</h2><p>今天沒有節慶。今天是' + dateParts().full + '。</p>' + up + lines + '<div class="btns"><button type="button" data-close>關閉</button></div>', true); }
+    var done = festDone(f.key), body = '', iv = festInv();
+    var ivHtml = iv && !done ? '<p class="festnote">💌 <b>' + CAST[iv.id].name + '約了妳</b>，在人群裡等著。</p><div class="btns"><button class="main" type="button" data-' + (f.key === 'eve' ? 'fest="eve"' : 'fdate="' + f.key + ':' + iv.id + '"') + '>' + (f.key === 'eve' ? '帶' + CAST[iv.id].name + '回家吃年夜飯' : '赴' + CAST[iv.id].name + '的約') + '</button></div>' : '';
     var invite = function (ev, label) { var ids = datable(); return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
     if (done && f.key !== 'lantern') body = '<p>' + (f.key === 'newyear' ? '紅包領了、年也拜過了。今天才認識的人，第一次見面也會互相拜年（好感 +3）。' : '今年的' + f.name + '已經參加過了，好好休息吧。') + '</p>';
     else if (f.key === 'newyear') body = '<div class="btns"><button class="main" type="button" data-fest="hongbao">領鎮長的紅包、四處拜年</button></div><p class="pr">拜年：已經認識的人好感 +3；今天才認識的人，第一次見面時也 +3。</p>';
@@ -2046,7 +2048,7 @@
     else if (f.key === 'moon') body = '<p class="pr">鎮上送每戶月餅 3 個。</p>' + invite('moon', '約人一起賞月');
     else if (f.key === 'laba') body = '<div class="btns"><button class="main" type="button" data-fest="laba">去醫館喝臘八粥</button></div>';
     else if (f.key === 'eve') body = '<div class="btns"><button class="main" type="button" data-fest="eve">回家吃年夜飯</button></div><p class="pr">家裡的妻子和同伴都會一起，大家好感 +5。</p>';
-    showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + body + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
+    showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + ivHtml + body + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   var RID = null;
   function riddleStep() {
@@ -2071,19 +2073,57 @@
     }
     if (k === 'laba') { S.stamina = Math.max(S.stamina, stamMax()) + 50; addAff('doctor', 3); festMark('laba'); refreshHud(); save(); return openFestival('白芷遞來一碗熱騰騰的臘八粥：「趁熱喝，暖身子。」體力 +50。'); }
     if (k === 'eve') {
-      var fam = (S.spouses || []).map(function (x) { return x.id; }).concat(joinedIds()).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      var eiv = festInv(), fam = (S.spouses || []).map(function (x) { return x.id; }).concat(joinedIds()).concat(eiv ? [eiv.id] : []).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      if (eiv) addAff(eiv.id, 4);   /* 赴約 */
       fam.forEach(function (id) { addAff(id, 5); }); festMark('eve'); S.stamina = Math.max(S.stamina, stamMax()); refreshHud(); save();
       if (!fam.length) return openFestival('一個人吃年夜飯……鎮長程婉敲門送來一盤餃子：「一個人過年太冷清了，來，一起吃吧。」');
-      return eventPanel(fam[0], 'newyear', '除夕・年夜飯', fam.map(function (id) { return CAST[id].name; }).join('、') + '圍著桌子，舉杯說：「新年快樂！」<br><br>（大家好感 +5，體力回滿。）');
+      return eventPanel(eiv ? eiv.id : fam[0], 'newyear', '除夕・年夜飯', fam.map(function (id) { return CAST[id].name; }).join('、') + '圍著桌子，舉杯說：「新年快樂！」' + (eiv ? '<br>' + CAST[eiv.id].name + '坐在妳旁邊，悄悄替妳夾了一塊最大的魚：「……年年有餘。」' : '') + '<br><br>（大家好感 +5' + (eiv ? '，' + CAST[eiv.id].name + '再 +4' : '') + '，體力回滿。）');
     }
   }
   function festDate(arg) {
     var a = arg.split(':'), ev = a[0], id = a[1], f = festToday(); if (!f || festDone(f.key) || !CAST[id]) return openFestival();
-    var gain = ev === 'qixi' ? 12 : 8; addAff(id, gain); festMark(f.key); gstate(id).lastTalk = S.day;
+    var kept = !!(festInv() && festInv().id === id), gain = (ev === 'qixi' ? 12 : 8) + (kept ? 4 : 0); addAff(id, gain); festMark(f.key); gstate(id).lastTalk = S.day;
     if (ev === 'moon') S.bag.m_mooncake = (S.bag.m_mooncake || 0) + 3;
     save();
     var text = { lantern: CAST[id].name + '提著一盞兔子燈，在人群裡回頭對妳笑：「好漂亮……今年能和妳一起看，真好。」', moon: '月光下，' + CAST[id].name + '把月餅掰成兩半，分妳一半：「……月亮好圓。」', qixi: '鵲橋邊，' + CAST[id].name + '紅著臉，把一條紅線繫在妳的手腕上。' }[ev];
-    eventPanel(id, ev, f.name, text + '<br><br>（' + CAST[id].name + '好感 +' + gain + '）');
+    eventPanel(id, ev, f.name, (kept ? '說好的約，妳來了。' : '') + text + '<br><br>（' + CAST[id].name + '好感 +' + gain + '）');
+  }
+  /* 節慶邀約：每季一個（元宵、七夕、中秋、除夕），前三天早上最熟的人會主動來約；當天到節慶攤赴約，好感多 +4；沒去隔天她寫信（不扣分） */
+  var INVITE_FESTS = ['lantern', 'qixi', 'moon', 'eve'];
+  var FEST_ASK = {   /* {f}＝節慶名；四個節慶共用一句 */
+    hongling: '{f}那晚，本將剛好沒事……妳要是也沒事，就一起吧。不是約妳，是順路。',
+    xue: '「但願人長久」……{f}那天，想與妳同行，不知妳可願意？',
+    cuiwei: '{f}那天一起去嘛！我知道一個看得最清楚的樹頂，只告訴妳喔！',
+    seed: '{f}那天……要不要一起逛逛？秤、秤又壞了呀，鋪子乾脆休息一天。',
+    ranch: '{f}那天，雞我會先餵好，妳把時間空出來給我，好不好？',
+    carpenter: '{f}那天，我順手做了張長凳，兩個人坐剛好。……妳來不來？',
+    mayor: '{f}那天鎮上忙歸忙，我替自己留了一點空……留給妳的。',
+    tavern: '{f}那晚酒館早點打烊。……留一壺好酒，等妳。',
+    casino: '{f}那天，跟妳賭一把：妳會來。我押全部喔～',
+    black: '……{f}那天，攤子不擺了。妳來的話，我在老地方。',
+    xiangning: '{f}那天，我想彈一首古曲給妳聽……作者不詳，但很適合那晚。',
+    meier: '嘛～{f}那天陪人家去嘛！人家的鈴鐺……一定又會卡住，要有人幫忙才行～',
+    lengyue: '……{f}那天，我不練劍。',
+    doctor: '{f}那天，醫館早點關門。……妳別誤會，是要盯著妳別又累倒。',
+    scar: '{f}那天老娘順手多備了一份酒菜，順手！妳來吃就是了。',
+    qianmom: '{f}那天，寶兒吵著要熱鬧，我一個人管不住她……妳也來吧。',
+    qiandau: '哼，{f}那天本小姐剛好有空，才、才不是特地約妳的！妳要來喔！',
+    smith: '哈哈！{f}那天爐子歇一天，妹子陪我去湊熱鬧吧！',
+    xiaotao: '姑、姑娘……{f}那天，小桃可以跟您一起去嗎？只、只要一下下就好！',
+    madam: '{f}那天，她們三個都有人陪了。……我隨口說說，妳要是有空，就來喝杯茶。'
+  };
+  function festInv() { var v = S.festInv, f = festToday(); return v && f && v.key === f.key && v.yr === dateParts().yearIdx && CAST[v.id] ? v : null; }
+  function festInviteMorning() {   /* newDay 換日之後呼叫：三天後是邀約節慶就挑一個人來約 */
+    var d = dateParts(), key = INVITE_FESTS.filter(function (k) { return FESTS[k].si === d.si && FESTS[k].day - d.day === 3; })[0];
+    if (!key || (S.festInv && S.festInv.key === key && S.festInv.yr === d.yearIdx)) return '';
+    var fam = key === 'eve' ? (S.spouses || []).map(function (x) { return x.id; }).concat(joinedIds()) : [];   /* 除夕家人本來就一起吃，改約還沒住一起的人 */
+    var ids = GEN_IDS.filter(function (id) { var st = S.gen && S.gen[id]; return st && st.met && (st.married || st.aff >= 40) && fam.indexOf(id) < 0 && (!CAST[id].avail || CAST[id].avail()); })
+      .sort(function (a, b) { return (S.gen[b].married ? 200 : S.gen[b].aff) - (S.gen[a].married ? 200 : S.gen[a].aff); }).slice(0, 3);
+    if (S.festInv && ids.length > 1) ids = ids.filter(function (id) { return id !== S.festInv.id; });   /* 上次約過的人讓一讓，輪流來約 */
+    if (!ids.length) return '';
+    var id = ids[Math.floor(Math.random() * ids.length)], f = FESTS[key];
+    S.festInv = { key: key, id: id, yr: d.yearIdx };
+    return '💌 ' + CAST[id].name + '來約妳：「' + FEST_ASK[id].replace('{f}', f.name) + '」（' + MONTHS[f.si] + dayName(f.day) + '到鎮上廣場的節慶攤赴約）';
   }
   /* ---------- 主線劇情：一章一個明顯節點（紅果短劇式：被欺負 → 找到幫手 → 當眾打臉） ---------- */
   var CUT = null;
@@ -2541,7 +2581,8 @@
     if (!d.saltpans || typeof d.saltpans !== 'object') d.saltpans = {};
     if (!d.tonic || typeof d.tonic !== 'object') d.tonic = {};   /* 吃過的補品 */
     if (!d.festUp || typeof d.festUp !== 'object') d.festUp = {};   /* 第一次參加過的節慶 */
-    if (!d.festGo || typeof d.festGo !== 'object') d.festGo = {};   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
+    if (!d.festGo || typeof d.festGo !== 'object') d.festGo = {};
+    if (!d.festInv || typeof d.festInv !== 'object' || !d.festInv.key) d.festInv = null;   /* 節慶邀約：{ key, id, yr } */   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
@@ -3005,9 +3046,11 @@
     var oldSeason = seasonIdx();
     affMorning();
     var missF = festToday(); if (missF && S.festGo && S.festGo[missF.key] === dateParts().yearIdx) missF = null;
+    var missInv = missF ? festInv() : null;
     S.day += 1; S.minutes = 360; loanMorning();
-    if (missF) shopNotes.push(festLetter(missF)); S.stamina = fainted ? 60 : stamMax();
+    if (missF) shopNotes.push(festLetter(missF, missInv)); S.stamina = fainted ? 60 : stamMax();
     coupleMorning().forEach(function (t) { shopNotes.push(t); });
+    var askNote = festInviteMorning(); if (askNote) shopNotes.push(askNote);
     if (S.toolSend && S.toolSend.day < S.day) {   /* 遠距離升級的工具送回來了 */
       var ts = S.toolSend; S.toolSend = null;
       if (toolLv(ts.k) < ts.lv) { S.tools[ts.k] = ts.lv; gainXp('craft', 6 * (ts.lv - 1)); addAff('smith', 1); }
@@ -4852,7 +4895,7 @@
       };
     });
   }
-  var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意' };
+  var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意', lantern: '元宵', qixi: '七夕', moon: '中秋' };
   /* 相簿：這位角色畫過的圖（本機），可以放大、選一張當立繪，或回到原本立繪 */
   var ALBUM = [];
   function openAlbum(id, tab) {
