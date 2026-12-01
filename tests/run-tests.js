@@ -463,7 +463,7 @@ test('farm：原本一對的戀人——一對一提示詞知道另一半，三�
   assert.ok(sf.includes('錢家母女') && sf.includes('領養') && !sf.includes('相愛多年的戀人') && sent[nf].messages[1].content.includes('黃金樓'), '母女三人聊：照劇情寫成養母女、不寫成戀人');
   sent = []; c.farmChat('小紅', 'qiandau', '寶兒好', { aff: 50, family: { id: 'qianmom', aff: 60, summary: '玩家常來梨樹下喝茶', turns: [{ u: '金鈴姊今天辛苦了', a: '還好' }] } });
   const uq = sent[0].messages[1].content;
-  assert.ok(uq.includes('把你從小養大的娘') && uq.includes('錢金鈴那邊的近況') && uq.includes('玩家常來梨樹下喝茶') && !uq.includes('一對戀人'), '母女一對一聊天互通近況');
+  assert.ok(uq.includes('十年前把你撿回家的人') && uq.includes('錢金鈴那邊的近況') && uq.includes('玩家常來梨樹下喝茶') && !uq.includes('一對戀人'), '母女一對一聊天互通近況');
 });
 
 test('farm：群聊 AI 把代號寫成中文名字也認得', () => {
@@ -901,7 +901,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(m[0].content.includes('叫主角「兄弟」') && m[0].content.includes('他常拿出'), '男主角換稱呼');
   /* 條目：照進度 */
   m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: [] });
-  assert.ok(m[1].content.includes('鎮上相關的事') && m[1].content.includes('一個人撐了二十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
+  assert.ok(m[1].content.includes('鎮上相關的事') && m[1].content.includes('一個人撐了十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
   m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: ['c5', 'qian', '亂寫'] });
   assert.ok(m[1].content.includes('被官府收走'), '倒台後才帶查封');
   assert.ok(m[0].content.includes('如今在醉月酒館當帳房'), '支線後用原本的人設');
@@ -1048,7 +1048,7 @@ test('生圖最小版：第三人稱多人每人一欄，主角欄＝主角外�
   c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: '泡湯', reply: '嗯', view: 'third', others: ['doctor'], look: { gender: 'f', base: 'a', body: 'black hair, amber eyes', outfit: 'blue hanfu' } });
   assert.strictEqual(sent.nai.prompt, '3girls, adult women, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', cowboy shot, hot spring, anime painting, pastel colors, masterpiece');
   assert.strictEqual(sent.nai.characters.length, 3);
-  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, black hair, 1.3::single white streak::, 1.3::low bun::, 1.3::blunt bangs::, grey eyes, huge breasts, nude, calm, on right');   /* 同框另一位也是黑髮：招牌髮型加權 */
+  assert.strictEqual(sent.nai.characters[1].prompt, 'girl, black hair, 1.3::single white streak::, 1.3::very long hair::, 1.3::straight hair::, 1.3::blunt bangs::, grey eyes, huge breasts, nude, calm, on right');   /* 同框另一位也是黑髮：招牌髮型加權 */
   assert.strictEqual(sent.nai.characters[2].prompt, 'girl, black hair, amber eyes, nude, in center, relaxing');
   assert.ok(/THIRD PERSON/.test(sent.sys) && /player_action/.test(sent.sys));
 });
@@ -1278,20 +1278,27 @@ test('導演：接觸句開頭的人比 doer 可靠、從背後抱會講明；�
   const f = ctx.farmCleanShot_({ scene: 'bedroom', action: 'sitting, target#hug', player_action: 'sitting, source#hug' }, true);
   assert.strictEqual(f.action, 'sitting, target#hug');
 });
+test('生圖：角色自己的 uc（易畫錯特徵）只在多人圖進她的角色負面', () => {
+  const ctx = load();
+  const r = ctx.farmImgPrompt_('seed', { scene: 'farm', action: 'smile', others: [{ id: 'carpenter', action: 'smile' }] }, false, null);
+  assert.ok(/twintails/.test(r.chars[0].uc) && /bandana/.test(r.chars[1].uc));
+  const one = ctx.farmImgPrompt_('seed', { scene: 'farm', action: 'smile' }, false, null);
+  assert.ok(!one.chars && !/twintails/.test(one.uc));
+});
 test('生圖：同框髮色相同的兩人，對方的髮型髮飾進自己的角色負面；髮色不同不動', () => {
   const ctx = load(), Y = 'loli, child, childlike, baby face, aged down';
   const look = { gender: 'f', body: 'black hair, very long hair, blue-purple hair ends, amber eyes, large breasts, silver hairpin' };
   const p = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
-  assert.strictEqual(p.chars[0].uc, Y + ', very long hair, blue-purple hair ends, silver hairpin');
+  assert.strictEqual(p.chars[0].uc, Y + ', blue-purple hair ends, silver hairpin');
   assert.strictEqual(p.chars[1].uc, Y + ', single hair bun');
-  assert.ok(/^girl, black hair, 1\.3::single hair bun::, amber eyes, mole under eye, huge breasts/.test(p.chars[0].prompt));
-  assert.ok(/^girl, black hair, 1\.3::very long hair::, 1\.3::blue-purple hair ends::, amber eyes, large breasts, 1\.3::silver hairpin::/.test(p.chars[1].prompt));
+  assert.ok(/^girl, black hair, very long hair, 1\.3::single hair bun::, amber eyes, mole under eye, huge breasts/.test(p.chars[0].prompt));
+  assert.ok(/^girl, black hair, very long hair, 1\.3::blue-purple hair ends::, amber eyes, large breasts, 1\.3::silver hairpin::/.test(p.chars[1].prompt));
   const q = ctx.farmImgPrompt_('casino', { scene: 'bedroom', action: 'sitting', player_action: 'sitting' }, true, look);
   assert.strictEqual(q.chars[0].uc, Y);
   assert.strictEqual(q.chars[1].uc, Y);
   assert.ok(!/::/.test(q.chars[0].prompt + q.chars[1].prompt));
   const r = ctx.farmImgPrompt_('qianmom', { scene: 'bedroom', action: 'sitting', others: [{ id: 'doctor', action: 'sitting' }, { id: 'meier', action: 'sitting' }] }, false, null);
-  assert.strictEqual(r.chars[0].uc, Y + ', single white streak, low bun, blunt bangs');
+  assert.strictEqual(r.chars[0].uc, Y + ', single white streak, straight hair, blunt bangs');
   assert.strictEqual(r.chars[1].uc, Y + ', single hair bun');
   assert.strictEqual(r.chars[2].uc, Y);
 });
@@ -1438,7 +1445,7 @@ test('審查 PR10-12（2026-12-01）：害羞垂眼不改鏡頭、親妳一下�
 test('審查 PR10-12（2026-12-01）：上一回合的穿著只在同一天同一地點接著穿', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/function lastWear\(st, id\) \{[^\n]*t\.d === S\.day && \(!t\.p \|\| t\.p === String\(chatPlace\(id\)\)\.slice\(0, 12\)\)/.test(html));
-  assert.ok(/p: String\(chatPlace\(id\)\)\.slice\(0, 12\) \}\);/.test(html));
+  assert.ok(/p: String\(chatPlace\(id\)\)\.slice\(0, 12\)[ ,]/.test(html));
 });
 test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   const c = load();
@@ -1596,4 +1603,13 @@ test('選擇題導演：性行為字眼直接走舊導演；範圍內的親密�
   })));
   const pov = c.farmShotPrompt_(mk({ part: 'chest', behind: true }), ctx, look);
   assert.ok(/from behind/.test(pov.prompt) && !/hand/.test(pov.prompt.replace(/pov hands/g, '')), pov.prompt);
+});
+
+test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱、戀人只知道大概', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/ids\.length >= PARTY_MAX\) return toast\('最多牽/.test(h));
+  assert.ok(/return HAND\.ids\.length \? out\.filter\(function \(w\) \{ return !inHand\(w\.id\); \}\) : out;/.test(h));
+  assert.ok(/indexOf\('qianmom'\) >= 0 && ids\.indexOf\('qiandau'\) >= 0\) return false;/.test(h));
+  assert.ok(/t\.g \? \{ u: '（她沒細說，只知道：'/.test(h));
+  assert.ok(/handArrive\(\); fade = 1;/.test(h));
 });
