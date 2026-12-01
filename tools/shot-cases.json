@@ -508,8 +508,8 @@
 "k": "g-family",
 "ids": "qianmom,qiandau",
 "mode": "family",
-"m": "金鈴姐、寶兒，今天錢莊生意好嗎？",
-"place": "錢莊，白天",
+"m": "金鈴姐、寶兒，今天黃金樓生意好嗎？",
+"place": "黃金樓，白天",
 "expect": {
 "shot": "talk",
 "n": 2,
