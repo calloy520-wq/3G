@@ -13,6 +13,7 @@
 | `tools/nai-gen.js` | （另有 `WxH` 自訂尺寸、`--style none`／`--raw`、每張存 `.json`、`--from 上一張.json` 沿用參數只改一項）用遊戲同一套 `buildNaiPayload_` 送 NovelAI。`--out 檔.png --prompt "…" [--uc "…"] [--size portrait/landscape/square] [--seed N] [--style sweet/official/painterly/flat/…] [--scale 7] [--adult] [--chars '<JSON>'] [--dry]`。`--dry` 只印最終提示詞不出圖。金鑰由雲端代理自動帶，不要找、不要印。 |
 | `tools/story-img.js` | **生圖預設**：照遊戲流程（聊天 AI → 導演 → NovelAI）出一張圖，用法見檔頭與 3g-art 技能。 |
 | `tools/real-ai.js` | 本機跑 `FarmServer.js` 任一函式、**真的**呼叫 OpenRouter／NovelAI（測聊天、群聊、智能合成、事件圖）。用法見檔頭。 |
+| `tools/voice-test.js` | 用真 AI 跟 20 位角色各聊 8 輪（剛認識、問年紀、套還沒發生的劇情、問過去、好感高、吃醋、回顧主線、成親後），檢查口吻；只打 OpenRouter、不生圖。改角色卡或聊天提示後跑一次：`node tools/voice-test.js 輸出資料夾 [代號,…]`（`GENDER=m` 男主角）。 |
 | `tools/pw-play.js` | Playwright 本機開遊戲（假伺服器、不碰真存檔），可掛 `window.__T` 拿內部函式、可用手機尺寸。用法見檔頭。Chromium 已預裝，不要 `playwright install`。 |
 | `tests/play-tests.js` | 用 pw-play 真的開遊戲跑流程回歸測試（換日、金錢與債、節慶、天氣澆水、舊存檔 migrate、男主角稱呼），約 1 分鐘。 |
 | `tools/cutout-white.py` | 白底圖去背。 |
