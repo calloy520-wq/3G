@@ -1708,7 +1708,10 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   const pc = c.farmShotPovMsg_(mk({ shot: 'hold', how: 'princess', doer: 'partner' }, [P({ id: 'tavern', role: 'lead' })]), '我公主抱起柳如煙');
   assert.strictEqual(pc.third, false);
   const pp = c.farmShotPrompt_(pc, {}, { gender: 'f', base: 'a', body: 'long blonde hair', outfit: 'green hanfu' });
-  assert.ok(/princess carry/.test(JSON.stringify(pp)) && /invisible man/.test(JSON.stringify(pp)) && /lying on bed/.test(pp.uc) && !/long blonde hair/.test(JSON.stringify(pp)));
+  assert.ok(/being carried/.test(JSON.stringify(pp.chars || pp.prompt)) && /upper body, from above/.test(pp.prompt) && !/invisible man/.test(pp.prompt + JSON.stringify(pp.chars)) && /invisible man/.test(pp.uc) && /lying on bed/.test(pp.uc) && !/long blonde hair/.test(JSON.stringify(pp)), JSON.stringify(pp));
+  /* 公主抱＋親：導演只挑「親」時，照玩家的話改回公主抱 */
+  const ck = c.farmShotPovMsg_(c.farmShotClean_({ moment: '', lead: 'tavern', refuse: false, shot: 'kiss', partner: 'player', doer: 'partner', by: 'mouth', part: 'lips', behind: false, over: 'none', stage: 'stand', tongue: false, after: false, people: [P({ id: 'tavern', role: 'lead' })], player_wear: 'usual' }, 'tavern', ['tavern'], false, true), '我公主抱起柳如煙，低頭親她');
+  assert.ok(ck.shot === 'hold' && ck.how === 'princess' && ck.doer === 'partner' && /puckered lips/.test(JSON.stringify(c.farmShotPrompt_(ck, {}, null))));
   /* 躺在一起、她枕在胸口：躺著，低頭看她趴在身上；沒人伸手時負面詞擋掉伸出來的手 */
   const lie = c.farmShotPovMsg_(mk({ shot: 'rest', part: 'chest', doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), '我們光著身子躺在一起，柳如煙枕著我的胸口');
   assert.strictEqual(lie.stage, 'lie');
@@ -1716,13 +1719,13 @@ test('第一人稱：兩位一起時都對著玩家、壓倒／坐腿上／躺�
   assert.ok(/head on chest/.test(JSON.stringify(lp)) && /outstretched arm/.test(lp.uc), JSON.stringify(lp));
   /* 她從背後抱玩家：臉從肩上探過來 */
   const bh = c.farmShotPrompt_(mk({ shot: 'hug', behind: true, doer: 'her' }, [P({ id: 'tavern', role: 'lead' })]), {}, null);
-  assert.ok(/hug from behind, invisible man/.test(JSON.stringify(bh)) && /back to viewer/.test(bh.uc));
+  assert.ok(/chin on viewer's shoulder/.test(JSON.stringify(bh)) && !/invisible man/.test(bh.prompt + JSON.stringify(bh.chars || '')) && /back to viewer/.test(bh.uc), JSON.stringify(bh));
   /* 玩家透明化（Alsea 2026-12-01）：兩位時，照玩家的話指定誰從背後抱、誰坐腿上，另一位照常對著玩家 */
   const two = (msg) => c.farmShotPrompt_(c.farmShotPovMsg_(mk({ shot: 'kiss', doer: 'both' }, [P({ id: 'tavern', role: 'lead' }), P({ id: 'casino', role: 'same' })]), msg), {}, null);
   const tb = two('柳如煙從背後抱住我親我的脖子，尹玲瓏在前面吻我');
-  assert.ok(/hug from behind/.test(tb.chars[0].prompt) && !/hug from behind/.test(tb.chars[1].prompt) && /incoming kiss/.test(tb.chars[1].prompt) && /hugging each other/.test(tb.uc), JSON.stringify(tb));
+  assert.ok(/kissing viewer's neck/.test(tb.chars[0].prompt) && !/hug/.test(tb.chars[0].prompt) && !/kissing viewer's neck/.test(tb.chars[1].prompt) && /hugging each other/.test(tb.uc) && !/invisible man/.test(tb.prompt + tb.chars.map(x => x.prompt).join()), JSON.stringify(tb));
   const tl = two('我讓尹玲瓏坐在我腿上親她，柳如煙從旁邊抱住我們');
-  assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt), JSON.stringify(tl));
+  assert.ok(/sitting on lap/.test(tl.chars[1].prompt) && !/sitting on lap/.test(tl.chars[0].prompt) && !/cheek-to-cheek|faces close together/.test(tl.prompt + tl.chars[0].prompt), JSON.stringify(tl));
 });
 test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；第三人稱誰動手方向正確）', () => {
   const c = load();
