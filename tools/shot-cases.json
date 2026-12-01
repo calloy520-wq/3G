@@ -223,7 +223,7 @@
 "k": "rest-myhead",
 "ids": "mayor",
 "m": "（我靠在程婉的肩膀上休息）",
-"place": "在里長府",
+"place": "在鎮長府",
 "expect": {
 "shot": "rest",
 "part": "shoulder",

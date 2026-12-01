@@ -724,7 +724,7 @@ test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；�
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('auburn'), '沒自訂就用造型');
 });
 
-test('farm：聊天知道主角的打扮；里長知道安家債務', () => {
+test('farm：聊天知道主角的打扮；鎮長知道安家債務', () => {
   const st = farmStubs(); let body = null;
   st.PropertiesService = props({ OAPIKEY: 'k' });
   st.UrlFetchApp = { fetch: (u, o) => { body = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯","mood":"smile","affinity":1,"summary":"s","scene":""}' } }] })); } };
@@ -733,7 +733,7 @@ test('farm：聊天知道主角的打扮；里長知道安家債務', () => {
   assert.ok(body.messages[1].content.includes('紅妝襦裙') && body.messages[1].content.includes('9700'));
   assert.ok(body.messages[0].content.includes('穿越'));
   c.farmChat('甲', 'xue', '妳好', { wear: '農家衣', debt: 9700, aff: 10 });
-  assert.ok(!body.messages[1].content.includes('9700'), '債務只有里長知道');
+  assert.ok(!body.messages[1].content.includes('9700'), '債務只有鎮長知道');
 });
 
 test('farm：導演脫衣分級與舌吻看上下文、成婚不會把地點改成玩家家', () => {
