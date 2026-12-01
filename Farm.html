@@ -4034,7 +4034,7 @@
       done[lv] = S.day; addAff(id, 3); addAff(p, 3);
       [id, p].forEach(function (x) { giftMemo(x, '（' + (lv === 60 ? '和她們聊開了：她們原本就是一對，願意讓妳常來' : '她們一起說好要接納妳，三個人一起過日子') + '）', H[lv][H[lv].length - 1][1]); });
       banner(lv === 60 ? '💞 ' + COUPLE_INFO[k].name : '💍 ' + COUPLE_INFO[k].name, CAST[id].name + '、' + CAST[p].name + '好感各 +3' + (lv === 80 ? '・兩人好感都 100 時可以一起求婚' : ''));
-      WED_WITH = p; eventPanel(id, 'heart' + lv, COUPLE_INFO[k].name, H[lv][H[lv].length - 1][1]); WED_WITH = null;
+      storyPanel({ place: '照上面劇情原文裡的地點（和玩家現在人在哪無關）', fresh: true, others: [p] }, id, 'heart' + lv, COUPLE_INFO[k].name, H[lv][H[lv].length - 1][1]);
     });
     return true;
   }
@@ -4277,7 +4277,8 @@
       st['h' + lv] = S.day; addAff(id, 3);
       storyDone(CAST[id].name + '的' + (lv === 60 ? '心事' : '心意'));
       banner(lv === 60 ? '💗 ' + CAST[id].name + '的心事' : '💞 ' + CAST[id].name + '的心意', CAST[id].name + '好感 +3' + (lv === 80 ? (partnerOf(id) ? '・兩人好感都 100 時可以一起求婚' : '・可以求婚了（條件達成時）') : ''));
-      eventPanel(id, 'heart' + lv, CAST[id].name + (lv === 60 ? '的心事' : '的心意'), H[lv][H[lv].length - 1][1]);
+      /* 心事／心意的圖照劇情原文的地點與穿著，不沿用當下所在地（例如牽手在臥房）與剛才聊天的內容（實測 2026-12-01：畫成臥房裸身） */
+      storyPanel({ place: '照上面劇情原文裡的地點（和玩家現在人在哪無關）', fresh: true }, id, 'heart' + lv, CAST[id].name + (lv === 60 ? '的心事' : '的心意'), H[lv][H[lv].length - 1][1]);
     });
     return true;
   }
@@ -4902,7 +4903,7 @@
     var cut = LAST_CUT && LAST_CUT.at && Date.now() - LAST_CUT.at < 30000 ? LAST_CUT.text + '\n' : ''; LAST_CUT = null;   /* 剛播完的過場整段給導演 */
     var at = STORY_AT;
     if (at) place = at.place;
-    return { style: artStyleSel(), v45: v45On(), heat: heatSel(), view: viewMode(), place: place, time: d.season + '天 ' + (at && at.time || clockText()), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: at ? (at.others || []).filter(function (x) { return x !== id && CAST[x]; }).slice(0, PARTY_MAX - 1) : WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
+    return { style: artStyleSel(), v45: v45On(), heat: heatSel(), view: viewMode(), place: place, time: d.season + '天 ' + (at && at.time || clockText()), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem && !(at && at.fresh) ? st.mem.summary : '', turns: st.mem && !(at && at.fresh) ? st.mem.turns : [], married: !!st.married, others: at ? (at.others || []).filter(function (x) { return x !== id && CAST[x]; }).slice(0, PARTY_MAX - 1) : WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
   }
   function eventPanel(id, ev, title, text, btns, fixed) {   /* fixed：預先畫好的固定事件圖（assets/ 底下的路徑），不即時生圖 */
     var g = CAST[id], img = fixed ? ROOT + fixed : genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
