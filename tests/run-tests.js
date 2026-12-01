@@ -54,6 +54,12 @@ test('多人沒給位置：床上左右夾＋上方、溫泉圍一圈、親吻�
   assert.strictEqual(at('hot spring'), '0.5,0.5 0.25,0.6 0.75,0.6 0.38,0.7');
   assert.strictEqual(at('village square').split(' ').every(p => p.endsWith(',0.55')), true);
 });
+test('戀人 Q 版真的牽手：被牽的人跟在旁邊走、手之間連線、頭上愛心', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/c\.tx = L\.x \+ c\.side \* 0\.8; c\.ty = L\.y;/.test(h));
+  assert.ok(/wq\.link = id; wq\.linkT = T;/.test(h));
+  assert.ok(/ctx\.fillText\('♥', \(a\.x \+ b\.x\) \/ 2/.test(h));
+});
 test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件（兜帽）', () => {
   const c = load();
   const d = c.farmWedLock_({ scene: 'street', outfit: 'dark purple cloak', others: [{ id: 'lengyue', outfit: 'black dress' }] }, 'black', true);
