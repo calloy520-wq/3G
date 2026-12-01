@@ -1591,7 +1591,7 @@ function farmKissLock_(d, ctx) {
   if (!ctx.kiss && !all.some(function (p) { return /\bincoming kiss\b/i.test(p.action || ''); })) return d;
   const tongue = /舌|口水|唾液/.test([ctx.msg, ctx.reply, c.doing, c.touch].join(' ')) || all.some(function (p) { return /\btongue\b|\bsaliva\b/i.test(p.action || ''); });
   const down = solo && /\b(lying on back|on back)\b/i.test(d.action || '');   /* 她躺著、玩家在上：從上往下（樣張 3） */
-  const base = ['facing viewer', 'looking at viewer', 'incoming kiss', 'half-closed eyes'].concat(tongue ? ['tongue out', 'saliva trail'] : []);
+  const base = ['facing viewer', 'looking at viewer', 'incoming kiss', 'half-closed eyes'].concat(tongue ? ['tongue out', 'saliva trail'] : []).concat(tongue && farmFeedKind_(ctx.msg) === 'saliva' ? ['saliva drip', 'saliva string'] : []);   /* 餵口水 */
   all.forEach(function (p) { p.action = (solo ? (down ? ['lying on back', 'on bed'] : ['leaning forward', 'head tilt']) : []).concat(base).join(', '); });
   d.eyes = solo ? 'close-up, face focus' + (down ? ', from above' : '') : 'close-up, face focus, faces close together, all looking at viewer';
   d.scene = String(d.scene || '').split(/\s*,\s*/).filter(function (x) { return x && !FARM_KISS_FRAME_RE_.test(x); }).join(', ');

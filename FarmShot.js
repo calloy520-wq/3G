@@ -240,7 +240,7 @@ function farmShotClean_(v, charId, ids, third, adult) {
   const wear = function (x) { const w = pick(x, FARM_SHOT_WEAR_, 'usual'); return w === 'nude' && adult !== true ? 'towel' : w; };
   const s = { v: 2, third: !!third, moment: String(v.moment || '').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 80), refuse: v.refuse === true, shot: v.shot,
     partner: v.partner === 'woman' ? 'woman' : 'player', doer: pick(v.doer === 'lead' ? 'her' : v.doer, ['her', 'partner', 'both'], 'both'), by: pick(v.by, ['none', 'mouth', 'tongue', 'nose', 'hand'], 'none'), part: pick(v.part, FARM_SHOT_PARTS_, 'none'),
-    behind: v.behind === true, over: pick(v.over === 'woman_above' ? 'her' : v.over === 'woman_below' ? 'partner' : v.over, ['none', 'her', 'partner'], 'none'), stage: pick(v.stage, ['stand', 'sit', 'lie', 'water'], 'stand'), tongue: v.tongue === true, after: v.after === true,
+    behind: v.behind === true, over: pick(v.over === 'woman_above' ? 'her' : v.over === 'woman_below' ? 'partner' : v.over, ['none', 'her', 'partner'], 'none'), stage: pick(v.stage, ['stand', 'sit', 'lie', 'water'], 'stand'), tongue: v.tongue === true, feed: ['saliva', 'medicine', 'food'].indexOf(v.feed) >= 0 ? v.feed : '', after: v.after === true,
     frame: pick(v.frame, ['upper', 'full', 'face'], 'upper'), bg: farmShotFree_(v.bg, 4, FARM_SHOT_BG_BAD_), how: pick(v.how, FARM_SHOT_HOW_, 'none') };
   const seen = {};
   let people = (Array.isArray(v.people) ? v.people : []).map(function (p) {
@@ -355,6 +355,13 @@ function farmShotPovCore_(s, n) {
   const lie = s.stage === 'lie', water = s.stage === 'water', her = s.doer === 'her', multi = n > 1;
   const place = lie ? 'on bed' : water ? 'partially submerged, wet skin' : '';
   if (s.shot === 'kiss') {
+    /* 口對口（Alsea 2026-12-01）：餵口水＝她俯身在上、舌尖垂下口水；餵藥／嚼碎餵食＝嘴對嘴渡過去。玩家餵她時她仰躺接著（生病躺床最常見） */
+    if (s.feed && !multi) {
+      if (s.feed === 'saliva') return { eyes: 'close-up, face focus, from below', act: farmShotJoin_('leaning over viewer, looking down at viewer, tongue out, saliva drip, saliva string, half-closed eyes', lie ? 'on bed' : ''), expr: 'blush', face: true, uc: 'pov hands' };
+      const what = s.feed === 'medicine' ? 'liquid in mouth, mouth-to-mouth feeding' : 'food in mouth, mouth-to-mouth feeding';
+      if (s.doer === 'partner' || s.over === 'partner') return { eyes: 'close-up, face focus, from above', act: farmShotJoin_('lying on back', lie ? 'on bed, pillow' : '', s.feed === 'medicine' ? 'sick, sweat, flushed face' : '', 'looking up at viewer, parted lips, waiting for kiss, half-closed eyes'), expr: 'blush', face: true, uc: 'pov hands' };
+      return { eyes: 'close-up, face focus', act: farmShotJoin_('leaning forward, facing viewer, incoming kiss, closed eyes', what), expr: 'blush', face: true, uc: 'pov hands' };
+    }
     const base = farmShotJoin_('facing viewer, looking at viewer, incoming kiss, half-closed eyes', s.tongue ? 'tongue out, saliva trail' : 'parted lips');
     if (multi) return { eyes: 'close-up, face focus, faces close together, all looking at viewer', act: base, expr: 'blush', face: true, uc: 'yuri, girls kissing each other, pov hands', charUc: FARM_KISS_CHAR_UC_ };
     if (s.over === 'partner') return { eyes: 'close-up, face focus, from above', act: farmShotJoin_('lying on back', lie ? 'on bed, pillow' : '', base), expr: 'blush', face: true, uc: 'pov hands' };
@@ -477,7 +484,7 @@ function farmShotPair_(s, withPlayer) {
     return o;
   };
   if (s.shot === 'kiss') {
-    const k = s.tongue ? 'mutual#french kiss, tongue, saliva trail' : 'mutual#kiss';
+    const k = s.feed === 'saliva' ? 'mutual#french kiss, tongue, saliva trail, saliva swap' : s.feed === 'medicine' ? 'mutual#kiss, mouth-to-mouth feeding, liquid in mouth' : s.feed === 'food' ? 'mutual#kiss, mouth-to-mouth feeding, food in mouth' : s.tongue ? 'mutual#french kiss, tongue, saliva trail' : 'mutual#kiss';
     const t = farmShotJoin_(k, 'facing another, closed eyes, blush', lying || base);
     return stack({ eyes: 'upper body, from side', a: t, b: t, ax: 0.4, bx: 0.6, ay: 0.5, by: 0.5 });
   }
@@ -616,10 +623,21 @@ function farmShotPrev_(s) {
 }
 /* 聊天圖走選擇題導演。回傳 farmChatImage 的結果；導演失敗或這個鏡頭沒有模板（other）回 null，呼叫端退回舊導演。
    🎲 重抽：c.direct 是上一張的分鏡卡（v:2），不再問導演 */
+/* 口對口：餵口水（深吻把口水渡過去）、口對口餵藥、嚼碎了餵（成年角色的接吻變化，Alsea 2026-12-01） */
+function farmFeedKind_(t) {
+  t = String(t || '');
+  if (/餵.{0,4}口水|口水.{0,4}餵|[吐渡].{0,3}口水|口水.{0,4}(流|滴|渡)進|交換.{0,2}口水/.test(t)) return 'saliva';
+  if (/(口對口|嘴對嘴|含著|用嘴|以口).{0,6}(餵|渡).{0,3}(藥|湯藥|藥湯|水)|(藥|湯藥|藥湯).{0,6}(口對口|嘴對嘴|用嘴|渡進|渡給)/.test(t)) return 'medicine';
+  if (/嚼.{0,4}(碎|爛|軟).{0,6}(餵|渡)|(口對口|嘴對嘴|用嘴).{0,4}(餵|渡)/.test(t)) return 'food';
+  return '';
+}
 function farmShotImage_(name, charId, c, adult) {
   const g = FARM_CAST_[charId], third = c.view === 'third';
   const ids = [charId].concat((Array.isArray(c.others) ? c.others : []).filter(function (id, i, a) { return FARM_CAST_[id] && id !== charId && a.indexOf(id) === i; })).slice(0, FARM_PARTY_MAX_);
   const s = c.direct && c.direct.v === 2 ? farmShotClean_(c.direct, charId, ids, third, adult) : (c.reply || c.msg) ? farmShot_(g, charId, c, adult) : null;
+  /* 只看玩家打的字（地點不會自己觸發） */
+  const feed = s && (s.shot === 'kiss' || (s.shot === 'touch' && s.part === 'lips')) ? farmFeedKind_(c.msg) : '';
+  if (feed) { s.shot = 'kiss'; s.feed = feed; if (feed === 'saliva') s.tongue = true; }
   const p = farmShotPrompt_(s, c, c.look);
   if (!p) return s && s.moment ? { moment: s.moment } : null;   /* 清單外：把「這一刻」那句話交給舊導演當重點 */
   farmImgQuota_(farmCleanName_(name));

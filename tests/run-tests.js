@@ -1566,6 +1566,14 @@ test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；�
   assert.ok(/incoming kiss, half-closed eyes, tongue out, saliva trail$/.test(k.prompt));
   assert.ok(!/another|player|mutual#/.test(k.prompt)); assert.strictEqual(k.chars, null); assert.strictEqual(k.land, false);
   assert.ok(/1boy, 2girls, pov hands/.test(k.uc));
+  /* 餵口水：她俯身在上，舌尖垂下口水；第三人稱多 saliva swap */
+  const fd = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', tongue: true, feed: 'saliva' }), ctx, look);
+  assert.ok(/from below/.test(fd.prompt) && /leaning over viewer, looking down at viewer, tongue out, saliva drip, saliva string/.test(fd.prompt) && !/another|mutual#/.test(fd.prompt));
+  const med = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', feed: 'medicine', doer: 'partner', stage: 'lie' }), ctx, look);
+  assert.ok(/lying on back/.test(med.prompt) && /sick/.test(med.prompt) && !/another|mutual#/.test(med.prompt));
+  assert.strictEqual(c.farmFeedKind_('我餵妳口水'), 'saliva'); assert.strictEqual(c.farmFeedKind_('把口水渡進她嘴裡'), 'saliva');
+  assert.strictEqual(c.farmFeedKind_('我含著湯藥口對口餵她'), 'medicine'); assert.strictEqual(c.farmFeedKind_('嘴對嘴餵藥'), 'medicine');
+  assert.strictEqual(c.farmFeedKind_('把桂花糕嚼碎了餵她'), 'food'); assert.strictEqual(c.farmFeedKind_('舌吻她'), '');
   /* 她躺著、玩家在上：從上往下 */
   assert.ok(/from above.*lying on back/.test(c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', over: 'woman_below', stage: 'lie' }), ctx, look).prompt));
   /* 膝枕（玩家枕她腿）：由下往上 */
