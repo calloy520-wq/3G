@@ -1428,3 +1428,26 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   assert.strictEqual(d.others[0].outfit, 'nude');
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
+
+test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換衣服都不帶（Alsea 2026-12-01）', () => {
+  const c = load();
+  const daily = c.farmImgPrompt_('black', { scene: 'cowboy shot, town street', action: 'waving' }, false, null);
+  assert.ok(/hood up, black mouth mask/.test(daily.prompt));
+  const kiss = c.farmImgPrompt_('black', { scene: 'close-up', action: 'kissing, eyes closed' }, false, null);
+  assert.ok(!/mouth mask/.test(kiss.prompt));
+  const bath = c.farmImgPrompt_('madam', { scene: 'onsen, steam', action: 'smile' }, false, null);
+  assert.ok(!/spider lily/.test(bath.prompt));
+  const changed = c.farmImgPrompt_('scar', { outfit: 'red festive hanfu', action: 'smile' }, false, null);
+  assert.ok(!/neckerchief/.test(changed.prompt));
+  const two = c.farmImgPrompt_('scar', { action: 'smile', others: [{ id: 'smith', action: 'hugging her' }] }, false, null);
+  assert.ok(!/neckerchief|headscarf/.test(JSON.stringify(two.chars)));
+  const twoDaily = c.farmImgPrompt_('scar', { action: 'smile', others: [{ id: 'smith', action: 'waving' }] }, false, null);
+  assert.ok(/neckerchief/.test(twoDaily.chars[0].prompt) && /red headscarf/.test(twoDaily.chars[1].prompt));
+});
+test('招牌配件 gear：導演照抄平常衣服也算平常衣服', () => {
+  const c = load();
+  const p = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'dark purple cloak, black hanfu, chinese clothes', action: 'walking' }, false, null);
+  assert.ok(/black hanfu, chinese clothes, hood up, black mouth mask/.test(p.prompt));
+  const q = c.farmImgPrompt_('black', { scene: 'marketplace', outfit: 'white sundress', action: 'walking' }, false, null);
+  assert.ok(!/mouth mask/.test(q.prompt));
+});

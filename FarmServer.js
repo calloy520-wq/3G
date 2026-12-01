@@ -360,90 +360,122 @@ function farmTakeMail(name, pin) {
 // ---------- 武將對話（OpenRouter）：人設放在伺服器端；記憶＝長期摘要＋最近 2 回合完整對話，由前端存在玩家存檔 ----------
 // 角色表：名字＋長相（外觀的唯一正本，每回合生圖用）；個性在下面的 FARM_CARDS_。所有角色都是成年女性
 /* look＝角色欄外觀（髮色、髮型、眼睛、胸部大小，最多一個身上特徵）；outfit／expr＝平常的衣服與表情（導演沒寫時用） */
+/* gear＝招牌配件（髮飾、頭巾、面罩、繃帶…，照立繪；2026-12-01 Alsea 定）：只在穿平常衣服、不親密的畫面加上；親密、泡湯、同床、換了衣服都不帶 */
 const FARM_LOOK_BASE_ = '1girl, solo, adult woman, young adult, anime, beautiful face, delicate features, fair skin, porcelain skin, detailed eyes, long eyelashes';
 const FARM_CAST_ = {
   hongling: { name: '燕紅綾', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'],
     look: 'red hair, high ponytail, orange eyes, medium breasts',
     outfit: 'chinese clothes, pink hanfu, crossed collar, red sash, gold shoulder armor',
+    gear: 'gold hair ornament',
     expr: 'confident smile' },
   xue: { name: '司徒雪', moods: ['smile', 'shy', 'laugh'],
     look: 'silver hair, half updo, blue eyes, medium breasts',
     outfit: 'chinese clothes, white hanfu, light blue trim, silver embroidery, silver sash',
+    gear: 'forehead mark, silver hair ornament',
     expr: 'gentle smile' },
   cuiwei: { name: '林翠微', moods: ['smile', 'shy', 'angry'],
     look: 'brown hair, high ponytail, green eyes, medium breasts',
     outfit: 'chinese clothes, green and white hanfu, short sleeves, leather bracer',
+    gear: 'green hair ribbon, quiver on back',
     expr: 'smile' },
   seed: { name: '蘇青禾', moods: ['smile'],
     look: 'brown hair, low ponytail, green eyes, medium breasts',
     outfit: 'chinese clothes, light green hanfu, wide sleeves, white apron',
+    gear: 'green hair ribbon, straw hat on back',
     expr: 'gentle smile' },
   ranch: { name: '秦牧歌', moods: ['smile'],
     look: 'orange hair, side braid, amber eyes, medium breasts',
     outfit: 'chinese clothes, brown vest, floral embroidery, white hanfu, rolled up sleeves, blue sash',
+    gear: 'blue bandana',
     expr: 'grin' },
   carpenter: { name: '公輸妍', moods: ['smile'],
     look: 'black hair, high bun, grey eyes, medium breasts',
     outfit: 'chinese clothes, dark blue hanfu, short sleeves, pink apron',
+    gear: 'white headband, hair stick',
     expr: 'smirk' },
   mayor: { name: '程婉', moods: ['smile'],
     look: 'dark green hair, single hair bun, amber eyes, medium breasts',
     outfit: 'chinese clothes, dark green hanfu, wide sleeves, white collar',
+    gear: 'green hairpin',
     expr: 'gentle smile' },
   tavern: { name: '柳如煙', moods: ['smile'],
     look: 'black hair, wavy hair, half updo, purple eyes, medium breasts',
     outfit: 'chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders',
+    gear: 'gold hairpin, earrings',
     expr: 'smile' },
   casino: { name: '尹玲瓏', moods: ['smile'],
     look: 'silver hair, very long hair, double bun, yellow eyes, medium breasts',
     outfit: 'chinese clothes, black chinese dress, mandarin collar, chinese knot buttons, gold dragon embroidery, wide sleeves',
+    gear: 'yellow hair ribbons',
     expr: 'smug, smile' },
   black: { name: '影娘', moods: ['smile'],
     look: 'dark purple hair, straight hair, purple eyes, medium breasts',
     outfit: 'dark purple cloak, chinese clothes, black hanfu',
+    gear: 'hood up, black mouth mask',
     expr: '' },
   xiangning: { name: '沈香凝', moods: ['smile'],
     look: 'black hair, half updo, red eyes, medium breasts',
     outfit: 'chinese clothes, crimson hanfu, white inner robe, white wide sleeves',
+    gear: 'black hair bow, gold hairpin',
     expr: 'gentle smile' },
   meier: { name: '蘇媚兒', moods: ['smile'],
     look: 'pink hair, one side up, yellow eyes, medium breasts',
     outfit: 'dancer, pink crop top, bare shoulders, midriff, navel, see-through sleeves, gold armlet, gold bracelet',
+    gear: 'hair bell, gold choker',
     expr: 'one eye closed, smile' },
   lengyue: { name: '冷月', moods: ['smile'],
     look: 'black hair, straight hair, light purple eyes, small breasts',
     outfit: 'chinese clothes, black chinese dress, mandarin collar, silver trim, black shawl, see-through sleeves',
+    gear: 'crescent moon hair ornament',
     expr: 'expressionless' },
   scar: { name: '狄三娘', moods: ['smile'],
     look: 'dark red hair, high ponytail, yellow eyes, scar on cheek, medium breasts',
     outfit: 'chinese clothes, black hanfu, crossed collar, short sleeves, torn clothes, red trim, black sash',
+    gear: 'red neckerchief, bandaged forearms',
     expr: 'confident smile' },
   qianmom: { name: '錢金鈴', moods: ['smile'],
     look: 'black hair, single hair bun, amber eyes, mole under eye, large breasts',
     outfit: 'chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl',
+    gear: 'gold hairpin',
     expr: 'gentle smile' },
   qiandau: { name: '錢寶兒', moods: ['smile'],
     look: 'black hair, double bun, orange eyes, medium breasts',
     outfit: 'chinese clothes, pink hanfu, gold embroidery, white inner dress, yellow shawl',
+    gear: 'yellow hair ribbons',
     expr: 'pout, blush' },
   doctor: { name: '白芷', moods: ['smile'],
     look: 'black hair, single white streak, low bun, grey eyes, huge breasts',
     outfit: 'chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves',
+    gear: 'silver hairpin',
     expr: 'gentle smile' },
   smith: { name: '劉鐵英', moods: ['smile'],
     look: 'dark brown hair, low ponytail, orange eyes, medium breasts',
     outfit: 'chinese clothes, brown hanfu, rolled up sleeves, leather apron, brown belt',
+    gear: 'red headscarf',
     expr: 'grin' },
   xiaotao: { name: '小桃', moods: ['smile'],
     look: 'peach hair, single braid, brown eyes, medium breasts',
     outfit: 'chinese clothes, pale pink hanfu, wide sleeves, white frilled apron',
+    gear: 'flower hair ornament',
     expr: 'light smile, blush' },
   madam: { name: '溫晚棠', moods: ['smile'], seed: 70505,
     look: 'white hair, straight hair, red eyes, medium breasts',
     outfit: 'red and black hanfu, black outer robe, red inner robe, gold embroidery, wide sleeves',
+    gear: 'red spider lily hair ornament',
     expr: 'cold smile' },
 
 };
+const FARM_INTIMATE_RE_ = /\b(kiss\w*|hug\w*|embrac\w*|cuddl\w*|lying|bed|pillow|sheets|onsen|hot spring|bath\w*|nude|naked|topless|towel|lap pillow|on lap|straddl\w*|lick\w*|tongue|caress\w*|grop\w*|undress\w*|sleepwear|nightgown|pinned|pushed down|head on shoulder|intimate)\b/i;
+/* 招牌配件：這個人穿的是平常衣服（導演沒寫衣服，或寫的衣服有一半以上是她平常那套）而且整張圖不親密，才把 gear 接在衣服後面 */
+function farmGear_(id, own, d) {
+  const g = FARM_CAST_[id], wear = own || (g ? g.outfit : '');
+  if (!g || !g.gear) return wear;
+  const tags = function (x) { return String(x || '').toLowerCase().split(/\s*,\s*/).filter(Boolean); }, mine = tags(g.outfit), got = tags(own);
+  if (own && got.filter(function (t) { return mine.indexOf(t) >= 0; }).length * 2 < mine.length) return wear;
+  const all = [d.scene, d.eyes, d.action, d.outfit, d.player_action].concat((d.others || []).map(function (o) { return o && [o.action, o.outfit].join(' '); })).join(' ');
+  return FARM_INTIMATE_RE_.test(all) ? wear : wear + ', ' + g.gear;
+}
+
 /* ---------- 世界書＋人物卡（2026-11-30，Alsea 同意）：只加在聊天提示詞，原本的 persona 不動 ----------
    這裡就是正本（文件不另抄；要看總表跑 tools/cast-sheet.js）。
    FARM_WORLD_ 每次聊天都帶；FARM_LORE_ 是條目：玩家的話或最近對話提到關鍵字（k）、而且劇情走到了（w）才帶，一次最多 3 條。
@@ -1512,8 +1544,8 @@ function farmHairApart_(chars) {
 }
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
-  const her = { look: g.look, xy: d.xy || null, outfit: d.outfit || g.outfit, expression: d.expression || g.expr, action: d.action || '' };
-  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: o.outfit || c.outfit, expression: o.expression || c.expr, action: o.action || '' }; });
+  const her = { look: g.look, xy: d.xy || null, outfit: farmGear_(charId, d.outfit, d), expression: d.expression || g.expr, action: d.action || '' };
+  const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: farmGear_(o.id, o.outfit, d), expression: o.expression || c.expr, action: o.action || '' }; });
   const ids = [charId].concat((d.others || []).map(function (o) { return o && o.id; }).filter(function (x) { return x && FARM_CAST_[x]; }));
   [her].concat(others).forEach(function (p) { p.action = farmNoNames_(farmNoIds_(p.action, ids)); });
   const male = third && farmIsMale_(look);

@@ -41,7 +41,7 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
 --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
-遊戲生圖：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`＋導演寫的＋`FARM_CAST_` 的 look（3～4 個特徵＋胸部大小）＋`FARM_IMG_TAIL_`」，不用 Api 的共用畫風組與品質詞（Alsea：越少越好）。負面詞只有 `FARM_IMG_UC_`＋擋童顏 `FARM_IMG_YOUNG_UC_`。同框兩人髮色相同時 `farmHairApart_` 互擋髮型髮飾、各自加權 1.3。場景小卡的全裸、誰動手（`doer`）由 `farmCardFacts_` 用英文講給導演。導演出來後只做固定校正：`farmNude_`、`farmEyesAngle_`、`farmFaceViewer_`、`farmNoIds_`、兩人同一直線時左右錯開。成人模式關閉由 `Api.js` 拿掉裸露標籤。
+遊戲生圖：導演 `farmDirect_` 讀劇情與場景卡寫標籤，`farmImgPrompt_` 只組「固定畫風 `FARM_IMG_STYLE_`＋導演寫的＋`FARM_CAST_` 的 look（3～4 個特徵＋胸部大小；穿平常衣服且不親密時再接 `gear` 招牌配件，`farmGear_`）＋`FARM_IMG_TAIL_`」，不用 Api 的共用畫風組與品質詞（Alsea：越少越好）。負面詞只有 `FARM_IMG_UC_`＋擋童顏 `FARM_IMG_YOUNG_UC_`。同框兩人髮色相同時 `farmHairApart_` 互擋髮型髮飾、各自加權 1.3。場景小卡的全裸、誰動手（`doer`）由 `farmCardFacts_` 用英文講給導演。導演出來後只做固定校正：`farmNude_`、`farmEyesAngle_`、`farmFaceViewer_`、`farmNoIds_`、兩人同一直線時左右錯開。成人模式關閉由 `Api.js` 拿掉裸露標籤。
 
 ### 4.4 多人同框
 - 實測上限：6 人穩、10 人用官方寫法全對、19 人只畫出 16～17 人；遊戲同框建議她＋4 位以內。小特徵（髮飾、鈴鐺、那撮白髮）容易漏或跳到隔壁人頭上，挑髮色差最大的組合最穩。
