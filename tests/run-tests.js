@@ -516,6 +516,15 @@ test('farm：寄件匣——雲端存檔裡有這筆待寄才寄、重送只寄�
   assert.strictEqual(c3.farmAnswerOffer('小紅', { id: 'o2' }, false).gone, true, '婉拒照舊算失效');
 });
 
+test('存檔健檢：海邊存檔留在海邊、不認得的作物清成空田、雲端回覆沒收到不誤報衝突、沒存上雲端的本機進度接回來、清圖不刪事件圖', () => {
+  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(h.includes("'hill', 'beach'].indexOf(d.map) < 0"));
+  assert.ok(h.includes('if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; }'));
+  assert.ok(h.includes('res.save === json || res.save === CLOUD.failJson'));
+  assert.ok(/function localNewer\(res, cloud\)/.test(h) && h.includes('var loc = d && localNewer(res, d);'));
+  assert.ok(h.includes("if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k);"));
+});
+
 test('farm：原本一對的戀人——一對一提示詞知道另一半，三人聊天用戀人語氣', () => {
   const st = farmStubs(); let sent = [];
   st.PropertiesService = props({ OAPIKEY: 'k' });
@@ -1707,12 +1716,4 @@ test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱�
   assert.ok(/indexOf\('qianmom'\) >= 0 && ids\.indexOf\('qiandau'\) >= 0\) return false;/.test(h));
   assert.ok(/u: '（她沒細說，只知道：' \+ \(t\.g \?/.test(h));
   assert.ok(/handArrive\(\); fade = 1;/.test(h));
-});
-test('存檔健檢：海邊存檔留在海邊、不認得的作物清成空田、雲端回覆沒收到不誤報衝突、沒存上雲端的本機進度接回來、清圖不刪事件圖', () => {
-  const h = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
-  assert.ok(h.includes("'hill', 'beach'].indexOf(d.map) < 0"));
-  assert.ok(h.includes('if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; }'));
-  assert.ok(h.includes('res.save === json || res.save === CLOUD.failJson'));
-  assert.ok(/function localNewer\(res, cloud\)/.test(h) && h.includes('var loc = d && localNewer(res, d);'));
-  assert.ok(h.includes("if (!x.e && String(x.c).indexOf('me_') !== 0) os.delete(x.k);"));
 });
