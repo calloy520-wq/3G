@@ -3555,6 +3555,14 @@
     if (b.dataset.leave === 'stay') return closePanel();
     if (b.dataset.leave === 'go') return doLeave();
     if (b.dataset.festopen) return openFestival();
+    if (b.dataset.backup) return openBackup();
+    if (b.dataset.bkexport) { bkExport(); return b.dataset.bkexport === 'conflict' ? null : openBackup('已經存成檔案了，請到手機的「下載」或「檔案」找。'); }
+    if (b.dataset.bkpick) { var fi = document.getElementById('bkFile'); if (fi) fi.click(); return; }
+    if (b.dataset.bkimport === 'yes') return bkApply();
+    if (b.dataset.bkcopy) return bkCopy();
+    if (b.dataset.bkpaste) return bkPaste();
+    if (b.dataset.bkparse) { var bi = document.getElementById('bkIn'); return bkParse(bi ? bi.value : ''); }
+    if (b.dataset.bkimport === 'no') { BK_IMPORT = null; return openBackup(); }
     if (b.dataset.me) return openMe();
     if (b.dataset.mepose && ME_POSES[b.dataset.mepose]) return drawMePose(b.dataset.mepose);
     if (b.dataset.fest) return festDo(b.dataset.fest);
@@ -6734,6 +6742,7 @@
       ['storylog', '📒', '任務簿', '主線、委託、支線'],
       ['decor', '🏮', '布置', '擺家具花木'],
       ['festopen', '🎊', '節慶', '今年的節日'],
+      ['backup', '💾', '存檔備份', '存成檔案、從檔案讀回'],
       ['imgset', '🖼', '生圖與成人', '生圖、成人模式、尺度（聊天也跟著）'],
       ['testtool', '🧪', '測試工具', '直接改好感、金錢']
     ].filter(Boolean);
@@ -6794,7 +6803,7 @@
       else if (res && res.conflict && res.save && (res.save === json || res.save === CLOUD.failJson)) {   /* 上次其實存進去了、只是回覆沒收到（手機網路斷一下）：雲端就是自己的檔，接著存，不跳「別的裝置」 */
         setRev(res.rev, at); CLOUD.lastJson = res.save; CLOUD.failJson = ''; CLOUD.again = false; return cloudSave();
       }
-      else if (res && res.conflict) { if (lockPanel && panel.querySelector('[data-reload]')) return; setCloud('別的裝置有新進度', true); lockPanel = true; showPanel('<h2>這個農場在別的裝置有新進度</h2><p>為了不互相覆蓋，請載入最新的進度。</p><div class="btns"><button class="main" type="button" data-reload="1">載入最新進度</button></div>'); return; }
+      else if (res && res.conflict) { if (lockPanel && panel.querySelector('[data-reload]')) return; setCloud('別的裝置有新進度', true); lockPanel = true; showPanel('<h2>這個農場在別的裝置有新進度</h2><p>為了不互相覆蓋，請載入最新的進度。</p><p class="pr">捨不得這台剛玩的進度？先存成檔案，之後可以在選單「存檔備份」讀回來。</p><div class="btns" style="flex-wrap:wrap"><button type="button" data-bkexport="conflict">先存這台的進度</button><button class="main" type="button" data-reload="1">載入最新進度</button></div>'); return; }
       if (CLOUD.again) { CLOUD.again = false; cloudSave(); }
     }).withFailureHandler(function (err) {
       CLOUD.busy = false; CLOUD.failJson = json;
@@ -6820,6 +6829,61 @@
       if (!d) { lockPanel = false; closePanel(); return toast('讀取失敗，稍後再試'); }
       setRev(res.rev, d); CLOUD.ackWant = []; lockPanel = false; veil.hidden = true; boot(d); CLOUD.lastJson = JSON.stringify(S); CLOUD.failJson = ''; setCloud('☁ 已讀取最新');
     }).withFailureHandler(function () { toast('連線失敗，稍後再試'); }).farmLoad(CLOUD.name);
+  }
+  /* 💾 存檔備份（Alsea 2026-12-01 存檔安全）：玩家自己把進度存成檔案、之後從檔案讀回；讀回前先給她看兩邊的日子、錢，確認才取代 */
+  var BK_IMPORT = null;
+  function bkSummary(d) { var keep = S; S = d; var dp = dateParts(), out = dp.year + dp.full + '・' + fmtMoney(d.money) + (d.debt > 0 ? '・還欠 ' + fmtMoney(d.debt) : '') + '・認識 ' + Object.keys(d.gen || {}).filter(function (id) { return d.gen[id] && d.gen[id].met; }).length + ' 人'; S = keep; return out; }
+  function bkExport() {
+    var name = CLOUD.name || '試玩', dp = dateParts(), body = JSON.stringify({ app: 'sanguo-farm', name: name, at: new Date().toISOString(), save: S });
+    try {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+      a.download = '三國小農場_' + name.replace(/[\\/:*?"<>|]/g, '') + '_' + dp.year + dp.full + '.json'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) { toast('這台裝置存不了檔案：' + (e && e.message || e)); }
+  }
+  function openBackup(msg) {
+    showPanel('<h2>💾 存檔備份</h2>' + (msg ? '<p class="festnote">' + esc(msg) + '</p>' : '') +
+      '<p>進度平常就會自動存進雲端。想多留一份，可以存成檔案放在手機裡；換手機、存錯了，再從檔案讀回來。</p>' +
+      '<p class="pr">現在的進度：' + esc(bkSummary(S)) + '</p>' +
+      '<div class="btns" style="flex-wrap:wrap"><button class="main" type="button" data-bkexport="1">存成檔案</button><button type="button" data-bkpick="1">從檔案讀回…</button></div>' +
+      '<p class="pr">存不了檔案的手機：</p><div class="btns" style="flex-wrap:wrap"><button type="button" data-bkcopy="1">複製存檔文字</button><button type="button" data-bkpaste="1">貼上文字讀回</button></div>' +
+      '<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>' +
+      '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
+    var fi = document.getElementById('bkFile');
+    fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      if (f.size > 3000000) return openBackup('這個檔案太大，不像是農場的存檔。');
+      var rd = new FileReader();
+      rd.onload = function () { bkParse(rd.result); };
+      rd.onerror = function () { openBackup('檔案讀取失敗，現在的進度沒有動。'); };
+      rd.readAsText(f);
+    });
+  }
+  function bkParse(text) {
+    var d = null, nm = '';
+    try { var o = JSON.parse(String(text || '').trim()); nm = o && o.app === 'sanguo-farm' ? String(o.name || '') : ''; d = migrate(o && o.app === 'sanguo-farm' ? o.save : o); } catch (e) { d = null; }
+    if (!d) return openBackup('讀不懂這份存檔，請用「存成檔案」或「複製存檔文字」存下來的。現在的進度沒有動。');
+    BK_IMPORT = d;
+    showPanel('<h2>要用這份存檔取代現在的進度嗎？</h2>' +
+      '<p>存檔裡：<b>' + esc(bkSummary(d)) + '</b>' + (nm && nm !== CLOUD.name ? '（存檔名字是「' + esc(nm) + '」，會讀進現在的「' + esc(CLOUD.name || '試玩') + '」）' : '') + '</p>' +
+      '<p>現在的：' + esc(bkSummary(S)) + '</p>' +
+      '<p style="color:var(--cinnabar)"><b>現在的進度會被蓋掉。</b>不確定的話，先按「存成檔案」把現在的也留一份。</p>' +
+      '<div class="btns" style="flex-wrap:wrap"><button type="button" data-bkexport="1">先存現在的</button><button type="button" data-bkimport="no">取消</button><button class="danger" type="button" data-bkimport="yes">確定讀回</button></div>', true);
+  }
+  /* 有些手機、瀏覽器不讓網頁存檔案：改用複製一段文字（自己貼到備忘錄），讀回時貼上 */
+  function bkCopy() {
+    var body = JSON.stringify({ app: 'sanguo-farm', name: CLOUD.name || '試玩', at: new Date().toISOString(), save: S });
+    showPanel('<h2>💾 複製存檔文字</h2><p>把下面整段文字複製起來，貼到備忘錄或傳給自己留著。讀回時選「貼上文字讀回」。</p><textarea id="bkText" readonly style="width:100%;height:30vh;font-size:11px">' + esc(body) + '</textarea><div class="btns"><button type="button" data-backup="1">返回</button></div>', true);
+    var ta = document.getElementById('bkText'); ta.focus(); ta.select();
+    try { navigator.clipboard.writeText(body).then(function () { toast('已複製到剪貼簿'); }, function () { toast('請長按文字框，全選後複製'); }); } catch (e) { toast('請長按文字框，全選後複製'); }
+  }
+  function bkPaste() {
+    showPanel('<h2>💾 貼上文字讀回</h2><p>把之前複製的整段存檔文字貼進來。</p><textarea id="bkIn" style="width:100%;height:30vh;font-size:11px" placeholder="{&quot;app&quot;:&quot;sanguo-farm&quot;…"></textarea><div class="btns"><button type="button" data-backup="1">返回</button><button class="main" type="button" data-bkparse="1">讀這段文字</button></div>', true);
+  }
+  function bkApply() {
+    var d = BK_IMPORT; BK_IMPORT = null; if (!d) return openBackup();
+    boot(d); save(); cloudSave('force'); closePanel(); refreshHud();
+    banner('💾 讀回存檔了', bkSummary(S));
   }
   function resetAll() {
     var wipeLocal = function () { try { localStorage.removeItem(localKey()); localStorage.removeItem('farm_rev:' + (CLOUD.name || '')); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('farm_cb:' + (CLOUD.name || '') + ':') === 0) localStorage.removeItem(k); }); } catch (e) { /* 略過 */ } };

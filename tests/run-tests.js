@@ -1903,6 +1903,16 @@ test('低階手機效能：畫布最高 2 倍、太卡降 1.5 倍並記住、DOM
   assert.ok(/render\(\); fpsWatch\(raw\);/.test(html) && /localStorage\.setItem\('farm_lowres', '1'\)/.test(html));
   assert.ok(/if \(now - PAD_AT > 0\.5/.test(html), 'getBoundingClientRect 半秒一次');
 });
+test('存檔備份：選單有入口、匯出含 app 標記、讀回先確認才取代、壞檔不動、衝突時可先存這台', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  assert.ok(/\['backup', '💾', '存檔備份'/.test(html), '選單');
+  assert.ok(/app: 'sanguo-farm'/.test(html) && /migrate\(o && o\.app === 'sanguo-farm' \? o\.save : o\)/.test(html), '匯出格式、讀回走 migrate');
+  const parse = html.slice(html.indexOf('function bkParse('), html.indexOf('function bkCopy('));
+  assert.ok(/BK_IMPORT = d;/.test(parse) && !/boot\(/.test(parse), '讀檔只暫存，不直接取代');
+  assert.ok(/data-bkimport="yes"/.test(parse) && /data-bkexport="1">先存現在的/.test(parse), '確認步驟');
+  assert.ok(/data-bkexport="conflict">先存這台的進度/.test(html), '衝突畫面');
+  assert.ok(!/\/\//.test(html.slice(html.indexOf('function bkSummary('), html.indexOf('function resetAll()'))), '沒有雙斜線（GAS 會當註解）');
+});
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
