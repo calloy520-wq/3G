@@ -237,7 +237,7 @@ function farmShotFree_(v, max, bad) {
 function farmShotClean_(v, charId, ids, third, adult) {
   if (!v || typeof v !== 'object' || FARM_SHOT_SHOTS_.concat(['kiss']).indexOf(v.shot) < 0) return null;
   const pick = function (x, list, dflt) { return list.indexOf(x) >= 0 ? x : dflt; };
-  const wear = function (x) { const w = pick(x, FARM_SHOT_WEAR_, 'usual'); return w === 'nude' && adult !== true ? 'hidden' : w; };   /* 成人模式關閉的全裸＝巧妙遮擋（頭髮、手臂、蒸氣、被單、鏡頭角度），不換成內衣（Alsea 2026-12-01） */
+  const wear = function (x) { const w = pick(x, FARM_SHOT_WEAR_, 'usual'); return w === 'nude' && adult !== true ? 'hidden' : w; };   /* 成人模式關閉的全裸＝convenient censoring 巧妙遮擋，不換成內衣（Alsea 2026-12-01） */
   const s = { v: 2, third: !!third, moment: String(v.moment || '').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 80), refuse: v.refuse === true, shot: v.shot,
     partner: v.partner === 'woman' ? 'woman' : 'player', doer: pick(v.doer === 'lead' ? 'her' : v.doer, ['her', 'partner', 'both'], 'both'), by: pick(v.by, ['none', 'mouth', 'tongue', 'nose', 'hand'], 'none'), part: pick(v.part, FARM_SHOT_PARTS_, 'none'),
     behind: v.behind === true, over: pick(v.over === 'woman_above' ? 'her' : v.over === 'woman_below' ? 'partner' : v.over, ['none', 'her', 'partner'], 'none'), stage: pick(v.stage, ['stand', 'sit', 'lie', 'water'], 'stand'), tongue: v.tongue === true, feed: ['saliva', 'medicine', 'food'].indexOf(v.feed) >= 0 ? v.feed : '', after: v.after === true,
@@ -302,7 +302,7 @@ function farmShotClean_(v, charId, ids, third, adult) {
 /* ---------- 模板共用 ---------- */
 /* 衣服：usual＝角色欄的平常衣服（第三人稱的玩家＝玩家造型的衣服） */
 function farmShotWear_(wear, tags, usual, face, stage) {
-  if (wear === 'hidden') return stage === 'water' ? 'bare shoulders, collarbone, steam censor, partially submerged' : stage === 'lie' ? 'bare shoulders, collarbone, naked sheet, under covers' : 'bare shoulders, collarbone, convenient censoring, hair censor, arm censor, covering breasts';
+  if (wear === 'hidden') return 'convenient censoring';   /* 照重寫前的做法：只寫這一個，NovelAI 自己用蒸氣、頭髮、手臂、被子、角度遮 */
   return wear === 'nude' ? (face ? 'nude, collarbone' : 'nude') : wear === 'sleepwear' ? 'white sleepwear, loose neckline' : wear === 'underwear' ? 'dudou, bare shoulders, bare arms' : wear === 'towel' ? 'naked towel, bare shoulders'
     : wear === 'open' ? [farmShotNoArmor_(usual), 'open clothes, off shoulder'].filter(Boolean).join(', ') : wear === 'other' && tags ? tags : usual || '';
 }

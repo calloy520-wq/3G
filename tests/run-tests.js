@@ -1581,7 +1581,7 @@ test('選擇題導演：分鏡卡只收清單裡的值，漏人補回、多的�
   /* 成人模式關閉：nude 改巧妙遮擋（不是內衣、浴巾），標籤不含會被拿掉的 nude */
   const off = c.farmShotClean_(raw, 'hongling', ids, false, false);
   assert.strictEqual(off.people[0].wear, 'hidden');
-  assert.ok(/steam censor|naked sheet|convenient censoring/.test(c.farmShotWear_('hidden', '', 'x', false, off.stage)) && !/\bnude\b|dudou/.test(c.farmShotWear_('hidden', '', 'x', false, off.stage)));
+  assert.strictEqual(c.farmShotWear_('hidden', '', 'x', false, off.stage), 'convenient censoring');
   /* 她拒絕：退回一般畫面 */
   const r = c.farmShotClean_(Object.assign({}, raw, { refuse: true }), 'hongling', ids, false, true);
   assert.strictEqual(r.shot, 'talk'); assert.strictEqual(r.tongue, false);
