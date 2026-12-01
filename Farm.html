@@ -1884,7 +1884,7 @@
       var ok = researchOk(t) && S.money >= t.cost && (!t.mat || (S.mat.wood >= t.mat.wood && S.mat.stone >= t.mat.stone));
       return '<div class="row"><span class="nm">🔒 ' + t.name + '<br><span class="pr">' + t.desc + '・' + researchNeed(t) + '・' + fmtMoney(t.cost) + mat + '</span></span><button type="button" data-tech="' + k + '"' + (ok ? '' : ' disabled') + '>發明</button></div>';
     }).join('');
-    showPanel('<h2>🍳 灶台・研究台</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">前世的記憶……光靠妳一個人做不出來，要找懂行的熟人一起試。跟她夠熟（好感夠）就能研究，做成了她也會更喜歡妳。研究出的配方在「🧰 合成」裡做，放進店裡賣（新奇貨客人更多）。</p>' +
+    showPanel('<h2>🍳 灶台・研究台</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">現代的記憶……光靠妳一個人做不出來，要找懂行的熟人一起試。跟她夠熟（好感夠）就能研究，做成了她也會更喜歡妳。研究出的配方在「🧰 合成」裡做，放進店裡賣（新奇貨客人更多）。</p>' +
       '<div class="btns"><button class="main" type="button" data-craftopen="1">🧰 去合成</button><button type="button" data-cook="1">煮一頓飯（青菜 1 → 體力 +30）</button></div>' +
       '<div class="scroll">' + (known.length ? '<h3>學會的配方</h3><div class="bagl">' + known.join('') + '</div>' : '') + (todo.length ? '<h3>研究配方</h3>' + todo.join('') : '') + '<h3>發明</h3>' + techs + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
   }
@@ -2107,7 +2107,7 @@
     var invite = function (ev, label) { var ids = datable(); return ids.length ? '<h3>' + label + '</h3><div class="btns" style="flex-wrap:wrap">' + ids.map(function (id) { return '<button type="button" data-fdate="' + ev + ':' + id + '">' + CAST[id].name + (gstate(id).married ? '♥' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有夠熟的人可以邀（好感 20 以上）。</p>'; };
     if (done && f.key !== 'lantern') body = '<p>' + (f.key === 'newyear' ? '紅包領了、年也拜過了。今天才認識的人，第一次見面也會互相拜年（好感 +3）。' : '今年的' + f.name + '已經參加過了，好好休息吧。') + '</p>';
     else if (f.key === 'newyear') body = '<div class="btns"><button class="main" type="button" data-fest="hongbao">領鎮長的紅包、四處拜年</button></div><p class="pr">拜年：已經認識的人好感 +3；今天才認識的人，第一次見面時也 +3。</p>';
-    if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : (riddleHere() ? '<h3>🏮 猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>' : '<p>🏮 燈謎攤<b>晚上 6 點後</b>在<b>鎮上廣場中間</b>擺出來，走過去點燈謎攤就能猜（三題，猜中一題 300 文）。</p>')) + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : invite('lantern', '約人一起賞燈'));
+    if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : (riddleHere() ? '<h3>🏮 猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>' : '<p>🏮 燈謎攤<b>晚上 6 點後</b>在<b>鎮上廣場中間</b>擺出來，走過去點燈謎攤就能猜（三題，猜中一題 300 文）。</p>')) + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : riddleNight() ? invite('lantern', '約人一起賞燈') : '<p class="pr">花燈晚上 6 點後才點亮，到時候再來約人一起賞燈。</p>');   /* 男主角試玩：早上 7 點就能「提著兔子燈」賞燈 */
     else if (done) body = body;
     else if (f.key === 'dragon') body = '<div class="btns"><button class="main" type="button" data-fest="dragon">組隊參加龍舟賽</button></div><p class="pr">同伴越多、划得越快。拿名次有賞金，參加還送粽子。</p>';
     else if (f.key === 'qixi') body = invite('qixi', '七夕夜，約誰去鵲橋邊？');
@@ -3375,7 +3375,7 @@
     showPanel('<h2>' + d.full + '<small>（' + d.year + '・' + d.season + '）</small></h2>' + (fest ? '<p class="festnote">🏮 <b>今天是' + fest.name + '！</b>' + fest.desc + '</p>' : '') + (festSoon() ? '<p class="pr">' + festSoon() + '</p>' : '') + (weatherToday() === 'rain' ? '<p>🌧 今天下雨' + (rainWet ? '，田裡 <b class="num">' + rainWet + '</b> 株都喝飽了水，不用澆。' : '。') + '</p>' : weatherToday() === 'snow' ? '<p>❄️ 下雪了，鎮上一片白。</p>' : '') +
       (built ? '<p><b>工匠連夜趕工，擴建成' + houseOf(S.houseLv).name + '了！</b>' + houseOf(S.houseLv).desc + '</p>' : '') +
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
-      (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + (function () { var n = Object.keys(S.plots).filter(function (k) { return plotReady(S.plots[k]); }).length; return n ? '<p>🧺 有 <b class="num">' + n + '</b> 株可以收成了！收成後拿到鎮上青禾種子鋪賣。</p>' : ''; })() + '<p>田裡又冒出一些雜草。</p>' +
+      (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + (function () { var n = Object.keys(S.plots).filter(function (k) { return plotReady(S.plots[k]); }).length; return n ? '<p>🧺 有 <b class="num">' + n + '</b> 株可以收成了！' + (Object.keys(S.shops || {}).length ? '收成後放進自己的店賣最划算，也可以賣給青禾種子鋪。' : '收成後拿到鎮上青禾種子鋪賣。') + '</p>' : ''; })() + '<p>田裡又冒出一些雜草。</p>' +
       (income ? '<p>以前出貨箱的錢入帳 <b class="num">' + fmtMoney(income) + '</b>。</p>' : '') +
       (products ? '<p>🐾 動物有 <b class="num">' + products + '</b> 份產物可以收：' + prodNames.join('、') + '。</p>' : '') +
       (S.nest ? '<p>🥚 雞窩有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋' + (nestFull ? '<b style="color:var(--cinnabar)">（滿了，快去收！）</b>' : '') + '。</p>' : '') +
