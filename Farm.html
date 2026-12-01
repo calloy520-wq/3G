@@ -3289,7 +3289,7 @@
     if (b.dataset.dateend) { var did = b.dataset.dateend; DATE = null; toast('約會結束了，' + CAST[did].name + '回去了'); return openGeneral(did); }
     if (b.dataset.gtab) { var gt = b.dataset.gtab.split(':'); GEN_TAB = { id: gt[1], tab: gt[0] }; return openGeneral(gt[1]); }
     if (b.dataset.diary) return openDiary(b.dataset.diary);
-    if (b.dataset.album) return openAlbum(b.dataset.album);
+    if (b.dataset.album) return openAlbum(b.dataset.album, b.dataset.atab);
     if (b.dataset.spapick) { var sp = b.dataset.spapick, si = SPA_PICK.indexOf(sp); if (si >= 0) SPA_PICK.splice(si, 1); else if (SPA_PICK.length < PARTY_MAX) SPA_PICK.push(sp); else toast('最多 ' + PARTY_MAX + ' 位'); return openSpa(); }
     if (b.dataset.spainv) { spaInvite(b.dataset.spainv); return openSpa(); }
     if (b.dataset.group === '1' && spaNow().length > PARTY_MAX) return openSpa(b.dataset.gfirst);
@@ -4715,26 +4715,30 @@
       req.onsuccess = function () { try { fn(req.result); } catch (e) { /* 略過 */ } };
     } catch (e) { /* 不支援就只留在記憶體 */ }
   }
-  function imgStore(id, data) {
+  /* keep：重要事件圖（成親、心事、心意、主線事件）收進相簿「📌 事件」，永久保留、不算在 60 張裡（Alsea 2026-12-01） */
+  function imgStore(id, data, keep) {
     idb(function (db) {
       var tx = db.transaction('img', 'readwrite'), os = tx.objectStore('img');
-      os.add({ c: id, t: Date.now(), d: data });
-      var keys = os.getAllKeys();
-      keys.onsuccess = function () { var ks = keys.result; for (var i = 0; i < ks.length - IMG_MAX; i++) os.delete(ks[i]); };
+      os.add(keep ? { c: id, t: Date.now(), d: data, e: keep } : { c: id, t: Date.now(), d: data });
+      var all = os.getAll();
+      all.onsuccess = function () { var ks = (all.result || []).filter(function (x) { return !x.e; }).map(function (x) { return x.k; }); for (var i = 0; i < ks.length - IMG_MAX; i++) os.delete(ks[i]); };
     });
   }
+  var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意' };
   /* 相簿：這位角色畫過的圖（本機），可以放大、選一張當立繪，或回到原本立繪 */
   var ALBUM = [];
-  function openAlbum(id) {
-    var g = CAST[id];
+  function openAlbum(id, tab) {
+    var g = CAST[id], ev = tab === 'ev';
     showPanel('<h2>🖼 ' + g.name + '的相簿</h2><p class="pr">讀取中……</p>', true);
     idb(function (db) {
       var r = db.transaction('img').objectStore('img').getAll();
       r.onsuccess = function () {
-        ALBUM = (r.result || []).filter(function (x) { return x.c === id; }).reverse();
-        showPanel('<h2>🖼 ' + g.name + '的相簿</h2><p class="pr">聊天、事件畫過的圖都在這裡（只存在這台裝置，全部角色合計最多 ' + IMG_MAX + ' 張，舊的自動刪掉）。點圖放大。立繪固定不變，這些圖只是回憶。</p>' +
+        var mine = (r.result || []).filter(function (x) { return x.c === id; }), nev = mine.filter(function (x) { return x.e; }).length;
+        ALBUM = mine.filter(function (x) { return ev ? x.e : !x.e; }).reverse();
+        showPanel('<h2>🖼 ' + g.name + '的相簿</h2><div class="btns"><button type="button" data-album="' + id + '"' + (ev ? '' : ' class="main"') + '>💬 聊天</button><button type="button" data-album="' + id + '" data-atab="ev"' + (ev ? ' class="main"' : '') + '>📌 事件' + (nev ? '（' + nev + '）' : '') + '</button></div>' +
+          '<p class="pr">' + (ev ? '成親、心事、心意和主線事件的圖，永久保留（只存在這台裝置）。' : '聊天畫過的圖（只存在這台裝置，全部角色合計最多 ' + IMG_MAX + ' 張，舊的自動刪掉）。') + '點圖放大。立繪固定不變，這些圖只是回憶。</p>' +
 
-          '<div class="scroll">' + (ALBUM.length ? '<div class="album">' + ALBUM.map(function (x, i) { return '<div><button type="button" class="albumbtn" data-albumzoom="' + i + '"><img src="' + x.d + '" alt=""></button></div>'; }).join('') + '</div>' : '<p>還沒有圖。聊天時打開「每回合生圖」就會畫。</p>') + '</div>' +
+          '<div class="scroll">' + (ALBUM.length ? '<div class="album">' + ALBUM.map(function (x, i) { return '<div><button type="button" class="albumbtn" data-albumzoom="' + i + '"><img src="' + x.d + '" alt=""></button></div>'; }).join('') + '</div>' : (ev ? '<p>還沒有事件圖。成親、看心事和心意時會畫下來。</p>' : '<p>還沒有圖。聊天時打開「每回合生圖」就會畫。</p>')) + '</div>' +
           '<div class="btns"><button type="button" data-general="' + id + '" data-from="keep">回去聊天</button></div>', true);
       };
     });
@@ -5020,12 +5024,14 @@
   function eventPanel(id, ev, title, text, btns, fixed) {   /* fixed：預先畫好的固定事件圖（assets/ 底下的路徑），不即時生圖 */
     var g = CAST[id], img = fixed ? ROOT + fixed : genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
     var draw = !fixed && imgOn() && HAS_GAS;
+    var keep = KEEP_EV[ev] || (STORY_AT ? String(title || '').replace(/<[^>]*>/g, '') || '事件' : '');   /* 重要事件圖收進相簿「📌 事件」（STORY_AT 只在這一刻有值，先記下來） */
+    if (fixed && keep) imgStore(id, img, keep);   /* 章節大圖也收進去（存的是網址） */
     showPanel('<h2>' + title + '</h2><div id="evPic"' + (fixed ? ' data-fixed="1"' : '') + ' style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" title="點一下放大" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
       (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
     if (!draw) return;
     (function go(tries) { google.script.run.withSuccessHandler(function (res) {
       if (!res || !res.base64) return;
-      imgStore(id, res.base64);
+      imgStore(id, res.base64, keep);
       if (res.shot) EV_SHOT = { ev: ev, day: S.day, shot: res.shot };   /* 同床後的睡前聊聊接續這張的臥房與穿著 */
       var box = document.getElementById('evPic'); if (box) box.innerHTML = '<img src="' + res.base64 + '" alt="" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">';
     }).withFailureHandler(function (err) { if (tries < 2 && naiBusy(err)) return naiRetry(tries, 'evWait', go); var w = document.getElementById('evWait'); if (w) w.textContent = '（圖沒畫出來：' + (err && err.message ? err.message : '連線不穩') + '）'; }).farmEventImage(CLOUD.name, id, ev, adultOn(), avatarTags(), evCtx(id, ev, title, text)); })(0);
