@@ -1,0 +1,104 @@
+// 遊戲流程回歸測試（開發用，不推 GAS）：用 Playwright 真的開 Farm.html（假伺服器、不碰任何真存檔），測最容易壞的流程。
+// 用法：node tests/play-tests.js（約 1 分鐘）。改到 Farm.html 的換日、金錢、短工、節慶、天氣、存檔 migrate、男主角稱呼時跑一次。
+const assert = require('assert');
+const { openGame } = require('../tools/pw-play.js');
+
+const HOOKS = ['newDay', 'repay', 'handsMorning', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel'];
+const EXPOSE = 'FIELD: function () { return FIELD; }, HAND_WAGE: function () { return HAND_WAGE; }';
+let pass = 0, fail = 0;
+async function game(save) { return openGame({ save, hook: HOOKS, expose: EXPOSE }); }
+async function test(name, save, fn) {
+  const g = await game(save);
+  try {
+    await g.page.evaluate(fn);
+    assert.deepStrictEqual(g.errors, [], 'JS 錯誤：' + g.errors.join(' / '));
+    pass++; console.log('ok  ' + name);
+  } catch (e) { fail++; console.log('FAIL ' + name + '\n  ' + String(e.message || e).split('\n').slice(0, 4).join('\n  ')); }
+  await g.close();
+}
+/* 在頁面裡用的小工具：放在每個測試函式開頭 */
+const H = `const T = window.__T, S = T.S(), F = T.FIELD(), eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || '') + '：拿到 ' + JSON.stringify(a) + '，應該是 ' + JSON.stringify(b)); }, ok = (v, m) => { if (!v) throw new Error(m || '條件不成立'); }, plot = (i) => S.plots[T.fidx(F.x0 + i, F.y0)];`;
+const fn = (body) => new Function(H + body);
+
+(async () => {
+  await test('換日：時間體力重設、澆過水才長、昏倒體力 60 診金最多 300、換季枯萎', { day: 6, minutes: 900, money: 1000 }, fn(`
+    Object.assign(plot(0), { till: true, crop: 'cabbage', age: 0, wet: true });
+    Object.assign(plot(1), { till: true, crop: 'cabbage', age: 0, wet: false });
+    S.stamina = 5; T.newDay(false); T.closePanel();
+    eq(S.day, 7, '日子 +1'); eq(S.minutes, 360, '早上 6 點'); ok(S.stamina >= T.stamMax(), '睡飽體力全滿');
+    eq(plot(0).age, 1, '澆過水的長一天'); eq(plot(1).age, 0, '沒澆的不長'); eq(plot(0).wet, false, '早上田又乾了');
+    const m0 = S.money; T.newDay(true); T.closePanel();
+    eq(S.stamina, 60, '昏倒體力 60'); ok(m0 - S.money <= 300 && m0 - S.money >= 0, '診金最多 300');
+    S.day = 30; Object.assign(plot(2), { till: true, crop: 'cabbage', age: 0, wet: true }); T.newDay(false); T.closePanel();
+    eq(T.dateParts().season, '夏', '進夏天'); eq(plot(2).crop, null, '春天的青菜換季枯掉');
+  `));
+
+  await test('天氣：雨天早上田自動澆透、當天才種的隔天照長、節慶放晴、冬天才下雪', { day: 7, minutes: 900 }, fn(`
+    Object.assign(plot(0), { till: true, crop: 'cabbage', age: 0, wet: false });
+    T.newDay(false); T.closePanel(); eq(T.weatherToday(), 'rain', '第 8 天下雨'); eq(plot(0).wet, true, '雨天自動澆透');
+    Object.assign(plot(1), { till: true, crop: 'cabbage', age: 0, wet: false }); T.newDay(false); T.closePanel();
+    eq(plot(1).age, 1, '下雨天才種的也算澆過');
+    S.day = 75; eq(T.weatherToday(), 'sun', '中秋放晴');
+    for (let d = 4; d <= 90; d++) { S.day = d; ok(T.weatherToday() !== 'snow', '第 ' + d + ' 天不該下雪'); }
+    let snow = 0; for (let d = 91; d <= 120; d++) { S.day = d; const w = T.weatherToday(); ok(w !== 'rain', '冬天不下雨'); if (w === 'snow') snow++; }
+    ok(snow > 0, '冬天會下雪');
+  `));
+
+  await test('金錢與債：分次還、全部還清送紅衣、沒錢不動、錢的寫法', { day: 10, money: 3000, debt: 2500 }, fn(`
+    T.repay(500); eq([S.money, S.debt], [2500, 2000], '還 500');
+    T.repay(99999); eq([S.money, S.debt], [500, 0], '最多還到欠的');
+    ok(S.avatar.wardrobe.indexOf('red') >= 0, '還清送紅衣');
+    S.debt = 100; S.money = 0; T.repay('all'); eq([S.money, S.debt], [0, 100], '沒錢不動');
+    eq(T.fmtMoney(1500), '1 貫 500 文'); eq(T.fmtMoney(2000), '2 貫'); eq(T.fmtMoney(-5), '0 文'); eq(T.fmtMoney(999), '999 文');
+  `));
+
+  await test('短工：照錢付工錢、錢不夠就少來、阿桃嬸收成補種澆水', { day: 10, money: 0 }, fn(`
+    const W = T.HAND_WAGE(); S.hire = [0, 1, 2]; S.seeds.cabbage = 5;
+    Object.assign(plot(0), { till: true, crop: 'cabbage', age: 9, wet: false });
+    Object.assign(plot(1), { till: true, crop: 'cabbage', age: 0, wet: false });
+    let note = T.handsMorning(); ok(/不夠付工錢/.test(note), '沒錢都不來：' + note); eq(S.money, 0);
+    S.money = W * 2 + 50; note = T.handsMorning();
+    ok(S.money < W * 2 + 50, '有付工錢（' + S.money + '）'); eq(S.handsN, 2, '付了兩位工錢'); eq(S.handsOn, [0, 1], '錢只夠前兩位'); ok(/今天沒來/.test(note), '有說誰沒來');
+    ok(S.bag.cabbage >= 1, '阿桃嬸收成'); eq(plot(0).crop, 'cabbage', '補種'); eq(plot(1).wet, true, '澆水');
+  `));
+
+  await test('節慶：帶東西應景頭名、一年一次、赴約一次、新春發紅包要夠錢、錯過隔天收信', { day: 75, money: 1000, bag: { melon: 2, egg: 2 }, gen: { seed: { met: 1, aff: 40 }, ranch: { met: 1, aff: 30 } } }, fn(`
+    eq(T.festToday().key, 'moon'); eq(T.festBringTier('moon', 'melon'), 3); eq(T.festBringTier('moon', 'egg'), 1); eq(T.festBringTier('moon', 'k_sachet'), 0, '手工不算收成');
+    T.festBring('melon'); eq([S.bag.melon, S.money], [1, 1800], '頭名 800 文'); T.festBring('melon'); eq(S.bag.melon, 1, '一年只帶一次');
+    const a0 = S.gen.seed.aff; T.festDate('moon:seed'); const a1 = S.gen.seed.aff; ok(a1 > a0, '赴約加好感'); T.closePanel();
+    T.festDate('moon:seed'); eq(S.gen.seed.aff, a1, '今年賞過月不重複加'); T.closePanel();
+    ok((S.festLog || []).length >= 2, '節慶回憶有記');
+    S.day = 1; S.money = 100; T.festDo('give'); eq(S.money, 100, '錢不夠發紅包不扣'); T.closePanel();
+    S.day = 49; S.fest = {}; S.festGo = {}; S.bag.f_qiaoguo = 0; T.newDay(false); eq(T.festToday().key, 'qixi'); T.closePanel(); T.newDay(false); T.closePanel();
+    ok(S.bag.f_qiaoguo >= 2, '錯過七夕隔天收到巧果');
+  `));
+
+  /* 舊存檔：各種年代、缺欄位、壞值，都要能讀、能玩、不重來 */
+  const OLD = [
+    ['最早期：只有田和日子', { plots: {}, day: 3 }],
+    ['沒有節慶、天氣、提示欄位的中期存檔', { plots: {}, day: 40, money: 5000, gen: { seed: { met: true, aff: 30 } }, fest: { moon: 0 } }],
+    ['壞值：錢是負的、日子是字串、好感超界、節慶回憶亂掉', { plots: {}, day: 'x', money: -50, gen: { seed: { met: true, aff: 999 }, doctor: null }, festLog: [{ bad: 1 }, 'x', { y: 0, k: 'moon', t: '賞月' }], festInv: 'oops', tips: 5 }]
+  ];
+  for (const [name, sv] of OLD) {
+    await test('舊存檔 migrate：' + name, Object.assign({ intro: 1 }, sv), fn(`
+      ok(typeof S.day === 'number' && S.day >= 1, '日子是數字'); ok(S.money >= 0, '錢不會是負的');
+      ok(S.tips && typeof S.tips === 'object', '提示欄位補上'); ok(Array.isArray(S.festLog), '節慶回憶是陣列');
+      ok(S.festLog.every(x => x && typeof x.t === 'string'), '壞掉的回憶濾掉'); ok(S.festInv === null || typeof S.festInv === 'object', '邀約欄位正常');
+      Object.keys(S.gen || {}).forEach(id => { const g = S.gen[id]; if (g && typeof g.aff === 'number') ok(g.aff <= 100 && g.aff >= -30, id + ' 好感夾在範圍內'); });
+      T.newDay(false); T.closePanel(); ok(S.minutes === 360, '舊存檔也能換日');
+      const again = T.migrate(JSON.parse(JSON.stringify(S))); ok(again && again.day === S.day, 'migrate 兩次結果一樣');
+    `));
+  }
+  await test('migrate：不是存檔的東西回 null（讀檔、讀回備份才不會蓋掉進度）', {}, fn(`
+    eq(T.migrate(null), null); eq(T.migrate({ hello: 1 }), null); eq(T.migrate('abc'), null);
+  `));
+
+  await test('男主角稱呼：叫主角的姑娘、妳換掉，鎮上其他姑娘不動', { avatar: { gender: 'm', look: 'm1', outfit: 'farmer', wardrobe: ['farmer'] } }, fn(`
+    eq(S.avatar.gender, 'm');
+    const a = T.gx('這位姑娘，妳今天也來啦'); ok(a.indexOf('這位公子') >= 0, '這位姑娘→這位公子：' + a); ok(a.indexOf('妳') < 0, '妳→你：' + a);
+    S.avatar.gender = 'f'; eq(T.gx('這位姑娘'), '這位姑娘', '女主角不換');
+  `));
+
+  console.log('\n' + pass + ' 項通過，' + fail + ' 項失敗');
+  process.exit(fail ? 1 : 0);
+})();
