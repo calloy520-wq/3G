@@ -5222,11 +5222,21 @@
       var p = { town: 0.3, general: 0.5, courtesan: slot === 0 ? 0.15 : 0.4, guest: 0.45, maid: 0.4 }[g.kind] || 0.3;
       if (r < p && town < 8) { town++; out.push({ id: id, where: 'village', spot: TOWN_SPOTS[Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
     });
-    /* 原本一對的戀人：一個出門，另一個多半跟著（同一個地方並肩逛），溫泉除外 */
+    /* 原本一對的戀人：一個出門，另一個多半跟著（同一個地方並肩逛）；來泡溫泉也常一起來（Alsea 2026-12-01），另一半要認識、好感 15 以上，名額滿了就不跟 */
     COUPLES.forEach(function (c) {
       var A = out.filter(function (w) { return c.indexOf(w.id) >= 0; });
-      if (!A.length || A[0].spot === 'spa') return;
+      if (!A.length) return;
       var other = c[0] === A[0].id ? c[1] : c[0], g = CAST[other], st = gstate(other), ow = out.filter(function (w) { return w.id === other; })[0];
+      if (A[0].spot === 'spa') {
+        if ((ow && ow.spot === 'spa') || (g.avail && !g.avail()) || st.joined || st.married || isMgr(other) || !st.met || st.aff < 15 || walkRand(other, slot + 30) > 0.7) return;
+        if (out.filter(function (w) { return w.spot === 'spa'; }).length >= (S.spring >= 3 ? 12 : 3)) {   /* 名額滿了：請最後一位落單的人讓位（她今晚就不來了），沒有落單的才不跟 */
+          var solo = out.filter(function (w) { return w.spot === 'spa' && c.indexOf(w.id) < 0 && !COUPLES.some(function (k) { return k.indexOf(w.id) >= 0 && out.some(function (v) { return v.spot === 'spa' && v.id !== w.id && k.indexOf(v.id) >= 0; }); }); }).pop();
+          if (!solo) return;
+          out.splice(out.indexOf(solo), 1);
+        }
+        if (ow) { ow.where = 'farm'; ow.spot = 'spa'; } else out.push({ id: other, where: 'farm', spot: 'spa' });
+        return;
+      }
       if (ow) { if (ow.spot !== 'spa') { ow.where = A[0].where; ow.spot = A[0].spot; } return; }
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(other) || walkRand(other, slot + 30) > 0.7) return;
       out.push({ id: other, where: A[0].where, spot: A[0].spot });
