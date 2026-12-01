@@ -1011,5 +1011,27 @@
   "marks": [
    "small dipping sauce dish"
   ]
+ },
+ "h_shuangpi": {
+  "item": "chinese double-skin milk pudding",
+  "look": "smooth white custard in a blue porcelain bowl",
+  "marks": [
+   "red bean topping"
+  ]
+ },
+ "h_hcake": {
+  "item": "honey castella cake",
+  "look": "rectangular block, golden brown top crust, fluffy yellow sponge sides, on a wooden board",
+  "marks": [
+   "honeycomb piece on top"
+  ]
+ },
+ "k_quilt": {
+  "item": "folded silk quilt",
+  "look": "soft pink embroidered silk, plump and thick",
+  "marks": [
+   "peony embroidery",
+   "gold trim"
+  ]
  }
 }
