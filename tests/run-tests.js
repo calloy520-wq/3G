@@ -929,7 +929,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(m[1].content.includes('林翠微（獵戶弓手，常跑後山；第 5 天成親）'), '妻子名單帶行當');
   assert.ok(!ask('xue', '妳好', { aff: 30 })[1].content.includes('【避免重複】'), '沒有歷史就不列');
   assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('黑街口') && !c.farmLoreLines_('三娘她們呢', '', ['c1']).includes('工寮'), '夜襲前三娘在黑街口');
-  assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('不在酒館') && !c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('利滾利還不完'), '夜襲後在農場做工，舊條目不再帶');
+  assert.ok(c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('不在酒館') && !c.farmLoreLines_('三娘她們呢', '', ['c1', 'c4']).includes('利滾利還不完'), '夜襲後舊條目不再帶');
   assert.strictEqual(c.farmNoKidTalk_('白芷那孩子醫術好，那丫頭今天機靈，別人家的孩子'), '白芷她醫術好，她今天機靈，別人家的孩子');
   assert.strictEqual(c.farmNoKidTalk_('這兩個孩子沒少替妳操心，那群丫頭們真吵'), '她們沒少替妳操心，她們真吵');
   assert.ok(!/孩子|丫頭/.test(src.match(/const FARM_CARDS_ = \{[\s\S]*?\n\};/)[0] + src.match(/const FARM_LORE_ = \[[\s\S]*?\n\];/)[0]), '卡片、條目、溫晚棠人設沒有孩子丫頭');
@@ -1295,14 +1295,12 @@ test('小卡 head（誰的頭枕在誰哪裡）：照格式才算、她枕玩家
   const d = ctx.farmHeadAngle_({ action: 'sitting, looking at another' }, true, { card: { head: '玩家枕她的大腿' } });
   assert.strictEqual(d.action, 'sitting, looking at another');
 });
-test('Farm.html：第四章後農場有工寮，三娘住工寮（人在哪、聊天地點、工寮面板），之前在黑街', () => {
+test('Farm.html：工寮、姊妹們幫工已拿掉（2026-12-01）；三娘固定在黑街', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
-  assert.ok(/get where\(\) \{ return S && S\.story && S\.story\.guards \? 'shed' : 'black'; \}/.test(html));
-  assert.ok(/MAPS\.farm = buildFarm\(lv, shedOn\(\)\)/.test(html));
-  assert.ok(/st\.guards = 1;[^\n]*\n\s*MAPS\.farm = buildFarm\(S\.houseLv \|\| 1, true\)/.test(html));
-  assert.ok(/shed: \{ name: '工寮', title: '農場旁的工寮'/.test(html));
-  assert.ok(/if \(id === 'shed'\) return openShed\(say\);/.test(html));
-  assert.ok(!/id === 'black' && story\(\)\.guards/.test(html));
+  assert.ok(/scar: \{ name: '狄三娘', title: '刀疤三娘', kind: 'guest', where: 'black'/.test(html));
+  assert.ok(/MAPS\.farm = buildFarm\(lv\);/.test(html));
+  assert.ok(!/工寮|姊妹們|破廟|SIS_JOBS|sisJob|shedOn|openShed/.test(html));
+  assert.ok(/st\.guards = 1;/.test(html), '第四章完成的旗標沿用（三娘結婚、心事的條件）');
 });
 test('farmNoNames_：拼音／英文名字寫進 facing/embracing/hugging 換成 another', () => {
   const c = load();
@@ -1409,12 +1407,8 @@ test('審查 PR10-12（2026-12-01）：害羞垂眼不改鏡頭、親妳一下�
   /* 第一人稱：坐在／躺在鏡頭旁邊會多畫一個人 */
   assert.strictEqual(ctx.farmNoViewerBody_('sitting next to viewer, pressed close to viewer, smiling, leaning toward viewer'), 'smiling, leaning toward viewer');
 });
-test('審查 PR10-12（2026-12-01）：工寮不壓在大溫泉上；上一回合的穿著只在同一天同一地點接著穿', () => {
+test('審查 PR10-12（2026-12-01）：上一回合的穿著只在同一天同一地點接著穿', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
-  const m = /var SHED = \{ x: (\d+), y: (\d+), w: (\d+), h: (\d+)/.exec(html), sp = /SPRING\.x0 = big \? (\d+) : \d+; SPRING\.y0 = big \? (\d+) : \d+; SPRING\.x1 = big \? (\d+) : \d+; SPRING\.y1 = big \? (\d+)/.exec(html);
-  const sh = { x0: +m[1], y0: +m[2], x1: +m[1] + +m[3] - 1, y1: +m[2] + +m[4] }, bg = { x0: +sp[1] - 1, y0: +sp[2] - 1, x1: +sp[3] + 1, y1: +sp[4] + 1 };   /* 工寮含門前小路那一排；溫泉含外圈 */
-  assert.ok(sh.x1 < bg.x0 || sh.x0 > bg.x1 || sh.y1 < bg.y0 || sh.y0 > bg.y1, '工寮和大溫泉重疊');
-  assert.ok(/clearUnderBuildings\(\); if \(M && M\.id === 'farm' && !VISIT\) M = MAPS\.farm;/.test(html), '第四章蓋工寮要收回底下的擺設');
   assert.ok(/function lastWear\(st, id\) \{[^\n]*t\.d === S\.day && \(!t\.p \|\| t\.p === String\(chatPlace\(id\)\)\.slice\(0, 12\)\)/.test(html));
   assert.ok(/p: String\(chatPlace\(id\)\)\.slice\(0, 12\) \}\);/.test(html));
 });
