@@ -99,6 +99,26 @@ const fn = (body) => new Function(H + body);
     S.avatar.gender = 'f'; eq(T.gx('這位姑娘'), '這位姑娘', '女主角不換');
   `));
 
+  { /* 新功能小紙條：老玩家登入後跳一次、關掉不再跳；新玩家不跳 */
+    const g = await game({ day: 40 });
+    try {
+      await g.page.waitForFunction(() => /桃源鎮有新鮮事/.test(document.getElementById('panel').innerText), null, { timeout: 15000 });
+      const txt = await g.page.evaluate(() => document.getElementById('panel').innerText);
+      assert.ok(!/成人/.test(txt), '不提成人模式');
+      await g.page.waitForTimeout(600); await g.page.click('[data-close]');
+      assert.strictEqual(await g.page.evaluate(() => window.__T.S().newsSeen), '2026-12a');
+      await g.page.waitForTimeout(9000);
+      assert.ok(!/桃源鎮有新鮮事/.test(await g.page.evaluate(() => document.getElementById('veil').hidden ? '' : document.getElementById('panel').innerText)), '看過不再跳');
+      pass++; console.log('ok  新功能小紙條：老玩家跳一次、不提成人模式、關掉不再跳');
+    } catch (e) { fail++; console.log('FAIL 新功能小紙條\n  ' + String(e.message || e).split('\n')[0]); }
+    await g.close();
+    const g2 = await game({ day: 2 });
+    await g2.page.waitForTimeout(9000);
+    const shown = await g2.page.evaluate(() => !document.getElementById('veil').hidden && /桃源鎮有新鮮事/.test(document.getElementById('panel').innerText));
+    if (shown) { fail++; console.log('FAIL 新玩家不該跳新功能小紙條'); } else { pass++; console.log('ok  新玩家（前三天）不跳新功能小紙條'); }
+    await g2.close();
+  }
+
   console.log('\n' + pass + ' 項通過，' + fail + ' 項失敗');
   process.exit(fail ? 1 : 0);
 })();

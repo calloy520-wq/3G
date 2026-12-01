@@ -3556,6 +3556,7 @@
     if (b.dataset.leave === 'go') return doLeave();
     if (b.dataset.festopen) return openFestival();
     if (b.dataset.backup) return openBackup();
+    if (b.dataset.news) return openNews();
     if (b.dataset.bkexport) { bkExport(); return b.dataset.bkexport === 'conflict' ? null : openBackup('已經存成檔案了，請到手機的「下載」或「檔案」找。'); }
     if (b.dataset.bkpick) { var fi = document.getElementById('bkFile'); if (fi) fi.click(); return; }
     if (b.dataset.bkimport === 'yes') return bkApply();
@@ -5686,8 +5687,25 @@
   }
   /* 新手小提示（Alsea 2026-12-01 新手前三天）：在對的時機跳一句、每句一輩子只出一次（S.tips），彼此至少隔 9 秒，有視窗開著就等 */
   var TIP_AT = 0;
+  /* 🆕 新功能小紙條（2026-12 這批上線）：老玩家登入後看一次就好；新玩家（前三天）不跳，序章結束直接記成看過 */
+  var NEWS_VER = '2026-12a';
+  function openNews() {
+    S.newsSeen = NEWS_VER; save();
+    var L = [
+      ['📒', '任務簿', '主線、今天的委託、大家的小心願，都在選單「任務簿」；釘一件在畫面上方，就不怕忘。'],
+      ['🎊', '節慶', '過節可以帶自己種的、做的東西去：中秋比收成、七夕比手巧，應景的拿頭名。熟人也會提前來約妳。'],
+      ['🌧', '天氣', '下雨天田會自己喝飽水，冬天偶爾下雪；鎮上的人也會聊起天氣。'],
+      ['🐝', '動物與新作物', '雞舍多了蠶架、牧場多了蜂箱；小麥能磨成麵粉，做包子、麵條、蜂蜜蛋糕。'],
+      ['💞', '戀人的日常', '成了戀人或成親後，她們每天會有自己的小日常，也會偷偷想妳。'],
+      ['💾', '存檔備份', '選單「存檔備份」可以把進度另存一份，換手機也安心。']
+    ];
+    showPanel('<h2>🆕 桃源鎮有新鮮事</h2><p>這陣子鎮上熱鬧了不少，大家都在等妳回來看看：</p>' +
+      L.map(function (x) { return '<p><b>' + x[0] + ' ' + x[1] + '</b><br><span class="pr">' + x[2] + '</span></p>'; }).join('') +
+      '<div class="btns"><button class="main" type="button" data-close>知道了，去逛逛</button></div>', true);
+  }
   function tipTick() {
     if (!S.intro || VISIT || !veil.hidden || now - TIP_AT < 9) return;
+    if (S.newsSeen !== NEWS_VER && S.day > 3 && now > 6) { TIP_AT = now; return openNews(); }
     var T = S.tips = S.tips || {}, crops = CROP_KEYS.some(function (k) { return (S.bag[k] || 0) > 0; });
     var wet = Object.keys(S.plots).some(function (k) { return S.plots[k].wet; });
     var list = [
@@ -5706,7 +5724,7 @@
   function showIntro() {
     var p = INTRO[introAt];
     if (!p) {
-      introAt = -1; S.intro = 1; gstate('mayor').met = true; mayorBonus('intro'); lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
+      introAt = -1; S.intro = 1; S.newsSeen = NEWS_VER; gstate('mayor').met = true; mayorBonus('intro'); lockPanel = false; closePanel(); refreshHud(); save(); cloudSave('force');
       toast(newYearGoal() ? '先到門外的田裡鋤地、播種，再去鎮上廣場過新春吧！' : '先到門外的田裡鋤地、播種、澆水吧！', 5000); TIP_AT = now - 3; return;
     }
     if (p.look) return openLookPicker(true);
