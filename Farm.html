@@ -73,7 +73,7 @@
 
   .keys { position: fixed; left: 12px; bottom: 12px; font-size: 12px; line-height: 1.6; color: var(--paper); text-shadow: 0 1px 2px rgba(0,0,0,0.7); max-width: 230px; pointer-events: none; }
   .toast { position: fixed; left: 50%; top: calc(84px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: rgba(47, 36, 24, 0.9);
-    color: var(--paper); padding: 7px 14px; border-radius: 4px; font-size: 14px; pointer-events: none; opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+    color: var(--paper); padding: 7px 14px; border-radius: 4px; font-size: 14px; pointer-events: none; opacity: 0; transition: opacity 0.2s; width: max-content; max-width: calc(100vw - 24px); text-align: center; line-height: 1.5; }   /* 新手試玩：長提示在手機上被左右切掉，改成可換行 */
   .toast.show { opacity: 1; }
 
   .veil[hidden] { display: none; }
@@ -6391,7 +6391,7 @@
 
   /* ---------- HUD ---------- */
   var toastEl = document.getElementById('toast'), toastTimer = 0, GOAL_KEY = null;
-  function toast(msg) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800); }
+  function toast(msg) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, Math.min(4500, 1800 + Math.max(0, String(msg).length - 20) * 60)); }   /* 長的提示多停一下才看得完 */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function refreshHud() {
     var d = dateParts();
