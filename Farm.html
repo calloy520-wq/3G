@@ -1532,7 +1532,7 @@
       var cred = lotCredit(id), first = story().step === 'c2_shop' && !Object.keys(S.shops || {}).length && L.price <= 20000, lock = S.debt > 0 && !cred && !first;
       return showPanel('<h2>' + L.name + '（待售）</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>鋪面大小 ' + Math.round(L.size * 100) + '%・最多放 ' + shopCap(id) + ' 件貨。買下來就能開店，每天早上自動結算收入。</p>' +
         '<p>售價 <b class="num">' + fmtMoney(L.price) + '</b>，身上有 ' + fmtMoney(S.money) + '。</p>' +
-        (cred ? '<p class="pr">鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。</p>' : lock && story().step === 'c2_shop' && !Object.keys(S.shops || {}).length ? '<p class="pr">程婉：「這間太大，府裡賒不起。先從廣場攤位或西街小鋪做起吧。」</p>' : lock ? '<p class="pr">牙人：「姑娘還欠著鎮長府的帳吧？先把帳還清，再來談生意。」</p>' : '') +
+        (cred ? '<p class="pr">鎮長府的空鋪：鋪面錢先記在帳上，' + (S.debt > 0 ? '跟安家錢一起' : '') + '慢慢還（不收利息）。</p>' : lock && story().step === 'c2_shop' && !Object.keys(S.shops || {}).length ? '<p class="pr">程婉：「這間太大，府裡賒不起。先從廣場攤位或西街小鋪做起吧。」</p>' : lock ? '<p class="pr">牙人：「姑娘還欠著鎮長府的帳吧？先把帳還清，再來談生意。」</p>' : '') +
         '<div class="btns"><button type="button" data-close>離開</button><button class="main" type="button" data-lotbuy="' + id + '"' + (!cred && (lock || S.money < L.price) ? ' disabled' : '') + '>' + (cred ? '賒下鋪面開店' : '買下鋪面') + '</button></div>', true);
     }
     var T = SHOP_TYPES[sh.type], n = stockCount(sh), last = sh.last;
@@ -2496,13 +2496,13 @@
     });
   }
   function storyC2() {
-    var st = story();
+    var st = story(), paid = S.debt <= 0;   /* 試玩：釣魚賺得快，第一章完就整筆還清了；開場別再說三串、別再說「跟安家錢一起還」 */
     cutscene([
-      { title: '第二章　第一桶金', t: '三串銅錢，叮叮噹噹地放到了程婉桌上。' },
-      { who: 'mayor', t: '不是說了不急嗎？……妳這麼拚，是打定主意要留在桃源鎮了吧。' },
+      { title: '第二章　第一桶金', t: paid ? '隔天一早，程婉把妳請到鎮長府，桌上還擺著妳昨天還清的那疊帳。' : '三串銅錢，叮叮噹噹地放到了程婉桌上。' },
+      { who: 'mayor', t: paid ? '十貫錢，一下子就還清了。……妳這麼拚，是打定主意要留在桃源鎮了吧。' : '不是說了不急嗎？……妳這麼拚，是打定主意要留在桃源鎮了吧。' },
       { who: 'me', t: '嗯。這裡是我想待下去的地方。' },
       { who: 'mayor', t: '那就別只種田了，埋沒了妳那些稀奇古怪的點子。鎮上的空鋪面是鎮長府的，閒著也是積灰。' },
-      { who: 'mayor', t: '公款不能再借妳，可鋪子是府裡的——先給妳開張，鋪面錢記在帳上，跟安家錢一起慢慢還。' },
+      { who: 'mayor', t: '公款不能再借妳，可鋪子是府裡的——先給妳開張，鋪面錢記在帳上，' + (paid ? '開張後再慢慢還。' : '跟安家錢一起慢慢還。') },
       { who: 'me', t: '（開店……！上輩子學的那些東西，總算派得上用場了。）' },
       { who: 'mayor', t: '（壓低聲音）別跟別人說我這麼好說話。' }
     ], function () { st.step = 'c2_shop'; toast('📜 到鎮上的空鋪面開店，鋪面錢可以先賒'); });
@@ -3899,7 +3899,7 @@
   }
   function ensureQuests() {
     if (S.quests && S.quests.day === S.day) return;
-    var seq = 0, r = function () { var x = Math.sin(S.day * 12.9898 + (seq++) * 78.233) * 43758.5453; return x - Math.floor(x); }, s = seasonIdx(), pool = ['fish_crucian', 'fish_carp', 'fish_grass'], been = S.been || {};
+    var seq = 0, r = function () { var x = Math.sin(S.day * 12.9898 + (seq++) * 78.233) * 43758.5453; return x - Math.floor(x); }, s = seasonIdx(), pool = ['fish_crucian', 'fish_carp', 'fish_grass'].filter(function (k) { return FISH.some(function (f) { return f.k === k && f.seasons.indexOf(s) >= 0; }); }), been = S.been || {};   /* 試玩：春天委託要草魚，可是草魚只有夏天釣得到 */
     ['chicken', 'cow', 'sheep'].forEach(function (k) { if (S.animals.some(function (a) { return a.kind === k; })) pool.push(ANIMALS[k].product); });   /* 蛋奶毛：先養了那種動物才出 */
     (BUGS_BY_SEASON[s] || []).forEach(function (k) { pool.push(k); });
     CROP_KEYS.forEach(function (k) { if (!CROPS[k].rare && CROPS[k].seasons.indexOf(s) >= 0) pool.push(k, k); });
