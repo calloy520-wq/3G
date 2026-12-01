@@ -2064,6 +2064,7 @@
     else if (f.key === 'laba') body = '<div class="btns"><button class="main" type="button" data-fest="laba">去醫館喝臘八粥</button></div>';
     else if (f.key === 'eve') body = '<div class="btns"><button class="main" type="button" data-fest="eve">回家吃年夜飯</button></div><p class="pr">家裡的妻子和同伴都會一起，大家好感 +5。</p>';
     if (f.key === 'newyear') { var gv = datable(); body += festDone('newyear_give') ? '<p class="pr">今年的紅包發完了。</p>' : gv.length ? '<h3>🧧 換妳發紅包</h3><div class="btns"><button type="button" data-fest="give"' + (S.money >= gv.length * 200 ? '' : ' disabled') + '>發給 ' + gv.length + ' 位熟人（每包 200 文，共 ' + fmtMoney(gv.length * 200) + '）</button></div><p class="pr">好感 20 以上的人一人一包，各 +3。</p>' : ''; }
+    body += festBringHtml(f);
     showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + ivHtml + body + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   var RID = null;
@@ -2089,7 +2090,7 @@
     }
     if (k === 'riddle') { var l = [0, 1, 2, 3, 4, 5].sort(function () { return Math.random() - 0.5; }).slice(0, 3); RID = { list: l, i: 0, ok: 0 }; return riddleStep(); }
     if (k === 'dragon') {
-      var crew = joinedIds().length + (S.spouses || []).length, power = 2 + crew * 1.5 + Math.random() * 6, place = power >= 12 ? 1 : power >= 8 ? 2 : power >= 5 ? 3 : 4;
+      var crew = joinedIds().length + (S.spouses || []).length, power = 2 + crew * 1.5 + Math.random() * 6 + (festDone('dragon_bring') ? 2 : 0), place = power >= 12 ? 1 : power >= 8 ? 2 : power >= 5 ? 3 : 4;
       var prize = [0, 3000, 1500, 600, 0][place]; S.money += prize; S.bag.m_zongzi = (S.bag.m_zongzi || 0) + 5; if (place === 1) S.rep = (S.rep || 0) + 5; festMark('dragon'); refreshHud(); save();
       banner(place === 1 ? '🐉 龍舟賽冠軍！' : '🚣 龍舟賽第 ' + place + ' 名', (prize ? '賞金 ' + fmtMoney(prize) + '・' : '') + '粽子 ×5');
       return openFestival(place === 1 ? '妳的隊伍一路領先，衝過終點時全鎮歡聲雷動！' : place <= 3 ? '差一點點！但大家都划得很開心。' : '划到一半船轉了個圈……下次再來吧！');
@@ -2102,6 +2103,41 @@
       if (!fam.length) return openFestival('一個人吃年夜飯……鎮長程婉敲門送來一盤餃子：「一個人過年太冷清了，來，一起吃吧。」');
       return eventPanel(eiv ? eiv.id : fam[0], 'newyear', '除夕・年夜飯', fam.map(function (id) { return CAST[id].name; }).join('、') + '圍著桌子，舉杯說：「新年快樂！」' + (eiv ? '<br>' + CAST[eiv.id].name + '坐在妳旁邊，悄悄替妳夾了一塊最大的魚：「……年年有餘。」' : '') + '<br><br>（大家好感 +5' + (eiv ? '，' + CAST[eiv.id].name + '再 +4' : '') + '，體力回滿。）');
     }
+  }
+  /* 節慶帶東西參加（Alsea 2026-12-01）：每個節慶一年可以帶一樣東西去，用背簍裡現成的物品；應景的拿頭名，越值錢名次越好 */
+  var FEST_BRING = {
+    newyear: { h: '🎁 帶年禮去鎮長府拜年', who: 'mayor', ok: function (g) { return g.kind === 'dish' || g.kind === 'craft'; }, best: ['f_niangao', 'h_hcake', 'h_dumpling', 'honey', 'k_candle'], say: ['程婉收下年禮，笑著回了一個小紅包：「有心了，新年大吉。」', '程婉打開年禮直點頭：「做得真好，今年妳一定順順利利。」', '程婉驚喜地拍手：「這年禮太講究了！來，壓歲錢包大一點。」'] },
+    lantern: { h: '🏮 帶東西參加花燈評比', who: 'mayor', ok: function (g, k) { return g.kind === 'craft' || k === 'bug_firefly' || k === 'flower'; }, best: ['k_lantern', 'bug_firefly', 'k_candle'], say: ['評審點點頭：「心意到了，送妳一碗湯圓。」', '花燈掛上燈架，路過的人都停下來看。', '妳的燈一掛上去，整條街都亮了！評審當場判了頭名。'] },
+    dragon: { h: '🫔 帶吃的給龍舟隊加油', who: 'smith', ok: function (g) { return g.kind === 'dish'; }, best: ['m_zongzi', 'h_dragontonic', 'h_hongshao', 'h_mutpot'], say: ['划手們吃完拍拍肚子：「有力氣了！」', '划手們吃得一乾二淨，嗓門都大了。', '划手們捧著碗大喊：「吃了這個，今天非拿頭名不可！」'] },
+    qixi: { h: '🧵 帶手工參加乞巧比巧', who: 'seed', ok: function (g, k) { return g.kind === 'craft' || k === 'silk'; }, best: ['k_sachet', 'k_hanky', 'k_quilt', 'silk', 'k_hairpin'], say: ['姑娘們傳著看：「手真巧呢。」', '大家圍過來看妳的手工，直說要拜妳為師。', '比巧的姑娘們全都服了，織女娘娘也要誇妳一句巧手！'] },
+    moon: { h: '🌾 帶收成參加豐收評比', who: 'ranch', ok: function (g, k) { return g.kind === 'crop' || g.kind === 'animal' || ['honey', 'chestnut', 'pear', 'm_mooncake'].indexOf(k) >= 0; }, best: ['melon', 'm_mooncake', 'honey', 'rice', 'chestnut'], say: ['評審掂了掂：「不錯，今年辛苦了。」', '評審嚐了一口直點頭：「這收成，看得出用心。」', '評審舉起來給大家看：「今年的豐收頭名，就是她！」'] },
+    laba: { h: '🥣 帶食材加進臘八粥', who: 'doctor', ok: function (g, k) { return ['rice', 'chestnut', 'taro', 'berry', 'honey', 'corn', 'wheat', 'pear', 'herb', 'flour'].indexOf(k) >= 0; }, best: ['chestnut', 'honey', 'berry', 'rice'], say: ['白芷把它倒進大鍋：「多一樣，就多一分暖。」', '白芷攪了攪大鍋：「這樣熬出來更香了，謝謝妳。」', '白芷嚐了一口，難得笑開了：「今年的臘八粥，是我熬過最好的一鍋。」'] },
+    eve: { h: '🍲 帶一道菜上年夜飯', who: '', ok: function (g) { return g.kind === 'dish'; }, best: ['f_niangao', 'h_dumpling', 'h_hongshao', 'h_dongpo', 'h_crab'], say: ['菜一上桌，大家就動筷子了。', '大家吃得直說好，盤子很快就見底了。', '這道菜一端上桌，全桌都叫好：「年年有餘、步步高升！」'] }
+  };
+  function festBringTier(fk, k) { var b = FEST_BRING[fk], g = GOODS[k]; if (!b || !g) return 0; if (b.best.indexOf(k) >= 0) return 3; return !b.ok(g, k) ? 0 : g.sell >= 300 ? 2 : 1; }
+  function festBringHtml(f) {
+    var b = FEST_BRING[f.key]; if (!b) return '';
+    if (festDone(f.key + '_bring')) return '<p class="pr">' + b.h.slice(2) + '：今年帶過了。</p>';
+    var have = Object.keys(S.bag || {}).filter(function (k) { return S.bag[k] > 0 && festBringTier(f.key, k); }).sort(function (x, y) { return festBringTier(f.key, y) - festBringTier(f.key, x) || GOODS[y].sell - GOODS[x].sell; }).slice(0, 8);
+    var tip = '應景的：' + b.best.filter(function (k) { return GOODS[k]; }).map(function (k) { return GOODS[k].name; }).join('、') + '（拿頭名）；其他越值錢名次越好。';
+    return '<h3>' + b.h + '（可不帶）</h3>' + (have.length ? '<div class="btns" style="flex-wrap:wrap">' + have.map(function (k) { return '<button type="button" data-fbring="' + k + '">' + itemIc(k) + ' ' + GOODS[k].name + (festBringTier(f.key, k) === 3 ? '⭐' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">背簍裡還沒有合適的東西。</p>') + '<p class="pr">' + tip + '</p>';
+  }
+  function festBring(k) {
+    var f = festToday(), b = f && FEST_BRING[f.key], t = b ? festBringTier(f.key, k) : 0;
+    if (!t || !(S.bag[k] > 0) || festDone(f.key + '_bring')) return openFestival();
+    S.bag[k]--;
+    var prize = [0, 150, 400, 800][t], gain = [0, 2, 3, 5][t], notes = [];
+    S.money += prize; if (t === 3) S.rep = (S.rep || 0) + 2;
+    var host = b.who && CAST[b.who] && gstate(b.who).met ? b.who : '';
+    if (host) { addAff(host, gain); notes.push(CAST[host].name + '好感 +' + gain); }
+    if (f.key === 'eve') { var fam = (S.spouses || []).map(function (x) { return x.id; }).concat(joinedIds()).filter(function (v, i, a) { return a.indexOf(v) === i && CAST[v]; }); fam.forEach(function (id) { addAff(id, gain); }); if (fam.length) notes.push('家人好感各 +' + gain); }
+    var iv = festInv(); if (iv && iv.id !== host) { addAff(iv.id, 2); notes.push(CAST[iv.id].name + '在旁邊替妳鼓掌，好感 +2'); }
+    if (f.key === 'lantern' && t === 1) { S.bag.f_tangyuan = (S.bag.f_tangyuan || 0) + 1; notes.push('湯圓 ×1'); }
+    if (f.key === 'laba') { S.bag.herb = (S.bag.herb || 0) + t; notes.push('白芷回贈草藥 ×' + t); }
+    festMark(f.key + '_bring'); refreshHud(); save();
+    var rank = ['', '參加獎', '佳作', '頭名'][t];
+    banner('🎊 ' + f.name + '・' + rank, '賞 ' + fmtMoney(prize) + (t === 3 ? '・名聲 +2' : ''));
+    return openFestival('妳帶了' + GOODS[k].name + '去。' + b.say[t - 1] + '（' + rank + '，賞 ' + fmtMoney(prize) + (notes.length ? '；' + notes.join('；') : '') + (f.key === 'dragon' && !festDone('dragon') ? '；等一下的龍舟賽划得更快' : '') + '）');
   }
   function festDate(arg) {
     var a = arg.split(':'), ev = a[0], id = a[1], f = festToday(); if (!f || festDone(f.key) || !CAST[id]) return openFestival();
@@ -3410,6 +3446,7 @@
     if (b.dataset.mepose && ME_POSES[b.dataset.mepose]) return drawMePose(b.dataset.mepose);
     if (b.dataset.fest) return festDo(b.dataset.fest);
     if (b.dataset.fdate) return festDate(b.dataset.fdate);
+    if (b.dataset.fbring) return festBring(b.dataset.fbring);
     if (b.dataset.rans !== undefined && RID) { var rr = RIDDLES[RID.list[RID.i]], good = Number(b.dataset.rans) === rr.ok; if (good) RID.ok++; RID.i++; toast(good ? '猜對了！' : '答案是「' + rr.a[rr.ok] + '」'); return riddleStep(); }
     if (b.dataset.tmake) return makeTool(b.dataset.tmake);
     if (b.dataset.dbuy) {

@@ -1853,6 +1853,16 @@ test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標�
   assert.ok(/\{ m: '對了，今天是新春！[^']*廣場[^']*' \}/.test(html), '序章里長提醒去廣場');
 });
 
+test('Farm.html：節慶帶東西參加（七個節慶都有、應景物品都是真的、一年一次、龍舟加油有效）', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
+  const blk = html.slice(html.indexOf('var FEST_BRING = {'), html.indexOf('function festBringTier'));
+  ['newyear', 'lantern', 'dragon', 'qixi', 'moon', 'laba', 'eve'].forEach(k => assert.ok(new RegExp('\\n    ' + k + ': \\{ h: ').test(blk), k));
+  const keys = [...blk.matchAll(/best: \[([^\]]*)\]/g)].flatMap(m => m[1].match(/'[a-z_]+'/g).map(x => x.slice(1, -1)));
+  keys.forEach(k => assert.ok(new RegExp('\'' + k + '\'|GOODS\\.' + k + ' =|h_\'? ?\\+ ?k|' + k.replace(/^[hkm]_/, '') + ':').test(html), '物品存在：' + k));
+  assert.ok(/festDone\(f\.key \+ '_bring'\)/.test(html) && /festMark\(f\.key \+ '_bring'\)/.test(html), '一年一次');
+  assert.ok(/festDone\('dragon_bring'\) \? 2 : 0/.test(html), '龍舟加油');
+  assert.ok(/body \+= festBringHtml\(f\);/.test(html) && /dataset\.fbring\) return festBring/.test(html));
+});
 test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換日前記下邀約、存檔相容）', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var INVITE_FESTS = \['lantern', 'qixi', 'moon', 'eve'\];/.test(html));
