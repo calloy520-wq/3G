@@ -982,7 +982,7 @@ function farmChat(name, genId, message, ctx) {
     farmWorld_(c.gender),
     (tier === 3 ? '她現在對玩家懷有敵意：只回一句話、15 字以內，冷冷地把玩家打發走，不要括號動作描寫。' : tier ? '她現在對玩家沒有好感：回得簡短冷淡，1～2 句、60 字以內，不接受任何邀約；' : '') + '用繁體中文、照角色口吻回覆，' + (tier ? '' : hlen[0]) + (tier === 3 ? '' : '每次回覆一定要有一段全形括號，寫她此刻的動作、神情或周圍情景（例如：（她別過臉，耳根悄悄紅了）），讓畫面看得見；') + '括號裡是旁白，一律用「她」稱呼角色自己，不要寫「我」。' + (tier === 3 ? '' : FARM_VARY_RULE_),
     '好感度越高越親近；好感是負的代表她討厭玩家（-1～-10 冷淡、-11～-20 討厭、-21～-30 敵意），態度照這個來，不會因為一兩句好話就變親近。' + (sorry ? FARM_SORRY_RULE_ : tier ? FARM_COLD_RULE_ : '') + FARM_ROMANCE_RULE_(c.adult, c.gender, c.heat) + '不要跳出角色，不要說自己是 AI。',
-    '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，400 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '","card":' + FARM_CARD_SPEC_ + (farmChatMode_(c.mode) !== 'chat' ? ',"ok":true 或 false（她這回合有沒有答應／接受玩家的邀約或親近；半推半就但最後順著玩家＝true，拒絕、推開、躲開、改天再說＝false）' : '') + '}'
+    '只輸出 JSON：{"reply":"角色的回覆","mood":"' + moods.join('|') + ' 選一個","affinity":-3 到 5 的整數（玩家這句話讓角色多開心）,"summary":"整合後的長期記憶，400 字內：玩家說過的重要事、約定、喜好、兩人關係進展","scene":"這一刻的畫面，英文 Danbooru 標籤 4～10 個，逗號分隔：地點、姿勢、動作（例如 tavern, sitting, holding cup, night, candlelight），不要寫髮色' + (c.adult === true ? '' : '，不要裸露') + '","card":' + FARM_CARD_SPEC_ + ',"ok":true、false 或 null（玩家這句有邀約、親近或身體接觸的要求時，她有沒有答應：半推半就但最後順著玩家＝true，拒絕、推開、躲開、改天再說＝false；只是聊天沒有這類要求＝null）' + '}'
   ].join('\n');
   const user = [
     c.place ? '你現在的地點與情境：' + String(c.place).slice(0, 120) + '（回覆要符合這個情境；這是這段聊天開始的地方，如果最近的對話裡你們已經一起走去別處，就照新的地點演，場景小卡的 where 也寫新地點）' : '',
@@ -1019,7 +1019,7 @@ function farmChat(name, genId, message, ctx) {
   if (!isFinite(delta)) delta = sorry ? 0 : 1;
   delta = Math.max(-3, Math.min(sorry ? 3 : tier ? 1 : 5, delta));   /* 討厭時一般聊天最多 +1，道歉最多 +3 */
   const newSummary = String(out && out.summary || summary).trim().slice(0, 400);
-  const ok = farmChatMode_(c.mode) === 'chat' ? null : out && typeof out.ok === 'boolean' ? out.ok : null;
+  const ok = out && typeof out.ok === 'boolean' ? out.ok : null;   /* 閒聊時硬要親近也會判定（Alsea 2026-12-01：低好感硬來要看得出被拒絕） */
   return { reply: reply, mood: mood, affinity: delta, summary: newSummary, scene: scene, card: card, ok: ok };
 }
 
