@@ -4177,11 +4177,14 @@
         { who: 'narr', t: '曲子停了。後樓傳來一聲很輕的嘆氣。三個人互看一眼，誰也沒說破。' }],
       feast: [{ title: '香凝閣家宴', t: '成親後的第一個晚上，四個人把妳拉回了香凝閣。小桃早就擺好一桌菜。' },
         { who: 'meier', t: '晚棠姊坐上座！今天\u2060妳最大嘛～' },
-        { who: 'madam', t: '吵死了。……香凝，彈一曲。' },
-        { who: 'xiangning', t: '彈哪一首？' },
-        { who: 'madam', t: '《歸鄉》。改過結尾的那個。' },
+        { who: 'madam', t: '吵死了。……香凝，彈一曲。《歸鄉》，改過結尾的那個。' },
+        { who: 'xiangning', t: '（撥了撥弦）好。……以前總覺得這首太冷清，今晚不會了。' },
         { who: 'lengyue', t: '（替妳倒了酒，難得先開口）……以後常回來。' },
         { who: 'xiaotao', t: '（端上最後一道湯，被媚兒拉著坐下）小桃也、也可以一起吃嗎？……那我要坐妳旁邊！' },
+        { who: 'meier', t: '坐嘛坐嘛～今天沒有客人，只有一家人。' },
+        { who: 'lengyue', t: '……湯要涼了。（默默把最大塊的肉夾進小桃碗裡）' },
+        { who: 'xiaotao', t: '（眼眶紅紅的）……謝謝月兒姊。' },
+        { who: 'xiangning', t: '（看著滿桌的人，輕輕笑了）這樣真好。' },
         { who: 'madam', t: '（團扇擋著臉）她說的是我們家。' }]
     }[k];
     if (!L) return;
@@ -4189,7 +4192,7 @@
       H[k] = S.day; if (k === 'last') { H.x = H.x || S.day; H.t = H.t || S.day; }
       storyDone('香凝閣：' + HALL_NAME[k]); save();
       if (k === 'feast') { var fam = ['xiangning', 'meier', 'lengyue']; fam.concat(['madam', 'xiaotao']).forEach(function (x) { addAff(x, 3, false); }); sharedMemo(['madam'].concat(fam, ['xiaotao']), '香凝閣家宴', '（成親後五個人在香凝閣辦了一桌家宴，小桃也上桌，香凝彈了改過結尾的《歸鄉》）');
-        SPA_WITH = fam; eventPanel('madam', 'feast', '🏮 香凝閣家宴', '溫晚棠、沈香凝、蘇媚兒、冷月，還有被拉上桌的小桃，一桌人吃到月亮上來。（好感各 +3）', '<button class="main" type="button" data-close>好</button>'); SPA_WITH = []; return; }
+        eventPanel('madam', 'feast', '🏮 香凝閣家宴', '溫晚棠、沈香凝、蘇媚兒、冷月，還有被拉上桌的小桃，一桌人吃到月亮上來。（好感各 +3）', null, 'cg/feast.jpg'); return; }
       openNpc('courtesan');
     });
   }
@@ -4787,9 +4790,9 @@
     if (at) place = at.place;
     return { style: artStyleSel(), heat: heatSel(), view: viewMode(), place: place, time: d.season + '天 ' + (at && at.time || clockText()), story: cut + '【' + String(title || '').replace(/<[^>]*>/g, '') + '】' + String(text || '').replace(/<[^>]*>/g, '').replace(/（[^）]*(邀請|下一步|選單|現在可以)[^）]*）/g, ''), summary: st.mem ? st.mem.summary : '', turns: st.mem ? st.mem.turns : [], married: !!st.married, others: at ? (at.others || []).filter(function (x) { return x !== id && CAST[x]; }).slice(0, PARTY_MAX - 1) : WED_WITH ? [WED_WITH] : ev === 'bed' ? SPA_WITH.filter(function (x) { return x !== id; }).slice(0, PARTY_MAX - 1) : ev === 'spring' ? SPA_WITH.concat(spaNow()).filter(function (x, i, a) { return x !== id && a.indexOf(x) === i; }).slice(0, PARTY_MAX - 1) : [] };
   }
-  function eventPanel(id, ev, title, text, btns) {
-    var g = CAST[id], img = genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
-    var draw = imgOn() && HAS_GAS;
+  function eventPanel(id, ev, title, text, btns, fixed) {   /* fixed：預先畫好的固定事件圖（assets/ 底下的路徑），不即時生圖 */
+    var g = CAST[id], img = fixed ? ROOT + fixed : genImg(id, g.moods.indexOf('shy') >= 0 ? 'shy' : 'smile');
+    var draw = !fixed && imgOn() && HAS_GAS;
     showPanel('<h2>' + title + '</h2><div id="evPic" style="text-align:center;margin:4px 0 8px"><img src="' + img + '" alt="" title="點一下放大" style="max-width:100%;max-height:44vh;border-radius:6px;border:1.5px solid #d4bf94">' +
       (draw ? '<p class="pr" id="evWait">（畫圖中，約 10～20 秒）</p>' : '') + '</div><p>' + text + '</p><div class="btns">' + (btns || '<button class="main" type="button" data-close>好</button>') + '</div>', true);
     if (!draw) return;
