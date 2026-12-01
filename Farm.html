@@ -819,10 +819,10 @@
   function stamMax() { return 100 + (S.vigor || 0) * 10 + (spouseIs('doctor') ? 20 : 0) + Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10 + stamBonus(); }
   /* 其他提高體力上限的路：農耕 5、10 級各 +10；每種補品第一次吃 +5；每個節慶第一次參加 +5 */
   function stamHtml() {
-    var lv = skillLv('farm'), hv = Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10, rows = [['基本', 100], ['強身散（醫館）' + (S.vigor || 0) + '／3', (S.vigor || 0) * 10], ['房子（三合院起）', hv], ['娶白芷', spouseIs('doctor') ? 20 : 0], ['農耕 5、10 級', (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0)], ['補品 ' + Object.keys(S.tonic || {}).length + '／4 種', Object.keys(S.tonic || {}).length * 5], ['節慶初體驗 ' + Object.keys(S.festUp || {}).length + '／' + FEST_KEYS.length, Object.keys(S.festUp || {}).length * 5]];
+    var lv = skillLv('farm'), hv = Math.max(0, Math.min(3, (S.houseLv || 1) - 2)) * 10, rows = [['基本', 100], ['家裡的廂房（鎮主建設）', S.town && S.town.rooms ? 10 : 0], ['強身散（醫館）' + (S.vigor || 0) + '／3', (S.vigor || 0) * 10], ['房子（三合院起）', hv], ['娶白芷', spouseIs('doctor') ? 20 : 0], ['農耕 5、10 級', (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0)], ['補品 ' + Object.keys(S.tonic || {}).length + '／4 種', Object.keys(S.tonic || {}).length * 5], ['節慶初體驗 ' + Object.keys(S.festUp || {}).length + '／' + FEST_KEYS.length, Object.keys(S.festUp || {}).length * 5]];
     return '<details class="tip stamx"><summary><b>💪 體力上限 ' + stamMax() + '</b> <span class="more">▾</span></summary><ul class="perks">' + rows.map(function (r) { return '<li class="' + (r[1] ? 'got' : '') + '">' + r[0] + '　+' + r[1] + '</li>'; }).join('') + '</ul></details>';
   }
-  function stamBonus() { var lv = skillLv('farm'); return (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Object.keys(S.tonic || {}).length * 5 + Object.keys(S.festUp || {}).length * 5; }
+  function stamBonus() { var lv = skillLv('farm'); return (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Object.keys(S.tonic || {}).length * 5 + Object.keys(S.festUp || {}).length * 5 + (S.town && S.town.rooms ? 10 : 0); }
   function farmCost(tool) { var lv = skillLv('farm'); if (tool === 'seed') return lv >= 2 ? 0 : 1; if (tool === 'hoe') return lv >= 5 ? 1 : 2; if (tool === 'can') return lv >= 8 ? 0 : 1; return 1; }
   function tradeRate() { return (1 + 0.03 * (skillLv('trade') - 1)) * (S.tech && S.tech.abacus ? 1.05 : 1) * (spouseIs('qiandau') ? 1.1 : 1); }
   function openSkills() {
@@ -1897,7 +1897,7 @@
   var STORY_POP = { c2_debt: 10, c2_shop: 10, c3_wait: 25, c3_tasting: 25, c4_wait: 50, c4_fight: 50, c5_wait: 80, c5_case: 80, c6_deeds: 130, end: 300 };
   function townPop() {
     var st = story();
-    return Math.round(120 + (S.rep || 0) * 2 + Object.keys(S.shops || {}).length * 25 + deedCount() * 40 + (STORY_POP[st.step] || 0) + (hasTech('ad') ? 20 : 0) + (S.smith ? 15 : 0) + ((S.houseLv || 1) >= 5 ? 50 : 0) + (S.spouses || []).length * 2);
+    return Math.round(120 + (S.rep || 0) * 2 + Object.keys(S.shops || {}).length * 25 + deedCount() * 40 + (STORY_POP[st.step] || 0) + (hasTech('ad') ? 20 : 0) + (S.smith ? 15 : 0) + ((S.houseLv || 1) >= 5 ? 50 : 0) + townWorkPop() + (S.spouses || []).length * 2);
   }
   function popRate() { return 0.8 + townPop() / 600; }
   function shopEventRate(id) { var st = story(); return (st.step === 'c3_tasting' ? 0.6 : 1) * (st.fame ? 1.2 : 1) * popRate(); }
@@ -1976,6 +1976,34 @@
       banner('📜 支線完成', '錢夫人、錢寶兒好感 +10');
       storyPanel({ place: '醉月酒館裡，錢金鈴坐在桌邊打算盤記帳，錢寶兒端著茶盤嘴硬臉紅', time: '傍晚', others: ['qiandau'] }, 'qianmom', 'feast', '梨樹下的母女', '黃金樓沒了，錢家母女在醉月酒館重新開始。<br><br>（錢夫人、錢寶兒可以認識、邀請、結婚了。）', 'cg/qian.webp');
     });
+  }
+  /* 鎮主建設（後期花錢，草案 2026-12-01）：當上鎮主後在鎮長府出錢蓋，每項一次，蓋好有一段小戲＋小加成；人口加成會讓店裡客人、租金變多 */
+  var TOWN_WORKS = {
+    bridge: { name: '修溪口石橋', price: 60000, pop: 30, desc: '鎮口那座木橋一下雨就淹，改成石橋。鎮上人口 +30',
+      lines: [{ who: 'narr', t: '石橋完工那天，鎮上的人都跑來走第一趟。' }, { who: 'mayor', t: '妳倒下的地方，就在這座橋邊。……往後不管誰倒在這裡，過橋的人都看得見了。' }, { who: 'me', t: '那就在橋頭留盞燈吧。' }, { who: 'mayor', t: '（笑了）好。燈油錢，鎮長府出。' }] },
+    school: { name: '蓋學堂', price: 120000, pop: 50, desc: '鎮上的孩子有地方念書，司徒雪來當先生。鎮上人口 +50',
+      lines: [{ who: 'narr', t: '學堂開課第一天，司徒雪拿著羽扇站在講台上，台下坐滿了孩子。' }, { who: 'xue', t: '「學而時習之」……後面那位，別睡。' }, { who: 'xiaotao', t: '（坐在最後一排，舉手）先、先生！小桃也可以學寫字嗎？想把海寫得更像一點……' }, { who: 'xue', t: '當然可以。……這一課，就從「海」字教起。' }] },
+    clinic: { name: '擴建醫館', price: 150000, pop: 40, desc: '醫館多兩間病房、一個藥圃。鎮上人口 +40，以後累倒了看診不收錢',
+      lines: [{ who: 'cuiwei', t: '阿芷阿芷！藥圃好大！我可以在旁邊種野莓嗎？' }, { who: 'doctor', t: '……種一排就好。（轉向妳）病房夠了，藥也夠了。' }, { who: 'doctor', t: '所以妳以後累倒，診金不收。……但我還是會罵妳，這個不能免。' }] },
+    stage: { name: '廣場戲台', price: 250000, pop: 80, desc: '節慶廣場蓋一座戲台，香凝閣的三位常來演。鎮上人口 +80',
+      lines: [{ who: 'narr', t: '戲台落成那晚，廣場點滿了燈籠。' }, { who: 'xiangning', t: '這首是古曲。……作者說，要獻給蓋這座戲台的人。' }, { who: 'meier', t: '嘛～台子好大！人家可以轉三圈都不會掉下去！' }, { who: 'lengyue', t: '……今晚我也上台。只舞一回。' }] },
+    rooms: { name: '家裡加蓋廂房', price: 100000, pop: 0, desc: '每位家人都有自己的房間，大家睡得更好。體力上限 +10', home: true,
+      lines: [{ who: 'narr', t: '新廂房蓋好了，一人一間，窗口都朝著院子。' }, { who: 'me', t: '大家挑挑看喜歡哪一間？' }, { who: 'narr', t: '結果那天晚上，大家還是擠在同一間吃宵夜，聊到很晚才各自回房。' }] }
+  };
+  function townWorkPop() { var n = 0; Object.keys(TOWN_WORKS).forEach(function (k) { if (S.town && S.town[k]) n += TOWN_WORKS[k].pop; }); return n; }
+  function townWorkRows() {
+    if (!story().lord) return '';
+    return '<h3>🏗 鎮主建設</h3><p class="pr">鎮子是妳的了，錢就花在大家身上吧。每項蓋一次。</p>' + Object.keys(TOWN_WORKS).map(function (k) {
+      var w = TOWN_WORKS[k], done = S.town && S.town[k], noFam = w.home && !spouseIds().length;
+      return '<div class="row"><span class="nm">' + (done ? '✅ ' : '') + w.name + '<br><span class="pr">' + (done ? '已完工・' : fmtMoney(w.price) + '・') + w.desc + (noFam && !done ? '（成親後才蓋）' : '') + '</span></span>' +
+        (done ? '' : '<button type="button" data-twork="' + k + '"' + (S.money >= w.price && !noFam ? '' : ' disabled') + '>出錢蓋</button>') + '</div>';
+    }).join('');
+  }
+  function buildTownWork(k) {
+    var w = TOWN_WORKS[k];
+    if (!w || !story().lord || (S.town && S.town[k]) || S.money < w.price || (w.home && !spouseIds().length)) return openNpc('mayor');
+    S.money -= w.price; S.town = S.town || {}; S.town[k] = S.day; S.rep = (S.rep || 0) + 5; refreshHud(); cloudSave('force');
+    cutscene([{ title: '🏗 ' + w.name, t: '工匠們忙了好些天，終於完工了。' }].concat(w.lines), function () { banner('🏗 ' + w.name + '完工！', w.desc.split('。').pop() || '聲望 +5'); openNpc('mayor', w.name + '完工了。鎮上的人都在說妳的好話。'); });
   }
   function storyEnding() {
     var st = story(), sp = spouseIds()[0];
@@ -2714,7 +2742,11 @@
     if (!d.festUp || typeof d.festUp !== 'object') d.festUp = {};   /* 第一次參加過的節慶 */
     if (!d.festGo || typeof d.festGo !== 'object') d.festGo = {};
     if (!d.festInv || typeof d.festInv !== 'object' || !d.festInv.key) d.festInv = null;
+<<<<<<< Updated upstream
     d.festLog = Array.isArray(d.festLog) ? d.festLog.filter(function (x) { return x && FESTS[x.k] && typeof x.t === 'string'; }).slice(-40) : [];   /* 節慶回憶 */   /* 節慶邀約：{ key, id, yr } */   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
+=======
+    if (!d.town || typeof d.town !== 'object' || Array.isArray(d.town)) d.town = {};   /* 鎮主建設：{ 項目: 完工那天 } */   /* 節慶邀約：{ key, id, yr } */   /* 今年參加過的節慶（錯過寄信用） */   /* 海邊曬鹽池 */
+>>>>>>> Stashed changes
     if (!d.springClear && d.debris) { for (var cy = 13; cy <= 21; cy++) for (var cx = 26; cx <= 38; cx++) delete d.debris[cy * FW + cx]; d.springClear = 1; }   /* 溫泉旁的雜物清空一次 */
     if (!Array.isArray(d.inventions)) d.inventions = [];   /* 🔮 智能合成的自創配方 */
     d.inventions = d.inventions.map(fixInvention).filter(Boolean).slice(-60); d.inventions.forEach(regInvention);
@@ -3194,7 +3226,7 @@
     var faintFee = 0;
     if (!fainted) S.stamina += Math.min(30, Math.floor(elegance() / 10) * 5);
     var bedNote = '', bwN = String(S.bedWith || '').split(',').filter(function (x) { return CAST[x]; }); if (bwN.length && !fainted) { S.stamina += 20; bedNote = '<p>🛏 ' + bwN.map(function (x) { return CAST[x].name; }).join('、') + '在妳身邊醒來，替妳理了理頭髮。（體力 +20）</p>'; } S.bedWith = '';
-    if (fainted) { faintFee = spouseIs('doctor') ? 0 : Math.min(S.money, 300); S.money -= faintFee; if (!S.metDoctor) { S.metDoctor = true; S.faintMeet = true; } }
+    if (fainted) { faintFee = spouseIs('doctor') || (S.town && S.town.clinic) ? 0 : Math.min(S.money, 300); S.money -= faintFee; if (!S.metDoctor) { S.metDoctor = true; S.faintMeet = true; } }
     var withered = 0;
     var happy = happiestYesterday();
     var loveNotes = loveDaily(bwN, happy);
@@ -3483,6 +3515,7 @@
     if (b.dataset.storyact === 'c5') return storyC5Win();
     if (b.dataset.storylog) return openStoryLog();
     if (b.dataset.deed) return buyDeed(b.dataset.deed);
+    if (b.dataset.twork) return buildTownWork(b.dataset.twork);
     if (b.dataset.leave === 'stay') return closePanel();
     if (b.dataset.leave === 'go') return doLeave();
     if (b.dataset.festopen) return openFestival();
@@ -3754,7 +3787,7 @@
     if (id === 'tavern' && stp === 'c1_food') body = '<div class="btns"><button class="main" type="button" data-storyact="c1"' + (fishCount() >= 3 && (S.bag.cabbage || 0) >= 2 ? '' : ' disabled') + '>把吃的交給燕紅綾（魚 ' + fishCount() + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）</button></div>' + body;
     if (id === 'mayor' && stp === 'c3_tasting') body = '<div class="btns"><button class="main" type="button" data-storyact="c3"' + (modernFood() >= 5 ? '' : ' disabled') + '>舉辦試吃會（現代料理／飲品 ' + modernFood() + '／5）</button></div>' + body;
     if (id === 'mayor' && stp === 'c4_fight') body = '<div class="btns"><button class="main" type="button" data-storyact="c4">帶同伴去守店！</button></div>' + body;
-    if (id === 'mayor' && (stp === 'c6_deeds' || stp === 'end')) body = deedRows() + body;
+    if (id === 'mayor' && (stp === 'c6_deeds' || stp === 'end')) body = deedRows() + townWorkRows() + body;
     if (id === 'mayor') body += handsRow();
     if (id === 'mayor' && stp === 'c5_case') body = '<div class="btns"><button class="main" type="button" data-storyact="c5"' + (S.money >= 5000 && gstate('mayor').aff >= 40 ? '' : ' disabled') + '>繳 5 貫保證金，請鎮長寫信（好感 ' + gstate('mayor').aff + '／40）</button></div>' + body;
     if (id === 'black') body = haggleBtn(id, true) + body;

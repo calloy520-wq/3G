@@ -1900,6 +1900,17 @@ test('Farm.html：節慶邀約（每季一個、20 位都有邀約台詞、換�
   assert.ok(/data-fest="give"/.test(html) && /festMark\('newyear_give'\)/.test(html), '新春：玩家發紅包');
 });
 
+test('Farm.html 鎮主建設：當上鎮主才出現、每項一次、存檔相容、人口加成', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  const tw = html.slice(html.indexOf('var TOWN_WORKS = {'), html.indexOf('function townWorkPop()'));
+  ['bridge', 'school', 'clinic', 'stage', 'rooms'].forEach(k => assert.ok(new RegExp('\\n    ' + k + ': \\{ name:').test(tw), k));
+  assert.ok(/if \(!story\(\)\.lord\) return '';/.test(html), '鎮主才有');
+  assert.ok(/d\.town = \{\};/.test(html), 'migrate');
+  assert.ok(/townWorkPop\(\) \+/.test(html), '人口');
+  assert.ok(/if \(b\.dataset\.twork\) return buildTownWork/.test(html));
+  assert.ok(!/姑娘/.test(tw), '台詞不叫姑娘（男主角也通）');
+});
+
 test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒、第四章不用先有同伴、等待期也有目標', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   assert.ok(/var DEBT_C2 = 3000;/.test(html));
