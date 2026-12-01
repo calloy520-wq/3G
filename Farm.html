@@ -5511,7 +5511,26 @@
     }).join('') + '</div>';
     var info = HAS_GAS ? '<p class="pr">玩家：<b>' + esc(CLOUD.name) + '</b>・桃源鎮人口 ' + townPop() + ' 人。睡覺時存進雲端，平常每幾分鐘自動備份。</p>' : '<p class="pr">試玩版：進度存在這台裝置的瀏覽器裡。桃源鎮人口 ' + townPop() + ' 人。</p>';
     var inbox = HAS_GAS && S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '';
-    showPanel('<h2>選單</h2>' + grid + inbox + info + '<div class="btns"><button type="button" data-close>關閉</button>' + (HAS_GAS ? '<button type="button" data-logout="1">換玩家</button>' : '') + '<button class="danger" type="button" data-reset="ask">重新開始</button></div>', true);
+    var naiQ = HAS_GAS ? '<p class="pr" id="naiQuota">🎨 NovelAI 剩餘：查詢中…</p>' : '';
+    showPanel('<h2>選單</h2>' + grid + inbox + info + naiQ + '<div class="btns"><button type="button" data-close>關閉</button>' + (HAS_GAS ? '<button type="button" data-logout="1">換玩家</button>' : '') + '<button class="danger" type="button" data-reset="ask">重新開始</button></div>', true);
+    if (HAS_GAS) showNaiQuota();
+  }
+  /* 選單裡的 NovelAI 剩餘量：伺服器查帳號用量（不生圖、不花錢），這邊再快取 2 分鐘 */
+  var NAIQ = { t: 0, r: null };
+  function naiQuotaText(r) {
+    if (!r || !r.ok) return '🎨 NovelAI 剩餘：' + esc(r && r.err || '暫時讀不到');
+    var pct = function (n) { return Math.round(Number(n) * 10) / 10; };
+    var low = r.images < r.min;
+    return '🎨 NovelAI 剩餘：<b' + (low ? ' style="color:var(--cinnabar)"' : '') + '>約 ' + Number(r.images).toLocaleString() + ' 張</b>（免費 ' + pct(r.free) + '%' + (r.extra ? '＋額外 ' + pct(r.extra) + '%' : '') + '）・Anlas ' + Number(r.anlas).toLocaleString() + (low ? '<br>低於 ' + r.min + ' 張，V5 生圖會先暫停' : '');
+  }
+  function showNaiQuota() {
+    var el = document.getElementById('naiQuota');
+    if (!el) return;
+    if (NAIQ.r && Date.now() - NAIQ.t < 120000) { el.innerHTML = naiQuotaText(NAIQ.r); return; }
+    google.script.run.withSuccessHandler(function (r) {
+      NAIQ = { t: Date.now(), r: r };
+      var e = document.getElementById('naiQuota'); if (e) e.innerHTML = naiQuotaText(r);
+    }).withFailureHandler(function () { var e = document.getElementById('naiQuota'); if (e) e.innerHTML = naiQuotaText(null); }).farmNaiQuota();
   }
   document.getElementById('menuBtn').addEventListener('click', openMenu);
   function openPicker() {

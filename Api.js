@@ -281,22 +281,28 @@ function buildNaiPayload_(params) {
   };
 }
 
-// V5 剩餘額度：讀 user/data 的 subscription.usage（percent 免費＋purchasedPercent 額外），快取 5 分鐘；讀不到也當作不足
-function naiQuotaImages_(key) {
-  const cache = CacheService.getScriptCache(), hit = cache.get('nai_quota');
-  if (hit !== null && hit !== undefined && hit !== '') return Number(hit);
-  let n = -1;
+// V5 剩餘額度：讀 user/data 的 subscription.usage（percent 免費＋purchasedPercent 額外），快取 5 分鐘
+// 回傳 { ok, free, extra, images, anlas }；讀不到時 ok:false、images:-1（生圖端當作不足）
+function naiQuotaInfo_(key) {
+  const cache = CacheService.getScriptCache(), hit = cache.get('nai_quota_info');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  let q = { ok: false, free: 0, extra: 0, images: -1, anlas: 0 };
   try {
     const res = UrlFetchApp.fetch(NAI_USER_URL_, { method: 'get', headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true });
     if (res.getResponseCode() === 200) {
-      const u = ((JSON.parse(res.getContentText()) || {}).subscription || {}).usage;
-      if (u && !u.isNegative && (isFinite(Number(u.percent)) || isFinite(Number(u.purchasedPercent)))) n = Math.floor(((Number(u.percent) || 0) + (Number(u.purchasedPercent) || 0)) * NAI_PER_PERCENT_);
-      else if (u && u.isNegative) n = 0;
+      const sub = (JSON.parse(res.getContentText()) || {}).subscription || {}, u = sub.usage, t = sub.trainingStepsLeft || {};
+      const anlas = (Number(t.fixedTrainingStepsLeft) || 0) + (Number(t.purchasedTrainingSteps) || 0);
+      if (u && u.isNegative) q = { ok: true, free: 0, extra: 0, images: 0, anlas: anlas };
+      else if (u && (isFinite(Number(u.percent)) || isFinite(Number(u.purchasedPercent)))) {
+        const free = Number(u.percent) || 0, extra = Number(u.purchasedPercent) || 0;
+        q = { ok: true, free: free, extra: extra, images: Math.floor((free + extra) * NAI_PER_PERCENT_), anlas: anlas };
+      }
     }
-  } catch (e) { n = -1; }
-  cache.put('nai_quota', String(n), 300);
-  return n;
+  } catch (e) {}
+  cache.put('nai_quota_info', JSON.stringify(q), 300);
+  return q;
 }
+function naiQuotaImages_(key) { return naiQuotaInfo_(key).images; }
 function naiQuotaOk_(key) { return naiQuotaImages_(key) >= NAI_MIN_IMAGES_; }
 
 // 生圖：回傳 { base64: 'data:image/png;base64,...', seed, width, height }

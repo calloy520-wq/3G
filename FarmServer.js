@@ -1815,6 +1815,14 @@ function farmSetInventIcon(name, id, dataUrl, pin) {
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
+// 選單顯示 NovelAI 剩餘量：只查帳號用量（user/data，不花錢、不生圖），金鑰留在伺服器；快取 5 分鐘
+function farmNaiQuota() {
+  let key;
+  try { key = getNovelAIKey_(); } catch (e) { return { ok: false, err: '沒有設定 NovelAI 金鑰' }; }
+  const q = naiQuotaInfo_(key);
+  if (!q.ok) return { ok: false, err: '暫時讀不到' };
+  return { ok: true, free: q.free, extra: q.extra, images: q.images, anlas: q.anlas, min: NAI_MIN_IMAGES_ };
+}
 // 只回傳這位玩家自己的發明圖示 { 代號: 圖 }
 function farmGetInventIcons(name) {
   const nm = farmCleanName_(name);

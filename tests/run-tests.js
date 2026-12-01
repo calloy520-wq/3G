@@ -1428,3 +1428,16 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   assert.strictEqual(d.others[0].outfit, 'nude');
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
+
+test('farmNaiQuota 回傳剩餘張數，不洩漏金鑰', () => {
+  const c = load({ PropertiesService: props({ NAI_API_KEY: 'secret-k' }), Utilities: util, UrlFetchApp: { fetch: () => resp(500, '') }, quota: 50 });
+  const r = c.farmNaiQuota();
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.images, Math.floor(50 * 1695 / 98));
+  assert.strictEqual(r.min, 200);
+  assert.ok(JSON.stringify(r).indexOf('secret-k') < 0);
+});
+test('farmNaiQuota 沒金鑰或讀不到時 ok:false', () => {
+  assert.strictEqual(load({ PropertiesService: props({}), UrlFetchApp: { fetch: () => resp(500, '') } }).farmNaiQuota().ok, false);
+  assert.strictEqual(load({ PropertiesService: props({ NAI_API_KEY: 'k' }), UrlFetchApp: { fetch: () => resp(500, '') }, quota: 'fail' }).farmNaiQuota().ok, false);
+});
