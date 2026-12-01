@@ -1872,6 +1872,9 @@
     S.tech = S.tech || {}; S.tech[k] = true; gainXp('craft', 30); var up = researchAff(t); refreshHud(); cloudSave('force');
     researchScene(k, function () { banner('⚙️ 發明成功！', t.name + '：' + t.desc + up); openKitchen(t.name + '完成了' + up + '。'); });
   }
+  /* 當季鮮貨（作物平衡草案 2026-12-01）：自己種的這季作物放店裡，客人搶著買，賣價 1.5 倍；過季的照原價 */
+  var FRESH_RATE = 1.5;
+  function freshRate(k) { var c = CROPS[k]; return c && c.seasons.indexOf(seasonIdx()) >= 0 ? FRESH_RATE : 1; }
   /* 早上結算：客人數 = 店種基本客人 × 鋪面大小 × 定價 × 聲望 × 經商等級 × 掌櫃 × 當天手氣 */
   function shopsMorning() {
     var notes = [], total = 0;
@@ -1880,15 +1883,15 @@
       if (sh.mgr && !canMgr(sh.mgr)) sh.mgr = '';
       var novel = Object.keys(sh.stock).some(function (k) { return GOODS[k].modern && sh.stock[k] > 0; }) ? 1.3 : 1;
       var cust = Math.round(T.base * LOTS[id].size * P2.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv('trade') - 1)) * mgrBonus(sh) * novel * (hasTech('ad') ? 1.25 : 1) * (0.8 + Math.random() * 0.4) * shopEventRate(id));
-      var keys = Object.keys(sh.stock).filter(function (k) { return sh.stock[k] > 0; }), sold = 0, income = 0;
+      var keys = Object.keys(sh.stock).filter(function (k) { return sh.stock[k] > 0; }), sold = 0, income = 0, fresh = 0, freshN = 0;
       while (cust > 0 && keys.length) {
         var k = keys[Math.floor(Math.random() * keys.length)];
-        sh.stock[k]--; sold++; cust--; income += Math.round(GOODS[k].sell * P2.m * (hasTech('abacus') ? 1.1 : 1) * (spouseIs('qianmom') ? 1.2 : 1));
+        sh.stock[k]--; sold++; cust--; var fr = freshRate(k), one = Math.round(GOODS[k].sell * fr * P2.m * (hasTech('abacus') ? 1.1 : 1) * (spouseIs('qianmom') ? 1.2 : 1)); income += one; if (fr > 1) { fresh += one; freshN++; }
         if (!sh.stock[k]) { delete sh.stock[k]; keys = keys.filter(function (x) { return x !== k; }); }
       }
-      sh.last = { sold: sold, income: income, day: S.day };
+      sh.last = { sold: sold, income: income, day: S.day }; if (fresh) addStat('shopFresh', fresh);
       total += income;
-      notes.push(T.ic + ' ' + shopName(id) + (sold ? '：賣出 ' + sold + ' 件，進帳 ' + fmtMoney(income) : '：沒貨可賣，記得上架') + (sh.mgr ? '（掌櫃 ' + CAST[sh.mgr].name + '）' : ''));
+      notes.push(T.ic + ' ' + shopName(id) + (sold ? '：賣出 ' + sold + ' 件，進帳 ' + fmtMoney(income) + (freshN ? '（當季鮮貨 ' + freshN + ' 件賣得好）' : '') : '：沒貨可賣，記得上架') + (sh.mgr ? '（掌櫃 ' + CAST[sh.mgr].name + '）' : ''));
     });
     if (total) { S.money += total; addStat('shopIncome', total); gainXp('trade', Math.max(1, Math.floor(total / 120))); }
     return notes;

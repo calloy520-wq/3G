@@ -1981,3 +1981,12 @@ test('Farm.html 任務簿與角色支線：20 位都有兩個心願（第二個�
   assert.ok(load().FARM_EVENT_SCENES_ ? true : /\n  side: \{ outfit: '', expr:/.test(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8')), '伺服器有 side 場景');
 });
 
+
+test('Farm.html 當季鮮貨：店裡賣這季的作物 1.5 倍，過季和非作物照原價', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/var FRESH_RATE = 1\.5;/.test(html));
+  const m = html.match(/function freshRate\(k\) \{[^\n]*\}/); assert.ok(m, '有 freshRate');
+  const fr = new Function('CROPS', 'seasonIdx', 'FRESH_RATE', m[0] + '; return freshRate;')({ cabbage: { seasons: [0] }, melon: { seasons: [1] } }, () => 0, 1.5);
+  assert.strictEqual(fr('cabbage'), 1.5); assert.strictEqual(fr('melon'), 1); assert.strictEqual(fr('egg'), 1);
+  assert.ok(/var fr = freshRate\(k\), one = Math\.round\(GOODS\[k\]\.sell \* fr \*/.test(html), '早上店裡結算有乘上去');
+});
