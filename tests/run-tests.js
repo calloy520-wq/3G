@@ -1952,5 +1952,7 @@ test('Farm.html 任務簿與角色支線：20 位都有兩個心願（第二個�
   assert.ok(/addEventListener\('click', openQuestBook\)/.test(html));
   assert.ok(/\|\| sideCheck\(id, 1\)\);/.test(html) && /\|\| sideCheck\(id\); \}/.test(html), '送東西的支線接進「有劇情可以看」');
   assert.ok(/ids\.map\(sideReadyOf\)\.filter\(Boolean\)/.test(html), '牽手到了地點有按鈕');
+  assert.ok(/storyPanel\(\{ place: place, fresh: true, others: others\.slice\(0, PARTY_MAX - 1\)[^\n]*, id, 'side', /.test(html) && /var KEEP_EV = \{[^}]*side: '心願'/.test(html), '完成畫一張回憶圖、收進相簿「📌 事件」');
+  assert.ok(load().FARM_EVENT_SCENES_ ? true : /\n  side: \{ outfit: '', expr:/.test(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8')), '伺服器有 side 場景');
 });
 

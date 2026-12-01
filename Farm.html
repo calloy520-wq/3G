@@ -4901,11 +4901,15 @@
     if (S.track === 'side:' + k) S.track = '';
     storyDone('支線　' + q.name + '（' + CAST[id].name + '）');
     cloudSave('force');
-    var hand = !!q.hand;
+    var hand = !!q.hand, prize = CAST[id].name + '好感 +5' + (q.with ? '、' + CAST[q.with].name + '好感 +3' : '') + '、聲望 +' + (q.rep || 1) + (q.gift ? '、' + GOODS[q.gift[0]].name + ' ×' + q.gift[1] : '') + (q.money ? '、' + fmtMoney(q.money) : '');
+    /* 回憶圖（2026-12-01）：完成後照遊戲流程（劇情原文 → 導演 → 生圖）畫一張，收進相簿「📌 事件」；同框的是台詞裡出場的其他人 */
+    var others = [];
+    if (q.with) others.push(q.with);
+    q.lines.forEach(function (x) { if (CAST[x[0]] && x[0] !== id && others.indexOf(x[0]) < 0) others.push(x[0]); });
+    var place = hand ? HAND_SPOTS[q.hand][2] : '照上面劇情原文裡的地點（和玩家現在人在哪無關）';
     cutscene(lines, function () {
       refreshHud();
-      banner('🌸 支線完成', CAST[id].name + '好感 +5' + (q.with ? '、' + CAST[q.with].name + '好感 +3' : '') + '、聲望 +' + (q.rep || 1) + (q.gift ? '、' + GOODS[q.gift[0]].name + ' ×' + q.gift[1] : '') + (q.money ? '、' + fmtMoney(q.money) : ''));
-      if (!hand) openGeneral(id);
+      storyPanel({ place: place, fresh: true, others: others.slice(0, PARTY_MAX - 1), time: q.night ? '晚上' : '' }, id, 'side', '🌸 ' + q.name, esc(q.lines[q.lines.length - 1][1]) + '<br><br>（' + prize + '）', null, hand ? null : '<button class="main" type="button" data-general="' + id + '">回去找' + CAST[id].name + '</button>');
     });
   }
   /* ---------- 角色劇情：不自動彈出。有劇情可看時頭上冒「！」，打開聊天按「📖 有劇情可以看」才播；錯過會一直留著，看過的可以重看 ---------- */
@@ -5424,7 +5428,7 @@
       };
     });
   }
-  var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意', lantern: '元宵', qixi: '七夕', moon: '中秋', newyear: '除夕' };
+  var KEEP_EV = { wedding: '成親', heart60: '心事', heart80: '心意', side: '心願', lantern: '元宵', qixi: '七夕', moon: '中秋', newyear: '除夕' };
   /* 相簿：這位角色畫過的圖（本機），可以放大、選一張當立繪，或回到原本立繪 */
   var ALBUM = [];
   function openAlbum(id, tab) {
