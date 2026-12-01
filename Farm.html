@@ -2484,7 +2484,7 @@
     d.tool = 'seed';
     if (typeof d.mediateDay !== 'number') d.mediateDay = -99;
     if (d.affY != null && typeof d.affY !== 'object') delete d.affY;
-    d.hands = Math.max(0, Math.min(3, Math.floor(Number(d.hands) || 0)));   /* 僱的短工人數 0～3 */   /* 晨報「昨天最開心的人」的前一天好感快照；沒有就下個早上開始記 */
+    d.hands = Math.max(0, Math.min(3, Math.floor(Number(d.hands) || 0))); if (typeof d.handsN !== 'number') d.handsN = 0;   /* 僱的短工人數 0～3 */   /* 晨報「昨天最開心的人」的前一天好感快照；沒有就下個早上開始記 */
     if (['std', 'bold', 'max'].indexOf(d.heat) < 0) d.heat = 'std';
     if (!d.been || typeof d.been !== 'object') { d.been = {}; if (d.beach) d.been.beach = 1; if (d.hill) d.been.hill = 1; if (d.map) d.been[d.map] = 1; }   /* 去過的地圖：舊存檔照海邊、後山的紀錄補 */   /* 成人模式尺度膠囊（標準／大膽／全開），舊存檔＝標準 */
     if (!d.known || typeof d.known !== 'object') d.known = {};
@@ -2707,6 +2707,7 @@
     if (t === 's') return fieldAction(f.x, f.y);
     if (!VISIT && getT(P.x, P.y) === 's' && 'SXLnwEBUkCTNRZMQVJhIYPZ'.indexOf(t) < 0) return fieldAction(P.x, P.y);   /* 前面沒東西可做、腳下是田：處理腳下這格 */
     if (M.id === 'village' && festToday() && f.x >= FEST_AT.x - 1 && f.x <= FEST_AT.x + 2 && f.y >= FEST_AT.y - 1 && f.y <= FEST_AT.y + 1) return openFestival();   /* 點廣場中間的節慶攤（元宵晚上是燈謎攤） */
+    var hi = handAt(f.x, f.y); if (hi >= 0) return toast(HAND_NAMES[hi] + '：「' + HAND_TALK[hi][(S.day + Math.floor(S.minutes / 60)) % 3] + '」');
     var tprop = techPropAt(f.x, f.y); if (tprop) return toast(tprop.say);   /* 研發後多出來的水車、堆肥堆、帳桌、招牌 */
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined && M.decoList[M.deco[idx(f.x, f.y)]].stall && !stallOpen()) { /* 收攤的位置是空地 */ } else
     if (M.deco && M.deco[idx(f.x, f.y)] !== undefined) return tapDeco(M.decoList[M.deco[idx(f.x, f.y)]]);
@@ -2989,13 +2990,29 @@
   /* 短工（Alsea 2026-12-01，紅果穿越經典橋段）：在鎮長府僱逃難來的鎮民幫忙種田，一人一天 30 文——對她們是一家幾天的飯錢，對妳是零頭。
      每天早上先付工錢（錢不夠就少來幾個），每人 10 份力氣：收成 → 澆水 → 拔雜草；收下來的作物先補進收作物的店，剩的放背簍 */
   var HANDS_MAX = 3, HAND_WAGE = 30, HAND_PTS = 10;
-  var HAND_NAMES = ['阿桃嬸', '小滿', '秀娘'];
+  var HAND_NAMES = ['阿桃嬸', '小滿', '秀娘'], HAND_IMG = ['atao', 'xiaoman', 'xiuniang'];
+  var HAND_SPOT = [{ x: 11, y: 7 }, { x: 13, y: 7 }, { x: 15, y: 7 }];   /* 白天站在田北邊（以前出貨箱那排）；圖 assets/chibi/hands/<代號>.webp */
+  var HAND_TALK = [['菜都收好了，姑娘去忙吧！', '這籃最嫩，留給姑娘晚上煮。', '我家那口子說，從沒遇過這麼好的東家。'], ['水挑完啦！我力氣大著呢！', '姑娘，城裡的人都像妳這麼大方嗎？', '今天的工錢，我要給弟弟買雙新鞋！'], ['……田裡的草，拔乾淨了。', '姑娘種的菜，長得比別家好。', '謝謝姑娘收留我們。']];
+  function handsToday() { return S.handsDay === S.day && S.minutes >= 360 && S.minutes < 1080 ? Math.min(S.handsN || 0, HANDS_MAX) : 0; }
+  function handAt(x, y) { if (VISIT || !M || M.id !== 'farm') return -1; for (var i = 0; i < handsToday(); i++) if (HAND_SPOT[i].x === x && HAND_SPOT[i].y === y) return i; return -1; }
+  function drawHands() {
+    if (VISIT || !M || M.id !== 'farm') return;
+    for (var i = 0; i < handsToday(); i++) {
+      var key = 'hand_' + HAND_IMG[i]; if (!IMG[key]) { IMG[key] = new Image(); IMG[key].src = SRC[key] || ROOT + 'chibi/hands/' + HAND_IMG[i] + '.webp'; }
+      var im = IMG[key], bx = HAND_SPOT[i].x * TS + TS / 2, by = HAND_SPOT[i].y * TS + TS - 4, bob = Math.abs(Math.sin(now * 2 + i)) * 1.5, h = 56;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+      if (im.complete && im.naturalWidth) { var w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, bx - w / 2, by - h - bob, w, h); }
+      else { ctx.font = '24px serif'; ctx.textAlign = 'center'; ctx.fillText('🧑‍🌾', bx, by - 8); }
+      ctx.font = '10px serif'; var tw = ctx.measureText(HAND_NAMES[i]).width + 8;
+      ctx.fillStyle = 'rgba(92,62,36,0.85)'; ctx.fillRect(bx - tw / 2, by - h - 15 - bob, tw, 13); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(HAND_NAMES[i], bx, by - h - 5 - bob); ctx.textAlign = 'left';
+    }
+  }
   var HAND_SAY = ['三十文？姑娘，這夠我們一家吃三天了！', '姑娘心好，田交給我們，妳放心去鎮上忙。', '家裡孩子今天能吃上白米飯了，謝謝姑娘。', '工錢給得這麼爽快，鎮上找不到第二家。'];
   function handsMorning() {
     var want = Math.max(0, Math.min(HANDS_MAX, S.hands || 0)); if (!want) return '';
     var n = Math.min(want, Math.floor(S.money / HAND_WAGE));
     if (!n) return '身上的錢不夠付工錢，短工們今天沒來（一人一天 ' + HAND_WAGE + ' 文）。';
-    S.money -= n * HAND_WAGE;
+    S.money -= n * HAND_WAGE; S.handsDay = S.day; S.handsN = n;
     var pts = n * HAND_PTS, got = {}, h = 0, w = 0, c = 0, shelf = 0;
     Object.keys(S.plots).forEach(function (k) {
       var pl = S.plots[k]; if (pts <= 0 || !plotReady(pl)) return;
@@ -7055,7 +7072,7 @@
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) drawFarmTile(x, y);
       if (M.id === 'farm') {
         drawDecor(true); drawHouse(); drawBarnLike(COOP, '雞舍', '#7a5a3a'); drawBarnLike(BARN, '牛棚', '#7a5a3a'); drawGate(); drawDecor(false);
-        drawSpringBig(); drawTechProps(); drawAnimals(); drawFarmCompanions(); drawWalkers();
+        drawSpringBig(); drawTechProps(); drawAnimals(); drawHands(); drawFarmCompanions(); drawWalkers();
         drawLabel('田地', FIELD.x0, FIELD.y0 - 1); drawLabel('牧場', PASTURE.x0 + 1, PASTURE.y1 - 2); drawLabel('樹林', FOREST.x0, FOREST.y0 - 1);
       } else if (M.id === 'village') { drawVillage(); drawFestDeco(); drawFestCenter(); drawTownDeco(); drawTechProps(); drawWalkers(); drawSceneDoors(); }
       else if (M.id === 'hill') { drawHillBig(); drawWalkers(); }
