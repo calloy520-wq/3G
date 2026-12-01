@@ -1695,6 +1695,24 @@ function farmHairApart_(chars) {
 }
 /* 舌吻多人：每人自己的負面擋互親（樣張 9 張 0 張互親） */
 const FARM_KISS_CHAR_UC_ = 'kissing, french kiss, profile, facing another, looking at another, licking another';
+/* 多人補位的場面：看導演寫的場景與動作字（kiss 旗標優先） */
+function farmGroupKind_(d) {
+  const t = [d.scene, d.action, d.player_action].concat((d.others || []).map(function (o) { return o && o.action; })).join(' ').toLowerCase();
+  if (d.kiss || /\bkiss|kissing/.test(t)) return 'kiss';
+  if (/hot spring|onsen|bath|water|soak/.test(t)) return 'spa';
+  if (/\bbed\b|futon|lying|pillow|sheets/.test(t)) return 'bed';
+  return 'row';
+}
+/* 補位座標（第一個是主角她）：y 一律在 0.5～0.7（y<0.5 會被畫成後排小人）；x 彼此至少差 0.12，不然下面的「同一直線錯開」會把位置推亂 */
+function farmGroupSlots_(kind, n) {
+  const P = {
+    bed: [{ x: 0.45, y: 0.6 }, { x: 0.25, y: 0.65 }, { x: 0.75, y: 0.65 }, { x: 0.6, y: 0.5 }],
+    kiss: [{ x: 0.5, y: 0.6 }, { x: 0.35, y: 0.5 }, { x: 0.65, y: 0.5 }, { x: 0.8, y: 0.65 }],
+    spa: [{ x: 0.5, y: 0.5 }, { x: 0.25, y: 0.6 }, { x: 0.75, y: 0.6 }, { x: 0.38, y: 0.7 }]
+  }[kind];
+  if (P && n <= P.length) return P.slice(0, n).map(function (s) { return { x: s.x, y: s.y }; });
+  const row = []; for (let i = 0; i < n; i++) row.push({ x: 0.2 + 0.6 * i / (n - 1), y: 0.55 }); return row;
+}
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: farmGear_(charId, d.outfit, d), expression: d.expression || g.expr, action: d.action || '' };
@@ -1716,8 +1734,11 @@ function farmImgPrompt_(charId, d, third, look) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
-  /* 3 人以上有人沒給位置：NovelAI 會把她塞到後排，只剩一顆頭（實測 2026-12-01 四人同床的冷月）。沒位置的人照順序排成一列補上 */
-  if (chars.length >= 3 && chars.some(function (c) { return !c.center; })) { const used = chars.filter(function (c) { return c.center; }).map(function (c) { return c.center.x; }); const slots = chars.map(function (c, i) { return 0.2 + 0.6 * i / (chars.length - 1); }).filter(function (x) { return !used.some(function (u) { return Math.abs(u - x) < 0.1; }); }); chars.forEach(function (c) { if (!c.center) c.center = { x: slots.length ? slots.shift() : 0.5, y: 0.55 }; }); }
+  /* 3 人以上有人沒給位置：NovelAI 會把她塞到後排，只剩一顆頭（實測 2026-12-01 四人同床的冷月）。沒位置的人照場面補：床上左右夾著＋上方一位、親吻圍在她臉旁、溫泉圍一圈，其他才排一列（Alsea 2026-12-01：不要每張都像一排香腸） */
+  if (chars.length >= 3 && chars.some(function (c) { return !c.center; })) {
+    const slots = farmGroupSlots_(farmGroupKind_(d), chars.length);
+    chars.forEach(function (c) { if (c.center) return; const i = slots.findIndex(function (s) { return !chars.some(function (o) { return o.center && Math.abs(o.center.x - s.x) < 0.1 && Math.abs(o.center.y - s.y) < 0.1; }); }); c.center = i >= 0 ? slots.splice(i, 1)[0] : { x: 0.5, y: 0.55 }; });
+  }
   /* 兩人上下疊在同一條直線（x 相同）會被畫成上下兩格漫畫，導演偶爾還把兩人放在同一點：左右錯開。高度照導演給的不動（推倒時導演把上面的人放上面，以前這裡拉成同高就變成並躺） */
   if (!kissX) chars.forEach(function (c, i) { chars.slice(i + 1).forEach(function (o) { if (c.center && o.center && Math.abs(c.center.x - o.center.x) < 0.1) { const x = Math.min(Math.max(c.center.x, 0.3), 0.7); c.center = { x: x - 0.1, y: c.center.y }; o.center = { x: x + 0.1, y: o.center.y }; } }); });
   chars.forEach(function (c) { c.uc = c.male ? '' : FARM_IMG_YOUNG_UC_ + (kissX ? ', ' + FARM_KISS_CHAR_UC_ : ''); });

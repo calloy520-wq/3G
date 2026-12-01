@@ -47,6 +47,13 @@ test('括號旁白：玩家名字換成妳、她自己的名字換成她、括�
   assert.strictEqual(c.farmParenYou_('阿禾，別鬧。（她兩人並肩躺在床上，錢金鈴被阿禾緊緊摟在懷裡）', '阿禾', '錢金鈴', 'f'), '阿禾，別鬧。（兩人並肩躺在床上，她被妳緊緊摟在懷裡）');
   assert.strictEqual(c.farmParenYou_('嗯（她眼神專注地看向對方）', '阿禾', '程婉', 'm'), '嗯（她眼神專注地看向你）');
 });
+test('多人沒給位置：床上左右夾＋上方、溫泉圍一圈、親吻圍在臉旁，其他才排一列（不像一排香腸）', () => {
+  const c = load();
+  const at = sc => c.farmImgPrompt_('hongling', { scene: sc, others: [{ id: 'meier' }, { id: 'lengyue' }] }, true, '').chars.map(x => x.center.x + ',' + x.center.y).join(' ');
+  assert.strictEqual(at('on bed'), '0.45,0.6 0.25,0.65 0.75,0.65 0.6,0.5');
+  assert.strictEqual(at('hot spring'), '0.5,0.5 0.25,0.6 0.75,0.6 0.38,0.7');
+  assert.strictEqual(at('village square').split(' ').every(p => p.endsWith(',0.55')), true);
+});
 test('成親圖：固定喜堂、每人紅嫁衣、不加平常的招牌配件（兜帽）', () => {
   const c = load();
   const d = c.farmWedLock_({ scene: 'street', outfit: 'dark purple cloak', others: [{ id: 'lengyue', outfit: 'black dress' }] }, 'black', true);
@@ -1636,6 +1643,6 @@ test('牽手：最多 3 位、被牽的人不在原處、母女不一起親熱�
   assert.ok(/ids\.length >= PARTY_MAX\) return toast\('最多牽/.test(h));
   assert.ok(/return HAND\.ids\.length \? out\.filter\(function \(w\) \{ return !inHand\(w\.id\); \}\) : out;/.test(h));
   assert.ok(/indexOf\('qianmom'\) >= 0 && ids\.indexOf\('qiandau'\) >= 0\) return false;/.test(h));
-  assert.ok(/t\.g \? \{ u: '（她沒細說，只知道：'/.test(h));
+  assert.ok(/u: '（她沒細說，只知道：' \+ \(t\.g \?/.test(h));
   assert.ok(/handArrive\(\); fade = 1;/.test(h));
 });
