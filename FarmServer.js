@@ -275,6 +275,16 @@ function farmOutboxOk_(name, outId, items) {
   const a = Object.keys(items), b = Object.keys(e.items);
   if (a.length !== b.length || a.some(function (k) { return Number(e.items[k]) !== items[k]; })) throw new Error('寄件內容對不上');
 }
+/* 這筆交易換來的東西（tradegot，mid 'r'+交易代號）是否已經寄給自己：信箱裡還有，或存檔的 mailSeen 已經記著收過 */
+function farmGotTrade_(name, id) {
+  const key = 'r' + id;
+  let list = [];
+  try { list = JSON.parse(PropertiesService.getScriptProperties().getProperty('mail:' + name) || '[]'); } catch (e) { list = []; }
+  if (list.some(function (m) { return farmMailKey_(m) === key; })) return true;
+  const sh = farmSheet_(), row = farmFindRow_(sh, name);
+  if (!row) return false;
+  try { const S = JSON.parse(farmReadRow_(sh, row).json); return !!(S && Array.isArray(S.mailSeen) && S.mailSeen.indexOf(key) >= 0); } catch (e) { return false; }
+}
 function farmOutId_(v) { return String(v || '').replace(/[^a-z0-9]/g, '').slice(0, 30); }
 
 /* 寄發明時附上的資料（物品＋配方），最多 3 樣；只留需要的欄位、數字有上限 */
@@ -352,6 +362,7 @@ function farmAnswerOffer(name, offer, accept, defs, pin, outId) {
     if (!id || !o || o.to !== n) {   /* 伺服器沒記錄（偽造、已回覆過、或上線前的舊邀請） */
       const done = CacheService.getScriptCache().get('ans:' + id);
       if (done && done === n + ':' + (accept ? 1 : 0)) return { ok: true, dup: true };   /* 自己剛回覆過、只是沒收到回覆就關掉了 */
+      if (accept && farmOutId_(outId) && farmGotTrade_(n, id)) return { ok: true, dup: true };   /* 超過 6 小時（快取過期）才補送：換來的東西已經寄給自己了，不能當失效退回（會變兩份） */
       return { ok: false, gone: true };
     }
     props.deleteProperty('offer:' + id);
