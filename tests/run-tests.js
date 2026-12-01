@@ -1596,6 +1596,7 @@ test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換
   const c = load();
   const daily = c.farmImgPrompt_('black', { scene: 'cowboy shot, town street', action: 'waving' }, false, null);
   assert.ok(/hood up/.test(daily.prompt) && !/mask/.test(daily.prompt));   /* 影娘不戴口罩（Alsea 2026-12-01） */
+  ['Farm.html', 'FarmServer.js'].forEach(f => assert.ok(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').indexOf('面巾') < 0, f + ' 台詞還有面巾'));
   const kiss = c.farmImgPrompt_('black', { scene: 'close-up', action: 'kissing, eyes closed' }, false, null);
   assert.ok(!/hood up/.test(kiss.prompt));
   const bath = c.farmImgPrompt_('madam', { scene: 'onsen, steam', action: 'smile' }, false, null);
