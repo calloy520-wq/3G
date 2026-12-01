@@ -333,6 +333,14 @@
   .panel p.evtxt { font-size: 17px; line-height: 1.8; color: var(--ink); text-wrap: pretty; }
   .vn .npc .say { font-size: 18px; }
   .vn .npc .who { font-size: 20px; }
+  /* 手機狀態列（Alsea 2026-12-01）：第一排固定放日期、錢、體力、地圖、選單，「選單」不再被擠到第二行；太擠時只讓日期縮成… */
+  @media (max-width: 440px) {
+    .hud { display: grid; grid-template-columns: minmax(0, max-content) max-content max-content 1fr max-content; gap: 4px 3px; }
+    .hud > * { grid-row: 1; } .hud > #hQuest, .hud > #hHand, .hud > #hudMore { grid-row: auto; grid-column: 1 / -1; }
+    #hudTog { grid-column: 1; min-width: 0; overflow: hidden; white-space: nowrap; } #hudTog #hDay { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    #hMoneyChip { grid-column: 2; } .hud > .stamchip { grid-column: 3; } #mapBtn { grid-column: 4; justify-self: end; } #menuBtn { grid-column: 5; margin-left: 0; }
+    .chip { padding: 2px 5px; } .stam { width: 40px; } .stamchip small { display: none; }
+  }
 </style>
 
 <canvas id="game"></canvas>
