@@ -1955,7 +1955,7 @@
     ], function () { S.money += 2000; addAff('scar', 5); refreshHud(); save(); toast('街坊湊的錢：2 貫・三娘好感 +5'); done(); });
   }
   function rentMorning() {
-    var total = 0; DEED_IDS.forEach(function (k) { if (S.deeds && S.deeds[k]) total += Math.round(DEEDS[k].rent * (0.7 + townPop() / 500)); });
+    var total = 0; DEED_IDS.forEach(function (k) { if (S.deeds && S.deeds[k]) total += DEEDS[k].rent;   /* 租子不漲（第六章答應街坊的）：照地契上的數字收，不跟人口一起漲（經濟調整草案 2026-12-01） */ });
     if (!total) return '';
     S.money += total; addStat('rent', total);
     return '🏮 收租：' + deedCount() + ' 間，' + fmtMoney(total);
@@ -1979,15 +1979,15 @@
   }
   /* 鎮主建設（後期花錢，草案 2026-12-01）：當上鎮主後在鎮長府出錢蓋，每項一次，蓋好有一段小戲＋小加成；人口加成會讓店裡客人、租金變多 */
   var TOWN_WORKS = {
-    bridge: { name: '修溪口石橋', price: 60000, pop: 30, desc: '鎮口那座木橋一下雨就淹，改成石橋。鎮上人口 +30',
+    bridge: { name: '修溪口石橋', price: 120000, pop: 30, desc: '鎮口那座木橋一下雨就淹，改成石橋。鎮上人口 +30',
       lines: [{ who: 'narr', t: '石橋完工那天，鎮上的人都跑來走第一趟。' }, { who: 'mayor', t: '妳倒下的地方，就在這座橋邊。……往後不管誰倒在這裡，過橋的人都看得見了。' }, { who: 'me', t: '那就在橋頭留盞燈吧。' }, { who: 'mayor', t: '（笑了）好。燈油錢，鎮長府出。' }] },
-    school: { name: '蓋學堂', price: 120000, pop: 50, desc: '鎮上的孩子有地方念書，司徒雪來當先生。鎮上人口 +50',
+    school: { name: '蓋學堂', price: 250000, pop: 50, desc: '鎮上的孩子有地方念書，司徒雪來當先生。鎮上人口 +50',
       lines: [{ who: 'narr', t: '學堂開課第一天，司徒雪拿著羽扇站在講台上，台下坐滿了孩子。' }, { who: 'xue', t: '「學而時習之」……後面那位，別睡。' }, { who: 'xiaotao', t: '（坐在最後一排，舉手）先、先生！小桃也可以學寫字嗎？想把海寫得更像一點……' }, { who: 'xue', t: '當然可以。……這一課，就從「海」字教起。' }] },
-    clinic: { name: '擴建醫館', price: 150000, pop: 40, desc: '醫館多兩間病房、一個藥圃。鎮上人口 +40，以後累倒了看診不收錢',
+    clinic: { name: '擴建醫館', price: 300000, pop: 40, desc: '醫館多兩間病房、一個藥圃。鎮上人口 +40，以後累倒了看診不收錢',
       lines: [{ who: 'cuiwei', t: '阿芷阿芷！藥圃好大！我可以在旁邊種野莓嗎？' }, { who: 'doctor', t: '……種一排就好。（轉向妳）病房夠了，藥也夠了。' }, { who: 'doctor', t: '所以妳以後累倒，診金不收。……但我還是會罵妳，這個不能免。' }] },
-    stage: { name: '廣場戲台', price: 250000, pop: 80, desc: '節慶廣場蓋一座戲台，香凝閣的三位常來演。鎮上人口 +80',
+    stage: { name: '廣場戲台', price: 500000, pop: 80, desc: '節慶廣場蓋一座戲台，香凝閣的三位常來演。鎮上人口 +80',
       lines: [{ who: 'narr', t: '戲台落成那晚，廣場點滿了燈籠。' }, { who: 'xiangning', t: '這首是古曲。……作者說，要獻給蓋這座戲台的人。' }, { who: 'meier', t: '嘛～台子好大！人家可以轉三圈都不會掉下去！' }, { who: 'lengyue', t: '……今晚我也上台。只舞一回。' }] },
-    rooms: { name: '家裡加蓋廂房', price: 100000, pop: 0, desc: '每位家人都有自己的房間，大家睡得更好。體力上限 +10', home: true,
+    rooms: { name: '家裡加蓋廂房', price: 200000, pop: 0, desc: '每位家人都有自己的房間，大家睡得更好。體力上限 +10', home: true,
       lines: [{ who: 'narr', t: '新廂房蓋好了，一人一間，窗口都朝著院子。' }, { who: 'me', t: '大家挑挑看喜歡哪一間？' }, { who: 'narr', t: '結果那天晚上，大家還是擠在同一間吃宵夜，聊到很晚才各自回房。' }] }
   };
   function townWorkPop() { var n = 0; Object.keys(TOWN_WORKS).forEach(function (k) { if (S.town && S.town[k]) n += TOWN_WORKS[k].pop; }); return n; }

@@ -1909,6 +1909,7 @@ test('Farm.html 鎮主建設：當上鎮主才出現、每項一次、存檔相�
   assert.ok(/townWorkPop\(\) \+/.test(html), '人口');
   assert.ok(/if \(b\.dataset\.twork\) return buildTownWork/.test(html));
   assert.ok(!/姑娘/.test(tw), '台詞不叫姑娘（男主角也通）');
+  assert.ok(/total \+= DEEDS\[k\]\.rent;/.test(html), '租子不漲：照地契數字收');
   ['Farm.html', 'FarmServer.js', 'FarmShot.js', 'Api.js', 'Code.js', 'Index.html'].forEach(f => assert.ok(!/^(<{7}|>{7}) /m.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f + ' 留有合併衝突記號'));
 });
 
