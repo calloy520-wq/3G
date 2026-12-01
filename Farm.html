@@ -4181,14 +4181,15 @@
         { who: 'xiangning', t: '彈哪一首？' },
         { who: 'madam', t: '《歸鄉》。改過結尾的那個。' },
         { who: 'lengyue', t: '（替妳倒了酒，難得先開口）……以後常回來。' },
+        { who: 'xiaotao', t: '（端上最後一道湯，被媚兒拉著坐下）小桃也、也可以一起吃嗎？……那我要坐妳旁邊！' },
         { who: 'madam', t: '（團扇擋著臉）她說的是我們家。' }]
     }[k];
     if (!L) return;
     cutscene(L, function () {
       H[k] = S.day; if (k === 'last') { H.x = H.x || S.day; H.t = H.t || S.day; }
       storyDone('香凝閣：' + HALL_NAME[k]); save();
-      if (k === 'feast') { var fam = ['xiangning', 'meier', 'lengyue']; fam.concat(['madam']).forEach(function (x) { addAff(x, 3, false); }); sharedMemo(['madam'].concat(fam), '香凝閣家宴', '（成親後四個人在香凝閣辦了一桌家宴，香凝彈了改過結尾的《歸鄉》）');
-        SPA_WITH = fam; eventPanel('madam', 'feast', '🏮 香凝閣家宴', '溫晚棠、沈香凝、蘇媚兒、冷月，還有端菜的小桃，一桌人吃到月亮上來。（好感各 +3）', '<button class="main" type="button" data-close>好</button>'); SPA_WITH = []; return; }
+      if (k === 'feast') { var fam = ['xiangning', 'meier', 'lengyue']; fam.concat(['madam', 'xiaotao']).forEach(function (x) { addAff(x, 3, false); }); sharedMemo(['madam'].concat(fam, ['xiaotao']), '香凝閣家宴', '（成親後五個人在香凝閣辦了一桌家宴，小桃也上桌，香凝彈了改過結尾的《歸鄉》）');
+        SPA_WITH = fam; eventPanel('madam', 'feast', '🏮 香凝閣家宴', '溫晚棠、沈香凝、蘇媚兒、冷月，還有被拉上桌的小桃，一桌人吃到月亮上來。（好感各 +3）', '<button class="main" type="button" data-close>好</button>'); SPA_WITH = []; return; }
       openNpc('courtesan');
     });
   }
