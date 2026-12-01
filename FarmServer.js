@@ -1138,11 +1138,10 @@ function farmChat(name, genId, message, ctx) {
 // ---------- 溫泉群聊：同一個頻道，一次和泡湯中的 2～3 人說話（一對一的 farmChat 保留） ----------
 // ctxs: { <id>: { summary, turns, aff, joined, married } }，ctx: { place, date, wear, spouses, adult }
 /* 人數一律「含玩家共 4 人」（Alsea 2026-12-01）：群聊、共浴、共床最多 3 位角色＋玩家 */
-const FARM_PARTY_MAX_ = 2;   /* 群聊、同床、共浴最多 2 位角色＋玩家（Alsea 2026-12-01：圖第一人稱看著 2 位、第三人稱 3 人同框最穩） */
+const FARM_PARTY_MAX_ = 3;
 /* 生圖同框最多 3 位女生（Alsea 2026-12-01「總之就是 4 人」）：第一人稱她＋2 位（舌吻也一樣）；第三人稱主角＋她＋2 位 */
 const FARM_IMG_MAX_ = 3;
-/* 同框人數（Alsea 2026-12-01：最穩定的組合）：第一人稱她＋2 位、第三人稱玩家＋她＋1 位，都是 3 人；多的人照「一起做的、近的、遠的」挑，其他不畫 */
-function farmImgRoom_(third) { return third ? FARM_IMG_MAX_ - 2 : FARM_IMG_MAX_ - 1; }
+function farmImgRoom_() { return FARM_IMG_MAX_ - 1; }
 /* NovelAI 人數標籤：1girl、2girls…5girls，6 人以上是 6+girls */
 function farmGirlsTag_(k) { return k <= 1 ? '1girl' : k >= 6 ? '6+girls' : k + 'girls'; }
 /* AI（群聊、導演）有時把角色代號寫成中文名字（「尹玲瓏」）：用名字也認得，轉回代號；認不得就原樣回傳 */
