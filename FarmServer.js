@@ -1019,8 +1019,8 @@ const FARM_PARTY_MAX_ = 5;
 /* 生圖同框最多 3 人（Alsea 2026-11-30）：第一人稱她＋2 位；第三人稱主角＋她＋1 位。玩法照舊最多 5 位，誰入鏡由導演挑 */
 const FARM_IMG_MAX_ = 3;
 function farmImgRoom_(third, kiss) { return !third && kiss ? FARM_KISS_MAX_ - 1 : FARM_IMG_MAX_ - 1 - (third ? 1 : 0); }
-/* 第一人稱舌吻時同框最多 3 位女生（她＋2；Alsea 2026-12-01：「4 人舌吻」是含玩家，畫面 3 位） */
-const FARM_KISS_MAX_ = 3;
+/* 第一人稱舌吻時同框最多 4 位女生（她＋3；Alsea 2026-12-01 同意）：手寫樣張 2～4 人一排朝鏡頭都成立 */
+const FARM_KISS_MAX_ = 4;
 /* NovelAI 人數標籤：1girl、2girls…5girls，6 人以上是 6+girls */
 function farmGirlsTag_(k) { return k <= 1 ? '1girl' : k >= 6 ? '6+girls' : k + 'girls'; }
 /* AI（群聊、導演）有時把角色代號寫成中文名字（「尹玲瓏」）：用名字也認得，轉回代號；認不得就原樣回傳 */
@@ -1437,7 +1437,7 @@ function farmKissSaid_(ctx, withMsg) {
 }
 /* 第一人稱舌吻鎖構圖（Alsea 2026-12-01 定調：玩家眼睛看到的畫面，臉部特寫到胸；多人排一排朝鏡頭、不互親）。
    不靠導演每次寫對：偵測到吻就整組換掉鏡頭與每人的動作，座標、負面詞在 farmImgPrompt_ 依 d.kiss 處理 */
-const FARM_KISS_X_ = { 2: [0.3, 0.7], 3: [0.2, 0.5, 0.8] };
+const FARM_KISS_X_ = { 2: [0.3, 0.7], 3: [0.2, 0.5, 0.8], 4: [0.1, 0.35, 0.65, 0.9] };
 const FARM_KISS_FRAME_RE_ = /\b(close-?up|upper body|cowboy shot|full body|portrait|shot|from (above|below|behind|side)|(low|high|dutch) angle|pov|focus|view|framing|kiss(ing)?|tongue|saliva)\b/i;
 function farmKissLock_(d, ctx) {
   const all = [d].concat(d.others || []), solo = !(d.others || []).length, c = farmCleanCard_(ctx.card) || {};
