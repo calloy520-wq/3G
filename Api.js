@@ -360,7 +360,7 @@ function generateNaiImage_(params) {
 // 流程：POST /v2/{id}/run 送出 → 每 3 秒查 /status/{id}，COMPLETED 取圖；超過時間就 /cancel 免得白燒錢
 const RP_API_BASE_ = 'https:' + '/' + '/api.runpod.ai/v2/';
 const RP_CKPT_ = 'wai.safetensors';   /* WAI-NSFW-illustrious v17（Alsea 2026-12-02 選定，取代 ChenkinNoob-XL-V0.2；兩個都在 volume 裡） */
-const RP_STEPS_ = 28;
+const RP_STEPS_ = 20;   /* Alsea 2026-12-02：20 步（省錢） */
 const RP_MAX_STEPS_ = 40;
 const RP_CFG_ = 6;
 const RP_POLL_MS_ = 3000;
@@ -410,30 +410,53 @@ function buildRunpodPayload_(params) {
   params = params || {};
   const size = clampNaiSize_(params.width, params.height);
   const chars = (Array.isArray(params.characters) ? params.characters : []).filter(function (c) { return c && String(c.prompt || '').trim(); });
-  /* SDXL 沒有角色分區：基本描述＋每個人的描述依序接在一起，角色專用負面詞併進負面詞 */
-  let prompt = [String(params.prompt || '')].concat(chars.map(function (c) { return String(c.prompt); })).filter(function (x) { return x.trim(); }).join(', ');
   const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_[DEFAULT_ART_STYLE_]);
+  const clean = function (t) { t = naiToSdTags_(t); return params.adultMode === false ? stripNudeTags_(t) : t; };
+  /* 多人：SDXL 沒有角色分區，全部接在一起會互相染色（髮色、衣服跑到別人身上）。
+     改用 ComfyUI 內建的區域條件：基本描述（人數、場景、畫風）蓋整張，每個人的描述只作用在自己那一條直欄（照導演給的 x 位置） */
+  const regional = chars.length >= 2;
+  let prompt = regional ? String(params.prompt || '') : [String(params.prompt || '')].concat(chars.map(function (c) { return String(c.prompt); })).filter(function (x) { return x.trim(); }).join(', ');
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
-  prompt = naiToSdTags_(prompt);
-  if (params.adultMode === false) prompt = stripNudeTags_(prompt);
-  prompt = naiToSdTags_(RP_QUALITY_ + ', ' + prompt);   /* NoobAI 品質詞放最前面 */
+  prompt = naiToSdTags_(RP_QUALITY_ + ', ' + clean(prompt));   /* 品質詞放最前面 */
   const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless, explicit' : '';
   const uc = naiToSdTags_([RP_UC_, sfwUc, params.uc].concat(chars.map(function (c) { return c.uc || ''; })).filter(Boolean).join(', '));
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
   const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || RP_STEPS_)), RP_MAX_STEPS_);
-  return {
-    input: {
-      workflow: {
-        '3': { class_type: 'KSampler', inputs: { seed: seed, steps: steps, cfg: RP_CFG_, sampler_name: 'euler_ancestral', scheduler: 'normal', denoise: 1, model: ['4', 0], positive: ['6', 0], negative: ['7', 0], latent_image: ['5', 0] } },
-        '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: RP_CKPT_ } },
-        '5': { class_type: 'EmptyLatentImage', inputs: { width: size.width, height: size.height, batch_size: 1 } },
-        '6': { class_type: 'CLIPTextEncode', inputs: { text: prompt, clip: ['4', 1] } },
-        '7': { class_type: 'CLIPTextEncode', inputs: { text: uc, clip: ['4', 1] } },
-        '8': { class_type: 'VAEDecode', inputs: { samples: ['3', 0], vae: ['4', 2] } },
-        '9': { class_type: 'SaveImage', inputs: { filename_prefix: 'farm', images: ['8', 0] } }
-      }
-    }
+  const wf = {
+    '3': { class_type: 'KSampler', inputs: { seed: seed, steps: steps, cfg: RP_CFG_, sampler_name: 'euler_ancestral', scheduler: 'normal', denoise: 1, model: ['4', 0], positive: ['6', 0], negative: ['7', 0], latent_image: ['5', 0] } },
+    '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: RP_CKPT_ } },
+    '5': { class_type: 'EmptyLatentImage', inputs: { width: size.width, height: size.height, batch_size: 1 } },
+    '6': { class_type: 'CLIPTextEncode', inputs: { text: prompt, clip: ['4', 1] } },
+    '7': { class_type: 'CLIPTextEncode', inputs: { text: uc, clip: ['4', 1] } },
+    '8': { class_type: 'VAEDecode', inputs: { samples: ['3', 0], vae: ['4', 2] } },
+    '9': { class_type: 'SaveImage', inputs: { filename_prefix: 'farm', images: ['8', 0] } }
   };
+  if (regional) {
+    rpRegions_(chars).forEach(function (r, i) {
+      const enc = String(20 + i * 3), area = String(21 + i * 3), comb = String(22 + i * 3);
+      wf[enc] = { class_type: 'CLIPTextEncode', inputs: { text: naiToSdTags_(RP_QUALITY_ + ', ' + clean(r.prompt)), clip: ['4', 1] } };
+      wf[area] = { class_type: 'ConditioningSetAreaPercentage', inputs: { conditioning: [enc, 0], width: r.w, height: 1, x: r.x, y: 0, strength: 1 } };
+      wf[comb] = { class_type: 'ConditioningCombine', inputs: { conditioning_1: wf['3'].inputs.positive, conditioning_2: [area, 0] } };
+      wf['3'].inputs.positive = [comb, 0];
+    });
+  }
+  return { input: { workflow: wf } };
+}
+
+/* 多人分區：照 x 由左到右排，每人一條直欄（彼此重疊一點，接縫才自然）。沒給座標的平均分配 */
+function rpRegions_(chars) {
+  const n = chars.length;
+  const list = chars.map(function (c, i) {
+    const x = c.center && typeof c.center.x === 'number' ? c.center.x : (i + 0.5) / n;
+    return { prompt: String(c.prompt || ''), cx: Math.min(0.95, Math.max(0.05, x)), i: i };
+  }).sort(function (a, b) { return a.cx - b.cx || a.i - b.i; });
+  const w = Math.min(1, Math.round(Math.min(0.65, 1.4 / n) * 100) / 100);
+  return list.map(function (r, k) {
+        /* 3 人以上一律照左右順序平均排開（導演給的座標常擠在一邊，實測四人時兩欄疊在一起）；2 人照導演的位置，太擠才平均 */
+    const cx = n >= 3 || list.some(function (o, j) { return j !== k && Math.abs(o.cx - r.cx) < 0.15; }) ? (k + 0.5) / n : r.cx;
+    const x = Math.round(Math.min(1 - w, Math.max(0, cx - w / 2)) * 100) / 100;
+    return { prompt: r.prompt, x: x, w: w };
+  });
 }
 
 /* 從 worker 回傳的 output 找出第一張圖，轉成 data:image/...;base64,...

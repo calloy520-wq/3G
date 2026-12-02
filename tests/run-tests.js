@@ -221,10 +221,18 @@ test('buildRunpodPayload_ 組 ComfyUI workflow：模型、參數、角色合併�
   const p = c.buildRunpodPayload_({ prompt: '2girls', noStyle: true, characters: [{ prompt: 'red hair, nude', uc: 'loli' }, { prompt: 'black hair' }], uc: 'ugly', adultMode: false, width: 1216, height: 832, seed: 7 });
   const w = p.input.workflow;
   assert.strictEqual(w['4'].inputs.ckpt_name, 'wai.safetensors');
-  assert.deepStrictEqual([w['3'].inputs.steps, w['3'].inputs.cfg, w['3'].inputs.sampler_name, w['3'].inputs.scheduler, w['3'].inputs.seed], [28, 6, 'euler_ancestral', 'normal', 7]);
+  assert.deepStrictEqual([w['3'].inputs.steps, w['3'].inputs.cfg, w['3'].inputs.sampler_name, w['3'].inputs.scheduler, w['3'].inputs.seed], [20, 6, 'euler_ancestral', 'normal', 7]);
   assert.deepStrictEqual([w['5'].inputs.width, w['5'].inputs.height], [1216, 832]);
   assert.ok(w['6'].inputs.text.startsWith('masterpiece, best quality'));
-  assert.ok(/red hair/.test(w['6'].inputs.text) && /black hair/.test(w['6'].inputs.text) && !/nude/.test(w['6'].inputs.text));
+  /* 多人分區：基本描述不含個人特徵，每人一個區域條件，成人關閉時個人描述也拿掉裸露 */
+  assert.ok(!/red hair|black hair/.test(w['6'].inputs.text));
+  const areas = Object.keys(w).filter(k => w[k].class_type === 'ConditioningSetAreaPercentage').map(k => w[k]);
+  assert.strictEqual(areas.length, 2);
+  const texts = areas.map(a => w[a.inputs.conditioning[0]].inputs.text).join(' | ');
+  assert.ok(/red hair/.test(texts) && /black hair/.test(texts) && !/nude/.test(texts));
+  assert.ok(areas[0].inputs.x < areas[1].inputs.x && areas.every(a => a.inputs.width > 0.5 && a.inputs.width <= 0.65));
+  assert.strictEqual(w[w['3'].inputs.positive[0]].class_type, 'ConditioningCombine');
+  assert.strictEqual(c.buildRunpodPayload_({ prompt: 'x', characters: [{ prompt: 'a' }] }).input.workflow['3'].inputs.positive[0], '6', '單人不分區');
   assert.ok(/loli/.test(w['7'].inputs.text) && /ugly/.test(w['7'].inputs.text) && /nsfw/.test(w['7'].inputs.text));
   assert.strictEqual(c.buildRunpodPayload_({ prompt: 'x', width: 832, height: 1216 }).input.workflow['5'].inputs.height, 1216);
 });
