@@ -17,14 +17,44 @@ def ls(_):
     out = {}
     for d in ('checkpoints', 'loras'):
         p = os.path.join(VOL, d)
-        out[d] = sorted(os.listdir(p)) if os.path.isdir(p) else None
+        out[d] = sorted('%s (%d MB)' % (f, os.path.getsize(os.path.join(p, f)) >> 20) for f in os.listdir(p)) if os.path.isdir(p) else None
     return out
+
+
+ALLOW_RM = {'ChenkinNoob-XL-V0.2.safetensors'}   # 只准刪這個備用模型，WAI 絕對不動
+
+
+def get(inp):
+    """分段取回 loras/ 裡的檔案：{file, offset, size} → base64"""
+    f = os.path.join(VOL, 'loras', os.path.basename(inp['file']))
+    total = os.path.getsize(f)
+    off, size = int(inp.get('offset', 0)), int(inp.get('size', 7000000))
+    with open(f, 'rb') as fh:
+        fh.seek(off)
+        data = fh.read(size)
+    return {'total': total, 'offset': off, 'len': len(data), 'b64': base64.b64encode(data).decode()}
+
+
+def rm(inp):
+    name = os.path.basename(inp['file'])
+    if name not in ALLOW_RM:
+        return {'error': 'not allowed: ' + name}
+    f = os.path.join(VOL, 'checkpoints', name)
+    if not os.path.exists(f):
+        return {'error': 'not found', 'checkpoints': ls(inp)['checkpoints']}
+    os.remove(f)
+    return {'ok': True, 'removed': name, 'checkpoints': ls(inp)['checkpoints']}
 
 
 def train(job):
     inp = job['input']
-    if inp.get('action') == 'ls':
+    act = inp.get('action')
+    if act == 'ls':
         return ls(inp)
+    if act == 'get':
+        return get(inp)
+    if act == 'rm':
+        return rm(inp)
     name = ''.join(c for c in inp['name'] if c.isalnum() or c in '-_')
     repeats = int(inp.get('repeats', 10))
     root = '/tmp/ds'
