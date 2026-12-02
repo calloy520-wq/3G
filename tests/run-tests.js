@@ -227,6 +227,10 @@ test('buildRunpodPayload_ 組 ComfyUI workflow：模型、參數、角色合併�
   assert.ok(/red hair/.test(w['6'].inputs.text) && /black hair/.test(w['6'].inputs.text) && !/nude/.test(w['6'].inputs.text));
   assert.ok(/loli/.test(w['7'].inputs.text) && /ugly/.test(w['7'].inputs.text) && /nsfw/.test(w['7'].inputs.text));
   assert.strictEqual(c.buildRunpodPayload_({ prompt: 'x', width: 832, height: 1216 }).input.workflow['5'].inputs.height, 1216);
+  const col = c.buildRunpodPayload_({ prompt: 'short black hair, brown eyes, red qipao, gold floral embroidery, side slit, red background', artStyle: 'sweet' }).input.workflow['6'].inputs.text;
+  assert.ok(/\(red qipao:1\.2\)/.test(col) && /\(gold floral embroidery:1\.2\)/.test(col), col);
+  assert.ok(/(^|, )short black hair(,|$)/.test(col) && /(^|, )brown eyes(,|$)/.test(col) && /(^|, )red background(,|$)/.test(col) && /(^|, )side slit(,|$)/.test(col));
+  assert.ok(/\(pastel colors:0\.7\)/.test(col));
 });
 test('runpodImageFromOutput_ 容錯：陣列、單一物件、前綴、message 字串', () => {
   const c = load({});

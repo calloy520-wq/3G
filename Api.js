@@ -404,6 +404,19 @@ function naiToSdTags_(s) {
   }).join(', ');
 }
 
+/* SDXL 顏色容易互相污染（2026-12-02 線上實測：黑髮＋紅旗袍畫成黑旗袍、甜美畫風的 pastel colors 把紅洗成淺藍）：
+   帶顏色的衣物／配件標籤加重到 1.2（頭髮、眼睛、皮膚、背景、光線不加），pastel colors 放輕到 0.7 */
+const RP_COLOR_RE_ = /\b(red|crimson|scarlet|pink|orange|yellow|gold|golden|green|blue|navy|purple|violet|black|white|grey|gray|silver|brown|beige|teal|aqua|cyan)\b/i;
+const RP_NO_COLOR_W_RE_ = /\b(hair|eyes?|skin|background|sky|light|lighting|sunlight|moonlight|lips|nails?|eyeshadow|eyeliner|pupils|sclera|colors|theme|aura|petals|flowers?)\b/i;
+function rpColorWeight_(prompt) {
+  return String(prompt || '').split(',').map(function (t) {
+    t = t.trim();
+    if (/^\(?pastel colors\)?$/i.test(t)) return '(pastel colors:0.7)';
+    if (!t || /[():]/.test(t) || !RP_COLOR_RE_.test(t) || RP_NO_COLOR_W_RE_.test(t)) return t;
+    return '(' + t + ':1.2)';
+  }).filter(Boolean).join(', ');
+}
+
 // 組 ComfyUI workflow（API 格式）。params 和 buildNaiPayload_ 相同：{ prompt, characters, uc, ucBase, artStyle, noStyle, autoQuality, adultMode, width, height, steps, seed }
 function buildRunpodPayload_(params) {
   params = params || {};
@@ -415,7 +428,7 @@ function buildRunpodPayload_(params) {
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
   prompt = naiToSdTags_(prompt);
   if (params.adultMode === false) prompt = stripNudeTags_(prompt);
-  prompt = naiToSdTags_(RP_QUALITY_ + ', ' + prompt);   /* NoobAI 品質詞放最前面 */
+  prompt = naiToSdTags_(RP_QUALITY_ + ', ' + rpColorWeight_(prompt));   /* NoobAI 品質詞放最前面 */
   const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless, explicit' : '';
   const uc = naiToSdTags_([RP_UC_, sfwUc, params.uc].concat(chars.map(function (c) { return c.uc || ''; })).filter(Boolean).join(', '));
   const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
