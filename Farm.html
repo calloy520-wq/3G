@@ -2180,7 +2180,7 @@
     if (!ids.length) return '';
     var id = ids[Math.floor(Math.random() * ids.length)], f = FESTS[key];
     S.festInv = { key: key, id: id, yr: d.yearIdx };
-    return '💌 ' + CAST[id].name + '來約妳：「' + FEST_ASK[id].replace('{f}', f.name) + '」（' + MONTHS[f.si] + dayName(f.day) + '到鎮上廣場的節慶攤赴約）';
+    return '💌 ' + CAST[id].name + '來約妳：「' + FEST_ASK[id].replace('{f}', f.name) + '」（' + MONTHS[f.si] + dayName(f.day) + (key === 'eve' ? '' : '晚上 6 點後') + '到鎮上廣場的節慶攤赴約）';
   }
   /* ---------- 主線劇情：一章一個明顯節點（紅果短劇式：被欺負 → 找到幫手 → 當眾打臉） ---------- */
   var CUT = null;
