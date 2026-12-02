@@ -155,7 +155,7 @@ test('成人模式關閉：正面提示詞的裸露標籤會被拿掉、性感�
 });
 test('預設畫風是 sweet', () => {
   const c = load();
-  assert.ok(c.buildNaiPayload_({ prompt: 'x' }).input.startsWith('x, soft lighting, pastel colors'));
+  assert.ok(c.buildNaiPayload_({ prompt: 'x' }).input.startsWith('x, official art, game cg, anime coloring, vibrant colors'));
 });
 
 test('缺金鑰時給明確錯誤', () => {
@@ -945,12 +945,12 @@ test('farm：生圖畫風可選甜美（預設）／動畫，舊的華麗當動�
   const c = load();
   c.farmSetStyle_('anime'); assert.strictEqual(c.FARM_STYLE_, 'anime');
   const g = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
-  assert.ok(/anime screencap/.test(g.input) && !/pastel colors/.test(g.input));
+  assert.ok(/anime screencap/.test(g.input) && !/vibrant colors/.test(g.input));
   c.farmSetStyle_('glam'); assert.strictEqual(c.FARM_STYLE_, 'anime', '舊版的華麗當成動畫');
   c.farmSetStyle_('xxx'); assert.strictEqual(c.FARM_STYLE_, 'sweet');
   c.farmSetStyle_(undefined); assert.strictEqual(c.FARM_STYLE_, 'sweet');
   const s = c.buildNaiPayload_({ prompt: '1girl', artStyle: c.FARM_STYLE_ });
-  assert.ok(/pastel colors/.test(s.input));
+  assert.ok(/vibrant colors/.test(s.input) && !/pastel colors/.test(s.input));
 });
 
 test('生圖模型：聊天／事件／立繪預設 V5、玩家選 V4.5 或 V5 額度不足時用 V4.5；發明圖鑑卡用 V4.5，Q 版用 V5；V4.5 拿掉 V5 專用參數；V5 送出前查額度', () => {
@@ -1118,7 +1118,7 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const { c, sent } = imgCtx(dir);
   const r = c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: '一起泡吧', reply: '好啊', view: 'pov' });
   const g = vm.runInContext('FARM_CAST_', c).qianmom;
-  assert.strictEqual(sent.nai.prompt, '1girl, solo, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down, anime painting, pastel colors, masterpiece');
+  assert.strictEqual(sent.nai.prompt, '1girl, solo, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down, anime coloring, vibrant colors, soft shading, masterpiece');
   assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_YOUNG_UC_', c) + ', 1boy, 2girls');
   assert.strictEqual(sent.nai.ucBase, vm.runInContext('FARM_IMG_UC_', c));
   /* 超精簡負面：基本 5 個＋防幼化；ucBase 取代預設負面 */
@@ -1168,7 +1168,7 @@ test('生圖最小版：第三人稱多人每人一欄，主角欄＝主角外�
   const dir = { scene: 'cowboy shot, hot spring', outfit: 'nude', action: 'on left, smiling', expression: 'smile', player_action: 'in center, relaxing', player_outfit: 'nude', others: [{ id: '白芷', outfit: 'nude', action: 'on right', expression: 'calm' }, { id: 'nobody', action: 'x' }] };
   const { c, sent } = imgCtx(dir);
   c.farmChatImage('小紅', 'qianmom', 'smile', '', true, { msg: '泡湯', reply: '嗯', view: 'third', others: ['doctor'], look: { gender: 'f', base: 'a', body: 'black hair, amber eyes', outfit: 'blue hanfu' } });
-  assert.strictEqual(sent.nai.prompt, '3girls, adult women, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', cowboy shot, hot spring, anime painting, pastel colors, masterpiece');
+  assert.strictEqual(sent.nai.prompt, '3girls, adult women, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', cowboy shot, hot spring, anime coloring, vibrant colors, soft shading, masterpiece');
   assert.strictEqual(sent.nai.characters.length, 3);
   assert.strictEqual(sent.nai.characters[1].prompt, 'girl, black hair, 1.3::thick white streak::, 1.3::very long hair::, 1.3::straight hair::, 1.3::blunt bangs::, grey eyes, huge breasts, nude, calm, on right');   /* 同框另一位也是黑髮：招牌髮型加權 */
   assert.strictEqual(sent.nai.characters[2].prompt, 'girl, black hair, amber eyes, nude, in center, relaxing');
