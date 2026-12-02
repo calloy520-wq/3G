@@ -179,7 +179,8 @@ function clampNaiSize_(width, height) {
 
 // 畫風預設組（同 FATE 的做法；之後可依 3G 的風格調整）
 const ART_STYLE_PRESETS_ = {
-  'sweet': 'soft lighting, pastel colors, detailed background, anime painting, illustration, clean lineart',
+  /* 2026-12-02 RunPod 實測：pastel colors／soft lighting 會讓整張圖變淡變粉、衣服顏色被洗掉，改成鮮豔上色＋官方立繪感 */
+  'sweet': 'official art, game cg, anime coloring, vibrant colors, soft shading, shiny hair, glossy lips, blush, detailed eyes, bright, light particles, detailed background, clean lineart',
   'official': 'official art, game cg, detailed shading',
   'anime': 'anime screencap, cinematic lighting, depth of field, soft glow',
   'painterly': 'painterly, impasto, rich colors, high contrast, dramatic lighting',
