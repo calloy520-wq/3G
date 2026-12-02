@@ -1995,6 +1995,21 @@ test('Farm.html 當季鮮貨：店裡賣這季的作物 1.5 倍，過季和非�
   assert.ok(/var fr = freshRate\(k\), one = Math\.round\(GOODS\[k\]\.sell \* fr \*/.test(html), '早上店裡結算有乘上去');
 });
 
+test('小吃攤只賣料理、舊庫存退回背簍；還債主按鈕是「先還 3 貫」', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/snack: \{ name: '小吃攤', ic: '🥟', kinds: \['dish'\]/.test(html), '小吃攤只收料理');
+  const m = html.match(/  function shopTidy\(sh, bag\) \{[\s\S]*?\n  \}\n/); assert.ok(m, '有 shopTidy');
+  const tidy = new Function('SHOP_TYPES', 'GOODS', m[0] + '; return shopTidy;')({ snack: { kinds: ['dish'] } }, { cabbage: { kind: 'crop' }, egg: { kind: 'animal' }, h_fegg: { kind: 'dish' } });
+  const sh = { type: 'snack', stock: { cabbage: 5, egg: 2, h_fegg: 3 } }, bag = { cabbage: 1 };
+  assert.strictEqual(tidy(sh, bag), 7); assert.deepStrictEqual(sh.stock, { h_fegg: 3 }); assert.deepStrictEqual(bag, { cabbage: 6, egg: 2 });
+  assert.ok(/if \(d\.bag && typeof d\.bag === 'object'\) shopTidy\(sh, d\.bag\);/.test(html), '舊存檔 migrate 退庫存');
+  assert.ok(/shopOf\(tp\[0\]\)\.named = true; shopTidy\(shopOf\(tp\[0\]\), S\.bag\);/.test(html), '改店種也退');
+  assert.ok(/Object\.keys\(S\.keep \|\| \{\}\)\.forEach\(function \(k\) \{ add\(k, S\.keep\[k\]\); \}\);/.test(html), '玩家設的保留量併進 shipKeep');
+  assert.ok(/keep = shipKeep\(\);\n    Object\.keys\(S\.bag\)/.test(html), '上架也照保留量');
+  assert.ok(/if \(!d\.keep \|\| typeof d\.keep !== 'object'/.test(html), '舊存檔補 keep');
+  assert.ok(/var need = story\(\)\.credit \? 0 : Math\.max\(0, S\.debt - \(10000 - DEBT_C2\)\);/.test(html), '還沒還到 3 貫才換主按鈕');
+});
+
 test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、工具前四天由角色送來、升級親自找木匠／鐵匠、城鎮地圖', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const castIds = Object.keys(load().FARM_CARDS_ || {}).length ? Object.keys(load().FARM_CARDS_) : null;
