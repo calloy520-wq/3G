@@ -125,6 +125,14 @@ const fn = (body) => new Function(H + body);
     const m = T.migrate(Object.assign(JSON.parse(JSON.stringify(S)), { helpLog: 5 })); eq(m.helpLog, null, '壞掉的紀錄清掉');
   })();`));
 
+  await test('全年齡版退回精簡前：新版材料存檔（matV）換回舊物品、倉庫放回背簍，不讓玩家重來', { matV: 1, bag: { veg: 5, fish: 3, jade: 1, egg: 4 }, mat: { wood: 10, stone: 2, grass: 0 }, store: { egg: 7, wood: 3, pearl: 2 }, keep: { veg: 2 } }, fn(`
+    eq(S.matV, undefined, '標記拿掉'); eq(S.store, undefined, '倉庫拿掉');
+    eq([S.bag.cabbage, S.bag.fish_crucian, S.bag.ore_jade, S.bag.coral, S.bag.egg], [5, 3, 1, 2, 11], '材料換回舊物品、倉庫的蛋放回背簍');
+    eq(S.mat.wood, 13, '倉庫的木頭回木料'); eq(S.keep.cabbage, 2, '保留數量跟著換');
+    ok(!('veg' in S.bag) && !('fish' in S.bag), '新版材料代號不留');
+    ok(!document.querySelector('[data-imgset]'), '選單沒有生圖設定');
+  `));
+
   console.log('\n' + pass + ' 項通過，' + fail + ' 項失敗');
   process.exit(fail ? 1 : 0);
 })();
