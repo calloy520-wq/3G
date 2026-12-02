@@ -20,7 +20,7 @@
 10. **規則檔要精簡**（2026-11-30 事故：CLAUDE.md 膨脹到約 105 KB，每個 thread 每一輪都會讀，白白燒掉大量 Claude 額度）：規則檔保持一頁以內，不留歷史紀錄、不開新規則檔，舊內容直接刪。
 
 ## 檔案
-- `Farm.html`＋`FarmServer.js`：三國小農場（首頁；前端全在瀏覽器算，伺服器只管存檔與多人）。`Api.js`：OpenRouter／NovelAI 共用層。`Code.js`／`Index.html`：舊接接樂與 `doGet`。
+- `Farm.html`＋`FarmServer.js`：三國小農場（首頁；前端全在瀏覽器算，伺服器只管存檔與多人）。`Api.js`：OpenRouter／生圖共用層（2026-12-02 起遊戲生圖走 RunPod `generateImage_`，指令碼屬性 `RPAPI`、`RPENDPOINT`；NovelAI 舊程式留著未用）。`Code.js`／`Index.html`：舊接接樂與 `doGet`。
 - `tests/run-tests.js`：單元測試。`tools/`：開發工具（`nai-gen.js`、`real-ai.js`、`nai-quota.js`、`pw-play.js`）。
 - `.claspignore` 是白名單，新增要上 GAS 的檔案要加 `!檔名`；**tests/、tools/ 絕對不能推上 GAS**。
 - 美術在 `assets/`（`Farm.html` 從 jsDelivr 載入），`ASSET_VER` 在 repo 永遠維持 `'main'`。

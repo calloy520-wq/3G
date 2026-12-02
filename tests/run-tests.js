@@ -24,6 +24,9 @@ function load(stubs) {
     if (stubs && stubs.pinOn) src = src.replace('const FARM_PIN_ON_ = false;', 'const FARM_PIN_ON_ = true;');   /* 測試登入密碼打開的樣子 */
     vm.runInContext(src, ctx, { filename: f });
   }
+  /* 2026-12-02 生圖改走 RunPod（generateImage_）。舊測試檢查的是送進生圖的參數（導演、角色欄、成人開關），
+     預設把 generateImage_ 接回 NovelAI 版來檢查；RunPod 本身的測試傳 stubs.runpod 用真的 generateImage_ */
+  if (!(stubs && stubs.runpod)) vm.runInContext('generateImage_ = function (p) { return generateNaiImage_(p); };', ctx);
   return ctx;
 }
 
@@ -199,6 +202,60 @@ test('generateNaiImage_ 400 不重試、直接丟錯', () => {
   });
   assert.throws(() => c.generateNaiImage_({ prompt: 'cat' }), /400/);
   assert.strictEqual(calls, 1);
+});
+
+// ---------- RunPod（2026-12-02 起生圖改用） ----------
+const B64 = 'iVBORw0KGgo' + 'A'.repeat(120);
+test('naiToSdTags_ 把 NovelAI 寫法轉成 SDXL', () => {
+  const c = load({});
+  const t = c.naiToSdTags_('1girl, 2.1::transparent background::, 1.3::red hair::, -1::bad::, {smile}, [blush], source#hug, mutual#kiss, high complexity, 1girl, Text: 你好');
+  assert.ok(/simple background, white background/.test(t));
+  assert.ok(/\(red hair:1\.3\)/.test(t));
+  assert.ok(!/bad|#|complexity|Text|::|\[/.test(t), t);
+  assert.ok(/\(smile\)/.test(t) && /\bhug\b/.test(t) && /\bkiss\b/.test(t));
+  assert.strictEqual(t.split(', ').filter((x) => x === '1girl').length, 1);
+  assert.ok(/\(x:1\.4\)/.test(c.naiToSdTags_('3::x::')));
+});
+test('buildRunpodPayload_ 組 ComfyUI workflow：模型、參數、角色合併、成人關閉', () => {
+  const c = load({});
+  const p = c.buildRunpodPayload_({ prompt: '2girls', noStyle: true, characters: [{ prompt: 'red hair, nude', uc: 'loli' }, { prompt: 'black hair' }], uc: 'ugly', adultMode: false, width: 1216, height: 832, seed: 7 });
+  const w = p.input.workflow;
+  assert.strictEqual(w['4'].inputs.ckpt_name, 'ChenkinNoob-XL-V0.2.safetensors');
+  assert.deepStrictEqual([w['3'].inputs.steps, w['3'].inputs.cfg, w['3'].inputs.sampler_name, w['3'].inputs.scheduler, w['3'].inputs.seed], [26, 5.5, 'euler_ancestral', 'normal', 7]);
+  assert.deepStrictEqual([w['5'].inputs.width, w['5'].inputs.height], [1216, 832]);
+  assert.ok(w['6'].inputs.text.startsWith('masterpiece, best quality'));
+  assert.ok(/red hair/.test(w['6'].inputs.text) && /black hair/.test(w['6'].inputs.text) && !/nude/.test(w['6'].inputs.text));
+  assert.ok(/loli/.test(w['7'].inputs.text) && /ugly/.test(w['7'].inputs.text) && /nsfw/.test(w['7'].inputs.text));
+  assert.strictEqual(c.buildRunpodPayload_({ prompt: 'x', width: 832, height: 1216 }).input.workflow['5'].inputs.height, 1216);
+});
+test('runpodImageFromOutput_ 容錯：陣列、單一物件、前綴、message 字串', () => {
+  const c = load({});
+  assert.strictEqual(c.runpodImageFromOutput_({ images: [{ filename: 'a.png', type: 'base64', data: B64 }] }), 'data:image/png;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ images: { data: 'data:image/png;base64,' + B64 } }), 'data:image/png;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ message: B64, status: 'success' }), 'data:image/png;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ images: [{ filename: 'a.webp', data: B64 }] }), 'data:image/webp;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ images: [] }), '');
+});
+test('generateImage_ 送 /run、輪詢 /status、COMPLETED 取圖', () => {
+  const sent = [];
+  const replies = [resp(200, JSON.stringify({ id: 'j1', status: 'IN_QUEUE' })), resp(200, JSON.stringify({ id: 'j1', status: 'IN_PROGRESS' })),
+                   resp(200, JSON.stringify({ id: 'j1', status: 'COMPLETED', output: { images: [{ filename: 'f.png', type: 'base64', data: B64 }] } }))];
+  const c = load({ PropertiesService: props({ RPAPI: 'rk', RPENDPOINT: 'https:' + '//console.runpod.io/serverless/x/v2/ep123/run' }), Utilities: util, rawFetch: true, runpod: true,
+    UrlFetchApp: { fetch: (u, o) => { sent.push({ u, o }); return replies.shift(); } } });
+  const r = c.generateImage_({ prompt: 'cat', seed: 5 });
+  assert.strictEqual(r.base64, 'data:image/png;base64,' + B64);
+  assert.strictEqual(r.seed, 5);
+  assert.strictEqual(sent[0].u, 'https://api.runpod.ai/v2/ep123/run');
+  assert.strictEqual(sent[0].o.headers.Authorization, 'Bearer rk');
+  assert.ok(JSON.parse(sent[0].o.payload).input.workflow);
+  assert.strictEqual(sent[2].u, 'https://api.runpod.ai/v2/ep123/status/j1');
+});
+test('generateImage_ 失敗與缺設定給明確錯誤', () => {
+  const run = (m, reply) => load({ PropertiesService: props(m), Utilities: util, rawFetch: true, runpod: true, UrlFetchApp: { fetch: () => reply } });
+  assert.throws(() => run({ RPAPI: 'k' }).generateImage_({ prompt: 'x' }), /RPENDPOINT/);
+  assert.throws(() => run({ RPENDPOINT: 'e' }).generateImage_({ prompt: 'x' }), /RPAPI/);
+  assert.throws(() => run({ RPAPI: 'k', RPENDPOINT: 'e' }, resp(401, 'no')).generateImage_({ prompt: 'x' }), /金鑰/);
+  assert.throws(() => run({ RPAPI: 'k', RPENDPOINT: 'e' }, resp(200, JSON.stringify({ id: 'j', status: 'FAILED', error: 'oom' }))).generateImage_({ prompt: 'x' }), /FAILED/);
 });
 
 // ---------- Code.js ----------
@@ -609,6 +666,22 @@ test('farm：智能合成——價格照材料算、只扣放進去的材料、�
   assert.throws(() => run({}).farmInvent('小紅', [], '布丁', {}), /材料/);
 });
 
+test('farm：自由合成——一定做得出來、只回名字描述吐槽、一起做用她的口吻、成人關閉改含蓄', () => {
+  const sys = [], usr = [];
+  const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { const m = JSON.parse(o.payload).messages; sys.push(m[0].content); usr.push(m[1].content); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })); } }; return load(st); };
+  const mats = [{ k: 'veg', name: '菜', n: 2 }, { k: 'honey', name: '蜂蜜', n: 1 }, { k: 'h_x', name: '壞', n: 1 }];
+  let r = run({ name: '蜜汁炒青菜<b>超長超長的名字', emoji: '🥬abc', desc: '甜', roast: '這也行？', wear: 'yes', sell: 99999 }).farmCraft('小紅', mats, 'food', '給紅綾的下酒菜', { helper: 'seed', adult: false });
+  assert.strictEqual(r.name, '蜜汁炒青菜超長超'); assert.strictEqual(r.emoji, '🥬'); assert.strictEqual(r.wear, false); assert.ok(!('sell' in r), 'AI 不訂價');
+  assert.ok(sys[0].includes('一定做得出來') && sys[0].includes('口吻') && sys[0].includes('含蓄'), '系統提示詞');
+  assert.ok(usr[0].includes('菜×2') && !usr[0].includes('壞'), '只送乾淨的材料');
+  run({ name: '同心結' }).farmCraft('小紅', [{ k: 'silk', name: '蠶絲', n: 1 }], 'token', '', { forName: '燕紅綾', adult: true });
+  assert.ok(usr[1].includes('要送給燕紅綾') && usr[1].includes('隨便做點什麼') && sys[1].includes('成人模式已開啟'));
+  assert.strictEqual(run({ name: '粥', roast: '你做的？' }).farmCraft('小紅', mats, 'food', '', { gender: 'f' }).roast, '妳做的？', '女主角吐槽寫「妳」');
+  assert.strictEqual(run({ name: '粥', roast: '你做的？' }).farmCraft('小紅', mats, 'food', '', { gender: 'm' }).roast, '你做的？');
+  assert.throws(() => run({ name: 'x' }).farmCraft('小紅', [], 'food', '', {}), /材料/);
+  assert.throws(() => run({}).farmCraft('小紅', mats, 'food', '', {}), /名字/);
+});
+
 test('farm：圖鑑卡物品描述——AI 只填 item／look／marks，伺服器組句、丟掉背景人物文字外框多個物品', () => {
   const sys = [];
   const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })); } }; return load(st); };
@@ -976,7 +1049,6 @@ test('生圖模型：聊天／事件／立繪預設 V5、玩家選 V4.5 或 V5 �
   r = run(undefined, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
   r = run(10, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '剩約 173 張（不到 200）就不送 V5');
   r = run('fail', c => c.generateNaiImage_({ prompt: 'cat' })); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '讀不到額度也不送');
-  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V5 額度剩不到 200 張：自動改 V4.5，不卡住');
   r = run(10, c => c.farmInventIcon('甲', 'a bamboo flute', false, '竹笛')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], '發明圖鑑卡用 V4.5');
   const card = (require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8').match(/const FARM_ICON_CARD_ = \{[\s\S]*?\n\};/) || [''])[0]; assert.ok(card.includes('{item}') && !/transparent/.test(card) && /frame, border/.test(card), '圖鑑卡固定模板：不去背、AI 不畫框');
 });
@@ -1580,17 +1652,10 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
 
-test('farmNaiQuota 回傳剩餘張數，不洩漏金鑰', () => {
-  const c = load({ PropertiesService: props({ NAI_API_KEY: 'secret-k' }), Utilities: util, UrlFetchApp: { fetch: () => resp(500, '') }, quota: 50 });
-  const r = c.farmNaiQuota();
-  assert.strictEqual(r.ok, true);
-  assert.strictEqual(r.images, Math.floor(50 * 1695 / 98));
-  assert.strictEqual(r.min, 200);
+test('farmNaiQuota 改用 RunPod 後不查額度（舊前端呼叫也不壞）', () => {
+  const r = load({ PropertiesService: props({ NAI_API_KEY: 'secret-k' }) }).farmNaiQuota();
+  assert.strictEqual(r.ok, false);
   assert.ok(JSON.stringify(r).indexOf('secret-k') < 0);
-});
-test('farmNaiQuota 沒金鑰或讀不到時 ok:false', () => {
-  assert.strictEqual(load({ PropertiesService: props({}), UrlFetchApp: { fetch: () => resp(500, '') } }).farmNaiQuota().ok, false);
-  assert.strictEqual(load({ PropertiesService: props({ NAI_API_KEY: 'k' }), UrlFetchApp: { fetch: () => resp(500, '') }, quota: 'fail' }).farmNaiQuota().ok, false);
 });
 test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換衣服都不帶（Alsea 2026-12-01）', () => {
   const c = load();
@@ -1995,6 +2060,21 @@ test('Farm.html 當季鮮貨：店裡賣這季的作物 1.5 倍，過季和非�
   assert.ok(/var fr = freshRate\(k\), one = Math\.round\(GOODS\[k\]\.sell \* fr \*/.test(html), '早上店裡結算有乘上去');
 });
 
+test('小吃攤只賣料理、舊庫存退回背簍；還債主按鈕是「先還 3 貫」', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
+  assert.ok(/snack: \{ name: '小吃攤', ic: '🥟', kinds: \['dish'\]/.test(html), '小吃攤只收料理');
+  const m = html.match(/  function shopTidy\(sh, bag\) \{[\s\S]*?\n  \}\n/); assert.ok(m, '有 shopTidy');
+  const tidy = new Function('SHOP_TYPES', 'GOODS', m[0] + '; return shopTidy;')({ snack: { kinds: ['dish'] } }, { cabbage: { kind: 'crop' }, egg: { kind: 'animal' }, h_fegg: { kind: 'dish' } });
+  const sh = { type: 'snack', stock: { cabbage: 5, egg: 2, h_fegg: 3 } }, bag = { cabbage: 1 };
+  assert.strictEqual(tidy(sh, bag), 7); assert.deepStrictEqual(sh.stock, { h_fegg: 3 }); assert.deepStrictEqual(bag, { cabbage: 6, egg: 2 });
+  assert.ok(/if \(d\.bag && typeof d\.bag === 'object'\) shopTidy\(sh, d\.bag\);/.test(html), '舊存檔 migrate 退庫存');
+  assert.ok(/shopOf\(tp\[0\]\)\.named = true; shopTidy\(shopOf\(tp\[0\]\), S\.bag\);/.test(html), '改店種也退');
+  assert.ok(/Object\.keys\(S\.keep \|\| \{\}\)\.forEach\(function \(k\) \{ add\(k, S\.keep\[k\]\); \}\);/.test(html), '玩家設的保留量併進 shipKeep');
+  assert.ok(/keep = shipKeep\(\);\n    Object\.keys\(S\.bag\)/.test(html), '上架也照保留量');
+  assert.ok(/if \(!d\.keep \|\| typeof d\.keep !== 'object'/.test(html), '舊存檔補 keep');
+  assert.ok(/var need = story\(\)\.credit \? 0 : Math\.max\(0, S\.debt - \(10000 - DEBT_C2\)\);/.test(html), '還沒還到 3 貫才換主按鈕');
+});
+
 test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、工具前四天由角色送來、升級親自找木匠／鐵匠、城鎮地圖', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const castIds = Object.keys(load().FARM_CARDS_ || {}).length ? Object.keys(load().FARM_CARDS_) : null;
@@ -2008,7 +2088,9 @@ test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔�
   assert.ok(/if \(!d\.debut \|\| typeof d\.debut !== 'object'\) d\.debut = \{ all: 1 \};/.test(html), '老存檔全部打開');
   assert.ok(/debut: \{\}, debTask: null/.test(html), '新存檔從頭登場');
   assert.ok(/g\.avail = function \(\) \{ return onStage\(id\) && /.test(html), '還沒登場的人走 avail 一起藏');
-  assert.ok(/S\.debut && !S\.debut\.all && S\.day <= 1\) return \[\];/.test(html), '新春第一天街上沒人');
+  assert.ok(/if \(d1\) return;/.test(html), '新春第一天認識的人照舊不上街');
+  assert.ok(/function strangerOk\(id\)[^\n]*S\.day < 5 && !onStage\(id\) && !gstate\(id\)\.met/.test(html), '初一到初四：還沒登場的人以「？」上街逛年節');
+  assert.ok(/if \(c && c\.w\.stranger\) \{[^\n]*showPanel\(/.test(html) && !/c\.w\.stranger\) \{[^\n]*openGeneral/.test(html), '點還沒認識的人只回一句招呼，不開聊天');
   assert.ok(/if \(!debutMorning\(\)\) storyCheck\('morning'\)/.test(html), '起床先看誰上門');
   assert.ok(/tools: \{ hoe: 0, can: 0, axe: 0, pick: 0, rod: 0, net: 0 \}, debut/.test(html), '新玩家第 1 天沒有工具');
   assert.ok(/S\.tools\.can = Math\.max\(1/.test(html) && /\['hoe', 'axe', 'pick'\]\.forEach/.test(html) && /S\.tools\.rod = Math\.max\(1/.test(html), '第 2～4 天角色送工具');
