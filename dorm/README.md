@@ -37,7 +37,11 @@ node dorm/tests/unit.js && (cd dorm && node tests/play.js)
 ## 部署
 
 ```sh
-sh dorm/tools/build.sh && cd dorm/worker && npx wrangler deploy
+export NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt CLOUDFLARE_API_TOKEN=dummy CLOUDFLARE_ACCOUNT_ID=<帳號 ID>
+sh dorm/tools/build.sh && node dorm/tools/upload-static.cjs && (cd dorm/worker && npx -y wrangler@4 deploy)
 ```
+
+- 網頁靜態檔放 KV（`dorm-static`），不用 Wrangler 的 assets：雲端代理會把 assets 上傳用的臨時憑證換掉，造成 401。
+- 雲端環境連不到 `*.workers.dev`（代理 403），上線後要用手機開來確認；本機可用 Playwright 攔截請求、直接呼叫 `worker/index.js` 驗證。
 
 Worker 的加密變數（在 Cloudflare 後台 Worker → Settings → Variables and Secrets 設，不寫進任何檔案）：`OPENROUTER_KEY`、`RUNPOD_KEY`、`RUNPOD_ENDPOINT`，可選 `ACCESS_PASS`（通關密語，遊戲「我的」頁填同一個）。

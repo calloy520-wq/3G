@@ -108,10 +108,23 @@ async function imageStatus(id, env) {
   return out;
 }
 
+// 網頁靜態檔：從 KV（dorm-static）讀，key 就是 dist/ 裡的相對路徑；找不到就回首頁
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', ico: 'image/x-icon' };
+async function serveStatic(url, env) {
+  if (!env.STATIC) return new Response('Not found', { status: 404 });
+  let key = decodeURIComponent(url.pathname.replace(/^\/+/, '')) || 'index.html';
+  let body = await env.STATIC.get(key, 'arrayBuffer');
+  if (!body && !/\.[a-z0-9]+$/i.test(key)) { key = 'index.html'; body = await env.STATIC.get(key, 'arrayBuffer'); }
+  if (!body) return new Response('Not found', { status: 404 });
+  const ext = (key.match(/\.([a-z0-9]+)$/i) || [])[1] || '';
+  return new Response(body, { headers: { 'Content-Type': TYPES[ext.toLowerCase()] || 'application/octet-stream', 'Cache-Control': ext === 'html' ? 'no-cache' : 'public, max-age=300' } });
+}
+
 export default {
   async fetch(req, env) {
     const h = cors(env, req);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    if (!new URL(req.url).pathname.startsWith('/api/')) return serveStatic(new URL(req.url), env);
     // 簡單通關密語：避免陌生人拿網址狂刷（ACCESS_PASS 沒設就不檢查）
     if (env.ACCESS_PASS && req.headers.get('X-Dorm-Pass') !== env.ACCESS_PASS) return json({ error: '通關密語不對' }, 401, h);
     const url = new URL(req.url);

@@ -4,7 +4,10 @@ name = "dorm"
 main = "index.js"
 compatibility_date = "2026-11-01"
 
-[assets]
-directory = "../dist"
-not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+# 網頁靜態檔放 KV（dorm-static）：雲端環境的代理會擋 Wrangler 的 assets 上傳，
+# 所以改用 tools/upload-static.js 把 dist/ 寫進 KV，Worker 自己讀出來回給瀏覽器。
+[[kv_namespaces]]
+binding = "STATIC"
+id = "8249c0a1622f49aeb30ccf4395149e76"
+workers_dev = true
+preview_urls = false
