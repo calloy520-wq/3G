@@ -1199,7 +1199,8 @@ function farmChat(name, genId, message, ctx) {
     lore ? '【鎮上相關的事（背景知識，話題相關才自然帶到，不要硬塞、不要照念）】\n' + lore : '',
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（背景資料，不用特別誇或提）' : '',
     farmStatusLine_(c.status),
-    c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 200) + '。' : '',
+    c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 300) + '。' : '',
+    c.token ? '玩家曾親手做了定情信物送你：' + String(c.token).replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 60) + '（你一直珍惜地收著，話題相關才自然提起）' : '',
     c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 500) + (/照常反應/.test(String(c.reality)) ? '。' : '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。') : '',
     tier === 3 ? '' : farmRecentActs_(turns, nm, msg),
     farmCoupleLine_(genId, c.partner),
@@ -2068,6 +2069,37 @@ function farmInvent(name, mats, wish, ctx) {
   const emoji = String(out.emoji || '✨').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '✨';
   const icon = farmIconSpec_(out.icon);
   return { icon: icon, ok: true, name: String(out.name || '自創小物').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), emoji: emoji, desc: String(out.desc || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 40), kind: kind, uses: uses, out: n, sell: sell, stam: stam };
+}
+
+/* ---------- 🧰 自由合成（新版第 2 階段，2026-12-02）：放材料＋選類別＋一句用途，一定做得出來；AI 只負責命名、一句描述、一句吐槽
+   成品價值＝材料點數加總，由前端算，AI 不訂價。拉一位角色在旁邊「一起做」時，吐槽用她的口吻。不畫圖示。 */
+const FARM_CRAFT_CATS_ = { food: '料理（吃的、喝的、點心、小菜都算）', gift: '禮物（送人的小東西、飾品、擺設）', token: '定情信物（要送給心上人、表白或求婚用，要有心意）', other: '其他（用品、衣物、玩具、道具，什麼都可以）' };
+const FARM_CRAFT_MATS_ = ' rice veg egg fish wood stone cloth flower herb honey jade pearl silk ';
+function farmCraft(name, mats, cat, wish, ctx) {
+  farmCleanName_(name);
+  const list = (Array.isArray(mats) ? mats : []).slice(0, 8).map(function (m) {
+    return { k: String(m && m.k || ''), name: String(m && m.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), n: Math.max(0, Math.min(99, Math.floor(Number(m && m.n) || 0))) };
+  }).filter(function (m) { return FARM_CRAFT_MATS_.indexOf(' ' + m.k + ' ') >= 0 && m.name && m.n > 0; });   /* 只收新版 13 種材料 */
+  if (!list.length) throw new Error('先放材料進去');
+  const k = FARM_CRAFT_CATS_[cat] ? cat : 'other';
+  const w = farmPlayerMsg_(wish).slice(0, 60);
+  const c = ctx || {};
+  const helper = c.helper && FARM_CARDS_[c.helper] && FARM_CAST_[c.helper] ? c.helper : '';
+  const forName = String(c.forName || '').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8);
+  const card = helper ? FARM_CARDS_[helper] : null;
+  const system = [
+    '你是古代中國田園遊戲（桃源鎮）的合成小幫手。主角是穿越來的人，懂一點現代知識。玩家把材料放進去、選了類別、寫了一句用途，這次一定做得出來，你只負責替成品取名字和說一句話。',
+    '名字要具體、有梗、看得出用了什麼材料、合乎用途，可以帶一點現代感或巧思；材料很少或很怪也照做，做出來可以有點寒酸或好笑。',
+    helper ? '這次是「' + FARM_CAST_[helper].name + '」在旁邊陪主角一起做。roast 用她的口吻說一句（出主意、吐槽或誇獎都行，像真的在旁邊看）。她的個性：' + String(card.persona || '').slice(0, 160) + '。口吻：' + farmVoiceGender_(card.voice, c.gender).slice(0, 120) + '。' : 'roast 是旁白對成品的一句吐槽或評語，俏皮、不刻薄。',
+    '所有角色都是成年人。' + (c.adult === true ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物、薄紗衣都可以照玩家的用途直接寫。' : '成人模式關閉：太露骨的用途改成含蓄、性感不露骨的版本，照樣做得出來。') + '毒藥、迷藥、害人的東西改做成無害的版本（例如安神香）。',
+    '只輸出 JSON：{"name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","roast":"一句話，40 字內","wear":true 或 false（能不能穿上、戴上）}'
+  ].join('\n');
+  const user = '類別：' + FARM_CRAFT_CATS_[k] + (forName ? '（要送給' + forName + '）' : '') + '\n放進來的材料：' + list.map(function (m) { return m.name + '×' + m.n; }).join('、') + '\n用途：「' + (w || '隨便做點什麼') + '」';
+  const out = callOpenRouterJson_(system, user, { temperature: 0.8, maxTokens: 300 }) || {};
+  const clean = function (v, m) { return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, m); };
+  const nm = clean(out.name, 8);
+  if (!nm) throw new Error('AI 沒取好名字');
+  return { name: nm, emoji: String(out.emoji || '').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '', desc: clean(farmYouWords_(out.desc, c.gender), 40), roast: clean(farmYouWords_(out.roast, c.gender), 50), wear: out.wear === true };   /* 試玩 2026-12-02：女主角時吐槽寫成「你」 */
 }
 
 function farmDescribe(name, kind, text, gender) {
