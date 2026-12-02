@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { openGame } = require('../tools/pw-play.js');
 
-const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning', 'matName', 'openSpringBuild', 'releaseDuck', 'openMeatStall', 'openCraft', 'cfAdd', 'craftGo', 'chatBag', 'chatBagGo', 'haveOf', 'spendOf', 'invById', 'openKitchen'];
+const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning', 'matName', 'openSpringBuild', 'releaseDuck', 'openMeatStall', 'openCraft', 'cfAdd', 'craftGo', 'chatBag', 'chatBagGo', 'haveOf', 'spendOf', 'invById', 'openKitchen', 'openEntrust', 'entrustGo', 'villageMorning', 'hookOf', 'hookDone', 'openLazy', 'lazyGo', 'loveGive', 'loveReqOf', 'openGeneral'];
 const EXPOSE = 'FIELD: function () { return FIELD; }, CF: function () { return CF; }, GOODS: function () { return GOODS; }';
 let pass = 0, fail = 0;
 async function game(save, answers) { return openGame({ save, hook: HOOKS, expose: EXPOSE, answers }); }
@@ -93,6 +93,25 @@ const afn = (body) => new Function(H + 'const wait = (ms) => new Promise(r => se
     T.openKitchen(); ok(/去合成/.test(document.getElementById('panel').innerText) && !document.querySelector('[data-learn]'), '灶台不再研究配方');
   `), { farmCraft: (n, mats, cat, wish) => wish === 'fallback' ? {} : ({ name: '蜜汁炒青菜', emoji: '🥬', desc: '甜甜的', roast: '這也能吃？', wear: false }), farmChat: (n, id, msg, ctx) => { window.__chat = ctx; return { reply: '嗯。', mood: 'smile', affinity: 0, summary: '', scene: '', card: null, ok: null }; } });
 
+  await test('村民生活感：託付隔天送進包包、稀有要好感 30、晨報鉤子當天有效、懶人採集一天 3 次、戀人委託交禮物、舊存檔壞資料清掉', { day: 30, money: 500, stamina: 100, asks: 'bad', hooks: { list: 'x' }, loveReq: { a: 'nobody' }, bag: {}, mat: { wood: 0, stone: 0, grass: 0 }, gen: { hongling: { met: 1, aff: 20, mem: { summary: '', turns: [] } }, seed: { met: 1, aff: 40, mem: { summary: '', turns: [] } }, smith: { met: 1, aff: 35, mem: { summary: '', turns: [] } }, carpenter: { met: 1, aff: 35, mem: { summary: '', turns: [] } } } }, afn(`
+    eq([JSON.stringify(S.asks), S.hooks, S.loveReq], ['[]', null, null], '壞掉的短期資料清掉');
+    T.entrustGo('hongling:herb:1'); eq(S.asks.length, 0, '好感 20 不能託稀有');
+    T.entrustGo('hongling:rice:3'); eq(S.asks.length, 1, '基礎可以託'); T.entrustGo('hongling:rice:3'); eq(S.asks.length, 1, '一天一次');
+    T.entrustGo('seed:honey:9'); eq(S.asks[1].n, 1, '稀有只給 1 份');
+    S.loveReq = null; const notes = T.villageMorning(); eq(S.asks.length, 2, '當天的還沒送'); S.day++;
+    const n2 = T.villageMorning(); eq([S.bag.rice, S.bag.honey, S.asks.length], [3, 1, 0], '隔天早上送進包包'); ok(n2.some(t => /照妳拜託的/.test(t)), '晨報寫出來');
+    S.hooks = { day: S.day, list: [{ id: 'seed', i: 3, w: 'talk', m: '' }] }; ok(T.hookOf('seed'), '有鉤子');
+    const a0 = S.gen.seed.aff; ok(T.hookDone('seed', 'talk') > 0 && S.gen.seed.aff > a0, '照做多好感'); ok(!T.hookOf('seed'), '只算一次');
+    S.hooks.day = S.day - 1; S.hooks.list[0].done = 0; ok(!T.hookOf('seed'), '過夜作廢');
+    T.lazyGo('mine:r'); eq(S.bag.jade || 0, 1, '鐵英姊好感 35 開稀有'); T.lazyGo('mine:b'); T.lazyGo('mine:b'); T.lazyGo('mine:b');
+    eq([S.mat.stone, S.stamina], [4, 80], '一天 3 次、基礎 2 份 5 體力、稀有 10 體力');
+    T.lazyGo('forest:r'); ok(!(S.bag.herb > 0), '翠微沒好感不開稀有');
+    S.bag.k_fan = 1; T.closePanel();
+    S.loveReq = { a: 'smith', b: 'carpenter', w: 'gift', day: S.day, until: S.day + 2 };
+    const ca = S.gen.carpenter.aff; T.loveGive('smith', 'k_fan'); await wait(100);
+    ok(!(S.bag.k_fan > 0) && !S.loveReq && S.gen.carpenter.aff > ca, '戀人委託：交出去兩個人都開心');
+  `));
+
   await test('新版材料試玩修正：大溫泉不再要背包的陶土竹子、舊代號顯示新名字、胖鴨帶得回雞舍、肉攤寫清楚算什麼', { day: 30, money: 2000, spring: 2, tools: { hoe: 1, can: 1, axe: 1, pick: 2, rod: 1, net: 1 }, mat: { wood: 100, stone: 100, grass: 0 } }, fn(`
     eq(T.matName('ore_iron'), '石料'); eq(T.matName('fish_koi'), '魚'); eq(T.matName('wood'), '木料');
     T.openSpringBuild(); ok(!document.querySelector('[data-spring]').disabled, '石 100、木 100 就能挖大溫泉'); T.closePanel();
@@ -136,7 +155,7 @@ const afn = (body) => new Function(H + 'const wait = (ms) => new Promise(r => se
     eq(T.migrate(null), null); eq(T.migrate({ hello: 1 }), null); eq(T.migrate('abc'), null);
   `));
 
-  await test('男主角稱呼：叫主角的姑娘、妳換掉，鎮上其他姑娘不動', { avatar: { gender: 'm', look: 'm1', outfit: 'farmer', wardrobe: ['farmer'] } }, fn(`
+  await test('男主角稱呼：叫主角的姑娘、妳換掉，村裡其他姑娘不動', { avatar: { gender: 'm', look: 'm1', outfit: 'farmer', wardrobe: ['farmer'] } }, fn(`
     eq(S.avatar.gender, 'm');
     const a = T.gx('這位姑娘，妳今天也來啦'); ok(a.indexOf('這位公子') >= 0, '這位姑娘→這位公子：' + a); ok(a.indexOf('妳') < 0, '妳→你：' + a);
     S.avatar.gender = 'f'; eq(T.gx('這位姑娘'), '這位姑娘', '女主角不換');
@@ -145,19 +164,19 @@ const afn = (body) => new Function(H + 'const wait = (ms) => new Promise(r => se
   { /* 新功能小紙條：老玩家登入後跳一次、關掉不再跳；新玩家不跳 */
     const g = await game({ day: 40 });
     try {
-      await g.page.waitForFunction(() => /桃源鎮有新鮮事/.test(document.getElementById('panel').innerText), null, { timeout: 15000 });
+      await g.page.waitForFunction(() => /桃源村有新鮮事/.test(document.getElementById('panel').innerText), null, { timeout: 15000 });
       const txt = await g.page.evaluate(() => document.getElementById('panel').innerText);
       assert.ok(!/成人/.test(txt), '不提成人模式');
       await g.page.waitForTimeout(600); await g.page.click('[data-close]');
       assert.strictEqual(await g.page.evaluate(() => window.__T.S().newsSeen), '2026-12a');
       await g.page.waitForTimeout(9000);
-      assert.ok(!/桃源鎮有新鮮事/.test(await g.page.evaluate(() => document.getElementById('veil').hidden ? '' : document.getElementById('panel').innerText)), '看過不再跳');
+      assert.ok(!/桃源村有新鮮事/.test(await g.page.evaluate(() => document.getElementById('veil').hidden ? '' : document.getElementById('panel').innerText)), '看過不再跳');
       pass++; console.log('ok  新功能小紙條：老玩家跳一次、不提成人模式、關掉不再跳');
     } catch (e) { fail++; console.log('FAIL 新功能小紙條\n  ' + String(e.message || e).split('\n')[0]); }
     await g.close();
     const g2 = await game({ day: 2 });
     await g2.page.waitForTimeout(9000);
-    const shown = await g2.page.evaluate(() => !document.getElementById('veil').hidden && /桃源鎮有新鮮事/.test(document.getElementById('panel').innerText));
+    const shown = await g2.page.evaluate(() => !document.getElementById('veil').hidden && /桃源村有新鮮事/.test(document.getElementById('panel').innerText));
     if (shown) { fail++; console.log('FAIL 新玩家不該跳新功能小紙條'); } else { pass++; console.log('ok  新玩家（前三天）不跳新功能小紙條'); }
     await g2.close();
   }

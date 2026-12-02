@@ -910,7 +910,7 @@ test('farm：衣櫃——中文描述轉成英文標籤、擋掉幼化標籤；�
   assert.ok(sent.parameters.v4_prompt.caption.char_captions[1].char_caption.includes('auburn'), '沒自訂就用造型');
 });
 
-test('farm：聊天知道主角的打扮；鎮長知道安家債務', () => {
+test('farm：聊天知道主角的打扮；村長知道安家債務', () => {
   const st = farmStubs(); let body = null;
   st.PropertiesService = props({ OAPIKEY: 'k' });
   st.UrlFetchApp = { fetch: (u, o) => { body = JSON.parse(o.payload); return resp(200, JSON.stringify({ choices: [{ message: { content: '{"reply":"嗯","mood":"smile","affinity":1,"summary":"s","scene":""}' } }] })); } };
@@ -919,7 +919,7 @@ test('farm：聊天知道主角的打扮；鎮長知道安家債務', () => {
   assert.ok(body.messages[1].content.includes('紅妝襦裙') && body.messages[1].content.includes('9700'));
   assert.ok(body.messages[0].content.includes('穿越'));
   c.farmChat('甲', 'xue', '妳好', { wear: '農家衣', debt: 9700, aff: 10 });
-  assert.ok(!body.messages[1].content.includes('9700'), '債務只有鎮長知道');
+  assert.ok(!body.messages[1].content.includes('9700'), '債務只有村長知道');
 });
 
 test('farm：導演脫衣分級與舌吻看上下文、成婚不會把地點改成玩家家', () => {
@@ -1095,7 +1095,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   assert.ok(m[0].content.includes('叫主角「兄弟」') && m[0].content.includes('他常拿出'), '男主角換稱呼');
   /* 條目：照進度 */
   m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: [] });
-  assert.ok(m[1].content.includes('鎮上相關的事') && m[1].content.includes('一個人撐了十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
+  assert.ok(m[1].content.includes('村裡相關的事') && m[1].content.includes('一個人撐了十年') && !m[1].content.includes('被官府收走'), '縣令倒台前不知道查封');
   m = ask('qianmom', '黃金樓以前是什麼樣子', { aff: 30, lore: ['c5', 'qian', '亂寫'] });
   assert.ok(m[1].content.includes('被官府收走'), '倒台後才帶查封');
   assert.ok(m[0].content.includes('如今在醉月酒館當帳房'), '支線後用原本的人設');
@@ -1107,7 +1107,7 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   m = ask('scar', '錢夫人人怎麼樣', { aff: 30, lore: ['c1', 'c2', 'c3', 'c4'] });
   assert.ok(m[0].content.includes('對錢夫人沒有怨言'), '試玩：三娘把錢夫人罵成壞人');
   m = ask('xue', '想借錢', { aff: 30, lore: ['c5'] });
-  assert.ok(m[1].content.includes('現在鎮上沒有人借錢'), '被封後世界書說借不到');
+  assert.ok(m[1].content.includes('現在村裡沒有人借錢'), '被封後世界書說借不到');
   m = ask('xiangning', '閣裡的老闆娘是誰', { aff: 30, lore: [] });
   assert.ok(!m[1].content.includes('溫晚棠'), '溫晚棠登場前不提');
   m = ask('xiangning', '贖身的錢', { aff: 30, lore: ['madam'] });
@@ -1115,9 +1115,9 @@ test('farm：世界書＋人物卡——原人設不動、照階段帶卡片、�
   m = ask('xiangning', '贖身的錢', { aff: 30, lore: ['madam', 'dowry'] });
   assert.ok(!m[1].content.includes('嫁妝') && !m[1].content.includes('一文沒動'), '遊戲不退贖身費，聊天也不提存成嫁妝');
   m = ask('xue', '妳好', { aff: 30 });
-  assert.ok(!m[1].content.includes('鎮上相關的事'), '沒提到關鍵字就不帶條目');
+  assert.ok(!m[1].content.includes('村裡相關的事'), '沒提到關鍵字就不帶條目');
   m = ask('xue', '去海邊還是後山？順便問元宵燈會、成親、借錢、酒館的事', { aff: 30 });
-  assert.strictEqual((m[1].content.split('【鎮上相關的事')[1].split('\n玩家今天')[0].match(/・/g) || []).length <= 3, true, '最多 3 條');
+  assert.strictEqual((m[1].content.split('【村裡相關的事')[1].split('\n玩家今天')[0].match(/・/g) || []).length <= 3, true, '最多 3 條');
   assert.strictEqual(c.farmLoreLines_('溫泉', '', []), '', '還沒挖溫泉就沒有溫泉條目');
   assert.ok(c.farmLoreLines_('', '剛才說到溫泉', ['spring']).includes('自己挖出來'), '最近對話提到也算');
   /* 試聊回饋（2026-11-30）：不要每句照抄、三娘在哪、不用孩子丫頭 */
@@ -1282,7 +1282,7 @@ test('Farm.html：研發短戲每樣都有、研發後地圖小物（TECH_PROPS�
   assert.ok(pk.indexOf('waterwheel') >= 0 && /waterwheel: \{ map: 'farm'/.test(props), '水車在農場');
   assert.ok(html.includes('festBlock(x, y) || techPropAt(x, y)) return false') && html.includes('var tprop = techPropAt(f.x, f.y); if (tprop) return toast(tprop.say)'), '擋路＋點了有說明');
   assert.ok(html.includes("(M.id === 'farm' ? world().tech : S.tech)"), '拜訪別人農場看主人的發明，不存檔');
-  assert.ok((html.match(/drawTechProps\(\);/g) || []).length === 2, '農場與鎮上都畫');
+  assert.ok((html.match(/drawTechProps\(\);/g) || []).length === 2, '農場與村裡都畫');
 });
 
 test('生圖最小版：導演失敗時同框的人還在；立繪、Q 版負面詞不看衣服關鍵字加減', () => {
@@ -1683,7 +1683,7 @@ test('招牌配件 gear：導演照抄平常衣服也算平常衣服', () => {
 test('聊天分類：不認得的類別當閒聊；約會帶地點；拒絕時導演不畫成功', () => {
   const c = load();
   assert.strictEqual(c.farmChatMode_('xxx'), 'chat');
-  assert.ok(c.farmChatModeLine_('date', '鎮外的桃林').indexOf('鎮外的桃林') >= 0);
+  assert.ok(c.farmChatModeLine_('date', '村外的桃林').indexOf('村外的桃林') >= 0);
   assert.ok(/REFUSED/.test(c.farmDirModeLine_('flirt', false)));
   assert.ok(!/REFUSED/.test(c.farmDirModeLine_('flirt', true)));
   assert.ok(/declined/.test(c.farmDirModeLine_('date', false)));
@@ -1919,7 +1919,7 @@ test('Farm.html：動作鍵能跟面前的路人說話；新手第一天目標�
   assert.ok(/function walkerAt\(tx, ty\)/.test(html) && /var wk = walkerAtPx\(wx, wy\); if \(wk\)/.test(html), '點擊路人要保留');
   assert.ok(/function newYearGoal\(\) \{[^\n]*f\.key === 'newyear' && dateParts\(\)\.yearIdx === 0 && !festDone\('newyear'\)/.test(html), '只有第一年正月初一、還沒參加才顯示');
   assert.ok(/if \(newYearGoal\(\) && \(!st\.step \|\| st\.step === 'c1_wait'\)\) return '參加新春節慶/.test(html));
-  assert.ok(/\{ m: '[^']*正月初一[^']*不准幹活[^']*' \}/.test(html) && /\{ m: '[^']*鎮上廣場[^']*' \}/.test(html), '序章鎮長說今天別幹活、去廣場');
+  assert.ok(/\{ m: '[^']*正月初一[^']*不准幹活[^']*' \}/.test(html) && /\{ m: '[^']*村裡廣場[^']*' \}/.test(html), '序章村長說今天別幹活、去廣場');
 });
 
 test('Farm.html：節慶帶東西參加（七個節慶都有、應景物品都是真的、一年一次、龍舟加油有效）', () => {
@@ -1955,14 +1955,14 @@ test('天氣與季節：雨天田自動澆透、節慶與開頭放晴、只在�
   assert.ok(/if \(!M\.outdoor\) return;/.test(html.slice(html.indexOf('function drawWeatherFx'))), '只在戶外');
   assert.ok(/if \(weatherToday\(\) === 'rain'\) Object\.keys\(S\.plots\)/.test(html) && /rainY && pl\.till/.test(html), '雨天澆水');
 });
-test('新手前三天：小提示一次一句只出一次、老存檔不跳、鎮長不叫里長、不提出貨箱、同一目標不重跳', () => {
+test('新手前三天：小提示一次一句只出一次、老存檔不跳、村長不叫里長、不提出貨箱、同一目標不重跳', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'Farm.html'), 'utf8');
   const tips = html.slice(html.indexOf('function tipTick()'), html.indexOf('function startIntro()'));
   ['move', 'farm', 'town', 'water', 'village', 'night', 'sell', 'tired'].forEach(k => assert.ok(tips.includes("['" + k + "',"), k));
   assert.ok(!/成人/.test(tips), '提示不提成人模式');
   assert.ok(/d\.tips = d\.day > 3 \?/.test(html), 'migrate：老玩家不跳');
   assert.ok(/Math\.floor\(now - dt\)\) tipTick\(\);/.test(html), '主迴圈一秒呼叫一次');
-  assert.ok(!/里長/.test(html), '鎮長');
+  assert.ok(!/里長/.test(html), '村長');
   assert.ok(!/放進農場的出貨箱/.test(html), '出貨箱已撤');
   assert.ok(/qg !== GOAL_TXT/.test(html));
 });
@@ -2015,7 +2015,7 @@ test('Farm.html 劇情順暢：還 3 貫就進第二章、第一間小鋪可賒�
   ['c3_wait', 'c4_wait', 'c5_wait'].forEach(k => assert.ok(new RegExp("case '" + k + "': return '").test(html), k + ' 要有目標'));
   const dh = html.slice(html.indexOf('function debtHelp()'), html.indexOf('function tastingHelp()'));
   assert.ok(dh.length > 0 && !/出貨箱/.test(dh), '出貨箱已撤掉，還債提示不能再叫玩家放出貨箱');
-  assert.ok(!/里長/.test(html), '里長已改名鎮長');
+  assert.ok(!/里長/.test(html), '里長已改名村長');
   assert.ok(/wives\.filter\(function \(x\) \{ return gstate\(x\)\.lastTalk === S\.day - 1; \}\)\[0\]/.test(html), '妻子好感滿了，昨天有聊的那位也能讓別人吃醋');
   assert.ok(/else if \(!def\.nofeed\) a\.love = Math\.max\(0, \(a\.love \|\| 0\) - 3\);/.test(html), '蜂箱冬天休息不掉好感');
 });
@@ -2075,7 +2075,7 @@ test('小吃攤只賣料理、舊庫存退回背簍；還債主按鈕是「先�
   assert.ok(/var need = story\(\)\.credit \? 0 : Math\.max\(0, S\.debt - \(10000 - DEBT_C2\)\);/.test(html), '還沒還到 3 貫才換主按鈕');
 });
 
-test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、工具前四天由角色送來、升級親自找木匠／鐵匠、城鎮地圖', () => {
+test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔全開、工具前四天由角色送來、升級親自找木匠／鐵匠、城村地圖', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Farm.html'), 'utf8');
   const castIds = Object.keys(load().FARM_CARDS_ || {}).length ? Object.keys(load().FARM_CARDS_) : null;
   const m = html.match(/  var DEBUT = \[[\s\S]*?\n  \];/); assert.ok(m, '有登場表');
@@ -2098,6 +2098,6 @@ test('新手前兩週：角色依序上門、沒登場的藏起來、老存檔�
   assert.ok(!/data-tmake|function makeTool|TOOL_BASIC/.test(html), '背包不能自己做工具');
   assert.ok(!/id: 'u_' \+ k/.test(html), '合成不能遠距離升級');
   assert.ok(/var TOOL_BY = \{ rod: 'carpenter', net: 'carpenter' \};/.test(html) && /toolRows\(where\) \{ return where === 'carpenter' \? upRows\('carpenter'\)/.test(html), '釣竿捕蟲網找木匠、其他找鐵匠');
-  assert.ok(/data-mapgo/.test(html) && /function townMapGo\(k\)/.test(html) && /debOn\('seed'\) \? \['townmap'/.test(html), '城鎮地圖第 2 天就有');
+  assert.ok(/data-mapgo/.test(html) && /function townMapGo\(k\)/.test(html) && /debOn\('seed'\) \? \['townmap'/.test(html), '城村地圖第 2 天就有');
   assert.ok(!/'https?:\/\//.test(m[0]), '沒有雙斜線網址');
 });
