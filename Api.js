@@ -415,7 +415,9 @@ function buildRunpodPayload_(params) {
   /* 多人：SDXL 沒有角色分區，全部接在一起會互相染色（髮色、衣服跑到別人身上）。
      改用 ComfyUI 內建的區域條件：基本描述（人數、場景、畫風）蓋整張，每個人的描述只作用在自己那一條直欄（照導演給的 x 位置） */
   const regional = chars.length >= 2;
-  let prompt = regional ? String(params.prompt || '') : [String(params.prompt || '')].concat(chars.map(function (c) { return String(c.prompt); })).filter(function (x) { return x.trim(); }).join(', ');
+  /* 分區時兩人之間的互動（擁抱、親吻、牽手…）也放進基本描述，不然兩欄各畫各的、碰不到對方 */
+  const together = regional ? chars.map(function (c) { return naiToSdTags_(c.prompt).split(/\s*,\s*/).filter(function (t) { return RP_TOGETHER_RE_.test(t); }); }).reduce(function (a, b) { return a.concat(b); }, []) : [];
+  let prompt = regional ? [String(params.prompt || '')].concat(together).filter(function (x) { return String(x).trim(); }).join(', ') : [String(params.prompt || '')].concat(chars.map(function (c) { return String(c.prompt); })).filter(function (x) { return x.trim(); }).join(', ');
   if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
   prompt = naiToSdTags_(RP_QUALITY_ + ', ' + clean(prompt));   /* 品質詞放最前面 */
   const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless, explicit' : '';
@@ -443,6 +445,7 @@ function buildRunpodPayload_(params) {
   return { input: { workflow: wf } };
 }
 
+const RP_TOGETHER_RE_ = /\b(hug|hugging|kiss|kissing|french kiss|embrac|cuddl|holding hands|interlocked fingers|lap pillow|carrying|princess carry|on top|straddl|face to face|another|each other|couple|yuri)/i;
 /* 多人分區：照 x 由左到右排，每人一條直欄（彼此重疊一點，接縫才自然）。沒給座標的平均分配 */
 function rpRegions_(chars) {
   const n = chars.length;
@@ -452,8 +455,8 @@ function rpRegions_(chars) {
   }).sort(function (a, b) { return a.cx - b.cx || a.i - b.i; });
   const w = Math.min(1, Math.round(Math.min(0.65, 1.4 / n) * 100) / 100);
   return list.map(function (r, k) {
-        /* 3 人以上一律照左右順序平均排開（導演給的座標常擠在一邊，實測四人時兩欄疊在一起）；2 人照導演的位置，太擠才平均 */
-    const cx = n >= 3 || list.some(function (o, j) { return j !== k && Math.abs(o.cx - r.cx) < 0.15; }) ? (k + 0.5) / n : r.cx;
+        /* 一律照左右順序平均排開：導演給的座標常擠在一起（擁抱時兩人只差 0.2），欄位疊太多又會互相染色 */
+    const cx = (k + 0.5) / n;
     const x = Math.round(Math.min(1 - w, Math.max(0, cx - w / 2)) * 100) / 100;
     return { prompt: r.prompt, x: x, w: w };
   });
