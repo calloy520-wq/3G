@@ -1,0 +1,4 @@
+dist/
+assets/raw/
+node_modules/
+.wrangler/

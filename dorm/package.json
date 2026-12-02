@@ -1,0 +1,9 @@
+{
+  "name": "dorm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev/server.js",
+    "test": "node tests/unit.js && node tests/play.js"
+  }
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#1b1730">
+<title>三樓的燈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="clock"><span id="slot"></span><b id="time"></b></div>
+    <div class="where" id="where"></div>
+  </header>
+
+  <main>
+    <section id="v-floor" class="view on"></section>
+    <section id="v-scene" class="view"></section>
+    <section id="v-album" class="view"></section>
+    <section id="v-me" class="view"></section>
+  </main>
+
+  <nav class="tabs">
+    <button data-tab="floor" class="on"><i>🏢</i><span>樓層</span></button>
+    <button data-tab="scene"><i>💬</i><span>聊天</span></button>
+    <button data-tab="album"><i>📷</i><span>相簿</span></button>
+    <button data-tab="me"><i>🗝️</i><span>我的</span></button>
+  </nav>
+</div>
+<div id="toast"></div>
+<div id="modal" class="modal" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

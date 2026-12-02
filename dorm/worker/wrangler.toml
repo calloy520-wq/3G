@@ -1,0 +1,10 @@
+# 三樓的燈：一個 Worker 同時放網頁（靜態檔）和 /api 中繼站
+# 金鑰用 Cloudflare 後台或 wrangler secret 設：OPENROUTER_KEY、RUNPOD_KEY、RUNPOD_ENDPOINT、（可選）ACCESS_PASS
+name = "dorm"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "../dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

@@ -1,0 +1,150 @@
+[
+ {
+  "key": "baizhi/home_smile",
+  "seed": 1001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, black hair, two-tone hair, streaked hair, white streaked hair in bangs, very long hair, straight hair, blunt bangs, grey eyes, huge breasts, oversized cream knit cardigan, white camisole, grey lounge shorts, smile, hands together, simple background, white background, anime coloring, soft shading",
+  "uc": "liquid, white liquid, stain on body, cum, splatter"
+ },
+ {
+  "key": "baizhi/home_shy",
+  "seed": 1001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, black hair, two-tone hair, streaked hair, white streaked hair in bangs, very long hair, straight hair, blunt bangs, grey eyes, huge breasts, oversized cream knit cardigan, white camisole, grey lounge shorts, blush, shy, embarrassed, small smile, hand on own cheek, simple background, white background, anime coloring, soft shading",
+  "uc": "liquid, white liquid, stain on body, cum, splatter"
+ },
+ {
+  "key": "baizhi/home_pout",
+  "seed": 1001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, black hair, two-tone hair, streaked hair, white streaked hair in bangs, very long hair, straight hair, blunt bangs, grey eyes, huge breasts, oversized cream knit cardigan, white camisole, grey lounge shorts, pout, annoyed, puffed cheeks, blush, arms crossed, simple background, white background, anime coloring, soft shading",
+  "uc": "liquid, white liquid, stain on body, cum, splatter"
+ },
+ {
+  "key": "baizhi/home_surprised",
+  "seed": 1001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, black hair, two-tone hair, streaked hair, white streaked hair in bangs, very long hair, straight hair, blunt bangs, grey eyes, huge breasts, oversized cream knit cardigan, white camisole, grey lounge shorts, surprised, open mouth, wide eyes, hands up, simple background, white background, anime coloring, soft shading",
+  "uc": "liquid, white liquid, stain on body, cum, splatter"
+ },
+ {
+  "key": "baizhi/work_smile",
+  "seed": 1011,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, black hair, two-tone hair, streaked hair, white streaked hair in bangs, very long hair, straight hair, blunt bangs, grey eyes, huge breasts, white lab coat, black turtleneck sweater, grey pencil skirt, silver hairpin, smile, hands together, simple background, white background, anime coloring, soft shading",
+  "uc": "liquid, white liquid, stain on body, cum, splatter"
+ },
+ {
+  "key": "baizhi/work_shy",
+  "seed": 1011,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, black hair, two-tone hair, streaked hair, white streaked hair in bangs, very long hair, straight hair, blunt bangs, grey eyes, huge breasts, white lab coat, black turtleneck sweater, grey pencil skirt, silver hairpin, blush, shy, embarrassed, small smile, hand on own cheek, simple background, white background, anime coloring, soft shading",
+  "uc": "liquid, white liquid, stain on body, cum, splatter"
+ },
+ {
+  "key": "baizhi/out_smile",
+  "seed": 1021,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, black hair, two-tone hair, streaked hair, white streaked hair in bangs, very long hair, straight hair, blunt bangs, grey eyes, huge breasts, long black coat, white turtleneck sweater, black skirt, smile, hands together, simple background, white background, anime coloring, soft shading",
+  "uc": "liquid, white liquid, stain on body, cum, splatter"
+ },
+ {
+  "key": "linglong/home_smile",
+  "seed": 2001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, silver hair, very long hair, double bun, yellow hair ribbon, yellow eyes, large breasts, oversized black t-shirt, off shoulder, denim shorts, smile, hands together, simple background, white background, anime coloring, soft shading",
+  "uc": "multicolored hair, yellow hair, streaked hair, gradient hair"
+ },
+ {
+  "key": "linglong/home_shy",
+  "seed": 2001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, silver hair, very long hair, double bun, yellow hair ribbon, yellow eyes, large breasts, oversized black t-shirt, off shoulder, denim shorts, blush, shy, embarrassed, small smile, hand on own cheek, simple background, white background, anime coloring, soft shading",
+  "uc": "multicolored hair, yellow hair, streaked hair, gradient hair"
+ },
+ {
+  "key": "linglong/home_pout",
+  "seed": 2001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, silver hair, very long hair, double bun, yellow hair ribbon, yellow eyes, large breasts, oversized black t-shirt, off shoulder, denim shorts, pout, annoyed, puffed cheeks, blush, arms crossed, simple background, white background, anime coloring, soft shading",
+  "uc": "multicolored hair, yellow hair, streaked hair, gradient hair"
+ },
+ {
+  "key": "linglong/home_surprised",
+  "seed": 2001,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, silver hair, very long hair, double bun, yellow hair ribbon, yellow eyes, large breasts, oversized black t-shirt, off shoulder, denim shorts, surprised, open mouth, wide eyes, hands up, simple background, white background, anime coloring, soft shading",
+  "uc": "multicolored hair, yellow hair, streaked hair, gradient hair"
+ },
+ {
+  "key": "linglong/work_smile",
+  "seed": 2011,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, silver hair, very long hair, double bun, yellow hair ribbon, yellow eyes, large breasts, black cheongsam mini dress, mandarin collar, gold dragon embroidery, chinese knot buttons, sleeveless, smile, hands together, simple background, white background, anime coloring, soft shading",
+  "uc": "multicolored hair, yellow hair, streaked hair, gradient hair"
+ },
+ {
+  "key": "linglong/work_shy",
+  "seed": 2011,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, silver hair, very long hair, double bun, yellow hair ribbon, yellow eyes, large breasts, black cheongsam mini dress, mandarin collar, gold dragon embroidery, chinese knot buttons, sleeveless, blush, shy, embarrassed, small smile, hand on own cheek, simple background, white background, anime coloring, soft shading",
+  "uc": "multicolored hair, yellow hair, streaked hair, gradient hair"
+ },
+ {
+  "key": "linglong/out_smile",
+  "seed": 2021,
+  "prompt": "1girl, solo, adult woman, mature female, modern setting, cowboy shot, standing, looking at viewer, silver hair, very long hair, double bun, yellow hair ribbon, yellow eyes, large breasts, black leather jacket, white crop top, black pleated skirt, smile, hands together, simple background, white background, anime coloring, soft shading",
+  "uc": "multicolored hair, yellow hair, streaked hair, gradient hair"
+ },
+ {
+  "key": "places/r301",
+  "seed": 9000,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, bedroom, neon lights, card table, liquor cabinet, cozy, night city view, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ },
+ {
+  "key": "places/r302",
+  "seed": 9001,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, small modern bedroom, bed, desk, warm lamp, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ },
+ {
+  "key": "places/r303",
+  "seed": 9002,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, bedroom, bookshelf, potted plants, herbal tea set, white curtains, tidy, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ },
+ {
+  "key": "places/kitchen",
+  "seed": 9003,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, modern apartment kitchen, dining table, warm light, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ },
+ {
+  "key": "places/lounge",
+  "seed": 9004,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, apartment living room, sofa, tv, board games on table, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ },
+ {
+  "key": "places/bath",
+  "seed": 9005,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, modern bathroom, large bathtub, steam, tiles, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ },
+ {
+  "key": "places/laundry",
+  "seed": 9006,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, laundry room, washing machines, folded towels, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ },
+ {
+  "key": "places/rooftop",
+  "seed": 9007,
+  "width": 1216,
+  "height": 832,
+  "prompt": "no humans, scenery, indoors, apartment rooftop, city skyline, string lights, plants, modern japanese apartment, detailed background, anime background art, soft lighting",
+  "uc": "1girl, people, person"
+ }
+]
