@@ -47,7 +47,7 @@ node tools/story-img.js 輸出.png <代號[,代號…]> '玩家說的話' [--mod
 ```bash
 node tools/nai-gen.js --out <scratchpad>/name.png --size portrait \
   --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips" \
-  --prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <髮色髮型>, <眼睛>, <表情>, <兵器與姿勢>, <服裝>, cowboy shot, <背景>"
+  --prompt "1girl, solo, adult, anime, cute, beautiful face, detailed eyes, long eyelashes, <髮色髮型>, <眼睛>, <表情>, <兵器與姿勢>, <服裝>, cowboy shot, <背景>"
 ```
 
 生完用 Read 看一下（臉有沒有崩、手有沒有怪、有沒有意外裸露），再用訊息附件給使用者，並簡短說明這張的設定與觀察。
@@ -76,8 +76,8 @@ node --check Api.js && node tests/run-tests.js
 
 ## 鎮上居民立繪與動物（2026-11-28）
 - 居民立繪：`assets/npc/<id>.webp`（半身、透明、縮到 560×820 內）。負面詞要加 `frame, oval frame, border, flowers, floral background`，不然常畫出相框和花叢。
-- **年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，提示詞仍寫 `adult woman`、成年身形；比這四位更幼的不畫。
-- 角色設定是成熟女性時，提示詞加 `mature female, tall, sharp elegant features`，負面詞加 `round face, childish, blunt bangs`；畫出來偏稚氣就重畫，登場人物一律成年。
+- **年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，正面最多寫中性 `adult`、不加身材詞，防幼態用負面詞 `child, loli, childlike`；比這四位更幼的不畫。
+- 角色設定是成熟女性時，照角色設定寫臉部特徵（例如 `sharp elegant features`），負面詞加 `round face, childish, blunt bangs`；**不加 mature female 或任何身材詞**（2026-12-02 定案：她明說才加）。畫出來偏稚氣就重畫，登場人物一律成年。
 - 動物 Q 版：`--style flat`（預設 sweet 畫風含「精細背景」會畫出花叢），提示詞 `no humans, solo, single animal, chibi, ...`，負面詞擋 `flowers, plants, bush, multiple animals, group`。存 `assets/animal/<id>.webp`。
 
 ## 交圖前自我檢查清單（2026-11-29 使用者抓到漏看後補）
@@ -97,7 +97,7 @@ node --check Api.js && node tests/run-tests.js
 
 ## 固定角色「Alsea」（使用者本人的形象，2026-11-29 定案）
 - 使用者 Alsea 要求把她的形象當固定角色，之後畫到她都照這份（成年女性）。定稿圖：`/mnt/project-files/qa/portraits-nude/20-alsea-v5-clothed.png`（當時用 V5 Full、seed 4444、scale 7、832×1216；之後重畫用 V4.5 Full）。
-- 長相（固定）：`adult woman, beautiful face, fair skin, black hair, very long hair, absurdly long hair, straight hair, 1.2::gradient hair::, colored tips, purple hair tips, blue hair tips, swept bangs, sidelocks, silver hairpin, amber eyes, yellow eyes, large breasts`（黑色及腰長髮，中段開始藍紫漸層、琥珀金眼、胸部豐滿、銀髮簪）。
+- 長相（固定）：`adult, beautiful face, fair skin, black hair, very long hair, absurdly long hair, straight hair, 1.2::gradient hair::, colored tips, purple hair tips, blue hair tips, swept bangs, sidelocks, silver hairpin, amber eyes, yellow eyes, large breasts`（黑色及腰長髮，中段開始藍紫漸層、琥珀金眼、胸部豐滿、銀髮簪）。
 - 預設服裝：`chinese clothes, navy blue hanfu, white inner robe, silver embroidery, light purple sash, wide sleeves, sheer shawl`；表情 `gentle smile, closed mouth`。
 - 負面詞：`hairclip, earrings, brown hair, short hair`；多人同框時她的角色負面詞擋對方的特徵（例：`white streak`），對方擋 `gradient hair, blue hair, purple hair`。
 - 多人接吻（V4.5 Full，`--chars` 每人寫 `mutual#kiss`）：要看到身體時主提示詞用 `cowboy shot, standing, bodies turned toward viewer, full torso visible, navel, thighs`，負面詞 `close-up, portrait, cropped torso, head out of frame`。只畫接吻、全員成年。

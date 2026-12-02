@@ -27,7 +27,7 @@
 圖從 jsDelivr 載入：上線時部署流程會把 `ASSET_VER` 換成那次的 commit 編號，**上線當下玩家就看得到新圖**；本機測試仍讀 main。
 
 ## 畫風與提示詞（全部實際用過）
-NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制，不要放寬）。所有角色寫 `adult woman`／`adult man`。共用負面詞與品質詞在 `Api.js`（`NAI_DEFAULT_UC_`、`NAI_QUALITY_TAGS_`）。
+NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不用底圖（`buildNaiPayload_` 強制，不要放寬）。正面最多一個中性 `adult`，不加身材或成人肉體詞（見 `CLAUDE.md` 底線第 2 條）；防幼態只用負面詞 `child, loli, childlike`。共用負面詞與品質詞在 `Api.js`（`NAI_DEFAULT_UC_`、`NAI_QUALITY_TAGS_`）。
 
 ### 4.1 畫風預設組（`Api.js` 的 `ART_STYLE_PRESETS_`）
 - `sweet`（**遊戲預設**）：`soft lighting, pastel colors, detailed background, anime painting, illustration, clean lineart`
@@ -41,14 +41,14 @@ NovelAI 只能免費範圍：一次 1 張、≤1024×1024、steps ≤ 28、不�
 ### 4.2 角色立繪（甜美，鎖定畫風；動畫風把 `--style` 換成 `anime` 即可）
 ```
 --size portrait --uc "ugly face, bad face, old, wrinkles, realistic, photorealistic, semi-realistic, 3d, lips"
---prompt "1girl, solo, adult woman, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
+--prompt "1girl, solo, adult, anime, cute, beautiful face, detailed eyes, long eyelashes, <長相 look>, <表情>, <姿勢>, <服裝 outfit>, cowboy shot, <背景>"
 ```
 
 ### 4.4 多人同框
 - 實測上限：6 人穩、10 人用官方寫法全對、19 人只畫出 16～17 人；遊戲同框建議她＋4 位以內。小特徵（髮飾、鈴鐺、那撮白髮）容易漏或跳到隔壁人頭上，挑髮色差最大的組合最穩。
-- 寫法：主提示詞 `3girls, adult women, …`（6 人以上一律 `6+girls, multiple girls`），橫圖；`--chars '[{"prompt":"girl, adult woman, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，每人的 uc 只擋 1～2 個易混特徵＋比自己大的胸部。三人站成一排、各做各的動作最穩。
+- 寫法：主提示詞 `3girls, …`（6 人以上一律 `6+girls, multiple girls`），橫圖；`--chars '[{"prompt":"girl, adult, <look>, <outfit>, <動作>","uc":"<其他人的髮色、髮型、眼色>"}, …]'`，每人的 uc 只擋 1～2 個易混特徵＋比自己大的胸部。三人站成一排、各做各的動作最穩。
 - 成人模式開 3 人全裸溫泉實測沒有肢體歪掉、特徵沒跑；沒寫胸部大小會畫很大，要小就寫 `medium breasts`。浴巾常畫成無肩帶連身裙。
-- 年輕感角色同框曾被畫小一號：她的提示詞加 `mature body, adult proportions, tall`、uc 加 `child, petite, short stature, small body`，主提示詞 `same height`，主負面加 `petite, size difference`。
+- 年輕感角色同框曾被畫小一號：她的 uc 加 `child, childlike, short stature, small body`，主提示詞 `same height`，主負面加 `size difference`（舊寫法在正面加 mature body 等身材詞，2026-12-02 起不用）。
 - 互動標籤有效：`source#leaning on shoulder`＋`target#leaning on shoulder` 真的會靠肩。
 
 ### 4.5 物品圖示與去背
