@@ -7,10 +7,9 @@ ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends git libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 https://github.com/kohya-ss/sd-scripts /sd-scripts
 WORKDIR /sd-scripts
-# 鎖住底層 torch，避免其他套件把 torch 升級後 torchvision 對不上
-RUN printf "torch==2.5.1\ntorchvision==0.20.1\ntorchaudio==2.5.1\n" > /constraints.txt \
- && pip install -c /constraints.txt -r requirements.txt \
- && pip install -c /constraints.txt bitsandbytes runpod \
- && python -c "import torch, torchvision; from transformers import CLIPTextModel; import bitsandbytes; print(torch.__version__, torchvision.__version__)"
+RUN pip install -r requirements.txt && pip install bitsandbytes runpod
+# 其他套件可能把 torch 升級，torchvision 要跟著換成對應版本（不然 torchvision::nms 會壞）
+COPY fix_tv.py /fix_tv.py
+RUN python /fix_tv.py
 COPY handler.py /handler.py
 CMD ["python", "-u", "/handler.py"]

@@ -14,7 +14,7 @@ VOL = '/runpod-volume/models'
 
 
 def ls(_):
-    out = {'ver': 3}
+    out = {'ver': 4}
     for d in ('checkpoints', 'loras'):
         p = os.path.join(VOL, d)
         out[d] = sorted('%s (%d MB)' % (f, os.path.getsize(os.path.join(p, f)) >> 20) for f in os.listdir(p)) if os.path.isdir(p) else None
