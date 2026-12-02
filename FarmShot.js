@@ -90,7 +90,7 @@ function farmShotUser_(g, ctx, ids, third) {
   return [
     'Women at the scene (id name): ' + ids.map(function (id) { return id + ' ' + FARM_CAST_[id].name; }).join(' / ') + (ids.length > 1 ? '' : ' (she is the lead)'),
     ctx.pname ? 'The ' + P.toLowerCase() + ' is also called ' + String(ctx.pname).slice(0, 20) + '.' : '',
-    'Place: ' + String(ctx.place || '桃源鎮').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
+    'Place: ' + String(ctx.place || '桃源村').slice(0, 120) + '　Time: ' + String(ctx.time || '').slice(0, 40),
     ctx.mode && !ctx.event && typeof farmDirModeLine_ === 'function' ? farmDirModeLine_(ctx.mode, ctx.ok) : '',   /* 聊天分類的提示（玩家點的是閒聊／約會／調情／親密、她有沒有答應）；只是提示，不擋玩家自己打的內容 */
     prev && /^stage:/.test(String(prev.action || '')) ? 'Previous picture: ' + String(prev.action).slice(0, 16) + (prev.outfit ? ', wear ' + String(prev.outfit).replace(/[^a-z_:, ]/gi, '').slice(0, 120) : '') + (prev.player ? ', player ' + String(prev.player).replace(/[^a-z:]/gi, '').slice(0, 20) : '') : '',
     ctx.event ? 'Event story (draw its END):\n' + String(ctx.story || '').slice(-1500) : '',

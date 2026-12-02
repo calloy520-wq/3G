@@ -2443,7 +2443,7 @@
       '<div class="btns" style="flex-wrap:wrap"><button type="button" data-repay="100">還 100 文</button><button type="button" data-repay="1000">還 1 貫</button>' +
       (need ? '<button type="button" data-repay="all">能還多少還多少</button><button class="main" type="button" data-repay="' + need + '"' + (S.money >= need ? '' : ' disabled') + '>先還 ' + fmtMoney(need) + '</button>' : '<button class="main" type="button" data-repay="all">能還多少還多少</button>') + '</div>';
   }
-  function debtText() { return (story().credit ? '還清村長府的帳（安家錢＋鋪面錢・' : '還清安家錢（') + '還欠 ' + fmtMoney(S.debt) + '，到村裡村長府還）'; }
+  function debtText() { return (story().credit ? '還清村長府的帳（安家錢＋鋪面錢・' : '還清安家錢（') + '還欠 ' + fmtMoney(S.debt) + '，到村長府還）'; }
   function storyDaysLeft(at) { return Math.max(1, (at || 0) - S.day); }
   /* ---------- 📒 任務簿（Alsea 2026-12-01：沒有地方一次看完、追蹤任務）：主線、今日委託、角色支線、好感劇情放在一起；
      📌 可以釘一件到畫面上方的小條（S.track：'' 主線、'q:<第幾個委託>'、'side:<角色>'、'heart:<角色>'），做完自動回到主線 ---------- */
@@ -8951,7 +8951,7 @@
       if (a.day >= S.day) { keep.push(a); return; }
       if (!CAST[a.id] || !MATS[a.k]) return;
       if (a.k === 'wood' || a.k === 'stone') S.mat[a.k] += a.n; else S.bag[a.k] = (S.bag[a.k] || 0) + a.n;
-      notes.push('📦 ' + CAST[a.id].name + '照妳拜託的，送來' + matName(a.k) + ' ×' + a.n + '（放進包包）。');
+      notes.push('📦 ' + CAST[a.id].name + '照妳拜託的，送來' + matName(a.k) + ' ×' + a.n + (a.k === 'wood' || a.k === 'stone' ? '。' : '（放進包包）。'));   /* 試玩 2026-12-02：木石不進包包 */
     });
     S.asks = keep;
     loveMorning().forEach(function (t) { notes.push(t); });
