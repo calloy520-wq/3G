@@ -2099,7 +2099,7 @@ function farmCraft(name, mats, cat, wish, ctx) {
   const clean = function (v, m) { return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, m); };
   const nm = clean(out.name, 8);
   if (!nm) throw new Error('AI 沒取好名字');
-  return { name: nm, emoji: String(out.emoji || '').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '', desc: clean(out.desc, 40), roast: clean(out.roast, 50), wear: out.wear === true };
+  return { name: nm, emoji: String(out.emoji || '').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '', desc: clean(farmYouWords_(out.desc, c.gender), 40), roast: clean(farmYouWords_(out.roast, c.gender), 50), wear: out.wear === true };   /* 試玩 2026-12-02：女主角時吐槽寫成「你」 */
 }
 
 function farmDescribe(name, kind, text, gender) {

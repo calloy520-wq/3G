@@ -619,6 +619,8 @@ test('farm：自由合成——一定做得出來、只回名字描述吐槽、�
   assert.ok(usr[0].includes('菜×2') && !usr[0].includes('壞'), '只送乾淨的材料');
   run({ name: '同心結' }).farmCraft('小紅', [{ k: 'silk', name: '蠶絲', n: 1 }], 'token', '', { forName: '燕紅綾', adult: true });
   assert.ok(usr[1].includes('要送給燕紅綾') && usr[1].includes('隨便做點什麼') && sys[1].includes('成人模式已開啟'));
+  assert.strictEqual(run({ name: '粥', roast: '你做的？' }).farmCraft('小紅', mats, 'food', '', { gender: 'f' }).roast, '妳做的？', '女主角吐槽寫「妳」');
+  assert.strictEqual(run({ name: '粥', roast: '你做的？' }).farmCraft('小紅', mats, 'food', '', { gender: 'm' }).roast, '你做的？');
   assert.throws(() => run({ name: 'x' }).farmCraft('小紅', [], 'food', '', {}), /材料/);
   assert.throws(() => run({}).farmCraft('小紅', mats, 'food', '', {}), /名字/);
 });

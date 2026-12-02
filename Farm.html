@@ -5641,7 +5641,7 @@
       (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）或親手做的定情信物（合成・好感 80）' + (st.token ? '（已送過「' + esc(st.token.name) + '」✓）' : '') + '。' + (HEART_WED[id] ? heartWedText(id) + '。' : '') + '婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
       (CP && !gstate(CP).married && !st.married ? '<p class="pr" style="color:#8b4a6a">💞 ' + g.name + '和' + CAST[CP].name + '原本就是一對（' + COUPLE_INFO[coupleKey(id)].name + '）：要娶就兩個一起娶——兩人好感都 100、各自的條件、一個同心結' + (g.wed.fee + CAST[CP].wed.fee ? '＋兩人的贖身費 ' + fmtMoney(g.wed.fee + CAST[CP].wed.fee) : '') + '。' + CAST[CP].name + '現在好感 ' + gstate(CP).aff + '。' + COUPLE_INFO[coupleKey(id)].bonus + '。</p>' +
         (coupleWedOk(id) ? '<div class="btns"><button class="main" type="button" data-propose2="' + id + '">拿出同心結，向她們倆求婚</button></div>' : '') : '') +
-      (wedOk ? '<div class="btns"><button class="main" type="button" data-propose="' + id + '">拿出同心結求婚' + (g.wed.fee ? '（付贖身費 ' + g.wed.fee + ' 文）' : '') + '</button></div>' : '') +
+      (wedOk ? '<div class="btns"><button class="main" type="button" data-propose="' + id + '">' + (st.token ? '拿出她收著的「' + esc(st.token.name) + '」求婚' : '拿出同心結求婚') + (g.wed.fee ? '（付贖身費 ' + g.wed.fee + ' 文）' : '') + '</button></div>' : '') +
       '<p class="pr" style="margin:6px 0">' + (imgOn() ? '🖼 每回合生圖：開' : '🖼 每回合生圖：關') + '（選單→生圖與成人）</p>';
     else body = (T ? '<p class="pr" style="color:#a8342a;margin:2px 0 4px">' + (brush ? g.name + '不想再聽妳說了，今天只能道歉。' : T === 3 ? g.name + '對妳懷有敵意：只會回妳一句話就走。' : T === 2 ? g.name + '討厭妳：只收她喜歡的東西。' : g.name + '對妳很冷淡。') + '寫下妳的道歉再按「🙇 道歉」，有誠意才有用。</p>' : '') +
       (T ? '' : chatModeHtml(id)) +
@@ -5838,7 +5838,7 @@
     var rows = own.map(function (k) {
       var G = GOODS[k], c = catOf(k), x = G.inv ? invById(k) : null, food = c === 'food';
       var sub = (x && x.desc ? x.desc : '') + (x && x['for'] ? (x.desc ? '・' : '') + '💝 給' + (CAST[x['for']] ? CAST[x['for']].name : '') + '的定情信物' : '');
-      return '<div class="row"><span class="nm">' + itemPic(k, true) + ' ' + esc(G.name) + ' <small>×' + S.bag[k] + '</small>' + (sub ? '<br><span class="pr">' + esc(sub) + '</span>' : '') + '</span>' +
+      return '<div class="row" style="flex-wrap:wrap;gap:4px 6px;justify-content:flex-end"><span class="nm" style="flex:1 1 100%">' + itemPic(k, true) + ' ' + esc(G.name) + ' <small>×' + S.bag[k] + '</small>' + (sub ? '<br><span class="pr">' + esc(sub) + '</span>' : '') + '</span>' +
         '<button type="button" data-cbag="' + id + ':give:' + k + '">🎁送她</button>' + (c ? '<button type="button" data-cbag="' + id + ':show:' + k + '">👀看</button><button type="button" data-cbag="' + id + ':use:' + k + '">' + (food ? '🍽一起吃' : '🤝一起用') + '</button>' : '') +
         (c && !food ? '<button type="button" data-cbag="' + id + ':wear:' + k + '">👗請她穿</button>' : '') + '</div>';
     }).join('');
@@ -6968,7 +6968,7 @@
   /* 聊天時玩家問「某某去哪了」：給每個人此刻實際在哪（伺服器只挑玩家提到的人帶給 AI），答案才會和走過去看到的一樣；還沒登場的人（黃金樓被封前的寶兒、沒見過的溫晚棠）不給，AI 就說不知道，不會劇透 */
   /* 上一回合結束時她穿著什麼（同一天才算）：脫掉的衣服不會下一句又自己穿回去 */
   /* 同一天、同一個地方才接著穿（2026-12-01 審查：晚上溫泉脫光，之後到她店裡聊天還被當成沒穿）；舊紀錄沒有 p 就照舊只看同一天 */
-  function lastWear(st, id) { var t = st.mem.turns[st.mem.turns.length - 1]; return t && t.w && t.d === S.day && (!t.p || t.p === String(chatPlace(id)).slice(0, 12)) ? t.w : ''; }
+  function lastWear(st, id) { var L = st.mem && Array.isArray(st.mem.turns) ? st.mem.turns : [], t = L[L.length - 1];   /* 試玩 2026-12-02：還沒聊過天就用「拿出東西」會當掉 */ return t && t.w && t.d === S.day && (!t.p || t.p === String(chatPlace(id)).slice(0, 12)) ? t.w : ''; }
   function whereNow(skip) {
     var o = {};
     Object.keys(CAST).forEach(function (k) { if (k !== skip && (!CAST[k].avail || CAST[k].avail())) o[k] = placeShort(k).replace(/^[^\u4e00-\u9fff]+/, '').replace(/妳/g, '玩家').replace(/・/g, '，'); });
