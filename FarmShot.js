@@ -622,14 +622,13 @@ function farmShotThird_(s, ctx, look) {
   const count = (male ? '1boy, ' : '') + farmGirlsTag_(girls), eyes = pair ? (chars.length > 3 ? pair.eyes.replace(/upper body/, 'cowboy shot') : pair.eyes) : s.frame === 'full' ? 'full body' : chars.length === 3 ? 'upper body' : 'cowboy shot';
   const lying = s.stage === 'lie' || (pair && /lying/.test(pair.a + pair.b));
   return { prompt: farmShotJoin_(count + ', ' + (male ? 'adult man, adult women' : 'adult women'), FARM_IMG_STYLE_, eyes, farmShotScene_(s, ctx)), chars: chars,
-    uc: FARM_IMG_YOUNG_UC_ + ', ' + FARM_NO_MALE_UC_ + ', ' + more.concat(['6+girls', 'crowd', 'background people']).join(', ') + (pair && pair.uc ? ', ' + pair.uc : ''), land: lying || chars.length > 2 };
+    uc: FARM_IMG_YOUNG_UC_ + ', ' + more.concat(['6+girls', 'crowd', 'background people']).join(', ') + (pair && pair.uc ? ', ' + pair.uc : ''), land: lying || chars.length > 2 };
 }
 
 /* 分鏡卡 → 提示詞。回傳 { prompt, chars, uc, land }；這個鏡頭沒有模板（shot other）回 null，呼叫端退回舊導演 */
 function farmShotPrompt_(s, ctx, look) {
   if (!s || s.v !== 2 || s.shot === 'other') return null;
-  /* Alsea 2026-12-02：圖裡不畫男性。男主角選第三人稱時也走第一人稱模板（主角不入鏡，只畫女角） */
-  const p = s.third && !farmIsMale_(look) ? farmShotThird_(s, ctx || {}, look) : farmShotPov_(s, ctx || {});
+  const p = s.third ? farmShotThird_(s, ctx || {}, look) : farmShotPov_(s, ctx || {});
   if (p && s.people.some(function (x) { return x.wear === 'nude'; }) && !s.people.some(function (x) { return x.wear === 'towel'; })) p.uc += ', towel, swimsuit, bikini';   /* 全裸常被多畫一條毛巾或泳裝 */
   /* 不在床上（後山、海邊、河邊、桃林…）躺著：模板寫死的 on bed、pillow 拿掉，改寫躺在地上（實測 2026-12-01：海邊畫成室內床上、後山多一顆枕頭） */
   if (p && ctx && ctx.place && !/床|臥房|被窩|榻|寢|房裡|屋裡/.test(String(ctx.place))) {

@@ -1879,19 +1879,17 @@ function farmGroupSlots_(kind, n) {
   if (P && n <= P.length) return P.slice(0, n).map(function (s) { return { x: s.x, y: s.y }; });
   const row = []; for (let i = 0; i < n; i++) row.push({ x: 0.2 + 0.6 * i / (n - 1), y: 0.55 }); return row;
 }
-const FARM_NO_MALE_UC_ = '1boy, multiple boys, male focus, man';
 function farmImgPrompt_(charId, d, third, look) {
   const g = FARM_CAST_[charId];
   const her = { look: g.look, xy: d.xy || null, outfit: farmGear_(charId, d.outfit, d), expression: d.expression || g.expr, action: d.action || '' };
   const others = (d.others || []).filter(function (o) { return o && FARM_CAST_[o.id] && o.id !== charId; }).filter(function (o) { return !d.picked || !d.picked.length || d.picked.indexOf(o.id) >= 0; }).slice(0, farmImgRoom_(third, d.kiss)).map(function (o) { const c = FARM_CAST_[o.id]; return { look: c.look, xy: o.xy || null, outfit: farmGear_(o.id, o.outfit, d), expression: o.expression || c.expr, action: o.action || '' }; });
   const ids = [charId].concat((d.others || []).map(function (o) { return o && o.id; }).filter(function (x) { return x && FARM_CAST_[x]; }));
   [her].concat(others).forEach(function (p) { p.action = farmNoNames_(farmNoIds_(p.action, ids)); });
-  /* Alsea 2026-12-02：圖裡不畫男性。男主角在第三人稱也不入鏡（當透明人，跟第一人稱一樣只畫女角） */
-  const hidePlayer = third && farmIsMale_(look), male = false;
-  const girls = 1 + others.length + (third && !hidePlayer ? 1 : 0), boys = 0, n = girls + boys;
+  const male = third && farmIsMale_(look);
+  const girls = 1 + others.length + (third && !male ? 1 : 0), boys = male ? 1 : 0, n = girls + boys;
   const count = (boys ? (boys === 1 ? '1boy' : boys + 'boys') + ', ' : '') + farmGirlsTag_(girls);   /* 第一人稱不寫 pov：主角是空氣，pov 會帶出鏡頭的手 */
   const line = function (p) { return [p.look, p.outfit, p.expression, p.action].filter(Boolean).join(', '); };
-  let uc = FARM_IMG_YOUNG_UC_ + ', ' + FARM_NO_MALE_UC_ + (third ? '' : ', ' + (girls + 1) + 'girls');
+  let uc = FARM_IMG_YOUNG_UC_ + (third ? '' : ', 1boy, ' + (girls + 1) + 'girls');
   if (/blossom/i.test(d.scene || '') && !/fruit|peaches\b/i.test(d.scene || '')) uc += ', fruit';   /* 桃花林被畫成花和桃子一起長（實測 2026-12-01）：開花的場景擋水果 */   /* 第一人稱擋多出來的人：負面放 1boy 和比實際多一位的人數（Alsea 2026-11-30） */
   const more = []; for (let k = girls + 1; k <= 5; k++) more.push(k + 'girls');
   if (third) uc += ', ' + more.concat(['6+girls', 'crowd', 'background people']).join(', ');   /* 第三人稱擋背景小人（溫泉最常見）：負面放比實際多的人數＋人群（Alsea 2026-11-30 試做） */
@@ -1899,7 +1897,7 @@ function farmImgPrompt_(charId, d, third, look) {
   if (n === 1) return { prompt: [count, 'solo', 'adult woman', FARM_IMG_STYLE_, d.eyes, d.scene, line(her)].filter(Boolean).join(', '), chars: null, uc: uc };
   const kissX = d.kiss && !third ? FARM_KISS_X_[1 + others.length] : null;   /* 舌吻：一排、平均拉開，不走 farmImgY_ 的 0.2～0.8 */
   const chars = [her].concat(others).map(function (p, i) { return { prompt: 'girl, ' + line(p), look: p.look, center: kissX ? { x: kissX[i], y: 0.5 } : farmImgY_(p.xy, third) }; });
-  if (third && !hidePlayer) {
+  if (third) {
     const lk = look && typeof look === 'object' ? look : null;
     chars.push({ prompt: (male ? 'boy, ' : 'girl, ') + [farmPlayerBody_(look), d.player_outfit || (lk ? farmTags_(lk.outfit, 160) : ''), d.player_action].filter(Boolean).join(', '), look: male ? '' : farmPlayerBody_(look), male: male, center: farmImgY_(d.player_xy, third) });
   }
