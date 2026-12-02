@@ -73,6 +73,19 @@ await page.click('[data-go="lounge"]');
 await page.waitForTimeout(500);
 await shot('8-深夜客廳');
 
+// 手機上一頁：聊天 → 樓層 → 問要不要離開 → 留下
+assert.ok(await page.isVisible('#v-scene.on'));
+await page.goBack(); await page.waitForTimeout(300);
+assert.ok(await page.isVisible('#v-floor.on'), '上一頁要回樓層');
+assert.ok(page.url().includes('index.html'), '還在遊戲裡');
+await page.goBack(); await page.waitForTimeout(300);
+assert.ok(await page.isVisible('#stay'), '最上層要問要不要離開');
+await shot('9-離開確認');
+await page.click('#stay'); await page.waitForTimeout(200);
+await page.goBack(); await page.waitForTimeout(300);
+assert.ok(await page.isVisible('#stay'), '留下後再按上一頁還是會問');
+await page.click('#stay');
+
 assert.deepEqual(errors, [], '頁面錯誤：' + errors.join(' / '));
 await browser.close();
 console.log('實玩測試通過');

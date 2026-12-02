@@ -229,6 +229,22 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => { if (e.target.id === 'composer') { e.preventDefault(); doSend(); } });
 document.addEventListener('keydown', (e) => { if (e.target.id === 'say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); doSend(); } });
 
+// ---------- 手機「上一頁」：先關彈窗 → 回樓層 → 最上層才問要不要離開 ----------
+let leaving = false;
+function guard() { history.pushState({ dorm: 1 }, ''); }
+window.addEventListener('popstate', () => {
+  if (leaving) return;
+  if (!$('#modal').hidden) { closeModal(); guard(); return; }
+  const cur = document.querySelector('.view.on');
+  if (cur && cur.id !== 'v-floor') { tab('floor'); guard(); return; }
+  modal('<div class="big">🌙</div><h2>要離開三樓嗎？</h2><p>進度都存在這支手機裡，下次打開會接著玩。</p><button class="btn pri" id="stay">留下來</button> <button class="btn" id="leave">離開</button>', (m) => {
+    $('#stay', m).onclick = () => { closeModal(); guard(); };
+    $('#leave', m).onclick = () => { leaving = true; closeModal(); history.back(); };
+  });
+});
+history.replaceState({ dorm: 0 }, '');
+guard();
+
 tickHeader();
 setInterval(() => { tickHeader(); if ($('#v-floor').classList.contains('on')) renderFloor(); }, 30000);
 renderFloor();
