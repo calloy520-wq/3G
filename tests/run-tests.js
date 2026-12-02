@@ -24,6 +24,9 @@ function load(stubs) {
     if (stubs && stubs.pinOn) src = src.replace('const FARM_PIN_ON_ = false;', 'const FARM_PIN_ON_ = true;');   /* 測試登入密碼打開的樣子 */
     vm.runInContext(src, ctx, { filename: f });
   }
+  /* 2026-12-02 生圖改走 RunPod（generateImage_）。舊測試檢查的是送進生圖的參數（導演、角色欄、成人開關），
+     預設把 generateImage_ 接回 NovelAI 版來檢查；RunPod 本身的測試傳 stubs.runpod 用真的 generateImage_ */
+  if (!(stubs && stubs.runpod)) vm.runInContext('generateImage_ = function (p) { return generateNaiImage_(p); };', ctx);
   return ctx;
 }
 
@@ -199,6 +202,60 @@ test('generateNaiImage_ 400 不重試、直接丟錯', () => {
   });
   assert.throws(() => c.generateNaiImage_({ prompt: 'cat' }), /400/);
   assert.strictEqual(calls, 1);
+});
+
+// ---------- RunPod（2026-12-02 起生圖改用） ----------
+const B64 = 'iVBORw0KGgo' + 'A'.repeat(120);
+test('naiToSdTags_ 把 NovelAI 寫法轉成 SDXL', () => {
+  const c = load({});
+  const t = c.naiToSdTags_('1girl, 2.1::transparent background::, 1.3::red hair::, -1::bad::, {smile}, [blush], source#hug, mutual#kiss, high complexity, 1girl, Text: 你好');
+  assert.ok(/simple background, white background/.test(t));
+  assert.ok(/\(red hair:1\.3\)/.test(t));
+  assert.ok(!/bad|#|complexity|Text|::|\[/.test(t), t);
+  assert.ok(/\(smile\)/.test(t) && /\bhug\b/.test(t) && /\bkiss\b/.test(t));
+  assert.strictEqual(t.split(', ').filter((x) => x === '1girl').length, 1);
+  assert.ok(/\(x:1\.4\)/.test(c.naiToSdTags_('3::x::')));
+});
+test('buildRunpodPayload_ 組 ComfyUI workflow：模型、參數、角色合併、成人關閉', () => {
+  const c = load({});
+  const p = c.buildRunpodPayload_({ prompt: '2girls', noStyle: true, characters: [{ prompt: 'red hair, nude', uc: 'loli' }, { prompt: 'black hair' }], uc: 'ugly', adultMode: false, width: 1216, height: 832, seed: 7 });
+  const w = p.input.workflow;
+  assert.strictEqual(w['4'].inputs.ckpt_name, 'ChenkinNoob-XL-V0.2.safetensors');
+  assert.deepStrictEqual([w['3'].inputs.steps, w['3'].inputs.cfg, w['3'].inputs.sampler_name, w['3'].inputs.scheduler, w['3'].inputs.seed], [26, 5.5, 'euler_ancestral', 'normal', 7]);
+  assert.deepStrictEqual([w['5'].inputs.width, w['5'].inputs.height], [1216, 832]);
+  assert.ok(w['6'].inputs.text.startsWith('masterpiece, best quality'));
+  assert.ok(/red hair/.test(w['6'].inputs.text) && /black hair/.test(w['6'].inputs.text) && !/nude/.test(w['6'].inputs.text));
+  assert.ok(/loli/.test(w['7'].inputs.text) && /ugly/.test(w['7'].inputs.text) && /nsfw/.test(w['7'].inputs.text));
+  assert.strictEqual(c.buildRunpodPayload_({ prompt: 'x', width: 832, height: 1216 }).input.workflow['5'].inputs.height, 1216);
+});
+test('runpodImageFromOutput_ 容錯：陣列、單一物件、前綴、message 字串', () => {
+  const c = load({});
+  assert.strictEqual(c.runpodImageFromOutput_({ images: [{ filename: 'a.png', type: 'base64', data: B64 }] }), 'data:image/png;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ images: { data: 'data:image/png;base64,' + B64 } }), 'data:image/png;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ message: B64, status: 'success' }), 'data:image/png;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ images: [{ filename: 'a.webp', data: B64 }] }), 'data:image/webp;base64,' + B64);
+  assert.strictEqual(c.runpodImageFromOutput_({ images: [] }), '');
+});
+test('generateImage_ 送 /run、輪詢 /status、COMPLETED 取圖', () => {
+  const sent = [];
+  const replies = [resp(200, JSON.stringify({ id: 'j1', status: 'IN_QUEUE' })), resp(200, JSON.stringify({ id: 'j1', status: 'IN_PROGRESS' })),
+                   resp(200, JSON.stringify({ id: 'j1', status: 'COMPLETED', output: { images: [{ filename: 'f.png', type: 'base64', data: B64 }] } }))];
+  const c = load({ PropertiesService: props({ RPAPI: 'rk', RPENDPOINT: 'https:' + '//console.runpod.io/serverless/x/v2/ep123/run' }), Utilities: util, rawFetch: true, runpod: true,
+    UrlFetchApp: { fetch: (u, o) => { sent.push({ u, o }); return replies.shift(); } } });
+  const r = c.generateImage_({ prompt: 'cat', seed: 5 });
+  assert.strictEqual(r.base64, 'data:image/png;base64,' + B64);
+  assert.strictEqual(r.seed, 5);
+  assert.strictEqual(sent[0].u, 'https://api.runpod.ai/v2/ep123/run');
+  assert.strictEqual(sent[0].o.headers.Authorization, 'Bearer rk');
+  assert.ok(JSON.parse(sent[0].o.payload).input.workflow);
+  assert.strictEqual(sent[2].u, 'https://api.runpod.ai/v2/ep123/status/j1');
+});
+test('generateImage_ 失敗與缺設定給明確錯誤', () => {
+  const run = (m, reply) => load({ PropertiesService: props(m), Utilities: util, rawFetch: true, runpod: true, UrlFetchApp: { fetch: () => reply } });
+  assert.throws(() => run({ RPAPI: 'k' }).generateImage_({ prompt: 'x' }), /RPENDPOINT/);
+  assert.throws(() => run({ RPENDPOINT: 'e' }).generateImage_({ prompt: 'x' }), /RPAPI/);
+  assert.throws(() => run({ RPAPI: 'k', RPENDPOINT: 'e' }, resp(401, 'no')).generateImage_({ prompt: 'x' }), /金鑰/);
+  assert.throws(() => run({ RPAPI: 'k', RPENDPOINT: 'e' }, resp(200, JSON.stringify({ id: 'j', status: 'FAILED', error: 'oom' }))).generateImage_({ prompt: 'x' }), /FAILED/);
 });
 
 // ---------- Code.js ----------
@@ -976,7 +1033,6 @@ test('生圖模型：聊天／事件／立繪預設 V5、玩家選 V4.5 或 V5 �
   r = run(undefined, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, ['nai-diffusion-5-full']);
   r = run(10, c => c.farmMakeChibi('甲', { base: 'a', body: 'long hair', outfit: 'robe' }, false)); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '剩約 173 張（不到 200）就不送 V5');
   r = run('fail', c => c.generateNaiImage_({ prompt: 'cat' })); assert.deepStrictEqual(r.sent, []); assert.ok(/額度不足/.test(r.err), '讀不到額度也不送');
-  r = run(10, c => c.farmChatImage('甲', 'xue', 'smile', '', false, { msg: 'hi', reply: 'hi' })); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], 'V5 額度剩不到 200 張：自動改 V4.5，不卡住');
   r = run(10, c => c.farmInventIcon('甲', 'a bamboo flute', false, '竹笛')); assert.deepStrictEqual(r.sent, ['nai-diffusion-4-5-full'], '發明圖鑑卡用 V4.5');
   const card = (require('fs').readFileSync(require('path').join(__dirname, '..', 'FarmServer.js'), 'utf8').match(/const FARM_ICON_CARD_ = \{[\s\S]*?\n\};/) || [''])[0]; assert.ok(card.includes('{item}') && !/transparent/.test(card) && /frame, border/.test(card), '圖鑑卡固定模板：不去背、AI 不畫框');
 });
@@ -1580,17 +1636,10 @@ test('導演 naked 換成 nude；負面詞含手腳六詞', () => {
   ['bad hands', 'bad feet', 'extra toes', 'extra limbs', 'deformed', 'fused fingers'].forEach((w) => assert.ok(/const FARM_IMG_UC_ = '[^']*/.exec(fs.readFileSync(path.join(ROOT, 'FarmServer.js'), 'utf8'))[0].indexOf(w) >= 0, w));
 });
 
-test('farmNaiQuota 回傳剩餘張數，不洩漏金鑰', () => {
-  const c = load({ PropertiesService: props({ NAI_API_KEY: 'secret-k' }), Utilities: util, UrlFetchApp: { fetch: () => resp(500, '') }, quota: 50 });
-  const r = c.farmNaiQuota();
-  assert.strictEqual(r.ok, true);
-  assert.strictEqual(r.images, Math.floor(50 * 1695 / 98));
-  assert.strictEqual(r.min, 200);
+test('farmNaiQuota 改用 RunPod 後不查額度（舊前端呼叫也不壞）', () => {
+  const r = load({ PropertiesService: props({ NAI_API_KEY: 'secret-k' }) }).farmNaiQuota();
+  assert.strictEqual(r.ok, false);
   assert.ok(JSON.stringify(r).indexOf('secret-k') < 0);
-});
-test('farmNaiQuota 沒金鑰或讀不到時 ok:false', () => {
-  assert.strictEqual(load({ PropertiesService: props({}), UrlFetchApp: { fetch: () => resp(500, '') } }).farmNaiQuota().ok, false);
-  assert.strictEqual(load({ PropertiesService: props({ NAI_API_KEY: 'k' }), UrlFetchApp: { fetch: () => resp(500, '') }, quota: 'fail' }).farmNaiQuota().ok, false);
 });
 test('招牌配件 gear：平常衣服、不親密才加；親密、泡湯、換衣服都不帶（Alsea 2026-12-01）', () => {
   const c = load();
