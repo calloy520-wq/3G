@@ -3,12 +3,12 @@
 const assert = require('assert');
 const { openGame } = require('../tools/pw-play.js');
 
-const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning', 'matName', 'openSpringBuild', 'releaseDuck', 'openMeatStall'];
-const EXPOSE = 'FIELD: function () { return FIELD; }';
+const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning', 'matName', 'openSpringBuild', 'releaseDuck', 'openMeatStall', 'openCraft', 'cfAdd', 'craftGo', 'chatBag', 'chatBagGo', 'haveOf', 'spendOf', 'invById', 'openKitchen'];
+const EXPOSE = 'FIELD: function () { return FIELD; }, CF: function () { return CF; }, GOODS: function () { return GOODS; }';
 let pass = 0, fail = 0;
-async function game(save) { return openGame({ save, hook: HOOKS, expose: EXPOSE }); }
-async function test(name, save, fn) {
-  const g = await game(save);
+async function game(save, answers) { return openGame({ save, hook: HOOKS, expose: EXPOSE, answers }); }
+async function test(name, save, fn, answers) {
+  const g = await game(save, answers);
   try {
     await g.page.evaluate(fn);
     assert.deepStrictEqual(g.errors, [], 'JS 錯誤：' + g.errors.join(' / '));
@@ -19,6 +19,7 @@ async function test(name, save, fn) {
 /* 在頁面裡用的小工具：放在每個測試函式開頭 */
 const H = `const T = window.__T, S = T.S(), F = T.FIELD(), eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || '') + '：拿到 ' + JSON.stringify(a) + '，應該是 ' + JSON.stringify(b)); }, ok = (v, m) => { if (!v) throw new Error(m || '條件不成立'); }, plot = (i) => S.plots[T.fidx(F.x0 + i, F.y0)];`;
 const fn = (body) => new Function(H + body);
+const afn = (body) => new Function(H + 'const wait = (ms) => new Promise(r => setTimeout(r, ms)); return (async () => {' + body + '})();');
 
 (async () => {
   await test('換日：時間體力重設、澆過水才長、昏倒體力 60 診金最多 300、換季枯萎', { day: 6, minutes: 900, money: 1000 }, fn(`
@@ -65,6 +66,32 @@ const fn = (body) => new Function(H + body);
     for (let i = 0; i < 25; i++) S.bag['x_test' + i] = 0; for (let i = 0; i < 22; i++) S.bag['h_t' + i] = 1;
     T.refreshHud(); ok(!(S.bag.veg > 0) && !(S.bag.jade > 0) && S.store.jade >= 4, '包包超過 20 格，材料先送倉庫');
   `));
+
+  await test('自由合成接聊天：一定做得出來、價值照材料點數、AI 沒回應用樸素名字、找她一起做會教發明、定情信物送到就記住、支線收自己做的料理、聊天拿出東西', { day: 20, money: 500, bag: { veg: 3, egg: 3, honey: 1 }, mat: { wood: 5, stone: 5, grass: 0 }, gen: { hongling: { met: 1, aff: 85, mem: { summary: '', turns: [] } }, seed: { met: 1, aff: 55 } } }, afn(`
+    const CF = T.CF(), G = T.GOODS();
+    T.openCraft(); T.cfAdd('veg'); T.cfAdd('veg'); T.cfAdd('honey'); CF.cat = 'food'; CF.helper = 'seed';
+    T.craftGo(); await wait(300);
+    const x = S.inventions[S.inventions.length - 1];
+    eq([x.name, x.cat, x.sell, x.stam, x.pts], ['蜜汁炒青菜', 'food', 200, 65, 5], '料理：名字照 AI、價值＝材料點數');
+    eq([S.bag.veg, S.bag.honey || 0, S.bag[x.id]], [1, 0, 1], '只扣放進去的材料');
+    ok(S.tech && S.tech.compost, '一起做的青禾教了堆肥法'); eq(S.gen.seed.craftDay, S.day, '一起做記一天一次好感');
+    document.querySelectorAll('[data-close]').forEach(b => b.click()); await wait(100);
+    while (document.querySelector('.cutscene, [data-cutnext]')) { document.querySelector('[data-cutnext]') ? document.querySelector('[data-cutnext]').click() : document.querySelector('.cutscene').click(); await wait(50); }
+    eq(T.haveOf('c:food'), 1, '支線認得自己做的料理');
+    CF.helper = ''; CF.cat = 'token'; CF.forId = 'hongling'; CF.mats = {}; T.cfAdd('egg'); T.cfAdd('egg'); document.getElementById('cfIn').value = 'fallback';
+    T.craftGo(); await wait(300);
+    const t = S.inventions[S.inventions.length - 1];
+    ok(/蛋/.test(t.name) && t.cat === 'token' && G[t.id].token === 'hongling', 'AI 沒回應也做得出來，用樸素名字：' + t.name);
+    eq(T.haveOf('c:gift'), 1, '定情信物也算小禮物');
+    T.chatBag('hongling'); ok(document.querySelector('[data-cbag="hongling:give:' + t.id + '"]'), '聊天能拿出包包的東西');
+    T.chatBagGo('hongling:show:' + x.id); await wait(200);
+    ok(/給你看/.test(window.__chat.gave) && /蜜汁炒青菜/.test(window.__chat.gave), '給她看：東西寫進這一句的判定'); eq(S.bag[x.id], 1, '看一看不會少');
+    T.chatBagGo('hongling:give:' + t.id); await wait(200);
+    eq(S.gen.hongling.token.name, t.name, '定情信物永久記名字'); ok(/定情信物/.test(window.__chat.gave), 'AI 知道是定情信物');
+    T.chatBagGo('hongling:use:' + x.id); await wait(200); eq(S.bag[x.id] || 0, 0, '一起吃掉一份'); ok(window.__chat.token.indexOf(t.name) === 0, '之後聊天都帶著信物名字');
+    S.bag.honey = 2; T.spendOf('c:food', 1); eq(S.bag.honey, 2, '沒有料理時不會亂扣材料');
+    T.openKitchen(); ok(/去合成/.test(document.getElementById('panel').innerText) && !document.querySelector('[data-learn]'), '灶台不再研究配方');
+  `), { farmCraft: (n, mats, cat, wish) => wish === 'fallback' ? {} : ({ name: '蜜汁炒青菜', emoji: '🥬', desc: '甜甜的', roast: '這也能吃？', wear: false }), farmChat: (n, id, msg, ctx) => { window.__chat = ctx; return { reply: '嗯。', mood: 'smile', affinity: 0, summary: '', scene: '', card: null, ok: null }; } });
 
   await test('新版材料試玩修正：大溫泉不再要背包的陶土竹子、舊代號顯示新名字、胖鴨帶得回雞舍、肉攤寫清楚算什麼', { day: 30, money: 2000, spring: 2, tools: { hoe: 1, can: 1, axe: 1, pick: 2, rod: 1, net: 1 }, mat: { wood: 100, stone: 100, grass: 0 } }, fn(`
     eq(T.matName('ore_iron'), '石料'); eq(T.matName('fish_koi'), '魚'); eq(T.matName('wood'), '木料');

@@ -609,6 +609,20 @@ test('farm：智能合成——價格照材料算、只扣放進去的材料、�
   assert.throws(() => run({}).farmInvent('小紅', [], '布丁', {}), /材料/);
 });
 
+test('farm：自由合成——一定做得出來、只回名字描述吐槽、一起做用她的口吻、成人關閉改含蓄', () => {
+  const sys = [], usr = [];
+  const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { const m = JSON.parse(o.payload).messages; sys.push(m[0].content); usr.push(m[1].content); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })); } }; return load(st); };
+  const mats = [{ k: 'veg', name: '菜', n: 2 }, { k: 'honey', name: '蜂蜜', n: 1 }, { k: 'h_x', name: '壞', n: 1 }];
+  let r = run({ name: '蜜汁炒青菜<b>超長超長的名字', emoji: '🥬abc', desc: '甜', roast: '這也行？', wear: 'yes', sell: 99999 }).farmCraft('小紅', mats, 'food', '給紅綾的下酒菜', { helper: 'seed', adult: false });
+  assert.strictEqual(r.name, '蜜汁炒青菜超長超'); assert.strictEqual(r.emoji, '🥬'); assert.strictEqual(r.wear, false); assert.ok(!('sell' in r), 'AI 不訂價');
+  assert.ok(sys[0].includes('一定做得出來') && sys[0].includes('口吻') && sys[0].includes('含蓄'), '系統提示詞');
+  assert.ok(usr[0].includes('菜×2') && !usr[0].includes('壞'), '只送乾淨的材料');
+  run({ name: '同心結' }).farmCraft('小紅', [{ k: 'silk', name: '蠶絲', n: 1 }], 'token', '', { forName: '燕紅綾', adult: true });
+  assert.ok(usr[1].includes('要送給燕紅綾') && usr[1].includes('隨便做點什麼') && sys[1].includes('成人模式已開啟'));
+  assert.throws(() => run({ name: 'x' }).farmCraft('小紅', [], 'food', '', {}), /材料/);
+  assert.throws(() => run({}).farmCraft('小紅', mats, 'food', '', {}), /名字/);
+});
+
 test('farm：圖鑑卡物品描述——AI 只填 item／look／marks，伺服器組句、丟掉背景人物文字外框多個物品', () => {
   const sys = [];
   const run = (ai) => { const st = farmStubs(); st.PropertiesService = props({ OAPIKEY: 'k' }); st.UrlFetchApp = { fetch: (u, o) => { sys.push(JSON.parse(o.payload).messages[0].content); return resp(200, JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })); } }; return load(st); };
