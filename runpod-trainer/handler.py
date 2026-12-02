@@ -14,7 +14,7 @@ VOL = '/runpod-volume/models'
 
 
 def ls(_):
-    out = {'ver': 5}
+    out = {'ver': 6}
     for d in ('checkpoints', 'loras'):
         p = os.path.join(VOL, d)
         out[d] = sorted('%s (%d MB)' % (f, os.path.getsize(os.path.join(p, f)) >> 20) for f in os.listdir(p)) if os.path.isdir(p) else None
@@ -76,7 +76,6 @@ def train(job):
            '--caption_extension', '.txt',
            '--network_module', 'networks.lora',
            '--network_dim', str(inp.get('dim', 16)), '--network_alpha', str(inp.get('alpha', 8)),
-           '--network_train_unet_only', '--cache_text_encoder_outputs',
            '--cache_latents', '--cache_latents_to_disk',
            '--optimizer_type', 'AdamW8bit', '--learning_rate', str(inp.get('lr', 1e-4)),
            '--lr_scheduler', 'cosine', '--lr_warmup_steps', '50',
@@ -85,6 +84,10 @@ def train(job):
            '--save_every_n_epochs', str(inp.get('save_every', max(1, epochs // 2))),
            '--mixed_precision', 'bf16', '--gradient_checkpointing', '--sdpa',
            '--max_data_loader_n_workers', '1', '--seed', '42', '--no_half_vae']
+    if inp.get('te'):   # 連 text encoder 一起練（觸發詞才學得進去），學習率較低
+        cmd += ['--text_encoder_lr', str(inp.get('te_lr', 5e-5)), '--unet_lr', str(inp.get('lr', 1e-4))]
+    else:
+        cmd += ['--network_train_unet_only', '--cache_text_encoder_outputs']
     p = subprocess.run(cmd, cwd='/sd-scripts', capture_output=True, text=True)
     log = (p.stdout + p.stderr)[-4000:]
     files = sorted(os.path.basename(f) for f in glob.glob(os.path.join(out_dir, name + '*.safetensors')))
