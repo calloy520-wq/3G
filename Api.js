@@ -1,7 +1,8 @@
-// ==================== 外部 API 共用層（OpenRouter 文字、NovelAI 繪圖） ====================
+// ==================== 外部 API 共用層（OpenRouter 文字、RunPod 繪圖；NovelAI 舊程式留著備用） ====================
 // API Key 只放在 GAS「專案設定 -> 指令碼屬性」，程式只用名稱讀取，絕不寫進程式或 repo：
 //   OAPIKEY      ：OpenRouter
-//   NAI_API_KEY  ：NovelAI（也接受 NAIKEY、NOVELAI_API_KEY、NAPIKEY；OpenRouter 也接受 OPENROUTER_API_KEY，和 FATE 相同）
+//   RPAPI        ：RunPod API Key；RPENDPOINT：RunPod Endpoint ID（生圖，2026-12-02 起）
+//   NAI_API_KEY  ：NovelAI（已停用）（也接受 NAIKEY、NOVELAI_API_KEY、NAPIKEY；OpenRouter 也接受 OPENROUTER_API_KEY，和 FATE 相同）
 
 const OPENROUTER_URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODEL_ = 'google/gemini-3.1-flash-lite';
@@ -27,6 +28,8 @@ const NAI_LOCK_WAIT_MS_ = 25000;
 /* 和 FATE 一樣接受多個名稱：照順序找，第一個有值的就用 */
 const KEY_NAMES_ = {
   openrouter: ['OAPIKEY', 'OPENROUTER_API_KEY'],
+  runpod: ['RPAPI'],
+  runpodEndpoint: ['RPENDPOINT'],
   novelai: ['NAI_API_KEY', 'NAIKEY', 'NOVELAI_API_KEY', 'NAPIKEY']
 };
 function getScriptKey_(names) {
@@ -348,5 +351,152 @@ function generateNaiImage_(params) {
     throw new Error('NovelAI 生圖失敗 ' + lastError);
   } finally {
     lock.releaseLock();
+  }
+}
+
+// ---------- RunPod Serverless（ComfyUI worker）：2026-12-02 NovelAI 帳號被封後改用 ----------
+// 指令碼屬性：RPAPI＝RunPod API Key；RPENDPOINT＝Endpoint ID（RunPod 後台 Serverless 頁面上那串，貼整個網址也可以）
+// 流程：POST /v2/{id}/run 送出 → 每 3 秒查 /status/{id}，COMPLETED 取圖；超過時間就 /cancel 免得白燒錢
+const RP_API_BASE_ = 'https:' + '/' + '/api.runpod.ai/v2/';
+const RP_CKPT_ = 'ChenkinNoob-XL-V0.2.safetensors';
+const RP_STEPS_ = 26;
+const RP_MAX_STEPS_ = 40;
+const RP_CFG_ = 5.5;
+const RP_POLL_MS_ = 3000;
+const RP_DEADLINE_MS_ = 240000;   /* GAS 一次最多 6 分鐘，前面還有聊天和導演，生圖最多等 4 分鐘（含冷啟動） */
+/* NoobAI 系（Danbooru 標籤）品質詞與負面詞 */
+const RP_QUALITY_ = 'masterpiece, best quality, newest, absurdres, highres, very aesthetic';
+const RP_UC_ = 'worst quality, low quality, normal quality, lowres, displeasing, very displeasing, oldest, early, bad anatomy, bad hands, missing fingers, extra fingers, fewer digits, extra digits, fused fingers, extra arms, extra legs, deformed, mutated, jpeg artifacts, blurry, signature, watermark, username, artist name, text, logo, speech bubble';
+
+function getRunpodKey_() { return getScriptKey_(['RPAPI']); }
+function getRunpodEndpoint_() {
+  const raw = getScriptKey_(['RPENDPOINT']);
+  const m = raw.match(/\/v2\/([A-Za-z0-9_-]+)/);
+  const id = m ? m[1] : raw.replace(/[^A-Za-z0-9_-]/g, '');
+  if (!id) throw new Error('RPENDPOINT 格式不對，請貼 RunPod Endpoint ID');
+  return id;
+}
+
+/* NovelAI 寫法轉成 SDXL／ComfyUI 寫法：
+   1.3::tag:: → (tag:1.3)（權重壓在 0.6–1.4，負權重整段拿掉）；{tag} → (tag)；[tag] → tag；
+   source#／target#／mutual# 前綴拿掉；Text: 之後的畫面文字拿掉；透明背景改白底（ComfyUI 沒有去背）；V5 專用的 complexity 拿掉；重複標籤去掉 */
+function naiToSdTags_(s) {
+  let t = String(s || '');
+  t = t.replace(/,?\s*Text:.*$/i, '');
+  t = t.replace(/(-?\d+(?:\.\d+)?)::([\s\S]*?)::/g, function (all, w, body) {
+    const n = Number(w);
+    if (!(n > 0)) return '';
+    const k = Math.min(1.4, Math.max(0.6, n));
+    return body.split(',').map(function (x) { x = x.trim(); return x ? (k === 1 ? x : '(' + x + ':' + k + ')') : ''; }).filter(Boolean).join(', ');
+  });
+  t = t.replace(/::/g, '').replace(/\{/g, '(').replace(/\}/g, ')').replace(/[\[\]]/g, '');
+  t = t.replace(/\b(source|target|mutual)#/gi, '');
+  const seen = {};
+  return t.split(',').map(function (x) {
+    x = x.trim().replace(/\s+/g, ' ');
+    if (/^\(?transparent background(:[\d.]+)?\)?$/i.test(x)) return 'simple background, white background';
+    if (/^(low|medium|high|ultra) complexity$|^no text$|^chinese text$/i.test(x)) return '';
+    return x;
+  }).join(', ').split(',').map(function (x) { return x.trim(); }).filter(function (x) {
+    const k = x.toLowerCase();
+    if (!x || seen[k]) return false;
+    seen[k] = 1; return true;
+  }).join(', ');
+}
+
+// 組 ComfyUI workflow（API 格式）。params 和 buildNaiPayload_ 相同：{ prompt, characters, uc, ucBase, artStyle, noStyle, autoQuality, adultMode, width, height, steps, seed }
+function buildRunpodPayload_(params) {
+  params = params || {};
+  const size = clampNaiSize_(params.width, params.height);
+  const chars = (Array.isArray(params.characters) ? params.characters : []).filter(function (c) { return c && String(c.prompt || '').trim(); });
+  /* SDXL 沒有角色分區：基本描述＋每個人的描述依序接在一起，角色專用負面詞併進負面詞 */
+  let prompt = [String(params.prompt || '')].concat(chars.map(function (c) { return String(c.prompt); })).filter(function (x) { return x.trim(); }).join(', ');
+  const styleTags = params.noStyle ? '' : (ART_STYLE_PRESETS_[params.artStyle] || ART_STYLE_PRESETS_[DEFAULT_ART_STYLE_]);
+  if (styleTags) prompt = prompt ? prompt + ', ' + styleTags : styleTags;
+  prompt = naiToSdTags_(prompt);
+  if (params.adultMode === false) prompt = stripNudeTags_(prompt);
+  prompt = naiToSdTags_(RP_QUALITY_ + ', ' + prompt);   /* NoobAI 品質詞放最前面 */
+  const sfwUc = params.adultMode === false ? 'nsfw, nude, nipples, completely nude, topless, explicit' : '';
+  const uc = naiToSdTags_([RP_UC_, sfwUc, params.uc].concat(chars.map(function (c) { return c.uc || ''; })).filter(Boolean).join(', '));
+  const seed = Number(params.seed) > 0 ? Math.floor(Number(params.seed)) : Math.floor(Math.random() * 4294967295);
+  const steps = Math.min(Math.max(1, Math.floor(Number(params.steps) || RP_STEPS_)), RP_MAX_STEPS_);
+  return {
+    input: {
+      workflow: {
+        '3': { class_type: 'KSampler', inputs: { seed: seed, steps: steps, cfg: RP_CFG_, sampler_name: 'euler_ancestral', scheduler: 'normal', denoise: 1, model: ['4', 0], positive: ['6', 0], negative: ['7', 0], latent_image: ['5', 0] } },
+        '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: RP_CKPT_ } },
+        '5': { class_type: 'EmptyLatentImage', inputs: { width: size.width, height: size.height, batch_size: 1 } },
+        '6': { class_type: 'CLIPTextEncode', inputs: { text: prompt, clip: ['4', 1] } },
+        '7': { class_type: 'CLIPTextEncode', inputs: { text: uc, clip: ['4', 1] } },
+        '8': { class_type: 'VAEDecode', inputs: { samples: ['3', 0], vae: ['4', 2] } },
+        '9': { class_type: 'SaveImage', inputs: { filename_prefix: 'farm', images: ['8', 0] } }
+      }
+    }
+  };
+}
+
+/* 從 worker 回傳的 output 找出第一張圖，轉成 data:image/...;base64,...
+   容錯：output.images 是陣列或單一物件（data／image／base64 欄位、或 s3 網址 url）、output.message 字串、output 本身就是字串 */
+function runpodImageFromOutput_(output) {
+  const asData = function (s, name) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    if (/^data:image\//i.test(s)) return s.replace(/\s+/g, '');
+    if (/^https?:/i.test(s)) {
+      const r = UrlFetchApp.fetch(s, { muteHttpExceptions: true });
+      if (r.getResponseCode() !== 200) return '';
+      const ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || 'image/png').split(';')[0];
+      return 'data:' + ct + ';base64,' + Utilities.base64Encode(r.getContent());
+    }
+    if (!/^[A-Za-z0-9+\/=\s]+$/.test(s) || s.length < 100) return '';
+    const ext = String(name || '').split('.').pop().toLowerCase();
+    const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+    return 'data:' + mime + ';base64,' + s.replace(/\s+/g, '');
+  };
+  if (!output) return '';
+  if (typeof output === 'string') return asData(output);
+  let imgs = output.images;
+  if (imgs && !Array.isArray(imgs)) imgs = [imgs];
+  if (Array.isArray(imgs)) {
+    for (let i = 0; i < imgs.length; i++) {
+      const it = imgs[i];
+      const d = typeof it === 'string' ? asData(it) : it ? asData(it.data || it.image || it.base64 || it.url || it.s3_url, it.filename) : '';
+      if (d) return d;
+    }
+  }
+  return asData(output.message || output.image || output.data || '');
+}
+
+// 生圖（RunPod）：回傳 { base64: 'data:image/png;base64,...', seed, width, height }，格式和舊的 generateNaiImage_ 一樣
+function generateImage_(params) {
+  const payload = buildRunpodPayload_(params);
+  const key = getRunpodKey_(), base = RP_API_BASE_ + getRunpodEndpoint_();
+  const call = function (method, path, body) {
+    const o = { method: method, headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true };
+    if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
+    const r = UrlFetchApp.fetch(base + path, o), code = r.getResponseCode(), text = String(r.getContentText() || '');
+    if (code === 401 || code === 403) throw new Error('RunPod 金鑰被拒（' + code + '），請檢查指令碼屬性 RPAPI');
+    if (code === 404) throw new Error('RunPod 找不到這個 Endpoint，請檢查指令碼屬性 RPENDPOINT');
+    if (code !== 200) throw new Error('RunPod 回應 ' + code + '：' + text.slice(0, 200));
+    try { return JSON.parse(text); } catch (e) { throw new Error('RunPod 回傳不是 JSON：' + text.slice(0, 200)); }
+  };
+  const node = payload.input.workflow, done = function (res) {
+    const img = runpodImageFromOutput_(res.output);
+    if (!img) throw new Error('RunPod 完成了但沒有圖片：' + JSON.stringify(res.output || {}).slice(0, 200));
+    return { base64: img, seed: node['3'].inputs.seed, width: node['5'].inputs.width, height: node['5'].inputs.height };
+  };
+  let res = call('post', '/run', payload);
+  const id = res.id, start = Date.now();
+  while (true) {
+    const st = String(res.status || '');
+    if (st === 'COMPLETED') return done(res);
+    if (st === 'FAILED' || st === 'CANCELLED' || st === 'TIMED_OUT') throw new Error('RunPod 生圖失敗（' + st + '）' + String(res.error ? JSON.stringify(res.error) : '').slice(0, 200));
+    if (!id) throw new Error('RunPod 沒有回傳工作編號：' + JSON.stringify(res).slice(0, 200));
+    if (Date.now() - start > RP_DEADLINE_MS_) {
+      try { call('post', '/cancel/' + id); } catch (e) { /* 取消失敗也照樣回報逾時 */ }
+      throw new Error('RunPod 生圖逾時（可能在冷啟動），請稍後再試');
+    }
+    Utilities.sleep(RP_POLL_MS_);
+    res = call('get', '/status/' + id);
   }
 }

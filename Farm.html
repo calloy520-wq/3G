@@ -6096,12 +6096,11 @@
     var adultHtml = '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><details class="tip"><summary>❓ 差在哪</summary><p class="pr">關閉（預設）：聊天是曖昧戀愛，圖性感但不露點。開啟：兩情相悅時聊天可以寫親密情節，生圖不再排除裸露。<b>只玩文字也有影響。</b>只存在這台裝置。</p></details>' +
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div>';
     var lookHtml = '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3>';
-    showPanel('<h2>生圖與成人設定</h2>' + (imgOn() ? '' : adultHtml) + '<h3>每回合生圖：' + (imgOn() ? '開' : '關') + '</h3><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
+    showPanel('<h2>生圖與成人設定</h2>' + (imgOn() ? '' : adultHtml) + '<h3>每回合生圖：' + (imgOn() ? '開' : '關') + '</h3><p>和角色聊天時，每回合用 AI 畫一張當下的畫面；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除聊天圖片</button></div>' +
       (imgOn() ? '' : '<details class="tip"><summary>視角、畫風（打開生圖才用得到）</summary>') + lookHtml + '<details class="tip"><summary>❓ 差在哪</summary><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p></details>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
-      '<h3>畫圖模型：' + (v45On() ? 'V4.5' : 'V5') + '</h3><div class="btns"><button type="button" data-nmodel="v5"' + (v45On() ? '' : ' class="main"') + '>✨ V5（預設）</button><button type="button" data-nmodel="v45"' + (v45On() ? ' class="main"' : '') + '>V4.5</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">V5：人多時每個人的特徵比較分得清，畫面較柔和。V4.5：舊版。只影響之後新畫的聊天圖、事件圖、主角立繪。</p></details>' +
-      '<h3>畫風：' + (artStyleSel() === 'anime' ? '動畫' : '甜美') + '</h3><div class="btns"><button type="button" data-artstyle="sweet"' + (artStyleSel() === 'sweet' ? ' class="main"' : '') + '>🌸 甜美（預設）</button><button type="button" data-artstyle="anime"' + (artStyleSel() === 'anime' ? ' class="main"' : '') + '>🎬 動畫</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">甜美（預設）：柔光、粉嫩、日系插畫。動畫：像動畫截圖，電影感打光、景深、柔和光暈。只影響之後新畫的聊天圖、事件圖和「現在的我」，地圖上的小人與原本立繪不變。</p></details>' + (imgOn() ? '' : '</details>') +
+            '<h3>畫風：' + (artStyleSel() === 'anime' ? '動畫' : '甜美') + '</h3><div class="btns"><button type="button" data-artstyle="sweet"' + (artStyleSel() === 'sweet' ? ' class="main"' : '') + '>🌸 甜美（預設）</button><button type="button" data-artstyle="anime"' + (artStyleSel() === 'anime' ? ' class="main"' : '') + '>🎬 動畫</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">甜美（預設）：柔光、粉嫩、日系插畫。動畫：像動畫截圖，電影感打光、景深、柔和光暈。只影響之後新畫的聊天圖、事件圖和「現在的我」，地圖上的小人與原本立繪不變。</p></details>' + (imgOn() ? '' : '</details>') +
       (imgOn() ? adultHtml : '') +
       '<div class="btns"><button type="button" data-close>關閉</button></div>');
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
@@ -7149,26 +7148,7 @@
     }).join('') + '</div>';
     var info = HAS_GAS ? '<p class="pr">玩家：<b>' + esc(CLOUD.name) + '</b>・桃源鎮人口 ' + townPop() + ' 人。睡覺時存進雲端，平常每幾分鐘自動備份。</p>' : '<p class="pr">試玩版：進度存在這台裝置的瀏覽器裡。桃源鎮人口 ' + townPop() + ' 人。</p>';
     var inbox = HAS_GAS && S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '';
-    var naiQ = HAS_GAS ? '<p class="pr" id="naiQuota">🎨 NovelAI 剩餘：查詢中…</p>' : '';
-    showPanel('<h2>選單</h2>' + grid + inbox + info + naiQ + '<div class="btns"><button type="button" data-close>關閉</button>' + (HAS_GAS ? '<button type="button" data-logout="1">換玩家</button>' : '') + '<button class="danger" type="button" data-reset="ask">重新開始</button></div>', true);
-    if (HAS_GAS) showNaiQuota();
-  }
-  /* 選單裡的 NovelAI 剩餘量：伺服器查帳號用量（不生圖、不花錢），這邊再快取 2 分鐘 */
-  var NAIQ = { t: 0, r: null };
-  function naiQuotaText(r) {
-    if (!r || !r.ok) return '🎨 NovelAI 剩餘：' + esc(r && r.err || '暫時讀不到');
-    var pct = function (n) { return Math.round(Number(n) * 10) / 10; };
-    var low = r.images < r.min;
-    return '🎨 NovelAI 剩餘：<b' + (low ? ' style="color:var(--cinnabar)"' : '') + '>約 ' + Number(r.images).toLocaleString() + ' 張</b>（免費 ' + pct(r.free) + '%' + (r.extra ? '＋額外 ' + pct(r.extra) + '%' : '') + '）・Anlas ' + Number(r.anlas).toLocaleString() + (low ? '<br>低於 ' + r.min + ' 張，V5 生圖會先暫停' : '');
-  }
-  function showNaiQuota() {
-    var el = document.getElementById('naiQuota');
-    if (!el) return;
-    if (NAIQ.r && Date.now() - NAIQ.t < 120000) { el.innerHTML = naiQuotaText(NAIQ.r); return; }
-    google.script.run.withSuccessHandler(function (r) {
-      NAIQ = { t: Date.now(), r: r };
-      var e = document.getElementById('naiQuota'); if (e) e.innerHTML = naiQuotaText(r);
-    }).withFailureHandler(function () { var e = document.getElementById('naiQuota'); if (e) e.innerHTML = naiQuotaText(null); }).farmNaiQuota();
+    showPanel('<h2>選單</h2>' + grid + inbox + info + '<div class="btns"><button type="button" data-close>關閉</button>' + (HAS_GAS ? '<button type="button" data-logout="1">換玩家</button>' : '') + '<button class="danger" type="button" data-reset="ask">重新開始</button></div>', true);
   }
   document.getElementById('menuBtn').addEventListener('click', openMenu);
   function openPicker() {

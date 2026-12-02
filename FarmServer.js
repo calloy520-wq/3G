@@ -1464,10 +1464,9 @@ var FARM_STYLE_ = 'sweet';
 /* 玩家可選：甜美（預設）／動畫截圖風 anime；舊版的華麗 glam 當成動畫，其他亂給的值退回甜美 */
 /* 生圖模型（2026-12-01 使用者決定）：正式遊玩預設 V5，玩家設定可切回 V4.5；V5 額度剩不到 NAI_MIN_IMAGES_ 張時自動改用 V4.5，不讓遊戲卡住 */
 var FARM_NAI_ = NAI_MODEL_V45_;
+/* 2026-12-02 起生圖改用 RunPod（Api.js generateImage_），模型參數不再使用；保留函式讓舊呼叫不壞 */
 function farmSetModel_(v45) {
-  FARM_NAI_ = NAI_MODEL_V45_;
-  if (v45 === true) return;
-  try { if (naiQuotaOk_(getNovelAIKey_())) FARM_NAI_ = NAI_MODEL_; } catch (e) { /* 讀不到額度就用 V4.5 */ }
+  FARM_NAI_ = v45 === true ? NAI_MODEL_V45_ : NAI_MODEL_;
 }
 function farmSetStyle_(s) { FARM_STYLE_ = s === 'anime' || s === 'glam' ? 'anime' : 'sweet'; }
 function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
@@ -1918,7 +1917,7 @@ function farmImgPrompt_(charId, d, third, look) {
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
   const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape' || (!third && !!p.chars);   /* 第一人稱 2 人以上一律橫圖 */
-  const img = generateNaiImage_({ model: FARM_NAI_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
+  const img = generateImage_({ model: FARM_NAI_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (c) { return c.prompt; }).join(' | ') : p.prompt };
 }
 /* 每回合生圖。🎲 重抽：ctx.direct＝上一張的導演結果（不再問導演、換種子）；🎬 重構：不帶 direct、ctx.seed＝上一張的種子（重新問導演） */
@@ -2108,7 +2107,7 @@ function farmPlayerImage(name, look, adult, pose, style, v45) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ model: FARM_NAI_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls'), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateImage_({ model: FARM_NAI_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls'), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
@@ -2132,7 +2131,7 @@ function farmMakeChibi(name, look, adult) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, chibi, super deformed, cute' : '1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
-  const img = generateNaiImage_({ model: NAI_MODEL_, prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
+  const img = generateImage_({ model: NAI_MODEL_, prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
     uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands' });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
@@ -2203,7 +2202,7 @@ function farmInventIcon(name, iconEn, adult, zhName) {
   what = what || 'a handmade craft item';
   /* 圖鑑卡（2026-11-29 使用者選定）：V4.5 Full、不去背，固定模板只換物品描述；外框由前端 CSS 套，AI 不畫框 */
   const prompt = FARM_ICON_CARD_.prompt.replace('{item}', what);
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, prompt: prompt, width: 1024, height: 1024, scale: 6, adultMode: adult === true, uc: FARM_ICON_CARD_.uc });
+  const img = generateImage_({ model: NAI_MODEL_V45_, noStyle: true, prompt: prompt, width: 1024, height: 1024, scale: 6, adultMode: adult === true, uc: FARM_ICON_CARD_.uc });
   return { base64: img.base64, icon: what };
 }
 function farmSetInventIcon(name, id, dataUrl, pin) {
@@ -2224,14 +2223,8 @@ function farmSetInventIcon(name, id, dataUrl, pin) {
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
-// 選單顯示 NovelAI 剩餘量：只查帳號用量（user/data，不花錢、不生圖），金鑰留在伺服器；快取 5 分鐘
-function farmNaiQuota() {
-  let key;
-  try { key = getNovelAIKey_(); } catch (e) { return { ok: false, err: '沒有設定 NovelAI 金鑰' }; }
-  const q = naiQuotaInfo_(key);
-  if (!q.ok) return { ok: false, err: '暫時讀不到' };
-  return { ok: true, free: q.free, extra: q.extra, images: q.images, anlas: q.anlas, min: NAI_MIN_IMAGES_ };
-}
+// 舊版前端會問 NovelAI 剩餘量；2026-12-02 改用 RunPod 後沒有額度可查（新前端已不呼叫）
+function farmNaiQuota() { return { ok: false, err: '已改用 RunPod，不需查額度' }; }
 // 只回傳這位玩家自己的發明圖示 { 代號: 圖 }
 function farmGetInventIcons(name) {
   const nm = farmCleanName_(name);
