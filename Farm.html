@@ -2116,13 +2116,13 @@
     else if (f.key === 'newyear') body = '<div class="btns"><button class="main" type="button" data-fest="hongbao">領鎮長的紅包、四處拜年</button></div><p class="pr">拜年：已經認識的人好感 +3；今天才認識的人，第一次見面時也 +3。</p>';
     if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : (riddleHere() ? '<h3>🏮 猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>' : '<p>🏮 燈謎攤<b>晚上 6 點後</b>在<b>鎮上廣場中間</b>擺出來，走過去點燈謎攤就能猜（三題，猜中一題 300 文）。</p>')) + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : riddleNight() ? invite('lantern', '約人一起賞燈') : '<p class="pr">花燈晚上 6 點後才點亮，到時候再來約人一起賞燈。</p>');   /* 男主角試玩：早上 7 點就能「提著兔子燈」賞燈 */
     else if (done) body = body;
-    else if (f.key === 'dragon') body = '<div class="btns"><button class="main" type="button" data-fest="dragon">組隊參加龍舟賽</button></div><p class="pr">同伴越多、划得越快。拿名次有賞金，參加還送粽子。</p>';
+    else if (f.key === 'dragon') body = '<div class="btns"><button class="main" type="button" data-fest="dragon">組隊參加龍舟賽</button></div><p class="pr">同伴越多、划得越快；出發前先帶吃的給龍舟隊加油，也會划得更快。拿名次有賞金，參加還送粽子。</p>';
     else if (f.key === 'qixi') body = invite('qixi', '七夕夜，約誰去鵲橋邊？');
     else if (f.key === 'moon') body = '<p class="pr">鎮上送每戶月餅 3 個。</p>' + invite('moon', '約人一起賞月');
     else if (f.key === 'laba') body = '<div class="btns"><button class="main" type="button" data-fest="laba">去醫館喝臘八粥</button></div>';
     else if (f.key === 'eve') body = '<div class="btns"><button class="main" type="button" data-fest="eve">回家吃年夜飯</button></div><p class="pr">家裡的妻子和同伴都會一起，大家好感 +5。</p>';
     if (f.key === 'newyear') { var gv = datable(); body += festDone('newyear_give') ? '<p class="pr">今年的紅包發完了。</p>' : gv.length ? '<h3>🧧 換妳發紅包</h3><div class="btns"><button type="button" data-fest="give"' + (S.money >= gv.length * 200 ? '' : ' disabled') + '>發給 ' + gv.length + ' 位熟人（每包 200 文，共 ' + fmtMoney(gv.length * 200) + '）</button></div><p class="pr">好感 20 以上的人一人一包，各 +3。</p>' : ''; }
-    body += festBringHtml(f);
+    if (!(f.key === 'dragon' && done)) body += festBringHtml(f);   /* 龍舟賽划完了才帶吃的去加油，說「非拿頭名不可」對不上（男主角試玩） */
     showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + ivHtml + body + festLogHtml() + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   var RID = null;
@@ -2603,7 +2603,7 @@
       { who: 'scar', t: '少、少囉嗦！老娘只是順路……（她把木棍往肩上一扛，別開臉，耳根卻紅了）……知道了。下回喊妳。' },
       { who: 'mayor', t: '手令我先收著。縣衙是縣令的地盤，告到那裡也是白告……得另尋更大的門路。' }
     ], function () {
-      st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
+      st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15); if (gstate('scar').aff < 25) addAff('scar', 25 - gstate('scar').aff);   /* 三娘「成了自己人」：至少是朋友，聊天不再叫「外地人」（男主角試玩） */
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘成了自己人');
       banner('📜 第四章完成', '聲望 +10・' + nm + '好感 +15');
       storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下，刀疤三娘把木棍扛在肩上站在門邊，臉紅別開頭', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。<br><br>（可以和三娘聊天、邀請她加入幫忙、甚至結婚了。）', (C4_CG.indexOf(pal) >= 0 ? 'cg/ch4-' + pal + '.webp' : 'cg/ch4.webp'));
@@ -2911,6 +2911,7 @@
     if (typeof d.rep !== 'number') d.rep = 0;
     if (typeof d.spaDay !== 'number') d.spaDay = 0;
     if (!d.gen || typeof d.gen !== 'object') d.gen = {};
+    if (d.story && ['c5_wait', 'c5_case', 'c6_deeds', 'end'].indexOf(d.story.step) >= 0 && d.gen.scar && (d.gen.scar.aff || 0) < 25) d.gen.scar.aff = 25;   /* 第四章打完、三娘成了自己人的舊存檔：好感補到朋友 */
     /* 主角外形與衣櫃：舊存檔的 look 搬進 avatar，沒有的用造型 a */
     if (!d.avatar || typeof d.avatar !== 'object') d.avatar = { base: d.look };
     delete d.look;
@@ -3405,6 +3406,7 @@
     var loveNotes = loveDaily(bwN, happy);
     var helpNotes = generalsMorning(shopNotes); S.helpLog = { day: S.day, lines: helpNotes.slice() };
     if (seasonIdx() !== oldSeason) Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.crop && CROPS[pl.crop].seasons.indexOf(seasonIdx()) < 0) { pl.crop = null; pl.age = 0; withered++; } });
+    if (withered) grew = Math.max(0, grew - withered);   /* 長大了又枯萎的不算「長大了」（男主角試玩：同一個早上說長大 96 株又枯萎 96 株） */
     var hm = MAPS.house; enterMap('house', hm.entry.x, hm.entry.y - 1, 'down'); fade = 0;
     refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200); setTimeout(takeMail, 2000);
     var d = dateParts();
@@ -3424,6 +3426,7 @@
       (happy ? '<p>💗 昨天最開心的人：<b>' + CAST[happy.id].name + ' +' + happy.d + '</b><br><span class="pr">' + CAST[happy.id].name + '：「' + esc(happy.line) + '」</span></p>' : '') +
       joinHintNote() +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
+      (d.day >= 27 && Object.keys(S.plots).some(function (k) { var pl = S.plots[k]; return pl.crop && CROPS[pl.crop].seasons.indexOf((d.si + 1) % 4) < 0; }) ? '<p>🍂 ' + (d.day === 30 ? '明天' : '再 ' + (31 - d.day) + ' 天') + '就換季了，田裡沒收的' + d.season + '季作物到時會枯萎，記得收完再補種長得快的。</p>' : '') +
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
       (S.money < 20 && CROP_KEYS.every(function (k) { return !S.seeds[k]; }) ? '<p>💡 沒錢也沒種子？拿釣竿去河邊釣魚、用網子抓蟲，拿到鎮上店家收購就能換錢（青禾收菜、柳如煙收魚）；鎮上的委託也有報酬。</p>' : '') +
       (S.debt > 0 && S.day % 7 === 0 ? '<p>📜 鎮長程婉託人帶話：「還欠 ' + fmtMoney(S.debt) + '，不急，身子要緊。」</p>' : '') +
@@ -3873,7 +3876,8 @@
   }
   function seedRow(k) {
     var c = CROPS[k], ss = c.seasons.map(function (i) { return SEASONS[i]; }).join('');
-    return '<div class="row"><span class="nm">' + c.name + '種子<br><span class="pr">' + seedPrice(k) + ' 文・' + c.days + ' 天熟・' + ss + '・賣 ' + c.sell + '・有 ' + S.seeds[k] + '</span></span>' +
+    var dp = dateParts(), late = c.seasons.indexOf((dp.si + 1) % 4) < 0 && c.days > 30 - dp.day;
+    return '<div class="row"><span class="nm">' + c.name + '種子<br><span class="pr">' + seedPrice(k) + ' 文・' + c.days + ' 天熟・' + ss + '・賣 ' + c.sell + '・有 ' + S.seeds[k] + (late ? '<b style="color:var(--cinnabar)">・換季前來不及收</b>' : '') + '</span></span>' +
       '<button type="button" data-buy="' + k + '" data-n="1">買 1</button>' + (c.rare ? '' : '<button type="button" data-buy="' + k + '" data-n="5">買 5</button>') + '</div>';
   }
   function buyAnimal(kind) {
