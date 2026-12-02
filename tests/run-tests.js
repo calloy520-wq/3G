@@ -1000,7 +1000,7 @@ test('farm：男主角——聊天稱呼換成公子／你、生圖 1boy＋瀏�
   c.farmChatImage('甲', 'hongling', 'smile', '', false, { view: 'third', look: { gender: 'm', base: 'm3', body: '', outfit: 'robe' }, msg: 'hi', reply: 'hi' });
   const ci = calls.filter(x => /novelai/.test(x.u)).pop().body;
   const caps = ci.parameters.v4_prompt.caption.char_captions.map(x => x.char_caption);
-  assert.ok(ci.input.includes('1boy, 1girl') && caps[1].startsWith('boy, ') && ci.input.includes('adult man') && caps[1].includes('short stature') && !/,\s*boy,\s*male/.test(ci.parameters.negative_prompt));
+  assert.ok(!/1boy|adult man/.test(ci.input) && ci.input.includes('1girl') && !/short stature/.test(ci.input) && /1boy/.test(ci.parameters.negative_prompt), '男主角第三人稱不入鏡、負面擋男性（Alsea 2026-12-02）');
 });
 
 test('farm：玩家不能冒充系統或替角色寫結果（【】換掉、規則寫進提示詞）', () => {
@@ -1191,22 +1191,22 @@ test('生圖最小版：第一人稱單人＝畫風＋導演＋角色欄，不�
   const r = c.farmChatImage('小紅', 'qianmom', 'shy', '', true, { msg: '一起泡吧', reply: '好啊', view: 'pov' });
   const g = vm.runInContext('FARM_CAST_', c).qianmom;
   assert.strictEqual(sent.nai.prompt, '1girl, solo, adult woman, ' + vm.runInContext('FARM_IMG_STYLE_', c) + ', upper body, hot spring, night, ' + g.look + ', nude, wet skin, blush, looking at viewer, hair down, anime coloring, vibrant colors, soft shading, masterpiece');
-  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_YOUNG_UC_', c) + ', 1boy, 2girls');
+  assert.strictEqual(sent.nai.uc, vm.runInContext('FARM_IMG_YOUNG_UC_', c) + ', 1boy, multiple boys, male focus, man, 2girls');
   assert.strictEqual(sent.nai.ucBase, vm.runInContext('FARM_IMG_UC_', c));
   /* 超精簡負面：基本 5 個＋防幼化；ucBase 取代預設負面 */
   const pl = c.buildNaiPayload_({ prompt: 'x', ucBase: sent.nai.ucBase, uc: sent.nai.uc });
-  assert.strictEqual(pl.parameters.negative_prompt, vm.runInContext('FARM_IMG_UC_', c) + ', loli, child, childlike, baby face, aged down, 1boy, 2girls');
+  assert.strictEqual(pl.parameters.negative_prompt, vm.runInContext('FARM_IMG_UC_', c) + ', loli, child, childlike, baby face, aged down, 1boy, multiple boys, male focus, man, 2girls');
   /* 多人：每人負面只有防幼化（互放特徵試過：特徵不混但各自的招牌特徵也被壓掉，先不用） */
   const m = c.farmImgPrompt_('qianmom', { others: [{ id: 'doctor', place: 'right' }], place: 'left' }, false, null);
   assert.ok(m.chars.every((x) => x.uc.indexOf(vm.runInContext('FARM_IMG_YOUNG_UC_', c)) === 0));
   assert.ok(m.chars.every((x) => !/\b(left|right)\b/.test(x.prompt)), '導演的 place 字不接進角色欄');
   /* 第一人稱多人親鏡頭才擋側臉、看別處；單人、第三人稱、沒親吻都不加 */
   const Y = vm.runInContext('FARM_IMG_YOUNG_UC_', c);
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss', others: [{ id: 'doctor', action: 'incoming kiss' }] }, false, null).uc, Y + ', 1boy, 3girls, profile, looking away');
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, false, null).uc, Y + ', 1boy, 3girls');
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss' }, false, null).uc, Y + ', 1boy, 2girls');
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', player_action: 'smile' }, true, null).uc.indexOf('1boy'), -1);   /* 第三人稱不加 */
-  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', player_action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, true, null).uc, Y + ', 4girls, 5girls, 6+girls, crowd, background people');   /* 第三人稱擋背景小人 */
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss', others: [{ id: 'doctor', action: 'incoming kiss' }] }, false, null).uc, Y + ', 1boy, multiple boys, male focus, man, 3girls, profile, looking away');
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, false, null).uc, Y + ', 1boy, multiple boys, male focus, man, 3girls');
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'incoming kiss' }, false, null).uc, Y + ', 1boy, multiple boys, male focus, man, 2girls');
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', player_action: 'smile' }, true, null).uc.indexOf('1boy') >= 0, true);   /* 第三人稱也擋男性（Alsea 2026-12-02 不畫男性） */
+  assert.strictEqual(c.farmImgPrompt_('qianmom', { action: 'smile', player_action: 'smile', others: [{ id: 'doctor', action: 'wave' }] }, true, null).uc, Y + ', 1boy, multiple boys, male focus, man, 4girls, 5girls, 6+girls, crowd, background people');   /* 第三人稱擋背景小人 */
   /* 假 # 標籤（# 後面是數字或 viewer／player）整個拿掉，正常的 source#hug 保留 */
   const cs = c.farmCleanShot_({ scene: 'bed', action: 'leaning forward, source#1, target#viewer, mutual#player', others: [{ id: 'doctor', action: 'source#hug, smile' }] }, false);
   assert.strictEqual(cs.action, 'leaning forward');
@@ -1807,6 +1807,11 @@ test('選擇題導演：模板組出的提示詞（第一人稱不畫玩家；�
   assert.ok(/incoming kiss, half-closed eyes, tongue out, saliva trail$/.test(k.prompt));
   assert.ok(!/another|player|mutual#/.test(k.prompt)); assert.strictEqual(k.chars, null); assert.strictEqual(k.land, false);
   assert.ok(/1boy, 2girls, pov hands/.test(k.uc));
+  /* 男主角選第三人稱：也走第一人稱模板，不畫男性（Alsea 2026-12-02） */
+  const km = c.farmShotPrompt_(mk({ shot: 'hug' }, null, true), ctx, { gender: 'm', base: 'm1', body: '', outfit: 'robe' });
+  assert.ok(!/\bboy\b|adult man/.test(km.prompt + JSON.stringify(km.chars || [])) && /1boy/.test(km.uc), '男主角第三人稱不入鏡');
+  const kf = c.farmShotPrompt_(mk({ shot: 'hug' }, null, true), ctx, look);
+  assert.ok(/1boy, multiple boys/.test(kf.uc), '女主角第三人稱也擋男性');
   /* 餵口水：她俯身在上，舌尖垂下口水；第三人稱多 saliva swap */
   const fd = c.farmShotPrompt_(mk({ shot: 'touch', by: 'mouth', part: 'lips', tongue: true, feed: 'saliva' }), ctx, look);
   assert.ok(/from below/.test(fd.prompt) && /leaning over viewer, looking down at viewer, tongue out, saliva drip, saliva string/.test(fd.prompt) && !/another|mutual#/.test(fd.prompt));
