@@ -775,12 +775,40 @@
   GOODS.f_qiaoguo = { name: '七夕巧果', sell: 70, kind: 'dish', stam: 25 };
   GOODS.f_laba = { name: '臘八粥', sell: 80, kind: 'dish', stam: 50 };
   GOODS.f_niangao = { name: '年糕', sell: 90, kind: 'dish', stam: 35 };
-  var GOOD_KEYS = Object.keys(GOODS);
+  /* ---------- 新版材料（2026-12-02 定稿）：8 種基礎＋5 種稀有，舊的細分物品一律換成這些 ----------
+     基礎 1 點、稀有 3 點。木、石照舊放在 S.mat（蓋房子用），其他放 S.bag。
+     舊物品的程式（收成、釣魚、挖礦……）照舊寫進背包，bagFix() 會馬上換成新材料；配方、喜好等表格在 remapTables() 一次換好。 */
+  var MATS = {
+    rice: { name: '米', ic: '🌾', v: 1, kind: 'crop', sell: 70 }, veg: { name: '菜', ic: '🥬', v: 1, kind: 'crop', sell: 60 },
+    egg: { name: '蛋', ic: '🥚', v: 1, kind: 'animal', sell: 50 }, fish: { name: '魚', ic: '🐟', v: 1, kind: 'fish', sell: 80 },
+    wood: { name: '木', ic: '🪵', v: 1 }, stone: { name: '石', ic: '🪨', v: 1 },
+    cloth: { name: '布', ic: '🧵', v: 1, kind: 'craft', sell: 200 }, flower: { name: '花', ic: '🌼', v: 1, kind: 'forage', sell: 20 },
+    herb: { name: '藥草', ic: '🌿', v: 3, rare: 1, kind: 'herb', sell: 60 }, honey: { name: '蜂蜜', ic: '🍯', v: 3, rare: 1, kind: 'forage', sell: 120 },
+    jade: { name: '玉石', ic: '💎', v: 3, rare: 1, kind: 'ore', sell: 450 }, pearl: { name: '珍珠', ic: '⚪', v: 3, rare: 1, kind: 'forage', sell: 400 },
+    silk: { name: '蠶絲', ic: '🪡', v: 3, rare: 1, kind: 'forage', sell: 200 }
+  };
+  var MAT_KEYS = Object.keys(MATS), BASE_KEYS = MAT_KEYS.filter(function (k) { return !MATS[k].rare; }), RARE_KEYS = MAT_KEYS.filter(function (k) { return MATS[k].rare; });
+  var OLD2NEW = {};
+  [['rice', 'rice wheat flour'], ['veg', 'cabbage radish cucumber eggplant taro corn tea melon pear berry chestnut mushroom seaweed'],
+   ['egg', 'milk duck_egg'], ['fish', 'fish_crucian fish_carp fish_grass fish_mandarin fish_gold fish_shad fish_puffer fish_koi crab shrimp squid lobster fish_croaker fish_hairtail fish_bream meat_chicken meat_duck meat_pork meat_beef meat_mutton duck_fat starfish'],
+   ['wood', 'bamboo resin reed'], ['stone', 'ore_copper ore_iron coal clay salt shell'], ['cloth', 'wool cotton'],
+   ['flower', 'bug_butterfly bug_dragonfly bug_cricket bug_firefly'], ['herb', 'truffle'], ['jade', 'ore_jade'], ['pearl', 'coral fish_dragon']
+  ].forEach(function (p) { p[1].split(' ').forEach(function (k) { if (k !== p[0]) OLD2NEW[k] = p[0]; }); });
+  function matOf(k) { return OLD2NEW[k] || k; }
+  function isMat(k) { return !!MATS[k]; }
+  function matPts(k) { return MATS[k] ? MATS[k].v : 0; }
+  MAT_KEYS.forEach(function (k) { if (k === 'wood' || k === 'stone') return; var m = MATS[k]; GOODS[k] = { name: m.name, sell: m.sell, kind: m.kind, mat: 1 }; });
+  Object.keys(OLD2NEW).forEach(function (k) { if (GOODS[k]) GOODS[k].old = OLD2NEW[k]; });
+  /* 一包東西（{ 物品: 數量 }）換成新材料，同樣的合併 */
+  function remapNeed(o) { var r = {}; Object.keys(o || {}).forEach(function (k) { var m = matOf(k); r[m] = (r[m] || 0) + o[k]; }); return r; }
+  function remapList(L) { var out = []; (L || []).forEach(function (k) { var m = matOf(k); if (out.indexOf(m) < 0) out.push(m); }); return out; }
+  var GOOD_KEYS = Object.keys(GOODS).filter(function (k) { return !GOODS[k].old; });   /* 舊的細分物品不再出現在清單裡（名字留著給舊訊息用） */
   /* 🔮 智能合成做出來的新東西（存在 S.inventions），讀檔時登記成可以放背簍、賣、送、吃的物品 */
   /* 發明＝一樣物品＋好幾個配方：{ id, name, ic, desc, kind, sell, stam, iconEn, recipes: [{ need, out }] }（舊存檔的單一配方在 migrate 轉過來） */
   function regInvention(x) {
     if (!x || !/^x[a-z0-9]+$/.test(String(x.id || ''))) return;
     GOODS[x.id] = { name: String(x.name || '自創小物').slice(0, 8), sell: Math.max(1, Math.floor(Number(x.sell) || 10)), kind: x.kind === 'food' || x.kind === 'drink' ? 'dish' : 'craft', inv: true, stam: Math.max(0, Math.floor(Number(x.stam) || 0)) || undefined };
+    if (x.cat) { GOODS[x.id].cat = x.cat; if (x.wear) GOODS[x.id].wear = true; if (x['for']) GOODS[x.id].token = x['for']; }   /* 自由合成：類別、能不能穿、定情信物給誰 */
     ITEM_IC_X[x.id] = String(x.ic || '✨').slice(0, 4);
     if (GOOD_KEYS.indexOf(x.id) < 0) GOOD_KEYS.push(x.id);
     if (typeof ITEMS !== 'undefined' && !ITEM_NAME['bag.' + x.id]) { ITEMS.push(['bag.' + x.id, GOODS[x.id].name]); ITEM_NAME['bag.' + x.id] = GOODS[x.id].name; }   /* 可以送禮、交易 */
@@ -981,7 +1009,7 @@
   var TOOLS = { hoe: { name: '鋤頭', ic: '⛏' }, can: { name: '水壺', ic: '💧' }, axe: { name: '斧頭', ic: '🪓' }, pick: { name: '十字鎬', ic: '🔨' }, rod: { name: '釣竿', ic: '🎣' }, net: { name: '捕蟲網', ic: '🦋' } };
   var TOOL_KEYS = Object.keys(TOOLS);
   var TOOL_TIER = ['沒有', '基本', '銅', '鐵', '玉'];
-  var TOOL_UP = { 2: { ore: 'ore_copper', n: 5, money: 1000 }, 3: { ore: 'ore_iron', n: 5, money: 3000 }, 4: { ore: 'ore_jade', n: 3, money: 8000 } };
+  var TOOL_UP = { 2: { ore: 'stone', n: 15, money: 1000 }, 3: { ore: 'stone', n: 30, money: 3000 }, 4: { ore: 'jade', n: 3, money: 8000 } };   /* 新版材料：銅鐵礦併成石、玉礦改玉石 */
   var DEBRIS_TOOL = { stump: 'axe', rock: 'pick', stone: 'pick', branch: 'axe' };   /* 徒手只能拔草（Alsea 2026-12-01） */
   var AREA_N = [1, 1, 3, 6, 9];
   function toolLv(k) { return (S.tools && S.tools[k]) || 0; }
@@ -1028,7 +1056,7 @@
     var seeds = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0; }).map(function (k) { return '<span class="bagi">' + CROPS[k].name + '種子 <b>' + S.seeds[k] + '</b></span>'; }).join('');
     var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠鎮長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.loan ? '<div class="debtbox"><small>欠錢夫人' + (loanLeft() < 0 ? '（逾期）' : '（剩 ' + loanLeft() + ' 天）') + '</small><b class="num">' + fmtMoney(S.loan.owe) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
       '<h3>材料</h3><div class="bagl"><button type="button" class="bagi info" data-info="wood">🪵 木料 <b>' + S.mat.wood + '</b></button><button type="button" class="bagi info" data-info="stone">🪨 石料 <b>' + S.mat.stone + '</b></button><button type="button" class="bagi info" data-info="grass">🌿 草料 <b>' + S.mat.grass + '</b></button></div><p class="pr">點一下東西，看哪裡拿、能做什麼。</p>' +
-      '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
+      '<h3>背簍（' + bagSlots() + '／' + BAG_SLOTS + ' 格）</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
       (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '') + fieldHtml();
     showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<div class="btns">' + (toolLv('rod') ? '<button type="button" data-autofish="1">🎣 釣魚：' + (autoFish() ? '自動 ✅' : '手動拉竿') + '</button>' : '') + '<button type="button" data-autoall="1">⟳ 一鍵播種：' + (S.autoAll === false ? '只種手上這種' : '自動種完 ✅') + '</button></div><details class="tip"><summary>❓</summary><p class="pr">一鍵播種「自動種完」：手上那種先種，用完換身上最多的下一種，種到沒空田或沒種子；「只種手上這種」：照下方 🌱 選的種。自己點田一律只種手上那種。</p></details>' + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
       var lv = toolLv(k), mk = '';
@@ -1040,7 +1068,7 @@
   var SMITH_Q = [
     { mat: 'stone', n: 10, ask: '爐子冷了好幾年，裂了好幾道縫……能幫我找 10 塊石料補爐子嗎？', done: '好石頭！爐子補好了！' },
     { mat: 'wood', n: 15, ask: '爐子補好了，可是沒柴燒呀。15 塊木料，拜託啦！', done: '柴火夠了！今晚就生火！' },
-    { ore: 'ore_copper', n: 3, ask: '最後一步！給我 3 塊銅礦，我試打一把，看看手藝生疏了沒。', done: '' }
+    { mat: 'stone', n: 5, ask: '最後一步！再給我 5 塊好石頭墊砧座，我試打一把，看看手藝生疏了沒。', done: '' }
   ];
   /* 工具升級（Alsea 2026-12-01）：開局就有整套基本款；升級要親自去店裡——釣竿、捕蟲網找木匠公輸妍，其他找鐵匠鐵英姊 */
   var TOOL_BY = { rod: 'carpenter', net: 'carpenter' };
@@ -1053,8 +1081,8 @@
       if (S.toolSend && S.toolSend.k === k) return '<div class="row"><span class="nm">📦 ' + TOOL_TIER[S.toolSend.lv] + TOOLS[k].name + '<br><span class="pr">' + nm + '打造中，明天早上送到妳家</span></span></div>';
       if (!lv) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOLS[k].name + '<br><span class="pr">還沒有' + TOOLS[k].name + '，拿到以後才能升級</span></span></div>';   /* 男主角試玩：第 3 天還沒有釣竿就能付錢升級，很怪 */
       if (lv >= 4) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' 玉' + TOOLS[k].name + '<br><span class="pr">已經是最好的了！' + toolEffect(k, 4) + '</span></span></div>';
-      var c = smithCost(Math.max(1, lv) + 1, who), ok = (S.bag[c.ore] || 0) >= c.n && S.money >= c.money;
-      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[Math.max(1, lv)] + ' → ' + TOOL_TIER[Math.max(1, lv) + 1] + TOOLS[k].name + '<br><span class="pr">' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, Math.max(1, lv) + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok && !S.toolSend ? '' : ' disabled') + '>打造</button></div>';
+      var c = smithCost(Math.max(1, lv) + 1, who), ok = haveOf(c.ore) >= c.n && S.money >= c.money;
+      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[Math.max(1, lv)] + ' → ' + TOOL_TIER[Math.max(1, lv) + 1] + TOOLS[k].name + '<br><span class="pr">' + matName(c.ore) + ' ' + haveOf(c.ore) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, Math.max(1, lv) + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok && !S.toolSend ? '' : ' disabled') + '>打造</button></div>';
     }).join('');
   }
   function smithBody() {
@@ -1088,9 +1116,9 @@
     if ((who === 'smith' && !S.smith) || lv >= 4) return openNpc(who);
     if (S.toolSend) return openNpc(who, S.toolSend.k === k ? '這把我正在弄呢，明早就送去妳家！' : (toolBy(S.toolSend.k) === who ? '我手上還有妳的' : nm === '鐵英姊' ? '公輸妍那邊還在弄妳的' : '鐵英姊那邊還在打妳的') + TOOLS[S.toolSend.k].name + '，一次一把喔！明天再拿來吧。');
     var c = smithCost(lv + 1, who);
-    if ((S.bag[c.ore] || 0) < c.n || S.money < c.money) return openNpc(who, '材料還不夠喔！');
+    if (haveOf(c.ore) < c.n || S.money < c.money) return openNpc(who, '材料還不夠喔！');
     /* 升級要一天：今天照常用舊的，明天早上送到妳家 */
-    S.bag[c.ore] -= c.n; S.money -= c.money; S.toolSend = { k: k, lv: lv + 1, day: S.day }; refreshHud(); cloudSave('force');
+    spendOf(c.ore, c.n); S.money -= c.money; S.toolSend = { k: k, lv: lv + 1, day: S.day }; refreshHud(); cloudSave('force');
     openNpc(who, who === 'carpenter' ? ['交給我，竿身換好料、再包一圈銅，明早送去！', '好鐵配好竹，今晚就弄好，明早送過去。', '玉的？……行，我慢慢磨，明天早上一定到。'][lv - 1] : ['交給我！今晚就開爐，明天一早送到妳家！', '好料子！今晚打個通宵，明早就送過去！', '玉的啊……這可要慢工細活。放心，明天早上一定送到！'][lv - 1]);
   }
 
@@ -1120,8 +1148,8 @@
     1: { name: '茅草屋', w: 3, h: 3, door: 3, desc: '遮風避雨的小茅屋。' },
     2: { name: '瓦房', w: 4, h: 3, door: 3, wood: 30, stone: 20, money: 800, desc: '青瓦白牆，屋內變大，多一個儲物箱。' },
     3: { name: '三合院', w: 6, h: 3, door: 4, wood: 60, stone: 50, money: 8000, desc: '三面屋舍圍著小院子，屋內寬敞很多。體力上限 +10。' },
-    4: { name: '四合院', w: 8, h: 4, door: 5, wood: 100, stone: 80, money: 30000, ore: 'ore_iron', oreN: 5, desc: '氣派的四合院，佔地更大。體力上限再 +10、聲望 +5。' },
-    5: { name: '府邸', w: 10, h: 4, door: 6, wood: 160, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '桃源鎮最氣派的府邸，石獅鎮門。體力上限再 +10、聲望 +10、人口 +50。' }
+    4: { name: '四合院', w: 8, h: 4, door: 5, wood: 100, stone: 80, money: 30000, desc: '氣派的四合院，佔地更大。體力上限再 +10、聲望 +5。' },
+    5: { name: '府邸', w: 10, h: 4, door: 6, wood: 160, stone: 120, money: 100000, ore: 'jade', oreN: 3, desc: '桃源鎮最氣派的府邸，石獅鎮門。體力上限再 +10、聲望 +10、人口 +50。' }
   };
   var HOUSE_MAX = 5;
   function houseOf(lv) { return HOUSES[Math.max(1, Math.min(HOUSE_MAX, lv || 1))]; }
@@ -1132,10 +1160,10 @@
     var deal = typeof S !== 'undefined' && S ? dealRate('carpenter') : 0;
     return { wood: Math.ceil((H2.wood || 0) * half), stone: Math.ceil((H2.stone || 0) * half), money: Math.ceil((H2.money || 0) * half * (1 - deal)), ore: H2.ore, oreN: H2.oreN || 0 };
   }
-  function upOk(c) { return S.mat.wood >= c.wood && S.mat.stone >= c.stone && S.money >= c.money && (!c.ore || (S.bag[c.ore] || 0) >= c.oreN); }
+  function upOk(c) { return S.mat.wood >= c.wood && S.mat.stone >= c.stone && S.money >= c.money && (!c.ore || haveOf(c.ore) >= c.oreN); }
   function upCostHtml(c) {
     var sp = function (lack, t) { return '<span class="' + (lack ? 'lack' : '') + '">' + t + '</span>'; };
-    return '<div class="cost">' + sp(S.mat.wood < c.wood, '木料 ' + S.mat.wood + '／' + c.wood) + sp(S.mat.stone < c.stone, '石料 ' + S.mat.stone + '／' + c.stone) + sp(S.money < c.money, fmtMoney(S.money) + '／' + fmtMoney(c.money)) + (c.ore ? sp((S.bag[c.ore] || 0) < c.oreN, GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.oreN) : '') + '</div>';
+    return '<div class="cost">' + sp(S.mat.wood < c.wood, '木料 ' + S.mat.wood + '／' + c.wood) + sp(S.mat.stone < c.stone, '石料 ' + S.mat.stone + '／' + c.stone) + sp(S.money < c.money, fmtMoney(S.money) + '／' + fmtMoney(c.money)) + (c.ore ? sp(haveOf(c.ore) < c.oreN, matName(c.ore) + ' ' + haveOf(c.ore) + '／' + c.oreN) : '') + '</div>';
   }
   /* ---------- 裝飾：木匠鋪買家具、種子鋪買花木，在家裡或農場空地擺放（雅致度讓每天早上多一點體力） ---------- */
   var DECOR = {
@@ -1472,6 +1500,7 @@
     { id: 'lotA', x: 17, y: 8, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
     { id: 'lotB', x: 22, y: 6, w: 3, h: 3, label: '空攤', wall: '#e3d9c4', lot: true },
     { id: 'mayor', x: 25, y: 1, w: 7, h: 5, label: '鎮長府', wall: '#f2ead6' },
+    { id: 'store', x: 33, y: 6, w: 3, h: 3, label: '村倉庫', wall: '#e8dcc0' },   /* 新版：全村共用倉庫，司徒雪記帳（還沒有建築圖，先畫成木造屋） */
     { id: 'smith', x: 36, y: 8, w: 4, h: 4, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
     { id: 'carpenter', x: 43, y: 8, w: 5, h: 4, label: '公輸木匠鋪', wall: '#e6d6b8' },
     { id: 'lotC', x: 51, y: 8, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
@@ -1487,7 +1516,6 @@
     /* 北排店與店之間 */
     { x: 6, y: 8, w: 3, h: 4, v: 0 }, { x: 14, y: 8, w: 3, h: 4, v: 1 }, { x: 40, y: 8, w: 3, h: 4, v: 2 }, { x: 48, y: 8, w: 3, h: 4, v: 0 }, { x: 55, y: 8, w: 2, h: 4, v: 1 },
     /* 鎮長府兩旁、廣場北邊 */
-    { x: 33, y: 6, w: 3, h: 3, v: 2 },
     /* 北排後面一整排（屋頂連綿） */
     { x: 1, y: 2, w: 4, h: 4, v: 1 }, { x: 5, y: 2, w: 3, h: 4, v: 0 }, { x: 8, y: 2, w: 4, h: 4, v: 2 }, { x: 12, y: 2, w: 3, h: 4, v: 3 }, { x: 15, y: 2, w: 4, h: 4, v: 0 }, { x: 19, y: 2, w: 4, h: 4, v: 2 },
     { x: 33, y: 2, w: 4, h: 4, v: 0 }, { x: 37, y: 2, w: 3, h: 4, v: 1 }, { x: 40, y: 2, w: 4, h: 4, v: 2 }, { x: 44, y: 2, w: 3, h: 4, v: 0 }, { x: 47, y: 2, w: 4, h: 4, v: 3 }, { x: 51, y: 2, w: 3, h: 4, v: 2 }, { x: 54, y: 2, w: 3, h: 4, v: 0 },
@@ -1509,7 +1537,7 @@
     lotD: { name: '南街大鋪', price: 50000, size: 1.5 }
   };
   var SHOP_TYPES = {
-    snack: { name: '小吃攤', ic: '🥟', kinds: ['crop', 'animal', 'dish'], base: 10 },
+    snack: { name: '小吃攤', ic: '🥟', kinds: ['dish'], base: 10 },   /* 小吃攤只賣自己做的料理，生菜、蛋去種子鋪／牧場賣（Alsea 2026-12-02） */
     tea:   { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], base: 8 },
     fish:  { name: '魚鋪', ic: '🐟', kinds: ['fish'], base: 9 },
     cloth: { name: '布莊', ic: '🧵', kinds: ['animal', 'craft'], base: 6 },
@@ -1520,6 +1548,11 @@
   var SHOP_FAN = { scar: ['snack', 'fish'], qianmom: ['snack', 'tea', 'fish', 'cloth', 'curio'], qiandau: ['cloth', 'curio'], doctor: ['tea', 'curio'], smith: ['curio', 'fish'], tavern: ['snack', 'tea'], ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'],
     xiaotao: ['snack', 'tea'], carpenter: ['curio', 'cloth'], mayor: ['snack', 'tea', 'fish', 'cloth', 'curio'], cuiwei: ['fish'], lengyue: ['fish', 'curio'], xue: ['tea', 'curio'], hongling: ['snack'] };
   function shopOf(id) { return S.shops && S.shops[id]; }
+  function shopTidy(sh, bag) {   /* 店種不收的庫存退回背簍（改店種、舊存檔），回傳退了幾件 */
+    var T = SHOP_TYPES[sh.type], n = 0;
+    Object.keys(sh.stock || {}).forEach(function (k) { if (GOODS[k] && T.kinds.indexOf(GOODS[k].kind) < 0) { bag[k] = (bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; delete sh.stock[k]; } });
+    return n;
+  }
   function shopName(id) { var sh = shopOf(id); return sh ? (sh.name || SHOP_TYPES[sh.type].name) : ''; }
   function lotLabel(b) { var sh = shopOf(b.id); return sh ? SHOP_TYPES[sh.type].ic + ' ' + shopName(b.id) : (b.w >= 3 ? '空鋪・待售' : '待售'); }
   function shopCap(id) { return Math.round(60 * LOTS[id].size); }
@@ -1575,16 +1608,16 @@
     Object.keys(S.bag).forEach(function (k) { if (GOODS[k] && T.kinds.indexOf(GOODS[k].kind) >= 0) n += S.bag[k] || 0; });
     return n;
   }
-  function stockHint(id) { return '這家店收' + SHOP_TYPES[shopOf(id).type].kinds.map(function (k) { return KIND_NAME[k]; }).join('、') + '，背簍裡還沒有，先去準備再回來上架。'; }
+  function stockHint(id) { var ks = SHOP_TYPES[shopOf(id).type].kinds; return '這家店收' + ks.map(function (k) { return KIND_NAME[k]; }).join('、') + '，背簍裡還沒有，先去準備再回來上架。' + (ks.indexOf('dish') >= 0 ? '（料理在「🧰 合成」裡做，例如荷包蛋、醃蘿蔔、鹹魚乾）' : ''); }
   function stockShop(id) {
-    var sh = shopOf(id), T = SHOP_TYPES[sh.type], room = shopCap(id) - stockCount(sh), moved = 0;
+    var sh = shopOf(id), T = SHOP_TYPES[sh.type], room = shopCap(id) - stockCount(sh), moved = 0, keep = shipKeep();
     Object.keys(S.bag).forEach(function (k) {
       if (room <= 0 || !GOODS[k] || T.kinds.indexOf(GOODS[k].kind) < 0) return;
-      var q = Math.min(S.bag[k] || 0, room); if (q <= 0) return;
+      var q = Math.min((S.bag[k] || 0) - Math.min(S.bag[k] || 0, keep[k] || 0), room); if (q <= 0) return;
       S.bag[k] -= q; sh.stock[k] = (sh.stock[k] || 0) + q; room -= q; moved += q;
     });
     refreshHud(); save();
-    openLot(id, moved ? '上架了 ' + moved + ' 件。' : (room <= 0 ? '店裡放滿了。' : '背簍裡沒有這家店收的東西。'));
+    openLot(id, moved ? '上架了 ' + moved + ' 件。' : (room <= 0 ? '店裡放滿了。' : bagFor(id) ? '背簍裡的都設成要留著（主線、委託或妳自己設的保留量）。' : '背簍裡沒有這家店收的東西。'));
   }
   function unstockShop(id) {
     var sh = shopOf(id), n = 0;
@@ -1688,7 +1721,8 @@
     im.src = src;
   }
   var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'wheat', 'cotton', 'flour', 'h_bun', 'h_noodle', 'h_dumpling', 'h_xlb', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi', 'duck_fat', 'meat_duck', 'h_rduck', 'h_gduck', 'h_dcong', 'duck_egg', 'h_salte', 'meat_pork', 'meat_beef', 'meat_mutton', 'truffle', 'h_hongshao', 'h_dongpo', 'h_beefnoodle', 'h_mutpot', 'h_truffchick', 'salt', 'shell', 'coral', 'seaweed', 'starfish', 'crab', 'shrimp', 'fish_croaker', 'fish_hairtail', 'fish_bream', 'squid', 'lobster', 'h_saltchick', 'h_pickle', 'h_saltfish', 'h_crab', 'h_kelpsoup', 'k_chime', 'k_hairpin', 'h_lobtonic', 'h_truftonic', 'h_coraltonic', 'h_dragontonic', 'bug_firefly', 'm_zongzi', 'm_mooncake', 'f_tangyuan', 'f_qiaoguo', 'f_laba', 'f_niangao', 'tool_hoe', 'tool_can', 'tool_axe', 'tool_pick', 'tool_rod', 'tool_net', 'h_shuangpi', 'h_hcake', 'k_quilt'].forEach(function (k) { ITEM_PIC[k] = 1; });
-  function picKey(k) { var t = /^[tu]_/.test(k) && TOOLS[k.slice(2)] ? 'tool_' + k.slice(2) : ''; return t && ITEM_PIC[t] ? t : k; }
+  var PIC_ALIAS = { veg: 'cabbage', fish: 'fish_carp', jade: 'ore_jade' };   /* 新版材料先借舊圖 */
+  function picKey(k) { if (PIC_ALIAS[k]) return PIC_ALIAS[k]; var t = /^[tu]_/.test(k) && TOOLS[k.slice(2)] ? 'tool_' + k.slice(2) : ''; return t && ITEM_PIC[t] ? t : k; }
   function itemPic(k, small) {
     var e = /^[tu]_/.test(k) && TOOLS[k.slice(2)] ? TOOLS[k.slice(2)].ic : itemIc(k);
     k = picKey(k);
@@ -1697,17 +1731,14 @@
     /* 固定物品也是圖鑑卡（2026-11-30）：工具沿用舊的去背圖，套同一個框＋羊皮紙底（itool） */
     return '<img class="' + (small ? 'ni ' : '') + 'icard' + (/^tool_/.test(k) ? ' itool' : '') + '" src="' + (SRC['item_' + k] || ROOT + 'icons/i_' + k + '.webp') + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
   }
+  MAT_KEYS.forEach(function (k) { if (!ITEM_IC[k]) ITEM_IC[k] = MATS[k].ic; });
   function itemIc(k) { return ITEM_IC[k] || ITEM_IC_X[k] || (GOODS[k] ? GOODS[k].name.charAt(0) : '❔'); }
-  function haveOf(k) { return k === 'wood' ? S.mat.wood : k === 'stone' ? S.mat.stone : (S.bag[k] || 0); }
-  function spendOf(k, n) { if (k === 'wood') S.mat.wood -= n; else if (k === 'stone') S.mat.stone -= n; else S.bag[k] -= n; }
+  function haveOf(k) { if (/^c:/.test(k)) return catHave(k.slice(2)); k = matOf(k); return k === 'wood' ? S.mat.wood : k === 'stone' ? S.mat.stone : (S.bag[k] || 0); }
+  function spendOf(k, n) { if (/^c:/.test(k)) return catSpend(k.slice(2), n); k = matOf(k); if (k === 'wood') S.mat.wood -= n; else if (k === 'stone') S.mat.stone -= n; else S.bag[k] -= n; }
   /* 全部能合成的東西：工具（基本款）、布料、家常菜、現代配方（要先在灶台研究） */
   function craftList() {
     var L = [];
-    /* 工具不在這裡做：開局就有整套，升級親自去木匠鋪／鐵匠鋪（Alsea 2026-12-01） */
-    L.push({ id: 'cloth', cat: 'tool', name: '萬能布料', ic: '🧵', need: { wool: 3 }, out: 1, known: true });
-    L.push({ id: 'cloth_c', give: 'cloth', cat: 'tool', name: '萬能布料（棉）', ic: '🧵', need: { cotton: 3 }, out: 1, known: true });
-    L.push({ id: 'flour', cat: 'food', name: '麵粉', ic: '🥣', need: { wheat: 2 }, out: 1, known: true });
-    L.push({ id: 'meat_duck', cat: 'food', name: '處理胖鴨→鴨肉', ic: '🍖', need: { duck_fat: 1 }, out: 3, known: (S.bag.duck_fat || 0) > 0 || (S.bag.meat_duck || 0) > 0 || !!(S.known && S.known.meat_duck) });
+    /* 工具不在這裡做：開局就有整套，升級親自去木匠鋪／鐵匠鋪（Alsea 2026-12-01）。布、麵粉、鴨肉這些中間材料新版併進基礎材料了 */
     Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; L.push({ id: 'h_' + k, cat: 'food', name: r.name, ic: itemIc('h_' + k), need: r.need, out: 1, known: !!(S.known && S.known['h_' + k]) }); });
     Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; L.push({ id: 'k_' + k, cat: 'hand', name: r.name, ic: itemIc('k_' + k), need: r.need, out: 1, known: !!(S.known && S.known['k_' + k]) }); });
     (S.inventions || []).forEach(function (x) {
@@ -1718,7 +1749,7 @@
     Object.keys(RECIPES).forEach(function (k) { var r = RECIPES[k]; L.push({ id: 'm_' + k, cat: 'modern', name: r.name, ic: itemIc('m_' + k), need: r.need, out: r.out, known: !!(S.recipes && S.recipes[k]) }); });
     return L;
   }
-  function matName(k) { return MAT_NAME[k] || (GOODS[k] ? GOODS[k].name : k); }
+  function matName(k) { if (k === 'c:food') return '自己做的料理'; if (k === 'c:gift') return '自己做的小禮物'; k = matOf(k); return MAT_NAME[k] || (MATS[k] ? MATS[k].name : GOODS[k] ? GOODS[k].name : k); }   /* 舊代號也顯示新材料名（試玩 2026-12-02：原本有兩個 matName，後面那個蓋掉前面的，委託和升級還寫「鐵礦」） */
   /* 還沒想起來的配方給一個線索（2026-12-01）：手工、料理透露最貴的那樣材料；現代配方說找誰研究 */
   var CLUE_N = null;   /* 每樣材料出現在幾個配方：線索挑最少見的那樣，比較好猜（一樣少見就挑貴的） */
   function craftClue(c) {
@@ -1732,7 +1763,7 @@
   function craftTimes(c) { if (c.done) return 0; if (c.up && (c.nosmith || c.sending || c.busy || S.money < c.money)) return 0; var n = 99; Object.keys(c.need).forEach(function (k) { n = Math.min(n, Math.floor(haveOf(k) / c.need[k])); }); return c.id.indexOf('t_') === 0 || c.up ? Math.min(n, 1) : n; }
   var CRAFT_TAB = 'all', CRAFT_ALL = false, CRAFT_POP = '', CRAFT_OK = false;
   function CRAFT_TABS(tab) { return tab('all', '全部') + tab('tool', '🔨<small>工具</small>') + tab('food', '🍳<small>料理</small>') + tab('hand', '🧺<small>手工</small>') + tab('modern', '✨<small>現代</small>') + tab('magic', '🔮<small>智能</small>'); }
-  function openCraft(msg) {
+  function openCraftOld(msg) {
     S.known = S.known || {};
     craftList().forEach(function (c) { if ((c.cat === 'food' || c.cat === 'hand') && !c.known && (craftTimes(c) > 0 || S.bag[c.id] > 0)) { S.known[c.id] = 1; c.known = true; c.fresh = true; } });   /* 第一次湊齊材料就想起來 */
     var list = craftList().filter(function (c) { return CRAFT_TAB === 'all' || c.cat === CRAFT_TAB; });
@@ -1757,6 +1788,108 @@
       (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') +
       '<div class="scroll"><div class="cgrid">' + tiles + '</div></div><div class="btns"><button type="button" data-close>關閉</button><button type="button" data-kitchenopen="1">🍳 研究台</button></div>', true);
     panel.classList.add('book');
+  }
+  /* ---------- 🧰 自由合成（新版第 2 階段，2026-12-02 定稿）：放材料＋選類別＋寫一句用途，一定做得出來；AI 取名字、吐槽一句（沒回應就用樸素的名字）
+     成品價值＝材料點數加總（基礎 1、稀有 3）；料理可以吃、全部都能送、能在聊天裡拿出來。不畫圖示（只用 emoji）。
+     找她一起做：好感 50 的熟人在旁邊出主意（吐槽用她的口吻），取代灶台研發——她會的發明會順便教妳。定情信物：對方好感 80 才能做，送到她手上就永久記住。 */
+  var CF = { mats: {}, cat: 'food', wish: '', helper: '', forId: '', busy: false, last: null };
+  var CF_CATS = { food: ['🍲', '料理'], gift: ['🎁', '禮物'], token: ['💝', '定情信物'], other: ['✨', '其他'] };
+  var CF_MAX = 12, CF_HELP_AFF = 50, CF_TOKEN_AFF = 80, CF_PT = 40;
+  function cfPeople(minAff) { return Object.keys(CAST).filter(function (id) { var st = gstate(id); return st.met && !affTier(st.aff) && st.aff >= minAff; }); }
+  function cfPts() { return Object.keys(CF.mats).reduce(function (a, k) { return a + (CF.mats[k] || 0) * matPts(k); }, 0); }
+  function cfCount() { return Object.keys(CF.mats).reduce(function (a, k) { return a + (CF.mats[k] || 0); }, 0); }
+  function cfKeepWish() { var t = document.getElementById('cfIn'); if (t) CF.wish = t.value; }
+  function openCraft(msg) {
+    Object.keys(CF.mats).forEach(function (k) { if (!(CF.mats[k] > 0) || haveOf(k) < CF.mats[k]) CF.mats[k] = Math.max(0, Math.min(CF.mats[k] || 0, haveOf(k))); if (!CF.mats[k]) delete CF.mats[k]; });
+    var helpers = cfPeople(CF_HELP_AFF), lovers = cfPeople(CF_TOKEN_AFF);
+    if (CF.helper && helpers.indexOf(CF.helper) < 0) CF.helper = '';
+    if (CF.forId && lovers.indexOf(CF.forId) < 0) CF.forId = '';
+    var cats = Object.keys(CF_CATS).map(function (k) { return '<button type="button" data-cfcat="' + k + '"' + (CF.cat === k ? ' class="main"' : '') + '>' + CF_CATS[k][0] + '<small>' + CF_CATS[k][1] + '</small></button>'; }).join('');
+    var forRow = CF.cat !== 'token' ? '' : lovers.length ? '<h3>要送給誰</h3><div class="btns" style="flex-wrap:wrap">' + lovers.map(function (id) { return '<button type="button" data-cffor="' + id + '"' + (CF.forId === id ? ' class="main"' : '') + '>' + CAST[id].name + '</button>'; }).join('') + '</div>' : '<p class="pr" style="color:#8b4a6a">定情信物要跟對方好感 ' + CF_TOKEN_AFF + ' 以上才能做。再跟她多相處一點吧。</p>';
+    var helpRow = '<h3>找誰一起做 <small class="pr">（好感 ' + CF_HELP_AFF + ' 以上，可以不找）</small></h3>' + (helpers.length ? '<div class="btns" style="flex-wrap:wrap"><button type="button" data-cfhelp=""' + (!CF.helper ? ' class="main"' : '') + '>自己做</button>' + helpers.map(function (id) { var t = Object.keys(TECHS).filter(function (k) { return TECHS[k].by === id && !hasTech(k); })[0]; return '<button type="button" data-cfhelp="' + id + '"' + (CF.helper === id ? ' class="main"' : '') + '>' + CAST[id].name + (t ? '💡' : '') + '</button>'; }).join('') + '</div>' : '<p class="pr">還沒有好感 ' + CF_HELP_AFF + ' 的熟人，先自己做吧。</p>');
+    var pot = Object.keys(CF.mats), potHtml = pot.map(function (k) { return '<button type="button" class="ctile ok" data-cfrm="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + matName(k) + '</b><small>×' + CF.mats[k] + '（點一下拿出）</small></button>'; }).join('');
+    var own = MAT_KEYS.filter(function (k) { return haveOf(k) > 0; }), bagHtml = own.map(function (k) { var left = haveOf(k) - (CF.mats[k] || 0); return '<button type="button" class="ctile ' + (left > 0 ? '' : 'no') + '" data-cfadd="' + k + '"><span class="ce">' + itemPic(k) + '</span><b>' + matName(k) + '</b><small>還有 ' + left + '・' + matPts(k) + ' 點</small></button>'; }).join('');
+    var last = CF.last ? '<div class="row" style="background:#fff3dc;border-radius:6px;padding:6px"><span class="nm"><b>' + esc(CF.last.ic + ' ' + CF.last.name) + '</b>' + (CF.last.desc ? '<br><span class="pr">' + esc(CF.last.desc) + '</span>' : '') + (CF.last.roast ? '<br>「' + esc(CF.last.roast) + '」' + (CF.last.by ? '—' + esc(CF.last.by) : '') : '') + '</span></div>' : '';
+    CF.last = null;
+    showPanel('<h2>🧰 合成</h2>' + (msg ? '<p style="margin:4px 0"><b>' + esc(msg) + '</b></p>' : '') + last +
+      '<div class="scroll"><h3>做什麼</h3><div class="ctabs">' + cats + '</div>' + forRow + helpRow +
+      '<h3>放進去的材料 <small class="pr">（' + cfCount() + '／' + CF_MAX + ' 份・價值 ' + cfPts() + ' 點）</small></h3>' + (pot.length ? '<div class="cgrid">' + potHtml + '</div>' : '<p class="pr">點下面包包裡的材料放進來（點一次放一份）。</p>') +
+      '<div class="login"><textarea id="cfIn" rows="2" maxlength="60" placeholder="寫一句用途，例如：給紅綾的下酒菜、可以掛在門口的香包（可以不寫）" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418">' + esc(CF.wish) + '</textarea></div>' +
+      '<div class="btns"><button class="main" type="button" data-cfgo="1"' + (CF.busy || !pot.length ? ' disabled' : '') + '>' + (CF.busy ? (CF.helper ? CAST[CF.helper].name + '和妳一起想……' : '動手做中……') : CF_CATS[CF.cat][0] + ' 做出來') + '</button>' + (pot.length ? '<button type="button" data-cfclear="1">全部拿出</button>' : '') + '</div>' +
+      '<p class="pr">一定做得出來，材料越多越好越值錢。做好的東西放進包包（一樣一格），可以吃、送人，也能在聊天時拿出來。</p>' +
+      '<h3>包包裡的材料</h3><div class="cgrid">' + (bagHtml || '<p class="pr">包包裡沒有材料，去倉庫領一點，或去田裡、後山、河邊採。</p>') + '</div></div><div class="btns"><button type="button" data-close>關閉</button></div>', true);
+    panel.classList.add('book');
+  }
+  function cfAdd(k) { cfKeepWish(); if (!MATS[k] || haveOf(k) <= (CF.mats[k] || 0)) return openCraft(); if (cfCount() >= CF_MAX) return openCraft('一次最多放 ' + CF_MAX + ' 份。'); CF.mats[k] = (CF.mats[k] || 0) + 1; openCraft(); }
+  function cfRm(k) { cfKeepWish(); CF.mats[k] = Math.max(0, (CF.mats[k] || 0) - 1); if (!CF.mats[k]) delete CF.mats[k]; openCraft(); }
+  /* AI 沒回應時的樸素名字：用最多的那樣材料 */
+  function cfFallback(cat, main) {
+    var m = matName(main), T = { food: [m + '雜燴', '家常' + m + '湯', m + '小點'], gift: [m + '小禮', '手作' + m + '飾', m + '擺件'], token: [m + '信物', m + '同心結', m + '定情結'], other: ['手作' + m + '物', m + '小玩意', m + '雜貨'] }[cat];
+    return T[Math.floor(Math.random() * T.length)];
+  }
+  /* 背包裡沒有、也不是誰的定情信物、店裡沒賣的舊成品，超過 40 樣就清掉（存檔不變胖） */
+  function cfPrune() {
+    var L = S.inventions || []; if (L.length <= 40) return;
+    var inShop = {}; Object.keys(S.shops || {}).forEach(function (id) { Object.keys(S.shops[id].stock || {}).forEach(function (k) { inShop[k] = 1; }); });
+    S.inventions = L.filter(function (x) { return S.bag[x.id] > 0 || inShop[x.id]; });
+  }
+  function craftGo() {
+    cfKeepWish();
+    if (CF.busy) return;
+    var pot = Object.keys(CF.mats).filter(function (k) { return CF.mats[k] > 0 && haveOf(k) >= CF.mats[k]; });
+    if (!pot.length) return openCraft('先放材料進去。');
+    if (CF.cat === 'token' && !CF.forId) return openCraft('定情信物要先選好送給誰。');
+    var slots = bagSlots() - pot.filter(function (k) { return k !== 'wood' && k !== 'stone' && S.bag[k] === CF.mats[k]; }).length;
+    if (slots >= BAG_SLOTS) return openCraft('包包滿了（' + BAG_SLOTS + ' 格），先吃掉、送掉，或把材料存去倉庫。');
+    var cat = CF.cat, wish = CF.wish.trim().slice(0, 60), helper = CF.helper, forId = cat === 'token' ? CF.forId : '', use = {};
+    pot.forEach(function (k) { use[k] = CF.mats[k]; });
+    var main = pot.slice().sort(function (a, b) { return use[b] * matPts(b) - use[a] * matPts(a); })[0];
+    var finish = function (r) {
+      CF.busy = false;
+      if (Object.keys(use).some(function (k) { return haveOf(k) < use[k]; })) return openCraft('材料不夠了，再放一次。');
+      Object.keys(use).forEach(function (k) { spendOf(k, use[k]); });
+      var pts = Object.keys(use).reduce(function (a, k) { return a + use[k] * matPts(k); }, 0);
+      var name = r && r.name || cfFallback(cat, main), same = invByName(name), x;
+      if (same && same.cat === cat && (same.for || '') === forId) { x = same; }
+      else {
+        if (same) name = name.slice(0, 6) + '二號';
+        x = { id: 'x' + Date.now().toString(36), name: name, ic: r && r.emoji || CF_CATS[cat][0], desc: r && r.desc || '', kind: cat === 'food' ? 'food' : 'gift', cat: cat, use: wish, pts: pts, sell: pts * CF_PT, stam: cat === 'food' ? Math.min(100, 15 + pts * 10) : 0, wear: !!(r && r.wear), recipes: [] };
+        if (forId) x['for'] = forId;
+        S.inventions = (S.inventions || []).concat([x]); regInvention(x);
+      }
+      S.bag[x.id] = (S.bag[x.id] || 0) + 1; gainXp('craft', 3); addStat('crafted', 1);
+      var roast = r && r.roast || (r ? '' : '（AI 沒回應，先取個樸素的名字）'), by = helper && r && r.roast ? CAST[helper].name : '', tech = '';
+      if (helper) {
+        var hs = gstate(helper); if (hs.craftDay !== S.day) { hs.craftDay = S.day; var up = addAff(helper, 1, false); if (up > 0) toast(CAST[helper].name + '的好感 +' + up); }
+        giftMemo(helper, '（和妳一起做了「' + x.name + '」' + (wish ? '，說是要' + wish : '') + '）', roast || '做出來了呢。');
+        tech = Object.keys(TECHS).filter(function (k) { return TECHS[k].by === helper && !hasTech(k); })[0] || '';
+        if (tech) { S.tech = S.tech || {}; S.tech[tech] = true; gainXp('craft', 10); }
+      }
+      CF.mats = {}; CF.wish = ''; cfPrune(); refreshHud(); cloudSave('force');
+      CF.last = { ic: x.ic, name: x.name, desc: x.desc, roast: roast, by: by };
+      var msg = '做出了 ' + x.ic + ' ' + x.name + '（價值 ' + pts + ' 點' + (x.stam ? '・吃了體力 +' + x.stam : '') + (x['for'] ? '・送給' + CAST[x['for']].name + '的定情信物' : '') + '）';
+      if (tech) return researchScene(tech, function () { banner('💡 ' + CAST[helper].name + '教妳的', TECHS[tech].name + '：' + TECHS[tech].desc); openCraft(msg); });
+      openCraft(msg);
+    };
+    if (!HAS_GAS) return finish(null);
+    CF.busy = true; openCraft();
+    var list = pot.map(function (k) { return { k: k, name: matName(k), n: use[k] }; });
+    google.script.run.withSuccessHandler(function (r) { finish(r && r.name ? r : null); }).withFailureHandler(function () { finish(null); })
+      .farmCraft(CLOUD.name, list, cat, wish, { helper: helper, forName: forId ? CAST[forId].name : '', adult: adultOn(), gender: S.avatar.gender });
+  }
+  /* 這樣東西算哪一類（自由合成的照類別；舊的家常菜、現代料理算料理，手工品、香皂毛衣算禮物；材料不算） */
+  function catOf(k) {
+    var g = GOODS[k]; if (!g || g.mat) return '';
+    if (g.cat) return g.cat;
+    if (g.kind === 'dish' || g.kind === 'drink') return 'food';
+    return /^(k_|x)/.test(k) || (g.modern && g.kind === 'craft') ? 'gift' : '';
+  }
+  /* 支線要「自己做的料理／小禮物」：c:food、c:gift 兩種假代號 */
+  function catHave(c) { return Object.keys(S.bag || {}).reduce(function (a, k) { var t = catOf(k); return a + (S.bag[k] > 0 && (c === 'food' ? t === 'food' : t && t !== 'food') ? S.bag[k] : 0); }, 0); }
+  function catSpend(c, n) {
+    Object.keys(S.bag || {}).filter(function (k) { var t = catOf(k); return S.bag[k] > 0 && (c === 'food' ? t === 'food' : t && t !== 'food'); })
+      .sort(function (a, b) { return (GOODS[a].sell || 0) - (GOODS[b].sell || 0); })
+      .forEach(function (k) { var q = Math.min(n, S.bag[k]); S.bag[k] -= q; n -= q; });
   }
   /* ---------- 🔮 智能合成：把材料放進去、寫想做什麼，AI 判斷做不做得出來；做出來的記成自己的配方，之後點一下就能再做 ---------- */
   var MAGIC = {}, MAGIC_WISH = '', MAGIC_BUSY = false, MAGIC_TARGET = '';
@@ -1872,21 +2005,14 @@
   }
   /* 灶台＝研究台：研究穿越者的配方與發明（做東西改到「🧰 合成」，點一下就好） */
   function openKitchen(msg) {
-    var rows = Object.keys(RECIPES).map(function (k) {
-      var r = RECIPES[k], have = S.recipes && S.recipes[k];
-      if (have) return '<span class="bagi">' + itemPic('m_' + k, true) + ' ' + r.name + ' ✓</span>';
-      return '<div class="row"><span class="nm">' + itemIc('m_' + k) + ' ' + r.name + '<br><span class="pr">' + researchNeed(r) + '・研究費 ' + fmtMoney(r.cost) + '・一份賣 ' + r.sell + ' 文</span></span><button type="button" data-learn="' + k + '"' + (!researchOk(r) || S.money < r.cost ? ' disabled' : '') + '>研究</button></div>';
-    });
-    var known = rows.filter(function (x) { return x.indexOf('bagi') >= 0; }), todo = rows.filter(function (x) { return x.indexOf('bagi') < 0; });
+    /* 新版第 2 階段：灶台不再研究配方，想做什麼到「🧰 合成」；發明改成找熟人一起合成時她教妳 */
     var techs = Object.keys(TECHS).map(function (k) {
-      var t = TECHS[k], mat = t.mat ? '、木料 ' + t.mat.wood + '、石料 ' + t.mat.stone : '';
-      if (hasTech(k)) return '<div class="row"><span class="nm">✅ ' + t.name + '<br><span class="pr">' + t.desc + '</span></span></div>';
-      var ok = researchOk(t) && S.money >= t.cost && (!t.mat || (S.mat.wood >= t.mat.wood && S.mat.stone >= t.mat.stone));
-      return '<div class="row"><span class="nm">🔒 ' + t.name + '<br><span class="pr">' + t.desc + '・' + researchNeed(t) + '・' + fmtMoney(t.cost) + mat + '</span></span><button type="button" data-tech="' + k + '"' + (ok ? '' : ' disabled') + '>發明</button></div>';
+      var t = TECHS[k], who = CAST[t.by] ? CAST[t.by].name : '';
+      return '<div class="row"><span class="nm">' + (hasTech(k) ? '✅ ' : '💡 ') + t.name + '<br><span class="pr">' + t.desc + (hasTech(k) ? '' : '・找' + who + '一起合成（好感 ' + CF_HELP_AFF + '）她就會教妳') + '</span></span></div>';
     }).join('');
-    showPanel('<h2>🍳 灶台・研究台</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">現代的記憶……光靠妳一個人做不出來，要找懂行的熟人一起試。跟她夠熟（好感夠）就能研究，做成了她也會更喜歡妳。研究出的配方在「🧰 合成」裡做，放進店裡賣（新奇貨客人更多）。</p>' +
-      '<div class="btns"><button class="main" type="button" data-craftopen="1">🧰 去合成</button><button type="button" data-cook="1">煮一頓飯（青菜 1 → 體力 +30）</button></div>' +
-      '<div class="scroll">' + (known.length ? '<h3>學會的配方</h3><div class="bagl">' + known.join('') + '</div>' : '') + (todo.length ? '<h3>研究配方</h3>' + todo.join('') : '') + '<h3>發明</h3>' + techs + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
+    showPanel('<h2>🍳 灶台</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p class="pr">想做什麼菜、什麼小東西，都到「🧰 合成」放材料、寫一句用途就好。找熟人一起做，她還會教妳穿越者想不到的在地本事。</p>' +
+      '<div class="btns"><button class="main" type="button" data-craftopen="1">🧰 去合成</button><button type="button" data-cook="1">煮一頓飯（菜 1 → 體力 +30）</button></div>' +
+      '<div class="scroll"><h3>熟人會教的本事</h3>' + techs + '</div><div class="btns"><button type="button" data-close>離開</button></div>', true);
   }
   function learnRecipe(k) {
     var r = RECIPES[k];
@@ -2111,13 +2237,13 @@
     else if (f.key === 'newyear') body = '<div class="btns"><button class="main" type="button" data-fest="hongbao">領鎮長的紅包、四處拜年</button></div><p class="pr">拜年：已經認識的人好感 +3；今天才認識的人，第一次見面時也 +3。</p>';
     if (f.key === 'lantern') body = (festDone('lantern_riddle') ? '<p class="pr">今年的燈謎猜過了。</p>' : (riddleHere() ? '<h3>🏮 猜燈謎（三題，猜中一題 300 文）</h3><div class="btns"><button type="button" data-fest="riddle">開始猜</button></div>' : '<p>🏮 燈謎攤<b>晚上 6 點後</b>在<b>鎮上廣場中間</b>擺出來，走過去點燈謎攤就能猜（三題，猜中一題 300 文）。</p>')) + (done ? '<p class="pr">今晚已經和人賞過燈了。</p>' : riddleNight() ? invite('lantern', '約人一起賞燈') : '<p class="pr">花燈晚上 6 點後才點亮，到時候再來約人一起賞燈。</p>');   /* 男主角試玩：早上 7 點就能「提著兔子燈」賞燈 */
     else if (done) body = body;
-    else if (f.key === 'dragon') body = '<div class="btns"><button class="main" type="button" data-fest="dragon">組隊參加龍舟賽</button></div><p class="pr">同伴越多、划得越快。拿名次有賞金，參加還送粽子。</p>';
+    else if (f.key === 'dragon') body = '<div class="btns"><button class="main" type="button" data-fest="dragon">組隊參加龍舟賽</button></div><p class="pr">同伴越多、划得越快；出發前先帶吃的給龍舟隊加油，也會划得更快。拿名次有賞金，參加還送粽子。</p>';
     else if (f.key === 'qixi') body = invite('qixi', '七夕夜，約誰去鵲橋邊？');
     else if (f.key === 'moon') body = '<p class="pr">鎮上送每戶月餅 3 個。</p>' + invite('moon', '約人一起賞月');
     else if (f.key === 'laba') body = '<div class="btns"><button class="main" type="button" data-fest="laba">去醫館喝臘八粥</button></div>';
     else if (f.key === 'eve') body = '<div class="btns"><button class="main" type="button" data-fest="eve">回家吃年夜飯</button></div><p class="pr">家裡的妻子和同伴都會一起，大家好感 +5。</p>';
     if (f.key === 'newyear') { var gv = datable(); body += festDone('newyear_give') ? '<p class="pr">今年的紅包發完了。</p>' : gv.length ? '<h3>🧧 換妳發紅包</h3><div class="btns"><button type="button" data-fest="give"' + (S.money >= gv.length * 200 ? '' : ' disabled') + '>發給 ' + gv.length + ' 位熟人（每包 200 文，共 ' + fmtMoney(gv.length * 200) + '）</button></div><p class="pr">好感 20 以上的人一人一包，各 +3。</p>' : ''; }
-    body += festBringHtml(f);
+    if (!(f.key === 'dragon' && done)) body += festBringHtml(f);   /* 龍舟賽划完了才帶吃的去加油，說「非拿頭名不可」對不上（男主角試玩） */
     showPanel('<h2>🏮 ' + f.name + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + '<p>' + f.desc + '</p>' + ivHtml + body + festLogHtml() + '<div class="btns"><button type="button" data-close>關閉</button></div>', true);
   }
   var RID = null;
@@ -2165,7 +2291,7 @@
     dragon: { h: '🫔 帶吃的給龍舟隊加油', who: 'smith', ok: function (g) { return g.kind === 'dish'; }, best: ['m_zongzi', 'h_dragontonic', 'h_hongshao', 'h_mutpot'], say: ['划手們吃完拍拍肚子：「有力氣了！」', '划手們吃得一乾二淨，嗓門都大了。', '划手們捧著碗大喊：「吃了這個，今天非拿頭名不可！」'] },
     qixi: { h: '🧵 帶手工參加乞巧比巧', who: 'seed', ok: function (g, k) { return g.kind === 'craft' || k === 'silk'; }, best: ['k_sachet', 'k_hanky', 'k_quilt', 'silk', 'k_hairpin'], say: ['姑娘們傳著看：「手真巧呢。」', '大家圍過來看妳的手工，直說要拜妳為師。', '比巧的姑娘們全都服了，織女娘娘也要誇妳一句巧手！'] },
     moon: { h: '🌾 帶收成參加豐收評比', who: 'ranch', ok: function (g, k) { return g.kind === 'crop' || g.kind === 'animal' || ['honey', 'chestnut', 'pear', 'm_mooncake'].indexOf(k) >= 0; }, best: ['melon', 'm_mooncake', 'honey', 'rice', 'chestnut'], say: ['評審掂了掂：「不錯，今年辛苦了。」', '評審嚐了一口直點頭：「這收成，看得出用心。」', '評審舉起來給大家看：「今年的豐收頭名，就是她！」'] },
-    laba: { h: '🥣 帶食材加進臘八粥', who: 'doctor', ok: function (g, k) { return ['rice', 'chestnut', 'taro', 'berry', 'honey', 'corn', 'wheat', 'pear', 'herb', 'flour'].indexOf(k) >= 0; }, best: ['chestnut', 'honey', 'berry', 'rice'], say: ['白芷把它倒進大鍋：「多一樣，就多一分暖。」', '白芷攪了攪大鍋：「這樣熬出來更香了，謝謝妳。」', '白芷嚐了一口，難得笑開了：「今年的臘八粥，是我熬過最好的一鍋。」'] },
+    laba: { h: '🥣 帶食材加進臘八粥', who: 'doctor', ok: function (g, k) { return ['rice', 'veg', 'chestnut', 'taro', 'berry', 'honey', 'corn', 'wheat', 'pear', 'herb', 'flour'].indexOf(k) >= 0; }, best: ['chestnut', 'honey', 'berry', 'rice'], say: ['白芷把它倒進大鍋：「多一樣，就多一分暖。」', '白芷攪了攪大鍋：「這樣熬出來更香了，謝謝妳。」', '白芷嚐了一口，難得笑開了：「今年的臘八粥，是我熬過最好的一鍋。」'] },
     eve: { h: '🍲 帶一道菜上年夜飯', who: '', ok: function (g) { return g.kind === 'dish'; }, best: ['f_niangao', 'h_dumpling', 'h_hongshao', 'h_dongpo', 'h_crab'], say: ['菜一上桌，大家就動筷子了。', '大家吃得直說好，盤子很快就見底了。', '這道菜一端上桌，全桌都叫好：「年年有餘、步步高升！」'] }
   };
   function festBringTier(fk, k) { var b = FEST_BRING[fk], g = GOODS[k]; if (!b || !g) return 0; if (b.best.indexOf(k) >= 0) return 3; return !b.ok(g, k) ? 0 : g.sell >= 300 ? 2 : 1; }
@@ -2245,7 +2371,7 @@
     if (!ids.length) return '';
     var id = ids[Math.floor(Math.random() * ids.length)], f = FESTS[key];
     S.festInv = { key: key, id: id, yr: d.yearIdx };
-    return '💌 ' + CAST[id].name + '來約妳：「' + FEST_ASK[id].replace('{f}', f.name) + '」（' + MONTHS[f.si] + dayName(f.day) + '到鎮上廣場的節慶攤赴約）';
+    return '💌 ' + CAST[id].name + '來約妳：「' + FEST_ASK[id].replace('{f}', f.name) + '」（' + MONTHS[f.si] + dayName(f.day) + (key === 'eve' ? '' : '晚上 6 點後') + '到鎮上廣場的節慶攤赴約）';
   }
   /* ---------- 主線劇情：一章一個明顯節點（紅果短劇式：被欺負 → 找到幫手 → 當眾打臉） ---------- */
   var CUT = null;
@@ -2286,7 +2412,8 @@
   }
   function story() { S.story = S.story || {}; return S.story; }
   function fishCount() { var n = 0; GOOD_KEYS.forEach(function (k) { if (GOODS[k].kind === 'fish') n += S.bag[k] || 0; }); return n; }
-  function modernFood() { var n = 0; GOOD_KEYS.forEach(function (k) { if (GOODS[k].modern && (GOODS[k].kind === 'dish' || GOODS[k].kind === 'drink')) n += S.bag[k] || 0; }); return n; }
+  function tasteFood(k) { var g = GOODS[k]; return g && (g.kind === 'dish' || g.kind === 'drink') && (g.modern || g.inv); }   /* 試吃會：現代料理（舊）或自己合成的料理 */
+  function modernFood() { var n = 0; GOOD_KEYS.forEach(function (k) { if (tasteFood(k)) n += S.bag[k] || 0; }); return n; }
   function joinedIds() { return GEN_IDS.filter(function (g) { var st = gstate(g); return st.joined || st.married; }); }
   /* 目前目標（顯示在畫面上方的「📜」） */
   /* 新手第一個目標：第一年正月初一去廣場過新春（沒去也沒關係，隔天主線自動回到還安家錢） */
@@ -2296,11 +2423,11 @@
     if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領鎮長的紅包）';
     switch (st.step) {
       case 'c1_find': return '去醉月酒館打聽消息';
-      case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到醉月酒館）';
+      case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、菜 ' + Math.min(2, S.bag.veg || 0) + '／2（交到醉月酒館）';
       case 'c2_debt': return '到鎮長府先還 3 貫安家錢，表示妳想留下（已還 ' + fmtMoney(Math.min(DEBT_C2, Math.max(0, 10000 - S.debt))) + '／' + fmtMoney(DEBT_C2) + '）';
       case 'c2_shop': return '到鎮上的空鋪面開第一家店（鋪面錢可以先賒）';
       case 'c3_wait': return '店開張了！把貨上架，看看鎮上的反應（約 ' + storyDaysLeft(st.at) + ' 天後）';
-      case 'c3_tasting': return '做 5 份現代料理或飲品，到鎮長府辦試吃會（' + Math.min(5, modernFood()) + '／5・點這裡看做法）';
+      case 'c3_tasting': return '用合成做 5 份料理，到鎮長府辦試吃會（' + Math.min(5, modernFood()) + '／5・點這裡看做法）';
       case 'c4_wait': return '試吃會後生意變好了，好好經營（約 ' + storyDaysLeft(st.at) + ' 天後鎮上有事）';
       case 'c4_fight': return '三娘一個人擋在店門口！點這裡帶同伴去守店';
       case 'c5_wait': return '三娘成了自己人，去找她聊聊吧（約 ' + storyDaysLeft(st.at) + ' 天後縣衙有動靜）';
@@ -2310,6 +2437,12 @@
     }
   }
   var DEBT_C2 = 3000;   /* 第二章：先還 3 貫表示有心留下，就能賒鋪面開店（Alsea 2026-12-01） */
+  function debtBtns() {   /* 還沒還到 3 貫：主按鈕是「先還 3 貫」，不要一按就整筆十貫還掉（試玩：按「能還多少還多少」直接還清，以為一定要還十貫） */
+    var need = story().credit ? 0 : Math.max(0, S.debt - (10000 - DEBT_C2));
+    return (need ? '<p class="pr">程婉：「先還 ' + fmtMoney(DEBT_C2) + '，讓我知道妳想留下就好；剩下的不急，開了店再慢慢還。」（已還 ' + fmtMoney(DEBT_C2 - need) + '／' + fmtMoney(DEBT_C2) + '）</p>' : '') +
+      '<div class="btns" style="flex-wrap:wrap"><button type="button" data-repay="100">還 100 文</button><button type="button" data-repay="1000">還 1 貫</button>' +
+      (need ? '<button type="button" data-repay="all">能還多少還多少</button><button class="main" type="button" data-repay="' + need + '"' + (S.money >= need ? '' : ' disabled') + '>先還 ' + fmtMoney(need) + '</button>' : '<button class="main" type="button" data-repay="all">能還多少還多少</button>') + '</div>';
+  }
   function debtText() { return (story().credit ? '還清鎮長府的帳（安家錢＋鋪面錢・' : '還清安家錢（') + '還欠 ' + fmtMoney(S.debt) + '，到鎮上鎮長府還）'; }
   function storyDaysLeft(at) { return Math.max(1, (at || 0) - S.day); }
   /* ---------- 📒 任務簿（Alsea 2026-12-01：沒有地方一次看完、追蹤任務）：主線、今日委託、角色支線、好感劇情放在一起；
@@ -2387,7 +2520,7 @@
   /* 第一章要魚：釣竿三步（新手試玩：不知道木料、釣竿、魚從哪來） */
   function rodHelp() {
     return '<ol class="steps">' +
-      '<li>走到農場的河邊或海邊，點水面就會釣魚</li>' + ((S.bag.cabbage || 0) < 2 ? '<li>青菜：田裡的青菜收成後<b>先別賣掉</b></li>' : '') + '</ol>';
+      '<li>走到農場的河邊或海邊，點水面就會釣魚</li>' + ((S.bag.veg || 0) < 2 ? '<li>菜：田裡的青菜收成後<b>先別賣掉</b></li>' : '') + '</ol>';
   }
   /* 還 3 貫的這段：怎麼賺、順便可以做什麼（新手試玩：只剩還債時不知道要幹嘛） */
   function debtHelp() {
@@ -2467,12 +2600,12 @@
       { who: 'hongling', t: '（擱下酒碗，上下打量妳）……膽子倒不小，敢直接走到我面前討人情。' },
       { who: 'hongling', t: '想請我出手？先說好——我已經三天沒吃上一頓像樣的飯了。' },
       { who: 'hongling', mood: 'laugh', t: '去弄點吃的來：魚三條、青菜兩把。吃飽了，什麼都好說。' }
-    ], function () { st.step = 'c1_food'; gstate('hongling').met = true; showPanel('<h2>📜 燕紅綾要的</h2><p>魚 3 條、青菜 2 把，帶到醉月酒館給她。</p>' + rodHelp() + '<div class="btns"><button class="main" type="button" data-close>知道了</button></div>', true); });
+    ], function () { st.step = 'c1_food'; gstate('hongling').met = true; showPanel('<h2>📜 燕紅綾要的</h2><p>魚 3 條、菜 2 把，帶到醉月酒館給她。</p>' + rodHelp() + '<div class="btns"><button class="main" type="button" data-close>知道了</button></div>', true); });
   }
   function storyC1Feed() {
     var st = story(), need = 3;
     GOOD_KEYS.forEach(function (k) { if (need > 0 && GOODS[k].kind === 'fish') { var q = Math.min(need, S.bag[k] || 0); S.bag[k] -= q; need -= q; } });
-    S.bag.cabbage -= 2;
+    S.bag.veg -= 2;
     cutscene([
       { who: 'hongling', mood: 'laugh', t: '（三兩口把烤魚啃得只剩骨頭）唔，烤得香！這頓飯，我記下了。' },
       { who: 'narr', t: '三天後，縣衙的差役果然來了，領頭的抖開一張告示。三娘比他們早到一步，提著木棍擋在田埂上。' },
@@ -2519,11 +2652,11 @@
       { who: 'crowd', t: '連黃金樓的大小姐都這麼說了……那、那我們還是先別去吧……' },
       { who: 'mayor', t: '寶兒那是在吃醋呢。不過謠言一旦傳開，對妳的店可不是好事。' },
       { who: 'me', t: '那就辦場試吃會，讓大家自己嚐。大小姐也請來。' }
-    ], function () { st.step = 'c3_tasting'; toast('📜 做 5 份現代料理或飲品，到鎮長府辦試吃會（謠言期間店裡客人變少）'); });
+    ], function () { st.step = 'c3_tasting'; toast('📜 用合成做 5 份料理，到鎮長府辦試吃會（謠言期間店裡客人變少）'); });
   }
   function storyC3Feast() {
     var st = story(), need = 5;
-    GOOD_KEYS.forEach(function (k) { if (need > 0 && GOODS[k].modern && (GOODS[k].kind === 'dish' || GOODS[k].kind === 'drink')) { var q = Math.min(need, S.bag[k] || 0); S.bag[k] -= q; need -= q; } });
+    GOOD_KEYS.forEach(function (k) { if (need > 0 && tasteFood(k)) { var q = Math.min(need, S.bag[k] || 0); S.bag[k] -= q; need -= q; } });
     cutscene([
       { who: 'narr', t: '試吃會當天，鎮長府前擠得水洩不通。' },
       { who: 'crowd', t: '這是什麼？聞起來香得不得了……！' },
@@ -2592,7 +2725,7 @@
       { who: 'scar', t: '少、少囉嗦！老娘只是順路……（她把木棍往肩上一扛，別開臉，耳根卻紅了）……知道了。下回喊妳。' },
       { who: 'mayor', t: '手令我先收著。縣衙是縣令的地盤，告到那裡也是白告……得另尋更大的門路。' }
     ], function () {
-      st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15);
+      st.step = 'c5_wait'; st.at = S.day + 3; st.guards = 1; S.rep = (S.rep || 0) + 10; addAff(pal, 15); if (gstate('scar').aff < 25) addAff('scar', 25 - gstate('scar').aff);   /* 三娘「成了自己人」：至少是朋友，聊天不再叫「外地人」（男主角試玩） */
       storyDone('第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘成了自己人');
       banner('📜 第四章完成', '聲望 +10・' + nm + '好感 +15');
       storyPanel({ place: '夜裡妳的店門口，剛打退錢莊的打手，月光下，刀疤三娘把木棍扛在肩上站在門邊，臉紅別開頭', time: '深夜', others: ['scar'] }, pal, 'defend', '月下一戰', nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。<br><br>（可以和三娘聊天、邀請她加入幫忙、甚至結婚了。）', (C4_CG.indexOf(pal) >= 0 ? 'cg/ch4-' + pal + '.webp' : 'cg/ch4.webp'));
@@ -2848,7 +2981,7 @@
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
   function localKey() { return SAVE_KEY + (CLOUD.name ? ':' + CLOUD.name : ''); }
-  function save() { try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch (e) { /* 無痕或封鎖儲存時略過 */ } }
+  function save() { bagFix(true); try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch (e) { /* 無痕或封鎖儲存時略過 */ } }
   function load() {
     try { var raw = localStorage.getItem(localKey()); if (raw) return migrate(JSON.parse(raw)); } catch (e) { /* 讀不到就重新開始 */ }
     return null;
@@ -2900,6 +3033,7 @@
     if (typeof d.rep !== 'number') d.rep = 0;
     if (typeof d.spaDay !== 'number') d.spaDay = 0;
     if (!d.gen || typeof d.gen !== 'object') d.gen = {};
+    if (d.story && ['c5_wait', 'c5_case', 'c6_deeds', 'end'].indexOf(d.story.step) >= 0 && d.gen.scar && (d.gen.scar.aff || 0) < 25) d.gen.scar.aff = 25;   /* 第四章打完、三娘成了自己人的舊存檔：好感補到朋友 */
     /* 主角外形與衣櫃：舊存檔的 look 搬進 avatar，沒有的用造型 a */
     if (!d.avatar || typeof d.avatar !== 'object') d.avatar = { base: d.look };
     delete d.look;
@@ -2954,8 +3088,11 @@
       if (!sh.stock || typeof sh.stock !== 'object') sh.stock = {};
       Object.keys(sh.stock).forEach(function (k) { if (!GOODS[k] || !(sh.stock[k] > 0)) delete sh.stock[k]; });
       if (typeof sh.mgr !== 'string' || (sh.mgr && !CAST[sh.mgr])) sh.mgr = '';
+      if (d.bag && typeof d.bag === 'object') shopTidy(sh, d.bag);   /* 小吃攤改只賣料理：舊庫存裡的生菜、蛋退回背簍 */
     });
     if (typeof d.ring !== 'number') d.ring = 0;
+    if (!d.keep || typeof d.keep !== 'object' || Array.isArray(d.keep)) d.keep = {};
+    Object.keys(d.keep).forEach(function (k) { var v = Math.floor(Number(d.keep[k]) || 0); if (!GOODS[k] || v <= 0) delete d.keep[k]; else d.keep[k] = Math.min(999, v); });
     if (!d.stats || typeof d.stats !== 'object') d.stats = {};
     if (!Array.isArray(d.spouses)) d.spouses = (d.spouse && GENERALS[d.spouse]) ? [{ id: d.spouse, day: d.day }] : [];
     d.spouses = d.spouses.filter(function (x) { return x && GENERALS[x.id]; });
@@ -2963,6 +3100,22 @@
     if (!d.loveD || typeof d.loveD !== 'object' || Array.isArray(d.loveD)) d.loveD = {};   /* 戀人日常（早餐、小禮物冷卻、吃醋）；舊存檔沒有就從空的開始 */
     if (d.quests && !Array.isArray(d.quests.list)) d.quests = null;
     d.mat = d.mat || {}; ['wood', 'stone', 'grass'].forEach(function (k) { if (typeof d.mat[k] !== 'number') d.mat[k] = 0; });
+    /* 新版材料（2026-12-02）：舊的細分物品換成 8 種基礎＋5 種稀有；雞窩的蛋、待收的動物產物搬進倉庫。存檔 key 不變、進度不重來 */
+    if (!d.store || typeof d.store !== 'object' || Array.isArray(d.store)) d.store = {};
+    var mv = function (box, k, n) { var m = OLD2NEW[k] || k; n = Math.max(0, Math.floor(Number(n) || 0)); if (!n || !MATS[m]) return; if (box === 'bag' && (m === 'wood' || m === 'stone')) d.mat[m] += n; else if (box === 'bag') d.bag[m] = (d.bag[m] || 0) + n; else d.store[m] = Math.min(STORE_CAP, (d.store[m] || 0) + n); };
+    Object.keys(d.bag).forEach(function (k) { if (!OLD2NEW[k]) return; var n = d.bag[k]; delete d.bag[k]; mv('bag', k, n); });
+    Object.keys(d.store).forEach(function (k) { var n = Math.floor(Number(d.store[k]) || 0); if (!MATS[k] || n <= 0) delete d.store[k]; else d.store[k] = Math.min(STORE_CAP, n); });
+    if (!d.storeDay || typeof d.storeDay !== 'object' || typeof d.storeDay.day !== 'number') d.storeDay = null;
+    if (!d.matV) {
+      d.matV = 1;
+      if (d.nest > 0) { mv('store', 'egg', d.nest); d.nest = 0; }
+      d.animals.forEach(function (a) { if (a.ready && ANIMALS[a.kind]) { mv('store', ANIMALS[a.kind].product, 1); a.ready = false; } });
+      d.quests = null;   /* 委託重抽，改要新材料 */
+      if (d.gen && typeof d.gen === 'object') Object.keys(d.gen).forEach(function (id) { var st = d.gen[id]; if (st && st.know && typeof st.know === 'object') { var kn = {}; Object.keys(st.know).forEach(function (k) { kn[matOf(k)] = st.know[k]; }); st.know = kn; } });
+      if (d.shops && typeof d.shops === 'object') Object.keys(d.shops).forEach(function (l) { var sh = d.shops[l]; if (sh && sh.stock) sh.stock = remapNeed(sh.stock); });
+      if (d.keep && typeof d.keep === 'object') d.keep = remapNeed(d.keep);
+      (d.inventions || []).forEach(function (x) { (x.recipes || []).forEach(function (r) { r.need = remapNeed(r.need); }); });
+    }
     if (!d.debris || typeof d.debris !== 'object') d.debris = {};
     Object.keys(f.plots).forEach(function (k) { if (!d.plots[k] || typeof d.plots[k] !== 'object') d.plots[k] = f.plots[k]; });
     Object.keys(d.plots).forEach(function (k) { var pl = d.plots[k]; if (!pl || typeof pl !== 'object') { delete d.plots[k]; return; } if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; } pl.age = Math.max(0, Number(pl.age) || 0); });   /* 不認得的作物（改名、拿掉）清成空田，不然換日會當掉、天數卡住 */
@@ -3219,6 +3372,7 @@
       var fishLeft = 3; GOOD_KEYS.filter(function (k) { return GOODS[k].kind === 'fish' && S.bag[k] > 0; }).sort(function (a, b) { return GOODS[a].sell - GOODS[b].sell; }).forEach(function (k) { var t = Math.min(fishLeft, S.bag[k]); if (t > 0) { add(k, t); fishLeft -= t; } });
     }
     if (S.quests && S.quests.day === S.day) S.quests.list.forEach(function (q) { if (!q.done) add(q.k, q.n); });
+    Object.keys(S.keep || {}).forEach(function (k) { add(k, S.keep[k]); });   /* 玩家自己設的「每樣留幾個」（Alsea 2026-12-02：全賣會把要送禮、做菜的也賣掉） */
     return keep;
   }
   /* 鎮上店家收購（取代出貨箱）：青禾收作物草藥、牧歌收蛋奶毛手工品、酒館收料理飲品魚、鐵匠收礦石；當場付錢，價格同以前出貨。自己開店賣得更好 */
@@ -3228,7 +3382,26 @@
     var keep = shipKeep(), L = buyerGoods(id), total = 0, n = 0;
     L.forEach(function (k) { var go = S.bag[k] - Math.min(S.bag[k], keep[k] || 0); if (go > 0) { n += go; total += go * Math.round(sellPrice(k) * tradeRate()); } });
     return '<h3>收購</h3><p class="pr">收' + BUYERS[id].map(function (k) { return KIND_NAME[k]; }).join('、') + '，當場付錢。放進自己的店裡賣，能賣得更好。</p>' +
-      '<div class="row"><span class="nm">' + (n ? '背簍裡能賣的 ' + n + ' 件<br><span class="pr">共 ' + fmtMoney(total) + '（主線、委託要的會先留著）</span>' : '背簍裡沒有她收的東西') + '</span><button type="button" class="main" data-npcsell="' + id + '"' + (n ? '' : ' disabled') + '>全賣</button></div>';
+      '<div class="row"><span class="nm">' + (n ? '背簍裡能賣的 ' + n + ' 件<br><span class="pr">共 ' + fmtMoney(total) + '（主線、委託和妳設定要留的會先留著）</span>' : '背簍裡沒有她收的東西') + '</span><button type="button" class="main" data-npcsell="' + id + '"' + (n ? '' : ' disabled') + '>全賣</button></div>' + keepRows(id, L);
+  }
+  var keepOpen = false;   /* 剛調過保留量就讓清單維持展開 */
+  function keepRows(id, L) {
+    var ks = L.concat(Object.keys(S.keep || {}).filter(function (k) { return L.indexOf(k) < 0 && GOODS[k] && BUYERS[id].indexOf(GOODS[k].kind) >= 0; }));
+    if (!ks.length) return '';
+    var o = keepOpen; keepOpen = false;
+    return '<details' + (o ? ' open' : '') + '><summary>每樣要留幾個（全賣、上架都不會動到）</summary>' + ks.map(function (k) {
+      var kp = (S.keep && S.keep[k]) || 0;
+      return '<div class="row"><span class="nm">' + itemIc(k) + ' ' + GOODS[k].name + '<br><span class="pr">妳有 ' + (S.bag[k] || 0) + '・留 <b class="num">' + kp + '</b></span></span><span class="btns" style="margin:0;flex-wrap:nowrap">' +
+        '<button type="button" data-keep="' + id + ':' + k + ':-1"' + (kp ? '' : ' disabled') + '>－</button><button type="button" data-keep="' + id + ':' + k + ':1">＋</button><button type="button" data-keep="' + id + ':' + k + ':5">＋5</button>' + (kp ? '<button type="button" data-keep="' + id + ':' + k + ':0">不留</button>' : '') + '</span></div>';
+    }).join('') + '</details>';
+  }
+  function setKeep(arg) {
+    var a = arg.split(':'), k = a[1], d = Number(a[2]) || 0;
+    if (!GOODS[k]) return;
+    S.keep = S.keep || {};
+    var v = d === 0 ? 0 : Math.max(0, Math.min(999, ((S.keep[k] || 0) + d)));
+    if (v) S.keep[k] = v; else delete S.keep[k];
+    keepOpen = true; save(); openNpc(a[0]);
   }
   function sellTo(id) {
     var total = 0, n = 0, keep = shipKeep(), kept = [];
@@ -3323,7 +3496,10 @@
     if (S.upgradePending) { S.houseLv = Math.min(HOUSE_MAX, S.houseLv + 1); S.upgradePending = false; built = true; if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10; buildAll(); clearUnderBuildings(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
     var shopNotes = shopsMorning(), rentNote = rentMorning(); if (rentNote) shopNotes.push(rentNote);
-    var products = 0, prodNames = [], laid = 0, grown = [], hatched = 0, nestFull = false;
+    var storeNotes = storeMorning();
+    var products = 0, prodNames = [], laid = 0, grown = [], hatched = 0, nestFull = false, ate = 0;
+    /* 新版：動物不用餵，每天早上自己吃倉庫的菜（沒有菜就吃草料），產的東西直接放進倉庫 */
+    S.animals.forEach(function (a) { if (a.fed || !eatsFodder(a)) return; var st = storeOf(); if (st.veg > 0) { st.veg--; a.fed = true; ate++; } else if (S.mat.grass > 0) { S.mat.grass--; a.fed = true; } });
     S.animals.forEach(function (a) {
       var def = ANIMALS[a.kind];
       if (def.nofeed) a.fed = !def.seasons || def.seasons.indexOf(seasonIdx()) >= 0;   /* 蜂箱：春夏秋自己採蜜，冬天休息 */
@@ -3338,10 +3514,9 @@
       else if (!def.nofeed) a.love = Math.max(0, (a.love || 0) - 3);   /* 蜂箱冬天休息不算冷落 */
       if (a.petted) a.love = Math.min(100, a.love + 2);
       a.fed = false; a.petted = false;
-      if (a.ready) { products++; if (prodNames.indexOf(GOODS[def.product].name) < 0) prodNames.push(GOODS[def.product].name); }
+      if (a.ready) { a.ready = false; var pk = matOf(def.product); storeAdd(pk, 1); products++; if (prodNames.indexOf(MATS[pk].name) < 0) prodNames.push(MATS[pk].name); }
     });
-    if (S.nest + laid > NEST_MAX) nestFull = true;
-    S.nest = Math.min(NEST_MAX, S.nest + laid);
+    if (laid) { storeAdd('egg', laid); products += laid; if (prodNames.indexOf('蛋') < 0) prodNames.push('蛋'); }   /* 雞蛋也直接進倉庫，不用再去雞窩撿 */
     S.hatch = S.hatch.map(function (d) { return d - 1; });
     S.hatch.filter(function (d) { return d <= 0; }).forEach(function () {
       var nth = S.animals.filter(function (x) { return x.kind === 'chicken'; }).length + 1;
@@ -3371,6 +3546,7 @@
     var loveNotes = loveDaily(bwN, happy);
     var helpNotes = generalsMorning(shopNotes); S.helpLog = { day: S.day, lines: helpNotes.slice() };
     if (seasonIdx() !== oldSeason) Object.keys(S.plots).forEach(function (k) { var pl = S.plots[k]; if (pl.crop && CROPS[pl.crop].seasons.indexOf(seasonIdx()) < 0) { pl.crop = null; pl.age = 0; withered++; } });
+    if (withered) grew = Math.max(0, grew - withered);   /* 長大了又枯萎的不算「長大了」（男主角試玩：同一個早上說長大 96 株又枯萎 96 株） */
     var hm = MAPS.house; enterMap('house', hm.entry.x, hm.entry.y - 1, 'down'); fade = 0;
     refreshHud(); cloudSave('sleep'); setTimeout(takeHelp, 1200); setTimeout(takeMail, 2000);
     var d = dateParts();
@@ -3380,7 +3556,8 @@
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
       (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + (function () { var n = Object.keys(S.plots).filter(function (k) { return plotReady(S.plots[k]); }).length; return n ? '<p>🧺 有 <b class="num">' + n + '</b> 株可以收成了！' + (Object.keys(S.shops || {}).length ? '收成後放進自己的店賣最划算，也可以賣給青禾種子鋪。' : '收成後拿到鎮上青禾種子鋪賣。') + '</p>' : ''; })() + '<p>田裡又冒出一些雜草。</p>' +
       (income ? '<p>以前出貨箱的錢入帳 <b class="num">' + fmtMoney(income) + '</b>。</p>' : '') +
-      (products ? '<p>🐾 動物有 <b class="num">' + products + '</b> 份產物可以收：' + prodNames.join('、') + '。</p>' : '') +
+      (products || ate ? '<p>🐾 ' + (ate ? '動物吃了倉庫的菜 ' + ate + ' 份' + (products ? '，' : '') : '動物') + (products ? '產了 <b class="num">' + products + '</b> 份' + prodNames.join('、') + '，都放進倉庫了' : '') + '。</p>' : '')   /* 試玩 2026-12-02：沒吃菜時原本寫「吃了倉庫的菜 0 份」 */ +
+      storeNotes.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       (S.nest ? '<p>🥚 雞窩有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋' + (nestFull ? '<b style="color:var(--cinnabar)">（滿了，快去收！）</b>' : '') + '。</p>' : '') +
       (hatched ? '<p>🐣 <b>孵出了 ' + hatched + ' 隻小雞！</b>記得餵牠們長大。</p>' : '') +
       (grown.length ? '<p>🐔 ' + grown.join('、') + ' 長成大雞了，開始會下蛋！</p>' : '') +
@@ -3390,6 +3567,7 @@
       (happy ? '<p>💗 昨天最開心的人：<b>' + CAST[happy.id].name + ' +' + happy.d + '</b><br><span class="pr">' + CAST[happy.id].name + '：「' + esc(happy.line) + '」</span></p>' : '') +
       joinHintNote() +
       (withered ? '<p>換季了，' + withered + ' 株不合季節的作物枯萎了。</p>' : '') +
+      (d.day >= 27 && Object.keys(S.plots).some(function (k) { var pl = S.plots[k]; return pl.crop && CROPS[pl.crop].seasons.indexOf((d.si + 1) % 4) < 0; }) ? '<p>🍂 ' + (d.day === 30 ? '明天' : '再 ' + (31 - d.day) + ' 天') + '就換季了，田裡沒收的' + d.season + '季作物到時會枯萎，記得收完再補種長得快的。</p>' : '') +
       (d.day === 1 ? '<p><b>' + d.season + '天到了！</b>到鎮上種子鋪看看這季的種子。</p>' : '') +
       (S.money < 20 && CROP_KEYS.every(function (k) { return !S.seeds[k]; }) ? '<p>💡 沒錢也沒種子？拿釣竿去河邊釣魚、用網子抓蟲，拿到鎮上店家收購就能換錢（青禾收菜、柳如煙收魚）；鎮上的委託也有報酬。</p>' : '') +
       (S.debt > 0 && S.day % 7 === 0 ? '<p>📜 鎮長程婉託人帶話：「還欠 ' + fmtMoney(S.debt) + '，不急，身子要緊。」</p>' : '') +
@@ -3454,7 +3632,7 @@
     if (b.dataset.upgrade) {
       if (S.upgradePending || S.houseLv >= HOUSE_MAX) return;
       var uc0 = upCost(); if (!upOk(uc0)) return toast('材料不夠');
-      S.mat.wood -= uc0.wood; S.mat.stone -= uc0.stone; S.money -= uc0.money; if (uc0.ore) S.bag[uc0.ore] -= uc0.oreN; S.upgradePending = true;
+      S.mat.wood -= uc0.wood; S.mat.stone -= uc0.stone; S.money -= uc0.money; if (uc0.ore) spendOf(uc0.ore, uc0.oreN); S.upgradePending = true;
       refreshHud(); cloudSave('force');
       return showPanel('<h2>已經找好工匠</h2><p>今晚睡覺時開工，明天早上就會變成' + houseOf(S.houseLv + 1).name + '。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
     }
@@ -3472,6 +3650,8 @@
     if (b.dataset.nest) return nestAct(b.dataset.nest);
     if (b.dataset.eat) return eatDish(b.dataset.eat);
     if (b.dataset.info) return openItemInfo(b.dataset.info);
+    if (b.dataset.stake) return storeTake(b.dataset.stake);
+    if (b.dataset.sput) return storePut(b.dataset.sput);
     if (b.dataset.bagback) return openTools();
     if (b.dataset.hcook) return cookHome(b.dataset.hcook);
     if (b.dataset.fodder) { var fc = Math.round(80 * (1 - dealRate('ranch'))); if (S.money < fc) return toast('錢不夠'); S.money -= fc; S.mat.grass += 10; refreshHud(); return openNpc('ranch', '草料 10 份，拿去餵牠們吧！'); }
@@ -3535,6 +3715,7 @@
     }
     if (b.dataset.repay) return repay(b.dataset.repay);
     if (b.dataset.npcsell) return sellTo(b.dataset.npcsell);
+    if (b.dataset.keep) return setKeep(b.dataset.keep);
     if (b.dataset.haggle) return startHaggle(b.dataset.haggle);
     if (b.dataset.hmove) return haggleMove(b.dataset.hmove);
     if (b.dataset.npc) return openNpc(b.dataset.npc);
@@ -3603,12 +3784,12 @@
     if (b.dataset.learn) return learnRecipe(b.dataset.learn);
     if (b.dataset.make) return makeRecipe(b.dataset.make);
     if (b.dataset.tech) return inventTech(b.dataset.tech);
-    if (b.dataset.cook) { if (!(S.bag.cabbage > 0)) return openKitchen('沒有青菜了。'); S.bag.cabbage--; S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 30); gainXp('craft', 1); refreshHud(); return openKitchen('熱騰騰的青菜粥，體力 +30。'); }
+    if (b.dataset.cook) { if (!(S.bag.veg > 0)) return openKitchen('沒有菜了。'); S.bag.veg--; S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 30); gainXp('craft', 1); refreshHud(); return openKitchen('熱騰騰的青菜粥，體力 +30。'); }
     if (b.dataset.lotbuy) return buyLot(b.dataset.lotbuy);
     if (b.dataset.stype) return pickShopType(b.dataset.stype);
     if (b.dataset.stypeset) {
       var tp = b.dataset.stypeset.split(':'), first = !shopOf(tp[0]).named;
-      shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true;
+      shopOf(tp[0]).type = tp[1]; shopOf(tp[0]).named = true; shopTidy(shopOf(tp[0]), S.bag);
       var c2 = false;
       if (first) { banner('🏪 開張大吉！', LOTS[tp[0]].name + '的' + SHOP_TYPES[tp[1]].name + '開張了'); c2 = storyHook('shop'); }
       save(); cloudSave();   /* 劇情推進（第二章完成）之後才存，雲端才會記到 */
@@ -3673,7 +3854,7 @@
     if (b.dataset.sorry) return chatGeneral(b.dataset.sorry, true);
     if (b.dataset.buymeat) return buyMeat(b.dataset.buymeat);
     if (b.dataset.herd) { S.animalsIn = b.dataset.herd === 'in' ? S.day : 0; Object.keys(APOS).forEach(function (k) { delete APOS[k]; }); save(); return openPastureSign(b.dataset.herd === 'in' ? '大家排隊回屋裡了，今天都待在雞舍、牛棚（明天早上照常出門）。' : '大家又跑出來散步了！'); }
-    if (b.dataset.duck) { closePanel(); if (b.dataset.duck === 'keep') { var rm = releaseDuck(); if (rm) banner('🦆 帶回雞舍了', rm); } else toast('🦆 胖鴨放進背包了（背包裡可以按「放養」）'); return; }
+    if (b.dataset.duck) { closePanel(); if (b.dataset.duck === 'keep') { var rm = releaseDuck(true); if (rm) banner('🦆 帶回雞舍了', rm); else { S.bag.fish = (S.bag.fish || 0) + 1; refreshHud(); } } else { S.bag.fish = (S.bag.fish || 0) + 1; refreshHud(); save(); toast('🦆 胖鴨放進背包了（算一份「魚」）'); } return; }
     if (b.dataset.release) { var rr = releaseDuck(); return openTools(rr || '');}
     if (b.dataset.giftok || b.dataset.giftno) {
       var GA = GIFT_ASK; GIFT_ASK = null; if (!GA) return closePanel();
@@ -3683,6 +3864,15 @@
     }
     if (b.dataset.borrow) return borrow(b.dataset.borrow);
     if (b.dataset.craftopen) return openCraft();
+    if (b.dataset.cfadd) return cfAdd(b.dataset.cfadd);
+    if (b.dataset.cfrm) return cfRm(b.dataset.cfrm);
+    if (b.dataset.cfcat) { cfKeepWish(); CF.cat = b.dataset.cfcat; return openCraft(); }
+    if (b.dataset.cffor) { cfKeepWish(); CF.forId = b.dataset.cffor; return openCraft(); }
+    if (b.dataset.cfhelp != null) { cfKeepWish(); CF.helper = b.dataset.cfhelp; return openCraft(); }
+    if (b.dataset.cfclear) { cfKeepWish(); CF.mats = {}; return openCraft(); }
+    if (b.dataset.cfgo) return craftGo();
+    if (b.dataset.chatbag) return chatBag(b.dataset.chatbag);
+    if (b.dataset.cbag) return chatBagGo(b.dataset.cbag);
     if (b.dataset.kitchenopen) return openKitchen();
     if (b.dataset.ctab) { magicKeepWish(); CRAFT_TAB = b.dataset.ctab; return openCraft(); }
     if (b.dataset.cmode) { CRAFT_ALL = !CRAFT_ALL; return openCraft(); }
@@ -3761,6 +3951,7 @@
     return L[Math.floor(Math.random() * L.length)];
   }
   function openNpc(id, say) {
+    if (id === 'store') return openStore();
     if (LOTS[id]) return openLot(id);
     if (!NPC[id]) return;
     var shut = shutText(id); if (shut) return showPanel('<h2>' + esc((TOWN_BUILDINGS.filter(function (b) { return b.id === id; })[0] || {}).label || '') + '</h2><p>' + shut + '</p><div class="btns"><button type="button" data-townmap="1"' + (debOn('seed') ? '' : ' hidden') + '>🗺 地圖</button><button class="main" type="button" data-close>好</button></div>');
@@ -3801,7 +3992,7 @@
     } else if (id === 'mayor') {
       ensureQuests();
       body = (S.debt > 0 ? '<h3>安家債務</h3><p>還欠 <b class="num">' + fmtMoney(S.debt) + '</b>，身上有 ' + fmtMoney(S.money) + '。不收利息、不限期限。</p>' +
-        '<div class="btns"><button type="button" data-repay="100">還 100 文</button><button type="button" data-repay="1000">還 1 貫</button><button class="main" type="button" data-repay="all">能還多少還多少</button></div><h3>委託</h3>' : '') +
+        debtBtns() + '<h3>委託</h3>' : '') +
         (!debOn('board') ? '<p class="pr">過年這幾天鎮上大家都歇著，還沒有人來託事。</p>' : '') + (debOn('board') ? '<p>每天都有新的委託，完成能拿報酬，也會提高聲望（目前 <b class="num">' + S.rep + '</b>：鎮上的人越信任妳，店裡客人越多，有些人也要聲望夠了才肯當同伴）。</p>' + S.quests.list.map(function (q, i) {
         var have = S.bag[q.k] || 0, can = !q.done && have >= q.n;
         return '<div class="row"><span class="nm">' + q.who + '想要 ' + GOODS[q.k].name + ' ×' + q.n + '<br><span class="pr">報酬 ' + Math.round(q.reward * questRate()) + ' 文・妳有 ' + have + '</span></span><button type="button" data-quest="' + i + '"' + (can ? '' : ' disabled') + '>' + (q.done ? '完成' : '交付') + '</button></div>';
@@ -3826,8 +4017,8 @@
     }
     if (['seed', 'ranch', 'carpenter', 'tavern'].indexOf(id) >= 0 || (id === 'smith' && S.smith)) body = haggleBtn(id, false) + body;
     var stp = story().step;
-    if (id === 'tavern' && stp === 'c1_food') body = '<div class="btns"><button class="main" type="button" data-storyact="c1"' + (fishCount() >= 3 && (S.bag.cabbage || 0) >= 2 ? '' : ' disabled') + '>把吃的交給燕紅綾（魚 ' + fishCount() + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）</button></div>' + body;
-    if (id === 'mayor' && stp === 'c3_tasting') body = '<div class="btns"><button class="main" type="button" data-storyact="c3"' + (modernFood() >= 5 ? '' : ' disabled') + '>舉辦試吃會（現代料理／飲品 ' + modernFood() + '／5）</button></div>' + body;
+    if (id === 'tavern' && stp === 'c1_food') body = '<div class="btns"><button class="main" type="button" data-storyact="c1"' + (fishCount() >= 3 && (S.bag.veg || 0) >= 2 ? '' : ' disabled') + '>把吃的交給燕紅綾（魚 ' + fishCount() + '／3、菜 ' + (S.bag.veg || 0) + '／2）</button></div>' + body;
+    if (id === 'mayor' && stp === 'c3_tasting') body = '<div class="btns"><button class="main" type="button" data-storyact="c3"' + (modernFood() >= 5 ? '' : ' disabled') + '>舉辦試吃會（自己做的料理 ' + modernFood() + '／5）</button></div>' + body;
     if (id === 'mayor' && stp === 'c4_fight') body = '<div class="btns"><button class="main" type="button" data-storyact="c4">帶同伴去守店！</button></div>' + body;
     if (id === 'mayor' && (stp === 'c6_deeds' || stp === 'end')) body = deedRows() + body;
     if (id === 'mayor' && stp === 'c5_case') body = '<div class="btns"><button class="main" type="button" data-storyact="c5"' + (S.money >= 5000 && gstate('mayor').aff >= 40 ? '' : ' disabled') + '>繳 5 貫保證金，請鎮長寫信（好感 ' + gstate('mayor').aff + '／40）</button></div>' + body;
@@ -3838,7 +4029,8 @@
   }
   function seedRow(k) {
     var c = CROPS[k], ss = c.seasons.map(function (i) { return SEASONS[i]; }).join('');
-    return '<div class="row"><span class="nm">' + c.name + '種子<br><span class="pr">' + seedPrice(k) + ' 文・' + c.days + ' 天熟・' + ss + '・賣 ' + c.sell + '・有 ' + S.seeds[k] + '</span></span>' +
+    var dp = dateParts(), late = c.seasons.indexOf((dp.si + 1) % 4) < 0 && c.days > 30 - dp.day;
+    return '<div class="row"><span class="nm">' + c.name + '種子<br><span class="pr">' + seedPrice(k) + ' 文・' + c.days + ' 天熟・' + ss + '・賣 ' + c.sell + '・有 ' + S.seeds[k] + (late ? '<b style="color:var(--cinnabar)">・換季前來不及收</b>' : '') + '</span></span>' +
       '<button type="button" data-buy="' + k + '" data-n="1">買 1</button>' + (c.rare ? '' : '<button type="button" data-buy="' + k + '" data-n="5">買 5</button>') + '</div>';
   }
   function buyAnimal(kind) {
@@ -3922,6 +4114,7 @@
     if (been.beach) pool.push('shell', 'seaweed', 'fish_croaker');   /* 新手試玩：第一天就要貝殼，還不知道有海邊 */
     if (s === 2) pool.push('pear');
     if (S.known) Object.keys(S.known).forEach(function (k) { if (/^k_/.test(k) && GOODS[k]) pool.push(k); });
+    pool = pool.map(matOf).filter(function (k) { return k !== 'wood' && k !== 'stone' && GOODS[k]; });   /* 新版材料：委託只要新材料 */
     var list = [];
     for (var i = 0; i < 3; i++) {
       var k = pool[Math.floor(r() * pool.length)], n = 1 + Math.floor(r() * (GOODS[k].sell > 150 ? 2 : 4));
@@ -4016,13 +4209,13 @@
   function askDuck() {
     var room = homeCount('coop') < HOME_CAP.coop;
     showPanel('<h2>🦆 釣到一隻胖鴨？！</h2><p>牠咬著魚餌死不放口，還衝著妳呱呱叫……要怎麼處理？</p>' +
-      '<p class="pr">帶回雞舍養：白天會跑到牧場，吃飽每天下一顆鴨蛋。放進背包：可以賣、送人，或在合成裡處理成鴨肉。</p>' +
+      '<p class="pr">帶回雞舍養：白天會跑到牧場，吃飽每天下一顆鴨蛋。放進背包：算一份「魚」，可以賣、送人、做菜。</p>' +
       '<div class="btns"><button class="main" type="button" data-duck="keep"' + (room ? '' : ' disabled') + '>🏡 帶回雞舍養' + (room ? '' : '（雞舍滿了）') + '</button><button type="button" data-duck="bag">🎒 放進背包</button></div>', true);
   }
-  function releaseDuck() {
-    if (!(S.bag.duck_fat > 0)) return toast('背包裡沒有胖鴨');
+  function releaseDuck(caught) {
+    if (!caught && !(S.bag.duck_fat > 0)) return toast('背包裡沒有胖鴨');
     if (homeCount('coop') >= HOME_CAP.coop) return toast('雞舍滿了（' + HOME_CAP.coop + ' 隻），先賣掉或處理幾隻再放');
-    S.bag.duck_fat--; var n = S.animals.filter(function (a) { return a.kind === 'duck'; }).length + 1;
+    if (!caught) S.bag.duck_fat--; var n = S.animals.filter(function (a) { return a.kind === 'duck'; }).length + 1;
     S.animals.push({ id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000), kind: 'duck', name: '胖鴨' + n, love: 10, fed: false, petted: false, ready: false, days: 0, baby: 0 });
     refreshHud(); cloudSave('force');
     return '🦆 胖鴨' + n + '住進雞舍了！在飼料槽放草料，牠每天會下鴨蛋。';
@@ -4037,7 +4230,7 @@
     }
     if (a.kind === 'bee') { if (!a.petted) { a.petted = true; if (q) q.heart = 2; } return toast(def.seasons.indexOf(seasonIdx()) < 0 ? '🐝 冬天蜜蜂縮在箱子裡休息，春天再釀蜜' : '🐝 蜜蜂嗡嗡進出，正在釀蜜（每兩天收一次）'); }
     if (!a.petted) { a.petted = true; if (q) q.heart = 2; toast((a.kind === 'silkworm' ? '輕輕看看' + a.name + '，牠們沙沙地吃著葉子' : '摸摸' + a.name + '，牠很開心') + '（好感 ' + (a.love || 0) + '）'); return; }
-    toast(a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '肚子餓了，在飼料槽放草料吧'));
+    toast(a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '今天還沒吃，明天早上會自己去吃倉庫的菜'));
   }
   function feedHome(home) {
     var all = S.animals.filter(function (a) { var d = ANIMALS[a.kind]; return (d.home === home || d.still === home) && !d.nofeed; });
@@ -4116,12 +4309,12 @@
     if (Math.abs(F.zone - F.pos) < fishZone()) F.prog += dt * 0.42 * (1 + flv * 0.04); else F.prog -= dt * (0.08 + 0.07 * F.fish.diff);
     }
     if (F.prog >= 1) {
-      var g = GOODS[F.fish.k]; S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1; addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14);
+      var g = GOODS[F.fish.k], gm = MATS[matOf(F.fish.k)], gTxt = g.name + (gm && gm.name !== g.name ? '（收進包包算「' + gm.name + '」）' : ''); if (!F.fish.duck) S.bag[F.fish.k] = (S.bag[F.fish.k] || 0) + 1;   /* 胖鴨先不放背包：等妳選帶回雞舍或放進背包（試玩 2026-12-02：先放進去會馬上變成魚，帶不回雞舍） */ addStat('fish'); FISHING = null; burst(F.bx, F.by, '#8ec9e8', 14);
       gainXp('fish', Math.max(1, Math.round((3 + Math.round(d * 4)) * (F.auto ? 0.5 : 1))));   /* 自動釣魚經驗減半 */
       if (F.fish.duck) { addStat('duck'); refreshHud(); return askDuck(); }
-      else if (F.fish.legend) { addStat('legend'); banner('🐉 傳說之魚！', '釣到了龍鬚鯉！一條就值 5 貫！'); }
-      else if (g.sell >= 300) banner('✨ 大魚上鉤！', g.name + '（' + fmtMoney(g.sell) + '）');
-      else toast('釣到 ' + g.name + '！（' + g.sell + ' 文）');
+      else if (F.fish.legend) { addStat('legend'); banner('🐉 傳說之魚！', '釣到了龍鬚鯉！嘴裡還含著一顆' + (gm ? gm.name : '珍珠') + '！'); }
+      else if (g.sell >= 300) banner('✨ 大魚上鉤！', gTxt);
+      else toast('釣到 ' + gTxt + '！');
       refreshHud();
     }
     else if (F.prog <= 0) { FISHING = null; toast('魚跑掉了……'); }
@@ -4539,7 +4732,28 @@
     if (id === 'hongling') { var st = S.story || {}; return !!S.debut.hongling || (!!st.step && st.step !== 'c1_wait'); }
     return !!S.debut[id];
   }
-  GEN_IDS.forEach(function (id) { var g = CAST[id], o = Object.getOwnPropertyDescriptor(g, 'avail'); var f = o && o.value; g.avail = function () { return onStage(id) && (!f || f.call(g)); }; });
+  GEN_IDS.forEach(function (id) { var g = CAST[id], o = Object.getOwnPropertyDescriptor(g, 'avail'); var f = o && o.value; g.avail0 = f; g.avail = function () { return onStage(id) && (!f || f.call(g)); }; });
+  /* 新手初一到初四（Alsea 2026-12-01：第一天沒人不熱鬧）：還沒登場的人也出來逛年節，名牌「？」，點了只回一句招呼（登場前不開聊天）。初五後店門改掛「回鄉過年」，就不再上街 */
+  var STRANGER = {
+    hongling: ['扛著長槍的紅衣姑娘', '妳也是來看熱鬧的？這鎮上過年還挺像樣的嘛。'],
+    xue: ['拿著摺扇的白衣姑娘', '新年好。……妳的紅包袋拿反了，錢會掉出來喔。'],
+    cuiwei: ['背著弓的姑娘', '過年山上的兔子也放假，我就下山湊熱鬧了。'],
+    seed: ['抱著布包的姑娘', '新年好呀。妳身上有泥土的味道……是種田的人吧？'],
+    ranch: ['身上沾著乾草的姑娘', '新年好～我家的牛今天也吃年菜喔，多加了一把豆子。'],
+    carpenter: ['腰間插著鑿子的姑娘', '這燈籠架子誰釘的？歪了半寸……算了，過年不挑。'],
+    tavern: ['提著酒壺的姑娘', '新年好。酒館今天不開，想喝的話，初五再來吧。'],
+    casino: ['手裡轉著骰子的姑娘', '新年好呀～猜猜看，我手裡這顆是單還是雙？'],
+    black: ['蹲在牆邊嗑瓜子的姑娘', '……瓜子要不要？過年的，不收錢。'],
+    xiangning: ['戴著面紗的姑娘', '好熱鬧呢。平常很少聽到這麼多人一起笑。'],
+    meier: ['腳步很輕的姑娘', '新年好～這鑼鼓點子打得不錯吧？我腳都想動了。'],
+    lengyue: ['抱著劍的姑娘', '……新年好。別站太近，人一多我就不自在。'],
+    doctor: ['提著藥箱的姑娘', '新年好。……妳臉色有點白，今天早點睡。'],
+    smith: ['袖子捲到手肘的大姊', '新年好啊！這手這麼細，拿過鋤頭沒有？哈哈，沒事沒事。'],
+    xiaotao: ['綁著雙髻的侍女', '姑、姑娘新年好！我是偷溜出來買糖的，別說出去喔！'],
+    qianmom: ['戴滿金飾的女子', '新年好。看什麼？金子掛在身上才不會被偷。']
+  };
+  var NY_SAY = ['新年好！', '恭喜發財～', '今天街上好熱鬧。', '紅包拿了沒？', '（看著燈籠發呆）'];
+  function strangerOk(id) { var g = CAST[id]; return !!(STRANGER[id] && S && S.debut && !S.debut.all && S.day < 5 && !onStage(id) && !gstate(id).met && (!g.avail0 || g.avail0.call(g)) && (id !== 'hongling' || S.day <= 1)); }
   /* 店門口：店主還沒登場就貼紅紙 */
   var SHOP_OWNER = { seed: 'seed', ranch: 'ranch', smith: 'smith', carpenter: 'carpenter', tavern: 'tavern', doctor: 'doctor', casino: 'casino', courtesan: 'xiaotao', black: 'black' };
   function shutText(bid) {
@@ -5131,7 +5345,7 @@
   function sideRec(k) { S.side = S.side || {}; return S.side[k] || null; }
   function sideDone(k) { var r = sideRec(k); return !!(r && r.done); }
   function sideNight() { return S.minutes >= 1140 || S.minutes < 300; }
-  function sideGiveOk(q) { return !q.give || Object.keys(q.give).every(function (g) { return (S.bag[g] || 0) >= q.give[g]; }); }
+  function sideGiveOk(q) { return !q.give || Object.keys(q.give).every(function (g) { return haveOf(g) >= q.give[g]; }); }
   /* 心願出現了沒（好感、門檻都到了，前一個做完了，這個還沒完成） */
   function sideOpen(k) {
     var q = SIDE_Q[k], id = sideWho(k), st = gstate(id); if (!q || !CAST[id] || !st.met || affTier(st.aff) || sideDone(k)) return false;
@@ -5158,7 +5372,7 @@
   /* 進度一行字：還差什麼 */
   function sideNeed(k) {
     var q = SIDE_Q[k], id = sideWho(k), out = [];
-    if (q.give) Object.keys(q.give).forEach(function (g) { out.push((GOODS[g] ? GOODS[g].name : g) + ' ' + Math.min(q.give[g], S.bag[g] || 0) + '／' + q.give[g]); });
+    if (q.give) Object.keys(q.give).forEach(function (g) { out.push(matName(g) + ' ' + Math.min(q.give[g], haveOf(g)) + '／' + q.give[g]); });
     if (q.stat) out.push(q.statName + ' ' + Math.min(q.stat[1], sideStat(k)) + '／' + q.stat[1] + ' 把');
     if (q.hand) out.push(!inHand(id) ? '還沒牽手' : q.with && !inHand(q.with) ? '還要牽' + CAST[q.with].name : '牽著了・' + (handSpot() === q.hand ? (q.night && !sideNight() ? '等到晚上 7 點' : '到了') : '帶去' + HAND_SPOTS[q.hand][1]));
     return out.join('、');
@@ -5180,7 +5394,7 @@
     var q = SIDE_Q[k], id = sideWho(k); if (!sideReady(k)) return;
     var lines = q.lines.map(function (x) { return { who: x[0], t: x[1] }; });
     lines.unshift({ title: '支線　' + q.name, t: '（' + CAST[id].name + '）' + q.ask });
-    if (q.give) Object.keys(q.give).forEach(function (g) { S.bag[g] -= q.give[g]; });
+    if (q.give) Object.keys(q.give).forEach(function (g) { spendOf(g, q.give[g]); });
     S.side[k].done = S.day; addAff(id, 5); if (q.with) addAff(q.with, 3); S.rep = (S.rep || 0) + (q.rep || 1);
     if (q.gift) S.bag[q.gift[0]] = (S.bag[q.gift[0]] || 0) + q.gift[1];
     if (q.money) S.money += q.money;
@@ -5253,7 +5467,7 @@
         (dn ? '<button type="button" data-replay="side:' + k + '">重看</button>' : rd && !sq.hand ? '<button type="button" data-sideq="' + k + '">看</button>' : sOpen ? trackBtn('side:' + k) : '') + '</div>');
     });
     if (!st.married) {
-      var need = (st.aff < 100 ? [aff(100)] : []).concat(g.wed.need() ? [] : [g.wed.text]).concat((S.ring || 0) > 0 ? [] : ['同心結']);
+      var need = (st.aff < 100 ? [aff(100)] : []).concat(g.wed.need() ? [] : [g.wed.text]).concat((S.ring || 0) > 0 || st.token ? [] : ['同心結或親手做的定情信物']);
       if (P && !gstate(P).married) need = need.concat(gstate(P).aff < 100 ? [CAST[P].name + '好感 100'] : []).concat(CAST[P].wed.need() ? [] : [CAST[P].wed.text]);
       rows.push('<div class="row"><span class="nm">' + (need.length ? '🔒 ' : '❗ ') + '成親<br><span class="pr">' + (need.length ? '還差：' + need.join('、') : '條件都齊了，可以求婚') + '</span></span></div>');
     } else rows.push('<div class="row"><span class="nm">✓ 成親</span></div>');
@@ -5461,7 +5675,7 @@
     var img = chatPortrait(id, mood || (st.married ? 'laugh' : 'smile'));
     var canJoin = g.join && !st.joined && !st.married && st.aff >= 40 && g.join.need();
     var CP = partnerOf(id), coupled = CP && !gstate(CP).married;   /* 原本一對、另一半還沒嫁：只能兩個一起娶 */
-    var wedOk = !coupled && !st.married && st.aff >= 100 && g.wed.need() && (S.ring || 0) > 0 && S.money >= g.wed.fee;
+    var wedOk = !coupled && !st.married && st.aff >= 100 && g.wed.need() && ((S.ring || 0) > 0 || st.token) && S.money >= g.wed.fee;
     if (coupled && coupleWedOk(id)) wedOk = false;
     var pic = CHAT_NOW && CHAT_NOW.id === id ? '<div id="chatPic" style="text-align:center;margin:-4px 0 6px"><img src="' + img + '" alt="" style="max-width:100%;max-height:38vh;border-radius:6px;border:1.5px solid #d4bf94">' + redoBar(id) + '</div>' : '';
     /* 分頁：💬 聊天（專心聊天）／🛠 工作（同伴才有，下拉選單）／💍 關係（邀請、結婚）；📔 日記、🖼 相簿另開 */
@@ -5472,7 +5686,7 @@
     var tabs = (hasScene(id) ? '<div class="btns" style="margin:0 0 6px"><button class="main" type="button" data-scene="' + id + '">📖 有劇情可以看</button></div>' : '') + '<div class="btns gtabs" style="flex-wrap:wrap;margin:0 0 6px">' + tabBtn('chat', '💬 聊天') + (works ? tabBtn('work', '🛠 工作') : '') + tabBtn('bond', '💍 關係' + (canJoin || wedOk || sad.length || (CP && coupleWedOk(id)) ? '<i class="rdot" title="有事可以做"></i>' : '')) +
       '<button type="button" data-diary="' + id + '">📔 日記</button><button type="button" data-album="' + id + '">🖼 相簿</button></div>';
     var head = (pic || '') + '<div class="npc">' + (!pic && img ? '<img id="chatPic" src="' + img + '" alt="">' : '') + '<div class="say"><div class="who">' + g.name + '<small>' + g.title + '</small></div><span id="chatSay">' + esc(say || idleLine(id)) + (say && CHAT_MI && CHAT_MI.id === id && typeof CHAT_MI.ok === 'boolean' ? ' <span class="cres">' + (CHAT_MI.ok ? '💗' : '💔') + '</span>' : '') + (say && imgOn() && HAS_GAS && CHAT_SNAP && CHAT_SNAP.id === id && !CHAT_SNAP.drawn ? ' <button type="button" class="csnap" data-snap="1" title="把這一幕畫下來">📷</button>' : '') + '</span></div></div>' +
-      '<div class="cwrow"><p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>' + (T ? '' : handBtn(id) + '<button type="button" class="cgift" data-ggift="' + id + '">🎁 送禮</button>') + '</div>';
+      '<div class="cwrow"><p class="chatwhere">' + hearts(st.aff) + '　' + esc(placeShort(id)) + '　' + clockText() + '</p>' + (T ? '' : handBtn(id) + '<button type="button" class="cgift" data-chatbag="' + id + '">🎒 拿出東西</button>') + '</div>';
     var body;
     if (tab === 'work') body = '<h3>今天請' + g.name + '做什麼？</h3><div class="wgrid">' + Object.keys(WORK_MODES).map(function (m) {
       var on = (st.work || 'auto') === m, nm = WORK_MODES[m].split('（'), ds = nm[1] ? nm[1].replace('）', '') : '';
@@ -5484,10 +5698,10 @@
       ((st.married || st.joined) ? mediateHtml(id) : '') + (id === 'qianmom' ? loanHtml() : '') + tasteHtml(id) + storyBook(id) +
       (g.join && !st.joined ? '<p class="pr">邀請當同伴：好感 40、' + g.join.text + '。</p>' : '') +
       (canJoin ? '<div class="btns"><button class="main" type="button" data-recruit="' + id + '">邀請' + g.name + '來農場</button></div>' : '') +
-      (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）。' + (HEART_WED[id] ? heartWedText(id) + '。' : '') + '婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
+      (!st.married ? '<p class="pr">結婚：好感 100、' + g.wed.text + '、同心結（香凝閣 ' + RING_PRICE + ' 文）或親手做的定情信物（合成・好感 80）' + (st.token ? '（已送過「' + esc(st.token.name) + '」✓）' : '') + '。' + (HEART_WED[id] ? heartWedText(id) + '。' : '') + '婚後加成：' + g.bonus + '。' + ((S.spouses || []).length ? '（妳已有 ' + S.spouses.length + ' 位妻子，她都知道）' : '') + '</p>' : '<p class="pr">婚後加成：' + g.bonus + '</p>') +
       (CP && !gstate(CP).married && !st.married ? '<p class="pr" style="color:#8b4a6a">💞 ' + g.name + '和' + CAST[CP].name + '原本就是一對（' + COUPLE_INFO[coupleKey(id)].name + '）：要娶就兩個一起娶——兩人好感都 100、各自的條件、一個同心結' + (g.wed.fee + CAST[CP].wed.fee ? '＋兩人的贖身費 ' + fmtMoney(g.wed.fee + CAST[CP].wed.fee) : '') + '。' + CAST[CP].name + '現在好感 ' + gstate(CP).aff + '。' + COUPLE_INFO[coupleKey(id)].bonus + '。</p>' +
         (coupleWedOk(id) ? '<div class="btns"><button class="main" type="button" data-propose2="' + id + '">拿出同心結，向她們倆求婚</button></div>' : '') : '') +
-      (wedOk ? '<div class="btns"><button class="main" type="button" data-propose="' + id + '">拿出同心結求婚' + (g.wed.fee ? '（付贖身費 ' + g.wed.fee + ' 文）' : '') + '</button></div>' : '') +
+      (wedOk ? '<div class="btns"><button class="main" type="button" data-propose="' + id + '">' + (st.token ? '拿出她收著的「' + esc(st.token.name) + '」求婚' : '拿出同心結求婚') + (g.wed.fee ? '（付贖身費 ' + g.wed.fee + ' 文）' : '') + '</button></div>' : '') +
       '<p class="pr" style="margin:6px 0">' + (imgOn() ? '🖼 每回合生圖：開' : '🖼 每回合生圖：關') + '（選單→生圖與成人）</p>';
     else body = (T ? '<p class="pr" style="color:#a8342a;margin:2px 0 4px">' + (brush ? g.name + '不想再聽妳說了，今天只能道歉。' : T === 3 ? g.name + '對妳懷有敵意：只會回妳一句話就走。' : T === 2 ? g.name + '討厭妳：只收她喜歡的東西。' : g.name + '對妳很冷淡。') + '寫下妳的道歉再按「🙇 道歉」，有誠意才有用。</p>' : '') +
       (T ? '' : chatModeHtml(id)) +
@@ -5513,7 +5727,7 @@
     var inp = document.getElementById('chatIn'), msg = preset ? preset.msg : (inp && inp.value || '').trim();
     var g = CAST[id], st = gstate(id), T = affTier(st.aff);
     sorry = !!sorry && T > 0;
-    var cm = sorry || T || preset ? 'chat' : chatModeOf(id), spot = cm === 'date' ? DATE_SPOTS[DATE_PICK] : null, spotKey = DATE_PICK;
+    var cm = sorry || T || (preset && !preset.keep) ? 'chat' : chatModeOf(id), spot = cm === 'date' ? DATE_SPOTS[DATE_PICK] : null, spotKey = DATE_PICK;
     if (!msg && spot) msg = dateOf(id) ? '我們換個地方，去' + spot.name + '走走好不好？' : '要不要跟我一起去' + spot.name + '走走？';
     if (!msg) return toast(sorry ? '先寫下妳想說的道歉' : '先打一句話');
     /* 玩家說要送錢或東西、身上也真的有：先問要不要真的給（給了才扣，AI 照真的收到來演；只回一次） */
@@ -5548,7 +5762,7 @@
     var d = dateParts();
     google.script.run.withSuccessHandler(function (res) { done(res.reply, res.mood, res.affinity, res.summary, res.scene, res.card, res.ok); })
       .withFailureHandler(function (err) { CHAT_BUSY = false; clearTimeout(unlock); openGeneral(id, '（' + (err && err.message ? err.message : '連線不穩，稍後再試') + '）'); })
-      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText(), mode: cm, fest: weatherNote() + festChatNote(id), dest: spot ? spot.place : '' });
+      .farmChat(CLOUD.name, id, msg, { gave: preset && preset.gave || '', token: st.token ? st.token.name + (st.token.use ? '（' + st.token.use + '）' : '') : '', partner: partnerOf(id) ? partnerCtx(partnerOf(id)) : null, family: familyOf(id) ? partnerCtx(familyOf(id)) : null, loan: id === 'qianmom' ? { cap: loanCap(), owe: S.loan ? S.loan.owe : 0, left: S.loan ? loanLeft() : 0, broke: qianBroke() } : null, apology: sorry, h60: !!st.h60, lore: loreFlags(), where: whereNow(id), lastWear: lastWear(st, id), summary: st.mem.summary, turns: st.mem.turns, aff: st.aff, joined: st.joined, married: st.married, adult: adultOn(), heat: heatSel(), gender: S.avatar.gender, status: chatStatus(), reality: preset ? (preset.reality || '') : chatReality(msg), spouses: S.spouses || [], wear: avatarTags().wear, debt: S.debt, place: chatPlace(id), date: d.season + '天 ' + d.full + (festToday() ? '（' + festToday().name + '）' : ''), clock: clockText(), mode: cm, fest: weatherNote() + festChatNote(id), dest: spot ? spot.place : '' });
   }
   /* 世界書條目的進度旗標（伺服器 FARM_LORE_ 用）：劇情走到哪，角色才知道哪些事，不會講出還沒發生的事 */
   function loreFlags() {
@@ -5659,14 +5873,64 @@
       if (!again) { var taste = MONEY_TASTE[id] || 1, base = gi.v >= 100000 ? 6 : gi.v >= 10000 ? 4 : gi.v >= 1000 ? 2 : 1; got = addAff(id, Math.max(1, Math.round(base * taste)), false); }
     } else {
       var k = gi.k, love = g.likes.indexOf(k) >= 0, hate = g.hates.indexOf(k) >= 0;
-      S.bag[k] -= 1; what = '一份' + GOODS[k].name; if (love || hate) st.know[k] = 1;
-      if (!again) got = addAff(id, love ? 8 : hate ? -5 : plainGiftAff(k), false);
+      var tok = GOODS[k].token === id;
+      what = GOODS[k].inv ? '一份' + itemLine(k) : '一份' + GOODS[k].name; S.bag[k] -= 1; if (love || hate) st.know[k] = 1;
+      if (tok) { st.token = { name: GOODS[k].name, use: String((invById(k) || {}).use || '').slice(0, 30), day: S.day }; what += '（這是玩家為你親手做的定情信物）'; toast('💝 ' + g.name + '收下了定情信物「' + GOODS[k].name + '」'); }
+      if (!again) got = addAff(id, love || tok ? 8 : hate ? -5 : plainGiftAff(k), false);
       var gp = partnerOf(id); if (love && !again && gp && gstate(gp).met && affTier(gstate(gp).aff) === 0) addAff(gp, 1, false);
       what += love ? '（是她最喜歡的東西）' : hate ? '（偏偏是她討厭的東西）' : '';
     }
     if (!again) st.giftDay = S.day; st.lastTalk = S.day; refreshHud(); cloudSave('force');
     if (got) toast(g.name + '的好感 ' + (got > 0 ? '+' : '') + got);
     return '玩家真的把' + what + '拿出來交給你了，你確實收到了' + (again ? '（今天已經收過她一次禮）' : '') + '，照個性反應';
+  }
+  /* ---------- 🎒 聊天時拿出包包裡的東西（新版第 2 階段）：送她、給她看、一起用、請她穿上
+     都會變成這一句聊天的開場，AI 照真的拿出來演；只在這一場有效，不另外記（送禮照舊一天只算第一份好感）。 */
+  var CHAT_BAG_TXT = '';
+  function itemLine(k) {
+    var g = GOODS[k], x = g && g.inv ? invById(k) : null;
+    return '「' + g.name + '」' + (x ? '（玩家親手做的' + (x.desc ? '：' + x.desc : '') + (x.use ? '；用途：' + x.use : '') + '）' : '');
+  }
+  function chatBag(id) {
+    var ci = document.getElementById('chatIn'); if (ci) CHAT_BAG_TXT = ci.value;
+    var g = CAST[id], st = gstate(id), own = GOOD_KEYS.filter(function (k) { return S.bag[k] > 0; });
+    own.sort(function (a, b) { return (catOf(b) ? 1 : 0) - (catOf(a) ? 1 : 0); });
+    var rows = own.map(function (k) {
+      var G = GOODS[k], c = catOf(k), x = G.inv ? invById(k) : null, food = c === 'food';
+      var sub = (x && x.desc ? x.desc : '') + (x && x['for'] ? (x.desc ? '・' : '') + '💝 給' + (CAST[x['for']] ? CAST[x['for']].name : '') + '的定情信物' : '');
+      return '<div class="row" style="flex-wrap:wrap;gap:4px 6px;justify-content:flex-end"><span class="nm" style="flex:1 1 100%">' + itemPic(k, true) + ' ' + esc(G.name) + ' <small>×' + S.bag[k] + '</small>' + (sub ? '<br><span class="pr">' + esc(sub) + '</span>' : '') + '</span>' +
+        '<button type="button" data-cbag="' + id + ':give:' + k + '">🎁送她</button>' + (c ? '<button type="button" data-cbag="' + id + ':show:' + k + '">👀看</button><button type="button" data-cbag="' + id + ':use:' + k + '">' + (food ? '🍽一起吃' : '🤝一起用') + '</button>' : '') +
+        (c && !food ? '<button type="button" data-cbag="' + id + ':wear:' + k + '">👗請她穿</button>' : '') + '</div>';
+    }).join('');
+    showPanel('<h2>🎒 拿出什麼給' + g.name + '？</h2>' +
+      '<div class="login"><textarea id="cbIn" rows="2" maxlength="200" placeholder="想一起說的話（可以不寫）" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1.5px solid #8b6a43;border-radius:5px;background:#fffaf0;color:#2f2418">' + esc(CHAT_BAG_TXT) + '</textarea></div>' +
+      '<p class="pr">' + (st.giftDay === S.day ? '今天已經送過她東西了：再送她會收下，但不會再加好感。' : '送禮一天算第一份的好感，她最喜歡的、越用心的越開心。') + '「看／一起用／請她穿」只在這一場聊天有效，東西還是妳的（一起吃會吃掉一份）。</p>' +
+      '<div class="scroll">' + (rows || '<p class="pr">包包空空的。去合成做點東西吧。</p>') +
+      '<h3>💰 送錢（身上 ' + fmtMoney(S.money) + '）</h3><div class="btns" style="flex-wrap:wrap">' + MONEY_GIFTS.map(function (v) { return '<button type="button" data-cbag="' + id + ':money:' + v + '"' + (S.money >= v ? '' : ' disabled') + '>' + fmtMoney(v) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="btns"><button type="button" data-general="' + id + '" data-from="keep">返回</button></div>', true);
+  }
+  function chatBagGo(arg) {
+    var a = String(arg).split(':'), id = a[0], act = a[1], k = a[2], g = CAST[id];
+    if (!g || affTier(gstate(id).aff)) return;
+    var ti = document.getElementById('cbIn'), typed = ti ? ti.value.trim() : ''; CHAT_BAG_TXT = '';
+    var gave = '', msg = typed;
+    if (act === 'money') {
+      var v = +k; if (MONEY_GIFTS.indexOf(v) < 0 || S.money < v) return;
+      gave = giftCore(id, { v: v }); msg = msg || '這些錢妳收著。';
+    } else {
+      if (!(S.bag[k] > 0) || !GOODS[k]) return chatBag(id);
+      var nm = GOODS[k].name, food = catOf(k) === 'food';
+      if (act === 'give') { gave = giftCore(id, { k: k }); msg = msg || '這個' + nm + '送妳。'; }
+      else if (act === 'show') { gave = '玩家從包包拿出' + itemLine(k) + '給你看，東西還在玩家手上'; msg = msg || '妳看，這是我做的' + nm + '。'; }
+      else if (act === 'use') {
+        if (food) { S.bag[k] -= 1; refreshHud(); save(); }
+        gave = '玩家從包包拿出' + itemLine(k) + '，想跟你一起' + (food ? '吃（兩人分著吃掉了一份）' : '用（這一場把它當成道具，怎麼用照當下的氣氛）');
+        msg = msg || (food ? '這個' + nm + '，我們一起吃吧？' : '要不要跟我一起用這個' + nm + '？');
+      } else if (act === 'wear') { gave = '玩家從包包拿出' + itemLine(k) + '，請你穿上或戴上（穿不穿、怎麼穿照你的個性和好感決定；穿上的話這一場就穿著）'; msg = msg || '這個' + nm + '，穿上給我看好不好？'; }
+      else return;
+    }
+    GEN_TAB = { id: id, tab: 'chat' }; openGeneral(id, '……');
+    chatGeneral(id, false, { msg: msg, gave: gave, keep: chatModeOf(id) !== 'date' });
   }
   function chatReality(msg) {
     var m = String(msg || ''), notes = [];
@@ -5777,7 +6041,7 @@
         return '<div class="row"><span class="nm">' + esc(o.name) + (o.custom ? '<br><span class="pr">' + esc(o.zh) + '</span>' : '') + '</span>' +
           (o.custom ? '<button type="button" data-drop="' + id + '">丟掉</button>' : '') + '<button type="button" data-wear="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? '穿著' : '換上') + '</button></div>';
       }).join('') +
-      (S.tailor ? '<h3>私人裁縫台</h3><p class="pr">萬能布料 ' + (S.bag.cloth || 0) + ' 匹・自訂衣服或改外形，每次用 1 匹</p><div class="btns">' + (HAS_GAS ? '<button type="button" data-ward="outfit"' + (S.bag.cloth > 0 ? '' : ' disabled') + '>自訂衣服</button>' : '') + '<button type="button" data-weave="1"' + ((S.bag.wool || 0) >= 3 ? '' : ' disabled') + '>織布（羊毛 3 → 布料 1）</button></div>'
+      (S.tailor ? '<h3>私人裁縫台</h3><p class="pr">萬能布料 ' + (S.bag.cloth || 0) + ' 匹・自訂衣服或改外形，每次用 1 匹</p><div class="btns">' + (HAS_GAS ? '<button type="button" data-ward="outfit"' + (S.bag.cloth > 0 ? '' : ' disabled') + '>自訂衣服</button>' : '') + '</div>'
         : '<p class="pr">想在家自己設計衣服？到公輸木匠鋪訂做「私人裁縫台」（要先擴建成瓦房）。</p>') +
       (HAS_GAS ? '' : '<p class="pr">試玩版不能自訂（要連 AI）。</p>') +
       '<p class="pr">事件圖、立繪會照妳的打扮畫，聊天時大家也看得到。每身打扮做過一次 Q 版，之後換回來就會自動用。新衣服可以在鎮上牧歌商行（也兼賣布料衣裳）買。</p></div></div>' +
@@ -5996,6 +6260,7 @@
       ['town', M.id === 'farm' && newYearGoal(), '🏮 沿石板路往右、再往上走就到鎮上，廣場中間有節慶攤。'],
       ['water', M.id === 'farm' && wet && !newYearGoal(), '💧 菜要每天澆水才會長；水壺空了到井邊裝。'],
       ['village', M.id === 'village', '🏘 走到店門口就能進店；點路人可以打招呼、聊天。'],
+      ['store', M.id === 'village' && S.day >= 2 && T.village, '📦 鎮長府右邊是村倉庫：村民和動物的東西都放那裡，每天能領價值 10 點；包包裝不下的材料也能存進去。'],   /* 試玩 2026-12-02：新玩家沒人說倉庫在哪 */
       ['night', M.outdoor && S.minutes >= 1200, '🌙 天黑了，回家點床就能睡覺；熬過半夜 12 點會昏倒。'],
       ['sell', crops, '🧺 收成了！菜拿到鎮上青禾種子鋪賣，存的錢到鎮長府還債。'],
       ['tired', S.stamina < 25, '😮‍💨 體力快沒了：背包裡點食物吃，或回家睡一覺。']
@@ -6036,12 +6301,11 @@
     var adultHtml = '<h3>成人模式：' + (adultOn() ? '<span style="color:var(--cinnabar)">開啟</span>' : '關閉') + '</h3><details class="tip"><summary>❓ 差在哪</summary><p class="pr">關閉（預設）：聊天是曖昧戀愛，圖性感但不露點。開啟：兩情相悅時聊天可以寫親密情節，生圖不再排除裸露。<b>只玩文字也有影響。</b>只存在這台裝置。</p></details>' +
       '<div class="btns"><button type="button" data-adult="' + (adultOn() ? 'off' : 'ask') + '">' + (adultOn() ? '關閉成人模式' : '開啟成人模式') + '</button></div>';
     var lookHtml = '<h3>視角：' + (viewMode() === 'third' ? '第三人稱' : '第一人稱') + '</h3>';
-    showPanel('<h2>生圖與成人設定</h2>' + (imgOn() ? '' : adultHtml) + '<h3>每回合生圖：' + (imgOn() ? '開' : '關') + '</h3><p>和角色聊天時，每回合用 NovelAI 畫一張當下的畫面（免費範圍）；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
+    showPanel('<h2>生圖與成人設定</h2>' + (imgOn() ? '' : adultHtml) + '<h3>每回合生圖：' + (imgOn() ? '開' : '關') + '</h3><p>和角色聊天時，每回合用 AI 畫一張當下的畫面；關掉的話，泡溫泉、同床、劇情這些事件圖也一起不畫。圖片只存在這台裝置，最多 ' + IMG_MAX + ' 張，舊的自動刪掉。</p><p id="imgCnt">本機圖片：計算中…</p>' +
       '<div class="btns"><button type="button" data-imgtoggle="1">' + (imgOn() ? '關閉生圖' : '打開生圖') + '</button><button type="button" data-imgclear="1">清除聊天圖片</button></div>' +
       (imgOn() ? '' : '<details class="tip"><summary>視角、畫風（打開生圖才用得到）</summary>') + lookHtml + '<details class="tip"><summary>❓ 差在哪</summary><p class="pr">第一人稱（預設）：妳就是鏡頭，畫面只有她，碰到她時畫出妳的手。第三人稱：妳也入鏡，照妳的外形和衣服畫兩人互動。第一人稱任何場景（溫泉、同床）都看不到妳。</p></details>' +
       '<div class="btns"><button type="button" data-view="pov"' + (viewMode() === 'pov' ? ' class="main"' : '') + '>第一人稱</button><button type="button" data-view="third"' + (viewMode() === 'third' ? ' class="main"' : '') + '>第三人稱</button></div>' +
-      '<h3>畫圖模型：' + (v45On() ? 'V4.5' : 'V5') + '</h3><div class="btns"><button type="button" data-nmodel="v5"' + (v45On() ? '' : ' class="main"') + '>✨ V5（預設）</button><button type="button" data-nmodel="v45"' + (v45On() ? ' class="main"' : '') + '>V4.5</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">V5：人多時每個人的特徵比較分得清，畫面較柔和。V4.5：舊版。只影響之後新畫的聊天圖、事件圖、主角立繪。</p></details>' +
-      '<h3>畫風：' + (artStyleSel() === 'anime' ? '動畫' : '甜美') + '</h3><div class="btns"><button type="button" data-artstyle="sweet"' + (artStyleSel() === 'sweet' ? ' class="main"' : '') + '>🌸 甜美（預設）</button><button type="button" data-artstyle="anime"' + (artStyleSel() === 'anime' ? ' class="main"' : '') + '>🎬 動畫</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">甜美（預設）：柔光、粉嫩、日系插畫。動畫：像動畫截圖，電影感打光、景深、柔和光暈。只影響之後新畫的聊天圖、事件圖和「現在的我」，地圖上的小人與原本立繪不變。</p></details>' + (imgOn() ? '' : '</details>') +
+            '<h3>畫風：' + (artStyleSel() === 'anime' ? '動畫' : '甜美') + '</h3><div class="btns"><button type="button" data-artstyle="sweet"' + (artStyleSel() === 'sweet' ? ' class="main"' : '') + '>🌸 甜美（預設）</button><button type="button" data-artstyle="anime"' + (artStyleSel() === 'anime' ? ' class="main"' : '') + '>🎬 動畫</button></div><details class="tip"><summary>❓ 差在哪</summary><p class="pr">甜美（預設）：柔光、粉嫩、日系插畫。動畫：像動畫截圖，電影感打光、景深、柔和光暈。只影響之後新畫的聊天圖、事件圖和「現在的我」，地圖上的小人與原本立繪不變。</p></details>' + (imgOn() ? '' : '</details>') +
       (imgOn() ? adultHtml : '') +
       '<div class="btns"><button type="button" data-close>關閉</button></div>');
     imgCount(function (n) { var el = document.getElementById('imgCnt'); if (el) el.textContent = '本機圖片：' + n + ' 張'; });
@@ -6112,7 +6376,7 @@
     });
   }
   function giftMemo(id, u, a) {
-    var st = gstate(id); diaryAdd(id, u, a);
+    var st = gstate(id); diaryAdd(id, u, a); if (!st.mem || !Array.isArray(st.mem.turns)) st.mem = { summary: st.mem && st.mem.summary || '', turns: [] };
     st.mem.turns.push({ u: u, a: a, t: memStamp() }); st.mem.turns = st.mem.turns.slice(-MEM_TURNS);
   }
   /* 普通禮物（不是她最喜歡、也不是討厭的）照賣價給好感：100 文以下 +2、100～399 +3、400～999 +4、1 貫以上 +5；自創物品一樣照賣價 */
@@ -6145,9 +6409,9 @@
   }
   function propose(id) {
     var g = CAST[id], st = gstate(id);
-    if (st.married || st.aff < 100 || !g.wed.need() || !(S.ring > 0) || S.money < g.wed.fee) return;
+    if (st.married || st.aff < 100 || !g.wed.need() || !(S.ring > 0 || st.token) || S.money < g.wed.fee) return;
     if (partnerOf(id) && !gstate(partnerOf(id)).married) return;   /* 原本一對：要一起娶 */
-    S.ring -= 1; S.money -= g.wed.fee; st.married = true; st.lastTalk = S.day; S.spouses = (S.spouses || []).concat([{ id: id, day: S.day }]); refreshHud(); cloudSave('force');
+    if (!st.token) S.ring -= 1; S.money -= g.wed.fee; st.married = true;   /* 送過定情信物就不用同心結 */ st.lastTalk = S.day; S.spouses = (S.spouses || []).concat([{ id: id, day: S.day }]); refreshHud(); cloudSave('force');
     var live = st.joined || g.kind === 'courtesan' ? g.name + '搬進妳家了。' : id === 'madam' ? '香凝閣成了自家的生意，帳交給小桃管。溫晚棠白天照常在後樓，晚上回家。' : g.name + '白天照常在' + (NPC[g.where] ? NPC[g.where].title : '老地方') + '，晚上回家。';
     var show = function () { storyPanel({ place: '成親當天的喜堂（紅燭、喜字），穿著大紅嫁衣', fresh: true }, id, 'wedding', '🎉 成親了！', '<b>' + g.name + '：</b>' + esc(g.yes) + '<br><br>' + live + '婚後加成：<b>' + esc(g.bonus) + '</b>。'); };
     if (id !== 'madam') return show();
@@ -6373,14 +6637,14 @@
   function openMeatStall(msg) {
     if (!stallOpen()) return toast('🌙 肉攤收了，明天早上七點再來');
     showPanel('<h2>🥩 肉攤</h2><p>「新鮮的！今早剛到的貨，姑娘要哪塊？」</p>' + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') + '<p class="pr">身上有 ' + fmtMoney(S.money) + '。</p>' +
-      MEAT_STALL.map(function (m) { return '<div class="row"><span class="nm">' + itemPic(m[0], true) + ' ' + GOODS[m[0]].name + '<br><span class="pr">一份 ' + m[1] + ' 文・背包有 ' + (S.bag[m[0]] || 0) + '</span></span><button type="button" data-buymeat="' + m[0] + ':1"' + (S.money >= m[1] ? '' : ' disabled') + '>買 1</button><button type="button" data-buymeat="' + m[0] + ':5"' + (S.money >= m[1] * 5 ? '' : ' disabled') + '>買 5</button></div>'; }).join('') +
+      MEAT_STALL.map(function (m) { return '<div class="row"><span class="nm">' + itemPic(m[0], true) + ' ' + GOODS[m[0]].name + '<br><span class="pr">一份 ' + m[1] + ' 文・進包包算「' + matName(m[0]) + '」（有 ' + (S.bag[matOf(m[0])] || 0) + '）</span></span><button type="button" data-buymeat="' + m[0] + ':1"' + (S.money >= m[1] ? '' : ' disabled') + '>買 1</button><button type="button" data-buymeat="' + m[0] + ':5"' + (S.money >= m[1] * 5 ? '' : ' disabled') + '>買 5</button></div>'; }).join('') +
       '<div class="btns"><button type="button" data-close>離開</button></div>', true);
   }
   function buyMeat(arg) {
     var k = arg.split(':')[0], n = +arg.split(':')[1], m = MEAT_STALL.filter(function (x) { return x[0] === k; })[0]; if (!m) return;
     var cost = m[1] * n; if (S.money < cost) return openMeatStall('錢不夠。');
     S.money -= cost; S.bag[k] = (S.bag[k] || 0) + n; refreshHud(); save();
-    openMeatStall('買了' + GOODS[k].name + ' ×' + n + '（' + fmtMoney(cost) + '）');
+    openMeatStall('買了' + GOODS[k].name + ' ×' + n + '（' + fmtMoney(cost) + '），包包裡算「' + matName(k) + '」');
   }
   var TOWN_SPOTS = [
     { x: 28, y: 12, r: 3, at: '在廣場上閒逛' }, { x: 24, y: 13, r: 2, at: '在廣場邊歇腳' }, { x: 33, y: 12, r: 2, at: '在廣場東邊看熱鬧' },
@@ -6401,10 +6665,14 @@
   /* 這個時段出門的人：[{ id, where: 'village'|'farm', spot }] */
   function walkPlan() {
     var slot = walkSlot(); if (slot < 0) return [];
-    if (S.debut && !S.debut.all && S.day <= 1) return [];   /* 新春第一天：大家在家過年，街上沒人走動 */
-    var out = [], town = 0, spa = 0;
+    var out = [], town = 0, spa = 0, d1 = S.debut && !S.debut.all && S.day <= 1;
     GEN_IDS.forEach(function (id) {
       var g = CAST[id], st = gstate(id);
+      if (strangerOk(id)) {   /* 還沒認識的人：只在鎮上逛，初一多一點、集中在廣場 */
+        if (walkRand(id, slot + 50) < (d1 ? 0.6 : 0.35) && town < 10) { town++; out.push({ id: id, where: 'village', stranger: 1, spot: TOWN_SPOTS[d1 ? [0, 0, 1, 2][Math.floor(walkRand(id, slot + 20) * 4)] : Math.floor(walkRand(id, slot + 20) * TOWN_SPOTS.length)] }); }
+        return;
+      }
+      if (d1) return;   /* 初一：認識的人（鎮長在廣場）照舊不出來走 */
       if ((g.avail && !g.avail()) || st.joined || st.married || isMgr(id)) return;
       if (id === 'qianmom' && !qianDown()) return out.push({ id: id, where: 'village', spot: QIAN_SPOT });   /* 黃金樓還在：白天都在街上 */
       if (id === 'hongling' && /^c1/.test(story().step || '')) return;   /* 第一章她在酒館等妳送吃的，不出門 */
@@ -6424,8 +6692,8 @@
     spaAll.filter(function (w) { return !w.inv; }).slice(Math.max(0, spaCap() - spaAll.filter(function (w) { return w.inv; }).length)).forEach(function (w) { out.splice(out.indexOf(w), 1); });
     /* 原本一對的戀人：一個出門，另一個多半跟著（同一個地方並肩逛）；來泡溫泉也常一起來（Alsea 2026-12-01），另一半要認識、好感 15 以上，名額滿了就不跟 */
     COUPLES.forEach(function (c) {
-      var A = out.filter(function (w) { return c.indexOf(w.id) >= 0; });
-      if (!A.length) return;
+      var A = out.filter(function (w) { return c.indexOf(w.id) >= 0 && !w.stranger; });   /* 還沒認識的人不湊對 */
+      if (!A.length || out.some(function (w) { return w.stranger && c.indexOf(w.id) >= 0; })) return;
       var other = c[0] === A[0].id ? c[1] : c[0], g = CAST[other], st = gstate(other), ow = out.filter(function (w) { return w.id === other; })[0];
       if (A[0].spot === 'spa') {
         if ((ow && ow.spot === 'spa') || (g.avail && !g.avail()) || st.joined || st.married || isMgr(other) || !st.met || st.aff < 15 || walkRand(other, slot + 30) > 0.7) return;
@@ -6474,7 +6742,7 @@
     var spaCrowd = Object.keys(WALK).filter(function (id) { return WALK[id].w.spot === 'spa'; }).length > 6;   /* 大溫泉人多：多說幾句，才常看到 3 個泡泡（實測只在說話的人少，畫面常只有一個） */
     Object.keys(WALK).forEach(function (id) {
       var c = WALK[id]; c.sayT -= dt;
-      var hostile = c.w.spot !== 'spa' && affTier(gstate(id).aff) === 3;
+      var hostile = c.w.spot !== 'spa' && !c.w.stranger && affTier(gstate(id).aff) === 3;
       if (hostile) {   /* 敵意：妳靠近 3 格內就往遠處躲 */
         c.fleeT = (c.fleeT || 0) - dt;
         if (c.fleeT <= 0 && Math.abs(P.x - c.x) + Math.abs(P.y - c.y) < 4) {
@@ -6494,6 +6762,7 @@
       var o = walkSpotXY(c.w), nx = Math.round(c.x + (Math.random() * 4 - 2)), ny = Math.round(c.y + (Math.random() * 4 - 2));
       if (Math.abs(nx - o.x) <= o.r + 0.5 && Math.abs(ny - o.y) <= o.r + 0.5 && walkOk(nx, ny, c.w)) { c.tx = nx; c.ty = ny; }
       if (hostile) c.fleeSaid = 0;   /* 躲完了，下次被追上再嘀咕一句 */
+      if (c.w.stranger) { if (Math.random() < 0.2) { c.say = NY_SAY[Math.floor(Math.random() * NY_SAY.length)]; c.sayT = 2.5; } return; }   /* 還沒認識：只說年節話，不牽手、不叫名字 */
       var wp = partnerOf(id);
       var wq = wp && WALK[wp];
       if (!hostile && wq && wq.w.spot === c.w.spot && !(c.linkT > 0) && !(c.leadT > 0) && !(wq.linkT > 0) && !(wq.leadT > 0) && Math.random() < 0.3) {
@@ -6516,6 +6785,7 @@
   }
   function meetWalker(id) {
     var g = CAST[id], st = gstate(id), c = WALK[id];
+    if (c && c.w.stranger) { c.wait = 6; c.say = ''; return showPanel('<h2>🏮 ' + STRANGER[id][0] + '</h2><p>「' + esc(STRANGER[id][1]) + '」</p><p class="pr">還不認識她。過幾天，說不定會再見面。</p><div class="btns"><button class="main" type="button" data-close>新年好</button></div>'); }
     if (affTier(st.aff) === 3) return toast(g.name + '：「別跟著我。」');   /* 敵意：不肯停下來說話 */
     if (c) c.wait = 6;
     if (c && c.w.spot === 'spa') {
@@ -6763,7 +7033,7 @@
   /* 聊天時玩家問「某某去哪了」：給每個人此刻實際在哪（伺服器只挑玩家提到的人帶給 AI），答案才會和走過去看到的一樣；還沒登場的人（黃金樓被封前的寶兒、沒見過的溫晚棠）不給，AI 就說不知道，不會劇透 */
   /* 上一回合結束時她穿著什麼（同一天才算）：脫掉的衣服不會下一句又自己穿回去 */
   /* 同一天、同一個地方才接著穿（2026-12-01 審查：晚上溫泉脫光，之後到她店裡聊天還被當成沒穿）；舊紀錄沒有 p 就照舊只看同一天 */
-  function lastWear(st, id) { var t = st.mem.turns[st.mem.turns.length - 1]; return t && t.w && t.d === S.day && (!t.p || t.p === String(chatPlace(id)).slice(0, 12)) ? t.w : ''; }
+  function lastWear(st, id) { var L = st.mem && Array.isArray(st.mem.turns) ? st.mem.turns : [], t = L[L.length - 1];   /* 試玩 2026-12-02：還沒聊過天就用「拿出東西」會當掉 */ return t && t.w && t.d === S.day && (!t.p || t.p === String(chatPlace(id)).slice(0, 12)) ? t.w : ''; }
   function whereNow(skip) {
     var o = {};
     Object.keys(CAST).forEach(function (k) { if (k !== skip && (!CAST[k].avail || CAST[k].avail())) o[k] = placeShort(k).replace(/^[^\u4e00-\u9fff]+/, '').replace(/妳/g, '玩家').replace(/・/g, '，'); });
@@ -6904,7 +7174,7 @@
       ctx.font = 'bold 11px serif'; var nm = gstate(id).met ? CAST[id].name : '？', tw = ctx.measureText(nm).width + 10;
       ctx.fillStyle = 'rgba(70,95,140,0.9)'; ctx.fillRect(bx - tw / 2, top - 18, tw, 15); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, bx, top - 7);
       if (c.sayT > 0 && c.say) drawSay(c.say, bx, top - 42, by);
-      else if (sceneMark(id)) drawSceneMark(bx, top - 18);
+      else if (!c.w.stranger && sceneMark(id)) drawSceneMark(bx, top - 18);
     });
     /* 牽著手的兩人：手之間連一條手臂、頭上一顆小愛心（泡湯時手在水裡，只畫愛心） */
     Object.keys(WALK).forEach(function (id) {
@@ -6914,13 +7184,13 @@
     });
   }
   /* ---------- 溫泉要自己挖：0 冒熱氣的石縫 → 1 露天溫泉 → 2 竹籬溫泉（燈籠，鎮上的人更常來、多回體力） ---------- */
-  var SPRING_COST = { 1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } } };   /* 自己的地、自己的石頭，不用花錢 */
+  var SPRING_COST = { 1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 100, wood: 100, pick: 2 } };   /* 新版：陶土、竹子併進石、木（試玩 2026-12-02：原本要背包裡的陶土竹子，換新材料後永遠湊不齊） */   /* 自己的地、自己的石頭，不用花錢 */
   function openSpringBuild(msg) {
     var lv = S.spring || 0, nx = lv + 1, c = SPRING_COST[nx];
     if (!c) return soak(undefined);
     var lp = toolLv('pick') < c.pick, ls = S.mat.stone < c.stone, lw = S.mat.wood < c.wood, lm = c.bag ? Object.keys(c.bag).some(function (k) { return (S.bag[k] || 0) < c.bag[k]; }) : false;
     showPanel('<h2>' + (lv >= 2 ? '🏮 竹籬溫泉' : lv ? '♨ 露天溫泉' : '冒著熱氣的石縫') + '</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') +
-      (lv >= 2 ? '<p>把樹林再開闢出一大片，挖成能讓全鎮的人一起泡的大溫泉！傍晚鎮上的人會成群來泡（聊天和邀約最多妳＋3 位）。</p><div class="cost">' + Object.keys(c.bag).map(function (k) { var lk = (S.bag[k] || 0) < c.bag[k]; return '<span class="' + (lk ? 'lack' : '') + '">' + GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k] + '</span>'; }).join('') + '</div>' : '') +
+      (lv >= 2 ? '<p>把樹林再開闢出一大片，挖成能讓全鎮的人一起泡的大溫泉！傍晚鎮上的人會成群來泡（聊天和邀約最多妳＋3 位）。</p><div class="cost">' + Object.keys(c.bag || {}).map(function (k) { var lk = (S.bag[k] || 0) < c.bag[k]; return '<span class="' + (lk ? 'lack' : '') + '">' + GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k] + '</span>'; }).join('') + '</div>' : '') +
       (lv >= 2 ? '' : lv === 1 ? '<p>想圍上竹籬、掛幾盞燈籠嗎？蓋好以後，鎮上的人傍晚更常來泡，泡一次多回體力。</p>' : '<p>樹林深處的石縫一直冒著白煙，摸一摸，石頭是溫的……底下好像有溫泉！</p><p class="pr">用十字鎬挖開、砌上石頭，就是妳自己的露天溫泉。傍晚鎮上的人也會來泡。</p>') +
       '<div class="cost"><span class="' + (lp ? 'lack' : '') + '">十字鎬' + (lp ? '（還沒有）' : ' ✓') + '</span><span class="' + (ls ? 'lack' : '') + '">石料 ' + S.mat.stone + '／' + c.stone + '</span><span class="' + (lw ? 'lack' : '') + '">木料 ' + S.mat.wood + '／' + c.wood + '</span></div><p class="pr">（左邊是妳有的，右邊是需要的。自己的地、自己挖，不用花錢。）</p>' +
       '<div class="btns">' + (lv ? '<button type="button" data-spa="?">先泡一下</button>' : '') + '<button class="main" type="button" data-spring="1"' + (lp || ls || lw || lm ? ' disabled' : '') + '>' + (lv >= 2 ? '挖成大溫泉' : lv ? '蓋竹籬溫泉' : '動手挖溫泉') + '</button><button type="button" data-close>之後再說</button></div>');
@@ -7083,26 +7353,7 @@
     }).join('') + '</div>';
     var info = HAS_GAS ? '<p class="pr">玩家：<b>' + esc(CLOUD.name) + '</b>・桃源鎮人口 ' + townPop() + ' 人。睡覺時存進雲端，平常每幾分鐘自動備份。</p>' : '<p class="pr">試玩版：進度存在這台裝置的瀏覽器裡。桃源鎮人口 ' + townPop() + ' 人。</p>';
     var inbox = HAS_GAS && S.inbox.length ? '<div class="btns"><button class="main" type="button" data-inbox="1">交易邀請（' + S.inbox.length + '）</button></div>' : '';
-    var naiQ = HAS_GAS ? '<p class="pr" id="naiQuota">🎨 NovelAI 剩餘：查詢中…</p>' : '';
-    showPanel('<h2>選單</h2>' + grid + inbox + info + naiQ + '<div class="btns"><button type="button" data-close>關閉</button>' + (HAS_GAS ? '<button type="button" data-logout="1">換玩家</button>' : '') + '<button class="danger" type="button" data-reset="ask">重新開始</button></div>', true);
-    if (HAS_GAS) showNaiQuota();
-  }
-  /* 選單裡的 NovelAI 剩餘量：伺服器查帳號用量（不生圖、不花錢），這邊再快取 2 分鐘 */
-  var NAIQ = { t: 0, r: null };
-  function naiQuotaText(r) {
-    if (!r || !r.ok) return '🎨 NovelAI 剩餘：' + esc(r && r.err || '暫時讀不到');
-    var pct = function (n) { return Math.round(Number(n) * 10) / 10; };
-    var low = r.images < r.min;
-    return '🎨 NovelAI 剩餘：<b' + (low ? ' style="color:var(--cinnabar)"' : '') + '>約 ' + Number(r.images).toLocaleString() + ' 張</b>（免費 ' + pct(r.free) + '%' + (r.extra ? '＋額外 ' + pct(r.extra) + '%' : '') + '）・Anlas ' + Number(r.anlas).toLocaleString() + (low ? '<br>低於 ' + r.min + ' 張，V5 生圖會先暫停' : '');
-  }
-  function showNaiQuota() {
-    var el = document.getElementById('naiQuota');
-    if (!el) return;
-    if (NAIQ.r && Date.now() - NAIQ.t < 120000) { el.innerHTML = naiQuotaText(NAIQ.r); return; }
-    google.script.run.withSuccessHandler(function (r) {
-      NAIQ = { t: Date.now(), r: r };
-      var e = document.getElementById('naiQuota'); if (e) e.innerHTML = naiQuotaText(r);
-    }).withFailureHandler(function () { var e = document.getElementById('naiQuota'); if (e) e.innerHTML = naiQuotaText(null); }).farmNaiQuota();
+    showPanel('<h2>選單</h2>' + grid + inbox + info + '<div class="btns"><button type="button" data-close>關閉</button>' + (HAS_GAS ? '<button type="button" data-logout="1">換玩家</button>' : '') + '<button class="danger" type="button" data-reset="ask">重新開始</button></div>', true);
   }
   document.getElementById('menuBtn').addEventListener('click', openMenu);
   function openPicker() {
@@ -7570,6 +7821,7 @@
   function toast(msg, ms) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || Math.min(4500, 1800 + Math.max(0, String(msg).length - 20) * 60)); }   /* 長的提示多停一下才看得完 */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function refreshHud() {
+    if (S) bagFix();
     if (S && S.debTask) debTaskCheck();
     var d = dateParts();
     var fz = festToday();
@@ -8494,6 +8746,89 @@
     var raw = (ts - last) / 1000 || 0, dt = Math.min(0.05, raw); last = ts;
     step(dt); render(); fpsWatch(raw);
     requestAnimationFrame(loop);
+  }
+  /* 新版材料：所有用到舊物品代號的表格一次換成新材料（配方、喜好、支線要交的東西、節慶最佳禮物） */
+  function remapTables() {
+    [RECIPES, HOME_DISHES, HANDCRAFTS].forEach(function (T) { Object.keys(T).forEach(function (k) { T[k].need = remapNeed(T[k].need); }); });
+    Object.keys(CAST).forEach(function (id) { var g = CAST[id]; if (g.likes) g.likes = remapList(g.likes); if (g.hates) g.hates = remapList(g.hates).filter(function (k) { return !g.likes || g.likes.indexOf(k) < 0; }); });
+    /* 支線要的成品（舊的家常菜、手工品、現代料理）換成「自己做的料理／小禮物」，用自由合成做什麼都行 */
+    var toCat = function (k) { return /^(h_|f_)/.test(k) || (/^m_/.test(k) && GOODS[k] && GOODS[k].kind !== 'craft') ? 'c:food' : /^(k_|m_)/.test(k) ? 'c:gift' : k; };
+    [SIDE_Q, SIDE_Q2].forEach(function (T) { Object.keys(T).forEach(function (k) { if (T[k].give) { var g = remapNeed(T[k].give), r = {}; Object.keys(g).forEach(function (m) { var c = toCat(m); r[c] = (r[c] || 0) + g[m]; }); T[k].give = r; } }); });
+    ITEM_IC['c:food'] = '🍲'; ITEM_IC['c:gift'] = '🎁';
+    Object.keys(FEST_BRING).forEach(function (k) { FEST_BRING[k].best = remapList(FEST_BRING[k].best); });
+  }
+  remapTables();
+  /* ---------- 全村共用倉庫＋包包（新版第 1 階段，2026-12-02 定稿） ----------
+     倉庫：村民和動物的東西自動放進來，不能賣；主角每天最多領價值 STORE_DAY 點（基礎 1、稀有 3）。
+     包包：最多 BAG_SLOTS 格（一種東西一格）；親手採的直接進包包、不佔每天的額度；滿了多的材料自動送去倉庫。 */
+  var BAG_SLOTS = 20, STORE_DAY = 10, STORE_CAP = 99;
+  /* 每位村民放進倉庫的專長材料（託付收集之後也用這張） */
+  var VILLAGER_MAT = { hongling: 'rice', seed: 'veg', tavern: 'egg', scar: 'fish', carpenter: 'wood', smith: 'stone', ranch: 'cloth', cuiwei: 'flower', doctor: 'herb', black: 'pearl', qianmom: 'silk' };
+  var VILLAGER_PUT = { rice: '扛了 {n} 斗米來', veg: '從田裡摘了 {n} 把菜', egg: '從酒館後院撿了 {n} 顆蛋', fish: '一早去河邊，帶回 {n} 條魚', wood: '放了 {n} 塊木頭，說是做家具剩的', stone: '放了 {n} 塊石頭，說是打鐵剩的', cloth: '放了 {n} 匹布', flower: '從後山摘了 {n} 把花', herb: '曬好了 {n} 把藥草', pearl: '不知道從哪弄來 {n} 顆珍珠', silk: '拿了 {n} 捆蠶絲來' };
+  var VILLAGER_TAKE = { doctor: ['herb', '拿了 {n} 把藥草去熬藥'], scar: ['fish', '拿了 {n} 條魚去做大鍋菜'], tavern: ['rice', '拿了 {n} 斗米去釀酒'], seed: ['flower', '拿了 {n} 把花插在鋪子裡'], hongling: ['egg', '拿了 {n} 顆蛋，說練完槍要補一補'], carpenter: ['wood', '搬走 {n} 塊木頭'], smith: ['stone', '搬走 {n} 塊石頭'], ranch: ['veg', '拿了 {n} 把菜去餵小福'] };
+  function storeOf() { if (!S.store || typeof S.store !== 'object') S.store = {}; return S.store; }
+  function storeAdd(k, n) { k = matOf(k); if (!MATS[k] || !(n > 0)) return 0; var st = storeOf(), room = Math.max(0, STORE_CAP - (st[k] || 0)), q = Math.min(room, n); st[k] = (st[k] || 0) + q; return q; }
+  function bagSlots() { return Object.keys(S.bag || {}).filter(function (k) { return S.bag[k] > 0; }).length; }
+  function storeLeft() { var d = S.storeDay; return STORE_DAY - (d && d.day === S.day ? d.pts : 0); }
+  /* 舊物品代號換成新材料、包包超過格數時多的材料送去倉庫（收成、釣魚、挖礦的程式照舊寫背包，這裡統一換） */
+  function bagFix(quiet) {
+    if (!S || !S.bag || !S.mat) return;
+    Object.keys(S.bag).forEach(function (k) {
+      var m = OLD2NEW[k]; if (!m) return;
+      var n = Math.max(0, Math.floor(Number(S.bag[k]) || 0)); delete S.bag[k];
+      if (!n) return;
+      if (m === 'wood' || m === 'stone') S.mat[m] = (S.mat[m] || 0) + n; else S.bag[m] = (S.bag[m] || 0) + n;
+    });
+    var over = bagSlots() - BAG_SLOTS; if (over <= 0) return;
+    var moved = [];
+    MAT_KEYS.filter(function (k) { return S.bag[k] > 0; }).sort(function (a, b) { return S.bag[a] - S.bag[b]; }).forEach(function (k) {
+      if (over <= 0) return; var n = S.bag[k], q = storeAdd(k, n); S.bag[k] = n - q; if (q) moved.push(MATS[k].name + ' ' + q); if (!S.bag[k]) over--;
+    });
+    if (moved.length && !quiet && typeof toast === 'function') toast('包包滿了（' + BAG_SLOTS + ' 格），' + moved.join('、') + ' 先送去倉庫了');
+  }
+  /* 倉庫畫面：上面領東西（每天價值 10 點），下面把包包裡的材料存進去 */
+  function openStore(msg) {
+    bagFix(true);
+    var st = storeOf(), left = storeLeft(), xue = S.gen && S.gen.xue && S.gen.xue.met;
+    var have = function (k) { return k === 'wood' || k === 'stone' ? S.mat[k] : (S.bag[k] || 0); };
+    var row = function (k) {
+      var m = MATS[k], n = st[k] || 0, h = have(k), can = n > 0 && left >= m.v;
+      return '<div class="row"><span class="nm">' + itemPic(k, true) + ' ' + m.name + (m.rare ? ' <small>稀有</small>' : '') + '<br><span class="pr">倉庫 ' + n + '・' + (k === 'wood' || k === 'stone' ? '身上 ' : '包包 ') + h + '・' + m.v + ' 點</span></span>' +
+        '<button type="button" data-stake="' + k + '"' + (can ? '' : ' disabled') + '>領 1</button><button type="button" data-sput="' + k + ':1"' + (h > 0 ? '' : ' disabled') + '>存 1</button><button type="button" data-sput="' + k + ':all"' + (h > 1 ? '' : ' disabled') + '>全存</button></div>';   /* 試玩 2026-12-02：原本「存」一按就全部存進去，木石 30 幾塊存了要好幾天才領得回來 */
+    };
+    showPanel('<h2>📦 村倉庫</h2>' + (xue ? '<p class="pr">司徒雪翻著帳本：「領多少我都記著，別擔心。」</p>' : '') + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') +
+      '<p>今天還能領價值 <b class="num">' + left + '</b>／' + STORE_DAY + ' 點（基礎 1 點、稀有 3 點）・包包 ' + bagSlots() + '／' + BAG_SLOTS + ' 格</p>' +
+      '<h3>基礎材料</h3>' + BASE_KEYS.map(row).join('') + '<h3>稀有材料</h3>' + RARE_KEYS.map(row).join('') +
+      '<details class="tip"><summary>❓ 倉庫怎麼用</summary><p class="pr">村民和動物每天會把東西放進來，大家也會拿一點去用（早上的報告會寫）。倉庫的東西不能賣。自己親手採的會直接進包包，不佔每天的額度；存進來的東西大家都能用喔。</p></details>' +
+      '<div class="btns"><button class="main" type="button" data-close>好</button></div>');
+  }
+  function storeTake(k) {
+    var st = storeOf(), m = MATS[k]; if (!m || !(st[k] > 0)) return openStore();
+    if (storeLeft() < m.v) return openStore('今天能領的額度用完了，明天再來吧。');
+    if (k !== 'wood' && k !== 'stone' && !(S.bag[k] > 0) && bagSlots() >= BAG_SLOTS) return openStore('包包滿了，先用掉或存一些東西吧。');
+    st[k]--; if (k === 'wood' || k === 'stone') S.mat[k]++; else S.bag[k] = (S.bag[k] || 0) + 1;
+    S.storeDay = { day: S.day, pts: STORE_DAY - storeLeft() + m.v }; refreshHud(); save(); openStore();
+  }
+  function storePut(arg) {
+    var k = String(arg).split(':')[0], one = String(arg).split(':')[1] === '1', m = MATS[k]; if (!m) return openStore();
+    var n = k === 'wood' || k === 'stone' ? S.mat[k] : (S.bag[k] || 0), q = storeAdd(k, one ? Math.min(1, n) : n);
+    if (!q) return openStore(n ? '倉庫的' + m.name + '已經堆滿了（' + STORE_CAP + '）。' : '');
+    if (k === 'wood' || k === 'stone') S.mat[k] -= q; else S.bag[k] -= q;
+    refreshHud(); save(); openStore('存了' + m.name + ' ' + q + '。');
+  }
+  /* 每天早上：村民放一點、拿一點，動物吃倉庫的菜產東西；回傳晨報的句子（固定句型，不叫 AI） */
+  function storeMorning() {
+    var st = storeOf(), notes = [], put = [], took = [], rnd = Math.random;
+    var met = Object.keys(VILLAGER_MAT).filter(function (id) { return CAST[id] && S.gen && S.gen[id] && S.gen[id].met; });
+    var pick = met.slice().sort(function () { return rnd() - 0.5; }).slice(0, 3);
+    pick.forEach(function (id) { var k = VILLAGER_MAT[id], n = MATS[k].rare ? 1 : 2 + Math.floor(rnd() * 2), q = storeAdd(k, n); if (q) put.push(CAST[id].name + VILLAGER_PUT[k].replace('{n}', q)); });
+    var base = 2 + Math.floor(rnd() * 2), bk = ['rice', 'veg', 'egg', 'fish'][Math.floor(rnd() * 4)], bq = storeAdd(bk, base);   /* 村裡大家一起放的保底 */
+    if (bq && !put.length) put.push('村民放了' + MATS[bk].name + ' ' + bq);
+    var takers = Object.keys(VILLAGER_TAKE).filter(function (id) { return met.indexOf(id) >= 0 && (st[VILLAGER_TAKE[id][0]] || 0) > 3; }).sort(function () { return rnd() - 0.5; }).slice(0, 1 + Math.floor(rnd() * 2));
+    takers.forEach(function (id) { var t = VILLAGER_TAKE[id], q = Math.min(st[t[0]] - 3, 1 + Math.floor(rnd() * 2)); if (q > 0) { st[t[0]] -= q; took.push(CAST[id].name + t[1].replace('{n}', q)); } });
+    if (put.length) notes.push('📦 ' + put.join('；') + '。');
+    if (took.length) notes.push('📦 ' + took.join('；') + '。');
+    return notes;
   }
   function boot(state) {
     VISIT = null; S = state; buildAll();

@@ -3,12 +3,12 @@
 const assert = require('assert');
 const { openGame } = require('../tools/pw-play.js');
 
-const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel'];
-const EXPOSE = 'FIELD: function () { return FIELD; }';
+const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning', 'matName', 'openSpringBuild', 'releaseDuck', 'openMeatStall', 'openCraft', 'cfAdd', 'craftGo', 'chatBag', 'chatBagGo', 'haveOf', 'spendOf', 'invById', 'openKitchen'];
+const EXPOSE = 'FIELD: function () { return FIELD; }, CF: function () { return CF; }, GOODS: function () { return GOODS; }';
 let pass = 0, fail = 0;
-async function game(save) { return openGame({ save, hook: HOOKS, expose: EXPOSE }); }
-async function test(name, save, fn) {
-  const g = await game(save);
+async function game(save, answers) { return openGame({ save, hook: HOOKS, expose: EXPOSE, answers }); }
+async function test(name, save, fn, answers) {
+  const g = await game(save, answers);
   try {
     await g.page.evaluate(fn);
     assert.deepStrictEqual(g.errors, [], 'JS 錯誤：' + g.errors.join(' / '));
@@ -19,6 +19,7 @@ async function test(name, save, fn) {
 /* 在頁面裡用的小工具：放在每個測試函式開頭 */
 const H = `const T = window.__T, S = T.S(), F = T.FIELD(), eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || '') + '：拿到 ' + JSON.stringify(a) + '，應該是 ' + JSON.stringify(b)); }, ok = (v, m) => { if (!v) throw new Error(m || '條件不成立'); }, plot = (i) => S.plots[T.fidx(F.x0 + i, F.y0)];`;
 const fn = (body) => new Function(H + body);
+const afn = (body) => new Function(H + 'const wait = (ms) => new Promise(r => setTimeout(r, ms)); return (async () => {' + body + '})();');
 
 (async () => {
   await test('換日：時間體力重設、澆過水才長、昏倒體力 60 診金最多 300、換季枯萎', { day: 6, minutes: 900, money: 1000 }, fn(`
@@ -52,14 +53,61 @@ const fn = (body) => new Function(H + body);
     eq(T.fmtMoney(1500), '1 貫 500 文'); eq(T.fmtMoney(2000), '2 貫'); eq(T.fmtMoney(-5), '0 文'); eq(T.fmtMoney(999), '999 文');
   `));
 
+  await test('新版倉庫：舊物品換成新材料、雞窩的蛋搬進倉庫、每天領 10 點、存東西、動物吃倉庫的菜產東西、包包 20 格', { day: 20, money: 500, nest: 3, bag: { cabbage: 2, radish: 1, fish_carp: 2, ore_copper: 4, ore_jade: 1, bug_butterfly: 1, h_eggrice: 1 }, mat: { wood: 5, stone: 1, grass: 0 }, animals: [{ id: 'a1', kind: 'chicken', name: '雞1', love: 10, fed: false, petted: false, ready: false, days: 0, baby: 0 }, { id: 'a2', kind: 'sheep', name: '羊1', love: 0, fed: false, petted: false, ready: true, days: 0, baby: 0 }] }, fn(`
+    eq([S.bag.veg, S.bag.fish, S.bag.jade, S.bag.flower, S.bag.h_eggrice], [3, 2, 1, 1, 1], '舊物品換成新材料');
+    ok(!('cabbage' in S.bag) && !('ore_copper' in S.bag), '舊代號清掉'); eq(S.mat.stone, 5, '銅礦併成石');
+    eq([S.store.egg, S.store.cloth, S.nest], [3, 1, 0], '雞窩的蛋、待收的羊毛搬進倉庫');
+    S.store.veg = 5; S.store.jade = 4;
+    T.storeTake('jade'); T.storeTake('jade'); T.storeTake('jade'); eq([S.bag.jade, T.storeLeft()], [4, 1], '稀有 3 點');
+    T.storeTake('jade'); eq(S.bag.jade, 4, '額度不夠就不給'); T.storeTake('veg'); eq([S.bag.veg, T.storeLeft()], [4, 0], '基礎 1 點');
+    T.closePanel(); T.storePut('fish'); eq([S.bag.fish, S.store.fish], [0, 2], '存進倉庫'); T.closePanel(); S.bag.egg = 3; T.storePut('egg:1'); eq(S.bag.egg, 2, '存 1 只存一個'); T.closePanel();
+    S.bag.cabbage = 2; T.refreshHud(); eq(S.bag.veg, 6, '收成的舊代號馬上換');
+    T.newDay(false); T.closePanel(); ok(S.animals[0].love > 10 && S.animals[1].days >= 1, '動物吃了倉庫的菜'); ok(S.store.egg >= 4, '雞蛋直接進倉庫'); eq(T.storeLeft(), 10, '隔天額度重來');
+    for (let i = 0; i < 25; i++) S.bag['x_test' + i] = 0; for (let i = 0; i < 22; i++) S.bag['h_t' + i] = 1;
+    T.refreshHud(); ok(!(S.bag.veg > 0) && !(S.bag.jade > 0) && S.store.jade >= 4, '包包超過 20 格，材料先送倉庫');
+  `));
+
+  await test('自由合成接聊天：一定做得出來、價值照材料點數、AI 沒回應用樸素名字、找她一起做會教發明、定情信物送到就記住、支線收自己做的料理、聊天拿出東西', { day: 20, money: 500, bag: { veg: 3, egg: 3, honey: 1 }, mat: { wood: 5, stone: 5, grass: 0 }, gen: { hongling: { met: 1, aff: 85, mem: { summary: '', turns: [] } }, seed: { met: 1, aff: 55 } } }, afn(`
+    const CF = T.CF(), G = T.GOODS();
+    T.openCraft(); T.cfAdd('veg'); T.cfAdd('veg'); T.cfAdd('honey'); CF.cat = 'food'; CF.helper = 'seed';
+    T.craftGo(); await wait(300);
+    const x = S.inventions[S.inventions.length - 1];
+    eq([x.name, x.cat, x.sell, x.stam, x.pts], ['蜜汁炒青菜', 'food', 200, 65, 5], '料理：名字照 AI、價值＝材料點數');
+    eq([S.bag.veg, S.bag.honey || 0, S.bag[x.id]], [1, 0, 1], '只扣放進去的材料');
+    ok(S.tech && S.tech.compost, '一起做的青禾教了堆肥法'); eq(S.gen.seed.craftDay, S.day, '一起做記一天一次好感');
+    document.querySelectorAll('[data-close]').forEach(b => b.click()); await wait(100);
+    while (document.querySelector('.cutscene, [data-cutnext]')) { document.querySelector('[data-cutnext]') ? document.querySelector('[data-cutnext]').click() : document.querySelector('.cutscene').click(); await wait(50); }
+    eq(T.haveOf('c:food'), 1, '支線認得自己做的料理');
+    CF.helper = ''; CF.cat = 'token'; CF.forId = 'hongling'; CF.mats = {}; T.cfAdd('egg'); T.cfAdd('egg'); document.getElementById('cfIn').value = 'fallback';
+    T.craftGo(); await wait(300);
+    const t = S.inventions[S.inventions.length - 1];
+    ok(/蛋/.test(t.name) && t.cat === 'token' && G[t.id].token === 'hongling', 'AI 沒回應也做得出來，用樸素名字：' + t.name);
+    eq(T.haveOf('c:gift'), 1, '定情信物也算小禮物');
+    T.chatBag('hongling'); ok(document.querySelector('[data-cbag="hongling:give:' + t.id + '"]'), '聊天能拿出包包的東西');
+    T.chatBagGo('hongling:show:' + x.id); await wait(200);
+    ok(/給你看/.test(window.__chat.gave) && /蜜汁炒青菜/.test(window.__chat.gave), '給她看：東西寫進這一句的判定'); eq(S.bag[x.id], 1, '看一看不會少');
+    T.chatBagGo('hongling:give:' + t.id); await wait(200);
+    eq(S.gen.hongling.token.name, t.name, '定情信物永久記名字'); ok(/定情信物/.test(window.__chat.gave), 'AI 知道是定情信物');
+    T.chatBagGo('hongling:use:' + x.id); await wait(200); eq(S.bag[x.id] || 0, 0, '一起吃掉一份'); ok(window.__chat.token.indexOf(t.name) === 0, '之後聊天都帶著信物名字');
+    S.bag.honey = 2; T.spendOf('c:food', 1); eq(S.bag.honey, 2, '沒有料理時不會亂扣材料');
+    T.openKitchen(); ok(/去合成/.test(document.getElementById('panel').innerText) && !document.querySelector('[data-learn]'), '灶台不再研究配方');
+  `), { farmCraft: (n, mats, cat, wish) => wish === 'fallback' ? {} : ({ name: '蜜汁炒青菜', emoji: '🥬', desc: '甜甜的', roast: '這也能吃？', wear: false }), farmChat: (n, id, msg, ctx) => { window.__chat = ctx; return { reply: '嗯。', mood: 'smile', affinity: 0, summary: '', scene: '', card: null, ok: null }; } });
+
+  await test('新版材料試玩修正：大溫泉不再要背包的陶土竹子、舊代號顯示新名字、胖鴨帶得回雞舍、肉攤寫清楚算什麼', { day: 30, money: 2000, spring: 2, tools: { hoe: 1, can: 1, axe: 1, pick: 2, rod: 1, net: 1 }, mat: { wood: 100, stone: 100, grass: 0 } }, fn(`
+    eq(T.matName('ore_iron'), '石料'); eq(T.matName('fish_koi'), '魚'); eq(T.matName('wood'), '木料');
+    T.openSpringBuild(); ok(!document.querySelector('[data-spring]').disabled, '石 100、木 100 就能挖大溫泉'); T.closePanel();
+    const n0 = S.animals.length; T.releaseDuck(true); eq(S.animals.length, n0 + 1, '釣到的胖鴨直接住進雞舍');
+    S.minutes = 600; T.openMeatStall(); ok(/算「魚」/.test(document.getElementById('panel').innerText), '肉攤寫進包包算魚'); T.closePanel();
+  `));
+
   await test('短工拿掉：舊存檔的僱工欄位清掉、換日不扣工錢', { day: 10, money: 500, hire: [0, 1, 2], hands: 3, handsN: 3, handsOn: [0, 1, 2], replant: 'buy' }, fn(`
     ['hire', 'hands', 'handsN', 'handsOn', 'replant'].forEach(k => ok(!(k in S), k + ' 清掉了'));
     T.newDay(false); T.closePanel(); ok(S.money >= 500, '沒扣工錢（' + S.money + '）');
   `));
 
-  await test('節慶：帶東西應景頭名、一年一次、赴約一次、新春發紅包要夠錢、錯過隔天收信', { day: 75, money: 1000, bag: { melon: 2, egg: 2 }, gen: { seed: { met: 1, aff: 40 }, ranch: { met: 1, aff: 30 } } }, fn(`
-    eq(T.festToday().key, 'moon'); eq(T.festBringTier('moon', 'melon'), 3); eq(T.festBringTier('moon', 'egg'), 1); eq(T.festBringTier('moon', 'k_sachet'), 0, '手工不算收成');
-    T.festBring('melon'); eq([S.bag.melon, S.money], [1, 1800], '頭名 800 文'); T.festBring('melon'); eq(S.bag.melon, 1, '一年只帶一次');
+  await test('節慶：帶東西應景頭名、一年一次、赴約一次、新春發紅包要夠錢、錯過隔天收信', { day: 75, money: 1000, bag: { veg: 2, egg: 2 }, gen: { seed: { met: 1, aff: 40 }, ranch: { met: 1, aff: 30 } } }, fn(`
+    eq(T.festToday().key, 'moon'); eq(T.festBringTier('moon', 'veg'), 3); eq(T.festBringTier('moon', 'egg'), 1); eq(T.festBringTier('moon', 'k_sachet'), 0, '手工不算收成');
+    T.festBring('veg'); eq([S.bag.veg, S.money], [1, 1800], '頭名 800 文'); T.festBring('veg'); eq(S.bag.veg, 1, '一年只帶一次');
     const a0 = S.gen.seed.aff; S.minutes = 600; T.festDate('moon:seed'); eq(S.gen.seed.aff, a0, '白天約不到賞月'); T.closePanel(); S.minutes = 1100; T.festDate('moon:seed'); const a1 = S.gen.seed.aff; ok(a1 > a0, '赴約加好感'); T.closePanel();
     T.festDate('moon:seed'); eq(S.gen.seed.aff, a1, '今年賞過月不重複加'); T.closePanel();
     ok((S.festLog || []).length >= 2, '節慶回憶有記');

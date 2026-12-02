@@ -563,6 +563,7 @@ const FARM_LORE_ = [
   { n: '黃金樓', w: '!c5', k: ['黃金樓', '錢家'], t: '錢家的老字號黃金樓，錢金鈴從十五歲起一個人撐了十年，白天常搖著金扇子在街上巡鋪子。大小姐錢寶兒嬌生慣養。' },
   { n: '黃金樓（查封後）', w: 'c5', k: ['黃金樓', '錢家', '查封'], t: '黃金樓年年被縣令強徵稅銀，樓契被迫押在萬利錢莊，錢莊被查封時一起被官府收走。錢金鈴說「拿一棟樓換縣令下台，不虧」。' },
   { n: '錢家母女的近況', w: 'qian', k: ['錢家', '錢夫人', '寶兒', '帳房', '跑堂'], t: '黃金樓沒了以後，錢金鈴在醉月酒館當帳房，錢寶兒當跑堂（她堅持只是「暫時幫忙」）。主角說過店裡缺個會算帳的，梨樹下的位子一直替她們留著。' },
+  { n: '田裡種得出的東西', w: 'always', k: ['種', '種子', '作物', '收成', '田裡', '菜'], t: '桃源鎮田裡只種得出這些（沒有的作物不要提）：春天青菜、蘿蔔、茶葉、小麥；夏天胡瓜、茄子、玉米、棉花；秋天稻米、芋頭、茶葉、小麥；冬天田裡不長東西。稀有的金瓜春夏秋都能種，種子只有黑街影娘那裡有。' },
   { n: '鎮上的店', w: 'always', k: ['種子鋪', '牧歌商行', '木匠鋪', '鐵匠鋪', '醫館', '布莊', '店'], t: '鎮上的店：北排由西往東是蘇青禾的種子鋪、秦牧歌的牧歌商行（動物、草料，店裡也有布莊賣布料衣裳）、劉鐵英的鐵匠鋪、公輸妍的木匠鋪；北邊大街盡頭是鎮長府；南排是柳如煙的醉月酒館、白芷的醫館、尹玲瓏的金骰坊、香凝閣。東街走到底才是海邊。廣場邊白天有菜攤、茶攤、肉攤和糖葫蘆攤，天黑收攤。' },
   { n: '狄三娘', w: 'c1+!c4', k: ['三娘', '護院', '鏢'], t: '狄三娘以前是鏢師，鏢局在戰亂裡散了，如今是黃金樓的護院，替錢夫人跑腿傳話。爽快講理，不欺負人。平常在黑街口。' },
   { n: '三娘來幫忙', w: 'c4', k: ['三娘', '護院', '鏢'], t: '夜襲那晚狄三娘一個人擋在主角的店門口，從此把主角當自己人，有空就來幫忙。她平常在黑街口（不在酒館）。' },
@@ -1198,7 +1199,8 @@ function farmChat(name, genId, message, ctx) {
     lore ? '【鎮上相關的事（背景知識，話題相關才自然帶到，不要硬塞、不要照念）】\n' + lore : '',
     c.wear ? '玩家今天的打扮：' + String(c.wear).slice(0, 60) + '（背景資料，不用特別誇或提）' : '',
     farmStatusLine_(c.status),
-    c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 200) + '。' : '',
+    c.gave ? '【遊戲判定，一定要照這個演】' + String(c.gave).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 300) + '。' : '',
+    c.token ? '玩家曾親手做了定情信物送你：' + String(c.token).replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 60) + '（你一直珍惜地收著，話題相關才自然提起）' : '',
     c.reality ? '【遊戲判定，一定要照這個演】' + String(c.reality).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, 500) + (/照常反應/.test(String(c.reality)) ? '。' : '。角色看到的就是玩家沒拿出來，照個性反應（調侃、心疼、笑他／她）。') : '',
     tier === 3 ? '' : farmRecentActs_(turns, nm, msg),
     farmCoupleLine_(genId, c.partner),
@@ -1463,10 +1465,9 @@ var FARM_STYLE_ = 'sweet';
 /* 玩家可選：甜美（預設）／動畫截圖風 anime；舊版的華麗 glam 當成動畫，其他亂給的值退回甜美 */
 /* 生圖模型（2026-12-01 使用者決定）：正式遊玩預設 V5，玩家設定可切回 V4.5；V5 額度剩不到 NAI_MIN_IMAGES_ 張時自動改用 V4.5，不讓遊戲卡住 */
 var FARM_NAI_ = NAI_MODEL_V45_;
+/* 2026-12-02 起生圖改用 RunPod（Api.js generateImage_），模型參數不再使用；保留函式讓舊呼叫不壞 */
 function farmSetModel_(v45) {
-  FARM_NAI_ = NAI_MODEL_V45_;
-  if (v45 === true) return;
-  try { if (naiQuotaOk_(getNovelAIKey_())) FARM_NAI_ = NAI_MODEL_; } catch (e) { /* 讀不到額度就用 V4.5 */ }
+  FARM_NAI_ = v45 === true ? NAI_MODEL_V45_ : NAI_MODEL_;
 }
 function farmSetStyle_(s) { FARM_STYLE_ = s === 'anime' || s === 'glam' ? 'anime' : 'sweet'; }
 function farmIsMale_(look) { return !!(look && typeof look === 'object' && look.gender === 'm'); }
@@ -1917,7 +1918,7 @@ function farmImgPrompt_(charId, d, third, look) {
 function farmImgDraw_(name, charId, d, third, look, adult, seed) {
   farmImgQuota_(farmCleanName_(name));
   const p = farmImgPrompt_(charId, d, third, look), land = d.orientation === 'landscape' || (!third && !!p.chars);   /* 第一人稱 2 人以上一律橫圖 */
-  const img = generateNaiImage_({ model: FARM_NAI_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
+  const img = generateImage_({ model: FARM_NAI_, noStyle: true, autoQuality: false, prompt: p.prompt + ', ' + (FARM_IMG_TAIL_[FARM_STYLE_] || FARM_IMG_TAIL_.sweet), characters: p.chars, ucBase: FARM_IMG_UC_, uc: p.uc, adultMode: adult === true, seed: Number(seed) > 0 && Number(seed) < 4294967296 ? Math.floor(Number(seed)) : 0, width: land ? 1216 : 832, height: land ? 832 : 1216, scale: 7 });
   return { base64: img.base64, seed: img.seed, prompt: p.chars ? p.prompt + ' | ' + p.chars.map(function (c) { return c.prompt; }).join(' | ') : p.prompt };
 }
 /* 每回合生圖。🎲 重抽：ctx.direct＝上一張的導演結果（不再問導演、換種子）；🎬 重構：不帶 direct、ctx.seed＝上一張的種子（重新問導演） */
@@ -2070,6 +2071,37 @@ function farmInvent(name, mats, wish, ctx) {
   return { icon: icon, ok: true, name: String(out.name || '自創小物').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), emoji: emoji, desc: String(out.desc || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, 40), kind: kind, uses: uses, out: n, sell: sell, stam: stam };
 }
 
+/* ---------- 🧰 自由合成（新版第 2 階段，2026-12-02）：放材料＋選類別＋一句用途，一定做得出來；AI 只負責命名、一句描述、一句吐槽
+   成品價值＝材料點數加總，由前端算，AI 不訂價。拉一位角色在旁邊「一起做」時，吐槽用她的口吻。不畫圖示。 */
+const FARM_CRAFT_CATS_ = { food: '料理（吃的、喝的、點心、小菜都算）', gift: '禮物（送人的小東西、飾品、擺設）', token: '定情信物（要送給心上人、表白或求婚用，要有心意）', other: '其他（用品、衣物、玩具、道具，什麼都可以）' };
+const FARM_CRAFT_MATS_ = ' rice veg egg fish wood stone cloth flower herb honey jade pearl silk ';
+function farmCraft(name, mats, cat, wish, ctx) {
+  farmCleanName_(name);
+  const list = (Array.isArray(mats) ? mats : []).slice(0, 8).map(function (m) {
+    return { k: String(m && m.k || ''), name: String(m && m.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8), n: Math.max(0, Math.min(99, Math.floor(Number(m && m.n) || 0))) };
+  }).filter(function (m) { return FARM_CRAFT_MATS_.indexOf(' ' + m.k + ' ') >= 0 && m.name && m.n > 0; });   /* 只收新版 13 種材料 */
+  if (!list.length) throw new Error('先放材料進去');
+  const k = FARM_CRAFT_CATS_[cat] ? cat : 'other';
+  const w = farmPlayerMsg_(wish).slice(0, 60);
+  const c = ctx || {};
+  const helper = c.helper && FARM_CARDS_[c.helper] && FARM_CAST_[c.helper] ? c.helper : '';
+  const forName = String(c.forName || '').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8);
+  const card = helper ? FARM_CARDS_[helper] : null;
+  const system = [
+    '你是古代中國田園遊戲（桃源鎮）的合成小幫手。主角是穿越來的人，懂一點現代知識。玩家把材料放進去、選了類別、寫了一句用途，這次一定做得出來，你只負責替成品取名字和說一句話。',
+    '名字要具體、有梗、看得出用了什麼材料、合乎用途，可以帶一點現代感或巧思；材料很少或很怪也照做，做出來可以有點寒酸或好笑。',
+    helper ? '這次是「' + FARM_CAST_[helper].name + '」在旁邊陪主角一起做。roast 用她的口吻說一句（出主意、吐槽或誇獎都行，像真的在旁邊看）。她的個性：' + String(card.persona || '').slice(0, 160) + '。口吻：' + farmVoiceGender_(card.voice, c.gender).slice(0, 120) + '。' : 'roast 是旁白對成品的一句吐槽或評語，俏皮、不刻薄。',
+    '所有角色都是成年人。' + (c.adult === true ? '成人模式已開啟（玩家已確認滿 18 歲）：成人用品、情趣小物、薄紗衣都可以照玩家的用途直接寫。' : '成人模式關閉：太露骨的用途改成含蓄、性感不露骨的版本，照樣做得出來。') + '毒藥、迷藥、害人的東西改做成無害的版本（例如安神香）。',
+    '只輸出 JSON：{"name":"成品名稱，繁體中文 2～8 字","emoji":"一個最像的 emoji","desc":"一句描述，30 字內","roast":"一句話，40 字內","wear":true 或 false（能不能穿上、戴上）}'
+  ].join('\n');
+  const user = '類別：' + FARM_CRAFT_CATS_[k] + (forName ? '（要送給' + forName + '）' : '') + '\n放進來的材料：' + list.map(function (m) { return m.name + '×' + m.n; }).join('、') + '\n用途：「' + (w || '隨便做點什麼') + '」';
+  const out = callOpenRouterJson_(system, user, { temperature: 0.8, maxTokens: 300 }) || {};
+  const clean = function (v, m) { return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, m); };
+  const nm = clean(out.name, 8);
+  if (!nm) throw new Error('AI 沒取好名字');
+  return { name: nm, emoji: String(out.emoji || '').replace(/[\u0000-\u001f<>a-zA-Z0-9]/g, '').slice(0, 4) || '', desc: clean(farmYouWords_(out.desc, c.gender), 40), roast: clean(farmYouWords_(out.roast, c.gender), 50), wear: out.wear === true };   /* 試玩 2026-12-02：女主角時吐槽寫成「你」 */
+}
+
 function farmDescribe(name, kind, text, gender) {
   const m = gender === 'm';
   const nm = farmCleanName_(name);
@@ -2107,7 +2139,7 @@ function farmPlayerImage(name, look, adult, pose, style, v45) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, anime' : FARM_LOOK_BASE_, farmPlayerBody_(look), outfit || (male ? 'simple hanfu, trousers' : 'simple hanfu'), FARM_ME_POSES_[pose] || FARM_ME_POSES_.stand].join(', ');
-  const img = generateNaiImage_({ model: FARM_NAI_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls'), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
+  const img = generateImage_({ model: FARM_NAI_, artStyle: FARM_STYLE_, prompt: prompt, uc: 'ugly face, bad face, old, wrinkles, realistic, photorealistic, 3d, ' + FARM_HAND_UC_ + ', childish, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', multiple boys' : 'multiple girls'), adultMode: adult === true, width: 832, height: 1216, scale: 6 });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
 
@@ -2131,7 +2163,7 @@ function farmMakeChibi(name, look, adult) {
   const outfit = look && typeof look === 'object' ? farmTags_(look.outfit, 160) : '';
   const male = farmIsMale_(look);
   const prompt = [male ? '1boy, solo, adult man, chibi, super deformed, cute' : '1girl, solo, adult woman, chibi, super deformed, cute', farmPlayerBody_(look), outfit || 'simple hanfu', 'walking, happy, open mouth, full body, simple background, transparent background, white outline'].join(', ');
-  const img = generateNaiImage_({ model: NAI_MODEL_, prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
+  const img = generateImage_({ model: NAI_MODEL_, prompt: prompt, artStyle: 'flat', width: 1024, height: 1024, scale: 7, adultMode: adult === true,
     uc: 'ugly face, bad face, realistic, photorealistic, 3d, ' + (male ? 'girl, female, breasts, ' + FARM_MALE_EYES_UC_ + ', ' : '') + 'scenery, detailed background, field, grass, sky, ground, circle, frame, plants, bush, leaves, multiple views, extra arms, extra hands' });
   return { base64: img.base64, seed: img.seed, prompt: prompt };
 }
@@ -2202,7 +2234,7 @@ function farmInventIcon(name, iconEn, adult, zhName) {
   what = what || 'a handmade craft item';
   /* 圖鑑卡（2026-11-29 使用者選定）：V4.5 Full、不去背，固定模板只換物品描述；外框由前端 CSS 套，AI 不畫框 */
   const prompt = FARM_ICON_CARD_.prompt.replace('{item}', what);
-  const img = generateNaiImage_({ model: NAI_MODEL_V45_, noStyle: true, prompt: prompt, width: 1024, height: 1024, scale: 6, adultMode: adult === true, uc: FARM_ICON_CARD_.uc });
+  const img = generateImage_({ model: NAI_MODEL_V45_, noStyle: true, prompt: prompt, width: 1024, height: 1024, scale: 6, adultMode: adult === true, uc: FARM_ICON_CARD_.uc });
   return { base64: img.base64, icon: what };
 }
 function farmSetInventIcon(name, id, dataUrl, pin) {
@@ -2223,14 +2255,8 @@ function farmSetInventIcon(name, id, dataUrl, pin) {
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
-// 選單顯示 NovelAI 剩餘量：只查帳號用量（user/data，不花錢、不生圖），金鑰留在伺服器；快取 5 分鐘
-function farmNaiQuota() {
-  let key;
-  try { key = getNovelAIKey_(); } catch (e) { return { ok: false, err: '沒有設定 NovelAI 金鑰' }; }
-  const q = naiQuotaInfo_(key);
-  if (!q.ok) return { ok: false, err: '暫時讀不到' };
-  return { ok: true, free: q.free, extra: q.extra, images: q.images, anlas: q.anlas, min: NAI_MIN_IMAGES_ };
-}
+// 舊版前端會問 NovelAI 剩餘量；2026-12-02 改用 RunPod 後沒有額度可查（新前端已不呼叫）
+function farmNaiQuota() { return { ok: false, err: '已改用 RunPod，不需查額度' }; }
 // 只回傳這位玩家自己的發明圖示 { 代號: 圖 }
 function farmGetInventIcons(name) {
   const nm = farmCleanName_(name);
