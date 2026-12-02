@@ -359,14 +359,14 @@ function generateNaiImage_(params) {
 // 指令碼屬性：RPAPI＝RunPod API Key；RPENDPOINT＝Endpoint ID（RunPod 後台 Serverless 頁面上那串，貼整個網址也可以）
 // 流程：POST /v2/{id}/run 送出 → 每 3 秒查 /status/{id}，COMPLETED 取圖；超過時間就 /cancel 免得白燒錢
 const RP_API_BASE_ = 'https:' + '/' + '/api.runpod.ai/v2/';
-const RP_CKPT_ = 'ChenkinNoob-XL-V0.2.safetensors';
-const RP_STEPS_ = 26;
+const RP_CKPT_ = 'wai.safetensors';   /* WAI-NSFW-illustrious v17（Alsea 2026-12-02 選定，取代 ChenkinNoob-XL-V0.2；兩個都在 volume 裡） */
+const RP_STEPS_ = 28;
 const RP_MAX_STEPS_ = 40;
-const RP_CFG_ = 5.5;
+const RP_CFG_ = 6;
 const RP_POLL_MS_ = 3000;
 const RP_DEADLINE_MS_ = 240000;   /* GAS 一次最多 6 分鐘，前面還有聊天和導演，生圖最多等 4 分鐘（含冷啟動） */
 /* NoobAI 系（Danbooru 標籤）品質詞與負面詞 */
-const RP_QUALITY_ = 'masterpiece, best quality, newest, absurdres, highres, very aesthetic';
+const RP_QUALITY_ = 'masterpiece, best quality, amazing quality, very aesthetic, absurdres';   /* Illustrious 系品質詞 */
 const RP_UC_ = 'worst quality, low quality, normal quality, lowres, displeasing, very displeasing, oldest, early, bad anatomy, bad hands, missing fingers, extra fingers, fewer digits, extra digits, fused fingers, extra arms, extra legs, deformed, mutated, jpeg artifacts, blurry, signature, watermark, username, artist name, text, logo, speech bubble';
 
 function getRunpodKey_() { return getScriptKey_(['RPAPI']); }

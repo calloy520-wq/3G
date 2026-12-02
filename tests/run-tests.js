@@ -220,8 +220,8 @@ test('buildRunpodPayload_ 組 ComfyUI workflow：模型、參數、角色合併�
   const c = load({});
   const p = c.buildRunpodPayload_({ prompt: '2girls', noStyle: true, characters: [{ prompt: 'red hair, nude', uc: 'loli' }, { prompt: 'black hair' }], uc: 'ugly', adultMode: false, width: 1216, height: 832, seed: 7 });
   const w = p.input.workflow;
-  assert.strictEqual(w['4'].inputs.ckpt_name, 'ChenkinNoob-XL-V0.2.safetensors');
-  assert.deepStrictEqual([w['3'].inputs.steps, w['3'].inputs.cfg, w['3'].inputs.sampler_name, w['3'].inputs.scheduler, w['3'].inputs.seed], [26, 5.5, 'euler_ancestral', 'normal', 7]);
+  assert.strictEqual(w['4'].inputs.ckpt_name, 'wai.safetensors');
+  assert.deepStrictEqual([w['3'].inputs.steps, w['3'].inputs.cfg, w['3'].inputs.sampler_name, w['3'].inputs.scheduler, w['3'].inputs.seed], [28, 6, 'euler_ancestral', 'normal', 7]);
   assert.deepStrictEqual([w['5'].inputs.width, w['5'].inputs.height], [1216, 832]);
   assert.ok(w['6'].inputs.text.startsWith('masterpiece, best quality'));
   assert.ok(/red hair/.test(w['6'].inputs.text) && /black hair/.test(w['6'].inputs.text) && !/nude/.test(w['6'].inputs.text));
