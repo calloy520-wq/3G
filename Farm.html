@@ -5700,11 +5700,11 @@
   ];
   var introAt = -1;
   /* 創角：先穿農家衣，再從三件挑一件放進衣櫃（其他之後在布莊買得到） */
-  var STARTERS = ['knight', 'summer', 'modern'];   /* 農家衣一定有，另外三選一；現代衣服由玩家自己寫 */
+  var STARTERS = ['knight', 'summer', 'modern'];   /* 農家衣一定有，另外三選一（全年齡版：穿越衣就是毛衣牛仔褲，不再自己寫） */
   var STARTER_DESC = { farm: '鎮上姑娘最常穿的樸素農家衣，下田最方便', knight: '俐落的黑色勁裝，配紅腰帶和護腕', summer: '輕薄的淡色夏衣，夏天穿最涼快', modern: '妳穿越那天穿的毛衣和牛仔褲' };
   function openStarter() {
     showPanel('<div class="vn">' + npcHead('mayor', '換身衣裳吧。農家衣先送妳一套，商行另外再送一套——挑一件喜歡的？') + '</div>' +
-      STARTERS.map(function (k) { var o = outfitOf(k); return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + (k === 'modern' && HAS_GAS ? '妳穿越那天穿的衣服——自己寫是什麼樣子' : STARTER_DESC[k]) + '</span></span><button type="button" data-starter="' + k + '">' + (k === 'modern' && HAS_GAS ? '自己寫' : '穿這件') + '</button></div>'; }).join('') +
+      STARTERS.map(function (k) { var o = outfitOf(k); return '<div class="row"><span class="nm">' + o.name + '<br><span class="pr">' + STARTER_DESC[k] + '</span></span><button type="button" data-starter="' + k + '">' + '穿這件' + '</button></div>'; }).join('') +
       '<p class="pr">開場會有兩套：農家衣＋這裡選的一套（穿在身上）。沒選的之後在鎮上牧歌商行（賣動物，也兼賣布料衣裳）買得到。</p>', true);
   }
   /* 創角時回頭重選：先把上一次選的那套（含自己寫的穿越衣）收回，只留農家衣，才不會越選越多件 */
