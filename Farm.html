@@ -775,7 +775,34 @@
   GOODS.f_qiaoguo = { name: '七夕巧果', sell: 70, kind: 'dish', stam: 25 };
   GOODS.f_laba = { name: '臘八粥', sell: 80, kind: 'dish', stam: 50 };
   GOODS.f_niangao = { name: '年糕', sell: 90, kind: 'dish', stam: 35 };
-  var GOOD_KEYS = Object.keys(GOODS);
+  /* ---------- 新版材料（2026-12-02 定稿）：8 種基礎＋5 種稀有，舊的細分物品一律換成這些 ----------
+     基礎 1 點、稀有 3 點。木、石照舊放在 S.mat（蓋房子用），其他放 S.bag。
+     舊物品的程式（收成、釣魚、挖礦……）照舊寫進背包，bagFix() 會馬上換成新材料；配方、喜好等表格在 remapTables() 一次換好。 */
+  var MATS = {
+    rice: { name: '米', ic: '🌾', v: 1, kind: 'crop', sell: 70 }, veg: { name: '菜', ic: '🥬', v: 1, kind: 'crop', sell: 60 },
+    egg: { name: '蛋', ic: '🥚', v: 1, kind: 'animal', sell: 50 }, fish: { name: '魚', ic: '🐟', v: 1, kind: 'fish', sell: 80 },
+    wood: { name: '木', ic: '🪵', v: 1 }, stone: { name: '石', ic: '🪨', v: 1 },
+    cloth: { name: '布', ic: '🧵', v: 1, kind: 'craft', sell: 200 }, flower: { name: '花', ic: '🌼', v: 1, kind: 'forage', sell: 20 },
+    herb: { name: '藥草', ic: '🌿', v: 3, rare: 1, kind: 'herb', sell: 60 }, honey: { name: '蜂蜜', ic: '🍯', v: 3, rare: 1, kind: 'forage', sell: 120 },
+    jade: { name: '玉石', ic: '💎', v: 3, rare: 1, kind: 'ore', sell: 450 }, pearl: { name: '珍珠', ic: '⚪', v: 3, rare: 1, kind: 'forage', sell: 400 },
+    silk: { name: '蠶絲', ic: '🪡', v: 3, rare: 1, kind: 'forage', sell: 200 }
+  };
+  var MAT_KEYS = Object.keys(MATS), BASE_KEYS = MAT_KEYS.filter(function (k) { return !MATS[k].rare; }), RARE_KEYS = MAT_KEYS.filter(function (k) { return MATS[k].rare; });
+  var OLD2NEW = {};
+  [['rice', 'rice wheat flour'], ['veg', 'cabbage radish cucumber eggplant taro corn tea melon pear berry chestnut mushroom seaweed'],
+   ['egg', 'milk duck_egg'], ['fish', 'fish_crucian fish_carp fish_grass fish_mandarin fish_gold fish_shad fish_puffer fish_koi crab shrimp squid lobster fish_croaker fish_hairtail fish_bream meat_chicken meat_duck meat_pork meat_beef meat_mutton duck_fat starfish'],
+   ['wood', 'bamboo resin reed'], ['stone', 'ore_copper ore_iron coal clay salt shell'], ['cloth', 'wool cotton'],
+   ['flower', 'bug_butterfly bug_dragonfly bug_cricket bug_firefly'], ['herb', 'truffle'], ['jade', 'ore_jade'], ['pearl', 'coral fish_dragon']
+  ].forEach(function (p) { p[1].split(' ').forEach(function (k) { if (k !== p[0]) OLD2NEW[k] = p[0]; }); });
+  function matOf(k) { return OLD2NEW[k] || k; }
+  function isMat(k) { return !!MATS[k]; }
+  function matPts(k) { return MATS[k] ? MATS[k].v : 0; }
+  MAT_KEYS.forEach(function (k) { if (k === 'wood' || k === 'stone') return; var m = MATS[k]; GOODS[k] = { name: m.name, sell: m.sell, kind: m.kind, mat: 1 }; });
+  Object.keys(OLD2NEW).forEach(function (k) { if (GOODS[k]) GOODS[k].old = OLD2NEW[k]; });
+  /* 一包東西（{ 物品: 數量 }）換成新材料，同樣的合併 */
+  function remapNeed(o) { var r = {}; Object.keys(o || {}).forEach(function (k) { var m = matOf(k); r[m] = (r[m] || 0) + o[k]; }); return r; }
+  function remapList(L) { var out = []; (L || []).forEach(function (k) { var m = matOf(k); if (out.indexOf(m) < 0) out.push(m); }); return out; }
+  var GOOD_KEYS = Object.keys(GOODS).filter(function (k) { return !GOODS[k].old; });   /* 舊的細分物品不再出現在清單裡（名字留著給舊訊息用） */
   /* 🔮 智能合成做出來的新東西（存在 S.inventions），讀檔時登記成可以放背簍、賣、送、吃的物品 */
   /* 發明＝一樣物品＋好幾個配方：{ id, name, ic, desc, kind, sell, stam, iconEn, recipes: [{ need, out }] }（舊存檔的單一配方在 migrate 轉過來） */
   function regInvention(x) {
@@ -981,7 +1008,7 @@
   var TOOLS = { hoe: { name: '鋤頭', ic: '⛏' }, can: { name: '水壺', ic: '💧' }, axe: { name: '斧頭', ic: '🪓' }, pick: { name: '十字鎬', ic: '🔨' }, rod: { name: '釣竿', ic: '🎣' }, net: { name: '捕蟲網', ic: '🦋' } };
   var TOOL_KEYS = Object.keys(TOOLS);
   var TOOL_TIER = ['沒有', '基本', '銅', '鐵', '玉'];
-  var TOOL_UP = { 2: { ore: 'ore_copper', n: 5, money: 1000 }, 3: { ore: 'ore_iron', n: 5, money: 3000 }, 4: { ore: 'ore_jade', n: 3, money: 8000 } };
+  var TOOL_UP = { 2: { ore: 'stone', n: 15, money: 1000 }, 3: { ore: 'stone', n: 30, money: 3000 }, 4: { ore: 'jade', n: 3, money: 8000 } };   /* 新版材料：銅鐵礦併成石、玉礦改玉石 */
   var DEBRIS_TOOL = { stump: 'axe', rock: 'pick', stone: 'pick', branch: 'axe' };   /* 徒手只能拔草（Alsea 2026-12-01） */
   var AREA_N = [1, 1, 3, 6, 9];
   function toolLv(k) { return (S.tools && S.tools[k]) || 0; }
@@ -1028,7 +1055,7 @@
     var seeds = CROP_KEYS.filter(function (k) { return S.seeds[k] > 0; }).map(function (k) { return '<span class="bagi">' + CROPS[k].name + '種子 <b>' + S.seeds[k] + '</b></span>'; }).join('');
     var head = '<div class="bagtop"><div><small>身上的錢</small><b class="num">' + fmtMoney(S.money) + '</b></div>' + (S.debt > 0 ? '<div class="debtbox"><small>欠鎮長府</small><b class="num">' + fmtMoney(S.debt) + '</b></div>' : '') + (S.loan ? '<div class="debtbox"><small>欠錢夫人' + (loanLeft() < 0 ? '（逾期）' : '（剩 ' + loanLeft() + ' 天）') + '</small><b class="num">' + fmtMoney(S.loan.owe) + '</b></div>' : '') + (S.shipped ? '<div><small>明早入帳</small><b class="num">' + fmtMoney(S.shipped) + '</b></div>' : '') + '</div>' +
       '<h3>材料</h3><div class="bagl"><button type="button" class="bagi info" data-info="wood">🪵 木料 <b>' + S.mat.wood + '</b></button><button type="button" class="bagi info" data-info="stone">🪨 石料 <b>' + S.mat.stone + '</b></button><button type="button" class="bagi info" data-info="grass">🌿 草料 <b>' + S.mat.grass + '</b></button></div><p class="pr">點一下東西，看哪裡拿、能做什麼。</p>' +
-      '<h3>背簍</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
+      '<h3>背簍（' + bagSlots() + '／' + BAG_SLOTS + ' 格）</h3><div class="bagl">' + (items || '<span class="pr">空的</span>') + '</div>' +
       (seeds ? '<h3>種子</h3><div class="bagl">' + seeds + '</div>' : '') + fieldHtml();
     showPanel('<h2>🎒 背包</h2>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + head + '<div class="btns">' + (toolLv('rod') ? '<button type="button" data-autofish="1">🎣 釣魚：' + (autoFish() ? '自動 ✅' : '手動拉竿') + '</button>' : '') + '<button type="button" data-autoall="1">⟳ 一鍵播種：' + (S.autoAll === false ? '只種手上這種' : '自動種完 ✅') + '</button></div><details class="tip"><summary>❓</summary><p class="pr">一鍵播種「自動種完」：手上那種先種，用完換身上最多的下一種，種到沒空田或沒種子；「只種手上這種」：照下方 🌱 選的種。自己點田一律只種手上那種。</p></details>' + '<h3>工具</h3><p class="pr">點田、樹樁、石頭、河邊、蟲子，會自動用對的工具。</p>' + TOOL_KEYS.map(function (k) {
       var lv = toolLv(k), mk = '';
@@ -1040,7 +1067,7 @@
   var SMITH_Q = [
     { mat: 'stone', n: 10, ask: '爐子冷了好幾年，裂了好幾道縫……能幫我找 10 塊石料補爐子嗎？', done: '好石頭！爐子補好了！' },
     { mat: 'wood', n: 15, ask: '爐子補好了，可是沒柴燒呀。15 塊木料，拜託啦！', done: '柴火夠了！今晚就生火！' },
-    { ore: 'ore_copper', n: 3, ask: '最後一步！給我 3 塊銅礦，我試打一把，看看手藝生疏了沒。', done: '' }
+    { mat: 'stone', n: 5, ask: '最後一步！再給我 5 塊好石頭墊砧座，我試打一把，看看手藝生疏了沒。', done: '' }
   ];
   /* 工具升級（Alsea 2026-12-01）：開局就有整套基本款；升級要親自去店裡——釣竿、捕蟲網找木匠公輸妍，其他找鐵匠鐵英姊 */
   var TOOL_BY = { rod: 'carpenter', net: 'carpenter' };
@@ -1053,8 +1080,8 @@
       if (S.toolSend && S.toolSend.k === k) return '<div class="row"><span class="nm">📦 ' + TOOL_TIER[S.toolSend.lv] + TOOLS[k].name + '<br><span class="pr">' + nm + '打造中，明天早上送到妳家</span></span></div>';
       if (!lv) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOLS[k].name + '<br><span class="pr">還沒有' + TOOLS[k].name + '，拿到以後才能升級</span></span></div>';   /* 男主角試玩：第 3 天還沒有釣竿就能付錢升級，很怪 */
       if (lv >= 4) return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' 玉' + TOOLS[k].name + '<br><span class="pr">已經是最好的了！' + toolEffect(k, 4) + '</span></span></div>';
-      var c = smithCost(Math.max(1, lv) + 1, who), ok = (S.bag[c.ore] || 0) >= c.n && S.money >= c.money;
-      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[Math.max(1, lv)] + ' → ' + TOOL_TIER[Math.max(1, lv) + 1] + TOOLS[k].name + '<br><span class="pr">' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, Math.max(1, lv) + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok && !S.toolSend ? '' : ' disabled') + '>打造</button></div>';
+      var c = smithCost(Math.max(1, lv) + 1, who), ok = haveOf(c.ore) >= c.n && S.money >= c.money;
+      return '<div class="row"><span class="nm">' + TOOLS[k].ic + ' ' + TOOL_TIER[Math.max(1, lv)] + ' → ' + TOOL_TIER[Math.max(1, lv) + 1] + TOOLS[k].name + '<br><span class="pr">' + matName(c.ore) + ' ' + haveOf(c.ore) + '／' + c.n + '・' + fmtMoney(c.money) + '・' + toolEffect(k, Math.max(1, lv) + 1) + '</span></span><button type="button" data-smithup="' + k + '"' + (ok && !S.toolSend ? '' : ' disabled') + '>打造</button></div>';
     }).join('');
   }
   function smithBody() {
@@ -1088,9 +1115,9 @@
     if ((who === 'smith' && !S.smith) || lv >= 4) return openNpc(who);
     if (S.toolSend) return openNpc(who, S.toolSend.k === k ? '這把我正在弄呢，明早就送去妳家！' : (toolBy(S.toolSend.k) === who ? '我手上還有妳的' : nm === '鐵英姊' ? '公輸妍那邊還在弄妳的' : '鐵英姊那邊還在打妳的') + TOOLS[S.toolSend.k].name + '，一次一把喔！明天再拿來吧。');
     var c = smithCost(lv + 1, who);
-    if ((S.bag[c.ore] || 0) < c.n || S.money < c.money) return openNpc(who, '材料還不夠喔！');
+    if (haveOf(c.ore) < c.n || S.money < c.money) return openNpc(who, '材料還不夠喔！');
     /* 升級要一天：今天照常用舊的，明天早上送到妳家 */
-    S.bag[c.ore] -= c.n; S.money -= c.money; S.toolSend = { k: k, lv: lv + 1, day: S.day }; refreshHud(); cloudSave('force');
+    spendOf(c.ore, c.n); S.money -= c.money; S.toolSend = { k: k, lv: lv + 1, day: S.day }; refreshHud(); cloudSave('force');
     openNpc(who, who === 'carpenter' ? ['交給我，竿身換好料、再包一圈銅，明早送去！', '好鐵配好竹，今晚就弄好，明早送過去。', '玉的？……行，我慢慢磨，明天早上一定到。'][lv - 1] : ['交給我！今晚就開爐，明天一早送到妳家！', '好料子！今晚打個通宵，明早就送過去！', '玉的啊……這可要慢工細活。放心，明天早上一定送到！'][lv - 1]);
   }
 
@@ -1120,8 +1147,8 @@
     1: { name: '茅草屋', w: 3, h: 3, door: 3, desc: '遮風避雨的小茅屋。' },
     2: { name: '瓦房', w: 4, h: 3, door: 3, wood: 30, stone: 20, money: 800, desc: '青瓦白牆，屋內變大，多一個儲物箱。' },
     3: { name: '三合院', w: 6, h: 3, door: 4, wood: 60, stone: 50, money: 8000, desc: '三面屋舍圍著小院子，屋內寬敞很多。體力上限 +10。' },
-    4: { name: '四合院', w: 8, h: 4, door: 5, wood: 100, stone: 80, money: 30000, ore: 'ore_iron', oreN: 5, desc: '氣派的四合院，佔地更大。體力上限再 +10、聲望 +5。' },
-    5: { name: '府邸', w: 10, h: 4, door: 6, wood: 160, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '桃源鎮最氣派的府邸，石獅鎮門。體力上限再 +10、聲望 +10、人口 +50。' }
+    4: { name: '四合院', w: 8, h: 4, door: 5, wood: 100, stone: 80, money: 30000, desc: '氣派的四合院，佔地更大。體力上限再 +10、聲望 +5。' },
+    5: { name: '府邸', w: 10, h: 4, door: 6, wood: 160, stone: 120, money: 100000, ore: 'jade', oreN: 3, desc: '桃源鎮最氣派的府邸，石獅鎮門。體力上限再 +10、聲望 +10、人口 +50。' }
   };
   var HOUSE_MAX = 5;
   function houseOf(lv) { return HOUSES[Math.max(1, Math.min(HOUSE_MAX, lv || 1))]; }
@@ -1132,10 +1159,10 @@
     var deal = typeof S !== 'undefined' && S ? dealRate('carpenter') : 0;
     return { wood: Math.ceil((H2.wood || 0) * half), stone: Math.ceil((H2.stone || 0) * half), money: Math.ceil((H2.money || 0) * half * (1 - deal)), ore: H2.ore, oreN: H2.oreN || 0 };
   }
-  function upOk(c) { return S.mat.wood >= c.wood && S.mat.stone >= c.stone && S.money >= c.money && (!c.ore || (S.bag[c.ore] || 0) >= c.oreN); }
+  function upOk(c) { return S.mat.wood >= c.wood && S.mat.stone >= c.stone && S.money >= c.money && (!c.ore || haveOf(c.ore) >= c.oreN); }
   function upCostHtml(c) {
     var sp = function (lack, t) { return '<span class="' + (lack ? 'lack' : '') + '">' + t + '</span>'; };
-    return '<div class="cost">' + sp(S.mat.wood < c.wood, '木料 ' + S.mat.wood + '／' + c.wood) + sp(S.mat.stone < c.stone, '石料 ' + S.mat.stone + '／' + c.stone) + sp(S.money < c.money, fmtMoney(S.money) + '／' + fmtMoney(c.money)) + (c.ore ? sp((S.bag[c.ore] || 0) < c.oreN, GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.oreN) : '') + '</div>';
+    return '<div class="cost">' + sp(S.mat.wood < c.wood, '木料 ' + S.mat.wood + '／' + c.wood) + sp(S.mat.stone < c.stone, '石料 ' + S.mat.stone + '／' + c.stone) + sp(S.money < c.money, fmtMoney(S.money) + '／' + fmtMoney(c.money)) + (c.ore ? sp(haveOf(c.ore) < c.oreN, matName(c.ore) + ' ' + haveOf(c.ore) + '／' + c.oreN) : '') + '</div>';
   }
   /* ---------- 裝飾：木匠鋪買家具、種子鋪買花木，在家裡或農場空地擺放（雅致度讓每天早上多一點體力） ---------- */
   var DECOR = {
@@ -1472,6 +1499,7 @@
     { id: 'lotA', x: 17, y: 8, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
     { id: 'lotB', x: 22, y: 6, w: 3, h: 3, label: '空攤', wall: '#e3d9c4', lot: true },
     { id: 'mayor', x: 25, y: 1, w: 7, h: 5, label: '鎮長府', wall: '#f2ead6' },
+    { id: 'store', x: 33, y: 6, w: 3, h: 3, label: '村倉庫', wall: '#e8dcc0' },   /* 新版：全村共用倉庫，司徒雪記帳（還沒有建築圖，先畫成木造屋） */
     { id: 'smith', x: 36, y: 8, w: 4, h: 4, label: '鐵匠鋪', wall: '#d9cbb0', smith: true },
     { id: 'carpenter', x: 43, y: 8, w: 5, h: 4, label: '公輸木匠鋪', wall: '#e6d6b8' },
     { id: 'lotC', x: 51, y: 8, w: 4, h: 4, label: '空鋪', wall: '#e3d9c4', lot: true },
@@ -1487,7 +1515,6 @@
     /* 北排店與店之間 */
     { x: 6, y: 8, w: 3, h: 4, v: 0 }, { x: 14, y: 8, w: 3, h: 4, v: 1 }, { x: 40, y: 8, w: 3, h: 4, v: 2 }, { x: 48, y: 8, w: 3, h: 4, v: 0 }, { x: 55, y: 8, w: 2, h: 4, v: 1 },
     /* 鎮長府兩旁、廣場北邊 */
-    { x: 33, y: 6, w: 3, h: 3, v: 2 },
     /* 北排後面一整排（屋頂連綿） */
     { x: 1, y: 2, w: 4, h: 4, v: 1 }, { x: 5, y: 2, w: 3, h: 4, v: 0 }, { x: 8, y: 2, w: 4, h: 4, v: 2 }, { x: 12, y: 2, w: 3, h: 4, v: 3 }, { x: 15, y: 2, w: 4, h: 4, v: 0 }, { x: 19, y: 2, w: 4, h: 4, v: 2 },
     { x: 33, y: 2, w: 4, h: 4, v: 0 }, { x: 37, y: 2, w: 3, h: 4, v: 1 }, { x: 40, y: 2, w: 4, h: 4, v: 2 }, { x: 44, y: 2, w: 3, h: 4, v: 0 }, { x: 47, y: 2, w: 4, h: 4, v: 3 }, { x: 51, y: 2, w: 3, h: 4, v: 2 }, { x: 54, y: 2, w: 3, h: 4, v: 0 },
@@ -1688,7 +1715,8 @@
     im.src = src;
   }
   var ITEM_PIC = {}; ['bamboo', 'clay', 'coal', 'flower', 'pear', 'honey', 'silk', 'resin', 'reed', 'berry', 'chestnut', 'k_basket', 'k_flute', 'k_fan', 'k_bowl', 'k_teapot', 'k_candle', 'k_lantern', 'k_wreath', 'k_sachet', 'k_hanky', 'k_sandal', 'k_rouge', 'h_pearp', 'h_chick2', 'h_jam', 'h_htea', 'h_roastc', 'cabbage', 'radish', 'cucumber', 'eggplant', 'rice', 'taro', 'corn', 'tea', 'melon', 'wheat', 'cotton', 'flour', 'h_bun', 'h_noodle', 'h_dumpling', 'h_xlb', 'egg', 'milk', 'wool', 'meat_chicken', 'herb', 'mushroom', 'cloth', 'fish_crucian', 'fish_carp', 'fish_grass', 'fish_mandarin', 'fish_gold', 'fish_shad', 'fish_puffer', 'fish_koi', 'fish_dragon', 'ore_copper', 'ore_iron', 'ore_jade', 'bug_butterfly', 'bug_dragonfly', 'bug_cricket', 'h_fegg', 'h_eggrice', 'h_eggpl', 'h_drum', 'h_corncb', 'h_congee', 'h_csoup', 'h_mush', 'm_popcorn', 'm_pickle', 'm_milktea', 'm_eggtart', 'm_hotpot', 'm_soap', 'm_sweater', 'm_sushi', 'duck_fat', 'meat_duck', 'h_rduck', 'h_gduck', 'h_dcong', 'duck_egg', 'h_salte', 'meat_pork', 'meat_beef', 'meat_mutton', 'truffle', 'h_hongshao', 'h_dongpo', 'h_beefnoodle', 'h_mutpot', 'h_truffchick', 'salt', 'shell', 'coral', 'seaweed', 'starfish', 'crab', 'shrimp', 'fish_croaker', 'fish_hairtail', 'fish_bream', 'squid', 'lobster', 'h_saltchick', 'h_pickle', 'h_saltfish', 'h_crab', 'h_kelpsoup', 'k_chime', 'k_hairpin', 'h_lobtonic', 'h_truftonic', 'h_coraltonic', 'h_dragontonic', 'bug_firefly', 'm_zongzi', 'm_mooncake', 'f_tangyuan', 'f_qiaoguo', 'f_laba', 'f_niangao', 'tool_hoe', 'tool_can', 'tool_axe', 'tool_pick', 'tool_rod', 'tool_net', 'h_shuangpi', 'h_hcake', 'k_quilt'].forEach(function (k) { ITEM_PIC[k] = 1; });
-  function picKey(k) { var t = /^[tu]_/.test(k) && TOOLS[k.slice(2)] ? 'tool_' + k.slice(2) : ''; return t && ITEM_PIC[t] ? t : k; }
+  var PIC_ALIAS = { veg: 'cabbage', fish: 'fish_carp', jade: 'ore_jade' };   /* 新版材料先借舊圖 */
+  function picKey(k) { if (PIC_ALIAS[k]) return PIC_ALIAS[k]; var t = /^[tu]_/.test(k) && TOOLS[k.slice(2)] ? 'tool_' + k.slice(2) : ''; return t && ITEM_PIC[t] ? t : k; }
   function itemPic(k, small) {
     var e = /^[tu]_/.test(k) && TOOLS[k.slice(2)] ? TOOLS[k.slice(2)].ic : itemIc(k);
     k = picKey(k);
@@ -1697,17 +1725,15 @@
     /* 固定物品也是圖鑑卡（2026-11-30）：工具沿用舊的去背圖，套同一個框＋羊皮紙底（itool） */
     return '<img class="' + (small ? 'ni ' : '') + 'icard' + (/^tool_/.test(k) ? ' itool' : '') + '" src="' + (SRC['item_' + k] || ROOT + 'icons/i_' + k + '.webp') + '" alt="' + e + '" onerror="this.outerHTML=this.alt">';
   }
+  MAT_KEYS.forEach(function (k) { if (!ITEM_IC[k]) ITEM_IC[k] = MATS[k].ic; });
   function itemIc(k) { return ITEM_IC[k] || ITEM_IC_X[k] || (GOODS[k] ? GOODS[k].name.charAt(0) : '❔'); }
-  function haveOf(k) { return k === 'wood' ? S.mat.wood : k === 'stone' ? S.mat.stone : (S.bag[k] || 0); }
-  function spendOf(k, n) { if (k === 'wood') S.mat.wood -= n; else if (k === 'stone') S.mat.stone -= n; else S.bag[k] -= n; }
+  function haveOf(k) { k = matOf(k); return k === 'wood' ? S.mat.wood : k === 'stone' ? S.mat.stone : (S.bag[k] || 0); }
+  function matName(k) { k = matOf(k); return MATS[k] ? MATS[k].name : GOODS[k] ? GOODS[k].name : k; }
+  function spendOf(k, n) { k = matOf(k); if (k === 'wood') S.mat.wood -= n; else if (k === 'stone') S.mat.stone -= n; else S.bag[k] -= n; }
   /* 全部能合成的東西：工具（基本款）、布料、家常菜、現代配方（要先在灶台研究） */
   function craftList() {
     var L = [];
-    /* 工具不在這裡做：開局就有整套，升級親自去木匠鋪／鐵匠鋪（Alsea 2026-12-01） */
-    L.push({ id: 'cloth', cat: 'tool', name: '萬能布料', ic: '🧵', need: { wool: 3 }, out: 1, known: true });
-    L.push({ id: 'cloth_c', give: 'cloth', cat: 'tool', name: '萬能布料（棉）', ic: '🧵', need: { cotton: 3 }, out: 1, known: true });
-    L.push({ id: 'flour', cat: 'food', name: '麵粉', ic: '🥣', need: { wheat: 2 }, out: 1, known: true });
-    L.push({ id: 'meat_duck', cat: 'food', name: '處理胖鴨→鴨肉', ic: '🍖', need: { duck_fat: 1 }, out: 3, known: (S.bag.duck_fat || 0) > 0 || (S.bag.meat_duck || 0) > 0 || !!(S.known && S.known.meat_duck) });
+    /* 工具不在這裡做：開局就有整套，升級親自去木匠鋪／鐵匠鋪（Alsea 2026-12-01）。布、麵粉、鴨肉這些中間材料新版併進基礎材料了 */
     Object.keys(HOME_DISHES).forEach(function (k) { var r = HOME_DISHES[k]; L.push({ id: 'h_' + k, cat: 'food', name: r.name, ic: itemIc('h_' + k), need: r.need, out: 1, known: !!(S.known && S.known['h_' + k]) }); });
     Object.keys(HANDCRAFTS).forEach(function (k) { var r = HANDCRAFTS[k]; L.push({ id: 'k_' + k, cat: 'hand', name: r.name, ic: itemIc('k_' + k), need: r.need, out: 1, known: !!(S.known && S.known['k_' + k]) }); });
     (S.inventions || []).forEach(function (x) {
@@ -2165,7 +2191,7 @@
     dragon: { h: '🫔 帶吃的給龍舟隊加油', who: 'smith', ok: function (g) { return g.kind === 'dish'; }, best: ['m_zongzi', 'h_dragontonic', 'h_hongshao', 'h_mutpot'], say: ['划手們吃完拍拍肚子：「有力氣了！」', '划手們吃得一乾二淨，嗓門都大了。', '划手們捧著碗大喊：「吃了這個，今天非拿頭名不可！」'] },
     qixi: { h: '🧵 帶手工參加乞巧比巧', who: 'seed', ok: function (g, k) { return g.kind === 'craft' || k === 'silk'; }, best: ['k_sachet', 'k_hanky', 'k_quilt', 'silk', 'k_hairpin'], say: ['姑娘們傳著看：「手真巧呢。」', '大家圍過來看妳的手工，直說要拜妳為師。', '比巧的姑娘們全都服了，織女娘娘也要誇妳一句巧手！'] },
     moon: { h: '🌾 帶收成參加豐收評比', who: 'ranch', ok: function (g, k) { return g.kind === 'crop' || g.kind === 'animal' || ['honey', 'chestnut', 'pear', 'm_mooncake'].indexOf(k) >= 0; }, best: ['melon', 'm_mooncake', 'honey', 'rice', 'chestnut'], say: ['評審掂了掂：「不錯，今年辛苦了。」', '評審嚐了一口直點頭：「這收成，看得出用心。」', '評審舉起來給大家看：「今年的豐收頭名，就是她！」'] },
-    laba: { h: '🥣 帶食材加進臘八粥', who: 'doctor', ok: function (g, k) { return ['rice', 'chestnut', 'taro', 'berry', 'honey', 'corn', 'wheat', 'pear', 'herb', 'flour'].indexOf(k) >= 0; }, best: ['chestnut', 'honey', 'berry', 'rice'], say: ['白芷把它倒進大鍋：「多一樣，就多一分暖。」', '白芷攪了攪大鍋：「這樣熬出來更香了，謝謝妳。」', '白芷嚐了一口，難得笑開了：「今年的臘八粥，是我熬過最好的一鍋。」'] },
+    laba: { h: '🥣 帶食材加進臘八粥', who: 'doctor', ok: function (g, k) { return ['rice', 'veg', 'chestnut', 'taro', 'berry', 'honey', 'corn', 'wheat', 'pear', 'herb', 'flour'].indexOf(k) >= 0; }, best: ['chestnut', 'honey', 'berry', 'rice'], say: ['白芷把它倒進大鍋：「多一樣，就多一分暖。」', '白芷攪了攪大鍋：「這樣熬出來更香了，謝謝妳。」', '白芷嚐了一口，難得笑開了：「今年的臘八粥，是我熬過最好的一鍋。」'] },
     eve: { h: '🍲 帶一道菜上年夜飯', who: '', ok: function (g) { return g.kind === 'dish'; }, best: ['f_niangao', 'h_dumpling', 'h_hongshao', 'h_dongpo', 'h_crab'], say: ['菜一上桌，大家就動筷子了。', '大家吃得直說好，盤子很快就見底了。', '這道菜一端上桌，全桌都叫好：「年年有餘、步步高升！」'] }
   };
   function festBringTier(fk, k) { var b = FEST_BRING[fk], g = GOODS[k]; if (!b || !g) return 0; if (b.best.indexOf(k) >= 0) return 3; return !b.ok(g, k) ? 0 : g.sell >= 300 ? 2 : 1; }
@@ -2296,7 +2322,7 @@
     if (newYearGoal() && (!st.step || st.step === 'c1_wait')) return '參加新春節慶（到鎮上廣場中間的節慶攤，領鎮長的紅包）';
     switch (st.step) {
       case 'c1_find': return '去醉月酒館打聽消息';
-      case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到醉月酒館）';
+      case 'c1_food': return '燕紅綾要的：魚 ' + Math.min(3, fishCount()) + '／3、菜 ' + Math.min(2, S.bag.veg || 0) + '／2（交到醉月酒館）';
       case 'c2_debt': return '到鎮長府先還 3 貫安家錢，表示妳想留下（已還 ' + fmtMoney(Math.min(DEBT_C2, Math.max(0, 10000 - S.debt))) + '／' + fmtMoney(DEBT_C2) + '）';
       case 'c2_shop': return '到鎮上的空鋪面開第一家店（鋪面錢可以先賒）';
       case 'c3_wait': return '店開張了！把貨上架，看看鎮上的反應（約 ' + storyDaysLeft(st.at) + ' 天後）';
@@ -2387,7 +2413,7 @@
   /* 第一章要魚：釣竿三步（新手試玩：不知道木料、釣竿、魚從哪來） */
   function rodHelp() {
     return '<ol class="steps">' +
-      '<li>走到農場的河邊或海邊，點水面就會釣魚</li>' + ((S.bag.cabbage || 0) < 2 ? '<li>青菜：田裡的青菜收成後<b>先別賣掉</b></li>' : '') + '</ol>';
+      '<li>走到農場的河邊或海邊，點水面就會釣魚</li>' + ((S.bag.veg || 0) < 2 ? '<li>菜：田裡的青菜收成後<b>先別賣掉</b></li>' : '') + '</ol>';
   }
   /* 還 3 貫的這段：怎麼賺、順便可以做什麼（新手試玩：只剩還債時不知道要幹嘛） */
   function debtHelp() {
@@ -2467,12 +2493,12 @@
       { who: 'hongling', t: '（擱下酒碗，上下打量妳）……膽子倒不小，敢直接走到我面前討人情。' },
       { who: 'hongling', t: '想請我出手？先說好——我已經三天沒吃上一頓像樣的飯了。' },
       { who: 'hongling', mood: 'laugh', t: '去弄點吃的來：魚三條、青菜兩把。吃飽了，什麼都好說。' }
-    ], function () { st.step = 'c1_food'; gstate('hongling').met = true; showPanel('<h2>📜 燕紅綾要的</h2><p>魚 3 條、青菜 2 把，帶到醉月酒館給她。</p>' + rodHelp() + '<div class="btns"><button class="main" type="button" data-close>知道了</button></div>', true); });
+    ], function () { st.step = 'c1_food'; gstate('hongling').met = true; showPanel('<h2>📜 燕紅綾要的</h2><p>魚 3 條、菜 2 把，帶到醉月酒館給她。</p>' + rodHelp() + '<div class="btns"><button class="main" type="button" data-close>知道了</button></div>', true); });
   }
   function storyC1Feed() {
     var st = story(), need = 3;
     GOOD_KEYS.forEach(function (k) { if (need > 0 && GOODS[k].kind === 'fish') { var q = Math.min(need, S.bag[k] || 0); S.bag[k] -= q; need -= q; } });
-    S.bag.cabbage -= 2;
+    S.bag.veg -= 2;
     cutscene([
       { who: 'hongling', mood: 'laugh', t: '（三兩口把烤魚啃得只剩骨頭）唔，烤得香！這頓飯，我記下了。' },
       { who: 'narr', t: '三天後，縣衙的差役果然來了，領頭的抖開一張告示。三娘比他們早到一步，提著木棍擋在田埂上。' },
@@ -2848,7 +2874,7 @@
       shipped: 0, plots: plots, debris: debris, houseLv: 1, upgradePending: false, map: 'house', pos: { x: 3, y: 4 } };
   }
   function localKey() { return SAVE_KEY + (CLOUD.name ? ':' + CLOUD.name : ''); }
-  function save() { try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch (e) { /* 無痕或封鎖儲存時略過 */ } }
+  function save() { bagFix(true); try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch (e) { /* 無痕或封鎖儲存時略過 */ } }
   function load() {
     try { var raw = localStorage.getItem(localKey()); if (raw) return migrate(JSON.parse(raw)); } catch (e) { /* 讀不到就重新開始 */ }
     return null;
@@ -2963,6 +2989,22 @@
     if (!d.loveD || typeof d.loveD !== 'object' || Array.isArray(d.loveD)) d.loveD = {};   /* 戀人日常（早餐、小禮物冷卻、吃醋）；舊存檔沒有就從空的開始 */
     if (d.quests && !Array.isArray(d.quests.list)) d.quests = null;
     d.mat = d.mat || {}; ['wood', 'stone', 'grass'].forEach(function (k) { if (typeof d.mat[k] !== 'number') d.mat[k] = 0; });
+    /* 新版材料（2026-12-02）：舊的細分物品換成 8 種基礎＋5 種稀有；雞窩的蛋、待收的動物產物搬進倉庫。存檔 key 不變、進度不重來 */
+    if (!d.store || typeof d.store !== 'object' || Array.isArray(d.store)) d.store = {};
+    var mv = function (box, k, n) { var m = OLD2NEW[k] || k; n = Math.max(0, Math.floor(Number(n) || 0)); if (!n || !MATS[m]) return; if (box === 'bag' && (m === 'wood' || m === 'stone')) d.mat[m] += n; else if (box === 'bag') d.bag[m] = (d.bag[m] || 0) + n; else d.store[m] = Math.min(STORE_CAP, (d.store[m] || 0) + n); };
+    Object.keys(d.bag).forEach(function (k) { if (!OLD2NEW[k]) return; var n = d.bag[k]; delete d.bag[k]; mv('bag', k, n); });
+    Object.keys(d.store).forEach(function (k) { var n = Math.floor(Number(d.store[k]) || 0); if (!MATS[k] || n <= 0) delete d.store[k]; else d.store[k] = Math.min(STORE_CAP, n); });
+    if (!d.storeDay || typeof d.storeDay !== 'object' || typeof d.storeDay.day !== 'number') d.storeDay = null;
+    if (!d.matV) {
+      d.matV = 1;
+      if (d.nest > 0) { mv('store', 'egg', d.nest); d.nest = 0; }
+      d.animals.forEach(function (a) { if (a.ready && ANIMALS[a.kind]) { mv('store', ANIMALS[a.kind].product, 1); a.ready = false; } });
+      d.quests = null;   /* 委託重抽，改要新材料 */
+      if (d.gen && typeof d.gen === 'object') Object.keys(d.gen).forEach(function (id) { var st = d.gen[id]; if (st && st.know && typeof st.know === 'object') { var kn = {}; Object.keys(st.know).forEach(function (k) { kn[matOf(k)] = st.know[k]; }); st.know = kn; } });
+      if (d.shops && typeof d.shops === 'object') Object.keys(d.shops).forEach(function (l) { var sh = d.shops[l]; if (sh && sh.stock) sh.stock = remapNeed(sh.stock); });
+      if (d.keep && typeof d.keep === 'object') d.keep = remapNeed(d.keep);
+      (d.inventions || []).forEach(function (x) { (x.recipes || []).forEach(function (r) { r.need = remapNeed(r.need); }); });
+    }
     if (!d.debris || typeof d.debris !== 'object') d.debris = {};
     Object.keys(f.plots).forEach(function (k) { if (!d.plots[k] || typeof d.plots[k] !== 'object') d.plots[k] = f.plots[k]; });
     Object.keys(d.plots).forEach(function (k) { var pl = d.plots[k]; if (!pl || typeof pl !== 'object') { delete d.plots[k]; return; } if (pl.crop && !CROPS[pl.crop]) { pl.crop = null; pl.age = 0; } pl.age = Math.max(0, Number(pl.age) || 0); });   /* 不認得的作物（改名、拿掉）清成空田，不然換日會當掉、天數卡住 */
@@ -3323,7 +3365,10 @@
     if (S.upgradePending) { S.houseLv = Math.min(HOUSE_MAX, S.houseLv + 1); S.upgradePending = false; built = true; if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10; buildAll(); clearUnderBuildings(); }
     var income = S.shipped; S.money += income; S.shipped = 0;
     var shopNotes = shopsMorning(), rentNote = rentMorning(); if (rentNote) shopNotes.push(rentNote);
-    var products = 0, prodNames = [], laid = 0, grown = [], hatched = 0, nestFull = false;
+    var storeNotes = storeMorning();
+    var products = 0, prodNames = [], laid = 0, grown = [], hatched = 0, nestFull = false, ate = 0;
+    /* 新版：動物不用餵，每天早上自己吃倉庫的菜（沒有菜就吃草料），產的東西直接放進倉庫 */
+    S.animals.forEach(function (a) { if (a.fed || !eatsFodder(a)) return; var st = storeOf(); if (st.veg > 0) { st.veg--; a.fed = true; ate++; } else if (S.mat.grass > 0) { S.mat.grass--; a.fed = true; } });
     S.animals.forEach(function (a) {
       var def = ANIMALS[a.kind];
       if (def.nofeed) a.fed = !def.seasons || def.seasons.indexOf(seasonIdx()) >= 0;   /* 蜂箱：春夏秋自己採蜜，冬天休息 */
@@ -3338,10 +3383,9 @@
       else if (!def.nofeed) a.love = Math.max(0, (a.love || 0) - 3);   /* 蜂箱冬天休息不算冷落 */
       if (a.petted) a.love = Math.min(100, a.love + 2);
       a.fed = false; a.petted = false;
-      if (a.ready) { products++; if (prodNames.indexOf(GOODS[def.product].name) < 0) prodNames.push(GOODS[def.product].name); }
+      if (a.ready) { a.ready = false; var pk = matOf(def.product); storeAdd(pk, 1); products++; if (prodNames.indexOf(MATS[pk].name) < 0) prodNames.push(MATS[pk].name); }
     });
-    if (S.nest + laid > NEST_MAX) nestFull = true;
-    S.nest = Math.min(NEST_MAX, S.nest + laid);
+    if (laid) { storeAdd('egg', laid); products += laid; if (prodNames.indexOf('蛋') < 0) prodNames.push('蛋'); }   /* 雞蛋也直接進倉庫，不用再去雞窩撿 */
     S.hatch = S.hatch.map(function (d) { return d - 1; });
     S.hatch.filter(function (d) { return d <= 0; }).forEach(function () {
       var nth = S.animals.filter(function (x) { return x.kind === 'chicken'; }).length + 1;
@@ -3380,7 +3424,8 @@
       (fainted ? '<p>熬夜太晚，昏倒在路邊……被鎮民抬到了白芷醫館。' + (faintFee ? '付了診金 ' + faintFee + ' 文，' : '') + '今天體力只剩 60。</p>' : '<p>睡得很飽，體力全滿（' + stamMax() + '）。</p>') + bedNote +
       (grew ? '<p>昨天澆過水的作物長大了 <b class="num">' + grew + '</b> 株。</p>' : '') + (function () { var n = Object.keys(S.plots).filter(function (k) { return plotReady(S.plots[k]); }).length; return n ? '<p>🧺 有 <b class="num">' + n + '</b> 株可以收成了！' + (Object.keys(S.shops || {}).length ? '收成後放進自己的店賣最划算，也可以賣給青禾種子鋪。' : '收成後拿到鎮上青禾種子鋪賣。') + '</p>' : ''; })() + '<p>田裡又冒出一些雜草。</p>' +
       (income ? '<p>以前出貨箱的錢入帳 <b class="num">' + fmtMoney(income) + '</b>。</p>' : '') +
-      (products ? '<p>🐾 動物有 <b class="num">' + products + '</b> 份產物可以收：' + prodNames.join('、') + '。</p>' : '') +
+      (products || ate ? '<p>🐾 動物吃了倉庫的菜 ' + ate + ' 份' + (products ? '，產了 <b class="num">' + products + '</b> 份' + prodNames.join('、') + '，都放進倉庫了' : '') + '。</p>' : '') +
+      storeNotes.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
       (S.nest ? '<p>🥚 雞窩有 <b class="num">' + S.nest + '</b>／' + NEST_MAX + ' 顆蛋' + (nestFull ? '<b style="color:var(--cinnabar)">（滿了，快去收！）</b>' : '') + '。</p>' : '') +
       (hatched ? '<p>🐣 <b>孵出了 ' + hatched + ' 隻小雞！</b>記得餵牠們長大。</p>' : '') +
       (grown.length ? '<p>🐔 ' + grown.join('、') + ' 長成大雞了，開始會下蛋！</p>' : '') +
@@ -3454,7 +3499,7 @@
     if (b.dataset.upgrade) {
       if (S.upgradePending || S.houseLv >= HOUSE_MAX) return;
       var uc0 = upCost(); if (!upOk(uc0)) return toast('材料不夠');
-      S.mat.wood -= uc0.wood; S.mat.stone -= uc0.stone; S.money -= uc0.money; if (uc0.ore) S.bag[uc0.ore] -= uc0.oreN; S.upgradePending = true;
+      S.mat.wood -= uc0.wood; S.mat.stone -= uc0.stone; S.money -= uc0.money; if (uc0.ore) spendOf(uc0.ore, uc0.oreN); S.upgradePending = true;
       refreshHud(); cloudSave('force');
       return showPanel('<h2>已經找好工匠</h2><p>今晚睡覺時開工，明天早上就會變成' + houseOf(S.houseLv + 1).name + '。</p><div class="btns"><button class="main" type="button" data-close>好</button></div>');
     }
@@ -3472,6 +3517,8 @@
     if (b.dataset.nest) return nestAct(b.dataset.nest);
     if (b.dataset.eat) return eatDish(b.dataset.eat);
     if (b.dataset.info) return openItemInfo(b.dataset.info);
+    if (b.dataset.stake) return storeTake(b.dataset.stake);
+    if (b.dataset.sput) return storePut(b.dataset.sput);
     if (b.dataset.bagback) return openTools();
     if (b.dataset.hcook) return cookHome(b.dataset.hcook);
     if (b.dataset.fodder) { var fc = Math.round(80 * (1 - dealRate('ranch'))); if (S.money < fc) return toast('錢不夠'); S.money -= fc; S.mat.grass += 10; refreshHud(); return openNpc('ranch', '草料 10 份，拿去餵牠們吧！'); }
@@ -3603,7 +3650,7 @@
     if (b.dataset.learn) return learnRecipe(b.dataset.learn);
     if (b.dataset.make) return makeRecipe(b.dataset.make);
     if (b.dataset.tech) return inventTech(b.dataset.tech);
-    if (b.dataset.cook) { if (!(S.bag.cabbage > 0)) return openKitchen('沒有青菜了。'); S.bag.cabbage--; S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 30); gainXp('craft', 1); refreshHud(); return openKitchen('熱騰騰的青菜粥，體力 +30。'); }
+    if (b.dataset.cook) { if (!(S.bag.veg > 0)) return openKitchen('沒有菜了。'); S.bag.veg--; S.stamina = Math.min(Math.max(100, S.stamina), S.stamina + 30); gainXp('craft', 1); refreshHud(); return openKitchen('熱騰騰的青菜粥，體力 +30。'); }
     if (b.dataset.lotbuy) return buyLot(b.dataset.lotbuy);
     if (b.dataset.stype) return pickShopType(b.dataset.stype);
     if (b.dataset.stypeset) {
@@ -3761,6 +3808,7 @@
     return L[Math.floor(Math.random() * L.length)];
   }
   function openNpc(id, say) {
+    if (id === 'store') return openStore();
     if (LOTS[id]) return openLot(id);
     if (!NPC[id]) return;
     var shut = shutText(id); if (shut) return showPanel('<h2>' + esc((TOWN_BUILDINGS.filter(function (b) { return b.id === id; })[0] || {}).label || '') + '</h2><p>' + shut + '</p><div class="btns"><button type="button" data-townmap="1"' + (debOn('seed') ? '' : ' hidden') + '>🗺 地圖</button><button class="main" type="button" data-close>好</button></div>');
@@ -3826,7 +3874,7 @@
     }
     if (['seed', 'ranch', 'carpenter', 'tavern'].indexOf(id) >= 0 || (id === 'smith' && S.smith)) body = haggleBtn(id, false) + body;
     var stp = story().step;
-    if (id === 'tavern' && stp === 'c1_food') body = '<div class="btns"><button class="main" type="button" data-storyact="c1"' + (fishCount() >= 3 && (S.bag.cabbage || 0) >= 2 ? '' : ' disabled') + '>把吃的交給燕紅綾（魚 ' + fishCount() + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）</button></div>' + body;
+    if (id === 'tavern' && stp === 'c1_food') body = '<div class="btns"><button class="main" type="button" data-storyact="c1"' + (fishCount() >= 3 && (S.bag.veg || 0) >= 2 ? '' : ' disabled') + '>把吃的交給燕紅綾（魚 ' + fishCount() + '／3、菜 ' + (S.bag.veg || 0) + '／2）</button></div>' + body;
     if (id === 'mayor' && stp === 'c3_tasting') body = '<div class="btns"><button class="main" type="button" data-storyact="c3"' + (modernFood() >= 5 ? '' : ' disabled') + '>舉辦試吃會（現代料理／飲品 ' + modernFood() + '／5）</button></div>' + body;
     if (id === 'mayor' && stp === 'c4_fight') body = '<div class="btns"><button class="main" type="button" data-storyact="c4">帶同伴去守店！</button></div>' + body;
     if (id === 'mayor' && (stp === 'c6_deeds' || stp === 'end')) body = deedRows() + body;
@@ -3922,6 +3970,7 @@
     if (been.beach) pool.push('shell', 'seaweed', 'fish_croaker');   /* 新手試玩：第一天就要貝殼，還不知道有海邊 */
     if (s === 2) pool.push('pear');
     if (S.known) Object.keys(S.known).forEach(function (k) { if (/^k_/.test(k) && GOODS[k]) pool.push(k); });
+    pool = pool.map(matOf).filter(function (k) { return k !== 'wood' && k !== 'stone' && GOODS[k]; });   /* 新版材料：委託只要新材料 */
     var list = [];
     for (var i = 0; i < 3; i++) {
       var k = pool[Math.floor(r() * pool.length)], n = 1 + Math.floor(r() * (GOODS[k].sell > 150 ? 2 : 4));
@@ -4037,7 +4086,7 @@
     }
     if (a.kind === 'bee') { if (!a.petted) { a.petted = true; if (q) q.heart = 2; } return toast(def.seasons.indexOf(seasonIdx()) < 0 ? '🐝 冬天蜜蜂縮在箱子裡休息，春天再釀蜜' : '🐝 蜜蜂嗡嗡進出，正在釀蜜（每兩天收一次）'); }
     if (!a.petted) { a.petted = true; if (q) q.heart = 2; toast((a.kind === 'silkworm' ? '輕輕看看' + a.name + '，牠們沙沙地吃著葉子' : '摸摸' + a.name + '，牠很開心') + '（好感 ' + (a.love || 0) + '）'); return; }
-    toast(a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '肚子餓了，在飼料槽放草料吧'));
+    toast(a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '今天還沒吃，明天早上會自己去吃倉庫的菜'));
   }
   function feedHome(home) {
     var all = S.animals.filter(function (a) { var d = ANIMALS[a.kind]; return (d.home === home || d.still === home) && !d.nofeed; });
@@ -5131,7 +5180,7 @@
   function sideRec(k) { S.side = S.side || {}; return S.side[k] || null; }
   function sideDone(k) { var r = sideRec(k); return !!(r && r.done); }
   function sideNight() { return S.minutes >= 1140 || S.minutes < 300; }
-  function sideGiveOk(q) { return !q.give || Object.keys(q.give).every(function (g) { return (S.bag[g] || 0) >= q.give[g]; }); }
+  function sideGiveOk(q) { return !q.give || Object.keys(q.give).every(function (g) { return haveOf(g) >= q.give[g]; }); }
   /* 心願出現了沒（好感、門檻都到了，前一個做完了，這個還沒完成） */
   function sideOpen(k) {
     var q = SIDE_Q[k], id = sideWho(k), st = gstate(id); if (!q || !CAST[id] || !st.met || affTier(st.aff) || sideDone(k)) return false;
@@ -5158,7 +5207,7 @@
   /* 進度一行字：還差什麼 */
   function sideNeed(k) {
     var q = SIDE_Q[k], id = sideWho(k), out = [];
-    if (q.give) Object.keys(q.give).forEach(function (g) { out.push((GOODS[g] ? GOODS[g].name : g) + ' ' + Math.min(q.give[g], S.bag[g] || 0) + '／' + q.give[g]); });
+    if (q.give) Object.keys(q.give).forEach(function (g) { out.push(matName(g) + ' ' + Math.min(q.give[g], haveOf(g)) + '／' + q.give[g]); });
     if (q.stat) out.push(q.statName + ' ' + Math.min(q.stat[1], sideStat(k)) + '／' + q.stat[1] + ' 把');
     if (q.hand) out.push(!inHand(id) ? '還沒牽手' : q.with && !inHand(q.with) ? '還要牽' + CAST[q.with].name : '牽著了・' + (handSpot() === q.hand ? (q.night && !sideNight() ? '等到晚上 7 點' : '到了') : '帶去' + HAND_SPOTS[q.hand][1]));
     return out.join('、');
@@ -5180,7 +5229,7 @@
     var q = SIDE_Q[k], id = sideWho(k); if (!sideReady(k)) return;
     var lines = q.lines.map(function (x) { return { who: x[0], t: x[1] }; });
     lines.unshift({ title: '支線　' + q.name, t: '（' + CAST[id].name + '）' + q.ask });
-    if (q.give) Object.keys(q.give).forEach(function (g) { S.bag[g] -= q.give[g]; });
+    if (q.give) Object.keys(q.give).forEach(function (g) { spendOf(g, q.give[g]); });
     S.side[k].done = S.day; addAff(id, 5); if (q.with) addAff(q.with, 3); S.rep = (S.rep || 0) + (q.rep || 1);
     if (q.gift) S.bag[q.gift[0]] = (S.bag[q.gift[0]] || 0) + q.gift[1];
     if (q.money) S.money += q.money;
@@ -7570,6 +7619,7 @@
   function toast(msg, ms) { toastEl.textContent = gx(msg); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || Math.min(4500, 1800 + Math.max(0, String(msg).length - 20) * 60)); }   /* 長的提示多停一下才看得完 */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function refreshHud() {
+    if (S) bagFix();
     if (S && S.debTask) debTaskCheck();
     var d = dateParts();
     var fz = festToday();
@@ -8494,6 +8544,86 @@
     var raw = (ts - last) / 1000 || 0, dt = Math.min(0.05, raw); last = ts;
     step(dt); render(); fpsWatch(raw);
     requestAnimationFrame(loop);
+  }
+  /* 新版材料：所有用到舊物品代號的表格一次換成新材料（配方、喜好、支線要交的東西、節慶最佳禮物） */
+  function remapTables() {
+    [RECIPES, HOME_DISHES, HANDCRAFTS].forEach(function (T) { Object.keys(T).forEach(function (k) { T[k].need = remapNeed(T[k].need); }); });
+    Object.keys(CAST).forEach(function (id) { var g = CAST[id]; if (g.likes) g.likes = remapList(g.likes); if (g.hates) g.hates = remapList(g.hates).filter(function (k) { return !g.likes || g.likes.indexOf(k) < 0; }); });
+    [SIDE_Q, SIDE_Q2].forEach(function (T) { Object.keys(T).forEach(function (k) { if (T[k].give) T[k].give = remapNeed(T[k].give); }); });
+    Object.keys(FEST_BRING).forEach(function (k) { FEST_BRING[k].best = remapList(FEST_BRING[k].best); });
+  }
+  remapTables();
+  /* ---------- 全村共用倉庫＋包包（新版第 1 階段，2026-12-02 定稿） ----------
+     倉庫：村民和動物的東西自動放進來，不能賣；主角每天最多領價值 STORE_DAY 點（基礎 1、稀有 3）。
+     包包：最多 BAG_SLOTS 格（一種東西一格）；親手採的直接進包包、不佔每天的額度；滿了多的材料自動送去倉庫。 */
+  var BAG_SLOTS = 20, STORE_DAY = 10, STORE_CAP = 99;
+  /* 每位村民放進倉庫的專長材料（託付收集之後也用這張） */
+  var VILLAGER_MAT = { hongling: 'rice', seed: 'veg', tavern: 'egg', scar: 'fish', carpenter: 'wood', smith: 'stone', ranch: 'cloth', cuiwei: 'flower', doctor: 'herb', black: 'pearl', qianmom: 'silk' };
+  var VILLAGER_PUT = { rice: '扛了{n}斗米來', veg: '從田裡摘了{n}把菜', egg: '從酒館後院撿了{n}顆蛋', fish: '一早去河邊，帶回{n}條魚', wood: '放了{n}塊木頭，說是做家具剩的', stone: '放了{n}塊石頭，說是打鐵剩的', cloth: '放了{n}匹布', flower: '從後山摘了{n}把花', herb: '曬好了{n}把藥草', pearl: '不知道從哪弄來{n}顆珍珠', silk: '拿了{n}捆蠶絲來' };
+  var VILLAGER_TAKE = { doctor: ['herb', '拿了{n}把藥草去熬藥'], scar: ['fish', '拿了{n}條魚去做大鍋菜'], tavern: ['rice', '拿了{n}斗米去釀酒'], seed: ['flower', '拿了{n}把花插在鋪子裡'], hongling: ['egg', '拿了{n}顆蛋，說練完槍要補一補'], carpenter: ['wood', '搬走{n}塊木頭'], smith: ['stone', '搬走{n}塊石頭'], ranch: ['veg', '拿了{n}把菜去餵小福'] };
+  function storeOf() { if (!S.store || typeof S.store !== 'object') S.store = {}; return S.store; }
+  function storeAdd(k, n) { k = matOf(k); if (!MATS[k] || !(n > 0)) return 0; var st = storeOf(), room = Math.max(0, STORE_CAP - (st[k] || 0)), q = Math.min(room, n); st[k] = (st[k] || 0) + q; return q; }
+  function bagSlots() { return Object.keys(S.bag || {}).filter(function (k) { return S.bag[k] > 0; }).length; }
+  function storeLeft() { var d = S.storeDay; return STORE_DAY - (d && d.day === S.day ? d.pts : 0); }
+  /* 舊物品代號換成新材料、包包超過格數時多的材料送去倉庫（收成、釣魚、挖礦的程式照舊寫背包，這裡統一換） */
+  function bagFix(quiet) {
+    if (!S || !S.bag || !S.mat) return;
+    Object.keys(S.bag).forEach(function (k) {
+      var m = OLD2NEW[k]; if (!m) return;
+      var n = Math.max(0, Math.floor(Number(S.bag[k]) || 0)); delete S.bag[k];
+      if (!n) return;
+      if (m === 'wood' || m === 'stone') S.mat[m] = (S.mat[m] || 0) + n; else S.bag[m] = (S.bag[m] || 0) + n;
+    });
+    var over = bagSlots() - BAG_SLOTS; if (over <= 0) return;
+    var moved = [];
+    MAT_KEYS.filter(function (k) { return S.bag[k] > 0; }).sort(function (a, b) { return S.bag[a] - S.bag[b]; }).forEach(function (k) {
+      if (over <= 0) return; var n = S.bag[k], q = storeAdd(k, n); S.bag[k] = n - q; if (q) moved.push(MATS[k].name + ' ' + q); if (!S.bag[k]) over--;
+    });
+    if (moved.length && !quiet && typeof toast === 'function') toast('包包滿了（' + BAG_SLOTS + ' 格），' + moved.join('、') + ' 先送去倉庫了');
+  }
+  /* 倉庫畫面：上面領東西（每天價值 10 點），下面把包包裡的材料存進去 */
+  function openStore(msg) {
+    bagFix(true);
+    var st = storeOf(), left = storeLeft(), xue = S.gen && S.gen.xue && S.gen.xue.met;
+    var have = function (k) { return k === 'wood' || k === 'stone' ? S.mat[k] : (S.bag[k] || 0); };
+    var row = function (k) {
+      var m = MATS[k], n = st[k] || 0, h = have(k), can = n > 0 && left >= m.v;
+      return '<div class="row"><span class="nm">' + itemPic(k, true) + ' ' + m.name + (m.rare ? ' <small>稀有</small>' : '') + '<br><span class="pr">倉庫 ' + n + '・包包 ' + h + '・' + m.v + ' 點</span></span>' +
+        '<button type="button" data-stake="' + k + '"' + (can ? '' : ' disabled') + '>領 1</button><button type="button" data-sput="' + k + '"' + (h > 0 ? '' : ' disabled') + '>存</button></div>';
+    };
+    showPanel('<h2>📦 村倉庫</h2>' + (xue ? '<p class="pr">司徒雪翻著帳本：「領多少我都記著，別擔心。」</p>' : '') + (msg ? '<p><b>' + esc(msg) + '</b></p>' : '') +
+      '<p>今天還能領價值 <b class="num">' + left + '</b>／' + STORE_DAY + ' 點（基礎 1 點、稀有 3 點）・包包 ' + bagSlots() + '／' + BAG_SLOTS + ' 格</p>' +
+      '<h3>基礎材料</h3>' + BASE_KEYS.map(row).join('') + '<h3>稀有材料</h3>' + RARE_KEYS.map(row).join('') +
+      '<details class="tip"><summary>❓ 倉庫怎麼用</summary><p class="pr">村民和動物每天會把東西放進來，大家也會拿一點去用（早上的報告會寫）。倉庫的東西不能賣。自己親手採的會直接進包包，不佔每天的額度；存進來的東西大家都能用喔。</p></details>' +
+      '<div class="btns"><button class="main" type="button" data-close>好</button></div>');
+  }
+  function storeTake(k) {
+    var st = storeOf(), m = MATS[k]; if (!m || !(st[k] > 0)) return openStore();
+    if (storeLeft() < m.v) return openStore('今天能領的額度用完了，明天再來吧。');
+    if (k !== 'wood' && k !== 'stone' && !(S.bag[k] > 0) && bagSlots() >= BAG_SLOTS) return openStore('包包滿了，先用掉或存一些東西吧。');
+    st[k]--; if (k === 'wood' || k === 'stone') S.mat[k]++; else S.bag[k] = (S.bag[k] || 0) + 1;
+    S.storeDay = { day: S.day, pts: STORE_DAY - storeLeft() + m.v }; refreshHud(); save(); openStore();
+  }
+  function storePut(k) {
+    var m = MATS[k]; if (!m) return openStore();
+    var n = k === 'wood' || k === 'stone' ? S.mat[k] : (S.bag[k] || 0), q = storeAdd(k, n);
+    if (!q) return openStore(n ? '倉庫的' + m.name + '已經堆滿了（' + STORE_CAP + '）。' : '');
+    if (k === 'wood' || k === 'stone') S.mat[k] -= q; else S.bag[k] -= q;
+    refreshHud(); save(); openStore('存了' + m.name + ' ' + q + '。');
+  }
+  /* 每天早上：村民放一點、拿一點，動物吃倉庫的菜產東西；回傳晨報的句子（固定句型，不叫 AI） */
+  function storeMorning() {
+    var st = storeOf(), notes = [], put = [], took = [], rnd = Math.random;
+    var met = Object.keys(VILLAGER_MAT).filter(function (id) { return CAST[id] && S.gen && S.gen[id] && S.gen[id].met; });
+    var pick = met.slice().sort(function () { return rnd() - 0.5; }).slice(0, 3);
+    pick.forEach(function (id) { var k = VILLAGER_MAT[id], n = MATS[k].rare ? 1 : 2 + Math.floor(rnd() * 2), q = storeAdd(k, n); if (q) put.push(CAST[id].name + VILLAGER_PUT[k].replace('{n}', q)); });
+    var base = 2 + Math.floor(rnd() * 2), bk = ['rice', 'veg', 'egg', 'fish'][Math.floor(rnd() * 4)], bq = storeAdd(bk, base);   /* 村裡大家一起放的保底 */
+    if (bq && !put.length) put.push('村民放了' + MATS[bk].name + ' ' + bq);
+    var takers = Object.keys(VILLAGER_TAKE).filter(function (id) { return met.indexOf(id) >= 0 && (st[VILLAGER_TAKE[id][0]] || 0) > 3; }).sort(function () { return rnd() - 0.5; }).slice(0, 1 + Math.floor(rnd() * 2));
+    takers.forEach(function (id) { var t = VILLAGER_TAKE[id], q = Math.min(st[t[0]] - 3, 1 + Math.floor(rnd() * 2)); if (q > 0) { st[t[0]] -= q; took.push(CAST[id].name + t[1].replace('{n}', q)); } });
+    if (put.length) notes.push('📦 ' + put.join('；') + '。');
+    if (took.length) notes.push('📦 ' + took.join('；') + '。');
+    return notes;
   }
   function boot(state) {
     VISIT = null; S = state; buildAll();

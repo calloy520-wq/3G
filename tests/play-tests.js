@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { openGame } = require('../tools/pw-play.js');
 
-const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel'];
+const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning'];
 const EXPOSE = 'FIELD: function () { return FIELD; }';
 let pass = 0, fail = 0;
 async function game(save) { return openGame({ save, hook: HOOKS, expose: EXPOSE }); }
@@ -52,14 +52,28 @@ const fn = (body) => new Function(H + body);
     eq(T.fmtMoney(1500), '1 貫 500 文'); eq(T.fmtMoney(2000), '2 貫'); eq(T.fmtMoney(-5), '0 文'); eq(T.fmtMoney(999), '999 文');
   `));
 
+  await test('新版倉庫：舊物品換成新材料、雞窩的蛋搬進倉庫、每天領 10 點、存東西、動物吃倉庫的菜產東西、包包 20 格', { day: 20, money: 500, nest: 3, bag: { cabbage: 2, radish: 1, fish_carp: 2, ore_copper: 4, ore_jade: 1, bug_butterfly: 1, h_eggrice: 1 }, mat: { wood: 5, stone: 1, grass: 0 }, animals: [{ id: 'a1', kind: 'chicken', name: '雞1', love: 10, fed: false, petted: false, ready: false, days: 0, baby: 0 }, { id: 'a2', kind: 'sheep', name: '羊1', love: 0, fed: false, petted: false, ready: true, days: 0, baby: 0 }] }, fn(`
+    eq([S.bag.veg, S.bag.fish, S.bag.jade, S.bag.flower, S.bag.h_eggrice], [3, 2, 1, 1, 1], '舊物品換成新材料');
+    ok(!('cabbage' in S.bag) && !('ore_copper' in S.bag), '舊代號清掉'); eq(S.mat.stone, 5, '銅礦併成石');
+    eq([S.store.egg, S.store.cloth, S.nest], [3, 1, 0], '雞窩的蛋、待收的羊毛搬進倉庫');
+    S.store.veg = 5; S.store.jade = 4;
+    T.storeTake('jade'); T.storeTake('jade'); T.storeTake('jade'); eq([S.bag.jade, T.storeLeft()], [4, 1], '稀有 3 點');
+    T.storeTake('jade'); eq(S.bag.jade, 4, '額度不夠就不給'); T.storeTake('veg'); eq([S.bag.veg, T.storeLeft()], [4, 0], '基礎 1 點');
+    T.closePanel(); T.storePut('fish'); eq([S.bag.fish, S.store.fish], [0, 2], '存進倉庫'); T.closePanel();
+    S.bag.cabbage = 2; T.refreshHud(); eq(S.bag.veg, 6, '收成的舊代號馬上換');
+    T.newDay(false); T.closePanel(); ok(S.animals[0].love > 10 && S.animals[1].days >= 1, '動物吃了倉庫的菜'); ok(S.store.egg >= 4, '雞蛋直接進倉庫'); eq(T.storeLeft(), 10, '隔天額度重來');
+    for (let i = 0; i < 25; i++) S.bag['x_test' + i] = 0; for (let i = 0; i < 22; i++) S.bag['h_t' + i] = 1;
+    T.refreshHud(); ok(!(S.bag.veg > 0) && !(S.bag.jade > 0) && S.store.jade >= 4, '包包超過 20 格，材料先送倉庫');
+  `));
+
   await test('短工拿掉：舊存檔的僱工欄位清掉、換日不扣工錢', { day: 10, money: 500, hire: [0, 1, 2], hands: 3, handsN: 3, handsOn: [0, 1, 2], replant: 'buy' }, fn(`
     ['hire', 'hands', 'handsN', 'handsOn', 'replant'].forEach(k => ok(!(k in S), k + ' 清掉了'));
     T.newDay(false); T.closePanel(); ok(S.money >= 500, '沒扣工錢（' + S.money + '）');
   `));
 
-  await test('節慶：帶東西應景頭名、一年一次、赴約一次、新春發紅包要夠錢、錯過隔天收信', { day: 75, money: 1000, bag: { melon: 2, egg: 2 }, gen: { seed: { met: 1, aff: 40 }, ranch: { met: 1, aff: 30 } } }, fn(`
-    eq(T.festToday().key, 'moon'); eq(T.festBringTier('moon', 'melon'), 3); eq(T.festBringTier('moon', 'egg'), 1); eq(T.festBringTier('moon', 'k_sachet'), 0, '手工不算收成');
-    T.festBring('melon'); eq([S.bag.melon, S.money], [1, 1800], '頭名 800 文'); T.festBring('melon'); eq(S.bag.melon, 1, '一年只帶一次');
+  await test('節慶：帶東西應景頭名、一年一次、赴約一次、新春發紅包要夠錢、錯過隔天收信', { day: 75, money: 1000, bag: { veg: 2, egg: 2 }, gen: { seed: { met: 1, aff: 40 }, ranch: { met: 1, aff: 30 } } }, fn(`
+    eq(T.festToday().key, 'moon'); eq(T.festBringTier('moon', 'veg'), 3); eq(T.festBringTier('moon', 'egg'), 1); eq(T.festBringTier('moon', 'k_sachet'), 0, '手工不算收成');
+    T.festBring('veg'); eq([S.bag.veg, S.money], [1, 1800], '頭名 800 文'); T.festBring('veg'); eq(S.bag.veg, 1, '一年只帶一次');
     const a0 = S.gen.seed.aff; S.minutes = 600; T.festDate('moon:seed'); eq(S.gen.seed.aff, a0, '白天約不到賞月'); T.closePanel(); S.minutes = 1100; T.festDate('moon:seed'); const a1 = S.gen.seed.aff; ok(a1 > a0, '赴約加好感'); T.closePanel();
     T.festDate('moon:seed'); eq(S.gen.seed.aff, a1, '今年賞過月不重複加'); T.closePanel();
     ok((S.festLog || []).length >= 2, '節慶回憶有記');
