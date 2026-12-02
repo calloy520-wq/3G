@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { openGame } = require('../tools/pw-play.js');
 
-const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning'];
+const HOOKS = ['openLedger', 'gstate', 'newDay', 'repay', 'festBring', 'festBringTier', 'festDate', 'festDo', 'festToday', 'gx', 'fmtMoney', 'weatherToday', 'stamMax', 'migrate', 'dateParts', 'fidx', 'closePanel', 'storeTake', 'storePut', 'storeLeft', 'bagSlots', 'refreshHud', 'storeMorning', 'matName', 'openSpringBuild', 'releaseDuck', 'openMeatStall'];
 const EXPOSE = 'FIELD: function () { return FIELD; }';
 let pass = 0, fail = 0;
 async function game(save) { return openGame({ save, hook: HOOKS, expose: EXPOSE }); }
@@ -59,11 +59,18 @@ const fn = (body) => new Function(H + body);
     S.store.veg = 5; S.store.jade = 4;
     T.storeTake('jade'); T.storeTake('jade'); T.storeTake('jade'); eq([S.bag.jade, T.storeLeft()], [4, 1], '稀有 3 點');
     T.storeTake('jade'); eq(S.bag.jade, 4, '額度不夠就不給'); T.storeTake('veg'); eq([S.bag.veg, T.storeLeft()], [4, 0], '基礎 1 點');
-    T.closePanel(); T.storePut('fish'); eq([S.bag.fish, S.store.fish], [0, 2], '存進倉庫'); T.closePanel();
+    T.closePanel(); T.storePut('fish'); eq([S.bag.fish, S.store.fish], [0, 2], '存進倉庫'); T.closePanel(); S.bag.egg = 3; T.storePut('egg:1'); eq(S.bag.egg, 2, '存 1 只存一個'); T.closePanel();
     S.bag.cabbage = 2; T.refreshHud(); eq(S.bag.veg, 6, '收成的舊代號馬上換');
     T.newDay(false); T.closePanel(); ok(S.animals[0].love > 10 && S.animals[1].days >= 1, '動物吃了倉庫的菜'); ok(S.store.egg >= 4, '雞蛋直接進倉庫'); eq(T.storeLeft(), 10, '隔天額度重來');
     for (let i = 0; i < 25; i++) S.bag['x_test' + i] = 0; for (let i = 0; i < 22; i++) S.bag['h_t' + i] = 1;
     T.refreshHud(); ok(!(S.bag.veg > 0) && !(S.bag.jade > 0) && S.store.jade >= 4, '包包超過 20 格，材料先送倉庫');
+  `));
+
+  await test('新版材料試玩修正：大溫泉不再要背包的陶土竹子、舊代號顯示新名字、胖鴨帶得回雞舍、肉攤寫清楚算什麼', { day: 30, money: 2000, spring: 2, tools: { hoe: 1, can: 1, axe: 1, pick: 2, rod: 1, net: 1 }, mat: { wood: 100, stone: 100, grass: 0 } }, fn(`
+    eq(T.matName('ore_iron'), '石料'); eq(T.matName('fish_koi'), '魚'); eq(T.matName('wood'), '木料');
+    T.openSpringBuild(); ok(!document.querySelector('[data-spring]').disabled, '石 100、木 100 就能挖大溫泉'); T.closePanel();
+    const n0 = S.animals.length; T.releaseDuck(true); eq(S.animals.length, n0 + 1, '釣到的胖鴨直接住進雞舍');
+    S.minutes = 600; T.openMeatStall(); ok(/算「魚」/.test(document.getElementById('panel').innerText), '肉攤寫進包包算魚'); T.closePanel();
   `));
 
   await test('短工拿掉：舊存檔的僱工欄位清掉、換日不扣工錢', { day: 10, money: 500, hire: [0, 1, 2], hands: 3, handsN: 3, handsOn: [0, 1, 2], replant: 'buy' }, fn(`
