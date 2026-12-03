@@ -24,8 +24,10 @@ jobs:
         working-directory: room-drive-hook
         run: |
           . ./ids.env
+          set +e
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
-          clasp delete-deployment --all || true
-          clasp list-deployments || true
-          clasp delete-script --force
+          note() { echo "::notice::$1: $(echo "$2" | tr '\n' ' ' | cut -c1-400)"; }
+          o=$(clasp delete-deployment --all 2>&1); note undeploy "$o"
+          o=$(clasp delete-script --force 2>&1); rc=$?; note delete "rc=$rc $o"
+          [ $rc -eq 0 ] || exit 1
           echo "::notice::DELETED $SCRIPT_ID"
