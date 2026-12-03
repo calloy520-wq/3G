@@ -29,8 +29,3 @@
 - `Farm.html`／`Index.html` 的 JS 裡不能有雙斜線字串（GAS 會當註解刪掉），網址寫 `'https:' + '/' + '/...'`。
 - 部署：push 到 `main` 會觸發 GitHub Actions 自動部署（只改 `*.md`、`docs/`、`.claude/`、`tools/`、`tests/` 不會）。
 - 人數一律含玩家共 4 人：群聊／泡湯／睡前時光最多 3 位角色。
-
-## 三樓收圖（ROOM 生圖自動存雲端，2026-12-03 上線）
-- 獨立 GAS「三樓收圖」，跟小農本體無關。程式在分支 `claude/project-thread-3rqo14` 的 `room-drive-hook/`（push 該資料夾就自動更新同網址；**不要合併進 main**，分支別刪）。
-- 流程：RunPod 畫完 → 三樓 Worker `/api/runpod-hook` → 這個 GAS → 存進 Drive「三國小農場_生圖/自動存檔/日期」（失敗存 .txt）。
-- 她說要停時，三種關法：① 刪 Cloudflare Worker「dorm」的加密變數 `DRIVE_GAS_URL`（雲端可用 api.cloudflare.com 刪；她手機：Workers & Pages → dorm → Settings → Variables and Secrets）② myaccount.google.com/connections 移除「三樓收圖」③ 在 script.google.com 刪掉「三樓收圖」專案。已存的圖不會被刪。
