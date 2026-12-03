@@ -1,0 +1,51 @@
+# 三樓收圖（獨立 GAS，跟小農本體無關）：只在這個分支、只改 room-drive-hook/ 時才跑
+# 第一次會新建 GAS 專案；之後讀 room-drive-hook/ids.env 更新同一個網址。
+name: Deploy room-drive-hook (三樓收圖)
+on:
+  push:
+    branches: [claude/project-thread-3rqo14]
+    paths: ['room-drive-hook/**', '.github/workflows/room-drive-hook.yml']
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check room-drive-hook/Code.js
+      - run: npm install -g @google/clasp@3.4.1
+      - name: Write clasp credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+      - name: Create (first time) or reuse script
+        working-directory: room-drive-hook
+        run: |
+          SCRIPT_ID=""; DEPLOY_ID=""
+          [ -f ids.env ] && . ./ids.env
+          if [ -z "$SCRIPT_ID" ]; then
+            mkdir -p /tmp/newgas && cd /tmp/newgas
+            clasp create-script --title "三樓收圖" --type standalone
+            SCRIPT_ID=$(node -e 'console.log(require("/tmp/newgas/.clasp.json").scriptId)')
+            cd -
+          fi
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          echo "SCRIPT_ID=$SCRIPT_ID" >> "$GITHUB_ENV"
+          echo "DEPLOY_ID=$DEPLOY_ID" >> "$GITHUB_ENV"
+          echo "::notice::SCRIPT_ID=$SCRIPT_ID"
+      - name: Push code
+        working-directory: room-drive-hook
+        run: clasp push --force
+      - name: Deploy web app
+        working-directory: room-drive-hook
+        run: |
+          if [ -n "$DEPLOY_ID" ]; then
+            clasp create-deployment -i "$DEPLOY_ID" -d "GitHub ${{ github.sha }}"
+          else
+            clasp create-deployment -d "GitHub ${{ github.sha }}"
+          fi
+          clasp list-deployments --json > /tmp/deps.json || clasp list-deployments
+          cat /tmp/deps.json || true
+          node -e 'try{const d=require("/tmp/deps.json");const a=Array.isArray(d)?d:(d.deployments||[]);for(const x of a){const id=x.deploymentId||x.id;const v=(x.deploymentConfig&&x.deploymentConfig.versionNumber)||x.versionNumber||"HEAD";console.log("::notice::DEPLOY "+id+" v="+v)}}catch(e){console.log("::notice::parse fail "+e.message)}'
