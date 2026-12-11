@@ -24,6 +24,11 @@
 - 美術在 `assets/`（`Farm.html` 從 jsDelivr 載入），`ASSET_VER` 在 repo 永遠維持 `'main'`。
 - 文件：`docs/handoff.md`（交接、工具、提示詞範本）、`docs/cast.md`（角色資料正本在哪）、`docs/farm-roadmap.md`；技能在 `.claude/skills/`。舊的完整規格與歷史紀錄已刪除，要查請看 git 歷史。
 
+## 單機重寫版 `game/`（2026-12-11 她決定）
+- 完全單機、不接任何 AI、沒有伺服器、只有女主角；TS＋Vite 靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。計畫與玩法盤點：https://claude.ai/artifact/HdZWAb4ahwgYv2jfD3qiHQ
+- 測試：`cd game && npm test && npm run build && node tests/play.mjs`。測試網址：雲端代理擋 Wrangler 靜態上傳，用 `node scripts/embed-deploy.mjs` 部署。
+- 舊 GAS 版（下面那些）在她說「上線」換過去之前照舊。
+
 ## 技術注意
 - 推送前：`for f in *.js; do node --check $f; done` 與 `node tests/run-tests.js`；改到 `Farm.html` 再跑 `node tests/play-tests.js`（Playwright 實玩換日、金錢、節慶、天氣、舊存檔、男主角稱呼）。
 - `Farm.html`／`Index.html` 的 JS 裡不能有雙斜線字串（GAS 會當註解刪掉），網址寫 `'https:' + '/' + '/...'`。

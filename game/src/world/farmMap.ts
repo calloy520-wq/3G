@@ -1,0 +1,70 @@
+import { rng } from '../core/rng';
+
+/* 自家農場 40×30：北邊是家和往鎮上的路，中間是田，東北是牧場，東南是樹林，南邊是河。
+   格子代號：g 草地、p 路、s 田、f 籬笆、G 牧草、t 松樹、y 柳樹、P 老梨樹、w 水、b 橋、
+   H 房子、K 雞舍牛棚、D 門、E 出口、n 告示牌、L 水井 */
+export const FW = 40, FH = 30;
+export const FIELD = { x0: 3, y0: 9, x1: 18, y1: 20 };
+export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
+export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
+export const HOUSE = { x: 2, y: 2, w: 3, h: 3, door: { x: 3, y: 4 } };
+export const COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
+export const BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
+export const START = { x: 3, y: 5 };
+
+export interface Warp { to: string; name: string; }
+export interface MapData { id: string; name: string; w: number; h: number; tiles: string[]; signs: Record<number, string>; warps: Record<number, Warp>; }
+
+export const SOLID = new Set(['t', 'y', 'P', 'w', 'f', 'H', 'K', 'n', 'L']);
+export const idx = (x: number, y: number) => y * FW + x;
+
+export function buildFarm(): MapData {
+  const t: string[] = new Array(FW * FH).fill('g');
+  const signs: Record<number, string> = {}, warps: Record<number, Warp> = {};
+  const set = (x: number, y: number, v: string) => { t[idx(x, y)] = v; };
+  const get = (x: number, y: number) => t[idx(x, y)];
+  let x: number, y: number;
+  for (x = 0; x < FW; x++) { set(x, 0, 't'); set(x, FH - 1, 't'); set(x, FH - 3, 'w'); set(x, FH - 2, 'w'); }
+  for (y = 0; y < FH - 3; y++) { set(0, y, 't'); set(FW - 1, y, 't'); }
+  set(21, FH - 3, 'b'); set(22, FH - 3, 'b'); set(21, FH - 2, 'b'); set(22, FH - 2, 'b');
+  for (y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) for (x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) set(x, y, 'H');
+  set(HOUSE.door.x, HOUSE.door.y, 'D'); warps[idx(HOUSE.door.x, HOUSE.door.y)] = { to: 'house', name: '家' };
+  set(HOUSE.x + HOUSE.w + 1, 3, 'P');
+  for (x = 2; x <= 23; x++) set(x, 6, 'p');
+  for (y = 1; y <= 5; y++) { set(14, y, 'p'); set(15, y, 'p'); }
+  set(3, 5, 'p');
+  set(14, 0, 'E'); set(15, 0, 'E');
+  warps[idx(14, 0)] = warps[idx(15, 0)] = { to: 'village', name: '桃源鎮' };
+  for (y = 7; y <= 8; y++) { set(8, y, 'p'); set(9, y, 'p'); }
+  for (y = 7; y <= FH - 4; y++) set(21, y, 'p');
+  for (x = 2; x <= 19; x++) { set(x, 8, 'f'); set(x, 21, 'f'); }
+  for (y = 8; y <= 21; y++) { set(2, y, 'f'); set(19, y, 'f'); }
+  set(8, 8, 'p'); set(9, 8, 'p');
+  for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) set(x, y, 's');
+  set(5, 7, 'L');
+  for (y = PASTURE.y0; y <= PASTURE.y1; y++) for (x = PASTURE.x0; x <= PASTURE.x1; x++) {
+    const edge = x === PASTURE.x0 || x === PASTURE.x1 || y === PASTURE.y0 || y === PASTURE.y1;
+    set(x, y, edge ? 'f' : 'G');
+  }
+  set(PASTURE.x0, 6, 'p'); set(PASTURE.x0, 7, 'p'); set(23, 7, 'p');
+  for (const B of [COOP, BARN]) {
+    for (y = B.y; y < B.y + B.h; y++) for (x = B.x; x < B.x + B.w; x++) set(x, y, 'K');
+    set(B.door.x, B.door.y, 'D');
+  }
+  warps[idx(COOP.door.x, COOP.door.y)] = { to: 'coop', name: '雞舍' };
+  warps[idx(BARN.door.x, BARN.door.y)] = { to: 'barn', name: '牛棚' };
+  set(7, 7, 'n'); signs[idx(7, 7)] = '田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。';
+  set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮';
+  set(20, 25, 'n'); signs[idx(20, 25)] = '河邊';
+  set(23, 14, 'n'); signs[idx(23, 14)] = '樹林：撿樹枝、敲石頭';
+  for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !(px >= 5 && px <= 7 && py <= 4)) set(px, py, 't');
+  for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
+  const r = rng(77);
+  for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
+  for (x = 36; x <= 38; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
+  set(39, 21, 'E'); set(39, 22, 'E');
+  warps[idx(39, 21)] = warps[idx(39, 22)] = { to: 'hill', name: '後山' };
+  return { id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps };
+}
+
+export const isField = (x: number, y: number) => x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1;

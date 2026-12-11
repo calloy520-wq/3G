@@ -1,0 +1,112 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { CROPS, CROP_IDS } from '../src/data/crops';
+import { CAST } from '../src/data/cast';
+import { LOOKS } from '../src/data/looks';
+import { existsSync } from 'node:fs';
+import { DAY_START, dateText, moneyText, seasonOf, weatherOf } from '../src/core/calendar';
+import { actOn, autoFarm, nextDay } from '../src/core/farm';
+import { exportText, importText, listSlots, loadSlot, saveSlot, deleteSlot } from '../src/core/save';
+import { migrate, newGame, SAVE_VERSION } from '../src/core/state';
+import { buildFarm, FIELD, idx, SOLID, START } from '../src/world/farmMap';
+import { findPath } from '../src/world/path';
+
+const clearCell = (S: ReturnType<typeof newGame>, x: number, y: number) => { delete S.debris[idx(x, y)]; };
+
+describe('日曆', () => {
+  it('一季 30 天，第 31 天是夏天', () => { expect(seasonOf(30)).toBe(0); expect(seasonOf(31)).toBe(1); expect(seasonOf(91)).toBe(3); });
+  it('開頭三天放晴，天氣每次算都一樣', () => { for (let d = 1; d <= 3; d++) expect(weatherOf(d)).toBe('sun'); expect(weatherOf(50)).toBe(weatherOf(50)); });
+  it('冬天不下雨', () => { for (let d = 91; d <= 120; d++) expect(weatherOf(d)).not.toBe('rain'); });
+  it('錢顯示成貫＋文', () => { expect(moneyText(500)).toBe('500 文'); expect(moneyText(2350)).toBe('2 貫 350 文'); expect(moneyText(3000)).toBe('3 貫'); });
+  it('日期文字', () => { expect(dateText(1)).toBe('第1年 春 1日'); expect(dateText(121)).toBe('第2年 春 1日'); });
+});
+
+describe('農事', () => {
+  it('新遊戲：田上有雜物、有種子、有錢', () => {
+    const S = newGame('小禾', 'player', 1);
+    expect(Object.keys(S.debris).length).toBeGreaterThan(20);
+    expect(S.bag.seed_cabbage).toBe(9);
+    expect(S.v).toBe(SAVE_VERSION);
+  });
+  it('清雜物 → 翻土 → 播種 → 澆水 → 長大 → 收成', () => {
+    const S = newGame('小禾', 'player', 1), x = FIELD.x0, y = FIELD.y0;
+    S.debris[idx(x, y)] = 'branch';
+    expect(actOn(S, x, y).tool).toBe('hand'); expect(S.bag.wood).toBe(1);
+    expect(actOn(S, x, y).tool).toBe('hoe'); expect(S.plots[idx(x, y)].till).toBe(true);
+    expect(actOn(S, x, y).tool).toBe('seed'); expect(S.plots[idx(x, y)].crop).toBe('cabbage'); expect(S.bag.seed_cabbage).toBe(8);
+    for (let d = 0; d < CROPS.cabbage.days; d++) { const p = S.plots[idx(x, y)]; if (!p.wet) expect(actOn(S, x, y).tool).toBe('can'); nextDay(S, false); }
+    const r = actOn(S, x, y);
+    expect(r.msg).toContain('收成'); expect(S.bag.cabbage).toBe(1); expect(S.plots[idx(x, y)].crop).toBeUndefined();
+  });
+  it('沒澆水就不會長', () => {
+    const S = newGame('a', 'player', 2), x = FIELD.x0 + 1, y = FIELD.y0; clearCell(S, x, y);
+    actOn(S, x, y); actOn(S, x, y);
+    nextDay(S, false); nextDay(S, false); /* 第 2、3 天放晴 */
+    expect(S.plots[idx(x, y)].grown).toBe(0);
+  });
+  it('體力不夠不能做事', () => {
+    const S = newGame('a', 'player', 3), x = FIELD.x0 + 2, y = FIELD.y0; clearCell(S, x, y); S.energy = 1;
+    const r = actOn(S, x, y); expect(r.ok).toBe(false); expect(S.plots[idx(x, y)].till).toBe(false);
+  });
+  it('冬天不能播種、換季時不合季節的作物枯掉', () => {
+    const S = newGame('a', 'player', 4), x = FIELD.x0 + 3, y = FIELD.y0; clearCell(S, x, y);
+    actOn(S, x, y); actOn(S, x, y);
+    S.day = 30; const r = nextDay(S, false);
+    expect(S.plots[idx(x, y)].crop).toBeUndefined(); expect(r.lines.join('')).toContain('夏天');
+    S.day = 91; S.bag.seed_cabbage = 1; S.seed = 'cabbage';
+    const p = actOn(S, x, y); expect(p.ok).toBe(false); expect(p.msg).toContain('冬天');
+  });
+  it('一鍵農事：澆乾的、收熟的', () => {
+    const S = newGame('a', 'player', 5), y = FIELD.y0 + 1;
+    for (let x = FIELD.x0; x < FIELD.x0 + 3; x++) { clearCell(S, x, y); actOn(S, x, y); actOn(S, x, y); }
+    expect(autoFarm(S).watered).toBe(3);
+    S.plots[idx(FIELD.x0, y)].grown = 99;
+    expect(autoFarm(S).harvested).toBe(1);
+  });
+  it('熬夜倒下體力只回一半；睡覺回滿、回到家門口、早上 6 點', () => {
+    const S = newGame('a', 'player', 6); S.energy = 0; S.minutes = 1500;
+    nextDay(S, true); expect(S.energy).toBe(50); expect(S.minutes).toBe(DAY_START);
+    nextDay(S, false); expect(S.energy).toBe(100);
+  });
+});
+
+describe('地圖', () => {
+  const M = buildFarm();
+  it('起點走得到田、鎮上出口、家門口', () => {
+    const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < M.w && y < M.h && !SOLID.has(M.tiles[idx(x, y)]) && M.tiles[idx(x, y)] !== 'D';
+    expect(findPath(M.w, M.h, walk, START.x, START.y, (x, y) => x === FIELD.x0 && y === FIELD.y0)).not.toBeNull();
+    expect(findPath(M.w, M.h, walk, START.x, START.y, (x, y) => M.tiles[idx(x, y)] === 'E')).not.toBeNull();
+  });
+});
+
+describe('存檔', () => {
+  it('三個欄位存、讀、刪', async () => {
+    const S = newGame('小禾', 'look_c', 7); S.money = 1234;
+    await saveSlot(2, S);
+    const list = await listSlots(); expect(list[0]).toBeNull(); expect(list[1]?.name).toBe('小禾');
+    const back = await loadSlot(2); expect(back?.money).toBe(1234); expect(back?.look).toBe('look_c');
+    await deleteSlot(2); expect(await loadSlot(2)).toBeNull();
+  });
+  it('匯出再匯入一樣', () => {
+    const S = newGame('小禾', 'player', 8); S.day = 12;
+    expect(importText(exportText(S))).toEqual(S);
+  });
+  it('亂貼的文字會擋下來', () => {
+    expect(() => importText('hello')).toThrow(); expect(() => importText('{"game":"x"}')).toThrow();
+  });
+  it('migrate 補上缺的欄位、擋掉未來版本', () => {
+    const S = newGame('a', 'player', 9) as unknown as Record<string, unknown>;
+    delete S.diary; delete S.stats;
+    const m = migrate(S); expect(m.diary).toEqual([]); expect(m.stats.harvested).toBe(0);
+    expect(() => migrate({ v: 999 })).toThrow();
+  });
+});
+
+describe('資料', () => {
+  it('作物都有圖', () => { for (const c of CROP_IDS) { expect(existsSync('../assets/props/c_' + c + '.webp')).toBe(true); expect(existsSync('../assets/icons/i_' + c + '.webp')).toBe(true); } });
+  it('女主角每套樣子都有走路、鋤地、澆水圖', () => { for (const L of LOOKS) for (const a of ['walk', 'hoe', 'water']) expect(existsSync('../assets/chibi/' + L.id + '/' + a + '.webp')).toBe(true); });
+  it('首批主要角色 5 位、不重複', () => {
+    expect(CAST.filter((c) => c.tier === 'main').length).toBe(5);
+    expect(new Set(CAST.map((c) => c.id)).size).toBe(CAST.length);
+  });
+});

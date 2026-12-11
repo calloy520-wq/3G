@@ -1,0 +1,30 @@
+/* 從雲端環境部署測試網址用：雲端代理會擋 Wrangler 的「靜態檔上傳」（它用另一把臨時金鑰），
+   所以這裡把 dist/ 整包當成 Worker 程式裡的資料模組一起上傳，Worker 自己回檔案。
+   正式上線走 GitHub Actions 的 wrangler deploy（wrangler.jsonc 的 assets），不用這支。
+   用法：npm run build && node scripts/embed-deploy.mjs [worker 名稱] */
+import { readdirSync, statSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const name = process.argv[2] || '3g-farm-test';
+const OUT = '.embed';
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
+cpSync('dist', join(OUT, 'site'), { recursive: true });
+const files = [];
+(function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative(join(OUT, 'site'), p)); } })(join(OUT, 'site'));
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', json: 'application/json', webmanifest: 'application/manifest+json' };
+const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
+lines.push('const F = {' + files.map((f, i) => `${JSON.stringify('/' + f)}: f${i}`).join(',') + '};');
+lines.push('const T = ' + JSON.stringify(TYPES) + ';');
+lines.push(`export default { fetch(req) {
+  let p = decodeURIComponent(new URL(req.url).pathname); if (p.endsWith('/')) p += 'index.html';
+  const body = F[p] ?? F['/index.html']; const ext = (F[p] ? p : '/index.html').split('.').pop();
+  return new Response(body, { headers: { 'content-type': T[ext] || 'application/octet-stream', 'cache-control': p.startsWith('/assets/') ? 'public, max-age=86400' : 'no-cache' } });
+} };`);
+writeFileSync(join(OUT, 'worker.js'), lines.join('\n'));
+writeFileSync(join(OUT, 'wrangler.json'), JSON.stringify({
+  name, main: 'worker.js', compatibility_date: '2026-12-01', workers_dev: true, preview_urls: false, no_bundle: true,
+  rules: [{ type: 'Data', globs: ['site/**/*.webp', 'site/**/*.png', 'site/**/*.json', 'site/**/*.webmanifest'], fallthrough: false }, { type: 'Text', globs: ['site/**/*.html', 'site/**/*.css', 'site/**/*.js'], fallthrough: false }]
+}, null, 1));
+console.log(files.length + ' 個檔案');
+execFileSync('npx', ['wrangler', 'deploy', '-c', join(OUT, 'wrangler.json')], { stdio: 'inherit' });

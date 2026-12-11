@@ -1,0 +1,65 @@
+import type { CropId } from '../data/crops';
+import type { LookId } from '../data/looks';
+import { DAY_START } from './calendar';
+import { rng } from './rng';
+import { FIELD, START, idx } from '../world/farmMap';
+
+export const SAVE_VERSION = 1;
+export type Dir = 'up' | 'down' | 'left' | 'right';
+export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
+export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
+
+export interface GameState {
+  v: number;
+  name: string;
+  look: LookId;
+  day: number;
+  minutes: number;
+  energy: number;
+  maxEnergy: number;
+  money: number;
+  x: number; y: number; dir: Dir;
+  bag: Record<string, number>;
+  seed: CropId;
+  plots: Record<number, Plot>;
+  debris: Record<number, DebrisKind>;
+  stats: { harvested: number; cleared: number; shipped: number };
+  tips: Record<string, 1>;
+  diary: { day: number; text: string }[];
+}
+
+export function newGame(name: string, look: LookId, seed = Date.now()): GameState {
+  const S: GameState = {
+    v: SAVE_VERSION, name: cleanName(name), look,
+    day: 1, minutes: DAY_START, energy: 100, maxEnergy: 100, money: 500,
+    x: START.x, y: START.y, dir: 'down',
+    bag: { seed_cabbage: 9, seed_radish: 3 }, seed: 'cabbage',
+    plots: {}, debris: {}, stats: { harvested: 0, cleared: 0, shipped: 0 }, tips: {}, diary: []
+  };
+  const r = rng(seed >>> 0);
+  for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+    S.plots[idx(x, y)] = { till: false, wet: false, grown: 0 };
+    const v = r();
+    if (v < 0.22) S.debris[idx(x, y)] = 'weed';
+    else if (v < 0.3) S.debris[idx(x, y)] = 'branch';
+    else if (v < 0.37) S.debris[idx(x, y)] = 'stone';
+    else if (v < 0.4) S.debris[idx(x, y)] = r() < 0.5 ? 'stump' : 'rock';
+  }
+  return S;
+}
+
+export function cleanName(n: string): string {
+  const s = String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 8);
+  return s || '阿禾';
+}
+
+/* 存檔升級：之後改版一律在這裡補欄位，不讓玩家重來 */
+export function migrate(raw: unknown): GameState {
+  if (!raw || typeof raw !== 'object') throw new Error('存檔格式不對');
+  const S = raw as GameState;
+  if (typeof S.v !== 'number' || S.v > SAVE_VERSION) throw new Error('這份存檔來自比較新的版本');
+  S.bag ||= {}; S.plots ||= {}; S.debris ||= {}; S.tips ||= {}; S.diary ||= [];
+  S.stats = Object.assign({ harvested: 0, cleared: 0, shipped: 0 }, S.stats);
+  S.v = SAVE_VERSION;
+  return S;
+}
