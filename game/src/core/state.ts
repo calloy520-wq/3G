@@ -4,9 +4,10 @@ import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { FIELD, START, idx } from '../world/farmMap';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
+export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
 
 export interface GameState {
@@ -18,7 +19,11 @@ export interface GameState {
   energy: number;
   maxEnergy: number;
   money: number;
+  map: 'farm' | 'village';
   x: number; y: number; dir: Dir;
+  debt: number;
+  npc: Record<string, NpcState>;
+  story: Record<string, number>;
   bag: Record<string, number>;
   seed: CropId;
   plots: Record<number, Plot>;
@@ -32,7 +37,7 @@ export function newGame(name: string, look: LookId, seed = Date.now()): GameStat
   const S: GameState = {
     v: SAVE_VERSION, name: cleanName(name), look,
     day: 1, minutes: DAY_START, energy: 100, maxEnergy: 100, money: 500,
-    x: START.x, y: START.y, dir: 'down',
+    map: 'farm', x: START.x, y: START.y, dir: 'down', debt: 10000, npc: {}, story: {},
     bag: { seed_cabbage: 9, seed_radish: 3 }, seed: 'cabbage',
     plots: {}, debris: {}, stats: { harvested: 0, cleared: 0, shipped: 0 }, tips: {}, diary: []
   };
@@ -58,7 +63,8 @@ export function migrate(raw: unknown): GameState {
   if (!raw || typeof raw !== 'object') throw new Error('存檔格式不對');
   const S = raw as GameState;
   if (typeof S.v !== 'number' || S.v > SAVE_VERSION) throw new Error('這份存檔來自比較新的版本');
-  S.bag ||= {}; S.plots ||= {}; S.debris ||= {}; S.tips ||= {}; S.diary ||= [];
+  S.bag ||= {}; S.plots ||= {}; S.npc ||= {}; S.story ||= {}; S.map ||= 'farm';
+  if (typeof S.debt !== 'number') S.debt = 10000; S.debris ||= {}; S.tips ||= {}; S.diary ||= [];
   S.stats = Object.assign({ harvested: 0, cleared: 0, shipped: 0 }, S.stats);
   S.v = SAVE_VERSION;
   return S;

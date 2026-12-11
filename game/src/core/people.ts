@@ -1,0 +1,114 @@
+import { CAST } from '../data/cast';
+import { isCrop } from '../data/crops';
+import { itemName } from '../data/items';
+import { cuiwei } from '../data/talk/cuiwei';
+import { doctor } from '../data/talk/doctor';
+import { hongling } from '../data/talk/hongling';
+import { MINOR } from '../data/talk/minor';
+import { seed } from '../data/talk/seed';
+import { xue } from '../data/talk/xue';
+import { STAGE_AT, type CharTalk, type Choice, type Line, type Slot, type Stage } from '../data/talk/types';
+import { seasonOf, weatherOf } from './calendar';
+import { hash } from './rng';
+import type { GameState, NpcState } from './state';
+
+export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue };
+
+/* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–22；晚上 10 點後都回家了 */
+export interface Spot { map: 'farm' | 'village'; x: number; y: number; }
+export const SCHEDULE: Record<string, Partial<Record<Slot, Spot>>> = {
+  hongling: { morning: { map: 'farm', x: 17, y: 5 }, day: { map: 'village', x: 27, y: 11 }, evening: { map: 'village', x: 4, y: 22 } },
+  seed: { morning: { map: 'village', x: 4, y: 12 }, day: { map: 'village', x: 3, y: 13 }, evening: { map: 'village', x: 24, y: 10 } },
+  cuiwei: { morning: { map: 'farm', x: 30, y: 19 }, day: { map: 'village', x: 13, y: 13 }, evening: { map: 'village', x: 13, y: 22 } },
+  doctor: { morning: { map: 'village', x: 12, y: 21 }, day: { map: 'village', x: 11, y: 21 }, evening: { map: 'village', x: 12, y: 22 } },
+  xue: { morning: { map: 'village', x: 31, y: 13 }, day: { map: 'village', x: 46, y: 21 }, evening: { map: 'village', x: 32, y: 10 } },
+  mayor: { morning: { map: 'village', x: 27, y: 6 }, day: { map: 'village', x: 30, y: 6 }, evening: { map: 'village', x: 26, y: 12 } },
+  carpenter: { morning: { map: 'village', x: 46, y: 12 }, day: { map: 'village', x: 46, y: 12 }, evening: { map: 'village', x: 46, y: 12 } },
+  smith: { morning: { map: 'village', x: 37, y: 12 }, day: { map: 'village', x: 37, y: 12 }, evening: { map: 'village', x: 37, y: 12 } },
+  tavern: { morning: { map: 'village', x: 3, y: 21 }, day: { map: 'village', x: 3, y: 21 }, evening: { map: 'village', x: 2, y: 21 } },
+  ranch: { morning: { map: 'village', x: 10, y: 12 }, day: { map: 'village', x: 10, y: 12 }, evening: { map: 'village', x: 10, y: 12 } }
+};
+
+export function slotOf(min: number): Slot | null { return min < 11 * 60 ? 'morning' : min < 17 * 60 ? 'day' : min < 22 * 60 ? 'evening' : null; }
+export const castOf = (id: string) => CAST.find((c) => c.id === id)!;
+export function stageOf(aff: number): Stage { return aff >= STAGE_AT.lover ? 'lover' : aff >= STAGE_AT.close ? 'close' : aff >= STAGE_AT.friend ? 'friend' : 'new'; }
+export function npc(S: GameState, id: string): NpcState { return (S.npc[id] ||= { aff: 0, met: false, talkDay: 0, giftDay: 0, seen: [] }); }
+export function addAff(S: GameState, id: string, n: number) { const N = npc(S, id); N.aff = Math.max(0, Math.min(100, N.aff + n)); }
+
+/* 現在這張地圖上有誰、站在哪 */
+export function peopleHere(S: GameState): { id: string; x: number; y: number }[] {
+  const slot = slotOf(S.minutes); if (!slot) return [];
+  const out: { id: string; x: number; y: number }[] = [];
+  for (const c of CAST) {
+    if (c.tier === 'later' || c.debut > S.day) continue;
+    const sp = SCHEDULE[c.id]?.[slot];
+    if (sp && sp.map === S.map) out.push({ id: c.id, x: sp.x, y: sp.y });
+  }
+  return out;
+}
+
+/* 把 {名}、{稱} 換掉 */
+export function fill(S: GameState, id: string, text: string): string {
+  const T = TALK[id];
+  const call = T ? T.call[stageOf(npc(S, id).aff)].replace('{名}', S.name) : S.name;
+  return text.replace(/\{稱\}/g, call).replace(/\{名\}/g, S.name);
+}
+
+export type TalkResult =
+  | { kind: 'lines'; lines: Line[]; title?: string; gain: number }
+  | { kind: 'choice'; choice: Choice };
+
+/* 點了某人：第一次見面 → 介紹；好感到了 → 個人劇情；每天第一次 → 有時候問選擇題、不然講今天的話（好感 +2）；之後 → 短句 */
+export function talk(S: GameState, id: string): TalkResult {
+  const N = npc(S, id), T = TALK[id], M = MINOR[id];
+  if (!N.met) {
+    N.met = true; N.talkDay = S.day; addAff(S, id, 2);
+    return { kind: 'lines', lines: T ? T.intro : M.intro, gain: 2 };
+  }
+  if (!T) {
+    const first = N.talkDay !== S.day; N.talkDay = S.day; if (first) addAff(S, id, 1);
+    return { kind: 'lines', lines: [{ t: M.lines[Math.floor(hash(S.day, id.length * 7 + (first ? 0 : S.minutes)) * M.lines.length)] }], gain: first ? 1 : 0 };
+  }
+  const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id));
+  if (ev && N.talkDay !== S.day) {
+    N.seen.push(ev.id); N.talkDay = S.day; addAff(S, id, 5);
+    return { kind: 'lines', lines: ev.lines, title: ev.title, gain: 5 };
+  }
+  if (N.talkDay === S.day) {
+    return { kind: 'lines', lines: [{ t: T.again[Math.floor(hash(S.minutes, S.day) * T.again.length)] }], gain: 0 };
+  }
+  const st = stageOf(N.aff), order: Stage[] = ['new', 'friend', 'close', 'lover'];
+  const ch = T.choices.find((c) => !N.seen.includes(c.id) && order.indexOf(st) >= order.indexOf(c.minStage || 'new'));
+  if (ch && hash(S.day, id.charCodeAt(0)) < 0.4) { N.talkDay = S.day; return { kind: 'choice', choice: ch }; }
+  N.talkDay = S.day; addAff(S, id, 2);
+  return { kind: 'lines', lines: [pickDaily(S, id, T)], gain: 2 };
+}
+
+function pickDaily(S: GameState, id: string, T: CharTalk): Line {
+  const st = stageOf(npc(S, id).aff), season = seasonOf(S.day), wx = weatherOf(S.day), slot = slotOf(S.minutes) || 'evening';
+  const ok = T.daily.filter((l) => (!l.stage || l.stage.includes(st)) && (!l.season || l.season.includes(season)) && (!l.weather || l.weather.includes(wx)) && (!l.slot || l.slot.includes(slot)));
+  const special = ok.filter((l) => l.weather || l.season);   /* 下雨、下雪、換季的話優先說 */
+  const pool = special.length && hash(S.day, 3) < 0.5 ? special : ok;
+  return pool.length ? pool[Math.floor(hash(S.day, id.length * 13) * pool.length)] : { t: '……' };
+}
+
+export function answer(S: GameState, id: string, ch: Choice, i: number): { lines: Line[]; gain: number } {
+  const o = ch.opts[i]; const N = npc(S, id);
+  if (!N.seen.includes(ch.id)) N.seen.push(ch.id);
+  addAff(S, id, o.aff);
+  return { lines: o.reply, gain: o.aff };
+}
+
+/* 送禮：一人一天一次 */
+export function canGift(S: GameState, id: string) { return !!TALK[id] && npc(S, id).met && npc(S, id).giftDay !== S.day; }
+export function giftables(S: GameState): string[] { return Object.keys(S.bag).filter((k) => S.bag[k] > 0 && !k.startsWith('seed_')); }
+export function give(S: GameState, id: string, item: string): { line: string; gain: number } {
+  const T = TALK[id], N = npc(S, id);
+  S.bag[item]--; if (!S.bag[item]) delete S.bag[item];
+  N.giftDay = S.day;
+  const kind = T.gifts.love.includes(item) ? 'love' : T.gifts.like.includes(item) ? 'like' : T.gifts.hate.includes(item) ? 'hate' : isCrop(item) ? 'normal' : 'hate';
+  const gain = { love: 8, like: 4, normal: 2, hate: -3 }[kind];
+  addAff(S, id, gain);
+  return { line: T.giftLines[kind], gain };
+}
+export const giftName = itemName;

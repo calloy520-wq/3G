@@ -3,7 +3,8 @@ import { DAY_END, seasonOf, weatherOf } from '../core/calendar';
 import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
 import { isRipe } from '../core/farm';
-import { BARN, COOP, HOUSE, PASTURE, idx, type MapData } from '../world/farmMap';
+import { PASTURE } from '../world/farmMap';
+import { at, type MapData } from '../world/types';
 import { img } from './images';
 
 export const TS = 48;
@@ -48,7 +49,7 @@ function water(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
   const o = Math.sin(now * 1.6 + x * 0.9 + y) * 3;
   ctx.moveTo(px + 4, py + 18 + o); ctx.quadraticCurveTo(px + 14, py + 13 + o, px + 24, py + 18 + o);
   ctx.moveTo(px + 22, py + 34 - o); ctx.quadraticCurveTo(px + 32, py + 29 - o, px + 44, py + 34 - o); ctx.stroke();
-  const up = M.tiles[idx(x, y - 1)];
+  const up = at(M, x, y - 1);
   if (up !== 'w' && up !== 'b') { ctx.fillStyle = '#7d8f60'; ctx.fillRect(px, py, TS, 4); }
 }
 function bridge(ctx: Ctx, M: MapData, x: number, y: number) {
@@ -56,17 +57,42 @@ function bridge(ctx: Ctx, M: MapData, x: number, y: number) {
   ctx.fillStyle = '#9b7046'; ctx.fillRect(px, py, TS, TS);
   ctx.fillStyle = '#7c5432'; for (let j = 0; j < 5; j++) ctx.fillRect(px, py + j * 10, TS, 2);
   ctx.fillStyle = '#a8342a';
-  if (M.tiles[idx(x - 1, y)] !== 'b') ctx.fillRect(px, py, 5, TS);
-  if (M.tiles[idx(x + 1, y)] !== 'b') ctx.fillRect(px + TS - 5, py, 5, TS);
+  if (at(M, x - 1, y) !== 'b') ctx.fillRect(px, py, 5, TS);
+  if (at(M, x + 1, y) !== 'b') ctx.fillRect(px + TS - 5, py, 5, TS);
 }
 function fence(ctx: Ctx, M: MapData, x: number, y: number) {
-  const px = x * TS, py = y * TS, t = (a: number, b: number) => M.tiles[idx(a, b)] === 'f';
+  const px = x * TS, py = y * TS, t = (a: number, b: number) => at(M, a, b) === 'f';
   const fl = t(x - 1, y), fr = t(x + 1, y), fu = t(x, y - 1), fd = t(x, y + 1);
   ctx.fillStyle = '#b4a35f';
   if (fl || fr || (!fu && !fd)) { const l = fl ? px : px + 20, wd = (fl ? 24 : 4) + (fr ? 24 : 4); ctx.fillRect(l, py + 18, wd, 4); ctx.fillRect(l, py + 29, wd, 4); }
   if (fu || fd) ctx.fillRect(px + 22, fu ? py : py + 16, 4, (fu ? 16 : 0) + (fd ? 32 : 18));
   ctx.fillStyle = '#8e8a3e'; ctx.fillRect(px + 20, py + 10, 8, 30);
   ctx.fillStyle = '#c3bb73'; ctx.fillRect(px + 20, py + 10, 8, 3);
+}
+function plaza(ctx: Ctx, x: number, y: number) {
+  const px = x * TS, py = y * TS;
+  ctx.fillStyle = '#c4b89c'; ctx.fillRect(px, py, TS, TS);
+  ctx.fillStyle = (x + y) % 2 ? '#dcd2b8' : '#d5caae'; ctx.fillRect(px + 1, py + 1, TS - 2, TS - 2);
+}
+function townWall(ctx: Ctx, x: number, y: number) {
+  const px = x * TS, py = y * TS, im = img('props/town_wall_h.webp');
+  if (im) { const wh = TS * 1.15; ctx.drawImage(im, px - 0.5, py + TS - wh + 2, TS + 1, wh); return; }
+  ctx.fillStyle = '#f1ece1'; ctx.fillRect(px, py + 10, TS, TS - 12); ctx.fillStyle = '#4b525b'; ctx.fillRect(px - 1, py + 2, TS + 2, 10);
+}
+/* 房子、店家：圖寬比格子寬一點，底部對齊 */
+function bldImage(ctx: Ctx, tx: number, ty: number, tw: number, th: number, pic: string, label?: string) {
+  const x = tx * TS, y = ty * TS, w = tw * TS, h = th * TS, im = img(pic);
+  if (!im) { ctx.fillStyle = '#b89a72'; ctx.fillRect(x + 4, y + 8, w - 8, h - 8); ctx.fillStyle = '#4a5160'; ctx.fillRect(x, y, w, 20); }
+  else {
+    let sw = w + TS * 0.8, sh = sw * im.naturalHeight / im.naturalWidth;
+    if (sh > h + TS * 2) { sh = h + TS * 2; sw = sh * im.naturalWidth / im.naturalHeight; }
+    ctx.drawImage(im, x + w / 2 - sw / 2, y + h - sh + 4, sw, sh);
+  }
+  if (label) {
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(label).width + 14;
+    ctx.fillStyle = 'rgba(60,35,20,.78)'; ctx.fillRect(x + w / 2 - lw / 2, y + h - 2, lw, 19);
+    ctx.fillStyle = '#ffe9b8'; ctx.fillText(label, x + w / 2, y + h + 12); ctx.textAlign = 'left';
+  }
 }
 function soil(ctx: Ctx, x: number, y: number, p: Plot) {
   const px = x * TS, py = y * TS;
@@ -105,19 +131,23 @@ function sign(ctx: Ctx, x: number, y: number) {
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
-export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor, now: number) {
+export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; }
+
+export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor, now: number, people: Person[] = []) {
   const season = seasonOf(S.day);
   const x0 = Math.max(0, Math.floor(V.cx / TS) - 1), y0 = Math.max(0, Math.floor(V.cy / TS) - 1);
   const x1 = Math.min(M.w - 1, Math.ceil((V.cx + V.w) / TS) + 1), y1 = Math.min(M.h - 1, Math.ceil((V.cy + V.h) / TS) + 3);
   ctx.save(); ctx.translate(-Math.round(V.cx), -Math.round(V.cy));
   const tall: Tall[] = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const t = M.tiles[idx(x, y)], k = idx(x, y);
+    const k = y * M.w + x, t = M.tiles[k];
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
     else if (t === 'w') water(ctx, M, x, y, now);
     else if (t === 'b') bridge(ctx, M, x, y);
     else if (t === 's') { soil(ctx, x, y, S.plots[k]); }
-    else grass(ctx, x, y, t === 'G' || (t === 'f' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1), season);
+    else if (t === 'q') plaza(ctx, x, y);
+    else grass(ctx, x, y, t === 'G' || (M.id === 'farm' && t === 'f' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1), season);
+    if (t === 'r') tall.push({ y, draw: () => townWall(ctx, x, y) });
     if (t === 'f') fence(ctx, M, x, y);
     if (t === 'L') tall.push({ y, draw: () => { if (!prop(ctx, 'props/well.webp', x * TS, y * TS, 1.1)) { ctx.fillStyle = '#8a8a80'; ctx.fillRect(x * TS + 8, y * TS + 14, 32, 28); } } });
     if (t === 't') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pine.webp', x * TS, y * TS, 1.25)) { ctx.fillStyle = '#3b6d44'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 20, 16, 18, 0, 0, Math.PI * 2); ctx.fill(); } } });
@@ -131,16 +161,25 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     }
   }
   /* 建築：一張圖蓋住整塊房子格 */
-  for (const [B, pic] of [[HOUSE, 'bld/home1.webp'], [COOP, 'bld/coop.webp'], [BARN, 'bld/barn.webp']] as const) {
-    tall.push({ y: B.y + B.h - 1, draw: () => {
-      const im = img(pic), w = B.w * TS * 1.15;
-      if (im) { const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, B.x * TS - (w - B.w * TS) / 2, (B.y + B.h) * TS - h + 6, w, h); }
-      else { ctx.fillStyle = '#a0805a'; ctx.fillRect(B.x * TS, B.y * TS, B.w * TS, B.h * TS); }
-    } });
-  }
+  for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) tall.push({ y: B.y + B.h - 1, draw: () => bldImage(ctx, B.x, B.y, B.w, B.h, B.img, M.id === 'village' ? B.label : undefined) });
+  for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
+  for (const P of people) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
   tall.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
   ctx.restore();
+}
+
+function drawPerson(ctx: Ctx, P: Person, now: number) {
+  const cx = P.x * TS + TS / 2, by = P.y * TS + TS - 2, im = img(P.img);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+  const bob = Math.sin(now * 2 + P.x) * 1.2;
+  if (im) { const h = TS * 1.7, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, cx - w / 2, by - h + bob, w, h); }
+  else { ctx.fillStyle = '#d9a0a0'; ctx.fillRect(cx - 10, by - 48, 20, 46); }
+  ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(P.name).width + 10;
+  ctx.fillStyle = 'rgba(255,248,232,.88)'; ctx.fillRect(cx - lw / 2, by - TS * 1.7 - 14, lw, 16);
+  ctx.fillStyle = '#5a3a22'; ctx.fillText(P.name, cx, by - TS * 1.7 - 2);
+  if (P.mark) { ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#e0a020'; ctx.fillText('！', cx + lw / 2 + 6, by - TS * 1.7 + 2 + Math.sin(now * 5) * 2); }
+  ctx.textAlign = 'left';
 }
 
 function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {

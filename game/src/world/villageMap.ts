@@ -1,0 +1,68 @@
+import { rng } from '../core/rng';
+import { withBldAt, type Building, type Home, type MapData, type Warp } from './types';
+
+/* 桃源鎮 58×30：東西大街＋南北大街交叉，十字路口是節慶廣場；北排、南排是店家，南邊有小河。
+   格子代號：g 草地、p 石板路、q 廣場、o 屋後（不能走）、r 白牆、Q 店家、w 河、b 橋、t 樹、y 柳樹、n 告示牌、L 水井、E 出口 */
+export const VW = 58, VH = 30, AX = 28;
+export const PLAZA = { x0: 22, x1: 35, y0: 9, y1: 15 };
+
+const SHOPS: Omit<Building, 'img' | 'front'>[] = [
+  { id: 'seed', x: 1, y: 8, w: 5, h: 4, label: '青禾種子鋪' },
+  { id: 'ranch', x: 9, y: 8, w: 5, h: 4, label: '牧歌商行' },
+  { id: 'mayor', x: 25, y: 1, w: 7, h: 5, label: '鎮長府' },
+  { id: 'smith', x: 36, y: 8, w: 4, h: 4, label: '鐵匠鋪' },
+  { id: 'carpenter', x: 43, y: 8, w: 5, h: 4, label: '公輸木匠鋪' },
+  { id: 'tavern', x: 1, y: 17, w: 6, h: 4, label: '醉月酒館' },
+  { id: 'doctor', x: 10, y: 17, w: 4, h: 4, label: '白芷醫館' },
+  { id: 'casino', x: 16, y: 17, w: 6, h: 4, label: '金骰坊' },
+  { id: 'courtesan', x: 43, y: 16, w: 9, h: 5, label: '香凝閣' }
+];
+const HOMES: [number, number, number, number, number][] = [
+  [6, 8, 3, 4, 0], [14, 8, 3, 4, 1], [17, 8, 4, 4, 2], [40, 8, 3, 4, 2], [48, 8, 3, 4, 0], [51, 8, 4, 4, 1], [55, 8, 2, 4, 1], [33, 6, 3, 3, 2], [22, 6, 3, 3, 0],
+  [1, 2, 4, 4, 1], [5, 2, 3, 4, 0], [8, 2, 4, 4, 2], [12, 2, 3, 4, 3], [15, 2, 4, 4, 0], [19, 2, 4, 4, 2],
+  [33, 2, 4, 4, 0], [37, 2, 3, 4, 1], [40, 2, 4, 4, 2], [44, 2, 3, 4, 0], [47, 2, 4, 4, 3], [51, 2, 3, 4, 2], [54, 2, 3, 4, 1],
+  [7, 17, 3, 4, 3], [14, 17, 2, 4, 0], [36, 17, 4, 4, 1], [40, 17, 3, 4, 3], [52, 17, 5, 4, 2],
+  [23, 18, 3, 3, 0], [32, 18, 3, 3, 1],
+  [3, 25, 4, 3, 2], [15, 25, 3, 3, 0], [37, 25, 3, 3, 3], [50, 25, 4, 3, 0]
+];
+
+export function buildVillage(): MapData {
+  const W = VW, H = VH, t: string[] = new Array(W * H).fill('g');
+  const signs: Record<number, string> = {}, warps: Record<number, Warp> = {};
+  const set = (x: number, y: number, v: string) => { t[y * W + x] = v; };
+  const box = (x0: number, y0: number, x1: number, y1: number, v: string) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, v); };
+  const P = PLAZA;
+  box(1, 1, W - 2, 7, 'o');
+  box(1, 14, 21, 16, 'o'); box(36, 14, W - 2, 16, 'o');
+  for (let x = 1; x <= W - 2; x++) if (x < P.x0 || x > P.x1) set(x, 14, 'r');
+  box(1, 12, W - 2, 13, 'p');
+  box(AX, 1, AX + 1, H - 1, 'p');
+  box(P.x0, 6, P.x1, 8, 'g'); box(AX, 6, AX + 1, 8, 'p');
+  box(P.x0, P.y0, P.x1, P.y1, 'q');
+  box(P.x0, 16, P.x1, 20, 'g'); box(AX, 16, AX + 1, 20, 'p');
+  box(1, 21, W - 2, 21, 'p');
+  box(1, 23, W - 2, 24, 'w');
+  for (const [a, b] of [[AX, AX + 1], [10, 11], [46, 47]]) box(a, 23, b, 24, 'b');
+  box(AX, 25, AX + 1, H - 2, 'p');
+  for (let x = 0; x < W; x++) { set(x, 0, 't'); set(x, H - 1, 't'); }
+  for (let y = 0; y < H; y++) { set(0, y, 't'); set(W - 1, y, 't'); }
+  set(AX, H - 1, 'E'); set(AX + 1, H - 1, 'E');
+  warps[(H - 1) * W + AX] = { to: 'farm', x: 14, y: 1, name: '自家農場' };
+  warps[(H - 1) * W + AX + 1] = { to: 'farm', x: 15, y: 1, name: '自家農場' };
+  set(W - 1, 12, 'E'); set(W - 1, 13, 'E');
+  warps[12 * W + W - 1] = warps[13 * W + W - 1] = { to: 'beach', x: 1, y: 11, name: '海邊' };
+  const homes: Home[] = HOMES.map(([x, y, w, h, v]) => { box(x, y, x + w - 1, y + h - 1, 'o'); return { x, y, w, h, img: v === 3 ? 'props/town_gate.webp' : 'props/town_house' + (v + 1) + '.webp' }; });
+  const buildings: Building[] = SHOPS.map((b) => {
+    box(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, 'Q');
+    return { ...b, img: 'bld/' + b.id + '.webp', front: { x: b.x + Math.floor(b.w / 2), y: b.y + b.h } };
+  });
+  set(P.x1, 15, 'L');
+  set(P.x0, 15, 'n'); signs[15 * W + P.x0] = '桃源鎮：北街有種子鋪、牧歌商行、鐵匠鋪、木匠鋪，正北是鎮長府；南街有醉月酒館、白芷醫館。';
+  set(W - 2, 11, 'n'); signs[11 * W + W - 2] = '往東：海邊';
+  for (const x of [3, 9, 15, 20, 38, 42, 49, 55]) set(x, 15, x % 3 ? 'y' : 't');
+  for (const x of [3, 8, 14, 19, 33, 38, 43, 51, 55]) set(x, 22, 'y');
+  const r = rng(31);
+  for (const [x, y] of [[23, 16], [34, 16], [26, 19], [31, 19], [26, 7], [31, 7], [1, 26], [9, 26], [20, 26], [25, 27], [33, 27], [44, 26], [55, 26]]) if (t[y * W + x] === 'g') set(x, y, y >= 25 && x % 2 ? 't' : 'y');
+  for (let y = 25; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (t[y * W + x] === 'g' && r() < 0.08) set(x, y, 't');
+  return withBldAt({ id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs, warps, buildings, homes, bldAt: {} });
+}

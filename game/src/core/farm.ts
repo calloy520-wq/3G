@@ -95,7 +95,7 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   if (ripe) lines.push('田裡有 ' + ripe + ' 株可以收成。');
   S.energy = passedOut ? Math.ceil(S.maxEnergy / 2) : S.maxEnergy;
   if (passedOut) lines.unshift('昨晚熬太晚，在外面睡著了……體力只回了一半。');
-  S.minutes = DAY_START; S.x = HOUSE.door.x; S.y = HOUSE.door.y + 1; S.dir = 'down';
+  S.minutes = DAY_START; S.map = 'farm'; S.x = HOUSE.door.x; S.y = HOUSE.door.y + 1; S.dir = 'down';
   return { lines };
 }
 

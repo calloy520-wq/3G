@@ -1,0 +1,16 @@
+/* 地圖共用格式。格子代號見各地圖檔開頭。 */
+export interface Warp { to: string; x: number; y: number; name: string; }
+export interface Building { id: string; x: number; y: number; w: number; h: number; label: string; img: string; front: { x: number; y: number }; }
+export interface Home { x: number; y: number; w: number; h: number; img: string; }
+export interface MapData {
+  id: string; name: string; w: number; h: number; tiles: string[];
+  signs: Record<number, string>; warps: Record<number, Warp>;
+  buildings: Building[]; homes: Home[]; bldAt: Record<number, string>;
+}
+/* 走不過去的格子 */
+export const SOLID = new Set(['t', 'y', 'P', 'w', 'f', 'H', 'K', 'n', 'L', 'o', 'r', 'Q', 'J']);
+export const at = (M: MapData, x: number, y: number) => (x < 0 || y < 0 || x >= M.w || y >= M.h) ? 't' : M.tiles[y * M.w + x];
+export function withBldAt(M: MapData): MapData {
+  for (const b of M.buildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) M.bldAt[y * M.w + x] = b.id;
+  return M;
+}

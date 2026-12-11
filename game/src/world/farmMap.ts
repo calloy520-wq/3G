@@ -12,10 +12,8 @@ export const COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
 export const BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
 export const START = { x: 3, y: 5 };
 
-export interface Warp { to: string; name: string; }
-export interface MapData { id: string; name: string; w: number; h: number; tiles: string[]; signs: Record<number, string>; warps: Record<number, Warp>; }
-
-export const SOLID = new Set(['t', 'y', 'P', 'w', 'f', 'H', 'K', 'n', 'L']);
+import { withBldAt, type MapData, type Warp } from './types';
+export { SOLID } from './types';
 export const idx = (x: number, y: number) => y * FW + x;
 
 export function buildFarm(): MapData {
@@ -28,13 +26,13 @@ export function buildFarm(): MapData {
   for (y = 0; y < FH - 3; y++) { set(0, y, 't'); set(FW - 1, y, 't'); }
   set(21, FH - 3, 'b'); set(22, FH - 3, 'b'); set(21, FH - 2, 'b'); set(22, FH - 2, 'b');
   for (y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) for (x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) set(x, y, 'H');
-  set(HOUSE.door.x, HOUSE.door.y, 'D'); warps[idx(HOUSE.door.x, HOUSE.door.y)] = { to: 'house', name: '家' };
+  set(HOUSE.door.x, HOUSE.door.y, 'D'); warps[idx(HOUSE.door.x, HOUSE.door.y)] = { to: 'house', x: 0, y: 0, name: '家' };
   set(HOUSE.x + HOUSE.w + 1, 3, 'P');
   for (x = 2; x <= 23; x++) set(x, 6, 'p');
   for (y = 1; y <= 5; y++) { set(14, y, 'p'); set(15, y, 'p'); }
   set(3, 5, 'p');
   set(14, 0, 'E'); set(15, 0, 'E');
-  warps[idx(14, 0)] = warps[idx(15, 0)] = { to: 'village', name: '桃源鎮' };
+  warps[idx(14, 0)] = { to: 'village', x: 28, y: 28, name: '桃源鎮' }; warps[idx(15, 0)] = { to: 'village', x: 29, y: 28, name: '桃源鎮' };
   for (y = 7; y <= 8; y++) { set(8, y, 'p'); set(9, y, 'p'); }
   for (y = 7; y <= FH - 4; y++) set(21, y, 'p');
   for (x = 2; x <= 19; x++) { set(x, 8, 'f'); set(x, 21, 'f'); }
@@ -51,8 +49,8 @@ export function buildFarm(): MapData {
     for (y = B.y; y < B.y + B.h; y++) for (x = B.x; x < B.x + B.w; x++) set(x, y, 'K');
     set(B.door.x, B.door.y, 'D');
   }
-  warps[idx(COOP.door.x, COOP.door.y)] = { to: 'coop', name: '雞舍' };
-  warps[idx(BARN.door.x, BARN.door.y)] = { to: 'barn', name: '牛棚' };
+  warps[idx(COOP.door.x, COOP.door.y)] = { to: 'coop', x: 0, y: 0, name: '雞舍' };
+  warps[idx(BARN.door.x, BARN.door.y)] = { to: 'barn', x: 0, y: 0, name: '牛棚' };
   set(7, 7, 'n'); signs[idx(7, 7)] = '田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。';
   set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮';
   set(20, 25, 'n'); signs[idx(20, 25)] = '河邊';
@@ -63,8 +61,13 @@ export function buildFarm(): MapData {
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
   for (x = 36; x <= 38; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
   set(39, 21, 'E'); set(39, 22, 'E');
-  warps[idx(39, 21)] = warps[idx(39, 22)] = { to: 'hill', name: '後山' };
-  return { id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps };
+  warps[idx(39, 21)] = { to: 'hill', x: 1, y: 12, name: '後山' }; warps[idx(39, 22)] = { to: 'hill', x: 1, y: 13, name: '後山' };
+  const buildings = [
+    { id: 'home', ...HOUSE, label: '家', img: 'bld/home1.webp', front: { x: HOUSE.door.x, y: HOUSE.door.y + 1 } },
+    { id: 'coop', ...COOP, label: '雞舍', img: 'bld/coop.webp', front: { x: COOP.door.x, y: COOP.door.y + 1 } },
+    { id: 'barn', ...BARN, label: '牛棚', img: 'bld/barn.webp', front: { x: BARN.door.x, y: BARN.door.y + 1 } }
+  ].map(({ door: _d, ...b }) => b);
+  return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps, buildings, homes: [], bldAt: {} });
 }
 
 export const isField = (x: number, y: number) => x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1;

@@ -6,7 +6,7 @@ export interface CastEntry { id: string; name: string; role: string; tier: CastT
 
 export const CAST: CastEntry[] = [
   { id: 'hongling', name: '燕紅綾', role: '剛下山的俠女，幫妳開墾田地', tier: 'main', debut: 2 },
-  { id: 'seed', name: '蘇青禾', role: '種子鋪老闆娘', tier: 'main', debut: 2 },
+  { id: 'seed', name: '蘇青禾', role: '種子鋪老闆娘', tier: 'main', debut: 1 },
   { id: 'cuiwei', name: '林翠微', role: '後山獵戶，教妳釣魚', tier: 'main', debut: 4 },
   { id: 'doctor', name: '白芷', role: '醫館大夫', tier: 'main', debut: 6 },
   { id: 'xue', name: '司徒雪', role: '會算帳的小掌櫃', tier: 'main', debut: 9 },

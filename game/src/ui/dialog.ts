@@ -1,0 +1,40 @@
+/* 對話框：立繪＋名字＋一句話，點一下換下一句；選擇題用按鈕。 */
+export interface Said { name: string; img: string | null; t: string; }
+const $ = (id: string) => document.getElementById(id)!;
+let busy = false;
+export const talking = () => busy;
+
+function show(s: Said) {
+  const box = $('talk'), por = box.querySelector('.por') as HTMLImageElement;
+  box.hidden = false;
+  if (s.img) { por.src = s.img; por.hidden = false; } else por.hidden = true;
+  (box.querySelector('.nm') as HTMLElement).textContent = s.name;
+  (box.querySelector('.nm') as HTMLElement).hidden = !s.name;
+  (box.querySelector('.tx') as HTMLElement).textContent = s.t;
+  (box.querySelector('.opts') as HTMLElement).innerHTML = '';
+}
+function hide() { $('talk').hidden = true; busy = false; }
+
+export function play(lines: Said[], done?: () => void) {
+  if (!lines.length) { done?.(); return; }
+  busy = true; let i = 0; show(lines[0]);
+  const box = $('talk');
+  box.onclick = () => {
+    if ((box.querySelector('.opts') as HTMLElement).children.length) return;
+    i++;
+    if (i < lines.length) show(lines[i]);
+    else { box.onclick = null; hide(); done?.(); }
+  };
+}
+
+/* 最後一句話停在畫面上，下面出按鈕 */
+export function ask(prompt: Said, opts: string[], pick: (i: number) => void) {
+  busy = true; show(prompt);
+  const box = $('talk'), o = box.querySelector('.opts') as HTMLElement;
+  box.onclick = null;
+  opts.forEach((t, i) => {
+    const b = document.createElement('button'); b.textContent = t;
+    b.onclick = (e) => { e.stopPropagation(); hide(); pick(i); };
+    o.appendChild(b);
+  });
+}
