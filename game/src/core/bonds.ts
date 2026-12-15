@@ -217,7 +217,7 @@ export function loveDaily(S: GameState, rand: () => number = Math.random): strin
     const miss = W.filter((x) => S.day - lastTalk(x) >= 3 && !(L.jeal === x && L.jealDay === S.day));
     if (miss.length) kinds.push('miss', 'miss');
     const k = pick(kinds);
-    if (k === 'bf') { S.energy += 15; out.push(LOVE_DAILY[pick(W)].bf + '（體力 +15）'); }
+    if (k === 'bf') { if (L.bfDay !== S.day - 1) { L.bfDay = S.day; S.energy += 15; out.push(LOVE_DAILY[pick(W)].bf + '（體力 +15）'); } }   /* 同一句早餐不要天天出現：隔天休息一次 */
     else if (k === 'gift') { const g = pick(W.filter((x) => S.day - (cd[x] ?? -99) >= 7)), [it, n, say] = LOVE_DAILY[g].gift; if (GOODS[it]) { addItem(S, it, n); cd[g] = S.day; out.push(nm(g) + '塞給妳' + GOODS[it].name + ' ×' + n + '：「' + say + '」'); } }
     else if (k === 'pair') { const [a, b] = pick(pairs); out.push(pick(LOVE_PAIR).split('{a}').join(nm(a)).split('{b}').join(nm(b))); }
     else { out.push(pick(LOVE_MISS).split('{n}').join(nm(pick(miss)))); }

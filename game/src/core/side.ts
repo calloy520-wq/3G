@@ -193,7 +193,7 @@ export const spaMates = (S: GameState) => ['hongling', 'xue', 'cuiwei', 'seed', 
 
 /* ---------- 睡前時光：勾 1～3 位伴侶一起度過（每人好感 +3，早上體力 +20） ---------- */
 export const BED_LINE = ['（她替妳倒了杯熱茶）……今天也辛苦了。', '（她靠在窗邊看月亮）明天也一起加油吧。', '（燭光下她笑了笑）陪我再聊一會兒嘛。', '（她握了握妳的手）晚安，好好睡。'];
-export function bedWith(S: GameState, ids: string[]): void { S.bedWith = ids.filter((id) => married(S, id)).slice(0, 3); for (const id of S.bedWith) addAff(S, id, 3); }
+export function bedWith(S: GameState, ids: string[]): void { S.bedWith = ids.filter((id) => married(S, id)).slice(0, 3); for (const id of S.bedWith) { addAff(S, id, 3); npc(S, id).talkDay = S.day; } }   /* 睡前聊過也算有陪她（隔天不會說好幾天沒說話） */
 export function bedMorning(S: GameState, passedOut: boolean): string[] {
   const ids = S.bedWith || []; S.bedWith = [];
   if (!ids.length || passedOut) return [];

@@ -496,7 +496,7 @@ export class Game implements SideHost {
   festPending() { const f = festToday(this.S); return f && (this.S.festGo || {})[f.key] !== yearOf(this.S.day) ? f : null; }
   festHint() {
     const f = this.festPending(); if (!f) return;
-    sheet('🏮 今天是' + f.name + '！', f.desc + '\n\n到桃源鎮廣場中間，找掛著燈籠的節慶攤（' + (f.key === 'newyear' ? '鎮長在那裡發紅包 🧧' : '有節慶活動和限定好禮') + '）。第一次參加，體力上限永久 +5！', [{ text: '知道了', cls: 'main' }]);
+    sheet('🏮 今天是' + f.name + '！', f.desc + '\n\n到桃源鎮廣場中間，找掛著燈籠的節慶攤（' + (f.key === 'newyear' ? '鎮長在那裡發紅包 🧧' : '有節慶活動和限定好禮') + '）。' + ((this.S.festUp || {})[f.key] ? '' : '第一次參加，體力上限永久 +5！'), [{ text: '知道了', cls: 'main' }]);
   }
   goalText(): string {
     const H = this.handNow();

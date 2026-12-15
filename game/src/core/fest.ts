@@ -237,7 +237,8 @@ export function festLetter(S: GameState, f: FestNow, iv: FestInvite | null): str
     who = L.love && love ? name(love) : L.who; say = L.love && love ? L.love : L.say;
     if (L.money) { S.money += L.money; tail = '（附上紅包 ' + L.money + ' 文）'; } else tail = gift(L.item![0], L.item![1]);
   }
-  return '✉️ 錯過了' + f.name + '，' + who + '寄來一封信：「' + say + '」' + tail;
+  const home = known(S).some((id) => S.npc[id].married && name(id) === who);   /* 住在一起的人不用寄信 */
+  return (home ? '📝 錯過了' + f.name + '，' + who + '在桌上留了張字條：「' : '✉️ 錯過了' + f.name + '，' + who + '寄來一封信：「') + say + '」' + tail;
 }
 /* 昨天是節慶而且沒參加：回傳信的內容（沒有就是空字串） */
 export function festMissed(S: GameState): string {

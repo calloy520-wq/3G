@@ -78,7 +78,7 @@ export interface GameState {
   diarySnap?: Record<string, number>;   /* 日記：今天開始時的統計 */
   today?: string[];                       /* 日記：今天發生的劇情（睡覺時寫進日記） */
   dex?: Record<string, 1>;              /* 圖鑑：拿過的東西 */
-  love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; with?: string; withDay?: number };
+  love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };
 }
 
 export function newGame(name: string, look: LookId, seed = Date.now()): GameState {

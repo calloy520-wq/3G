@@ -1,4 +1,5 @@
-import { DAY_START, SEASONS, seasonOf, weatherOf } from './calendar';
+import { DAY_START, DAYS_PER_SEASON, SEASONS, dateOf, seasonOf, weatherOf } from './calendar';
+import { CROPS } from '../data/crops';
 import { animalsMorning, homeCount } from './animals';
 import { craftMorning } from './craft';
 import { fieldMorning, maxEnergy } from './farm';
@@ -36,6 +37,11 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   const f = fieldMorning(S, weather === 'rain', season !== before);
   lines.push(...craftMorning(S));
   if (season !== before) lines.push(SEASONS[season] + '天到了' + (season === 3 ? '，冬天地凍不能種田' : '，到種子鋪看看這季的種子') + (f.withered ? '。' + f.withered + ' 株不合季節的作物枯了' : '') + '。');
+  /* 換季前三天先提醒：下一季種不活的作物會枯（試玩 12-15：換季那天一次枯掉三十幾株，事前沒有任何提示） */
+  if (dateOf(S.day) === DAYS_PER_SEASON - 2) {
+    const nx = (season + 1) % 4, die = Object.values(S.plots).filter((p) => p.crop && !(CROPS[p.crop].seasons as number[]).includes(nx)).length;
+    if (die) lines.push('🍂 再 3 天就是' + SEASONS[nx] + '天：田裡有 ' + die + ' 株到時候會枯掉，來不及收的就別再種這季的了。');
+  }
   if (weather === 'rain') lines.push('今天下雨，田都澆透了。');
   else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.crop)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');

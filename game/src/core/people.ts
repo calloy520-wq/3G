@@ -89,8 +89,8 @@ export type TalkResult =
 
 /* 點了某人：第一次見面 → 介紹；好感到了 → 個人劇情；每天第一次 → 有時候問選擇題、不然講今天的話（好感 +2）；之後 → 短句 */
 /* 心事件：寫著傍晚、夜裡、月光的，只在下午五點以後演（試玩 12-15：早上七點演「天要黑了」很怪） */
-const NIGHT = /傍晚|黃昏|入夜|晚上|夜裡|夜色|深夜|月光|月下|天要黑/;
-export function eventAtNight(e: { lines: Line[] }) { return e.lines.slice(0, 2).some((l) => NIGHT.test(l.t)); }
+const NIGHT = /傍晚|黃昏|入夜|晚上|夜裡|夜色|深夜|夜深|半夜|夜晚|今晚|天黑|月光|月下|天要黑/;
+export function eventAtNight(e: { lines: Line[]; title?: string }) { return NIGHT.test(e.title || '') || e.lines.slice(0, 2).some((l) => NIGHT.test(l.t)); }
 export function nextEvent(S: GameState, id: string) {
   const T = TALK[id], N = npc(S, id); if (!T) return null;
   const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id));
