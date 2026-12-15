@@ -179,6 +179,15 @@ await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await shot
 ok(await G(() => window.__farm.S.story.step === 1 && window.__farm.S.npc.scar?.met), '第 6 天進鎮：第一章劇情播完，去酒館打聽');
 await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
+/* 節慶：第 1 天新春，廣場中間的節慶攤 */
+await closeAll();
+await G(() => { const f = window.__farm; f.S.day = 1; f.S.minutes = 10 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForTimeout(300);
+await page.evaluate(() => window.__farm.tapTile(28, 10)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+ok((await page.locator('#sheet h2').textContent()).includes('新春'), '新春點節慶攤打開節慶面板');
+await shot('18-fest');
+await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+
 /* 回標題、再讀檔 */
 await page.click('#b-menu'); await page.getByRole('button', { name: '回標題畫面' }).click();
 await page.waitForSelector('#title .slot');

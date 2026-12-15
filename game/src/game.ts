@@ -36,6 +36,9 @@ import { isLot } from './world/villageMap';
 import { pickDecor, placeDecor, decorAt } from './core/workshop';
 import { stallOpen } from './core/town';
 import { storyCheck, storyGoal, type StoryEv } from './core/story';
+import { festMorning, festToday, newYearGreet } from './core/fest';
+import { openFestival } from './scenes/fest';
+import { FEST_AT, FEST_PROP } from './data/fest';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SPEED = 5.5;             /* 每秒走幾格 */
@@ -123,7 +126,7 @@ export class Game implements T.TownHost {
     const M = this.M;
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return false;
     const t = M.tiles[y * M.w + x], d = this.debrisMap()[y * M.w + x];
-    if (M.id === 'village' && this.stallAt(x, y)) return false;
+    if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y))) return false;
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
   };
   view(): View {
@@ -151,6 +154,7 @@ export class Game implements T.TownHost {
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
     const who = this.people().find((p) => p.x === x && (p.y === y || p.y === y + 1));
     if (who) return this.goTo({ x: who.x, y: who.y, mode: 'near', run: () => this.talkTo(who.id) });
+    if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => openFestival(this)));
     const st = M.id === 'village' ? this.stallAt(x, y) : null;
     if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
     const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
@@ -286,7 +290,7 @@ export class Game implements T.TownHost {
     this.save();
     const w = weatherOf(this.S.day);
     const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.role.split('，')[0] + '的' + c.name + '，今天會出現在鎮上或田邊。');
-    const lines = r.lines.concat(news);
+    const lines = r.lines.concat(news, festMorning(this.S));
     sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => { const e = storyCheck(this.S, 'morning'); if (e) setTimeout(() => this.runStory(e), 0); });
     this.updateHud();
   }
@@ -370,6 +374,7 @@ export class Game implements T.TownHost {
   showMenu() {
     sheet('選單', this.S.name + '・' + dateText(this.S.day), [
       { text: '技能・工具', onClick: () => { setTimeout(() => P.skills(this), 0); } },
+      { text: '🏮 節慶', onClick: () => { setTimeout(() => openFestival(this), 0); } },
       { text: '📒 任務簿', onClick: () => { setTimeout(() => T.questBook(this), 0); } },
       { text: '🧰 合成書', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [{ text: '🏮 布置', onClick: () => { setTimeout(() => T.decorPanel(this), 0); } }] : []),
@@ -433,6 +438,7 @@ export class Game implements T.TownHost {
     if (M.id === 'house') SC.plaster = S.houseLv >= 2;
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {
+      const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
@@ -446,6 +452,7 @@ export class Game implements T.TownHost {
     if (!stallOpen(this.S)) return null;
     return STALLS.find((s) => y === s.y && x >= s.x && x < s.x + (s.stall === 'candy' ? 1 : 2)) || null;
   }
+  festAt(x: number, y: number) { return y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && !!festToday(this.S); }
   placing: string | null = null;
   startPlacing(k: string) {
     this.placing = k;
@@ -493,6 +500,7 @@ export class Game implements T.TownHost {
     if (a !== b) toast('和' + castOf(id).name + '的關係變成「' + STAGE_NAME[b] + '」了', 3500);
   }
   talkTo(id: string) {
+    if (!npc(this.S, id).met) { const gr = newYearGreet(this.S, id); if (gr) setTimeout(() => toast(gr, 3500), 300); }
     if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) { this.runStory(e); return; } }
     const before = npc(this.S, id).aff, r = talk(this.S, id);
     if (r.kind === 'lines') {

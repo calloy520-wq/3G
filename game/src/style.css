@@ -71,3 +71,8 @@ textarea { height: 110px; font-size: 12px; }
 #sheet .body > b { display: block; margin: 12px 0 6px; }
 .cg img { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; }
 .dice { font-size: 44px; text-align: center; letter-spacing: 6px; }
+.festnote { background: #fff3d6; border-radius: 8px; padding: 6px 8px; }
+.riddle { font-size: 17px; line-height: 1.6; }
+button img { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
+button .ic { display: inline; font-size: 18px; line-height: 1; height: auto; }
+.row3 img { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; margin-right: 4px; }

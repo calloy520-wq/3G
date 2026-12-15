@@ -60,6 +60,12 @@ export interface GameState {
   vigor: number;
   tips: Record<string, 1>;
   diary: { day: number; text: string }[];
+  /* 節慶（都是選填，舊存檔沒有也能讀）：fest＝今年做過的事、festGo＝今年參加過、festUp＝第一次參加過（體力上限 +5）、festLog＝回憶、festInv＝邀約 */
+  fest?: Record<string, number>;
+  festGo?: Record<string, number>;
+  festUp?: Record<string, 1>;
+  festLog?: { y: number; k: string; t: string }[];
+  festInv?: { key: string; id: string; yr: number } | null;
 }
 
 export function newGame(name: string, look: LookId, seed = Date.now()): GameState {

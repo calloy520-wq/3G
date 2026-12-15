@@ -24,7 +24,7 @@ export const toolLv = (S: GameState, k: ToolId) => S.tools[k] || 0;
 export const canMax = (S: GameState) => CAN_MAX + 15 * (Math.max(1, toolLv(S, 'can')) - 1);
 export function maxEnergy(S: GameState): number {
   const lv = skillLv(S, 'farm');
-  return 100 + (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Math.max(0, Math.min(3, S.houseLv - 2)) * 10 + S.tonic.length * 5 + (S.vigor || 0) * 10;
+  return 100 + (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Math.max(0, Math.min(3, S.houseLv - 2)) * 10 + S.tonic.length * 5 + (S.vigor || 0) * 10 + Object.keys(S.festUp || {}).length * 5;
 }
 export function farmCost(S: GameState, t: 'hoe' | 'can' | 'seed'): number {
   const lv = skillLv(S, 'farm');
