@@ -1,0 +1,90 @@
+import type { CharTalk } from './types';
+
+/* 影娘：黑街商人，收貨賣貨（不種田不養魚）。話極少，一句多半不到十個字，常用「……」起頭，只講結論、帶暗示，白話不文言；
+   只認錢和信用、不問來路；兜帽不是裝神秘，是怕生、容易臉紅。每天分狄三娘一包瓜子。 */
+export const black: CharTalk = {
+  call: { new: '妳', friend: '妳', close: '{名}', lover: '{名}' },
+  intro: [
+    { who: 'narr', t: '黑街的巷子深處，一個戴兜帽的人靠著牆，腳邊放著幾只木箱。' },
+    { t: '……買，還是賣？' },
+    { who: 'me', t: '我只是路過。我是新搬來的{名}。' },
+    { t: '影娘。' },
+    { t: '……別問來路。問我今天吃了沒，可以。' }
+  ],
+  daily: [
+    { t: '……早。貨還沒到。', slot: ['morning'] },
+    { t: '買，還是賣？', stage: ['new'] },
+    { t: '……巷子深，晚上別一個人來。', stage: ['new'], slot: ['evening'] },
+    { t: '……話說多了。忘掉。', stage: ['new', 'friend'], mood: 'shy' },
+    { t: '我收貨，只看貨，不問哪來的。', stage: ['new', 'friend'] },
+    { t: '……雨天路爛。貨會晚。', weather: ['rain'] },
+    { t: '……雪。腳印藏不住。今天不出門。', weather: ['snow'] },
+    { t: '夏夜螢火蟲多。……巷子裡也有。', season: [1], slot: ['evening'], mood: 'smile' },
+    { t: '……年底了。帳要清，信用要守。', season: [3] },
+    { t: '……妳的價，我算好一點。別說出去。', stage: ['friend'] },
+    { t: '明天有雨。……收成先收。', stage: ['friend', 'close'] },
+    { t: '三娘今天剝了半包瓜子給我。……她每天都這樣。', stage: ['friend', 'close', 'lover'], mood: 'smile' },
+    { t: '……吃了沒？', stage: ['friend', 'close', 'lover'] },
+    { t: '{稱}。……等一下，我把手上的放下。', stage: ['close'] },
+    { t: '……妳家晚上，點燈嗎？……隨口問。', stage: ['close'], mood: 'shy' },
+    { t: '……兜帽？巷子裡沒別人。可以放下。', stage: ['close', 'lover'], mood: 'shy' },
+    { t: '{稱}。貨送完了。……我回家了。', stage: ['lover'], mood: 'smile' },
+    { t: '……屋簷漏的那塊，補好了。別問什麼時候。', stage: ['lover'] }
+  ],
+  again: ['……', '嗯。', '……還有？', '說。'],
+  choices: [
+    {
+      id: 'ask', q: [{ t: '……妳想問我什麼。問吧。答不答，看我。' }],
+      opts: [
+        { t: '妳今天吃了沒？', aff: 5, reply: [{ t: '…………', mood: 'surprised' }, { t: '……吃了。饅頭。', mood: 'shy' }, { t: '……妳呢。' }] },
+        { t: '妳是從哪裡來的？', aff: 0, reply: [{ t: '……說過了。別問來路。' }] },
+        { t: '沒什麼想問的，只是來看看妳。', aff: 3, reply: [{ t: '……看我？', mood: 'surprised' }, { t: '……隨妳。', mood: 'shy' }] }
+      ]
+    },
+    {
+      id: 'secret', q: [{ t: '……剛才有人來賣東西。妳看到了。' }, { t: '有人問起，妳怎麼說。' }],
+      opts: [
+        { t: '我什麼都沒看到。', aff: 5, reply: [{ t: '……嗯。', mood: 'smile' }, { t: '守得住嘴的人，不多。' }] },
+        { t: '那要看是誰問。', aff: 2, reply: [{ t: '……還算老實。' }] },
+        { t: '她賣的是什麼啊？', aff: -1, reply: [{ t: '……多嘴。', mood: 'angry' }] }
+      ]
+    },
+    {
+      id: 'road', minStage: 'friend', q: [{ t: '我以前送貨。跑過很多地方。' }, { t: '……妳猜，我為什麼留在這。' }],
+      opts: [
+        { t: '因為這裡有人對妳好？', aff: 5, reply: [{ t: '……', mood: 'surprised' }, { t: '收貨的人說了一句「路上小心」。……就這樣。', mood: 'shy' }, { t: '別的地方，沒人說過。' }] },
+        { t: '因為這裡生意好做？', aff: 1, reply: [{ t: '……也算。' }] },
+        { t: '妳不想說也沒關係。', aff: 3, reply: [{ t: '……嗯。下次說。', mood: 'smile' }] }
+      ]
+    }
+  ],
+  events: [
+    {
+      id: 'seeds', aff: 30, title: '一包瓜子',
+      lines: [
+        { who: 'narr', t: '黑街口，影娘把一包瓜子放在狄三娘旁邊，一句話也沒說。三娘剝了一半，又推回來。' },
+        { who: 'narr', t: '影娘看見妳，從袖子裡又摸出一小包，往妳手裡一塞。' },
+        { t: '……多的。' },
+        { who: 'me', t: '謝謝。妳每天都分給三娘嗎？' },
+        { t: '……她幫我看巷口。信用。', mood: 'shy' },
+        { t: '妳……上次說「路上小心」。也是信用。', mood: 'shy' },
+        { who: 'narr', t: '她把兜帽又往下拉了一點，但妳看見她的耳朵紅了。' }
+      ]
+    },
+    {
+      id: 'hood', aff: 60, title: '放下兜帽',
+      lines: [
+        { who: 'narr', t: '入夜，影娘送貨經過妳的農場。妳在門口替她留了一盞燈，她在燈下站了很久。' },
+        { t: '……這燈，等誰的。' },
+        { who: 'me', t: '等妳的。天黑了，怕妳看不見路。' },
+        { t: '…………', mood: 'surprised' },
+        { t: '我送了很多年貨。都是送到別人家門口。燈都是別人的。' },
+        { who: 'narr', t: '她慢慢把兜帽放了下來。燈光裡，她的臉紅得很厲害。' },
+        { t: '……不是裝神秘。是怕生。會臉紅。', mood: 'shy' },
+        { t: '{名}。這盞燈……以後也留著。行嗎。', mood: 'smile' }
+      ]
+    }
+  ],
+  gifts: { love: ['truffle', 'k_lantern', 'fish_gold'], like: ['bug_firefly', 'fish_mandarin', 'k_candle'], hate: ['egg'] },
+  giftLines: { love: '……給我的？……記下了。', like: '……嗯。收了。', normal: '……行。', hate: '……這個，不收。' }
+};
