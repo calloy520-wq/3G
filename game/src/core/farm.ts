@@ -1,0 +1,161 @@
+import { energyBonus, freeClear } from './wed';
+import { CROPS, isCrop, type CropId } from '../data/crops';
+import { GOODS } from '../data/goods';
+import { AREA_N, CAN_MAX, ORE_ODDS, TOOLS, type ToolId } from '../data/nature';
+import { seasonOf } from './calendar';
+import { addStat, gainXp, skillLv } from './skills';
+import type { DebrisKind, Dir, GameState, Plot } from './state';
+import { FIELD, idx, isField } from '../world/farmMap';
+
+export type Tool = 'hand' | 'hoe' | 'can' | 'axe' | 'pick' | 'seed';
+export interface ActResult { ok: boolean; msg?: string; tool?: Tool; cost?: number; banner?: string | null; }
+
+export const DEBRIS: Record<DebrisKind, { tool: ToolId | null; cost: number; drop: [string, number]; name: string }> = {
+  weed: { tool: null, cost: 1, drop: ['grass', 1], name: '雜草' },
+  branch: { tool: 'axe', cost: 1, drop: ['wood', 1], name: '樹枝' },
+  stone: { tool: 'pick', cost: 2, drop: ['stone', 1], name: '石頭' },
+  stump: { tool: 'axe', cost: 3, drop: ['wood', 4], name: '樹樁' },
+  rock: { tool: 'pick', cost: 3, drop: ['stone', 4], name: '大石' }
+};
+
+export function addItem(S: GameState, k: string, n: number) { S.bag[k] = (S.bag[k] || 0) + n; if (S.bag[k] <= 0) delete S.bag[k]; else if (!k.startsWith('seed_')) (S.dex ||= {})[k] = 1; }
+export const isRipe = (p: { crop?: CropId; grown: number }) => !!p.crop && p.grown >= CROPS[p.crop].days;
+export const canPlantNow = (S: GameState, c: CropId) => (CROPS[c].seasons as number[]).includes(seasonOf(S.day));
+export const toolLv = (S: GameState, k: ToolId) => S.tools[k] || 0;
+export const canMax = (S: GameState) => CAN_MAX + 15 * (Math.max(1, toolLv(S, 'can')) - 1);
+export function maxEnergy(S: GameState): number {
+  const lv = skillLv(S, 'farm');
+  return 100 + (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Math.max(0, Math.min(3, S.houseLv - 2)) * 10 + S.tonic.length * 5 + (S.vigor || 0) * 10 + Object.keys(S.festUp || {}).length * 5 + energyBonus(S);
+}
+export function farmCost(S: GameState, t: 'hoe' | 'can' | 'seed'): number {
+  const lv = skillLv(S, 'farm');
+  return t === 'seed' ? (lv >= 2 ? 0 : 1) : t === 'hoe' ? (lv >= 5 ? 1 : 2) : (lv >= 8 ? 0 : 1);
+}
+const TIRED = '累壞了，回家睡一覺吧';
+export function spend(S: GameState, cost: number): boolean {
+  if (S.energy < cost) return false;
+  S.energy -= cost; return true;
+}
+
+/* 清雜物：農場和後山共用（store 是那張地圖的雜物表） */
+export function clearDebris(S: GameState, store: Record<number, DebrisKind>, k: number, onHill: boolean): ActResult {
+  const d = store[k], D = DEBRIS[d];
+  const sword = freeClear(S) && !onHill;   /* 娶了冷月：一劍就碎 */
+  if (D.tool && !toolLv(S, D.tool) && !sword) return { ok: false, msg: '沒有' + TOOLS[D.tool].name + '，' + D.name + '弄不動（徒手只能拔草）' };
+  const cost = sword ? 0 : Math.max(1, D.cost - (D.tool ? Math.max(1, toolLv(S, D.tool)) - 1 : 0));
+  if (!spend(S, cost)) return { ok: false, msg: TIRED };
+  delete store[k]; addStat(S, 'cleared');
+  const got: string[] = [];
+  const give = (it: string, n: number) => { addItem(S, it, n); got.push(GOODS[it].name + '+' + n); };
+  give(D.drop[0], D.drop[1]);
+  if (d === 'weed' && Math.random() < 0.15) give('herb', 1);
+  if (d === 'stump' && Math.random() < 0.3) give('resin', 1);
+  if (d === 'rock' || d === 'stone') {
+    const ore = onHill ? rollOdds(ORE_ODDS[d]) : d === 'rock' || Math.random() < 0.25 ? rollOre() : null;
+    if (ore) give(ore, d === 'rock' && toolLv(S, 'pick') >= 3 ? 2 : 1);
+  }
+  return { ok: true, tool: D.tool === 'pick' || D.tool === 'axe' ? D.tool : 'hand', cost, msg: '清掉' + D.name + '　' + got.join(' ') };
+}
+function rollOdds(L: [string, number][]): string | null { let r = Math.random() * 100; for (const [k, w] of L) { r -= w; if (r < 0) return k; } return null; }
+function rollOre(): string | null { const r = Math.random(); return r < 0.05 ? 'ore_jade' : r < 0.2 ? 'ore_iron' : r < 0.55 ? 'ore_copper' : null; }
+
+/* 鋤頭、水壺升級後一次處理好幾格：3 格一排 → 3×2 → 3×3（往面對的方向） */
+const DIRV: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+export function areaTiles(x: number, y: number, lv: number, dir: Dir): [number, number][] {
+  const n = AREA_N[lv] || 1, d = DIRV[dir], out: [number, number][] = [];
+  if (n <= 1) return out;
+  const depth = n >= 9 ? 3 : n >= 6 ? 2 : 1;
+  for (let i = 0; i < depth; i++) for (let j = -1; j <= 1; j++) { if (!i && !j) continue; out.push([x + d[0] * i + d[1] * j, y + d[1] * i + d[0] * j]); }
+  return out;
+}
+function spreadTool(S: GameState, tool: 'hoe' | 'can', x: number, y: number) {
+  for (const [qx, qy] of areaTiles(x, y, toolLv(S, tool), S.dir)) {
+    if (!isField(qx, qy)) continue;
+    const k = idx(qx, qy), p = S.plots[k]; if (!p || S.debris[k]) continue;
+    if (tool === 'hoe' && !p.till) p.till = true;
+    if (tool === 'can' && p.till && p.crop && !p.wet && S.water > 0) { p.wet = true; S.water--; }
+  }
+}
+export function growText(p: Plot): string {
+  if (!p.crop) return '';
+  const n = Math.max(0, CROPS[p.crop].days - p.grown);
+  return !p.wet ? '還要澆 ' + n + ' 天水才能收成' : n <= 1 ? '明天就能收成！' : n + ' 天後收成';
+}
+function harvest(S: GameState, p: Plot): { n: number; c: CropId; banner: string | null } {
+  const c = p.crop!, lv = skillLv(S, 'farm'), r = Math.random();
+  let extra = 0;
+  if (lv >= 6 && r < (lv - 5) * 0.03) extra = 2; else if (lv >= 3 && r < (lv >= 10 ? 0.5 : lv * 0.04)) extra = 1;
+  addItem(S, c, 1 + extra); if (c === 'rice') addItem(S, 'grass', 2);
+  addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = false;
+  return { n: 1 + extra, c, banner: gainXp(S, 'farm', 3) };
+}
+
+/* 點一格田（或田上的雜物）：自動判斷要做什麼、用什麼工具 */
+export function actOn(S: GameState, x: number, y: number): ActResult {
+  if (!isField(x, y)) return { ok: false };
+  const k = idx(x, y), p = S.plots[k];
+  if (S.debris[k]) return clearDebris(S, S.debris, k, false);
+  if (p.crop && isRipe(p)) {
+    const h = harvest(S, p), nm = CROPS[h.c].name;
+    return { ok: true, tool: 'hand', banner: h.banner, msg: h.n === 3 ? '✨ 極品！' + nm + ' ×3' : h.n === 2 ? '豐收！' + nm + ' ×2' : '收成 ' + nm + ' +1' + (h.c === 'rice' ? '・稻草 +2' : '') };
+  }
+  if (!p.till) {
+    const c = farmCost(S, 'hoe');
+    if (!spend(S, c)) return { ok: false, msg: TIRED };
+    p.till = true; spreadTool(S, 'hoe', x, y);
+    return { ok: true, tool: 'hoe', cost: c, banner: gainXp(S, 'farm', 1) };
+  }
+  if (!p.crop) {
+    const c = S.seed;
+    if (!S.bag['seed_' + c]) return { ok: false, msg: '沒有' + CROPS[c].name + '種子了，點下方 🌱 換一種' };
+    if (!canPlantNow(S, c)) return { ok: false, msg: seasonOf(S.day) === 3 ? '冬天地凍，種不了東西' : CROPS[c].name + '這個季節種不活' };
+    if (!spend(S, farmCost(S, 'seed'))) return { ok: false, msg: TIRED };
+    addItem(S, 'seed_' + c, -1); p.crop = c; p.grown = 0;
+    return { ok: true, tool: 'seed', banner: gainXp(S, 'farm', 1), msg: '種下' + CROPS[c].name + '，每天澆水，' + CROPS[c].days + ' 天後收成' };
+  }
+  if (!p.wet) {
+    if (S.water <= 0) return { ok: false, msg: '水壺空了，去井邊或河邊裝水' };
+    const c = farmCost(S, 'can');
+    if (!spend(S, c)) return { ok: false, msg: TIRED };
+    p.wet = true; S.water--; spreadTool(S, 'can', x, y);
+    return { ok: true, tool: 'can', cost: c, banner: gainXp(S, 'farm', 1), msg: '💧 ' + CROPS[p.crop].name + '：' + growText(p) };
+  }
+  return { ok: false, msg: CROPS[p.crop].name + '今天澆過了，' + growText(p) };
+}
+
+/* 一鍵農事：收成熟的、澆乾的，體力或水不夠就停 */
+export function autoFarm(S: GameState): { harvested: number; watered: number; tired: boolean; dry: boolean; banners: string[] } {
+  let harvested = 0, watered = 0, tired = false, dry = false;
+  const banners: string[] = [];
+  for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+    const p = S.plots[idx(x, y)];
+    if (!p.crop || S.debris[idx(x, y)]) continue;
+    if (isRipe(p)) { const h = harvest(S, p); harvested += h.n; if (h.banner) banners.push(h.banner); continue; }
+    if (p.wet) continue;
+    if (S.water <= 0) { dry = true; continue; }
+    if (!spend(S, farmCost(S, 'can'))) { tired = true; continue; }
+    p.wet = true; S.water--; watered++;
+    const b = gainXp(S, 'farm', 1); if (b) banners.push(b);
+  }
+  return { harvested, watered, tired, dry, banners };
+}
+
+/* 換日時田裡的事：作物長大、換季枯萎、下雨自動澆、雜草長回來一點 */
+export function fieldMorning(S: GameState, rainToday: boolean, seasonChanged: boolean): { withered: number; ripe: number } {
+  let withered = 0, ripe = 0, sprout = 0;
+  const season = seasonOf(S.day);
+  for (const key of Object.keys(S.plots)) {
+    const k = Number(key), p = S.plots[k];
+    if (p.crop && p.wet && !isRipe(p)) { p.grown++; if (S.tech.includes('compost') && !isRipe(p) && Math.random() < 0.3) p.grown++; }   /* 堆肥法：三成機會一晚長兩天 */
+    p.wet = false;
+    if (seasonChanged && p.crop && !(CROPS[p.crop].seasons as number[]).includes(season)) { p.crop = undefined; p.grown = 0; withered++; }
+    if (p.till && p.crop && (rainToday || S.tech.includes('waterwheel'))) p.wet = true;   /* 下雨、水車：早上田都澆好 */
+    if (p.crop && isRipe(p)) ripe++;
+    if (sprout < 4 && !p.till && !p.crop && !S.debris[k] && Math.random() < 0.03) { S.debris[k] = 'weed'; sprout++; }
+  }
+  return { withered, ripe };
+}
+
+export function seedChoices(S: GameState): CropId[] {
+  return Object.keys(S.bag).filter((k) => k.startsWith('seed_') && isCrop(k.slice(5))).map((k) => k.slice(5) as CropId);
+}

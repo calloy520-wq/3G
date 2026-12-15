@@ -1,0 +1,77 @@
+import { LOOKS, type LookId } from './data/looks';
+import { dateText, moneyText } from './core/calendar';
+import { askPersist, deleteSlot, importText, listSlots, loadSlot, saveSlot, type Slot, SLOTS } from './core/save';
+import { newGame, type GameState } from './core/state';
+import { Game, warmImages } from './game';
+import { h, sheet, toast } from './ui/ui';
+
+const title = document.getElementById('title')!;
+let game: Game | null = null;
+
+function play(S: GameState, slot: Slot) {
+  title.hidden = true;
+  warmImages(S.look);
+  game = new Game(S, slot, showTitle);
+  game.start();
+}
+
+async function showTitle() {
+  game = null;
+  title.hidden = false; title.innerHTML = '';
+  title.append(h('h1', {}, '三國小農場'), h('div', { class: 'sub' }, '桃源鎮的田園日子'));
+  let slots: Awaited<ReturnType<typeof listSlots>>;
+  try { slots = await listSlots(); } catch { title.append(h('p', { class: 'sub' }, '這個瀏覽器不能存檔（可能是無痕模式），請換一般模式開啟。')); return; }
+  SLOTS.forEach((slot, i) => {
+    const info = slots[i];
+    const row = h('div', { class: 'slot' });
+    if (info) {
+      row.append(h('div', { class: 'info' }, h('b', {}, info.name), h('br'), dateText(info.day) + '・' + moneyText(info.money)));
+      const go = h('button', { class: 'main' }, '繼續'); go.onclick = async () => { const S = await loadSlot(slot); if (S) play(S, slot); };
+      const del = h('button', { class: 'ghost' }, '刪除'); del.onclick = () => sheet('刪除存檔 ' + slot, '確定要刪掉「' + info.name + '」的存檔嗎？刪了就救不回來（除非妳有匯出備份）。', [
+        { text: '刪除', cls: 'main', onClick: () => { deleteSlot(slot).then(showTitle); } }, { text: '取消', cls: 'ghost' }]);
+      row.append(go, del);
+    } else {
+      row.append(h('div', { class: 'info' }, '存檔 ' + slot + '：空的'));
+      const nw = h('button', { class: 'main' }, '新遊戲'); nw.onclick = () => newGameForm(slot);
+      row.append(nw);
+    }
+    title.append(row);
+  });
+  const imp = h('button', { class: 'ghost' }, '匯入備份'); imp.onclick = () => importForm(slots);
+  title.append(h('div', { class: 'links' }, imp));
+}
+
+function newGameForm(slot: Slot) {
+  let look: LookId = 'player';
+  const name = h('input', { type: 'text', maxlength: '8', placeholder: '妳的名字' }) as HTMLInputElement;
+  const grid = h('div', { class: 'looks' });
+  for (const L of LOOKS) {
+    const el = h('div', { class: 'item' + (L.id === look ? ' on' : '') }, h('img', { src: './assets/chibi/' + L.id + '/walk.webp', alt: '' }), L.name);
+    el.onclick = () => { look = L.id; grid.querySelectorAll('.item').forEach((n) => n.classList.remove('on')); el.classList.add('on'); };
+    grid.appendChild(el);
+  }
+  sheet('新遊戲', h('div', {}, h('p', {}, '妳從遠方來到桃源鎮，接手了鎮外一塊荒廢的田。'), name, h('p', {}, '選一套樣子：'), grid), [
+    { text: '開始', cls: 'main', onClick: () => {
+      const S = newGame(name.value, look);
+      saveSlot(slot, S).then(() => { askPersist(); play(S, slot); });
+    } },
+    { text: '取消', cls: 'ghost' }
+  ]);
+}
+
+function importForm(slots: Awaited<ReturnType<typeof listSlots>>) {
+  const ta = h('textarea', { placeholder: '把匯出的備份文字貼在這裡' }) as HTMLTextAreaElement;
+  const file = h('input', { type: 'file', accept: '.json,application/json' }) as HTMLInputElement;
+  file.onchange = () => { const f = file.files?.[0]; if (f) f.text().then((t) => { ta.value = t; }); };
+  const target = (SLOTS.find((s, i) => !slots[i]) ?? 3) as Slot;
+  sheet('匯入備份', h('div', {}, h('p', {}, '選備份檔，或貼上備份文字。會放進存檔 ' + target + (slots[target - 1] ? '（會蓋掉原本的）' : '') + '。'), file, ta), [
+    { text: '匯入', cls: 'main', onClick: () => {
+      try { const S = importText(ta.value); saveSlot(target, S).then(() => { toast('匯入好了'); showTitle(); }); }
+      catch (e) { toast((e as Error).message); return false; }
+    } },
+    { text: '取消', cls: 'ghost' }
+  ]);
+}
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {});
+showTitle();

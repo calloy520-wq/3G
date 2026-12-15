@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { SAVE_VERSION, migrate, newGame } from '../src/core/state';
+import { nextDay } from '../src/core/day';
+import { npc } from '../src/core/people';
+import { buySeed, seedPrice, sellPrice } from '../src/core/shop';
+import { maxEnergy } from '../src/core/farm';
+import { bagFor, buyLot, setType, shopsMorning, stockShop, unstockShop } from '../src/core/business';
+import {
+  blackSell, borrow, buyDeed, buyMeat, clinic, deliverQuest, ensureQuests, haggleEnd, haggleMove, loanMorning, repayLoan, rentMorning, rollDice, startHaggle, townPop
+} from '../src/core/town';
+import { buyDecor, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeRecipe, pickDecor, placeDecor } from '../src/core/workshop';
+import { GOODS } from '../src/data/goods';
+import { DECOR } from '../src/data/nature';
+import { TECH_PROPS } from '../src/data/recipes';
+import { LOTS, SHOP_TYPES, STALLS } from '../src/data/town';
+import { buildVillage } from '../src/world/villageMap';
+import { findPath } from '../src/world/path';
+import { SOLID } from '../src/world/types';
+import { idx } from '../src/world/farmMap';
+
+const G = () => { const S = newGame('a', 'player', 7); S.money = 200000; S.debt = 0; return S; };
+const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
+
+describe('第四段：委託、殺價、骰寶、黑街、攤子、醫館', () => {
+  it('每天三件委託，同一天不變；交了拿錢、聲望 +1', () => {
+    const S = G(), a = ensureQuests(S).map((q) => q.k + q.n).join();
+    S.quests = null; expect(ensureQuests(S).map((q) => q.k + q.n).join()).toBe(a);
+    const q = S.quests!.list[0]; S.bag[q.k] = q.n; const m0 = S.money;
+    expect(deliverQuest(S, 0)).toContain(q.who); expect(S.money).toBe(m0 + q.reward); expect(S.rep).toBe(1); expect(S.bag[q.k]).toBeUndefined();
+    expect(deliverQuest(S, 0)).toBeNull();
+    for (const q2 of S.quests!.list) expect(GOODS[q2.k], q2.k).toBeTruthy();
+  });
+  it('殺價成功當天種子打折，隔天恢復', () => {
+    const S = G(), H = startHaggle('seed');
+    for (let i = 0; i < 3; i++) haggleMove(S, H, 'plead', '青禾', seq(0, 0.9, 0));
+    expect(haggleEnd(S, H)).toBeCloseTo(0.24);
+    expect(seedPrice(S, 'cabbage')).toBe(15);
+    const m = S.money; buySeed(S, 'cabbage', 1); expect(m - S.money).toBe(15);
+    S.day++; expect(seedPrice(S, 'cabbage')).toBe(20);
+  });
+  it('殺價把老闆惹毛只留一半', () => {
+    const S = G(), H = startHaggle('ranch');
+    haggleMove(S, H, 'plead', 'x', seq(0, 0.9, 0)); haggleMove(S, H, 'walk', 'x', seq(0.99, 0, 0)); haggleMove(S, H, 'walk', 'x', seq(0.99, 0, 0));
+    expect(H.patience).toBe(1); haggleMove(S, H, 'walk', 'x', seq(0.99)); // 第 4 次不算
+    expect(H.round).toBe(3);
+  });
+  it('骰寶：押大開大贏一倍，開豹子莊家贏；押豹子 1 賠 24', () => {
+    const S = G(), m = S.money;
+    const r = rollDice(S, 'big', 100, seq(0.9, 0.9, 0.5))!; expect(r.sum).toBe(16); expect(r.win).toBe(true); expect(S.money).toBe(m + 100);
+    const t = rollDice(S, 'big', 100, seq(0.9))!; expect(t.win).toBe(false); expect(S.money).toBe(m);
+    const u = rollDice(S, 'triple', 100, seq(0))!; expect(u.win).toBe(true); expect(S.money).toBe(m + 2400);
+    S.money = 10; expect(rollDice(S, 'big', 100)).toBeNull();
+  });
+  it('黑街 1.8 倍收魚和蟲，會留下設定要留的', () => {
+    const S = G(); S.bag.fish_carp = 3; S.keep.fish_carp = 1; const m = S.money;
+    expect(blackSell(S, 'fish_carp')).toBe(Math.round(GOODS.fish_carp.sell * 1.8) * 2); expect(S.bag.fish_carp).toBe(1); expect(S.money).toBeGreaterThan(m);
+  });
+  it('肉攤、醫館', () => {
+    const S = G(); expect(buyMeat(S, 'meat_pork', 2)).toBe(true); expect(S.bag.meat_pork).toBe(2);
+    S.energy = 10; clinic(S, 'acu'); expect(S.energy).toBe(maxEnergy(S));
+    clinic(S, 'soup'); expect(S.energy).toBe(maxEnergy(S) + 80);
+    const cap = maxEnergy(S); clinic(S, 'vigor'); expect(maxEnergy(S)).toBe(cap + 10);
+    S.bag.herb = 3; const m = S.money; clinic(S, 'herb'); expect(S.money).toBe(m + 180);
+  });
+});
+
+describe('第四段：借錢、地契、開店', () => {
+  it('錢夫人好感 20 才借，一成利，逾期扣好感', () => {
+    const S = G(); expect(borrow(S, 1000)).toBe(false);
+    const N = npc(S, 'qianmom'); N.met = true; N.aff = 25;
+    expect(borrow(S, 10000)).toBe(false); expect(borrow(S, 5000)).toBe(true); expect(S.loan!.owe).toBe(5500);
+    S.day += 31; expect(loanMorning(S).join()).toContain('逾期'); expect(N.aff).toBe(20);
+    expect(repayLoan(S, true)!.cleared).toBe(true); expect(S.loan).toBeNull();
+  });
+  it('地契要第六章才開；收租看人口', () => {
+    const S = G(); expect(buyDeed(S, 'seed')).toBe(false);
+    S.story.deeds = 1; expect(buyDeed(S, 'seed')).toBe(true); expect(S.rep).toBe(3);
+    const m = S.money; rentMorning(S); expect(S.money - m).toBe(Math.round(500 * (0.7 + townPop(S) / 500)));
+  });
+  it('還欠安家錢不能買鋪面；買了上架，隔天早上賣錢', () => {
+    const S = G(); S.debt = 100; expect(buyLot(S, 'lotA')).toContain('安家錢');
+    S.debt = 0; expect(buyLot(S, 'lotA')).toBeNull(); expect(S.money).toBe(200000 - LOTS.lotA.price);
+    S.bag.h_fegg = 10; S.bag.cabbage = 4; expect(bagFor(S, 'lotA')).toBe(10);
+    expect(stockShop(S, 'lotA')).toBe(10); expect(S.bag.cabbage).toBe(4);
+    const m = S.money, notes = shopsMorning(S, () => 0.5);
+    expect(notes[0]).toContain('賣出'); expect(S.money).toBeGreaterThan(m); expect(S.shops.lotA.last!.sold).toBeGreaterThan(0);
+    expect(setType(S, 'lotA', 'tea')).toBe(S.shops.lotA.stock.h_fegg ? 0 : 0);
+    unstockShop(S, 'lotA'); expect(Object.keys(S.shops.lotA.stock).length).toBe(0);
+    expect(SHOP_TYPES.tea.kinds).toContain('crop');
+  });
+});
+
+describe('第四段：合成、研究、發明、布置', () => {
+  it('手工藝材料夠就做', () => {
+    const S = G(); S.bag.bamboo = 7; expect(makeHand(S, 'basket', true)).toBe(2); expect(S.bag.k_basket).toBe(2); expect(S.bag.bamboo).toBe(1);
+    expect(makeHand(S, 'flute', false)).toBe(0);
+  });
+  it('現代料理要跟懂行的人夠熟才學得會；學會才做得出來', () => {
+    const S = G(); expect(learnRecipe(S, 'popcorn')).toBe(false);
+    npc(S, 'ranch').met = true; expect(learnRecipe(S, 'popcorn')).toBe(true); expect(npc(S, 'ranch').aff).toBe(5);
+    S.bag.corn = 4; expect(makeRecipe(S, 'popcorn', true, () => 0.9)).toBe(2); expect(S.bag.m_popcorn).toBe(2);
+    expect(makeRecipe(S, 'pickle', true)).toBe(0);
+  });
+  it('水車：每天早上自動澆好作物；複式記帳賣價 +5%', () => {
+    const S = G(); const C = npc(S, 'carpenter'); C.met = true; C.aff = 40;
+    expect(inventTech(S, 'waterwheel')).toBe('材料不夠'); S.bag.wood = 30; S.bag.stone = 20;
+    expect(inventTech(S, 'waterwheel')).toBeNull(); expect(S.bag.wood).toBeUndefined();
+    const k = Object.keys(S.plots).map(Number)[0]; S.plots[k] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[k];
+    nextDay(S, false); expect(S.plots[k].wet).toBe(true);
+    const before = sellPrice(S, 'cabbage'); S.tech.push('abacus'); expect(sellPrice(S, 'cabbage')).toBeGreaterThan(before);
+  });
+  it('擺設：買、擺、收回；雅致每 10 點早上多 5 體力', () => {
+    const S = G();
+    for (const k of ['guqin', 'pond']) { expect(buyDecor(S, k)).toBe(true); }
+    expect(placeDecor(S, 'farm', 3, 3, 'guqin')).toBe(false);          // 古琴只能放屋裡
+    expect(placeDecor(S, 'house', 3, 3, 'guqin')).toBe(true); expect(placeDecor(S, 'farm', 3, 3, 'pond')).toBe(true);
+    expect(elegance(S)).toBe(16); expect(eleganceBonus(S)).toBe(5);
+    nextDay(S, false); expect(S.energy).toBe(maxEnergy(S) + 5);
+    expect(pickDecor(S, 'house', 3, 3)).toBe('guqin'); expect(S.decorBag.guqin).toBe(1);
+  });
+});
+
+describe('第四段：地圖、圖、存檔', () => {
+  const V = buildVillage(), walk = (x: number, y: number) => x >= 0 && y >= 0 && x < V.w && y < V.h && !SOLID.has(V.tiles[y * V.w + x]) && V.tiles[y * V.w + x] !== 'o' && !STALLS.some((s) => s.y === y && x >= s.x && x < s.x + 2);
+  it('鋪面、黑街門口走得到，攤子不擋路', () => {
+    for (const b of V.buildings) expect(findPath(V.w, V.h, walk, 28, 28, (a, c) => a === b.front.x && c === b.front.y), b.id).toBeTruthy();
+    for (const id of Object.keys(LOTS)) expect(V.buildings.some((b) => b.id === id)).toBe(true);
+  });
+  it('新用到的圖都在 assets 裡', () => {
+    const A = new URL('../../assets/', import.meta.url).pathname;
+    for (const p of ['bld/lot_empty', 'bld/black', ...Object.keys(SHOP_TYPES).map((t) => 'bld/shop_' + t), ...STALLS.map((s) => 'props/' + s.k), ...Object.values(TECH_PROPS).map((p) => 'props/' + p.k), ...Object.keys(DECOR).map((k) => 'decor/' + k)])
+      expect(existsSync(A + p + '.webp'), p).toBe(true);
+  });
+  it('第 3 版存檔升級補上第 4 段欄位', () => {
+    const S = G() as unknown as Record<string, unknown>; for (const k of ['rep', 'quests', 'deals', 'loan', 'shops', 'deeds', 'decor', 'decorBag', 'recipes', 'tech', 'vigor']) delete S[k]; S.v = 3;
+    const m = migrate(S); expect(m.v).toBe(SAVE_VERSION); expect(m.rep).toBe(0); expect(m.shops).toEqual({}); expect(m.tech).toEqual([]);
+    expect(idx(0, 0)).toBe(0);
+  });
+});

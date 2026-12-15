@@ -1,0 +1,102 @@
+/* 由舊版 Farm.html 原樣搬過來的資料（2026-12-15）。數值照舊，要調再改這裡。 */
+export interface Dish { name: string; need: Record<string, number>; sell: number; stam: number; tonic?: number; }
+/* 家常菜：家裡灶台隨時能做；成品代號 h_<key> */
+export const HOME_DISHES: Record<string, Dish> = {
+  fegg: { name: '荷包蛋', need: { egg: 1 }, sell: 80, stam: 20 },
+  eggrice: { name: '蛋炒飯', need: { egg: 1, rice: 1 }, sell: 190, stam: 40 },
+  eggpl: { name: '茄子炒蛋', need: { egg: 1, eggplant: 1 }, sell: 200, stam: 35 },
+  drum: { name: '烤雞腿', need: { meat_chicken: 1 }, sell: 230, stam: 40 },
+  corncb: { name: '玉米雞丁', need: { meat_chicken: 1, corn: 1 }, sell: 320, stam: 50 },
+  congee: { name: '雞肉粥', need: { meat_chicken: 1, rice: 1 }, sell: 330, stam: 55 },
+  csoup: { name: '蘿蔔雞湯', need: { meat_chicken: 1, radish: 1 }, sell: 340, stam: 60 },
+  mush: { name: '香菇雞湯', need: { meat_chicken: 1, mushroom: 2 }, sell: 420, stam: 70 },
+  pearp: { name: '蜂蜜梨膏', need: { pear: 2, honey: 1 }, sell: 330, stam: 45 },
+  chick2: { name: '栗子燉雞', need: { meat_chicken: 1, chestnut: 2 }, sell: 380, stam: 65 },
+  jam: { name: '野莓果醬', need: { berry: 3, honey: 1 }, sell: 300, stam: 35 },
+  htea: { name: '蜂蜜茶', need: { tea: 1, honey: 1 }, sell: 230, stam: 30 },
+  roastc: { name: '糖炒栗子', need: { chestnut: 3 }, sell: 170, stam: 25 },
+  rduck: { name: '蜜汁烤鴨', need: { meat_duck: 2, honey: 1 }, sell: 520, stam: 75 },
+  gduck: { name: '薑母鴨', need: { meat_duck: 1, herb: 2 }, sell: 380, stam: 60 },
+  dcong: { name: '鴨肉粥', need: { meat_duck: 1, rice: 1 }, sell: 300, stam: 50 },
+  salte: { name: '鹹鴨蛋', need: { duck_egg: 2, salt: 1 }, sell: 260, stam: 30 },
+  saltchick: { name: '鹽焗雞', need: { meat_chicken: 1, salt: 2 }, sell: 430, stam: 70 },
+  pickle: { name: '醃蘿蔔', need: { radish: 2, salt: 1 }, sell: 230, stam: 25 },
+  saltfish: { name: '鹹魚乾', need: { fish_crucian: 2, salt: 1 }, sell: 200, stam: 30 },
+  crab: { name: '清蒸螃蟹', need: { crab: 1 }, sell: 260, stam: 45 },
+  kelpsoup: { name: '海帶蛋花湯', need: { seaweed: 1, egg: 1 }, sell: 150, stam: 35 },
+  hongshao: { name: '紅燒肉', need: { meat_pork: 2, radish: 1 }, sell: 420, stam: 65 },
+  dongpo: { name: '東坡肉', need: { meat_pork: 3, tea: 1 }, sell: 620, stam: 85 },
+  beefnoodle: { name: '牛肉湯麵', need: { meat_beef: 1, rice: 1, cabbage: 1 }, sell: 420, stam: 70 },
+  mutpot: { name: '羊肉爐', need: { meat_mutton: 2, herb: 1, radish: 1 }, sell: 560, stam: 80 },
+  truffchick: { name: '松露燉雞', need: { meat_chicken: 1, truffle: 1 }, sell: 1100, stam: 95 },
+  bun: { name: '菜包子', need: { flour: 1, cabbage: 1 }, sell: 220, stam: 35 },
+  noodle: { name: '雞蛋麵', need: { flour: 1, egg: 1 }, sell: 230, stam: 40 },
+  shuangpi: { name: '雙皮奶', need: { milk: 2, egg: 1 }, sell: 340, stam: 45 },
+  hcake: { name: '蜂蜜蛋糕', need: { flour: 1, egg: 1, honey: 1 }, sell: 380, stam: 50 },
+  dumpling: { name: '豬肉水餃', need: { flour: 1, meat_pork: 1, cabbage: 1 }, sell: 420, stam: 60 },
+  xlb: { name: '小籠包', need: { flour: 1, meat_pork: 1 }, sell: 340, stam: 50 },
+  lobtonic: { name: '龍蝦養生湯', need: { lobster: 1, herb: 2 }, sell: 2200, stam: 100, tonic: 1 },
+  truftonic: { name: '松露參湯', need: { truffle: 2, herb: 2, mushroom: 1 }, sell: 1900, stam: 100, tonic: 1 },
+  coraltonic: { name: '珊瑚養顏膏', need: { coral: 2, honey: 1, herb: 1 }, sell: 1500, stam: 80, tonic: 1 },
+  dragontonic: { name: '龍鬚鯉補湯', need: { fish_dragon: 1, herb: 3 }, sell: 6500, stam: 150, tonic: 1 }
+};
+/* 手工：成品代號 k_<key> */
+export const HANDCRAFTS: Record<string, { name: string; need: Record<string, number>; sell: number }> = {
+  basket: { name: '竹籃', need: { bamboo: 3 }, sell: 120 },
+  flute: { name: '竹笛', need: { bamboo: 2, resin: 1 }, sell: 260 },
+  fan: { name: '竹骨絲扇', need: { bamboo: 2, silk: 1 }, sell: 520 },
+  bowl: { name: '陶碗', need: { clay: 2, coal: 1 }, sell: 150 },
+  teapot: { name: '陶茶壺', need: { clay: 3, coal: 1 }, sell: 260 },
+  candle: { name: '松脂蠟燭', need: { resin: 2, reed: 1 }, sell: 160 },
+  lantern: { name: '竹紙燈籠', need: { bamboo: 2, reed: 2, resin: 1 }, sell: 280 },
+  wreath: { name: '野花花環', need: { flower: 3 }, sell: 80 },
+  sachet: { name: '香包', need: { flower: 2, silk: 1 }, sell: 380 },
+  hanky: { name: '繡花絲帕', need: { silk: 2 }, sell: 480 },
+  sandal: { name: '蘆葦草鞋', need: { reed: 3 }, sell: 70 },
+  rouge: { name: '胭脂', need: { flower: 3, honey: 1 }, sell: 360 },
+  chime: { name: '貝殼風鈴', need: { shell: 4, reed: 1 }, sell: 260 },
+  hairpin: { name: '珊瑚髮簪', need: { coral: 1, silk: 1 }, sell: 900 },
+  quilt: { name: '蠶絲被', need: { silk: 2, cotton: 2 }, sell: 980 }
+};
+/* 穿越者筆記：現代料理（跟懂行的人學）；成品代號 m_<key> */
+export interface Modern { name: string; kind: string; sell: number; out: number; need: Record<string, number>; by: string; aff: number; cost: number; say: string; }
+export const RECIPES: Record<string, Modern> = {
+  popcorn: { name: '爆米花', kind: 'dish', sell: 260, out: 1, need: { corn: 2 }, by: 'ranch', aff: 0, cost: 500, say: '這、這玉米怎麼會開花？！' },
+  pickle: { name: '韓式泡菜', kind: 'dish', sell: 280, out: 2, need: { cabbage: 3, radish: 1 }, by: 'tavern', aff: 10, cost: 1000, say: '酸酸辣辣的，配飯一絕！' },
+  milktea: { name: '珍珠奶茶', kind: 'drink', sell: 380, out: 2, need: { milk: 1, tea: 1 }, by: 'xiaotao', aff: 15, cost: 2000, say: '姑娘這是什麼神仙飲品！' },
+  eggtart: { name: '葡式蛋塔', kind: 'dish', sell: 260, out: 3, need: { egg: 2, milk: 1 }, by: 'mayor', aff: 10, cost: 2000, say: '外酥內嫩，入口即化……' },
+  hotpot: { name: '麻辣火鍋', kind: 'dish', sell: 900, out: 1, need: { cabbage: 1, radish: 1, fish_carp: 1 }, by: 'smith', aff: 20, cost: 3000, say: '大家圍著一鍋吃？好熱鬧！' },
+  soap: { name: '香皂', kind: 'craft', sell: 300, out: 3, need: { egg: 2, wool: 1 }, by: 'doctor', aff: 20, cost: 3000, say: '洗完手香香的，貴婦人都搶著要。' },
+  sweater: { name: '毛衣', kind: 'craft', sell: 900, out: 1, need: { wool: 2 }, by: 'casino', aff: 25, cost: 4000, say: '用兩根針就能織？太神奇了！' },
+  sushi: { name: '壽司拼盤', kind: 'dish', sell: 1200, out: 2, need: { rice: 2, fish_mandarin: 1 }, by: 'black', aff: 35, cost: 6000, say: '生魚配米飯？……咦，好吃！' }
+};
+export interface Tech { name: string; by: string; aff: number; cost: number; mat?: Record<string, number>; desc: string; }
+export const TECHS: Record<string, Tech> = {
+  compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
+  abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
+  waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 30, stone: 20 }, desc: '每天早上自動澆好田裡所有作物' },
+  ad: { name: '招牌與傳單', by: 'tavern', aff: 40, cost: 10000, desc: '所有店鋪客人 +25%' }
+};
+export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
+  compost: [ { who: 'seed', t: '爛菜葉和雞糞堆在一起？姑娘，這會把苗燒死的。' }, { who: 'narr', t: '妳把堆了半個月的黑土鋪進田裡。隔天一早，那一畦的苗高出旁邊半個頭。' }, { who: 'seed', t: '（蹲在田邊看了很久）……我從小賣種子，沒見過一晚長這麼多的。' }, { who: 'seed', t: '這個堆法教教我好不好？我泡最好的茶等妳。' } ],
+  abacus: [ { who: 'casino', t: '記帳誰不會？進多少寫多少。一筆帳寫兩遍，姑娘是嫌墨太多？' }, { who: 'me', t: '上個月的帳借我看一晚。' }, { who: 'narr', t: '第二天妳把帳本還回去，中間夾了一張紙條。' }, { who: 'casino', t: '（臉色變了）……少了三貫，是後廚採買那一筆。我查了半個月沒查出來。' }, { who: 'casino', t: '這個記法我要學。學費妳開。' } ],
+  waterwheel: [ { who: 'carpenter', t: '讓水自己爬上岸？（敲了敲妳畫的圖）我做了這麼多年木工，水明明只會往低處流啊。' }, { who: 'narr', t: '輪子架進河裡。水流推著它轉，竹筒一個接一個把水倒進水渠，流進妳的田。' }, { who: 'carpenter', t: '……它真的自己在轉。' }, { who: 'crowd', t: '以後不用挑水了？姑娘，我家那塊地也能裝一個嗎？' }, { who: 'carpenter', t: '（已經拿出尺在量輪子）排隊。我先。' } ],
+  ad: [ { who: 'tavern', t: '好酒不怕巷子深。在紙上畫幾個字到處發，誰會理？' }, { who: 'narr', t: '妳把傳單貼滿了十字路口，又掛上一塊新招牌。' }, { who: 'crowd', t: '就是這個！紙上畫的那個！（一群人擠在招牌前面）' }, { who: 'tavern', t: '（捏著一張傳單站在人群後面）……姑娘，幫我的酒館也畫一張。價錢好說。' } ],
+  popcorn: [ { who: 'ranch', t: '乾玉米粒丟進鍋裡乾炒？那是餵雞的，會炒焦啦。' }, { who: 'narr', t: '鍋蓋底下劈啪亂響。妳掀開蓋子，滿鍋白花花的。' }, { who: 'ranch', t: '開、開花了？！（抓了一把塞進嘴裡）……再給我一把。' } ],
+  pickle: [ { who: 'tavern', t: '白菜抹了辣椒再放到發酸？酸掉的菜我向來是倒掉的。' }, { who: 'narr', t: '妳夾了一筷子放在她的飯上。' }, { who: 'tavern', t: '（吃完一碗，又添了一碗）……這罈賣我。下酒正好。' } ],
+  milktea: [ { who: 'courtesan', t: '茶裡倒牛奶？還放黑黑的圓子……姑娘，這個真的能喝嗎？' }, { who: 'narr', t: '她閉著眼喝了一小口。然後一口氣喝到見底。' }, { who: 'courtesan', t: '圓、圓子會彈牙！可以再給我一杯嗎？我想帶回閣裡。' } ],
+  eggtart: [ { who: 'mayor', t: '蛋和牛奶拿去烤？聽起來像沒蒸好的蛋羹。' }, { who: 'narr', t: '出爐的時候，香味飄出了院子。' }, { who: 'mayor', t: '（咬了一口，停住）……還有幾個？府裡的人一人一個，我自己要兩個。' } ],
+  hotpot: [ { who: 'smith', t: '生的菜、生的魚端上桌，叫客人自己煮？那還要廚子做什麼！' }, { who: 'narr', t: '紅湯滾了起來。她涮了一片魚，辣得直吸氣，筷子卻沒停。' }, { who: 'smith', t: '（滿頭大汗）痛快！比打一天鐵還痛快。下次我帶酒來。' } ],
+  soap: [ { who: 'doctor', t: '用這一小塊洗手，比皂角乾淨？我不信。' }, { who: 'narr', t: '她洗了一遍，把手湊到鼻子前聞了聞，又洗了一遍。' }, { who: 'doctor', t: '……醫館每個月要二十塊。摸過病人的手，洗這個我才放心。' } ],
+  sweater: [ { who: 'casino', t: '兩根竹針、一團羊毛？織布是要織機的。我賭妳織不出來。' }, { who: 'narr', t: '三天後，妳把毛衣套在她身上。' }, { who: 'casino', t: '（摸著袖子）暖的……好，算我輸。這件我穿走，再訂兩件。' } ],
+  sushi: [ { who: 'black', t: '……生魚，放在冷飯上。這種東西妳敢賣？' }, { who: 'narr', t: '她盯著那一塊看了很久，放進嘴裡。' }, { who: 'black', t: '（沉默了一會兒）……每天留一盤給我。價錢妳說。' } ]
+};
+export const TECH_PROPS: Record<string, { map: string; x: number; y: number; w: number; sc: number; dy: number; k: string; ic: string; say: string }> = {
+  waterwheel: { map: 'farm', x: 10, y: 26, w: 2, sc: 2.6, dy: 0.8, k: 'r_waterwheel', ic: '🎡', say: '🎡 水車轉個不停，每天早上把田裡的作物澆好' },
+  compost: { map: 'farm', x: 20, y: 10, w: 1, sc: 1.25, dy: 0, k: 'r_compost', ic: '🍂', say: '🍂 堆肥堆冒著熱氣。澆過水的作物有時一晚長兩天' },
+  abacus: { map: 'farm', x: 12, y: 7, w: 1, sc: 1.15, dy: 0, k: 'r_abacus', ic: '🧮', say: '🧮 帳桌上擺著算盤和兩本帳，賣東西、開店都多賺一點' },
+  ad: { map: 'village', x: 30, y: 16, w: 1, sc: 1.5, dy: 0, k: 'r_ad', ic: '📣', say: '📣 妳立的招牌。路過的人都會停下來看，店裡客人變多了' }
+};
+export const HAGGLE_MOVES = [ { k: 'plead', name: '誠懇求情', base: 0.55, gain: 0.08, say: '老闆～我剛來鎮上，手頭真的很緊……' }, { k: 'friend', name: '搬出交情', base: 0.25, gain: 0.12, aff: true, say: '我們都這麼熟了，算便宜點嘛？' }, { k: 'praise', name: '誇她的店', base: 0.6, gain: 0.07, say: '整條街就妳家的東西最好！' }, { k: 'walk', name: '假裝要走', base: 0.38, gain: 0.14, say: '那……我去別家看看好了。' }, { k: 'modern', name: '現代話術', base: 0.32, gain: 0.18, lv: 4, say: '老闆，薄利多銷，回頭客才是王道啊！' } ];
+export const HAGGLE_OK: string[] = [ '……好吧好吧，算妳會說話。', '唉，誰叫我心軟呢。', '妳這張嘴喔……行，再便宜一點。', '哈哈，有意思，就依妳。' ];
+export const HAGGLE_NO: string[] = [ '這價錢我可虧大了！', '不行不行，小本生意。', '妳當我傻呀？', '……再說我可要漲價了。' ];

@@ -1,4 +1,4 @@
-# 3G — Google Apps Script 專案說明
+# 3G — 三國小農場（單機版在 game/）
 
 請用**繁體中文**、白話回覆使用者 Alsea（稱呼「妳」）。規則只有底線，其餘照她的喜好。
 
@@ -23,6 +23,12 @@
 - `.claspignore` 是白名單，新增要上 GAS 的檔案要加 `!檔名`；**tests/、tools/ 絕對不能推上 GAS**。
 - 美術在 `assets/`（`Farm.html` 從 jsDelivr 載入），`ASSET_VER` 在 repo 永遠維持 `'main'`。
 - 文件：`docs/handoff.md`（交接、工具、提示詞範本）、`docs/cast.md`（角色資料正本在哪）、`docs/farm-roadmap.md`、`docs/local-pc.md`（她電腦與本機作業入門）；技能在 `.claude/skills/`。舊的完整規格與歷史紀錄已刪除，要查請看 git 歷史。
+
+## 正式版：單機版 `game/`（2026-12-15 上線）
+- 完全單機、不接任何 AI、沒有伺服器、只有女主角；TS＋Vite 靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。計畫與玩法盤點：https://claude.ai/artifact/HdZWAb4ahwgYv2jfD3qiHQ
+- 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。
+- 部署（雲端代理擋 Wrangler 靜態上傳，不用她的金鑰）：`node scripts/embed-deploy.mjs`＝測試網址（worker `3g-farm-test`），`node scripts/embed-deploy.mjs 3g-farm`＝正式網址；正式版只在她說「上線」時部署。進度對照表 `docs/migration.md`。
+- 舊 GAS 版已退役：`doGet` 只回 `Moved.html`（搬家了），`Farm.html` 等留著備查；下面 GAS 規則只在動舊版時適用。
 
 ## 技術注意
 - 推送前：`for f in *.js; do node --check $f; done` 與 `node tests/run-tests.js`；改到 `Farm.html` 再跑 `node tests/play-tests.js`（Playwright 實玩換日、金錢、節慶、天氣、舊存檔、男主角稱呼）。

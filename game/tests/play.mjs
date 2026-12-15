@@ -1,0 +1,260 @@
+/* 實玩測試：開打包好的網頁，開新遊戲、走路、清雜物、翻土播種澆水、睡覺換日、存檔讀檔、匯出。
+   用法：npm run build && node tests/play.mjs（會自己開本機伺服器；SHOT=1 會存截圖到 test-results/；PLAY_URL=網址 測線上版） */
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');   /* 雲端環境已裝好的 Playwright（不另外安裝） */
+import { preview } from 'vite';
+import { mkdirSync } from 'node:fs';
+
+/* PLAY_URL 有設就測線上網址，沒設就開本機預覽 */
+const server = process.env.PLAY_URL ? null : await preview({ preview: { port: 4174, strictPort: true }, logLevel: 'error' });
+const URL = process.env.PLAY_URL || 'http://localhost:4174/';
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1, hasTouch: true });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+let fails = 0;
+const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails++; };
+const shot = async (n) => { if (process.env.SHOT) { mkdirSync('test-results', { recursive: true }); await page.screenshot({ path: 'test-results/' + n + '.png' }); } };
+const G = (fn) => page.evaluate(fn);
+
+await page.goto(URL);
+await page.waitForSelector('#title .slot');
+ok((await page.locator('#title .slot').count()) === 3, '標題畫面有 3 個存檔欄位');
+await shot('01-title');
+await page.locator('#title .slot').first().getByText('新遊戲').click();
+await page.fill('#sheet input[type=text]', '小禾');
+await page.locator('.looks .item').nth(4).click();
+await shot('02-new');
+await page.getByRole('button', { name: '開始' }).click();
+await page.waitForFunction(() => window.__farm && window.__farm.running);
+ok(await G(() => window.__farm.S.name === '小禾' && window.__farm.S.look === 'look_e'), '新遊戲：名字和樣子正確');
+await page.waitForSelector('#talk:not([hidden])');
+ok((await page.locator('#talk .tx').textContent()).length > 0, '開場劇情有出現');
+await shot('03-opening');
+for (let i = 0; i < 20 && await page.locator('#talk').isVisible(); i++) await page.locator('#talk').click();
+ok(!(await page.locator('#talk').isVisible()), '開場劇情點完會關掉');
+await page.waitForTimeout(500);
+await shot('03-farm');
+
+/* 點田：清掉一格雜物、翻土、播種、澆水（實際用點擊螢幕） */
+const tapTile = async (x, y) => {
+  const p = await G(() => { const V = window.__farm.view(); return { cx: V.cx, cy: V.cy }; });
+  await page.mouse.click(x * 48 + 24 - p.cx, y * 48 + 24 - p.cy);
+};
+const clickThrough = async () => { for (let i = 0; i < 30 && await page.locator('#talk').isVisible(); i++) { if (await page.locator('#talk .opts button').count()) { await page.locator('#talk .opts button').last().click(); } else await page.locator('#talk').click(); await page.waitForTimeout(60); } };
+const waitIdle = () => page.waitForFunction(() => !window.__farm.route.length && !window.__farm.goal, null, { timeout: 15000 });
+const target = await G(() => { const f = window.__farm; for (let y = 9; y <= 12; y++) for (let x = 3; x <= 7; x++) { const k = y * 40 + x; if (f.S.debris[k] === 'weed') return { x, y }; } f.S.debris[10 * 40 + 4] = 'weed'; return { x: 4, y: 10 }; });
+ok(!!target, '田上找得到雜草');
+await page.evaluate(() => { document.getElementById('sheet').hidden = true; });
+for (let i = 0; i < 4; i++) { await tapTile(target.x, target.y); await waitIdle(); await page.waitForTimeout(150); }
+const p = await page.evaluate(({ x, y }) => { const f = window.__farm; return { d: f.S.debris[y * 40 + x], ...f.S.plots[y * 40 + x] }; }, target);
+ok(!p.d && p.till && p.crop === 'cabbage' && p.wet, '點同一格 4 下：清雜草 → 翻土 → 播種 → 澆水（' + JSON.stringify(p) + '）');
+ok(await G(() => window.__farm.S.energy < 100), '做事有扣體力');
+await shot('04-planted');
+
+/* 背簍、選種子、一鍵農事按鈕 */
+await page.click('#b-bag'); ok(await page.locator('#sheet .item').count() > 0, '背簍打開有東西'); await page.click('#sheet .btns button');
+await page.click('#b-seed'); await page.locator('#sheet .item').nth(1).click();
+ok(await G(() => window.__farm.S.seed === 'radish'), '選種子換成蘿蔔');
+await G(() => { const f = window.__farm; f.S.energy = 100; f.S.water = 30; for (const x of [10, 13, 16]) { const k = 15 * 40 + x; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: 'cabbage', grown: 0 }); } });
+await page.click('#b-auto');
+ok(await G(() => [10, 13, 16].some((x) => !window.__farm.S.plots[15 * 40 + x].wet) && !!window.__farm.job), '一鍵農事不是瞬間完成：小人要走過去');
+await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
+ok(await G(() => [10, 13, 16].every((x) => window.__farm.S.plots[15 * 40 + x].wet)), '一鍵農事：小人一格一格走過去澆完了');
+
+/* 走進家裡、點床睡覺 */
+await page.evaluate(() => window.__farm.tapTile(3, 4)); await page.waitForFunction(() => window.__farm.S.map === 'house', null, { timeout: 15000 });
+ok(true, '點家門口走進屋裡');
+await page.waitForTimeout(300); await shot('05-house');
+await tapTile(1, 1); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+ok(await page.locator('#sheet h2').textContent() === '床', '點床跳出睡覺選單');
+await page.getByRole('button', { name: '睡覺（到明天）' }).click();
+await page.waitForFunction(() => window.__farm.S.day === 2);
+ok(await G(() => window.__farm.S.energy === 100 && window.__farm.S.minutes === 360), '睡覺換到第 2 天早上，體力回滿');
+await shot('05-morning');
+await page.click('#sheet .btns button');
+await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await shot('05-debut'); await clickThrough();
+ok(await G(() => !!window.__farm.S.story.deb_seed && window.__farm.S.npc.hongling.met), '第 2 天早上燕紅綾、蘇青禾上門');
+
+/* 時間流逝：快轉到半夜 2 點會倒下 */
+await G(() => { window.__farm.S.minutes = 26 * 60 - 1; });
+await page.waitForFunction(() => window.__farm.S.day === 3, null, { timeout: 5000 });
+ok(await G(() => window.__farm.S.energy === 50), '熬到半夜 2 點倒下，第 3 天體力只有一半');
+await page.click('#sheet .btns button');
+await page.waitForTimeout(300); await clickThrough();
+
+/* 進鎮上：走到北邊出口 → 換地圖 → 找青禾買種子、賣東西 → 鎮長府還錢 */
+await G(() => { const f = window.__farm; f.S.minutes = 9 * 60; f.S.bag.cabbage = 30; delete f.S.bag.herb; delete f.S.bag.radish; f.S.money = 3000; });
+await page.evaluate(() => window.__farm.tapTile(14, 0)); await page.waitForFunction(() => window.__farm.S.map === 'village', null, { timeout: 15000 });
+ok(true, '從農場北邊出口走進桃源鎮');
+await page.waitForTimeout(400); await shot('06-village');
+const seedPos = await G(() => window.__farm.people().find((p) => p.id === 'seed'));
+ok(!!seedPos, '早上青禾在種子鋪門口');
+await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), seedPos);
+await page.waitForSelector('#talk:not([hidden])', { timeout: 15000 });
+await shot('07-talk-seed');
+ok((await page.locator('#talk .nm').textContent()).includes('青禾') || (await page.locator('#talk .nm').textContent()) === '', '和青禾對話（第一次見面）');
+await clickThrough();
+ok(await G(() => window.__farm.S.npc.seed && window.__farm.S.npc.seed.met), '青禾認識了');
+await page.evaluate(() => window.__farm.openBuilding('seed'));
+await page.waitForSelector('#sheet:not([hidden])');
+await shot('08-shop');
+const money0 = await G(() => window.__farm.S.money);
+await page.locator('#sheet .item').filter({ hasText: '青菜種子' }).getByText('買 5').click();
+ok(await G(() => window.__farm.S.money) === money0 - 100, '買 5 包青菜種子扣 100 文');
+await page.getByRole('button', { name: '全部賣掉' }).click();
+const m1 = await G(() => window.__farm.S.money); ok(m1 === money0 - 100 + 30 * 45, '30 顆青菜全賣 +1350 文（' + (m1 - money0 + 100) + '）');
+await page.getByRole('button', { name: '離開' }).click();
+await page.evaluate(() => { window.__farm.S.story.step = 3; window.__farm.openBuilding('mayor'); });   /* 第一章打完、輪到還 3 貫 */
+await page.waitForSelector('#sheet:not([hidden])');
+await page.getByRole('button', { name: '能還多少還多少' }).click();
+await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 });
+await shot('09-mayor');
+await clickThrough();
+ok(await G(() => window.__farm.S.story.step === 4 && window.__farm.S.debt <= 7000), '還了 3 貫以上，第二章開始（可以賒鋪面）');
+
+/* 第三段：鐵匠委託、後山挖礦、河邊釣魚、牧場、灶台 */
+await G(() => { const f = window.__farm; f.S.minutes = 10 * 60; f.S.bag.stone = 10; f.S.bag.wood = 15; f.S.bag.ore_copper = 3; f.S.npc.smith = { aff: 0, met: true, talkDay: 0, giftDay: 0, seen: [] }; });
+await page.evaluate(() => window.__farm.openBuilding('smith')); await page.waitForSelector('#sheet:not([hidden])');
+for (let i = 0; i < 3; i++) { await page.locator('#sheet button', { hasText: '交給鐵英姊' }).click(); await page.waitForTimeout(150); }
+ok(await G(() => window.__farm.S.smithQ === 3 && window.__farm.S.tools.pick >= 1), '鐵匠三個委託做完，爐子重新開了');
+await shot('10-smith');
+await page.getByRole('button', { name: '離開' }).click();
+await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 37, y: 21, name: '農場' }); });
+await page.evaluate(() => window.__farm.tapTile(39, 21)); await page.waitForFunction(() => window.__farm.S.map === 'hill', null, { timeout: 15000 });
+ok(true, '從農場東邊走到後山');
+await page.waitForTimeout(400); await shot('11-hill');
+const ore0 = await G(() => Object.keys(window.__farm.S.bag).filter((k) => /ore_|coal|stone/.test(k)).reduce((a, k) => a + window.__farm.S.bag[k], 0));
+await page.evaluate(() => window.__farm.tapTile(6, 2)); await waitIdle(); await page.waitForTimeout(200);
+ok(await G(() => window.__farm.S.hill.mine[2 * 34 + 6] === 1), '後山礦脈挖了一下（' + ore0 + ' 件礦石材料起）');
+await G(() => { const f = window.__farm; f.S.tools.rod = 1; f.warp({ to: 'farm', x: 20, y: 26, name: '農場' }); });
+await page.evaluate(() => window.__farm.tapTile(20, 27)); await waitIdle();
+ok(await G(() => !!window.__farm.S && document.getElementById('toasts').textContent.includes('拋竿')), '河邊點水面就拋竿');
+await page.waitForFunction(() => (window.__farm.S.stats.fish || 0) > 0 || document.getElementById('toasts').textContent.includes('跑掉'), null, { timeout: 12000 });
+ok(true, '釣魚有結果（釣到或跑掉）');
+await shot('12-fish');
+await G(() => { const f = window.__farm; f.S.animals.push({ id: 't1', kind: 'chicken', name: '測試雞', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); f.S.bag.grass = 3; f.S.minutes = 20 * 60; f.warp({ to: 'coop', x: 0, y: 0, name: '雞舍' }); });
+await page.waitForTimeout(300);
+await page.evaluate(() => window.__farm.tapTile(5, 1)); await waitIdle(); await page.waitForTimeout(200);
+ok(await G(() => window.__farm.S.animals.find((a) => a.id === 't1').fed), '雞舍飼料槽放草料，雞吃飽了');
+await shot('13-coop');
+await G(() => { const f = window.__farm; f.S.bag.egg = 2; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+await page.evaluate(() => window.__farm.tapTile(5, 1)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+await page.locator('#sheet .item', { hasText: '荷包蛋' }).getByText('全做').click();
+ok(await G(() => window.__farm.S.bag.h_fegg === 2), '灶台做了 2 份荷包蛋');
+await shot('14-kitchen');
+await page.getByRole('button', { name: '離開' }).click();
+
+/* 第 4 段：委託、開店、骰寶、肉攤、合成書、布置 */
+const closeAll = () => G(() => { const s = document.getElementById('sheet'); if (!s.hidden) s.querySelector('.btns button:last-child').click(); });
+await closeAll();
+await G(() => { const f = window.__farm; f.S.minutes = 10 * 60; f.S.debt = 0; f.S.money = 60000; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForTimeout(300); await shot('15-town');
+await G(() => window.__farm.openBuilding('mayor')); await page.waitForSelector('#sheet:not([hidden])');
+ok((await page.locator('#sheet').textContent()).includes('委託'), '鎮長府有每日委託');
+await closeAll();
+await G(() => window.__farm.openBuilding('lotB')); await page.getByRole('button', { name: '買下鋪面' }).click();
+await page.locator('#sheet .row3', { hasText: '茶鋪' }).getByText('開這個').click();
+ok(await G(() => window.__farm.S.shops.lotB?.type === 'tea'), '買下廣場攤位、開了茶鋪');
+await closeAll();
+await page.waitForTimeout(300); await closeAll(); await G(() => window.__farm.openBuilding('casino')); const m0 = await G(() => window.__farm.S.money);
+await page.getByRole('button', { name: /搖骰/ }).click();
+ok(await G(() => document.querySelector('#sheet .dice') !== null) && (await G(() => window.__farm.S.money)) !== m0, '金骰坊搖了一把');
+await closeAll();
+await page.evaluate(() => window.__farm.tapTile(32, 15)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+ok((await page.locator('#sheet h2').textContent()).includes('肉攤'), '點廣場的肉攤會走過去開肉攤');
+await closeAll();
+await page.click('#b-menu'); await page.getByRole('button', { name: '🧰 合成書' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('合成書'));
+ok((await page.locator('#sheet').textContent()).includes('竹籃'), '合成書列出手工藝');
+await closeAll();
+await G(() => { const f = window.__farm; f.S.decorBag.bonsai = 1; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+await page.waitForTimeout(300); await page.click('#b-menu'); await page.getByRole('button', { name: '🏮 布置' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('布置'));
+await page.locator('#sheet .row3', { hasText: '松樹盆栽' }).getByRole('button', { name: '擺放' }).click();
+await page.evaluate(() => window.__farm.tapTile(1, 4)); await page.waitForTimeout(200);
+ok(await G(() => window.__farm.S.decor.length === 1), '家裡擺好盆栽');
+await shot('16-decor');
+
+/* 第 5 段：第 6 天進鎮，第一章劇情 */
+await closeAll();
+await G(() => { const f = window.__farm; f.S.day = 6; f.S.story.step = 0; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await shot('17-story'); await clickThrough();
+ok(await G(() => window.__farm.S.story.step === 1 && window.__farm.S.npc.scar?.met), '第 6 天進鎮：第一章劇情播完，去酒館打聽');
+await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+
+/* 節慶：第 1 天新春，廣場中間的節慶攤 */
+await closeAll();
+await G(() => { const f = window.__farm; f.S.day = 1; f.S.minutes = 10 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForTimeout(300);
+await page.evaluate(() => window.__farm.tapTile(28, 10)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+ok((await page.locator('#sheet h2').textContent()).includes('新春'), '新春點節慶攤打開節慶面板');
+await shot('18-fest');
+await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+
+/* 同伴：燕紅綾加入後白天在農場自己走去澆水；選單看得到家人與同伴 */
+await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 50, joined: true, work: 'field', used: 0 }; S.minutes = 9 * 60; S.plots[12 * 40 + 10] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[12 * 40 + 10]; f.warp({ to: 'farm', x: 3, y: 5, name: '農場' }); });
+await page.waitForFunction(() => window.__farm.S.plots[12 * 40 + 10].wet, null, { timeout: 15000 }).catch(() => {});
+ok(await G(() => window.__farm.S.plots[12 * 40 + 10].wet && window.__farm.people().some((p) => p.id === 'hongling')), '同伴燕紅綾走到田裡把菜澆了');
+await shot('19-crew');
+await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: '💞 家人與同伴' }).click();
+await page.getByRole('button', { name: '安排' }).first().click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet h2').textContent()).includes('燕紅綾'), '家人與同伴 → 安排工作打開關係面板');
+await shot('20-bond');
+/* 牽手心願：晚上牽著燕紅綾到田邊，上方條會亮，點了看心願 */
+await closeAll();
+await G(() => { const f = window.__farm, S = f.S; S.day = 5; S.minutes = 20 * 60; f.afterTalk(); f.toggleHand('hongling'); S.x = 10; S.y = 12; f.A.fx = 10; f.A.fy = 12; f.hudCache = ''; });
+await page.waitForTimeout(400); await closeAll();
+ok((await page.locator('#goal').textContent()).includes('有話想說'), '牽著燕紅綾到田邊：上方條提示有心願');
+await page.click('#goal'); await page.getByRole('button', { name: /心願：我的地盤/ }).click();
+await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await clickThrough(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet h2').textContent()).includes('我的地盤') && await G(() => !!window.__farm.S.side.hongling.done), '心願演完、記成完成');
+await closeAll();
+/* 溫泉：樹林裡的石縫挖開 */
+await G(() => { const f = window.__farm, S = f.S; S.minutes = 10 * 60; S.bag.stone = 20; S.bag.wood = 20; S.tools.pick = 1; S.x = 34; S.y = 20; f.A.fx = 34; f.A.fy = 20; });
+await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 8000 });
+await page.getByRole('button', { name: '挖', exact: true }).click(); await page.waitForTimeout(300);
+ok(await G(() => window.__farm.S.spring === 1), '挖好溫泉');
+await page.waitForTimeout(600); await shot('21-spring');
+await G(() => { const f = window.__farm, S = f.S; S.minutes = 19 * 60; for (const id of ['seed', 'cuiwei']) S.npc[id] = { ...(S.npc[id] || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 45 }; });
+await page.waitForTimeout(500);
+ok(await G(() => window.__farm.people().filter((p) => p.y > 19 && p.x >= 33).length >= 1), '傍晚有人來溫泉泡湯'); await shot('21b-spa-evening');
+await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+
+/* 回憶錄：日記、圖鑑 */
+await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: /回憶錄/ }).click();
+ok((await page.locator('#sheet .body').textContent()).includes('第'), '回憶錄打開看得到日記');
+await page.getByRole('button', { name: '📚 圖鑑' }).click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet .body').textContent()).includes('作物'), '圖鑑分類列得出來'); await shot('22-dex');
+await closeAll();
+
+/* 第六段：玩法說明、設定、返回鍵 */
+await page.click('#b-menu'); await page.getByRole('button', { name: /玩法說明/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('玩法說明'));
+ok((await page.locator('#sheet .body').textContent()).includes('種田'), '玩法說明打得開'); await closeAll();
+await page.click('#b-menu'); await page.getByRole('button', { name: /設定/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('設定'));
+await page.locator('#sheet .body button').first().click(); await page.waitForTimeout(200);
+ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').lowq === true), '設定可以開低畫質');
+await page.locator('#sheet .body button').first().click(); await closeAll();
+await page.goBack(); await page.waitForTimeout(300);
+ok((await page.locator('#sheet').textContent()).includes('要離開'), '手機返回鍵會先問要不要離開');
+await page.getByRole('button', { name: '留下來繼續玩' }).click(); await closeAll();
+
+/* 回標題、再讀檔 */
+await page.click('#b-menu'); await page.getByRole('button', { name: '回標題畫面' }).click();
+await page.waitForSelector('#title .slot');
+ok((await page.locator('#title .slot').first().textContent()).includes('小禾'), '標題畫面看得到存檔');
+await page.locator('#title .slot').first().getByText('繼續').click();
+await page.waitForFunction(() => window.__farm && window.__farm.running);
+const back = await page.evaluate(({ x, y }) => { const f = window.__farm; return { day: f.S.day, crop: f.S.plots[y * 40 + x].crop, met: f.S.npc.seed?.met, map: f.S.map }; }, target);
+ok(back.day === 3 && back.crop === 'cabbage' && back.met && back.map === 'house', '讀檔：日子、田、認識的人、所在地圖都還在 ' + JSON.stringify(back));
+
+/* 匯出備份 */
+await page.click('#b-menu');
+const dl = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+await page.getByRole('button', { name: '匯出備份' }).click();
+const d = await dl; ok(!!d, '匯出備份會下載檔案（' + (d ? d.suggestedFilename() : '沒有') + '）');
+ok((await page.locator('#sheet textarea').inputValue()).includes('3g-farm'), '匯出文字可以複製');
+
+ok(!errors.length, '沒有程式錯誤' + (errors.length ? '：' + errors.join(' | ') : ''));
+await browser.close(); await server?.close();
+console.log(fails ? fails + ' 項失敗' : '全部通過');
+process.exit(fails ? 1 : 0);

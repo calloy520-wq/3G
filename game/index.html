@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#5f7d46">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>三國小農場</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden>
+  <div class="row"><span id="date"></span><span id="clock"></span></div>
+  <div class="row"><div id="energy"><i></i></div><span id="water"></span><span id="money"></span></div>
+</div>
+<div id="bar" hidden>
+  <button id="b-seed"></button>
+  <button id="b-auto">一鍵農事</button>
+  <button id="b-bag">背簍</button>
+  <button id="b-menu">選單</button>
+</div>
+<div id="goal" hidden></div>
+<div id="toasts"></div>
+<div id="reel" hidden><div class="tip"></div><div class="lane"><div class="zone"></div><div class="fish">🐟</div></div><div class="prog"><i></i></div></div>
+<div id="talk" hidden><img class="por" alt=""><div class="box"><b class="nm"></b><p class="tx"></p><div class="opts"></div><span class="more">▼</span></div></div>
+<div id="sheet" hidden><div class="card"><h2></h2><div class="body"></div><div class="btns"></div></div></div>
+<div id="title" hidden></div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

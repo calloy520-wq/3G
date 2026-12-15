@@ -1,0 +1,89 @@
+import { GOODS } from '../data/goods';
+import { GATHER, HILL_DEB_W } from '../data/nature';
+import { seasonOf, SEASONS } from './calendar';
+import { addItem, spend, toolLv } from './farm';
+import { addStat } from './skills';
+import type { DebrisKind, GameState, WildDay } from './state';
+import type { MapData } from '../world/types';
+
+/* 後山、海邊：每天重生的採集點、雜物、沙灘上的東西 */
+function lcg(seed: number) { let s = seed % 2147483647; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+export function wildDay(S: GameState, M: MapData): WildDay {
+  const key = M.id === 'beach' ? 'beach' : 'hill';
+  let W = S[key];
+  if (!W || W.day !== S.day) {
+    W = { day: S.day, gat: {}, mine: {}, herb: {}, deb: {}, finds: {} };
+    if (key === 'hill') W.deb = genHillDebris(S.day, M); else W.finds = genBeachFinds(S.day, M);
+    S[key] = W;
+  }
+  return W;
+}
+function genHillDebris(day: number, M: MapData): Record<number, DebrisKind> {
+  const out: Record<number, DebrisKind> = {}, r = lcg(day * 7919 + 13); let n = 0;
+  for (let i = 0; i < 600 && n < 34; i++) {
+    const x = 1 + Math.floor(r() * (M.w - 2)), y = 2 + Math.floor(r() * (M.h - 3)), k = y * M.w + x;
+    if (M.tiles[k] !== 'g' || out[k] || (x < 5 && y > 9 && y < 16)) continue;
+    let w = r() * 100, t: DebrisKind = 'branch';
+    for (const [kk, ww] of HILL_DEB_W) { if (w < ww) { t = kk as DebrisKind; break; } w -= ww; }
+    out[k] = t; n++;
+  }
+  return out;
+}
+function genBeachFinds(day: number, M: MapData): Record<number, string> {
+  const out: Record<number, string> = {}, r = lcg(day * 4421 + 7); let n = 0;
+  for (let i = 0; i < 300 && n < 10; i++) {
+    const x = 2 + Math.floor(r() * (M.w - 4)), y = 9 + Math.floor(r() * 8), k = y * M.w + x;
+    if (M.tiles[k] !== 'a' || out[k] || M.deco?.[k] !== undefined) continue;
+    const w = r(); out[k] = w < 0.42 ? 'shell' : w < 0.72 ? 'seaweed' : w < 0.93 ? 'starfish' : 'coral'; n++;
+  }
+  return out;
+}
+export function pickFind(S: GameState, M: MapData, k: number): string | null {
+  const W = wildDay(S, M), it = W.finds[k]; if (!it) return null;
+  delete W.finds[k]; addItem(S, it, 1); addStat(S, 'forage');
+  return '撿到' + GOODS[it].name + (it === 'coral' ? '！好漂亮的珊瑚' : '');
+}
+/* 曬鹽池：倒海水（2 體力）→ 隔天收鹽 2～3 份 */
+export function saltPan(S: GameState, k: number): string {
+  const d = S.saltpans[k];
+  if (d === undefined) { if (!spend(S, 2)) return '累壞了，回家睡一覺吧'; S.saltpans[k] = S.day; return '🌊 倒好海水了，曬一天，明天就能收鹽'; }
+  if (S.day <= d) return '☀️ 正在曬鹽，明天再來收';
+  const n = 2 + (Math.random() < 0.5 ? 1 : 0); delete S.saltpans[k]; addItem(S, 'salt', n);
+  return '🧂 收到鹽 ×' + n + '（再倒一次海水，明天又有）';
+}
+export function gatherLeft(S: GameState, M: MapData, k: number): number {
+  const G = GATHER[M.spots?.[k] || '']; return G ? G.times - (wildDay(S, M).gat[k] || 0) : 0;
+}
+export function doGather(S: GameState, M: MapData, k: number): { ok: boolean; msg: string; tool?: string } {
+  const kind = M.spots?.[k] || '', G = GATHER[kind]; if (!G) return { ok: false, msg: '' };
+  if (kind === 'pan') return { ok: true, msg: saltPan(S, k), tool: 'water' };
+  if (!G.seasons.includes(seasonOf(S.day))) return { ok: false, msg: G.ic + ' ' + G.name + '：' + G.seasons.map((i) => SEASONS[i]).join('、') + '天才有' };
+  if (G.tool && !toolLv(S, G.tool)) return { ok: false, msg: G.ic + ' ' + G.name + '要用' + G.toolName };
+  const W = wildDay(S, M), used = W.gat[k] || 0;
+  if (used >= G.times) return { ok: false, msg: G.ic + ' 今天採完了，明天會再長出來' };
+  if (!spend(S, G.cost)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
+  W.gat[k] = used + 1;
+  const n = G.n[0] + Math.floor(Math.random() * (G.n[1] - G.n[0] + 1)) + (G.tool && toolLv(S, G.tool) >= 3 && Math.random() < 0.4 ? 1 : 0);
+  const give = G.alt && Math.random() < 0.5 ? G.alt : G.give;
+  addItem(S, give, n); addStat(S, 'forage', n);
+  return { ok: true, tool: G.tool === 'axe' || G.tool === 'pick' ? 'hoe' : '', msg: G.ic + ' ' + (G.alt ? '撈到' : '採到') + GOODS[give].name + ' ×' + n + (G.times > 1 && used + 1 < G.times ? '（今天還能採 ' + (G.times - used - 1) + ' 次）' : '') };
+}
+/* 後山礦脈：十字鎬，每條每天 3 下 */
+export function mineVein(S: GameState, M: MapData, k: number): { ok: boolean; msg: string } {
+  const W = wildDay(S, M), n = W.mine[k] || 0;
+  if (!toolLv(S, 'pick')) return { ok: false, msg: '石壁裡閃著礦石的光……要有十字鎬才挖得動' };
+  if (n >= 3) return { ok: false, msg: '這條礦脈今天挖空了，明天再來' };
+  if (!spend(S, 3)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
+  W.mine[k] = n + 1;
+  const r = Math.random() + toolLv(S, 'pick') * 0.03, got = r > 0.93 ? 'ore_jade' : r > 0.74 ? 'ore_iron' : r > 0.46 ? 'ore_copper' : r > 0.3 ? 'coal' : '';
+  if (got) addItem(S, got, 1); else addItem(S, 'stone', 2);
+  return { ok: true, msg: (got ? '挖到' + GOODS[got].name + '！' : '敲下 2 塊石料') + '（這條今天還能挖 ' + (2 - n) + ' 下）' };
+}
+export function pickHerb(S: GameState, M: MapData, k: number): { ok: boolean; msg: string } {
+  const W = wildDay(S, M);
+  if (W.herb[k]) return { ok: false, msg: '今天採過了，明天會再長出來' };
+  if (!spend(S, 1)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
+  W.herb[k] = 1; addItem(S, 'herb', 1); addStat(S, 'forage');
+  const mush = Math.random() < 0.45; if (mush) addItem(S, 'mushroom', 1);
+  return { ok: true, msg: '採到草藥' + (mush ? '，還有一朵香菇！' : '！') };
+}

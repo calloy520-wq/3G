@@ -1,0 +1,134 @@
+import type { CropId } from '../data/crops';
+import type { LookId } from '../data/looks';
+import { DAY_START } from './calendar';
+import { rng } from './rng';
+import { FIELD, START, idx } from '../world/farmMap';
+import type { AnimalKind, ToolId } from '../data/nature';
+
+export const SAVE_VERSION = 4;
+export type Dir = 'up' | 'down' | 'left' | 'right';
+export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
+export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean;
+  know?: string[]; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; }
+export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
+export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; }
+/* 後山、海邊每天重生的東西（換日就整份重來） */
+export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; }
+export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
+export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; }
+export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; }
+export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn';
+
+export interface GameState {
+  v: number;
+  name: string;
+  look: LookId;
+  day: number;
+  minutes: number;
+  energy: number;
+  maxEnergy: number;
+  money: number;
+  map: MapId;
+  x: number; y: number; dir: Dir;
+  debt: number;
+  npc: Record<string, NpcState>;
+  story: Record<string, number>;
+  storyLog?: string[];
+  bag: Record<string, number>;
+  seed: CropId;
+  plots: Record<number, Plot>;
+  debris: Record<number, DebrisKind>;
+  stats: Record<string, number>;
+  tools: Record<ToolId, number>;
+  toolSend: { k: ToolId; lv: number; day: number } | null;
+  smithQ: number;          /* 鐵匠鋪委託做到第幾個；3＝爐子重新開了 */
+  water: number;
+  skills: Record<string, number>;
+  animals: Animal[];
+  nest: number; hatch: number[]; animalsIn: number;
+  houseLv: number; upgradeDay: number;   /* upgradeDay：哪天早上蓋好（0＝沒在蓋） */
+  hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
+  tonic: string[];
+  keep: Record<string, number>;
+  rep: number;
+  quests: { day: number; list: Quest[] } | null;
+  deals: Record<string, { day: number; rate: number }>;
+  loan: { amt: number; owe: number; day: number; late?: number } | null;
+  shops: Record<string, PlayerShop>;
+  deeds: Record<string, number>;
+  decor: Placed[]; decorBag: Record<string, number>;
+  recipes: string[]; tech: string[];
+  vigor: number;
+  tips: Record<string, 1>;
+  diary: { day: number; text: string }[];
+  /* 節慶（都是選填，舊存檔沒有也能讀）：fest＝今年做過的事、festGo＝今年參加過、festUp＝第一次參加過（體力上限 +5）、festLog＝回憶、festInv＝邀約 */
+  fest?: Record<string, number>;
+  festGo?: Record<string, number>;
+  festUp?: Record<string, 1>;
+  festLog?: { y: number; k: string; t: string }[];
+  festInv?: { key: string; id: string; yr: number } | null;
+  /* 同伴與成親（選填）：ring＝同心結、love＝成親後日常的紀錄 */
+  ring?: number;
+  /* 心願支線、戀人劇情、香凝閣、溫泉、睡前時光（選填） */
+  side?: Record<string, { on: number; b?: number; done?: number }>;
+  coupleH?: Record<string, { 60?: number; 80?: number; side?: number }>;
+  hall?: Record<string, number>;
+  spring?: number; spaDay?: number; spaN?: number;
+  bedWith?: string[];
+  diarySnap?: Record<string, number>;   /* 日記：今天開始時的統計 */
+  dex?: Record<string, 1>;              /* 圖鑑：拿過的東西 */
+  love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; with?: string; withDay?: number };
+}
+
+export function newGame(name: string, look: LookId, seed = Date.now()): GameState {
+  const S: GameState = {
+    v: SAVE_VERSION, name: cleanName(name), look,
+    day: 1, minutes: DAY_START, energy: 100, maxEnergy: 100, money: 500,
+    map: 'farm', x: START.x, y: START.y, dir: 'down', debt: 10000, npc: {}, story: {},
+    bag: { seed_cabbage: 9, seed_radish: 3 }, seed: 'cabbage',
+    plots: {}, debris: {}, stats: {}, tips: {}, diary: [], ...defaults()
+  };
+  const r = rng(seed >>> 0);
+  for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+    S.plots[idx(x, y)] = { till: false, wet: false, grown: 0 };
+    const v = r();
+    if (v < 0.22) S.debris[idx(x, y)] = 'weed';
+    else if (v < 0.3) S.debris[idx(x, y)] = 'branch';
+    else if (v < 0.37) S.debris[idx(x, y)] = 'stone';
+    else if (v < 0.4) S.debris[idx(x, y)] = r() < 0.5 ? 'stump' : 'rock';
+  }
+  return S;
+}
+
+export function cleanName(n: string): string {
+  const s = String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 8);
+  return s || '阿禾';
+}
+
+/* 第 3 段加的欄位：新遊戲與舊存檔共用 */
+function defaults() {
+  return {
+    tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 } as Record<ToolId, number>, toolSend: null, smithQ: 0, water: 30,
+    skills: {}, animals: [] as Animal[], nest: 0, hatch: [] as number[], animalsIn: 0, houseLv: 1, upgradeDay: 0,
+    hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {},
+    rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, recipes: [] as string[], tech: [] as string[], vigor: 0
+  };
+}
+
+/* 存檔升級：之後改版一律在這裡補欄位，不讓玩家重來 */
+export function migrate(raw: unknown): GameState {
+  if (!raw || typeof raw !== 'object') throw new Error('存檔格式不對');
+  const S = raw as GameState;
+  if (typeof S.v !== 'number' || S.v > SAVE_VERSION) throw new Error('這份存檔來自比較新的版本');
+  S.bag ||= {}; S.plots ||= {}; S.npc ||= {}; S.story ||= {}; S.map ||= 'farm';
+  if (typeof S.debt !== 'number') S.debt = 10000; S.debris ||= {}; S.tips ||= {}; S.diary ||= [];
+  S.stats ||= {};
+  const D = defaults() as Record<string, unknown>, R = S as unknown as Record<string, unknown>;
+  for (const k of Object.keys(D)) if (R[k] === undefined) R[k] = D[k];
+  if (S.v < 3) {   /* 第 2 段的存檔：已經過了第 3、4 天的，補上那天會送來的工具 */
+    if (S.day >= 3) { S.tools.axe ||= 1; S.tools.pick ||= 1; }
+    if (S.day >= 4) { S.tools.rod ||= 1; S.tools.net ||= 1; }
+  }
+  S.v = SAVE_VERSION;
+  return S;
+}

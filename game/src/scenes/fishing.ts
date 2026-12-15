@@ -1,0 +1,59 @@
+import type { FishDef } from '../data/nature';
+import { autoCatch, landFish, pickFish } from '../core/craft';
+import { skillLv } from '../core/skills';
+import { toolLv } from '../core/farm';
+import type { GameState } from '../core/state';
+import { toast } from '../ui/ui';
+
+/* 釣魚：拋竿 → 等上鉤 → 自動（預設）或手動拉竿（按住讓綠框往右、放開往左，蓋住魚就累積） */
+interface Fishing { phase: 'wait' | 'bite' | 'reel'; auto: boolean; t: number; x: number; y: number; sea: boolean; fish: FishDef | null; pos: number; target: number; tt: number; zone: number; prog: number; }
+let F: Fishing | null = null, hold = false;
+export const fishing = () => F;
+export const autoFish = () => { try { return localStorage.getItem('farm_autofish') !== '0'; } catch { return true; } };
+export function setAutoFish(on: boolean) { try { localStorage.setItem('farm_autofish', on ? '1' : '0'); } catch { /* 無痕模式存不了就算了 */ } }
+const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+export function startFishing(S: GameState, x: number, y: number, sea: boolean) {
+  const auto = autoFish();
+  F = { phase: 'wait', auto, t: auto ? Math.max(1.5, 3.5 - skillLv(S, 'fish') * 0.2) : 1.2 + Math.random() * 2.3, x, y, sea, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, prog: 0.4 };
+  toast(auto ? '拋竿……🎣 自動釣魚中' : '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
+}
+export function cancelFishing() { F = null; $('reel').hidden = true; }
+function zoneW(S: GameState) { const df = F?.fish?.diff ?? 1; return Math.max(0.09, 0.21 - 0.055 * df) + skillLv(S, 'fish') * 0.006 + (Math.max(1, toolLv(S, 'rod')) - 1) * 0.02; }
+let wired = false;
+function wire() {
+  if (wired) return; wired = true;
+  const r = $('reel');
+  r.addEventListener('pointerdown', (e) => { hold = true; e.preventDefault(); });
+  addEventListener('pointerup', () => { hold = false; });
+  addEventListener('pointercancel', () => { hold = false; });
+}
+/* 每幀推進；釣到或跑掉時回傳結果 */
+export function stepFishing(S: GameState, dt: number): { done: true; msg: string; big: boolean; banner: string | null; duck: boolean } | { done: true; lost: string } | null {
+  if (!F) return null;
+  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.sea, !F.auto); toast('魚上鉤了！'); } return null; }
+  if (F.phase === 'bite') {
+    F.t -= dt; if (F.t > 0) return null;
+    if (F.auto) {
+      const fish = F.fish!, ok = autoCatch(S, fish); F = null;
+      if (!ok) return { done: true, lost: '魚跑掉了……（等級越高越不容易跑）' };
+      return { done: true, duck: !!fish.duck, ...landFish(S, fish, true) };
+    }
+    F.phase = 'reel'; wire(); $('reel').hidden = false;
+  }
+  const d = Math.pow(F.fish!.diff, 1.3);
+  F.tt -= dt; if (F.tt <= 0) { F.target = 0.08 + Math.random() * 0.84; F.tt = (0.7 + Math.random() * 1.1) / d; }
+  F.pos += (F.target - F.pos) * Math.min(1, dt * 1.3 * d);
+  F.zone = Math.max(0, Math.min(1, F.zone + (hold ? 0.85 : -0.7) * dt));
+  const zw = zoneW(S);
+  if (Math.abs(F.zone - F.pos) < zw) F.prog += dt * 0.42 * (1 + skillLv(S, 'fish') * 0.04); else F.prog -= dt * (0.08 + 0.07 * F.fish!.diff);
+  const r = $('reel');
+  (r.querySelector('.tip') as HTMLElement).textContent = hold ? '按住：綠框往右 →' : '放開：綠框往左 ←（綠框蓋住魚就會累積）';
+  const z = r.querySelector('.zone') as HTMLElement; z.style.left = Math.max(0, F.zone - zw) * 100 + '%'; z.style.width = (Math.min(1, F.zone + zw) - Math.max(0, F.zone - zw)) * 100 + '%';
+  (r.querySelector('.fish') as HTMLElement).style.left = F.pos * 100 + '%';
+  const p = r.querySelector('.prog i') as HTMLElement; p.style.width = Math.max(0, Math.min(1, F.prog)) * 100 + '%';
+  p.style.background = F.prog > 0.66 ? '#4f9a3e' : F.prog > 0.33 ? '#c9973b' : '#a8342a';
+  if (F.prog >= 1) { const fish = F.fish!; cancelFishing(); return { done: true, duck: !!fish.duck, ...landFish(S, fish, false) }; }
+  if (F.prog <= 0) { cancelFishing(); return { done: true, lost: '魚跑掉了……' }; }
+  return null;
+}

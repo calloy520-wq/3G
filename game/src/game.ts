@@ -1,0 +1,669 @@
+import { CROPS, type CropId } from './data/crops';
+import { GOODS } from './data/goods';
+import { GATHER } from './data/nature';
+import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf } from './core/calendar';
+import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
+import { nextDay } from './core/day';
+import { feedHome, releaseDuck, touchAnimal } from './core/animals';
+import { castLine, netR } from './core/craft';
+import { addStat } from './core/skills';
+import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
+import { saveSlot, exportText, type Slot } from './core/save';
+import type { DebrisKind, Dir, GameState, MapId } from './core/state';
+import { answer, canGift, castOf, fill, give, giftables, npc, peopleHere, stageOf, talk, TALK } from './core/people';
+import { CAST } from './data/cast';
+import { chibi, portrait } from './data/art';
+import { OPENING } from './data/talk/minor';
+import { STAGE_NAME, type Line } from './data/talk/types';
+import { FIELD, buildFarm, isField } from './world/farmMap';
+import { buildVillage } from './world/villageMap';
+import { buildBeach, buildHill } from './world/wildMaps';
+import { buildBarn, buildCoop, buildHouse } from './world/interiors';
+import { SOLID, type MapData } from './world/types';
+import { findPath } from './world/path';
+import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View } from './render/draw';
+import { ASSET_BASE, img } from './render/images';
+import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
+import { ask, play, talking, type Said } from './ui/dialog';
+import { animalAt, animalSprites, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
+import { autoFish, cancelFishing, fishing, setAutoFish, startFishing, stepFishing } from './scenes/fishing';
+import * as P from './scenes/places';
+import * as T from './scenes/town';
+import { DECOR } from './data/nature';
+import { TECH_PROPS } from './data/recipes';
+import { LOTS, SHOP_TYPES, STALLS } from './data/town';
+import { isLot } from './world/villageMap';
+import { pickDecor, placeDecor, decorAt } from './core/workshop';
+import { stallOpen } from './core/town';
+import { storyCheck, storyGoal, type StoryEv } from './core/story';
+import { festMorning, festToday, newYearGreet } from './core/fest';
+import { openFestival } from './scenes/fest';
+import { FEST_AT, FEST_PROP } from './data/fest';
+import { makeUp, married, walkers } from './core/bonds';
+import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
+import { bondPanel, familyPanel } from './scenes/bonds';
+import { memoPanel } from './scenes/memo';
+import { backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
+import { dexScan, duoDone, duoToday } from './core/memo';
+import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
+import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
+import { coupleScene, debutDone, debutToday, inSpring, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { HAND_SPOTS, SIDE_Q } from './data/side';
+import { slotOf } from './core/people';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const SPEED = 5.5;             /* 每秒走幾格 */
+const MS_PER_MIN = 1000;       /* 現實 1 秒＝遊戲 1 分鐘（一天約 20 分鐘） */
+const AUTOSAVE_MS = 60000;
+
+/* 點了某格：走到那裡（on）或旁邊（adj），到了做 run */
+type Goal = { x: number; y: number; mode: 'on' | 'adj' | 'near' | 'block'; run?: () => void };
+/* 店家建築 → 顧店的人 */
+const OWNER: Record<string, string> = { seed: 'seed', ranch: 'ranch', smith: 'smith', carpenter: 'carpenter', tavern: 'tavern', doctor: 'doctor', mayor: 'mayor' };
+
+/* 家具常佔好幾格：走到整塊家具任何一格旁邊都算到了 */
+function blockNear(M: MapData, x: number, y: number) {
+  const t = M.tiles[y * M.w + x];
+  return (a: number, b: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => M.tiles[(b + dy) * M.w + a + dx] === t && a + dx >= 0 && a + dx < M.w);
+}
+
+export class Game implements SideHost {
+  S: GameState; maps: Record<string, MapData>; slot: Slot;
+  get M(): MapData { return this.maps[this.S.map]; }
+  A: Actor; route: [number, number][] = []; goal: Goal | null = null;
+  cv = $<HTMLCanvasElement>('cv'); ctx = this.cv.getContext('2d')!;
+  dpr = 1; vw = 0; vh = 0; raf = 0; last = 0; minAcc = 0; saveAcc = 0; running = false;
+  onQuit: () => void;
+
+  constructor(S: GameState, slot: Slot, onQuit: () => void) {
+    this.S = S; this.slot = slot; this.onQuit = onQuit;
+    this.maps = this.buildMaps();
+    if (!this.maps[S.map]) S.map = 'farm';
+    this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
+  }
+  buildMaps(): Record<string, MapData> {
+    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv), coop: buildCoop(), barn: buildBarn() };
+  }
+  rebuild() { this.maps = this.buildMaps(); }
+
+  start() {
+    this.running = true;
+    $('hud').hidden = false; $('bar').hidden = false;
+    this.resize(); addEventListener('resize', this.resize);
+    this.cv.addEventListener('pointerdown', this.onPointer);
+    addEventListener('keydown', this.onKey);
+    document.addEventListener('visibilitychange', this.onHide);
+    $('b-seed').onclick = () => this.pickSeed();
+    $('b-auto').onclick = () => this.doAuto();
+    $('b-bag').onclick = () => P.bag(this);
+    $('b-menu').onclick = () => this.showMenu();
+    $('goal').onclick = () => { const ids = handIds(this.S); if (ids.length && !sheetOpen() && !talking()) handPanel(this, ids[0]); };
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
+    if (!this.S.story.opening) {
+      this.S.story.opening = 1;
+      setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土會自動翻土、播種、澆水', 5000); this.save(); }), 300);
+    } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土會自動翻土、播種、澆水', 5000), 600); }
+    npc(this.S, 'mayor').met = true;   /* 開場就見過鎮長了 */
+    backGuard(() => this.save());
+    (window as unknown as { __farm: Game }).__farm = this;
+  }
+  stop() {
+    this.running = false; cancelAnimationFrame(this.raf); cancelFishing();
+    removeEventListener('resize', this.resize); removeEventListener('keydown', this.onKey);
+    this.cv.removeEventListener('pointerdown', this.onPointer);
+    document.removeEventListener('visibilitychange', this.onHide);
+    $('hud').hidden = true; $('bar').hidden = true;
+  }
+
+  resize = () => {
+    this.dpr = settings().lowq ? 1 : Math.min(2, devicePixelRatio || 1);
+    this.vw = this.cv.clientWidth; this.vh = this.cv.clientHeight;
+    this.cv.width = Math.round(this.vw * this.dpr); this.cv.height = Math.round(this.vh * this.dpr);
+  };
+
+  save(quiet = true): Promise<void> {
+    return saveSlot(this.slot, this.S).then(() => { if (!quiet) toast('存好了'); }).catch(() => toast('存檔失敗：手機空間可能不夠'));
+  }
+  onHide = () => { if (document.visibilityState === 'hidden') this.save(); };
+  anim(act: string, ms = 360) { this.A.act = act; this.A.actUntil = performance.now() + ms; }
+  feedback(r: { msg?: string; banner?: string | null }) { if (r.msg) toast(r.msg); if (r.banner) banner(r.banner); this.updateHud(); }
+
+  /* ---------- 走路與點擊 ---------- */
+  debrisMap(): Record<number, DebrisKind> {
+    if (this.S.map === 'farm') return this.S.debris;
+    if (this.S.map === 'hill') return wildDay(this.S, this.M).deb;
+    return {};
+  }
+  walkable = (x: number, y: number) => {
+    const M = this.M;
+    if (x < 0 || y < 0 || x >= M.w || y >= M.h) return false;
+    const t = M.tiles[y * M.w + x], d = this.debrisMap()[y * M.w + x];
+    if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y))) return false;
+    return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
+  };
+  view(): View {
+    const ww = this.M.w * TS, wh = this.M.h * TS;
+    const cx = Math.max(0, Math.min(ww - this.vw, this.A.fx * TS + TS / 2 - this.vw / 2));
+    const cy = Math.max(-80, Math.min(wh - this.vh + 70, this.A.fy * TS + TS / 2 - this.vh / 2));
+    return { cx: ww < this.vw ? (ww - this.vw) / 2 : cx, cy: wh < this.vh - 150 ? (wh - this.vh) / 2 : cy, w: this.vw, h: this.vh };
+  }
+  onPointer = (e: PointerEvent) => {
+    if (sheetOpen() || talking()) return;
+    if (fishing()) { if (fishing()!.phase !== 'reel') { cancelFishing(); toast('收竿了'); } return; }
+    if (this.job) this.stopJob('停下來了');
+    const V = this.view(), x = Math.floor((e.clientX + V.cx) / TS), y = Math.floor((e.clientY + V.cy) / TS);
+    this.tapTile(x, y);
+  };
+  tapTile(x: number, y: number) {
+    const M = this.M, S = this.S;
+    if (x < 0 || y < 0 || x >= M.w || y >= M.h) return;
+    const k = y * M.w + x, t = M.tiles[k];
+    const adj = (run: () => void): Goal => ({ x, y, mode: 'BkNRTCUZM'.includes(t) && !M.outdoor ? 'block' : 'adj', run });
+    if (this.placing) { this.placeAt(x, y); return; }
+    /* 1 動物 2 蟲 3 人 */
+    const an = animalAt(S, M, x, y);
+    if (an) return this.goTo({ x, y, mode: 'near', run: () => { const a2 = animalAt(S, this.M, x, y) || an; heartAnimal(a2); toast(touchAnimal(S, a2)); this.updateHud(); } });
+    if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
+    const hw = handSprites(S).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
+    if (hw) return handPanel(this, hw.id);
+    const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
+    if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
+    if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => openFestival(this)));
+    const st = M.id === 'village' ? this.stallAt(x, y) : null;
+    if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
+    const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
+    if (tp) return toast(tp.say);
+    if ((M.id === 'house' || M.id === 'farm') && decorAt(S, M.id, x, y) && !this.walkable(x, y)) return toast(DECOR[decorAt(S, M.id, x, y)!.k].name);
+    if (M.id === 'farm' && inSpring(x, y)) return this.goTo(adj(() => spaPanel(this)));
+    /* 雜物、田 */
+    if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
+    if (M.id === 'farm' && isField(x, y) && t === 's') return this.goTo({ x, y, mode: 'near', run: () => this.farmAt(x, y) });
+    if (M.id === 'beach' && S.beach?.day === S.day && S.beach.finds[k]) return this.goTo({ x, y, mode: 'near', run: () => { const m = pickFind(S, this.M, k); if (m) toast(m); this.updateHud(); } });
+    /* 建築、出口 */
+    if (M.bldAt[k] || t === 'D') {
+      const b = M.buildings.find((b) => b.id === M.bldAt[k]) || M.buildings.find((b) => b.front.x === x && b.front.y === y + 1); if (!b) return;
+      return this.goTo({ x: b.front.x, y: b.front.y, mode: 'on', run: () => { this.S.dir = 'up'; this.openBuilding(b.id); } });
+    }
+    if (t === 'E' || t === 'O') return this.goTo({ x, y, mode: 'on', run: () => this.warp(this.M.warps[k]) });
+    /* 東西 */
+    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : sheet('告示牌', M.signs[k] || ''))));
+    if (t === 'w') return this.goTo(adj(() => this.waterAt(x, y)));
+    if (t === 'L') return this.goTo(adj(() => this.fillCan()));
+    if (t === 'Z' && M.spots?.[k]) return this.goTo(adj(() => { const r = doGather(S, this.M, k); if (r.tool) this.anim(r.tool); toast(r.msg); this.updateHud(); }));
+    if (t === 'I') return this.goTo(adj(() => { const r = mineVein(S, this.M, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); }));
+    if (t === 'Y') return this.goTo(adj(() => { const r = pickHerb(S, this.M, k); toast(r.msg); this.updateHud(); }));
+    if (t === 'P') return this.goTo(adj(() => this.pearTree()));
+    if (t === 'B') return this.goTo(adj(() => bedPanel(this)));
+    if (t === 'k') return this.goTo(adj(() => P.kitchen(this)));
+    if (t === 'V') return this.goTo(adj(() => toast('🌸 桃花樹：花瓣一直往下飄')));
+    if (t === 'U') return P.plaque(this);   /* 牆上的匾額、窗戶：點了直接看，不用走過去 */
+    if (t === 'N') return this.goTo(adj(() => P.nest(this)));
+    if (t === 'R') return this.goTo(adj(() => { toast(feedHome(S, M.id === 'barn' ? 'barn' : 'coop')); this.anim('water'); this.updateHud(); }));
+    if (t === 'C') return this.goTo(adj(() => T.wardrobe(this)));
+    if (t === 'T') return this.goTo(adj(() => toast('桌上有一壺熱茶')));
+    if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : '窗外是牧場');
+    if (t === 'Z') return this.goTo(adj(() => toast('乾草堆：在飼料槽放草料就能餵動物')));
+    if (this.walkable(x, y)) return this.goTo({ x, y, mode: 'on' });
+  }
+  goTo(g: Goal) {
+    const near = (a: number, b: number) => Math.abs(a - g.x) + Math.abs(b - g.y) === 1;
+    const ok = g.mode === 'on' ? (a: number, b: number) => a === g.x && b === g.y
+      : g.mode === 'near' ? (a: number, b: number) => near(a, b) || (a === g.x && b === g.y)
+      : g.mode === 'block' ? blockNear(this.M, g.x, g.y)
+      : near;
+    const p = findPath(this.M.w, this.M.h, this.walkable, this.S.x, this.S.y, ok);
+    if (!p) { toast('走不過去'); return; }
+    this.route = p; this.goal = g;
+    if (!p.length) this.arrive();
+  }
+  face(tx: number, ty: number) {
+    const dx = tx - this.S.x, dy = ty - this.S.y;
+    if (dx || dy) this.S.dir = (Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')) as Dir;
+  }
+  arrive() {
+    const g = this.goal; this.goal = null; if (!g) return;
+    this.face(g.x, g.y);
+    g.run?.();
+  }
+  farmAt(x: number, y: number) {
+    const r = actOn(this.S, x, y);
+    if (r.tool === 'hoe' || r.tool === 'pick' || r.tool === 'axe') this.anim('hoe', 320);
+    if (r.tool === 'can') this.anim('water', 380);
+    if (r.ok && r.tool === 'seed' && !this.S.tips.plant) { this.S.tips.plant = 1; toast('種好了！每天澆水，熟了再點一下就收成', 4000); }
+    this.feedback(r);
+  }
+  clearAt(x: number, y: number) {
+    const k = y * this.M.w + x, r = clearDebris(this.S, this.debrisMap(), k, this.S.map === 'hill');
+    if (r.ok) this.anim('hoe', 320);
+    this.feedback(r);
+  }
+  fillCan() { this.S.water = canMax(this.S); toast('水壺裝滿了（' + this.S.water + '）'); this.updateHud(); }
+  waterAt(x: number, y: number) {
+    if (toolLv(this.S, 'rod')) {
+      if (!castLine(this.S)) { toast('累壞了，回家睡一覺吧'); return; }
+      this.fillCan();
+      startFishing(this.S, x, y, this.S.map === 'beach'); this.updateHud(); return;
+    }
+    this.fillCan();
+  }
+  swingNet(x: number, y: number) {
+    if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }
+    this.S.energy--; this.anim('hoe', 300);
+    const b = bugNear(x + 0.5, y + 0.5, netR(this.S));
+    if (b && catchBug(b)) { this.S.bag[b.k] = (this.S.bag[b.k] || 0) + 1; addStat(this.S, 'bugs'); toast('抓到' + GOODS[b.k].name + '！'); }
+    else toast(b ? '差一點！飛走了' : '網子揮空了');
+    this.updateHud();
+  }
+  pearTree() {
+    const S = this.S;
+    if (seasonOf(S.day) === 2 && S.story.pearDay !== S.day) { S.story.pearDay = S.day; const n = 2 + Math.floor(Math.random() * 3); S.bag.pear = (S.bag.pear || 0) + n; toast('🍐 搖下了 ' + n + ' 顆梨子'); this.updateHud(); return; }
+    toast(seasonOf(S.day) === 2 ? '今天的梨子搖過了，明天再來' : '🌸 老梨樹：秋天會結梨子');
+  }
+  pastureSign() {
+    const S = this.S, day = S.minutes >= 420 && S.minutes < 1080, inNow = S.animalsIn === S.day;
+    const btns = [];
+    if (S.animals.length && day) btns.push(inNow ? { text: '🌤 放大家出去', cls: 'main', onClick: () => { S.animalsIn = 0; toast('動物們跑出來曬太陽了'); } } : { text: '🔔 叫大家回家', cls: 'main', onClick: () => { S.animalsIn = S.day; toast('動物們回屋裡了（明天照常出門）'); } });
+    if ((S.bag.duck_fat || 0) > 0) btns.push({ text: '🦆 把胖鴨放進雞舍養', onClick: () => { toast(releaseDuck(S) || '胖鴨住進雞舍了！'); } });
+    btns.push({ text: '關閉', cls: 'ghost' });
+    sheet('🐔 牧場', '動物 ' + S.animals.length + ' 隻。白天 7～18 點在牧場散步，晚上回屋裡。\n現在：' + (!S.animals.length ? '還沒有動物' : !day ? '天黑了，大家都在屋裡睡覺' : inNow ? '今天叫回家了，都待在屋裡' : '都在牧場散步'), btns);
+  }
+  warp(w?: { to: string; x: number; y: number; name: string }) {
+    if (!w || !this.maps[w.to]) { toast((w?.name || '那邊') + '：下一版開放'); return; }
+    cancelFishing();
+    const T = this.maps[w.to], at = w.x || w.y ? { x: w.x, y: w.y } : T.entry || { x: 1, y: 1 };
+    this.S.map = w.to as MapId; this.S.x = at.x; this.S.y = at.y;
+    this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null; handArrive(at.x, at.y);
+    toast(T.name);
+    if (w.to === 'village') {
+      const e = storyCheck(this.S, 'village');
+      if (e) setTimeout(() => this.runStory(e), 200);
+      else { const d = this.S.minutes < 21 * 60 ? duoToday(this.S) : null; if (d) { duoDone(this.S, d); setTimeout(() => this.playScene([{ title: '小劇情　' + d.title, t: '（' + d.ids.map((x) => castOf(x).name).join('、') + '）' }, ...d.lines.map(([who, t]) => ({ who, t }))], () => this.save()), 300); } }
+    }
+  }
+  openBuilding(id: string) {
+    if (id === 'home' || id === 'coop' || id === 'barn') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
+    const owner = OWNER[id];
+    if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
+    if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
+    if (id === 'seed') return P.seedShop(this);
+    if (id === 'ranch') return P.ranchShop(this);
+    if (id === 'smith') return P.smithShop(this);
+    if (id === 'carpenter') return P.carpenterShop(this);
+    if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) return this.runStory(e, () => T.tavern(this)); return T.tavern(this); }
+    if (id === 'mayor') return P.mayorOffice(this);
+    if (id === 'doctor') return T.clinicShop(this);
+    if (id === 'casino') return T.casino(this);
+    if (id === 'black') return T.blackStreet(this);
+    if (id === 'courtesan') return T.courtesan(this);
+    if (isLot(id)) return T.lot(this, id);
+    if (owner) return this.talkTo(owner);
+    const b = this.M.buildings.find((b) => b.id === id);
+    toast((b?.label || '') + '：下一版開放');
+  }
+  here(id: string) { return this.peopleAll().some((p) => p.id === id); }
+  met(id: string) { return npc(this.S, id).met; }
+  sleep(passedOut: boolean) {
+    this.stopJob(''); this.route = []; this.goal = null; cancelFishing(); resetCrew(); releaseAll();
+    const r = nextDay(this.S, passedOut);
+    if (r.houseChanged) this.rebuild();
+    this.A.fx = this.S.x; this.A.fy = this.S.y;
+    this.save();
+    const w = weatherOf(this.S.day);
+    const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.role.split('，')[0] + '的' + c.name + '，今天會出現在鎮上或田邊。');
+    const fresh = sideScan(this.S).map((k) => '🌸 ' + castOf(k.split('_')[0]).name + '有個小心願：' + SIDE_Q[k].ask + '（任務簿）');
+    const lines = r.lines.concat(news, festMorning(this.S), fresh);
+    sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => {
+      const e = storyCheck(this.S, 'morning');
+      const d = debutToday(this.S);
+      if (d) { const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
+      if (e) setTimeout(() => this.runStory(e), 0);
+    });
+    this.updateHud();
+  }
+
+  onKey = (e: KeyboardEvent) => {
+    if (sheetOpen()) { if (e.key === 'Escape') closeSheet(); return; }
+    if (talking()) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); (document.getElementById('talk') as HTMLElement).click(); } return; }
+    const d: Record<string, [number, number, Dir]> = { ArrowUp: [0, -1, 'up'], ArrowDown: [0, 1, 'down'], ArrowLeft: [-1, 0, 'left'], ArrowRight: [1, 0, 'right'], w: [0, -1, 'up'], s: [0, 1, 'down'], a: [-1, 0, 'left'], d: [1, 0, 'right'] };
+    const m = d[e.key];
+    if (m) {
+      e.preventDefault(); if (this.route.length || fishing()) return;
+      this.S.dir = m[2]; const nx = this.S.x + m[0], ny = this.S.y + m[1];
+      if (this.walkable(nx, ny)) { this.route = [[nx, ny]]; this.goal = null; }
+      return;
+    }
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      const f: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      const [fx, fy] = f[this.S.dir]; this.tapTile(this.S.x + fx, this.S.y + fy);
+    }
+  };
+
+  /* ---------- 底部按鈕 ---------- */
+  pickSeed() {
+    const list = seedChoices(this.S);
+    if (!list.length) { toast('背簍裡沒有種子'); return; }
+    const box = h('div', { class: 'grid' });
+    for (const c of list) {
+      const el = h('div', { class: 'item' + (c === this.S.seed ? ' on' : '') }, P.icon(c), CROPS[c].name + ' ×' + this.S.bag['seed_' + c], h('br'), h('small', {}, CROPS[c].days + ' 天熟'));
+      el.onclick = () => { this.S.seed = c as CropId; closeSheet(); this.updateHud(); };
+      box.appendChild(el);
+    }
+    sheet('選種子', box, [{ text: '關閉', cls: 'ghost' }]);
+  }
+  /* 一鍵農事：小人自己一格一格走過去收成、澆水（她 12-15：不要瞬間完成）；再按一次或點地圖就停 */
+  job: { done: number; harvested: number; watered: number } | null = null;
+  autoTodo(): [number, number][] {
+    const out: [number, number][] = [], S = this.S;
+    if (S.map !== 'farm') return out;
+    for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+      const k = y * this.M.w + x, p = S.plots[k];
+      if (p.crop && !S.debris[k] && (isRipe(p) || (!p.wet && S.water > 0))) out.push([x, y]);
+    }
+    return out;
+  }
+  doAuto() {
+    if (this.job) { this.stopJob('停下來了'); return; }
+    if (this.S.map !== 'farm') { toast('回到自家農場才能一鍵農事'); return; }
+    if (!this.autoTodo().length) { toast(this.S.water <= 0 ? '水壺空了，去井邊裝水' : '田裡沒有要做的事'); return; }
+    this.job = { done: 0, harvested: 0, watered: 0 };
+    $('b-auto').textContent = '⏹ 停下';
+    this.nextJob();
+  }
+  stopJob(why: string) {
+    const j = this.job; if (!j) return;
+    this.job = null; $('b-auto').textContent = '一鍵農事';
+    const parts = [];
+    if (j.harvested) parts.push('收成 ' + j.harvested + ' 株');
+    if (j.watered) parts.push('澆了 ' + j.watered + ' 格');
+    const msg = (parts.length ? parts.join('、') + '。' : '') + why; if (msg) toast(msg);
+  }
+  nextJob() {
+    if (!this.job) return;
+    if (this.S.map !== 'farm') { this.stopJob('離開農場了'); return; }
+    if (++this.job.done > 400) { this.stopJob(''); return; }
+    const todo = this.autoTodo();
+    if (!todo.length) { this.stopJob(this.S.water <= 0 ? '水壺空了，去井邊裝水' : '田裡都弄好了'); return; }
+    const sx = this.S.x, sy = this.S.y;
+    todo.sort((a, b) => Math.abs(a[0] - sx) + Math.abs(a[1] - sy) - Math.abs(b[0] - sx) - Math.abs(b[1] - sy));
+    const [x, y] = todo[0];
+    this.goTo({ x, y, mode: 'near', run: () => {
+      if (!this.job) return;
+      const k = y * this.M.w + x, p = this.S.plots[k], ripe = isRipe(p), r = actOn(this.S, x, y);
+      if (!r.ok) { this.stopJob(r.msg || '做不下去了'); this.updateHud(); return; }
+      if (ripe) this.job.harvested++; else { this.job.watered++; this.anim('water', 300); }
+      if (r.banner) banner(r.banner);
+      this.updateHud();
+      setTimeout(() => this.nextJob(), 150);
+    } });
+  }
+  showMenu() {
+    sheet('選單', this.S.name + '・' + dateText(this.S.day), [
+      { text: '技能・工具', onClick: () => { setTimeout(() => P.skills(this), 0); } },
+      { text: '🏮 節慶', onClick: () => { setTimeout(() => openFestival(this), 0); } },
+      { text: '📒 任務簿', onClick: () => { setTimeout(() => T.questBook(this), 0); } },
+      { text: '💞 家人與同伴', onClick: () => { setTimeout(() => familyPanel(this), 0); } },
+      { text: '📔 回憶錄（日記・劇情回看・圖鑑）', onClick: () => { setTimeout(() => memoPanel(this), 0); } },
+      { text: '🧰 合成書', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
+      ...(this.S.map === 'house' || this.S.map === 'farm' ? [{ text: '🏮 布置', onClick: () => { setTimeout(() => T.decorPanel(this), 0); } }] : []),
+      ...(this.S.map === 'house' ? [{ text: '🪞 衣櫃・換外形', onClick: () => { setTimeout(() => T.wardrobe(this), 0); } }] : []),
+      ...(this.S.map === 'village' ? [{ text: '🗺 鎮上地圖', onClick: () => { setTimeout(() => T.townMap(this, this.M.buildings), 0); } }] : []),
+      ...(this.S.loan || npc(this.S, 'qianmom').met ? [{ text: '💰 錢家借錢', onClick: () => { setTimeout(() => T.loanPanel(this), 0); } }] : []),
+      { text: '釣魚：' + (autoFish() ? '自動（點這裡改手動拉竿）' : '手動拉竿（點這裡改自動）'), onClick: () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); } },
+      { text: '❓ 玩法說明', onClick: () => { setTimeout(() => helpPanel(), 0); } },
+      { text: '⚙ 設定', onClick: () => { setTimeout(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }), 0); } },
+      { text: '存檔', onClick: () => { this.save(false); } },
+      { text: '匯出備份', onClick: () => { setTimeout(() => this.exportBackup(), 0); } },
+      { text: '回標題畫面', onClick: () => { this.save().then(() => { this.stop(); this.onQuit(); }); } },
+      { text: '繼續玩', cls: 'ghost' }
+    ]);
+  }
+  exportBackup() {
+    const text = exportText(this.S);
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = '三國小農場-' + this.S.name + '-第' + this.S.day + '天.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch { /* 有些手機不給下載，就用下面的文字複製 */ }
+    const ta = h('textarea', { readonly: '' }) as HTMLTextAreaElement; ta.value = text;
+    sheet('匯出備份', h('div', {}, '已下載成檔案。如果手機沒下載，也可以複製下面整段文字存起來，之後在標題畫面「匯入備份」貼上。', ta), [
+      { text: '複製文字', onClick: () => { navigator.clipboard?.writeText(text).then(() => toast('複製好了'), () => { ta.select(); toast('請長按選取複製'); }); return false; } },
+      { text: '關閉', cls: 'ghost' }
+    ]);
+  }
+
+  /* ---------- 畫面 ---------- */
+  hudCache = '';
+  updateHud() {
+    const S = this.S, w = weatherOf(S.day);
+    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
+    if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
+    $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
+    $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
+    ($('energy').firstElementChild as HTMLElement).style.width = Math.min(100, 100 * S.energy / S.maxEnergy) + '%';
+    $('money').textContent = moneyText(S.money);
+    $('water').textContent = '💧' + S.water;
+    $('b-seed').textContent = '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
+    const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = goal;
+  }
+  goalText(): string {
+    const H = this.handNow();
+    if (H.ids.length) { const sp = HAND_SPOTS[H.spot || 'farm'], rd = H.ids.find((x) => sideReadyOf(this.S, x, H)); return '🤝 ' + H.ids.map((x) => castOf(x).name).join('、') + '　' + sp[0] + ' ' + sp[1] + (rd ? '・🌸 ' + castOf(rd).name + '有話想說（點這裡）' : '（點這裡）'); }
+    const g = storyGoal(this.S); return g ? '📜 ' + g : '';
+  }
+
+  scene(): Scene {
+    const S = this.S, M = this.M;
+    const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M), bugs: bugs() };
+    const F = fishing(); if (F) SC.bobber = { x: F.x, y: F.y, bite: F.phase === 'bite' };
+    if (M.id === 'hill' || M.id === 'beach') {
+      const W = wildDay(S, M), season = seasonOf(S.day);
+      SC.finds = W.finds;
+      SC.veinLeft = (k) => 3 - (W.mine[k] || 0);
+      SC.herbDone = (k) => !!W.herb[k];
+      SC.spotImg = (k) => {
+        const kind = M.spots![k], G = GATHER[kind]; if (!G) return null;
+        if (kind === 'pan') { const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
+        return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season), scale: 1.1 };
+      };
+    }
+    if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest; SC.hatching = S.hatch.length > 0; } }
+    if (M.id === 'house') SC.plaster = S.houseLv >= 2;
+    const props: NonNullable<Scene['props']> = [];
+    if (M.id === 'village') {
+      const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
+      if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
+      SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
+    }
+    if (M.id === 'farm') props.push({ img: 'props/sp' + Math.min(3, S.spring || 0) + '.webp', x: 33, y: 19, w: 3, sc: S.spring ? (S.spring >= 3 ? 4.4 : 3.6) : 2.6, ic: '♨' });
+    for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
+    if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
+    SC.props = props; SC.dim = !!this.placing;
+    return SC;
+  }
+  /* ---------- 第 4 段：攤子、布置、劇情短戲、鎮上地圖 ---------- */
+  stallAt(x: number, y: number) {
+    if (!stallOpen(this.S)) return null;
+    return STALLS.find((s) => y === s.y && x >= s.x && x < s.x + (s.stall === 'candy' ? 1 : 2)) || null;
+  }
+  festAt(x: number, y: number) { return y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && !!festToday(this.S); }
+  placing: string | null = null;
+  startPlacing(k: string) {
+    this.placing = k;
+    toast(k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+  }
+  placeAt(x: number, y: number) {
+    const S = this.S, M = this.M, k = this.placing!, m = M.id as 'house' | 'farm';
+    if (M.id !== 'house' && M.id !== 'farm') { this.placing = null; return; }
+    if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
+    const t = M.tiles[y * M.w + x];
+    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
+    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡和路上）'); this.placing = null; return; }
+    toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
+    this.save();
+  }
+  playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void) {
+    const fix = (w: string) => w === 'courtesan' ? 'xiaotao' : w;
+    play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : l.title ? { name: '', img: null, t: '✦ ' + l.title + ' ✦\n' + l.t } : l.who === 'yamen' ? { name: '差役', img: null, t: l.t } : this.said('narr', { who: l.who ? fix(l.who) : 'narr', t: l.t, mood: l.mood } as Line)), done);
+  }
+  jumpTo(map: string, x: number, y: number) {
+    if (this.S.map !== map) return;
+    this.stopJob(''); this.route = []; this.goal = null;
+    this.S.x = x; this.S.y = y; this.S.dir = 'up'; this.A.fx = x; this.A.fy = y;
+  }
+
+  /* ---------- 人 ---------- */
+  /* 鎮上排程 → 扣掉在農場幫忙的同伴（白天）和回家的伴侶（傍晚），再加上農場上的同伴、家裡的伴侶 */
+  peopleAll(): { id: string; x: number; y: number; say?: string }[] {
+    const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
+    const spa = spaVisitors(S).filter((id) => !inHand(S, id));
+    const out: { id: string; x: number; y: number; say?: string }[] = peopleHere(S).filter((p) => !walk.includes(p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id));
+    if (S.map === 'farm') spa.forEach((id, i) => out.push({ id, x: 33 + i, y: 19.3, say: '♨' }));
+    out.push(...crewSprites(S), ...handSprites(S));
+    if (S.map === 'house' && slot === 'evening') {
+      const floor: [number, number][] = []; const M = this.M;
+      for (let y = 3; y < M.h - 1; y++) for (let x = 1; x < M.w - 1; x++) if (M.tiles[y * M.w + x] === 'F' && (x + y) % 2 === 0) floor.push([x, y]);
+      CAST.filter((c) => married(S, c.id) && !inHand(S, c.id) && !spa.includes(c.id)).forEach((c, i) => { const f = floor[(i * 3) % Math.max(1, floor.length)]; if (f) out.push({ id: c.id, x: f[0], y: f[1] }); });
+    }
+    return out;
+  }
+  people(): Person[] {
+    return this.peopleAll().map((p) => {
+      const N = npc(this.S, p.id), T = TALK[p.id];
+      const mark = !N.met || (!!T && N.talkDay !== this.S.day && T.events.some((e) => N.aff >= e.aff && !N.seen.includes(e.id))) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
+      return { ...p, img: chibi(p.id), name: castOf(p.id).name, mark };
+    });
+  }
+  said(defaultWho: string, l: Line): Said {
+    const who = l.who || defaultWho;
+    if (who === 'narr') return { name: '', img: null, t: fill(this.S, defaultWho, l.t) };
+    if (who === 'me') return { name: this.S.name, img: ASSET_BASE + 'chibi/' + this.S.look + '/walk.webp', t: fill(this.S, defaultWho, l.t) };
+    return { name: castOf(who).name, img: ASSET_BASE + portrait(who, l.mood), t: fill(this.S, who, l.t) };
+  }
+  gainToast(id: string, gain: number, before: number) {
+    if (gain > 0) toast('♥ ' + castOf(id).name + ' 好感 +' + gain);
+    if (gain < 0) toast(castOf(id).name + ' 好感 ' + gain);
+    const a = stageOf(before), b = stageOf(npc(this.S, id).aff);
+    if (a !== b) toast('和' + castOf(id).name + '的關係變成「' + STAGE_NAME[b] + '」了', 3500);
+  }
+  talkTo(id: string) {
+    if (!npc(this.S, id).met) { const gr = newYearGreet(this.S, id); if (gr) setTimeout(() => toast(gr, 3500), 300); }
+    if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) { this.runStory(e); return; } }
+    const cs = coupleScene(this.S, id);
+    if (cs) { this.playScene([{ title: cs.title, t: '' }, ...cs.lines].filter((l) => l.t || l.title), () => { cs.done(); this.save(); banner('💞 ' + cs.title); this.afterTalk(); }); return; }
+    const mk = makeUp(this.S, id);
+    if (mk) { const b0 = npc(this.S, id).aff - 2; play([this.said(id, { t: mk, mood: 'shy' })], () => { this.gainToast(id, 2, b0); this.save(); }); return; }
+    const before = npc(this.S, id).aff, r = talk(this.S, id);
+    if (r.kind === 'lines') {
+      const lines = r.lines.map((l) => this.said(id, l));
+      if (r.title) lines.unshift({ name: '', img: null, t: '✦ ' + castOf(id).name + '・' + r.title + ' ✦' });
+      play(lines.slice(0, -1), () => this.after(id, lines[lines.length - 1], () => this.gainToast(id, r.gain, before)));
+    } else {
+      const q = r.choice.q.map((l) => this.said(id, l));
+      play(q.slice(0, -1), () => ask(q[q.length - 1], r.choice.opts.map((o) => o.t), (i) => {
+        const a = answer(this.S, id, r.choice, i), ls = a.lines.map((l) => this.said(id, l));
+        play(ls.slice(0, -1), () => this.after(id, ls[ls.length - 1], () => this.gainToast(id, a.gain, before)));
+      }));
+    }
+  }
+  /* 最後一句停著，下面放「送禮」「再見」 */
+  after(id: string, last: Said, done: () => void) {
+    done();
+    const opts: string[] = [];
+    if (canGift(this.S, id) && giftables(this.S).length) opts.push('送禮物');
+    const N = npc(this.S, id); if (N.aff >= 30 || N.joined || N.married) opts.push('💞 關係');
+    const sk = sideReadyOf(this.S, id, this.handNow()); if (sk) opts.unshift('🌸 心願：' + SIDE_Q[sk].name);
+    if (canHand(this.S, id)) opts.push(inHand(this.S, id) ? '🤝 放開手' : '🤝 牽手');
+    if (!opts.length) { play([last]); return; }
+    opts.push('再見');
+    ask(last, opts, (i) => { const o = opts[i]; if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); this.afterTalk(); });
+  }
+  giftTo(id: string) {
+    const box = h('div', { class: 'grid' });
+    for (const k of giftables(this.S)) {
+      const el = h('div', { class: 'item' }, P.icon(k), GOODS[k]?.name + ' ×' + this.S.bag[k]);
+      el.onclick = () => {
+        closeSheet();
+        const before = npc(this.S, id).aff, r = give(this.S, id, k);
+        play([this.said(id, { t: r.line, mood: r.gain >= 8 ? 'laugh' : r.gain > 0 ? 'smile' : 'angry' })], () => this.gainToast(id, r.gain, before));
+      };
+      box.appendChild(el);
+    }
+    sheet('送什麼給' + castOf(id).name + '？', box, [{ text: '算了', cls: 'ghost' }]);
+  }
+  /* 聊完：好感變了可能冒出新心願 */
+  afterTalk() { const f = sideScan(this.S); if (f.length) banner('🌸 新心願：' + f.map((k) => castOf(k.split('_')[0]).name + '「' + SIDE_Q[k].name + '」').join('、') + '（選單 → 任務簿）'); }
+  handNow(): HandNow { return { ids: handIds(this.S), spot: handIds(this.S).length ? handSpot(this.M, this.S.x, this.S.y) : '' }; }
+  toggleHand(id: string) { toast('🤝 ' + castOf(id).name + '：' + toggleHand(this.S, id, { x: this.S.x, y: this.S.y })); this.hudCache = ''; }
+  afterRepay() { const e = storyCheck(this.S, 'debt'); if (e) { closeSheet(); setTimeout(() => this.runStory(e), 0); } }
+  /* 播一段主線：台詞 → 做完的獎勵 → 章節大圖 → 接下來要選的 */
+  runStory(e: StoryEv, after?: () => void) {
+    const fin = () => {
+      e.done(); this.save(); this.updateHud();
+      if (e.banner) banner(e.banner);
+      const next = () => { if (e.next === 'c4choose') T.c4Choose(this); else after?.(); };
+      if (e.cg) { const body = h('div', { class: 'cg' }, h('img', { src: ASSET_BASE + e.cg.img, alt: '' }), h('p', {}, e.cg.text)); sheet(e.cg.title, body, [{ text: '好', cls: 'main' }], next); }
+      else next();
+    };
+    if (e.lines.length) this.playScene(e.lines, fin); else fin();
+  }
+
+  lowq = settings().lowq; tipAcc = 0;
+  frame = (t: number) => {
+    if (!this.running) return;
+    if (this.lowq && t - this.last < 30) { this.raf = requestAnimationFrame(this.frame); return; }   /* 低畫質：一秒約 30 張 */
+    const dt = Math.min(100, t - this.last); this.last = t;
+    this.step(dt);
+    const ctx = this.ctx, now = t / 1000;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.fillStyle = this.M.outdoor ? '#2d3a26' : '#2a1d12'; ctx.fillRect(0, 0, this.vw, this.vh);
+    drawWorld(ctx, this.S, this.M, this.view(), this.A, now, this.people(), this.scene());
+    if (this.M.outdoor) drawSky(ctx, this.S, this.vw, this.vh, now);
+    this.updateHud();
+    this.raf = requestAnimationFrame(this.frame);
+  };
+  step(dt: number) {
+    const A = this.A, S = this.S;
+    if (this.route.length) {
+      const [nx, ny] = this.route[0];
+      if (!this.walkable(nx, ny)) { this.route = []; this.goal = null; A.moving = false; }
+      else {
+        this.face(nx, ny);
+        const dx = nx - A.fx, dy = ny - A.fy, dist = Math.hypot(dx, dy), stepLen = SPEED * dt / 1000;
+        A.moving = true;
+        if (dist <= stepLen) { A.fx = nx; A.fy = ny; S.x = nx; S.y = ny; this.route.shift(); if (!this.route.length) { A.moving = false; this.arrive(); } }
+        else { A.fx += dx / dist * stepLen; A.fy += dy / dist * stepLen; }
+      }
+    } else A.moving = false;
+    if (sheetOpen() || talking()) return;
+    const sec = dt / 1000;
+    stepAnimals(S, this.M, sec);
+    stepCrew(S, sec, () => this.updateHud());
+    stepHand(S, A.fx, A.fy, S.x, S.y, sec);
+    stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
+    const fr = stepFishing(S, sec);
+    if (fr) {
+      if ('lost' in fr) toast(fr.lost);
+      else { if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
+      this.updateHud();
+    }
+    this.minAcc += dt; this.saveAcc += dt;
+    while (this.minAcc >= MS_PER_MIN) {
+      this.minAcc -= MS_PER_MIN; S.minutes++;
+      if (S.minutes === 18 * 60 && !S.tips.night) { S.tips.night = 1; toast('天黑了。回家點床就能睡覺、存檔', 5000); }
+      if (S.minutes >= DAY_END) { this.sleep(true); break; }
+    }
+    this.tipAcc += dt; if (this.tipAcc > 1000) { this.tipAcc = 0; tipTick(S, this.M.id, !!this.M.outdoor, performance.now()); }
+    if (this.saveAcc >= AUTOSAVE_MS) { this.saveAcc = 0; dexScan(S); this.save(); }
+  }
+}
+
+/* 預先載入常用圖，進遊戲時不會一格一格冒出來 */
+export function warmImages(look: string) {
+  for (const p of ['bld/home1.webp', 'bld/coop.webp', 'bld/barn.webp', 'props/pine.webp', 'props/willow.webp', 'props/pear.webp', 'props/well.webp', 'props/sign.webp',
+    'props/weed.webp', 'props/stone.webp', 'props/rock.webp', 'props/stump.webp', 'props/branch2.webp', 'props/c_sprout.webp', 'props/c_young.webp',
+    'props/i_bed.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
+    'chibi/' + look + '/walk.webp', 'chibi/' + look + '/hoe.webp', 'chibi/' + look + '/water.webp']) img(p);
+}

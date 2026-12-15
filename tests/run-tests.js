@@ -644,12 +644,13 @@ test('farm：成婚不會把地點改成玩家家', () => {
 });
 
 
-test('doGet：首頁是農場，?game=catch 是接接樂', () => {
+test('doGet：舊網址一律顯示「搬家了」', () => {
   const served = [];
   const html = { setTitle() { return html; }, addMetaTag() { return html; } };
   const c = load({ HtmlService: { createHtmlOutputFromFile: f => { served.push(f); return html; } } });
   c.doGet({ parameter: {} }); c.doGet({ parameter: { game: 'catch' } }); c.doGet();
-  assert.deepStrictEqual(served, ['Farm', 'Index', 'Farm']);
+  assert.deepStrictEqual(served, ['Moved', 'Moved', 'Moved']);
+  assert.ok(fs.readFileSync(path.join(ROOT, 'Moved.html'), 'utf8').includes('3g-farm.sanlou-light.workers.dev'));
 });
 
 test('Farm.html：立繪用預設造型、沒有 Q 版用頭像、女生對女生的「妳」保留', () => {

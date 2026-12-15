@@ -1,0 +1,362 @@
+/* 第 4 段的面板：殺價、委託、金骰坊、黑街、香凝閣、醫館、酒館、攤子、開店、地契、借錢、合成書、研究台、布置、鎮上地圖、換外形 */
+import { CROPS } from '../data/crops';
+import { GOODS } from '../data/goods';
+import { itemName } from '../data/items';
+import { LOOKS, type LookId } from '../data/looks';
+import { DECOR } from '../data/nature';
+import { HANDCRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
+import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
+import { moneyText } from '../core/calendar';
+import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
+import { canMake } from '../core/craft';
+import { castOf, npc } from '../core/people';
+import { freeMeal } from '../core/wed';
+import { buyRing } from '../core/bonds';
+import { RING_PRICE } from '../data/bonds';
+import { hallButton, sideSection, type SideHost } from './side';
+import { hallLine } from '../core/side';
+import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
+import { ASSET_BASE } from '../render/images';
+import {
+  VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
+  hagChance, haggleEnd, haggleMax, haggleMove, haggleMoves, haggleOver, haggledToday, loanLeft, loanOpts, refresh, repayLoan, rollDice, rumorOf, startHaggle, stallOpen, townPop, hasTech, type Haggle
+} from '../core/town';
+import { buyDecor, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeRecipe, researchNeed, researchOk, timesCan } from '../core/workshop';
+import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
+import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
+import { btn, buyBlock, icon, live, row, type Host } from './places';
+
+export interface TownHost extends Host {
+  playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void): void;
+  runStory(e: StoryEv, after?: () => void): void;
+  startPlacing(k: string): void;
+  jumpTo(map: string, x: number, y: number): void;
+}
+const nm = (id: string) => castOf(id).name;
+const need = (S: Host['S'], r: Record<string, number>) => Object.keys(r).map((k) => itemName(k) + ' ' + (S.bag[k] || 0) + '／' + r[k]).join('、');
+
+/* ---------- 殺價 ---------- */
+export function haggleRow(g: Host, id: string, sell: boolean, back: () => void, body: HTMLElement) {
+  const S = g.S;
+  if (haggledToday(S, id)) { const r = dealRate(S, id); body.append(h('p', { class: 'pr' }, '今天的殺價結果：' + (r ? (sell ? '收購價 +' : '全部打 ') + (sell ? Math.round(r * 100) + '%' : Math.round((1 - r) * 100) / 10 + ' 折') : '老闆不肯讓價'))); return; }
+  body.append(btn('💬 殺價（' + (sell ? '賣得更貴' : '買得更便宜') + '）', () => { closeSheet(); setTimeout(() => haggle(g, startHaggle(id), back), 0); }));
+}
+function haggle(g: Host, H: Haggle, back: () => void) {
+  const S = g.S, who = nm(H.id), max = haggleMax(S);
+  const body = h('div');
+  body.append(h('p', {}, H.round ? '「還要再便宜呀？」' : '「嗯？想講價？」'),
+    h('p', { class: 'pr' }, '已經砍下 ' + Math.round(H.rate * 100) + '%（最多 ' + Math.round(max * 100) + '%）・第 ' + Math.min(3, H.round + 1) + '／3 回合・老闆耐心 ' + '♥'.repeat(Math.max(0, H.patience))),
+    ...H.log.slice(-4).map((t) => h('p', { class: 'pr' }, t)));
+  if (haggleOver(H)) {
+    const angry = H.patience <= 0, rate = haggleEnd(S, H);
+    body.append(h('p', {}, who + '：「' + (angry ? (rate ? '哼，夠了夠了！剛才講好的給妳一半，今天別再跟我講價！' : '哼，不講了不講了！今天別再跟我講價！') : rate ? '好啦好啦，今天就給妳這個價。' : '……就這樣吧。') + '」'));
+    if (rate >= 0.25) banner('💰 殺價大成功！' + who + '今天讓 ' + Math.round(rate * 100) + '%');
+    g.save();
+    sheet('殺價', body, [{ text: '回到店裡', cls: 'main', onClick: () => { setTimeout(back, 0); } }]);
+    return;
+  }
+  body.append(h('p', { class: 'pr' }, '選一招，% 是成功率；失敗扣 1 ♥，扣光就停（已砍的留一半）。折扣今天整天有效。'));
+  const moves = haggleMoves(S).map((m) => ({ text: m.name + ' ' + Math.round(hagChance(S, m, H.id) * 100) + '%', onClick: () => { haggleMove(S, H, m.k, who); setTimeout(() => haggle(g, H, back), 0); } }));
+  sheet('跟' + who + '講價', body, moves);
+}
+
+/* ---------- 鎮長府：還債、委託、地契 ---------- */
+export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
+  const S = g.S, list = ensureQuests(S), th = g as TownHost, st = stepOf(S);
+  const story = (mk: () => StoryEv | null) => { const e = mk(); if (!e) return; closeSheet(); setTimeout(() => th.runStory(e), 0); };
+  if (st === 'c3_tasting') body.append(btn('📜 舉辦試吃會（現代料理／飲品 ' + modernFood(S) + '／5）', () => story(() => feast(S)), !feastOk(S)));
+  if (st === 'c4_fight') body.append(btn('📜 帶同伴去守店！', () => { closeSheet(); setTimeout(() => c4Choose(th), 0); }));
+  if (st === 'c5_case') body.append(btn('📜 繳 5 貫保證金，請鎮長寫信（好感 ' + npc(S, 'mayor').aff + '／40）', () => story(() => caseWin(S)), !caseOk(S)));
+  body.append(h('h3', {}, '委託'), h('p', { class: 'pr' }, '每天都有新的委託，完成能拿報酬，也會提高聲望（目前 ' + S.rep + '：鎮上的人越信任妳，店裡客人越多）。'));
+  list.forEach((q, i) => {
+    const have = S.bag[q.k] || 0;
+    body.append(row(h('span', {}, icon(q.k), q.who + '想要 ' + itemName(q.k) + ' ×' + q.n), '報酬 ' + q.reward + ' 文・妳有 ' + have,
+      btn(q.done ? '完成' : '交付', () => { const m = deliverQuest(S, i); if (m) { toast(m); g.updateHud(); g.save(); } redraw(); }, q.done || have < q.n)));
+  });
+  if (!deedsOpen(S)) return;
+  body.append(h('h3', {}, '地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）'));
+  for (const k of Object.keys(DEEDS)) {
+    const d = DEEDS[k], own = S.deeds[k];
+    body.append(row((own ? '🏮 ' : '') + DEED_NAME[k], (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租 ' + d.rent + ' 文',
+      ...(own ? [] : [btn('收購', () => {
+        if (deedWait(S)) { toast('程婉：「最後一張先等等……錢家母女的事還沒了結，我不想趁人之危。」', 4500); return; }
+        if (!buyDeed(S, k)) { redraw(); return; }
+        g.updateHud(); g.save(); banner('🏮 收購地契！' + DEED_NAME[k] + '歸妳了');
+        const e = afterDeed(S);
+        if (e) { closeSheet(); setTimeout(() => th.runStory(e, () => toast(DEED_SAY[k])), 0); } else { toast(DEED_SAY[k]); redraw(); }
+      }, S.money < d.price)])));
+  }
+}
+
+const DEED_NAME: Record<string, string> = { seed: '青禾種子鋪', ranch: '牧歌商行', carpenter: '公輸木匠鋪', tavern: '醉月酒館', black: '黑街', casino: '金骰坊', courtesan: '香凝閣' };
+/* 第四章：帶誰去守店 */
+export function c4Choose(g: TownHost) {
+  const S = g.S, body = h('div', {}, h('p', {}, '挑一位陪妳去，守店的人好感 +15。每個人的打法都不一樣。'));
+  sheet('帶誰去守店？', body, [...c4Ids(S).map((id) => ({ text: nm(id), onClick: () => { const e = c4Fight(S, id); if (e) setTimeout(() => g.runStory(e), 0); } })), { text: '再想想', cls: 'ghost' }]);
+}
+/* 📒 任務簿：主線、今日委託、走過的路 */
+export function questBook(g: Host) {
+  const S = g.S, body = h('div'), goal = storyGoal(S), list = ensureQuests(S), past = storyLogOf(S).slice().reverse();
+  body.append(h('h3', {}, '📜 主線'), h('p', {}, goal || '目前沒有主線任務，好好過日子吧。'));
+  body.append(h('h3', {}, '📋 今日委託'), h('p', { class: 'pr' }, '到鎮長府交付，報酬＋聲望（目前 ' + S.rep + '）。'));
+  for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
+  sideSection(g as SideHost, body);
+  if (past.length) body.append(h('h3', {}, '走過的路'), ...past.map((t) => h('p', { class: 'pr' }, '✔ ' + t)));
+  sheet('📒 任務簿', body, [{ text: '關閉', cls: 'ghost' }]);
+}
+
+/* ---------- 金骰坊 ---------- */
+let bet = 100, pick = 'big'; const hist: number[][] = [];
+const FACE = '⚀⚁⚂⚃⚄⚅';
+export function casino(g: Host, say = '買定離手～押大還是押小？') {
+  const S = g.S;
+  live('金骰坊', (body, redraw) => {
+    body.append(h('p', {}, '尹玲瓏：「' + say + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。三顆骰子，總和 4～10 小、11～17 大；押大小單雙開出豹子算莊家贏，押豹子 1 賠 24。'));
+    if (hist.length) body.append(h('div', { class: 'dice' }, hist[0].map((v) => FACE[v - 1]).join(' ')));
+    body.append(h('h3', {}, '籌碼'), h('div', { class: 'row2' }, ...DICE_CHIPS.map((c) => { const b = btn(String(c), () => { bet = c; redraw(); }); if (bet === c) b.className = 'main'; return b; })));
+    body.append(h('h3', {}, '押什麼'), h('div', { class: 'row2' }, ...Object.keys(DICE_BETS).map((k) => { const b = btn(DICE_BETS[k].name + '（1 賠 ' + DICE_BETS[k].pay + '）', () => { pick = k; redraw(); }); if (pick === k) b.className = 'main'; return b; })));
+    body.append(btn('🎲 搖骰（押' + DICE_BETS[pick].name + ' ' + bet + ' 文）', () => {
+      const r = rollDice(S, pick, bet); if (!r) { toast('錢不夠'); return; }
+      hist.unshift(r.d); hist.length = Math.min(hist.length, 8);
+      say = (r.d[0] === r.d[1] && r.d[1] === r.d[2] ? '豹子！' : '') + '開！' + r.sum + ' 點，' + (r.sum >= 11 ? '大' : '小') + '、' + (r.sum % 2 ? '單' : '雙') + '。' + (r.win ? '恭喜，贏了 ' + (r.pay - bet) + ' 文～' : '可惜，這把歸莊家。');
+      g.updateHud(); g.save(); redraw();
+    }, S.money < bet));
+    if (hist.length > 1) body.append(h('p', { class: 'pr' }, '最近開出：' + hist.map((d) => d.join('') + '（' + (d[0] + d[1] + d[2]) + '）').join('、')));
+  });
+}
+
+/* ---------- 黑街 ---------- */
+export function blackStreet(g: Host) {
+  const S = g.S;
+  live('黑街', (body, redraw) => {
+    body.append(h('p', {}, '影娘：「……蟲子、魚，好貨我高價收。別問來路。」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
+    haggleRow(g, 'black', true, () => blackStreet(g), body);
+    body.append(h('h3', {}, '高價收購（賣價的 1.8 倍）'));
+    const list = blackGoods(S);
+    if (!list.length) body.append(h('p', { class: 'pr' }, '沒帶蟲子或魚來？'));
+    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), '一隻 ' + blackPrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : ''), btn('全賣', () => { const got = blackSell(S, k); toast(got ? '……成交。' + got + ' 文。' : '都設定要留著'); g.updateHud(); g.save(); redraw(); })));
+    const c = CROPS.melon;
+    body.append(h('h3', {}, '稀有貨'), row(h('span', {}, icon('melon'), '金瓜種子'), seedPrice(S, 'melon', 'black') + ' 文・' + c.days + ' 天熟・春夏秋・賣 ' + c.sell + '・有 ' + (S.bag.seed_melon || 0),
+      btn('買 1', () => { if (!buySeed(S, 'melon', 1, 'black')) toast('錢不夠'); g.updateHud(); redraw(); })));
+  });
+}
+
+/* ---------- 香凝閣：聽曲、品茶 ---------- */
+export function courtesan(g: Host) {
+  const S = g.S;
+  live('香凝閣', (body, redraw) => {
+    const hb = hallButton(g as SideHost); if (hb) body.append(hb);
+    const hl = hallLine(S);
+    body.append(h('p', {}, '小桃：「' + (hl || '客、客官請進！今晚想聽哪一曲？') + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
+    body.append(row('聽一曲琵琶', '120 文・體力 +30・聽到一些消息', btn('聽曲', () => { if (!refresh(S, 120, 30)) { toast('錢不夠'); return; } g.updateHud(); toast('琵琶聲裡，鄰桌的客人在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
+    body.append(row('品一壺清茶', '40 文・體力 +12', btn('品茶', () => { if (!refresh(S, 40, 12)) { toast('錢不夠'); return; } g.updateHud(); toast('清茶回甘，體力 +12'); redraw(); })));
+    body.append(row('同心結', RING_PRICE + ' 文・向心儀的人求婚用（有 ' + (S.ring || 0) + ' 個）', btn('買', () => { if (!buyRing(S)) { toast('錢不夠'); return; } g.updateHud(); g.save(); toast('小桃：「同心結……祝妳心想事成。」', 3500); redraw(); })));
+  });
+}
+
+/* ---------- 白芷醫館 ---------- */
+export function clinicShop(g: Host) {
+  const S = g.S;
+  live('白芷醫館', (body, redraw) => {
+    const go = (w: 'acu' | 'soup' | 'vigor' | 'herb') => { const m = clinic(S, w); if (m) toast(m); g.updateHud(); g.save(); redraw(); };
+    body.append(h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '・體力 ' + S.energy + '／' + S.maxEnergy));
+    body.append(row('針灸推拿', '300 文・體力回滿', btn('治療', () => go('acu'))));
+    body.append(row('人參雞湯', '900 文・體力 +80（今天可以超過上限）', btn('喝一碗', () => go('soup'))));
+    body.append(row('強身散', moneyText(VIGOR_PRICE) + '・體力上限永久 +10（' + (S.vigor || 0) + '／' + VIGOR_MAX + '）', btn('服用', () => go('vigor'), (S.vigor || 0) >= VIGOR_MAX)));
+    body.append(row('收購草藥', '一株 60 文・妳有 ' + (S.bag.herb || 0), btn('全賣', () => go('herb'), !S.bag.herb)));
+    body.append(h('p', { class: 'pr' }, '白芷：「龍蝦、松露、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點。食譜在家裡灶台。」吃過 ' + S.tonic.length + '／4 種。'));
+  }, [{ text: '和白芷聊天', onClick: () => { setTimeout(() => g.talkTo('doctor'), 0); } }]);
+}
+
+/* ---------- 醉月酒館：吃飯、聽傳聞、收料理和魚 ---------- */
+export function tavern(g: Host) {
+  const S = g.S;
+  live('醉月酒館', (body, redraw) => {
+    if (stepOf(S) === 'c1_food') body.append(btn('📜 把吃的交給燕紅綾（魚 ' + fishCount(S) + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）', () => { const e = c1Feed(S); if (e) { closeSheet(); setTimeout(() => (g as TownHost).runStory(e), 0); } }, !c1FeedOk(S)));
+    haggleRow(g, 'tavern', false, () => tavern(g), body);
+    const meal = freeMeal(S) ? 0 : Math.round(80 * (1 - dealRate(S, 'tavern')));
+    body.append(row('家常飯菜', meal + ' 文・體力 +40', btn('點一份', () => { if (!refresh(S, meal, 40)) { toast('錢不夠'); return; } g.updateHud(); toast('熱騰騰的飯菜下肚，體力 +40。隔壁桌在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
+    buyBlock(g, 'tavern', body, redraw);
+  }, [{ text: '和柳如煙聊天', onClick: () => { setTimeout(() => g.talkTo('tavern'), 0); } }]);
+}
+
+/* ---------- 廣場攤子 ---------- */
+export function stall(g: Host, kind: string) {
+  const S = g.S;
+  if (!stallOpen(S)) { toast('🌙 攤子收了，明天早上七點再來'); return; }
+  if (kind === 'meat') return meatStall(g);
+  if (kind === 'candy' || kind === 'tea') {
+    const cost = kind === 'candy' ? 30 : 20, st = kind === 'candy' ? 15 : 10, n = kind === 'candy' ? '糖葫蘆' : '一碗熱茶';
+    if (!refresh(S, cost, st)) { toast('「' + n + '要 ' + cost + ' 文喔～」（錢不夠）'); return; }
+    g.updateHud(); toast((kind === 'candy' ? '🍡 ' : '🍵 ') + '買了' + n + '（' + cost + ' 文），體力 +' + st); return;
+  }
+  const L = STALL_TALK[kind] || ['……']; toast('「' + L[Math.floor(Math.random() * L.length)] + '」', 3500);
+}
+function meatStall(g: Host) {
+  const S = g.S;
+  live('🥩 肉攤', (body, redraw) => {
+    body.append(h('p', {}, '「新鮮的！今早剛到的貨，姑娘要哪塊？」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
+    for (const [k, p] of MEAT_STALL) body.append(row(h('span', {}, icon(k), itemName(k)), '一份 ' + p + ' 文・有 ' + (S.bag[k] || 0),
+      btn('買 1', () => { if (!buyMeat(S, k, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buyMeat(S, k, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
+  });
+}
+
+/* ---------- 自己的店 ---------- */
+export function lot(g: Host, id: string) {
+  const S = g.S, L = LOTS[id];
+  if (!S.shops[id]) {
+    const lock = lotLocked(S, id);
+    const body = h('div', {}, h('p', {}, L.name + '（待售）：鋪面大小 ' + Math.round(L.size * 100) + '%・最多放 ' + shopCap(id) + ' 件貨。買下來就能開店，每天早上自動結算收入。'),
+      h('p', {}, '售價 ' + moneyText(L.price) + '，手上有 ' + moneyText(S.money) + '。'), ...(lock ? [h('p', { class: 'pr' }, lock)] : []));
+    const cred = lotCredit(S, id);
+    if (cred) body.append(h('p', { class: 'pr' }, '鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。'));
+    sheet(L.name, body, [
+      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner('🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
+      { text: '離開', cls: 'ghost' }
+    ]);
+    return;
+  }
+  live(SHOP_TYPES[S.shops[id].type].ic + ' 我的' + SHOP_TYPES[S.shops[id].type].name + '（' + L.name + '）', (body, redraw) => {
+    const sh = S.shops[id], T = SHOP_TYPES[sh.type];
+    body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
+      h('h3', {}, '庫存 ' + stockCount(sh) + '／' + shopCap(id)),
+      h('p', { class: 'pr' }, Object.keys(sh.stock).map((k) => itemName(k) + '×' + sh.stock[k]).join('、') || '空的'),
+      h('p', { class: 'pr' }, '這家店收：' + T.kinds.map((k) => KIND_NAME[k]).join('、') + (T.kinds.includes('dish') ? '（料理在灶台、合成書裡做）' : '') + '。自己種的當季作物賣 1.5 倍；現代料理是新奇貨，客人多三成。'),
+      h('div', { class: 'row2' },
+        btn('把背簍裡能賣的上架', () => { const n = stockShop(S, id); toast(n ? '上架了 ' + n + ' 件' : stockCount(sh) >= shopCap(id) ? '店裡放滿了' : '背簍裡沒有這家店收的東西（或都設定要留著）'); g.save(); redraw(); }, !bagFor(S, id)),
+        btn('取回庫存', () => { toast('取回 ' + unstockShop(S, id) + ' 件'); g.save(); redraw(); }, !stockCount(sh))));
+    body.append(h('h3', {}, '定價'), h('div', { class: 'row2' }, ...(Object.keys(SHOP_PRICE) as PriceLine[]).map((p) => btn(SHOP_PRICE[p].name, () => { setPrice(S, id, p); g.save(); redraw(); }, sh.price === p))),
+      h('p', { class: 'pr' }, '薄利多銷：客人多、利潤薄。高檔路線：客人少、一件賺很多。現在：' + SHOP_PRICE[sh.price].name + '。'));
+    const mgrs = Object.keys(S.npc).filter((k) => canMgr(S, k));
+    body.append(h('h3', {}, '掌櫃'), h('p', { class: 'pr' }, sh.mgr ? nm(sh.mgr) + '在顧店（客人 ×' + mgrBonus(sh) + '）' : '沒人顧店。同伴可以當掌櫃，客人變多（擅長的店 ×1.6）。'));
+    if (mgrs.length) body.append(h('div', { class: 'row2' }, ...mgrs.map((m) => btn(nm(m) + ((SHOP_FAN[m] || []).includes(sh.type) ? '★' : ''), () => { if (!setMgr(S, id, m)) toast(nm(m) + '已經在顧別間店了'); g.save(); redraw(); }, sh.mgr === m || isMgr(S, m))),
+      ...(sh.mgr ? [btn('不用掌櫃', () => { setMgr(S, id, ''); g.save(); redraw(); })] : [])));
+    else body.append(h('p', { class: 'pr' }, '還沒有同伴。'));
+    body.append(btn('改店種', () => { closeSheet(); setTimeout(() => pickType(g, id), 0); }));
+  });
+}
+function pickType(g: Host, id: string, first = false) {
+  const S = g.S, body = h('div');
+  for (const t of Object.keys(SHOP_TYPES) as ShopType[]) {
+    const T = SHOP_TYPES[t];
+    body.append(row(T.ic + ' ' + T.name, '收' + T.kinds.map((k) => KIND_NAME[k]).join('、') + '・每天約 ' + T.base + ' 位客人起跳',
+      btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = first ? shopOpened(S) : null; setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
+  }
+  sheet('要開什麼店？', body, [{ text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
+}
+
+/* ---------- 錢家借錢（錢金鈴登場後在她那裡借） ---------- */
+export function loanPanel(g: Host) {
+  const S = g.S;
+  live('💰 錢家借錢', (body, redraw) => {
+    if (S.loan) {
+      const left = loanLeft(S);
+      body.append(h('p', {}, '欠錢夫人 ' + moneyText(S.loan.owe) + (left >= 0 ? '（還剩 ' + left + ' 天）' : '（已經逾期 ' + -left + ' 天）')),
+        h('div', { class: 'row2' }, btn('先還 ' + moneyText(Math.min(1000, S.loan.owe)), () => { const r = repayLoan(S, false); if (!r) toast('錢不夠'); g.updateHud(); g.save(); redraw(); }, S.money < Math.min(1000, S.loan.owe)),
+          btn('全部還清', () => { const r = repayLoan(S, true); if (!r) toast('錢不夠'); else toast('（她把帳本上那一筆勾掉）'); g.updateHud(); g.save(); redraw(); }, S.money < S.loan.owe)));
+      return;
+    }
+    const opts = loanOpts(S);
+    body.append(h('p', { class: 'pr' }, '錢家規矩：一成利，' + LOAN_DAYS + ' 天內還，一次借一筆。好感 20 以上最多 5 貫、50 以上 20 貫、80 以上 50 貫。逾期她會不高興（好感 -5）。'));
+    if (!opts.length) body.append(h('p', {}, npc(S, 'qianmom').met ? '好感 20 以上才肯借。' : '還不認識錢夫人。'));
+    else body.append(h('div', { class: 'row2' }, ...opts.map((v) => btn('借 ' + moneyText(v), () => { if (borrow(S, v)) toast('（啪地展開金扇，記了一筆）30 天後連本帶利還我 ' + moneyText(S.loan!.owe) + '。'); g.updateHud(); g.save(); redraw(); }))));
+  });
+}
+
+/* ---------- 合成書：手工藝、現代料理（學會的） ---------- */
+export function craftBook(g: Host) {
+  const S = g.S;
+  live('🧰 合成書', (body, redraw) => {
+    body.append(h('p', { class: 'pr' }, '材料夠的會亮起來，點一下就做好。手工品可以賣給牧歌商行、放布莊或珍寶閣。'));
+    const grid = h('div', { class: 'grid' });
+    const tile = (key: string, name: string, r: Record<string, number>, out: number, make: (all: boolean) => number) => {
+      const n = timesCan(S, r), el = h('div', { class: 'item' + (n ? '' : ' dim') }, icon(key), name + (out > 1 ? ' ×' + out : ''), h('br'), h('small', {}, need(S, r)));
+      if (n) el.append(h('div', { class: 'row2' }, btn('做 1', () => { const m = make(false); toast('做好了 ' + name + ' ×' + m); g.save(); redraw(); }), btn('全做', () => { const m = make(true); toast('做了 ' + name + ' ×' + m); g.save(); redraw(); })));
+      grid.appendChild(el);
+    };
+    const hand = Object.keys(HANDCRAFTS).sort((a, b) => timesCan(S, HANDCRAFTS[b].need) - timesCan(S, HANDCRAFTS[a].need));
+    for (const k of hand) tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (all) => makeHand(S, k, all));
+    for (const k of S.recipes) tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (all) => makeRecipe(S, k, all));
+    body.append(h('h3', {}, '手工藝' + (S.recipes.length ? '・現代料理' : '')), grid);
+    if (!S.recipes.length) body.append(h('p', { class: 'pr' }, '家裡灶台旁邊的「研究台」可以跟鎮上的人一起研究現代料理。'));
+  });
+}
+
+/* ---------- 研究台：穿越者筆記（灶台旁） ---------- */
+export function research(g: TownHost) {
+  const S = g.S;
+  live('📒 穿越者筆記', (body, redraw) => {
+    body.append(h('p', { class: 'pr' }, '現代的記憶……光靠妳一個人做不出來，要找懂行的熟人一起試。跟她夠熟（好感夠）就能研究，做成了她也會更喜歡妳。'));
+    body.append(h('h3', {}, '現代料理'));
+    for (const k of Object.keys(RECIPES)) {
+      const r = RECIPES[k];
+      if (S.recipes.includes(k)) { body.append(row(h('span', {}, icon('m_' + k), '✓ ' + r.name), '學會了・到合成書做（' + need(S, r.need) + '）')); continue; }
+      body.append(row(h('span', {}, icon('m_' + k), r.name), researchNeed(S, r, nm(r.by)) + '・' + moneyText(r.cost) + '・賣 ' + GOODS['m_' + k].sell,
+        btn('研究', () => {
+          if (!learnRecipe(S, k)) { toast('還不行'); return; }
+          g.updateHud(); g.save(); closeSheet();
+          g.playScene(RESEARCH_SCENE[k] || [], () => { banner('💡 穿越者的知識！學會了「' + r.name + '」'); research(g); });
+        }, !researchOk(S, r) || S.money < r.cost)));
+    }
+    body.append(h('h3', {}, '發明'));
+    for (const k of Object.keys(TECHS)) {
+      const t = TECHS[k];
+      if (hasTech(S, k)) { body.append(row('✓ ' + t.name, t.desc)); continue; }
+      body.append(row(t.name, t.desc + '・' + researchNeed(S, t, nm(t.by)) + '・' + moneyText(t.cost) + (t.mat ? '・' + need(S, t.mat) : ''),
+        btn('發明', () => {
+          const e = inventTech(S, k); if (e) { toast(e); return; }
+          g.updateHud(); g.save(); closeSheet();
+          g.playScene(RESEARCH_SCENE[k] || [], () => { banner('⚙️ 發明成功！' + t.name); g.rebuild(); research(g); });
+        }, !researchOk(S, t) || S.money < t.cost || (!!t.mat && !canMake(S, t.mat)))));
+    }
+    void redraw;
+  });
+}
+
+/* ---------- 擺設：店裡賣的、背簍收著的、布置模式 ---------- */
+export function decorRows(g: Host, where: string, body: HTMLElement, redraw: () => void) {
+  const S = g.S, list = Object.keys(DECOR).filter((k) => DECOR[k].where === where);
+  if (!list.length) return;
+  body.append(h('h3', {}, where === 'seed' ? '花木' : '家具・擺設'), h('p', { class: 'pr' }, '擺在家裡或院子（選單 →「布置」），每 10 點雅致，每天早上體力 +5。'));
+  for (const k of list) {
+    const D = DECOR[k];
+    body.append(row(D.ic + ' ' + D.name, moneyText(decorPrice(S, k)) + '・' + (D.place === 'in' ? '放屋裡' : D.place === 'out' ? '放院子' : '屋裡院子都行') + '・雅致 +' + D.elegance + (S.decorBag[k] ? '・收著 ' + S.decorBag[k] : ''),
+      btn('買', () => { if (!buyDecor(S, k)) toast('錢不夠'); else toast('買了' + D.name + '，到家裡用「布置」擺上去'); g.updateHud(); g.save(); redraw(); })));
+  }
+}
+export function decorPanel(g: TownHost) {
+  const S = g.S, here = S.map === 'house' ? 'in' : S.map === 'farm' ? 'out' : '';
+  const body = h('div', {}, h('p', {}, '雅致度 ' + elegance(S) + '（每 10 點，每天早上體力 +5，最多 +30；現在 +' + eleganceBonus(S) + '）。家具在公輸木匠鋪買，花木在青禾種子鋪買。'));
+  const keys = Object.keys(S.decorBag).filter((k) => S.decorBag[k] > 0 && DECOR[k]);
+  if (!here) body.append(h('p', { class: 'pr' }, '回到自己家裡或農場才能布置。'));
+  else if (!keys.length) body.append(h('p', { class: 'pr' }, '還沒有收著的擺設，先去買幾件吧。'));
+  else for (const k of keys) {
+    const D = DECOR[k], ok = D.place === 'any' || D.place === here;
+    body.append(row(D.ic + ' ' + D.name + ' ×' + S.decorBag[k], ok ? '點「擺放」後，在地上點一格放下' : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
+  }
+  const btns = here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [];
+  sheet('🏮 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);
+}
+
+/* ---------- 鎮上地圖：直接走到店門口 ---------- */
+export function townMap(g: TownHost, buildings: { id: string; label: string; front: { x: number; y: number } }[]) {
+  const S = g.S, body = h('div', { class: 'grid' });
+  body.append(h('p', { class: 'pr' }, '鎮上人口 ' + townPop(S) + '・聲望 ' + S.rep));
+  for (const b of buildings) {
+    const own = S.shops[b.id], label = own ? '我的' + SHOP_TYPES[own.type].name : b.label;
+    const el = h('div', { class: 'item' }, label); el.onclick = () => { closeSheet(); g.jumpTo('village', b.front.x, b.front.y); };
+    body.appendChild(el);
+  }
+  sheet('🗺 桃源鎮', body, [{ text: '關閉', cls: 'ghost' }]);
+}
+
+/* ---------- 換外形（家裡的衣櫃） ---------- */
+export function wardrobe(g: Host) {
+  const S = g.S, body = h('div', { class: 'looks' });
+  for (const L of LOOKS) {
+    const el = h('div', { class: 'item' + (S.look === L.id ? ' on' : '') }, h('img', { src: ASSET_BASE + 'chibi/' + L.id + '/walk.webp', alt: '', class: 'look' }), L.name);
+    el.onclick = () => { S.look = L.id as LookId; closeSheet(); toast('換好了！'); g.save(); };
+    body.appendChild(el);
+  }
+  sheet('🪞 衣櫃・換外形', body, [{ text: '關閉', cls: 'ghost' }]);
+}

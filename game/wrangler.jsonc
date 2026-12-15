@@ -1,0 +1,8 @@
+{
+  // 單機版只有靜態網頁：沒有 Worker 程式、沒有資料庫、沒有金鑰
+  "name": "3g-farm",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "workers_dev": true,
+  "preview_urls": false
+}
