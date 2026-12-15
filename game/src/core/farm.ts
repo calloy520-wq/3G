@@ -140,20 +140,18 @@ export function autoFarm(S: GameState): { harvested: number; watered: number; ti
   return { harvested, watered, tired, dry, banners };
 }
 
-/* 換日時田裡的事：作物長大、換季枯萎、下雨自動澆、雜草長回來一點 */
-export function fieldMorning(S: GameState, rainToday: boolean, seasonChanged: boolean): { withered: number; ripe: number } {
-  let withered = 0, ripe = 0, sprout = 0;
-  const season = seasonOf(S.day);
+/* 換日時田裡的事：作物長大、下雨自動澆、雜草長回來一點（她 12-15：換季不枯萎，已經種下的照樣長到能收，只是換季後不能再種上一季的） */
+export function fieldMorning(S: GameState, rainToday: boolean): { ripe: number } {
+  let ripe = 0, sprout = 0;
   for (const key of Object.keys(S.plots)) {
     const k = Number(key), p = S.plots[k];
     if (p.crop && p.wet && !isRipe(p)) { p.grown++; if (S.tech.includes('compost') && !isRipe(p) && Math.random() < 0.3) p.grown++; }   /* 堆肥法：三成機會一晚長兩天 */
     p.wet = false;
-    if (seasonChanged && p.crop && !(CROPS[p.crop].seasons as number[]).includes(season)) { p.crop = undefined; p.grown = 0; withered++; }
     if (p.till && p.crop && (rainToday || S.tech.includes('waterwheel'))) p.wet = true;   /* 下雨、水車：早上田都澆好 */
     if (p.crop && isRipe(p)) ripe++;
     if (sprout < 4 && isField(k % FW, Math.floor(k / FW)) && !p.till && !p.crop && !S.debris[k] && Math.random() < 0.03) { S.debris[k] = 'weed'; sprout++; }
   }
-  return { withered, ripe };
+  return { ripe };
 }
 
 export function seedChoices(S: GameState): CropId[] {

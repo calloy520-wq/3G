@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { npc } from '../src/core/people';
-import { nextDay } from '../src/core/day';
 import { festMorning } from '../src/core/fest';
 import { loveDaily } from '../src/core/bonds';
 import { bedWith } from '../src/core/side';
@@ -13,10 +12,6 @@ const G = () => newGame('a', 'player', 1);
 const wed = (S: ReturnType<typeof G>, id: string) => { const N = npc(S, id); N.met = true; N.aff = 100; N.married = true; N.wedDay = 1; };
 
 describe('第二輪試玩', () => {
-  it('換季前三天提醒哪些作物會枯', () => {
-    const S = G(); S.day = 27; S.plots[9 * 40 + 3] = { till: true, wet: true, grown: 0, crop: 'cabbage' };
-    expect(nextDay(S, false).lines.join()).toContain('再 3 天就是夏天');
-  });
   it('住在一起的妻子錯過節慶不寄信，是留字條', () => {
     const S = G(); wed(S, 'hongling'); S.day = 16;   /* 春 15 元宵沒去 */
     const t = festMorning(S).join();
