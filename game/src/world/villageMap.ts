@@ -15,13 +15,20 @@ const SHOPS: Omit<Building, 'img' | 'front'>[] = [
   { id: 'tavern', x: 1, y: 17, w: 6, h: 4, label: '醉月酒館' },
   { id: 'doctor', x: 10, y: 17, w: 4, h: 4, label: '白芷醫館' },
   { id: 'casino', x: 16, y: 17, w: 6, h: 4, label: '金骰坊' },
-  { id: 'courtesan', x: 43, y: 16, w: 9, h: 5, label: '香凝閣' }
+  { id: 'courtesan', x: 43, y: 16, w: 9, h: 5, label: '香凝閣' },
+  { id: 'black', x: 52, y: 18, w: 5, h: 3, label: '黑街' },
+  /* 待售的鋪面：買下來開自己的店 */
+  { id: 'lotA', x: 17, y: 8, w: 4, h: 4, label: '西街小鋪' },
+  { id: 'lotB', x: 22, y: 6, w: 3, h: 3, label: '廣場攤位' },
+  { id: 'lotC', x: 51, y: 8, w: 4, h: 4, label: '東街鋪面' },
+  { id: 'lotD', x: 36, y: 17, w: 4, h: 4, label: '南街大鋪' }
 ];
+export const isLot = (id: string) => id.startsWith('lot');
 const HOMES: [number, number, number, number, number][] = [
-  [6, 8, 3, 4, 0], [14, 8, 3, 4, 1], [17, 8, 4, 4, 2], [40, 8, 3, 4, 2], [48, 8, 3, 4, 0], [51, 8, 4, 4, 1], [55, 8, 2, 4, 1], [33, 6, 3, 3, 2], [22, 6, 3, 3, 0],
+  [6, 8, 3, 4, 0], [14, 8, 3, 4, 1], [40, 8, 3, 4, 2], [48, 8, 3, 4, 0], [55, 8, 2, 4, 1], [33, 6, 3, 3, 2],
   [1, 2, 4, 4, 1], [5, 2, 3, 4, 0], [8, 2, 4, 4, 2], [12, 2, 3, 4, 3], [15, 2, 4, 4, 0], [19, 2, 4, 4, 2],
   [33, 2, 4, 4, 0], [37, 2, 3, 4, 1], [40, 2, 4, 4, 2], [44, 2, 3, 4, 0], [47, 2, 4, 4, 3], [51, 2, 3, 4, 2], [54, 2, 3, 4, 1],
-  [7, 17, 3, 4, 3], [14, 17, 2, 4, 0], [36, 17, 4, 4, 1], [40, 17, 3, 4, 3], [52, 17, 5, 4, 2],
+  [7, 17, 3, 4, 3], [14, 17, 2, 4, 0], [40, 17, 3, 4, 3],
   [23, 18, 3, 3, 0], [32, 18, 3, 3, 1],
   [3, 25, 4, 3, 2], [15, 25, 3, 3, 0], [37, 25, 3, 3, 3], [50, 25, 4, 3, 0]
 ];
@@ -54,10 +61,10 @@ export function buildVillage(): MapData {
   const homes: Home[] = HOMES.map(([x, y, w, h, v]) => { box(x, y, x + w - 1, y + h - 1, 'o'); return { x, y, w, h, img: v === 3 ? 'props/town_gate.webp' : 'props/town_house' + (v + 1) + '.webp' }; });
   const buildings: Building[] = SHOPS.map((b) => {
     box(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, 'Q');
-    return { ...b, img: 'bld/' + b.id + '.webp', front: { x: b.x + Math.floor(b.w / 2), y: b.y + b.h } };
+    return { ...b, img: isLot(b.id) ? 'bld/lot_empty.webp' : 'bld/' + b.id + '.webp', front: { x: b.x + Math.floor(b.w / 2), y: b.y + b.h } };
   });
   set(P.x1, 15, 'L');
-  set(P.x0, 15, 'n'); signs[15 * W + P.x0] = '桃源鎮：北街有種子鋪、牧歌商行、鐵匠鋪、木匠鋪，正北是鎮長府；南街有醉月酒館、白芷醫館。';
+  set(P.x0, 15, 'n'); signs[15 * W + P.x0] = '桃源鎮：北街有種子鋪、牧歌商行、鐵匠鋪、木匠鋪，正北是鎮長府（每天有委託）；南街有醉月酒館、白芷醫館、金骰坊、香凝閣，最東邊是黑街。掛「待售」的鋪面買下來就能開店。廣場白天有攤子。';
   set(W - 2, 11, 'n'); signs[11 * W + W - 2] = '往東：海邊';
   for (const x of [3, 9, 15, 20, 38, 42, 49, 55]) set(x, 15, x % 3 ? 'y' : 't');
   for (const x of [3, 8, 14, 19, 33, 38, 43, 51, 55]) set(x, 22, 'y');

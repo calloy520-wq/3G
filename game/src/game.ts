@@ -28,6 +28,13 @@ import { ask, play, talking, type Said } from './ui/dialog';
 import { animalAt, animalSprites, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
 import { autoFish, cancelFishing, fishing, setAutoFish, startFishing, stepFishing } from './scenes/fishing';
 import * as P from './scenes/places';
+import * as T from './scenes/town';
+import { DECOR } from './data/nature';
+import { TECH_PROPS } from './data/recipes';
+import { LOTS, SHOP_TYPES, STALLS } from './data/town';
+import { isLot } from './world/villageMap';
+import { pickDecor, placeDecor, decorAt } from './core/workshop';
+import { stallOpen } from './core/town';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SPEED = 5.5;             /* 每秒走幾格 */
@@ -45,7 +52,7 @@ function blockNear(M: MapData, x: number, y: number) {
   return (a: number, b: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => M.tiles[(b + dy) * M.w + a + dx] === t && a + dx >= 0 && a + dx < M.w);
 }
 
-export class Game implements P.Host {
+export class Game implements T.TownHost {
   S: GameState; maps: Record<string, MapData>; slot: Slot;
   get M(): MapData { return this.maps[this.S.map]; }
   A: Actor; route: [number, number][] = []; goal: Goal | null = null;
@@ -115,6 +122,7 @@ export class Game implements P.Host {
     const M = this.M;
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return false;
     const t = M.tiles[y * M.w + x], d = this.debrisMap()[y * M.w + x];
+    if (M.id === 'village' && this.stallAt(x, y)) return false;
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
   };
   view(): View {
@@ -135,12 +143,18 @@ export class Game implements P.Host {
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return;
     const k = y * M.w + x, t = M.tiles[k];
     const adj = (run: () => void): Goal => ({ x, y, mode: 'BkNRTCUZM'.includes(t) && !M.outdoor ? 'block' : 'adj', run });
+    if (this.placing) { this.placeAt(x, y); return; }
     /* 1 動物 2 蟲 3 人 */
     const an = animalAt(S, M, x, y);
     if (an) return this.goTo({ x, y, mode: 'near', run: () => { const a2 = animalAt(S, this.M, x, y) || an; heartAnimal(a2); toast(touchAnimal(S, a2)); this.updateHud(); } });
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
     const who = this.people().find((p) => p.x === x && (p.y === y || p.y === y + 1));
     if (who) return this.goTo({ x: who.x, y: who.y, mode: 'near', run: () => this.talkTo(who.id) });
+    const st = M.id === 'village' ? this.stallAt(x, y) : null;
+    if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
+    const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
+    if (tp) return toast(tp.say);
+    if ((M.id === 'house' || M.id === 'farm') && decorAt(S, M.id, x, y) && !this.walkable(x, y)) return toast(DECOR[decorAt(S, M.id, x, y)!.k].name);
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
     if (M.id === 'farm' && isField(x, y) && t === 's') return this.goTo({ x, y, mode: 'near', run: () => this.farmAt(x, y) });
@@ -164,7 +178,7 @@ export class Game implements P.Host {
     if (t === 'U') return P.plaque(this);   /* 牆上的匾額、窗戶：點了直接看，不用走過去 */
     if (t === 'N') return this.goTo(adj(() => P.nest(this)));
     if (t === 'R') return this.goTo(adj(() => { toast(feedHome(S, M.id === 'barn' ? 'barn' : 'coop')); this.anim('water'); this.updateHud(); }));
-    if (t === 'C') return this.goTo(adj(() => toast('儲物箱：東西都放在背簍裡，不會壞')));
+    if (t === 'C') return this.goTo(adj(() => T.wardrobe(this)));
     if (t === 'T') return this.goTo(adj(() => toast('桌上有一壺熱茶')));
     if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : '窗外是牧場');
     if (t === 'Z') return this.goTo(adj(() => toast('乾草堆：在飼料槽放草料就能餵動物')));
@@ -249,8 +263,13 @@ export class Game implements P.Host {
     if (id === 'ranch') return P.ranchShop(this);
     if (id === 'smith') return P.smithShop(this);
     if (id === 'carpenter') return P.carpenterShop(this);
-    if (id === 'tavern') return P.tavernShop(this);
+    if (id === 'tavern') return T.tavern(this);
     if (id === 'mayor') return P.mayorOffice(this);
+    if (id === 'doctor') return T.clinicShop(this);
+    if (id === 'casino') return T.casino(this);
+    if (id === 'black') return T.blackStreet(this);
+    if (id === 'courtesan') return T.courtesan(this);
+    if (isLot(id)) return T.lot(this, id);
     if (owner) return this.talkTo(owner);
     const b = this.M.buildings.find((b) => b.id === id);
     toast((b?.label || '') + '：下一版開放');
@@ -349,6 +368,11 @@ export class Game implements P.Host {
   showMenu() {
     sheet('選單', this.S.name + '・' + dateText(this.S.day), [
       { text: '技能・工具', onClick: () => { setTimeout(() => P.skills(this), 0); } },
+      { text: '🧰 合成書', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
+      ...(this.S.map === 'house' || this.S.map === 'farm' ? [{ text: '🏮 布置', onClick: () => { setTimeout(() => T.decorPanel(this), 0); } }] : []),
+      ...(this.S.map === 'house' ? [{ text: '🪞 衣櫃・換外形', onClick: () => { setTimeout(() => T.wardrobe(this), 0); } }] : []),
+      ...(this.S.map === 'village' ? [{ text: '🗺 鎮上地圖', onClick: () => { setTimeout(() => T.townMap(this, this.M.buildings), 0); } }] : []),
+      ...(this.S.loan || npc(this.S, 'qianmom').met ? [{ text: '💰 錢家借錢', onClick: () => { setTimeout(() => T.loanPanel(this), 0); } }] : []),
       { text: '釣魚：' + (autoFish() ? '自動（點這裡改手動拉竿）' : '手動拉竿（點這裡改自動）'), onClick: () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); } },
       { text: '存檔', onClick: () => { this.save(false); } },
       { text: '匯出備份', onClick: () => { setTimeout(() => this.exportBackup(), 0); } },
@@ -408,7 +432,44 @@ export class Game implements P.Host {
     }
     if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest; SC.hatching = S.hatch.length > 0; } }
     if (M.id === 'house') SC.plaster = S.houseLv >= 2;
+    const props: NonNullable<Scene['props']> = [];
+    if (M.id === 'village') {
+      if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
+      SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
+    }
+    for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
+    if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
+    SC.props = props; SC.dim = !!this.placing;
     return SC;
+  }
+  /* ---------- 第 4 段：攤子、布置、劇情短戲、鎮上地圖 ---------- */
+  stallAt(x: number, y: number) {
+    if (!stallOpen(this.S)) return null;
+    return STALLS.find((s) => y === s.y && x >= s.x && x < s.x + (s.stall === 'candy' ? 1 : 2)) || null;
+  }
+  placing: string | null = null;
+  startPlacing(k: string) {
+    this.placing = k;
+    toast(k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+  }
+  placeAt(x: number, y: number) {
+    const S = this.S, M = this.M, k = this.placing!, m = M.id as 'house' | 'farm';
+    if (M.id !== 'house' && M.id !== 'farm') { this.placing = null; return; }
+    if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
+    const t = M.tiles[y * M.w + x];
+    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
+    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡和路上）'); this.placing = null; return; }
+    toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
+    this.save();
+  }
+  playScene(lines: { who: string; t: string }[], done: () => void) {
+    const fix = (w: string) => w === 'courtesan' ? 'xiaotao' : w;
+    play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : this.said('narr', { who: fix(l.who), t: l.t } as Line)), done);
+  }
+  jumpTo(map: string, x: number, y: number) {
+    if (this.S.map !== map) return;
+    this.stopJob(''); this.route = []; this.goal = null;
+    this.S.x = x; this.S.y = y; this.S.dir = 'up'; this.A.fx = x; this.A.fy = y;
   }
 
   /* ---------- 人 ---------- */
@@ -470,7 +531,7 @@ export class Game implements P.Host {
   }
   afterRepay() {
     if (this.S.story.ch1 || this.S.debt > 7000) return;
-    this.S.story.ch1 = 1; this.save();
+    this.S.story.ch1 = 1; this.save(); closeSheet();
     setTimeout(() => play([
       { t: '三貫？……這麼快就還了這麼多。' },
       { t: '我還以為，妳只是暫時落腳，等世道好一點就走。' },

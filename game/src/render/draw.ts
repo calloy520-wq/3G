@@ -145,7 +145,11 @@ export interface Scene {
   bugs?: Bug[];
   bobber?: { x: number; y: number; bite: boolean } | null;
   trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean;
+  props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
+  bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
+  dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
 }
+export interface ScenePropItem { img: string; x: number; y: number; sc: number; ic?: string; flat?: boolean; w?: number; }
 
 export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor, now: number, people: Person[] = [], SC: Scene = { debris: {} }) {
   const season = seasonOf(S.day);
@@ -183,7 +187,18 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (dc !== undefined && M.decoList) { const D = M.decoList[dc]; tall.push({ y, draw: () => prop(ctx, 'props/' + D.k + '.webp', x * TS, y * TS, D.sc) }); }
   }
   /* 建築：一張圖蓋住整塊房子格 */
-  for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) tall.push({ y: B.y + B.h - 1, draw: () => bldImage(ctx, B.x, B.y, B.w, B.h, B.img, M.id === 'village' ? B.label : undefined) });
+  for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) {
+    const o = SC.bld?.(B.id);
+    tall.push({ y: B.y + B.h - 1, draw: () => bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : undefined) });
+  }
+  for (const D of SC.props || []) {
+    const draw = () => {
+      const px = (D.x + ((D.w || 1) - 1) / 2) * TS, py = D.y * TS;
+      if (!D.flat) { ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.ellipse(px + TS / 2, py + TS - 4, TS * D.sc * 0.36, 6, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (!prop(ctx, D.img, px, py, D.sc) && D.ic) { ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.ic, px + TS / 2, py + TS / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+    };
+    if (D.flat) draw(); else tall.push({ y: D.y, draw });
+  }
   for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
   for (const P of people) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
   for (const a of SC.animals || []) tall.push({ y: a.y, draw: () => drawAnimal(ctx, a, now) });
@@ -191,6 +206,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
   tall.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
+  if (SC.dim) { ctx.fillStyle = 'rgba(255,240,160,0.16)'; ctx.fillRect(0, 0, M.w * TS, M.h * TS); }
   ctx.restore();
 }
 

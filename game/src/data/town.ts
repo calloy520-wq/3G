@@ -1,0 +1,64 @@
+/* 桃源鎮的經濟資料：鋪面、店種、地契、委託、攤子、骰寶、借錢。數值照舊版 Farm.html（2026-12-15 搬過來）。 */
+import type { Kind } from './goods';
+
+export interface LotDef { name: string; price: number; size: number; }
+export const LOTS: Record<string, LotDef> = {
+  lotB: { name: '廣場攤位', price: 12000, size: 0.8 },
+  lotA: { name: '西街小鋪', price: 20000, size: 1 },
+  lotC: { name: '東街鋪面', price: 30000, size: 1.2 },
+  lotD: { name: '南街大鋪', price: 50000, size: 1.5 }
+};
+export type ShopType = 'snack' | 'tea' | 'fish' | 'cloth' | 'curio';
+export const SHOP_TYPES: Record<ShopType, { name: string; ic: string; kinds: Kind[]; base: number }> = {
+  snack: { name: '小吃攤', ic: '🥟', kinds: ['dish'], base: 10 },
+  tea: { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], base: 8 },
+  fish: { name: '魚鋪', ic: '🐟', kinds: ['fish'], base: 9 },
+  cloth: { name: '布莊', ic: '🧵', kinds: ['animal', 'craft'], base: 6 },
+  curio: { name: '珍寶閣', ic: '💎', kinds: ['ore', 'bug', 'craft', 'herb'], base: 5 }
+};
+export type PriceLine = 'cheap' | 'fair' | 'high';
+export const SHOP_PRICE: Record<PriceLine, { name: string; m: number; c: number }> = {
+  cheap: { name: '薄利多銷', m: 1.25, c: 1.5 }, fair: { name: '公道價', m: 1.5, c: 1 }, high: { name: '高檔路線', m: 2, c: 0.6 }
+};
+/* 掌櫃擅長的店：顧擅長的店客人 ×1.6，其他 ×1.3 */
+export const SHOP_FAN: Record<string, ShopType[]> = {
+  scar: ['snack', 'fish'], qianmom: ['snack', 'tea', 'fish', 'cloth', 'curio'], qiandau: ['cloth', 'curio'], doctor: ['tea', 'curio'], smith: ['curio', 'fish'], tavern: ['snack', 'tea'],
+  ranch: ['cloth', 'snack'], seed: ['snack', 'tea'], black: ['curio', 'fish'], casino: ['curio'], meier: ['tea'], xiangning: ['tea', 'cloth'], xiaotao: ['snack', 'tea'],
+  carpenter: ['curio', 'cloth'], mayor: ['snack', 'tea', 'fish', 'cloth', 'curio'], cuiwei: ['fish'], lengyue: ['fish', 'curio'], xue: ['tea', 'curio'], hongling: ['snack']
+};
+
+/* 地契：老闆照常營業，每天付租金；第六章才在鎮長府開放收購 */
+export const DEEDS: Record<string, { price: number; rent: number }> = {
+  seed: { price: 30000, rent: 500 }, ranch: { price: 45000, rent: 750 }, carpenter: { price: 40000, rent: 650 }, tavern: { price: 60000, rent: 1000 },
+  black: { price: 70000, rent: 1200 }, casino: { price: 90000, rent: 1600 }, courtesan: { price: 110000, rent: 2000 }
+};
+export const DEED_SAY: Record<string, string> = {
+  seed: '以後也請多關照我的種子鋪喔！', ranch: '房東大人～動物們也要叫妳老闆了！', carpenter: '房子是妳的，手藝還是我的。', tavern: '那以後喝酒，房東大人可要常來。',
+  black: '……有意思。從今天起，黑街聽妳的。', casino: '哎呀，連莊家都輸給妳了！', courtesan: '姑娘們都說，以後新曲子要先彈給東家聽呢。'
+};
+
+export const QUEST_WHO = ['王大娘', '李掌櫃', '張家姑娘', '趙阿婆', '陳書生', '鐵匠鐵英姊'];
+export const RUMORS = [
+  '聽說河裡偶爾有金鯉，很難釣，一條值五百文。', '金瓜種子只有黑街買得到，春夏秋都能種。', '雞每天放草料就會下蛋，摸摸牠們會更親人。',
+  '夏天晚上田邊會有螢火蟲，黑街收得很高。', '換季時不合季節的作物會枯掉，記得先收成。', '妳家樹林那條冒熱氣的石縫，聽說挖開就是溫泉。',
+  '鐵英姊的爐子又開了，帶礦石去，工具就能升級。'
+];
+
+/* 廣場的攤子：白天 7～19 點擺攤 */
+export const STALLS: { k: string; x: number; y: number; stall: 'veg' | 'cloth' | 'tea' | 'meat' | 'candy' }[] = [
+  { k: 't_veg', x: 25, y: 9, stall: 'veg' }, { k: 't_cloth', x: 31, y: 9, stall: 'cloth' },
+  { k: 't_tea', x: 24, y: 15, stall: 'tea' }, { k: 't_meat', x: 32, y: 15, stall: 'meat' }, { k: 't_candy', x: 27, y: 20, stall: 'candy' }
+];
+export const STALL_TALK: Record<string, string[]> = {
+  veg: ['剛摘的青菜，水嫩著呢！種子要去青禾種子鋪買喔。', '今天的蘿蔔特別甜，可惜是給酒館的。'],
+  cloth: ['江南來的絲綢！……姑娘要做衣裳，布莊比較齊全。', '這匹花布是今天最後一匹啦。']
+};
+export const MEAT_STALL: [string, number][] = [['meat_pork', 150], ['meat_beef', 200], ['meat_mutton', 180], ['meat_chicken', 190]];
+
+export const DICE_BETS: Record<string, { name: string; pay: number; tip: string }> = {
+  big: { name: '大', pay: 1, tip: '11～17' }, small: { name: '小', pay: 1, tip: '4～10' }, odd: { name: '單', pay: 1, tip: '總和單數' }, even: { name: '雙', pay: 1, tip: '總和雙數' }, triple: { name: '豹子', pay: 24, tip: '三顆一樣' }
+};
+export const DICE_CHIPS = [50, 100, 500, 1000];
+
+export const LOAN_DAYS = 30;
+export const LOAN_OPTS = [1000, 5000, 10000, 20000, 50000];

@@ -5,14 +5,17 @@ import { rng } from './rng';
 import { FIELD, START, idx } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
-export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; }
+export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
 export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; }
 /* 後山、海邊每天重生的東西（換日就整份重來） */
 export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; }
+export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
+export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; }
+export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; }
 export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn';
 
 export interface GameState {
@@ -45,6 +48,15 @@ export interface GameState {
   hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
   tonic: string[];
   keep: Record<string, number>;
+  rep: number;
+  quests: { day: number; list: Quest[] } | null;
+  deals: Record<string, { day: number; rate: number }>;
+  loan: { amt: number; owe: number; day: number; late?: number } | null;
+  shops: Record<string, PlayerShop>;
+  deeds: Record<string, number>;
+  decor: Placed[]; decorBag: Record<string, number>;
+  recipes: string[]; tech: string[];
+  vigor: number;
   tips: Record<string, 1>;
   diary: { day: number; text: string }[];
 }
@@ -79,7 +91,8 @@ function defaults() {
   return {
     tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 } as Record<ToolId, number>, toolSend: null, smithQ: 0, water: 30,
     skills: {}, animals: [] as Animal[], nest: 0, hatch: [] as number[], animalsIn: 0, houseLv: 1, upgradeDay: 0,
-    hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {}
+    hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {},
+    rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, recipes: [] as string[], tech: [] as string[], vigor: 0
   };
 }
 

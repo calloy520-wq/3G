@@ -1,0 +1,85 @@
+/* 自己開店：買鋪面、選店種、定價、上架，早上自動結算；同伴可以當掌櫃 */
+import { CROPS, isCrop } from '../data/crops';
+import { GOODS } from '../data/goods';
+import { LOTS, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, type PriceLine, type ShopType } from '../data/town';
+import { seasonOf } from './calendar';
+import { npc } from './people';
+import { addStat, gainXp, skillLv } from './skills';
+import type { GameState, PlayerShop } from './state';
+import { hasTech, popRate } from './town';
+
+export const FRESH_RATE = 1.5;
+export const shopCap = (id: string) => Math.round(60 * LOTS[id].size);
+export const stockCount = (sh: PlayerShop) => Object.values(sh.stock).reduce((a, b) => a + (b || 0), 0);
+export const canMgr = (S: GameState, id: string) => !!(npc(S, id).joined || npc(S, id).married);
+export const isMgr = (S: GameState, id: string) => Object.values(S.shops).some((sh) => sh.mgr === id);
+export function mgrBonus(sh: PlayerShop): number { return !sh.mgr ? 1 : (SHOP_FAN[sh.mgr] || []).includes(sh.type) ? 1.6 : 1.3; }
+/* 當季鮮貨：自己種的這季作物放店裡賣 1.5 倍 */
+export function freshRate(S: GameState, k: string): number { return isCrop(k) && (CROPS[k].seasons as number[]).includes(seasonOf(S.day)) ? FRESH_RATE : 1; }
+export const fits = (sh: PlayerShop, k: string) => !!GOODS[k] && SHOP_TYPES[sh.type].kinds.includes(GOODS[k].kind);
+
+/* 還欠鎮長安家錢時牙人不賣鋪面（主線第二章會改成鎮長府賒帳） */
+export function lotLocked(S: GameState): string { return S.debt > 0 ? '牙人：「姑娘還欠著鎮長府的帳，先把安家錢還清再來吧。」' : ''; }
+export function buyLot(S: GameState, id: string): string | null {
+  const L = LOTS[id]; if (!L || S.shops[id]) return '這間已經是妳的了';
+  const lock = lotLocked(S); if (lock) return lock;
+  if (S.money < L.price) return '錢不夠';
+  S.money -= L.price;
+  S.shops[id] = { type: 'snack', price: 'fair', stock: {}, mgr: '', opened: S.day, last: null };
+  gainXp(S, 'trade', 20);
+  return null;
+}
+/* 改店種：不收的庫存退回背簍 */
+export function setType(S: GameState, id: string, t: ShopType): number {
+  const sh = S.shops[id]; if (!sh) return 0;
+  sh.type = t; let n = 0;
+  for (const k of Object.keys(sh.stock)) if (!fits(sh, k)) { S.bag[k] = (S.bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; delete sh.stock[k]; }
+  return n;
+}
+export function setPrice(S: GameState, id: string, p: PriceLine) { if (S.shops[id]) S.shops[id].price = p; }
+export function setMgr(S: GameState, id: string, who: string): boolean {
+  const sh = S.shops[id]; if (!sh) return false;
+  if (who && (!canMgr(S, who) || isMgr(S, who))) return false;
+  sh.mgr = who; return true;
+}
+export const bagFor = (S: GameState, id: string) => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && fits(S.shops[id], k)).reduce((a, k) => a + S.bag[k], 0);
+/* 上架：背簍裡這家店收的全放上去（會留下「每樣留幾個」） */
+export function stockShop(S: GameState, id: string): number {
+  const sh = S.shops[id]; if (!sh) return 0;
+  let room = shopCap(id) - stockCount(sh), moved = 0;
+  for (const k of Object.keys(S.bag)) {
+    if (room <= 0 || !fits(sh, k)) continue;
+    const q = Math.min((S.bag[k] || 0) - Math.min(S.bag[k] || 0, S.keep[k] || 0), room); if (q <= 0) continue;
+    S.bag[k] -= q; if (!S.bag[k]) delete S.bag[k];
+    sh.stock[k] = (sh.stock[k] || 0) + q; room -= q; moved += q;
+  }
+  return moved;
+}
+export function unstockShop(S: GameState, id: string): number {
+  const sh = S.shops[id]; if (!sh) return 0;
+  let n = 0;
+  for (const k of Object.keys(sh.stock)) { S.bag[k] = (S.bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; }
+  sh.stock = {}; return n;
+}
+/* 早上結算：客人數 = 店種基本客人 × 鋪面大小 × 定價 × 聲望 × 經商等級 × 掌櫃 × 新奇貨 × 招牌 × 當天手氣 × 鎮上人口 */
+export function shopsMorning(S: GameState, rand: () => number = Math.random): string[] {
+  const notes: string[] = []; let total = 0;
+  for (const id of Object.keys(S.shops)) {
+    const sh = S.shops[id], T = SHOP_TYPES[sh.type], P = SHOP_PRICE[sh.price] || SHOP_PRICE.fair;
+    if (sh.mgr && !canMgr(S, sh.mgr)) sh.mgr = '';
+    const novel = Object.keys(sh.stock).some((k) => k.startsWith('m_') && sh.stock[k] > 0) ? 1.3 : 1;
+    let cust = Math.round(T.base * LOTS[id].size * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S));
+    let keys = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0), sold = 0, income = 0, freshN = 0;
+    while (cust > 0 && keys.length) {
+      const k = keys[Math.floor(rand() * keys.length)], fr = freshRate(S, k);
+      sh.stock[k]--; sold++; cust--;
+      income += Math.round(GOODS[k].sell * fr * P.m * (hasTech(S, 'abacus') ? 1.1 : 1));
+      if (fr > 1) freshN++;
+      if (!sh.stock[k]) { delete sh.stock[k]; keys = keys.filter((x) => x !== k); }
+    }
+    sh.last = { sold, income, day: S.day }; total += income;
+    notes.push(T.ic + ' ' + LOTS[id].name + T.name + (sold ? '：賣出 ' + sold + ' 件，進帳 ' + income + ' 文' + (freshN ? '（當季鮮貨 ' + freshN + ' 件賣得好）' : '') : '：沒貨可賣，記得上架'));
+  }
+  if (total) { S.money += total; addStat(S, 'shopIncome', total); gainXp(S, 'trade', Math.max(1, Math.floor(total / 120))); }
+  return notes;
+}

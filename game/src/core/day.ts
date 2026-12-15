@@ -2,6 +2,9 @@ import { DAY_START, SEASONS, seasonOf, weatherOf } from './calendar';
 import { animalsMorning, homeCount } from './animals';
 import { craftMorning } from './craft';
 import { fieldMorning, maxEnergy } from './farm';
+import { shopsMorning } from './business';
+import { loanMorning, rentMorning } from './town';
+import { eleganceBonus } from './workshop';
 import type { GameState } from './state';
 import { houseRect } from '../world/farmMap';
 
@@ -30,11 +33,14 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   lines.push(...craftMorning(S));
   if (season !== before) lines.push(SEASONS[season] + '天到了' + (season === 3 ? '，冬天地凍不能種田' : '，到種子鋪看看這季的種子') + (f.withered ? '。' + f.withered + ' 株不合季節的作物枯了' : '') + '。');
   if (weather === 'rain') lines.push('今天下雨，田都澆透了。');
+  else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.crop)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');
   if (f.ripe) lines.push('🧺 田裡有 ' + f.ripe + ' 株可以收成。');
-  lines.push(...animalLines, ...gifts(S));
+  lines.push(...animalLines, ...gifts(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S));
   S.maxEnergy = maxEnergy(S);
-  S.energy = passedOut ? Math.ceil(S.maxEnergy / 2) : S.maxEnergy;
+  const el = eleganceBonus(S);
+  S.energy = passedOut ? Math.ceil(S.maxEnergy / 2) : S.maxEnergy + el;
+  if (el && !passedOut) lines.push('🏮 家裡布置得雅致，睡得特別好（體力 +' + el + '）。');
   if (passedOut) lines.unshift('昨晚熬太晚，在外面睡著了……體力只回了一半。');
   S.minutes = DAY_START;
   const H = houseRect(S.houseLv);

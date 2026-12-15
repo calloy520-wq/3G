@@ -9,15 +9,16 @@ export function seedStock(S: GameState): CropId[] {
   const s = seasonOf(S.day);
   return CROP_IDS.filter((c) => (CROPS[c].seasons as number[]).includes(s) && c !== 'melon');
 }
-export function buySeed(S: GameState, c: CropId, n: number): boolean {
-  const cost = CROPS[c].seed * n;
+export const seedPrice = (S: GameState, c: CropId, shop = 'seed') => { const d = S.deals[shop]; return Math.round(CROPS[c].seed * (1 - (d && d.day === S.day ? d.rate : 0))); };
+export function buySeed(S: GameState, c: CropId, n: number, shop = 'seed'): boolean {
+  const cost = seedPrice(S, c, shop) * n;
   if (S.money < cost) return false;
   S.money -= cost; S.bag['seed_' + c] = (S.bag['seed_' + c] || 0) + n; return true;
 }
 /* 鎮上店家收購：青禾收作物草藥、牧歌收蛋奶毛手工品、酒館收料理飲品魚、鐵匠收礦石；當場付錢 */
 export const BUYERS: Record<string, Kind[]> = { seed: ['crop', 'herb'], ranch: ['animal', 'craft'], tavern: ['dish', 'drink', 'fish'], smith: ['ore'] };
 export const KIND_NAME: Record<string, string> = { herb: '草藥', crop: '作物', animal: '蛋奶毛', fish: '魚', ore: '礦石', bug: '蟲', forage: '山海採集', craft: '手工品', dish: '料理', drink: '飲品', mat: '材料' };
-export function sellPrice(S: GameState, k: string): number { return Math.round((GOODS[k]?.sell ?? 0) * tradeRate(S)); }
+export function sellPrice(S: GameState, k: string): number { return Math.round((GOODS[k]?.sell ?? 0) * tradeRate(S) * (S.tech.includes('abacus') ? 1.05 : 1)); }
 export function buyerGoods(S: GameState, shop: string): string[] {
   const kinds = BUYERS[shop] || [];
   return Object.keys(S.bag).filter((k) => S.bag[k] > 0 && GOODS[k] && kinds.includes(GOODS[k].kind));

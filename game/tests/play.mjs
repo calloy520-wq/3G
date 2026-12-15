@@ -143,6 +143,35 @@ ok(await G(() => window.__farm.S.bag.h_fegg === 2), '灶台做了 2 份荷包蛋
 await shot('14-kitchen');
 await page.getByRole('button', { name: '離開' }).click();
 
+/* 第 4 段：委託、開店、骰寶、肉攤、合成書、布置 */
+const closeAll = () => G(() => { const s = document.getElementById('sheet'); if (!s.hidden) s.querySelector('.btns button:last-child').click(); });
+await closeAll();
+await G(() => { const f = window.__farm; f.S.minutes = 10 * 60; f.S.debt = 0; f.S.money = 60000; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForTimeout(300); await shot('15-town');
+await G(() => window.__farm.openBuilding('mayor')); await page.waitForSelector('#sheet:not([hidden])');
+ok((await page.locator('#sheet').textContent()).includes('委託'), '鎮長府有每日委託');
+await closeAll();
+await G(() => window.__farm.openBuilding('lotB')); await page.getByRole('button', { name: '買下鋪面' }).click();
+await page.locator('#sheet .row3', { hasText: '茶鋪' }).getByText('開這個').click();
+ok(await G(() => window.__farm.S.shops.lotB?.type === 'tea'), '買下廣場攤位、開了茶鋪');
+await closeAll();
+await page.waitForTimeout(300); await closeAll(); await G(() => window.__farm.openBuilding('casino')); const m0 = await G(() => window.__farm.S.money);
+await page.getByRole('button', { name: /搖骰/ }).click();
+ok(await G(() => document.querySelector('#sheet .dice') !== null) && (await G(() => window.__farm.S.money)) !== m0, '金骰坊搖了一把');
+await closeAll();
+await page.evaluate(() => window.__farm.tapTile(32, 15)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+ok((await page.locator('#sheet h2').textContent()).includes('肉攤'), '點廣場的肉攤會走過去開肉攤');
+await closeAll();
+await page.click('#b-menu'); await page.getByRole('button', { name: '🧰 合成書' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('合成書'));
+ok((await page.locator('#sheet').textContent()).includes('竹籃'), '合成書列出手工藝');
+await closeAll();
+await G(() => { const f = window.__farm; f.S.decorBag.bonsai = 1; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+await page.waitForTimeout(300); await page.click('#b-menu'); await page.getByRole('button', { name: '🏮 布置' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('布置'));
+await page.locator('#sheet .row3', { hasText: '松樹盆栽' }).getByRole('button', { name: '擺放' }).click();
+await page.evaluate(() => window.__farm.tapTile(1, 4)); await page.waitForTimeout(200);
+ok(await G(() => window.__farm.S.decor.length === 1), '家裡擺好盆栽');
+await shot('16-decor');
+
 /* 回標題、再讀檔 */
 await page.click('#b-menu'); await page.getByRole('button', { name: '回標題畫面' }).click();
 await page.waitForSelector('#title .slot');

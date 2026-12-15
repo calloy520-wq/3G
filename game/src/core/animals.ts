@@ -1,3 +1,4 @@
+import { off } from './town';
 import { GOODS } from '../data/goods';
 import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, MEAT_OF, NEST_MAX, type AnimalKind } from '../data/nature';
 import { seasonOf } from './calendar';
@@ -30,8 +31,9 @@ export function nextName(S: GameState, kind: AnimalKind): string {
 export function buyAnimal(S: GameState, kind: AnimalKind): string | null {
   const d = ANIMALS[kind];
   if (homeCount(S, d.home) >= HOME_CAP[d.home]) return '住不下了（最多 ' + HOME_CAP[d.home] + '）';
-  if (S.money < d.price) return '錢不夠';
-  S.money -= d.price; S.animals.push(newAnimal(kind, nextName(S, kind)));
+  const price = off(S, 'ranch', d.price);
+  if (S.money < price) return '錢不夠';
+  S.money -= price; S.animals.push(newAnimal(kind, nextName(S, kind)));
   return null;
 }
 export const adultHens = (S: GameState) => S.animals.filter((a) => a.kind === 'chicken' && !a.baby).length;
@@ -91,7 +93,7 @@ export function hatchEgg(S: GameState): string | null {
   addItem(S, 'egg', -1); S.hatch.push(HATCH_DAYS); return null;
 }
 /* 牧歌商行賣草料 */
-export function buyGrass(S: GameState, n: number): boolean { const c = 8 * n; if (S.money < c) return false; S.money -= c; addItem(S, 'grass', n); return true; }
+export function buyGrass(S: GameState, n: number): boolean { const c = off(S, 'ranch', 8 * n); if (S.money < c) return false; S.money -= c; addItem(S, 'grass', n); return true; }
 
 /* 換日：吃飽的動物長大、出產物；雞下蛋到雞窩；孵蛋 */
 export function animalsMorning(S: GameState): string[] {

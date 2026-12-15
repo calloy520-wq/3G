@@ -24,7 +24,7 @@ export const toolLv = (S: GameState, k: ToolId) => S.tools[k] || 0;
 export const canMax = (S: GameState) => CAN_MAX + 15 * (Math.max(1, toolLv(S, 'can')) - 1);
 export function maxEnergy(S: GameState): number {
   const lv = skillLv(S, 'farm');
-  return 100 + (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Math.max(0, Math.min(3, S.houseLv - 2)) * 10 + S.tonic.length * 5;
+  return 100 + (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Math.max(0, Math.min(3, S.houseLv - 2)) * 10 + S.tonic.length * 5 + (S.vigor || 0) * 10;
 }
 export function farmCost(S: GameState, t: 'hoe' | 'can' | 'seed'): number {
   const lv = skillLv(S, 'farm');
@@ -144,10 +144,10 @@ export function fieldMorning(S: GameState, rainToday: boolean, seasonChanged: bo
   const season = seasonOf(S.day);
   for (const key of Object.keys(S.plots)) {
     const k = Number(key), p = S.plots[k];
-    if (p.crop && p.wet && !isRipe(p)) p.grown++;
+    if (p.crop && p.wet && !isRipe(p)) { p.grown++; if (S.tech.includes('compost') && !isRipe(p) && Math.random() < 0.3) p.grown++; }   /* 堆肥法：三成機會一晚長兩天 */
     p.wet = false;
     if (seasonChanged && p.crop && !(CROPS[p.crop].seasons as number[]).includes(season)) { p.crop = undefined; p.grown = 0; withered++; }
-    if (p.till && p.crop && rainToday) p.wet = true;
+    if (p.till && p.crop && (rainToday || S.tech.includes('waterwheel'))) p.wet = true;   /* 下雨、水車：早上田都澆好 */
     if (p.crop && isRipe(p)) ripe++;
     if (sprout < 4 && !p.till && !p.crop && !S.debris[k] && Math.random() < 0.03) { S.debris[k] = 'weed'; sprout++; }
   }
