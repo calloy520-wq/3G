@@ -43,6 +43,7 @@ import { makeUp, married, walkers } from './core/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
+import { backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
 import { dexScan, duoDone, duoToday } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
@@ -104,6 +105,7 @@ export class Game implements SideHost {
       setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土會自動翻土、播種、澆水', 5000); this.save(); }), 300);
     } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土會自動翻土、播種、澆水', 5000), 600); }
     npc(this.S, 'mayor').met = true;   /* 開場就見過鎮長了 */
+    backGuard(() => this.save());
     (window as unknown as { __farm: Game }).__farm = this;
   }
   stop() {
@@ -115,7 +117,7 @@ export class Game implements SideHost {
   }
 
   resize = () => {
-    this.dpr = Math.min(2, devicePixelRatio || 1);
+    this.dpr = settings().lowq ? 1 : Math.min(2, devicePixelRatio || 1);
     this.vw = this.cv.clientWidth; this.vh = this.cv.clientHeight;
     this.cv.width = Math.round(this.vw * this.dpr); this.cv.height = Math.round(this.vh * this.dpr);
   };
@@ -409,6 +411,8 @@ export class Game implements SideHost {
       ...(this.S.map === 'village' ? [{ text: '🗺 鎮上地圖', onClick: () => { setTimeout(() => T.townMap(this, this.M.buildings), 0); } }] : []),
       ...(this.S.loan || npc(this.S, 'qianmom').met ? [{ text: '💰 錢家借錢', onClick: () => { setTimeout(() => T.loanPanel(this), 0); } }] : []),
       { text: '釣魚：' + (autoFish() ? '自動（點這裡改手動拉竿）' : '手動拉竿（點這裡改自動）'), onClick: () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); } },
+      { text: '❓ 玩法說明', onClick: () => { setTimeout(() => helpPanel(), 0); } },
+      { text: '⚙ 設定', onClick: () => { setTimeout(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }), 0); } },
       { text: '存檔', onClick: () => { this.save(false); } },
       { text: '匯出備份', onClick: () => { setTimeout(() => this.exportBackup(), 0); } },
       { text: '回標題畫面', onClick: () => { this.save().then(() => { this.stop(); this.onQuit(); }); } },
@@ -606,8 +610,10 @@ export class Game implements SideHost {
     if (e.lines.length) this.playScene(e.lines, fin); else fin();
   }
 
+  lowq = settings().lowq; tipAcc = 0;
   frame = (t: number) => {
     if (!this.running) return;
+    if (this.lowq && t - this.last < 30) { this.raf = requestAnimationFrame(this.frame); return; }   /* 低畫質：一秒約 30 張 */
     const dt = Math.min(100, t - this.last); this.last = t;
     this.step(dt);
     const ctx = this.ctx, now = t / 1000;
@@ -649,6 +655,7 @@ export class Game implements SideHost {
       if (S.minutes === 18 * 60 && !S.tips.night) { S.tips.night = 1; toast('天黑了。回家點床就能睡覺、存檔', 5000); }
       if (S.minutes >= DAY_END) { this.sleep(true); break; }
     }
+    this.tipAcc += dt; if (this.tipAcc > 1000) { this.tipAcc = 0; tipTick(S, this.M.id, !!this.M.outdoor, performance.now()); }
     if (this.saveAcc >= AUTOSAVE_MS) { this.saveAcc = 0; dexScan(S); this.save(); }
   }
 }

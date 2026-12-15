@@ -1,0 +1,73 @@
+/* 第 6 段收尾：小提示、玩法說明、設定（低畫質）、返回鍵防誤觸 */
+import { CROPS } from '../data/crops';
+import { spouses } from '../core/bonds';
+import type { GameState } from '../core/state';
+import { h, sheet, sheetOpen, toast } from '../ui/ui';
+import { talking } from '../ui/dialog';
+
+/* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
+export interface Settings { lowq: boolean; tips: boolean; }
+const KEY = '3g-farm-settings';
+export function settings(): Settings { try { return { lowq: false, tips: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { lowq: false, tips: true }; } }
+function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無痕模式存不了就算了 */ } }
+export function settingsPanel(onChange: () => void) {
+  const s = settings();
+  const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
+  sheet('⚙ 設定', h('div', {},
+    row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
+    row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; })
+  ), [{ text: '好', cls: 'main' }]);
+}
+
+/* ---------- 小提示：每句一輩子只出一次，彼此至少隔 9 秒 ---------- */
+let tipAt = 0;
+export function tipTick(S: GameState, mapId: string, outdoor: boolean, now: number) {
+  if (!settings().tips || sheetOpen() || talking() || now - tipAt < 9000) return;
+  const T = S.tips, has = (f: (k: string) => boolean) => Object.keys(S.bag).some((k) => S.bag[k] > 0 && f(k));
+  const list: [string, boolean, string][] = [
+    ['move', mapId === 'house', '👣 點地面就會走過去；鍵盤也可以用方向鍵、空白鍵。'],
+    ['auto', mapId === 'farm' && Object.values(S.plots).filter((p) => p.crop).length >= 4, '🧺 種了好幾格以後，按下方「一鍵農事」，小人會自己走去澆水、收成。'],
+    ['village', mapId === 'village', '🏘 點店門口就能進店；點路上的人可以聊天、送禮。'],
+    ['sell', has((k) => k in CROPS), '🧺 收成了！菜拿到青禾種子鋪賣，存的錢到鎮長府還安家錢。'],
+    ['tired', S.energy < 20, '😮‍💨 體力快沒了：背簍裡點吃的，或回家睡一覺。'],
+    ['bond', Object.values(S.npc).some((n) => n.aff >= 30), '💞 好感 30 以上，聊完可以點「關係」看怎麼邀她當同伴、怎麼成親；也可以牽手帶她散步。'],
+    ['wish', !!S.side && Object.keys(S.side).length > 0, '🌸 有人說了心願！選單「任務簿」看得到要做什麼。'],
+    ['memo', S.day >= 4, '📔 選單「回憶錄」有每天的日記、看過的劇情、拿過東西的圖鑑。'],
+    ['spouse', spouses(S).length > 0, '🕯 成親了！晚上點床可以找她一起度過睡前時光；樹林裡的石縫還能挖溫泉。'],
+    ['night2', outdoor && S.minutes >= 23 * 60, '🌙 快半夜了，回家睡覺吧；熬到 2 點會在外面睡著，體力只回一半。']
+  ];
+  for (const [k, ok, t] of list) if (!T[k] && ok) { T[k] = 1; tipAt = now; toast(t, 6500); return; }
+}
+
+/* ---------- 玩法說明 ---------- */
+export function helpPanel() {
+  const L: [string, string][] = [
+    ['🌱 種田', '點田：清雜物 → 翻土 → 播種 → 澆水，熟了再點一下收成。下雨天自動澆好；冬天地凍不能種。下方「一鍵農事」會讓小人自己走去做。'],
+    ['💰 賺錢', '作物賣給青禾種子鋪、魚和料理賣給醉月酒館、礦石賣給鐵匠鋪、蟲和魚黑街收得更貴。存夠錢到鎮長府還安家錢，主線就會往下走。'],
+    ['🏪 開店', '鎮上掛「待售」的鋪面可以買下來開店，上架的貨每天早上自己賣掉；同伴可以當掌櫃。'],
+    ['🐔 動物', '牧歌商行買動物；雞舍、牛棚的飼料槽放草料，每天摸摸牠們，就會下蛋產奶。'],
+    ['🎣 野外', '河邊、海邊點水面釣魚；看到蟲用網子撲；後山有礦脈、藥草、採集點。'],
+    ['💞 人', '每天跟大家聊天、送禮。好感 30 能牽手、40 能邀請當同伴（會來農場幫忙），好感 100、條件達成、帶著同心結就能求婚。每個人都有兩個小心願。'],
+    ['🏮 節慶', '新春、元宵、端午、七夕、中秋、臘八、除夕，當天廣場中間有節慶攤。'],
+    ['📔 存檔', '睡覺會自動存檔，平常每分鐘也會存。選單「匯出備份」可以存成檔案，換手機也能讀回來。']
+  ];
+  sheet('❓ 玩法說明', h('div', {}, ...L.map(([t, d]) => h('p', {}, h('b', {}, t), h('br'), h('span', { class: 'pr' }, d)))), [{ text: '知道了', cls: 'main' }]);
+}
+
+/* ---------- 返回鍵防誤觸：手機按返回先問一聲 ---------- */
+let armed = false;
+export function backGuard(save: () => Promise<void>) {
+  if (armed) return; armed = true;
+  const arm = () => { try { history.pushState({ farm: 1 }, ''); } catch { /* 不支援就算了 */ } };
+  arm();
+  addEventListener('popstate', () => {
+    if (talking()) { arm(); return; }
+    if (sheetOpen()) { arm(); (document.querySelector('#sheet .btns button:last-child') as HTMLElement | null)?.click(); return; }
+    arm();
+    sheet('🏮 要離開桃源鎮嗎？', '進度存在這台裝置，田裡的作物會等妳回來。', [
+      { text: '存檔後離開', onClick: () => { save().then(() => history.go(-2)); } },
+      { text: '留下來繼續玩', cls: 'main' }
+    ]);
+  });
+  addEventListener('pagehide', () => { save(); });
+}

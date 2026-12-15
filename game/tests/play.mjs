@@ -227,6 +227,17 @@ await page.getByRole('button', { name: '📚 圖鑑' }).click(); await page.wait
 ok((await page.locator('#sheet .body').textContent()).includes('作物'), '圖鑑分類列得出來'); await shot('22-dex');
 await closeAll();
 
+/* 第六段：玩法說明、設定、返回鍵 */
+await page.click('#b-menu'); await page.getByRole('button', { name: /玩法說明/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('玩法說明'));
+ok((await page.locator('#sheet .body').textContent()).includes('種田'), '玩法說明打得開'); await closeAll();
+await page.click('#b-menu'); await page.getByRole('button', { name: /設定/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('設定'));
+await page.locator('#sheet .body button').first().click(); await page.waitForTimeout(200);
+ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').lowq === true), '設定可以開低畫質');
+await page.locator('#sheet .body button').first().click(); await closeAll();
+await page.goBack(); await page.waitForTimeout(300);
+ok((await page.locator('#sheet').textContent()).includes('要離開'), '手機返回鍵會先問要不要離開');
+await page.getByRole('button', { name: '留下來繼續玩' }).click(); await closeAll();
+
 /* 回標題、再讀檔 */
 await page.click('#b-menu'); await page.getByRole('button', { name: '回標題畫面' }).click();
 await page.waitForSelector('#title .slot');
