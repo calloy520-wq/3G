@@ -8,9 +8,9 @@ const MAX_SCORE_ = 1000000;
 
 // 首頁是三國小農場；舊的接接樂用 ?game=catch 開
 function doGet(e) {
-  const catchGame = e && e.parameter && e.parameter.game === 'catch';
-  return HtmlService.createHtmlOutputFromFile(catchGame ? 'Index' : 'Farm')
-    .setTitle(catchGame ? '星塵接接樂' : '三國小農場')
+  // 2026-12-15 上線單機版：舊網址只顯示「搬家了」
+  return HtmlService.createHtmlOutputFromFile('Moved')
+    .setTitle('三國小農場搬家了')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
 }
 
