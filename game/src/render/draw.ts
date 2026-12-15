@@ -131,7 +131,7 @@ function sign(ctx: Ctx, x: number, y: number) {
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
-export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; }
+export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; }
 export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; }
 export interface Bug { k: string; x: number; y: number; t: number; }
 /* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
@@ -308,6 +308,7 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
   ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(P.name).width + 10;
   ctx.fillStyle = 'rgba(255,248,232,.88)'; ctx.fillRect(cx - lw / 2, by - TS * 1.7 - 14, lw, 16);
   ctx.fillStyle = '#5a3a22'; ctx.fillText(P.name, cx, by - TS * 1.7 - 2);
+  if (P.say) { ctx.font = '13px sans-serif'; const sw = ctx.measureText(P.say).width + 14; ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(cx - sw / 2, by - TS * 1.7 - 38, sw, 20); ctx.fillStyle = '#5a3a22'; ctx.fillText(P.say, cx, by - TS * 1.7 - 23); }
   if (P.mark) { ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#e0a020'; ctx.fillText('！', cx + lw / 2 + 6, by - TS * 1.7 + 2 + Math.sin(now * 5) * 2); }
   ctx.textAlign = 'left';
 }

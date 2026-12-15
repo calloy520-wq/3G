@@ -8,7 +8,8 @@ import type { AnimalKind, ToolId } from '../data/nature';
 export const SAVE_VERSION = 4;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
-export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean; }
+export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean;
+  know?: string[]; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
 export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; }
 /* 後山、海邊每天重生的東西（換日就整份重來） */
@@ -66,6 +67,9 @@ export interface GameState {
   festUp?: Record<string, 1>;
   festLog?: { y: number; k: string; t: string }[];
   festInv?: { key: string; id: string; yr: number } | null;
+  /* 同伴與成親（選填）：ring＝同心結、love＝成親後日常的紀錄 */
+  ring?: number;
+  love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; with?: string; withDay?: number };
 }
 
 export function newGame(name: string, look: LookId, seed = Date.now()): GameState {

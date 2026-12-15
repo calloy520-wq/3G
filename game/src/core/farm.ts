@@ -1,3 +1,4 @@
+import { energyBonus, freeClear } from './wed';
 import { CROPS, isCrop, type CropId } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { AREA_N, CAN_MAX, ORE_ODDS, TOOLS, type ToolId } from '../data/nature';
@@ -24,7 +25,7 @@ export const toolLv = (S: GameState, k: ToolId) => S.tools[k] || 0;
 export const canMax = (S: GameState) => CAN_MAX + 15 * (Math.max(1, toolLv(S, 'can')) - 1);
 export function maxEnergy(S: GameState): number {
   const lv = skillLv(S, 'farm');
-  return 100 + (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Math.max(0, Math.min(3, S.houseLv - 2)) * 10 + S.tonic.length * 5 + (S.vigor || 0) * 10 + Object.keys(S.festUp || {}).length * 5;
+  return 100 + (lv >= 5 ? 10 : 0) + (lv >= 10 ? 10 : 0) + Math.max(0, Math.min(3, S.houseLv - 2)) * 10 + S.tonic.length * 5 + (S.vigor || 0) * 10 + Object.keys(S.festUp || {}).length * 5 + energyBonus(S);
 }
 export function farmCost(S: GameState, t: 'hoe' | 'can' | 'seed'): number {
   const lv = skillLv(S, 'farm');
@@ -39,8 +40,9 @@ export function spend(S: GameState, cost: number): boolean {
 /* 清雜物：農場和後山共用（store 是那張地圖的雜物表） */
 export function clearDebris(S: GameState, store: Record<number, DebrisKind>, k: number, onHill: boolean): ActResult {
   const d = store[k], D = DEBRIS[d];
-  if (D.tool && !toolLv(S, D.tool)) return { ok: false, msg: '沒有' + TOOLS[D.tool].name + '，' + D.name + '弄不動（徒手只能拔草）' };
-  const cost = Math.max(1, D.cost - (D.tool ? toolLv(S, D.tool) - 1 : 0));
+  const sword = freeClear(S) && !onHill;   /* 娶了冷月：一劍就碎 */
+  if (D.tool && !toolLv(S, D.tool) && !sword) return { ok: false, msg: '沒有' + TOOLS[D.tool].name + '，' + D.name + '弄不動（徒手只能拔草）' };
+  const cost = sword ? 0 : Math.max(1, D.cost - (D.tool ? Math.max(1, toolLv(S, D.tool)) - 1 : 0));
   if (!spend(S, cost)) return { ok: false, msg: TIRED };
   delete store[k]; addStat(S, 'cleared');
   const got: string[] = [];

@@ -1,3 +1,4 @@
+import { blackRate, diceMult, haggleBonus, questMult, repMult } from './wed';
 /* 桃源鎮的經濟：聲望與委託、殺價、骰寶、黑街、肉攤與小吃攤、醫館、酒館、香凝閣、借錢、地契與收租、人口。 */
 import { CROPS, CROP_IDS } from '../data/crops';
 import { GOODS } from '../data/goods';
@@ -14,7 +15,7 @@ import type { GameState, Quest } from './state';
 type Rand = () => number;
 const R: Rand = () => Math.random();
 
-export function addRep(S: GameState, n: number) { S.rep = (S.rep || 0) + n; }
+export function addRep(S: GameState, n: number) { S.rep = (S.rep || 0) + (n > 0 ? n * repMult(S) : n); }
 export const hasTech = (S: GameState, k: string) => S.tech.includes(k);
 
 /* ---------- 每日委託（鎮長府公告欄）：每天三件，同一天內容固定 ---------- */
@@ -51,8 +52,8 @@ export function deliverQuest(S: GameState, i: number): string | null {
   const q = ensureQuests(S)[i];
   if (!q || q.done || (S.bag[q.k] || 0) < q.n) return null;
   S.bag[q.k] -= q.n; if (!S.bag[q.k]) delete S.bag[q.k];
-  S.money += q.reward; q.done = true; addRep(S, 1); addStat(S, 'quests');
-  return q.who + '很高興，託我把 ' + q.reward + ' 文交給妳。';
+  const pay = Math.round(q.reward * questMult(S)); S.money += pay; q.done = true; addRep(S, 1); addStat(S, 'quests');
+  return q.who + '很高興，託我把 ' + pay + ' 文交給妳。';
 }
 
 /* ---------- 殺價：三回合、老闆耐心 3 顆心；結果當天整天有效（買東西打折、黑街賣更貴） ---------- */
@@ -63,7 +64,7 @@ export const haggleMax = (S: GameState) => skillLv(S, 'talk') >= 7 ? 0.4 : 0.3;
 export const haggleMoves = (S: GameState) => HAGGLE_MOVES.filter((m) => !('lv' in m) || skillLv(S, 'talk') >= (m as { lv: number }).lv);
 export function hagChance(S: GameState, m: (typeof HAGGLE_MOVES)[number], id: string): number {
   const aff = npc(S, id).aff, talk = skillLv(S, 'talk');
-  return Math.max(0.05, Math.min(0.97, m.base + talk * 0.045 + aff / 100 * ('aff' in m && m.aff ? 0.5 : 0.15) + (talk >= 10 ? 0.3 : 0)));
+  return Math.max(0.05, Math.min(0.97, m.base + talk * 0.045 + aff / 100 * ('aff' in m && m.aff ? 0.5 : 0.15) + (talk >= 10 ? 0.3 : 0) + haggleBonus(S)));
 }
 export const startHaggle = (id: string): Haggle => ({ id, round: 0, rate: 0, patience: 3, log: [] });
 export const haggleOver = (H: Haggle) => H.round >= 3 || H.patience <= 0;
@@ -93,7 +94,7 @@ export function rollDice(S: GameState, pick: string, bet: number, rand: Rand = R
   S.money -= bet;
   const d = [0, 0, 0].map(() => 1 + Math.floor(rand() * 6)), sum = d[0] + d[1] + d[2], triple = d[0] === d[1] && d[1] === d[2];
   const win = pick === 'triple' ? triple : !triple && ({ big: sum >= 11, small: sum <= 10, odd: sum % 2 === 1, even: sum % 2 === 0 } as Record<string, boolean>)[pick];
-  const pay = win ? bet + bet * B.pay : 0;
+  const pay = win ? bet + Math.round(bet * B.pay * diceMult(S)) : 0;
   S.money += pay; if (win) addStat(S, 'diceWins');
   return { d, sum, win, pay };
 }
@@ -101,7 +102,7 @@ export function rollDice(S: GameState, pick: string, bet: number, rand: Rand = R
 /* ---------- 黑街：蟲和魚高價收（1.8 倍，殺價再加），也賣金瓜種子 ---------- */
 export const BLACK_RATE = 1.8;
 export const blackGoods = (S: GameState) => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && (GOODS[k]?.kind === 'bug' || GOODS[k]?.kind === 'fish'));
-export const blackPrice = (S: GameState, k: string) => Math.round(GOODS[k].sell * BLACK_RATE * (1 + dealRate(S, 'black')));
+export const blackPrice = (S: GameState, k: string) => Math.round(GOODS[k].sell * blackRate(S) * (1 + dealRate(S, 'black')));
 export function blackSell(S: GameState, k: string): number {
   const q = Math.max(0, (S.bag[k] || 0) - (S.keep[k] || 0)); if (!q) return 0;
   const got = blackPrice(S, k) * q;

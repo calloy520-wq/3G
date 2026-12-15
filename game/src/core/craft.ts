@@ -1,3 +1,4 @@
+import { houseMult, toolMult, toolOreLess } from './wed';
 import { off } from './town';
 import { GOODS } from '../data/goods';
 import { FISH, HOUSES, SEA_FISH, SMITH_Q, TOOL_TIER, TOOL_UP, TOOLS, type FishDef, type ToolId } from '../data/nature';
@@ -10,7 +11,7 @@ import type { GameState } from './state';
 /* ---------- 工具升級：釣竿、捕蟲網找木匠公輸妍，其他找鐵匠鐵英姊；交出去隔天早上送到 ---------- */
 export const toolBy = (k: ToolId) => (k === 'rod' || k === 'net' ? 'carpenter' : 'smith');
 export const smithOpen = (S: GameState) => S.smithQ >= SMITH_Q.length;
-export function toolCost(S: GameState, k: ToolId) { const u = TOOL_UP[Math.max(1, toolLv(S, k)) + 1]; return u ? { ore: u.ore, n: u.n, money: off(S, toolBy(k), u.money) } : null; }
+export function toolCost(S: GameState, k: ToolId) { const u = TOOL_UP[Math.max(1, toolLv(S, k)) + 1]; return u ? { ore: u.ore, n: Math.max(1, u.n - toolOreLess(S)), money: off(S, toolBy(k), Math.round(u.money * toolMult(S))) } : null; }
 export function toolEffect(k: ToolId, lv: number): string {
   if (!lv) return '';
   if (k === 'hoe') return '一次翻 ' + [1, 1, 3, 6, 9][lv] + ' 格土';
@@ -44,7 +45,7 @@ function toolMorning(S: GameState): string[] {
 }
 
 /* ---------- 房子擴建：找公輸妍，交木料石料（後面還要礦石）＋錢，隔天早上蓋好 ---------- */
-export function houseCost(S: GameState) { const H = HOUSES[S.houseLv + 1]; return H ? { wood: H.wood || 0, stone: H.stone || 0, money: off(S, 'carpenter', H.money || 0), ore: H.ore, oreN: H.oreN || 0 } : null; }
+export function houseCost(S: GameState) { const H = HOUSES[S.houseLv + 1]; return H ? { wood: H.wood || 0, stone: H.stone || 0, money: off(S, 'carpenter', Math.round((H.money || 0) * houseMult(S))), ore: H.ore, oreN: H.oreN || 0 } : null; }
 export function orderHouse(S: GameState): string | null {
   const c = houseCost(S); if (!c) return '已經是最大的府邸了';
   if (S.upgradeDay) return '工匠已經在蓋了，明天早上就好';

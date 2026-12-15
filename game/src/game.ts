@@ -39,6 +39,10 @@ import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
 import { FEST_AT, FEST_PROP } from './data/fest';
+import { makeUp, married, walkers } from './core/bonds';
+import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
+import { bondPanel, familyPanel } from './scenes/bonds';
+import { slotOf } from './core/people';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SPEED = 5.5;             /* 每秒走幾格 */
@@ -152,8 +156,8 @@ export class Game implements T.TownHost {
     const an = animalAt(S, M, x, y);
     if (an) return this.goTo({ x, y, mode: 'near', run: () => { const a2 = animalAt(S, this.M, x, y) || an; heartAnimal(a2); toast(touchAnimal(S, a2)); this.updateHud(); } });
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
-    const who = this.people().find((p) => p.x === x && (p.y === y || p.y === y + 1));
-    if (who) return this.goTo({ x: who.x, y: who.y, mode: 'near', run: () => this.talkTo(who.id) });
+    const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
+    if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
     if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => openFestival(this)));
     const st = M.id === 'village' ? this.stallAt(x, y) : null;
     if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
@@ -283,7 +287,7 @@ export class Game implements T.TownHost {
   here(id: string) { return this.peopleAll().some((p) => p.id === id); }
   met(id: string) { return npc(this.S, id).met; }
   sleep(passedOut: boolean) {
-    this.stopJob(''); this.route = []; this.goal = null; cancelFishing();
+    this.stopJob(''); this.route = []; this.goal = null; cancelFishing(); resetCrew();
     const r = nextDay(this.S, passedOut);
     if (r.houseChanged) this.rebuild();
     this.A.fx = this.S.x; this.A.fy = this.S.y;
@@ -376,6 +380,7 @@ export class Game implements T.TownHost {
       { text: '技能・工具', onClick: () => { setTimeout(() => P.skills(this), 0); } },
       { text: '🏮 節慶', onClick: () => { setTimeout(() => openFestival(this), 0); } },
       { text: '📒 任務簿', onClick: () => { setTimeout(() => T.questBook(this), 0); } },
+      { text: '💞 家人與同伴', onClick: () => { setTimeout(() => familyPanel(this), 0); } },
       { text: '🧰 合成書', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [{ text: '🏮 布置', onClick: () => { setTimeout(() => T.decorPanel(this), 0); } }] : []),
       ...(this.S.map === 'house' ? [{ text: '🪞 衣櫃・換外形', onClick: () => { setTimeout(() => T.wardrobe(this), 0); } }] : []),
@@ -479,9 +484,20 @@ export class Game implements T.TownHost {
   }
 
   /* ---------- 人 ---------- */
-  peopleAll() { return peopleHere(this.S); }
+  /* 鎮上排程 → 扣掉在農場幫忙的同伴（白天）和回家的伴侶（傍晚），再加上農場上的同伴、家裡的伴侶 */
+  peopleAll(): { id: string; x: number; y: number; say?: string }[] {
+    const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
+    const out: { id: string; x: number; y: number; say?: string }[] = peopleHere(S).filter((p) => !walk.includes(p.id) && !(slot === 'evening' && married(S, p.id)));
+    out.push(...crewSprites(S));
+    if (S.map === 'house' && slot === 'evening') {
+      const floor: [number, number][] = []; const M = this.M;
+      for (let y = 3; y < M.h - 1; y++) for (let x = 1; x < M.w - 1; x++) if (M.tiles[y * M.w + x] === 'F' && (x + y) % 2 === 0) floor.push([x, y]);
+      CAST.filter((c) => married(S, c.id)).forEach((c, i) => { const f = floor[(i * 3) % Math.max(1, floor.length)]; if (f) out.push({ id: c.id, x: f[0], y: f[1] }); });
+    }
+    return out;
+  }
   people(): Person[] {
-    return peopleHere(this.S).map((p) => {
+    return this.peopleAll().map((p) => {
       const N = npc(this.S, p.id), T = TALK[p.id];
       const mark = !N.met || (!!T && N.talkDay !== this.S.day && T.events.some((e) => N.aff >= e.aff && !N.seen.includes(e.id)));
       return { ...p, img: chibi(p.id), name: castOf(p.id).name, mark };
@@ -502,6 +518,8 @@ export class Game implements T.TownHost {
   talkTo(id: string) {
     if (!npc(this.S, id).met) { const gr = newYearGreet(this.S, id); if (gr) setTimeout(() => toast(gr, 3500), 300); }
     if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) { this.runStory(e); return; } }
+    const mk = makeUp(this.S, id);
+    if (mk) { const b0 = npc(this.S, id).aff - 2; play([this.said(id, { t: mk, mood: 'shy' })], () => { this.gainToast(id, 2, b0); this.save(); }); return; }
     const before = npc(this.S, id).aff, r = talk(this.S, id);
     if (r.kind === 'lines') {
       const lines = r.lines.map((l) => this.said(id, l));
@@ -520,9 +538,10 @@ export class Game implements T.TownHost {
     done();
     const opts: string[] = [];
     if (canGift(this.S, id) && giftables(this.S).length) opts.push('送禮物');
+    const N = npc(this.S, id); if (N.aff >= 30 || N.joined || N.married) opts.push('💞 關係');
     if (!opts.length) { play([last]); return; }
     opts.push('再見');
-    ask(last, opts, (i) => { if (opts[i] === '送禮物') this.giftTo(id); });
+    ask(last, opts, (i) => { if (opts[i] === '送禮物') this.giftTo(id); if (opts[i] === '💞 關係') bondPanel(this, id); });
   }
   giftTo(id: string) {
     const box = h('div', { class: 'grid' });
@@ -578,6 +597,7 @@ export class Game implements T.TownHost {
     if (sheetOpen() || talking()) return;
     const sec = dt / 1000;
     stepAnimals(S, this.M, sec);
+    stepCrew(S, sec, () => this.updateHud());
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
     const fr = stepFishing(S, sec);
     if (fr) {

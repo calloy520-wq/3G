@@ -1,0 +1,230 @@
+/* 同伴與成親：邀請、求婚（一對的要一起娶）、農場幫手做事、成親後的每天早上 */
+import { COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, JOIN, JOIN_AFF, LOVE_DAILY, LOVE_MISS, LOVE_PAIR, RING_PRICE, SHOPKEEPERS, WED, WED_AFF, type WorkMode } from '../data/bonds';
+import { GOODS } from '../data/goods';
+import { CAST } from '../data/cast';
+import { DEBRIS, addItem, isRipe } from './farm';
+import { castOf, npc, TALK } from './people';
+import { addStat, st } from './skills';
+import { smithOpen } from './craft';
+import { isMgr } from './business';
+import type { GameState } from './state';
+import { FIELD, idx } from '../world/farmMap';
+
+const nm = (id: string) => castOf(id).name;
+export const married = (S: GameState, id: string) => !!S.npc[id]?.married;
+export const joined = (S: GameState, id: string) => !!S.npc[id]?.joined;
+export const spouses = (S: GameState) => CAST.map((c) => c.id).filter((id) => married(S, id));
+export const partnerOf = (id: string) => { const c = COUPLES.find((c) => c.includes(id)); return c ? c[0] === id ? c[1] : c[0] : ''; };
+export const coupleKey = (id: string) => COUPLES.find((c) => c.includes(id))?.join('+') || '';
+const family = (a: string, b: string) => FAMILY_PAIRS.some((p) => p.includes(a) && p.includes(b));
+
+/* 心事都看過＋她最喜歡的東西每樣都送過（香凝閣的姑娘要證明真心） */
+export function heartWed(S: GameState, id: string): boolean {
+  const N = npc(S, id), T = TALK[id]; if (!T) return false;
+  return T.events.every((e) => N.seen.includes(e.id)) && T.gifts.love.every((k) => (N.know || []).includes(k));
+}
+export function heartText(S: GameState, id: string): string {
+  const N = npc(S, id), T = TALK[id]; if (!T) return '';
+  const ev = T.events.filter((e) => N.seen.includes(e.id)).length, kn = N.know || [];
+  return '心事 ' + ev + '／' + T.events.length + '・最喜歡的東西 ' + T.gifts.love.map((k) => kn.includes(k) ? '✓' + (GOODS[k]?.name || k) : '❓').join(' ');
+}
+
+/* ---------- 邀請當同伴 ---------- */
+export function joinNeed(S: GameState, id: string): boolean {
+  switch (id) {
+    case 'hongling': return (S.rep || 0) >= 3;
+    case 'xue': return (S.rep || 0) >= 5;
+    case 'cuiwei': return S.animals.length >= 2;
+    case 'scar': return !!S.story.guards;
+    case 'qianmom': case 'qiandau': return !!S.story.qianFell;
+    default: return !!JOIN[id];
+  }
+}
+export function canJoin(S: GameState, id: string): { ok: boolean; why: string } {
+  const N = npc(S, id), J = JOIN[id];
+  if (!J || N.joined || N.married) return { ok: false, why: '' };
+  if (N.aff < JOIN_AFF) return { ok: false, why: '好感 ' + JOIN_AFF + ' 以上才肯來（現在 ' + N.aff + '）' };
+  if (!joinNeed(S, id)) return { ok: false, why: '條件：' + J.text };
+  return { ok: true, why: '' };
+}
+export function join(S: GameState, id: string): string | null {
+  if (!canJoin(S, id).ok) return null;
+  const N = npc(S, id); N.joined = true; N.work = 'auto'; N.used = 0;
+  return JOIN[id].say;
+}
+
+/* ---------- 求婚 ---------- */
+export function wedNeed(S: GameState, id: string): boolean {
+  const sold = st(S, 'shipped') + st(S, 'shopIncome');
+  switch (id) {
+    case 'hongling': return joined(S, id);
+    case 'xue': return joined(S, id) && (S.rep || 0) >= 10;
+    case 'cuiwei': return joined(S, id) && st(S, 'bugs') >= 20;
+    case 'seed': return st(S, 'harvest') >= 50;
+    case 'ranch': return S.animals.length >= 4;
+    case 'carpenter': return S.houseLv >= 2;
+    case 'mayor': return (S.rep || 0) >= 15;
+    case 'tavern': return sold >= 20000;
+    case 'casino': return st(S, 'diceWins') >= 20;
+    case 'black': return st(S, 'blackSold') >= 30;
+    case 'xiangning': return (S.rep || 0) >= 10 && heartWed(S, id);
+    case 'meier': return sold >= 10000 && heartWed(S, id);
+    case 'lengyue': return st(S, 'fish') >= 20 && heartWed(S, id);
+    case 'xiaotao': return heartWed(S, id);
+    case 'doctor': return (S.vigor || 0) >= 1;
+    case 'scar': return !!S.story.guards;
+    case 'qianmom': return !!S.story.qianFell && (S.rep || 0) >= 40;
+    case 'qiandau': return !!S.story.qianFell;
+    case 'smith': return smithOpen(S) && (S.rep || 0) >= 10;
+    case 'madam': return !!S.deeds.courtesan;
+    default: return false;
+  }
+}
+/* 一個人能不能娶：好感 100、條件、同心結；原本一對的要等兩人都準備好一起娶 */
+export function canWed(S: GameState, id: string): { ok: boolean; why: string; couple: boolean } {
+  const N = npc(S, id), p = partnerOf(id);
+  if (!WED[id] || N.married) return { ok: false, why: '', couple: false };
+  const couple = !!p && !married(S, p);
+  const whos = couple ? [id, p] : [id];
+  for (const w of whos) {
+    if (npc(S, w).aff < WED_AFF) return { ok: false, why: nm(w) + '好感要到 ' + WED_AFF + '（現在 ' + npc(S, w).aff + '）', couple };
+    if (!wedNeed(S, w)) return { ok: false, why: nm(w) + '的條件：' + WED[w].text, couple };
+  }
+  if (!(S.ring! > 0)) return { ok: false, why: '要先買同心結（香凝閣，' + RING_PRICE + ' 文）', couple };
+  return { ok: true, why: '', couple };
+}
+export function buyRing(S: GameState): boolean { if (S.money < RING_PRICE) return false; S.money -= RING_PRICE; S.ring = (S.ring || 0) + 1; return true; }
+/* 成親：回傳婚禮要播的台詞 */
+export function propose(S: GameState, id: string): { lines: { who: string; t: string; title?: string }[]; text: string } | null {
+  const c = canWed(S, id); if (!c.ok) return null;
+  S.ring = (S.ring || 0) - 1;
+  if (c.couple) {
+    const p = partnerOf(id), key = coupleKey(id), info = COUPLE_INFO[key];
+    for (const w of [id, p]) { const N = npc(S, w); N.married = true; N.wedDay = S.day; }
+    const vows: [string, string][] = COUPLE_VOWS[key] || [[id, WED[id].yes], [p, WED[p].yes]];
+    return {
+      lines: [{ who: 'narr', title: '雙喜臨門', t: nm(id) + '與' + nm(p) }, ...vows.map(([who, t]) => ({ who, t })), { who: 'narr', t: '紅燭點了兩對。鎮上的人擠滿院子，說頭一回見到兩位新娘一起進門。' }],
+      text: nm(id) + '和' + nm(p) + '一起搬進妳家了。\n婚後加成：' + WED[id].bonus + '；' + WED[p].bonus + '。\n兩人一起：' + info.bonus + '。'
+    };
+  }
+  const N = npc(S, id); N.married = true; N.wedDay = S.day;
+  const live = SHOPKEEPERS.includes(id) ? nm(id) + '白天照常顧店，晚上回家。' : id === 'madam' ? '香凝閣的帳交給小桃管，溫晚棠白天照常在後樓，晚上回家。' : nm(id) + '搬進妳家了。';
+  const pre = id === 'madam' ? MADAM_WED : [];
+  return { lines: [...pre, { who: id, t: WED[id].yes }], text: live + '\n婚後加成：' + WED[id].bonus + '。' };
+}
+
+/* ---------- 農場幫手 ---------- */
+export const crewPts = (S: GameState, id: string) => JOIN[id] ? JOIN[id].pts * (married(S, id) ? 1.5 : 1) : 0;
+export const isCrew = (S: GameState, id: string) => !!JOIN[id] && (joined(S, id) || married(S, id)) && !isMgr(S, id);
+/* 會在農場走來走去的（開店的人早上幫完忙就回店裡） */
+export const walkers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id) && !SHOPKEEPERS.includes(id));
+export const helpers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id));
+export const workOf = (S: GameState, id: string): WorkMode => npc(S, id).work || 'auto';
+export function setWork(S: GameState, id: string, m: WorkMode) { npc(S, id).work = m; }
+export const canWork = (S: GameState, id: string) => isCrew(S, id) && workOf(S, id) !== 'rest' && (npc(S, id).used || 0) < crewPts(S, id);
+
+export type TaskKind = 'harvest' | 'water' | 'clear';
+export interface Task { x: number; y: number; kind: TaskKind; }
+const fk = idx;
+/* 找最近的一件事（taken：別人已經要去做的格子） */
+export function findTask(S: GameState, id: string, fx: number, fy: number, taken: Set<number> = new Set()): Task | null {
+  const mode = workOf(S, id), want: TaskKind[] = mode === 'field' ? ['harvest', 'water'] : mode === 'clear' ? ['clear'] : mode === 'rest' ? [] : ['harvest', 'water', 'clear'];
+  if (!want.length) return null;
+  const skill = JOIN[id]?.skill || [];
+  let best: Task | null = null, bd = 1e9;
+  for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+    const k = fk(x, y); if (taken.has(k)) continue;
+    const p = S.plots[k], d = S.debris[k]; let kind: TaskKind | null = null;
+    if (d) { if (want.includes('clear') && (!DEBRIS[d].tool || skill.includes('clear'))) kind = 'clear'; }
+    else if (p && p.crop && isRipe(p)) { if (want.includes('harvest')) kind = 'harvest'; }
+    else if (p && p.crop && !p.wet && want.includes('water')) kind = 'water';
+    if (!kind) continue;
+    const dist = Math.abs(x - fx) + Math.abs(y - fy) + (kind === 'clear' ? 4 : 0);
+    if (dist < bd) { bd = dist; best = { x, y, kind }; }
+  }
+  return best;
+}
+/* 真的做一件事：成功就扣力氣（擅長的事只扣一半） */
+export function doTask(S: GameState, id: string, t: Task): boolean {
+  const k = fk(t.x, t.y), p = S.plots[k]; let ok = false;
+  if (t.kind === 'water' && p && p.crop && !p.wet && !isRipe(p) && !S.debris[k]) { p.wet = true; ok = true; }
+  if (t.kind === 'harvest' && p && p.crop && isRipe(p)) { addItem(S, p.crop, 1); addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = false; ok = true; }
+  if (t.kind === 'clear' && S.debris[k]) { const D = DEBRIS[S.debris[k]]; addItem(S, D.drop[0], D.drop[1]); delete S.debris[k]; addStat(S, 'cleared'); ok = true; }
+  if (!ok) return false;
+  const N = npc(S, id); N.used = (N.used || 0) + ((JOIN[id]?.skill as string[] || []).includes(t.kind) ? 0.5 : 1);
+  return true;
+}
+/* 早上：昨天沒做完的力氣補做（開店的人就是早上過來幫忙），然後力氣歸零重算 */
+export function crewMorning(S: GameState): string[] {
+  const out: string[] = [];
+  for (const id of helpers(S)) {
+    const got: Record<TaskKind, number> = { harvest: 0, water: 0, clear: 0 };
+    let guard = 0;
+    while (canWork(S, id) && guard++ < 60) { const t = findTask(S, id, 20, 14); if (!t || !doTask(S, id, t)) break; got[t.kind]++; }
+    npc(S, id).used = 0;
+    const parts = [got.harvest ? '收成 ' + got.harvest : '', got.water ? '澆水 ' + got.water : '', got.clear ? '清雜物 ' + got.clear : ''].filter(Boolean);
+    if (parts.length) out.push('🧑‍🌾 ' + nm(id) + (SHOPKEEPERS.includes(id) ? '開店前先來田裡幫忙：' : '一早就下田了：') + parts.join('、') + '。');
+  }
+  return out;
+}
+
+/* ---------- 成親後的每天早上（在體力算好之後呼叫） ---------- */
+function waterSome(S: GameState, n: number): number {
+  let done = 0;
+  for (let y = FIELD.y0; y <= FIELD.y1 && done < n; y++) for (let x = FIELD.x0; x <= FIELD.x1 && done < n; x++) { const p = S.plots[fk(x, y)]; if (p && p.crop && !p.wet && !isRipe(p)) { p.wet = true; done++; } }
+  return done;
+}
+export function wedMorning(S: GameState, passedOut: boolean, rand: () => number = Math.random): string[] {
+  const out: string[] = [], W = spouses(S); if (!W.length) return out;
+  if (married(S, 'seed')) { const n = waterSome(S, 6); if (n) out.push('🌱 蘇青禾一早幫妳澆了 ' + n + ' 株。'); }
+  if (married(S, 'xiaotao')) { const n = waterSome(S, 6); addItem(S, 'grass', 3); if (!passedOut) S.energy = Math.max(S.energy, 120); out.push('🍵 小桃天沒亮就起來：澆了 ' + n + ' 株、割了 3 份草料，還做了早餐（體力至少 120）。'); }
+  if (married(S, 'ranch')) { addItem(S, 'grass', 5); out.push('🐮 秦牧歌從商行帶回 5 份草料。'); }
+  if (married(S, 'cuiwei')) { addItem(S, 'grass', 6); out.push('🏹 林翠微從後山割回 6 份草料。'); }
+  if (married(S, 'carpenter')) { addItem(S, 'wood', 3); addItem(S, 'stone', 2); out.push('🪚 公輸妍送來木料 3、石料 2。'); }
+  if (married(S, 'xiangning') && !passedOut) { S.energy = Math.max(S.energy, 150); out.push('🎵 沈香凝昨晚彈了一夜琴，妳睡得很沉（體力至少 150）。'); }
+  if (married(S, 'madam')) { S.energy += 30; out.push('🪭 香凝、媚兒、冷月一早回閣裡表演，溫晚棠看完才放她們回家（體力 +30）。'); }
+  for (const c of COUPLES) {
+    if (!married(S, c[0]) || !married(S, c[1])) continue;
+    const k = c.join('+'), two = nm(c[0]) + '和' + nm(c[1]);
+    if (k === 'smith+carpenter') { addItem(S, 'ore_copper', 1); addItem(S, 'wood', 2); addItem(S, 'stone', 2); out.push(two + '一早送來銅礦 1、木料 2、石料 2。'); }
+    if (k === 'lengyue+meier') { S.energy += 20; out.push(two + '在院子裡為妳跳了一支舞（體力 +20）。'); }
+    if (k === 'tavern+casino') { S.money += 1000; out.push(two + '把兩間鋪子的分紅交給妳：1 貫。'); }
+    if (k === 'doctor+cuiwei') { addItem(S, 'herb', 2); addItem(S, 'mushroom', 1); out.push(two + '從後山帶回草藥 2、香菇 1。'); }
+  }
+  out.push(...loveDaily(S, rand));
+  return out;
+}
+/* 戀人日常：早餐、小禮物、姊妹插曲、冷落太久、吃醋（4 天最多一次；當天去找她說話就哄好） */
+export function loveDaily(S: GameState, rand: () => number = Math.random): string[] {
+  const W = spouses(S).filter((id) => LOVE_DAILY[id]); if (!W.length) return [];
+  const L = (S.love ||= {}), out: string[] = [], pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
+  const lastTalk = (id: string) => npc(S, id).talkDay || npc(S, id).wedDay || 0;
+  const yesterday = W.filter((id) => lastTalk(id) === S.day - 1);
+  if (W.length > 1 && yesterday.length && S.day - (L.jealDay || -99) >= 4 && rand() < 0.6) {
+    const rival = yesterday[0], cand = W.filter((x) => x !== rival && lastTalk(x) < S.day - 1 && !family(x, rival));
+    if (cand.length) { const j = pick(cand); L.jeal = j; L.jealDay = S.day; L.made = 0; out.push(LOVE_DAILY[j].jeal.split('{n}').join(nm(rival)) + '（今天去找她說說話吧）'); }
+  }
+  if (out.length || rand() < 0.75) {
+    const cd = (L.gift ||= {}), kinds = ['bf'];
+    if (W.some((x) => S.day - (cd[x] ?? -99) >= 7)) kinds.push('gift');
+    const pairs: [string, string][] = []; W.forEach((a, i) => W.slice(i + 1).forEach((b) => { if (!family(a, b)) pairs.push([a, b]); }));
+    if (pairs.length) kinds.push('pair');
+    const miss = W.filter((x) => S.day - lastTalk(x) >= 3 && !(L.jeal === x && L.jealDay === S.day));
+    if (miss.length) kinds.push('miss', 'miss');
+    const k = pick(kinds);
+    if (k === 'bf') { S.energy += 15; out.push(LOVE_DAILY[pick(W)].bf + '（體力 +15）'); }
+    else if (k === 'gift') { const g = pick(W.filter((x) => S.day - (cd[x] ?? -99) >= 7)), [it, n, say] = LOVE_DAILY[g].gift; if (GOODS[it]) { addItem(S, it, n); cd[g] = S.day; out.push(nm(g) + '塞給妳' + GOODS[it].name + ' ×' + n + '：「' + say + '」'); } }
+    else if (k === 'pair') { const [a, b] = pick(pairs); out.push(pick(LOVE_PAIR).split('{a}').join(nm(a)).split('{b}').join(nm(b))); }
+    else { out.push(pick(LOVE_MISS).split('{n}').join(nm(pick(miss)))); }
+  }
+  return out;
+}
+/* 吃醋的那位：今天去找她說話就哄好（好感 +2），回傳她說的話 */
+export function makeUp(S: GameState, id: string): string | null {
+  const L = S.love; if (!L || L.jeal !== id || L.jealDay !== S.day || L.made) return null;
+  L.made = 1; const N = npc(S, id); N.aff = Math.min(100, N.aff + 2);
+  return LOVE_DAILY[id].make;
+}
+export const ringPrice = RING_PRICE;
+export const wedBonusText = (id: string) => WED[id]?.bonus || '';
+export const isHeartWed = (id: string) => HEART_WED.includes(id);

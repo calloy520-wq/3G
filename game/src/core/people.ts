@@ -134,6 +134,7 @@ export function give(S: GameState, id: string, item: string): { line: string; ga
   const T = TALK[id], N = npc(S, id);
   S.bag[item]--; if (!S.bag[item]) delete S.bag[item];
   N.giftDay = S.day;
+  if (T.gifts.love.includes(item) && !(N.know ||= []).includes(item)) N.know.push(item);   /* 送過才知道她最喜歡 */
   const kind = T.gifts.love.includes(item) ? 'love' : T.gifts.like.includes(item) ? 'like' : T.gifts.hate.includes(item) ? 'hate' : GOODS[item] && GOODS[item].kind !== 'mat' ? 'normal' : 'hate';
   const gain = { love: 8, like: 4, normal: 2, hate: -3 }[kind];
   addAff(S, id, gain);

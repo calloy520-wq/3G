@@ -10,6 +10,9 @@ import { moneyText } from '../core/calendar';
 import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
 import { castOf, npc } from '../core/people';
+import { freeMeal } from '../core/wed';
+import { buyRing } from '../core/bonds';
+import { RING_PRICE } from '../data/bonds';
 import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
@@ -142,6 +145,7 @@ export function courtesan(g: Host) {
     body.append(h('p', {}, '小桃：「客、客官請進！今晚想聽哪一曲？」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     body.append(row('聽一曲琵琶', '120 文・體力 +30・聽到一些消息', btn('聽曲', () => { if (!refresh(S, 120, 30)) { toast('錢不夠'); return; } g.updateHud(); toast('琵琶聲裡，鄰桌的客人在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
     body.append(row('品一壺清茶', '40 文・體力 +12', btn('品茶', () => { if (!refresh(S, 40, 12)) { toast('錢不夠'); return; } g.updateHud(); toast('清茶回甘，體力 +12'); redraw(); })));
+    body.append(row('同心結', RING_PRICE + ' 文・向心儀的人求婚用（有 ' + (S.ring || 0) + ' 個）', btn('買', () => { if (!buyRing(S)) { toast('錢不夠'); return; } g.updateHud(); g.save(); toast('小桃：「同心結……祝妳心想事成。」', 3500); redraw(); })));
   });
 }
 
@@ -165,7 +169,7 @@ export function tavern(g: Host) {
   live('醉月酒館', (body, redraw) => {
     if (stepOf(S) === 'c1_food') body.append(btn('📜 把吃的交給燕紅綾（魚 ' + fishCount(S) + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）', () => { const e = c1Feed(S); if (e) { closeSheet(); setTimeout(() => (g as TownHost).runStory(e), 0); } }, !c1FeedOk(S)));
     haggleRow(g, 'tavern', false, () => tavern(g), body);
-    const meal = Math.round(80 * (1 - dealRate(S, 'tavern')));
+    const meal = freeMeal(S) ? 0 : Math.round(80 * (1 - dealRate(S, 'tavern')));
     body.append(row('家常飯菜', meal + ' 文・體力 +40', btn('點一份', () => { if (!refresh(S, meal, 40)) { toast('錢不夠'); return; } g.updateHud(); toast('熱騰騰的飯菜下肚，體力 +40。隔壁桌在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
     buyBlock(g, 'tavern', body, redraw);
   }, [{ text: '和柳如煙聊天', onClick: () => { setTimeout(() => g.talkTo('tavern'), 0); } }]);

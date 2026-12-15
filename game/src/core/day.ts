@@ -5,6 +5,7 @@ import { fieldMorning, maxEnergy } from './farm';
 import { shopsMorning } from './business';
 import { loanMorning, rentMorning } from './town';
 import { eleganceBonus } from './workshop';
+import { crewMorning, married, wedMorning } from './bonds';
 import type { GameState } from './state';
 import { houseRect } from '../world/farmMap';
 
@@ -36,12 +37,15 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.crop)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');
   if (f.ripe) lines.push('🧺 田裡有 ' + f.ripe + ' 株可以收成。');
-  lines.push(...animalLines, ...gifts(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S));
+  lines.push(...animalLines, ...gifts(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...crewMorning(S));
   S.maxEnergy = maxEnergy(S);
   const el = eleganceBonus(S);
-  S.energy = passedOut ? Math.ceil(S.maxEnergy / 2) : S.maxEnergy + el;
+  const doc = passedOut && married(S, 'doctor');   /* 娶了白芷：在外面睡著也有人扛回家 */
+  S.energy = passedOut && !doc ? Math.ceil(S.maxEnergy / 2) : S.maxEnergy + (passedOut ? 0 : el);
   if (el && !passedOut) lines.push('🏮 家裡布置得雅致，睡得特別好（體力 +' + el + '）。');
-  if (passedOut) lines.unshift('昨晚熬太晚，在外面睡著了……體力只回了一半。');
+  if (doc) lines.unshift('昨晚熬太晚，在外面睡著了……白芷把妳扛回家，一邊唸一邊替妳蓋好被子。體力照樣回滿。');
+  else if (passedOut) lines.unshift('昨晚熬太晚，在外面睡著了……體力只回了一半。');
+  lines.push(...wedMorning(S, passedOut));
   S.minutes = DAY_START;
   const H = houseRect(S.houseLv);
   S.map = 'farm'; S.x = H.door.x; S.y = H.door.y + 1; S.dir = 'down';

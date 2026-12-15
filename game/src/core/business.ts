@@ -1,3 +1,4 @@
+import { shopMult } from './wed';
 /* 自己開店：買鋪面、選店種、定價、上架，早上自動結算；同伴可以當掌櫃 */
 import { CROPS, isCrop } from '../data/crops';
 import { GOODS } from '../data/goods';
@@ -78,7 +79,7 @@ export function shopsMorning(S: GameState, rand: () => number = Math.random): st
     while (cust > 0 && keys.length) {
       const k = keys[Math.floor(rand() * keys.length)], fr = freshRate(S, k);
       sh.stock[k]--; sold++; cust--;
-      income += Math.round(GOODS[k].sell * fr * P.m * (hasTech(S, 'abacus') ? 1.1 : 1));
+      income += Math.round(GOODS[k].sell * fr * P.m * (hasTech(S, 'abacus') ? 1.1 : 1) * shopMult(S));
       if (fr > 1) freshN++;
       if (!sh.stock[k]) { delete sh.stock[k]; keys = keys.filter((x) => x !== k); }
     }
