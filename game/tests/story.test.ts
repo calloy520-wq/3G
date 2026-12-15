@@ -64,6 +64,7 @@ describe('第二批角色', () => {
     const S = newGame('a', 'player', 3); S.minutes = 18 * 60; S.map = 'village';
     S.day = 9; expect(peopleHere(S).some((p) => p.id === 'casino')).toBe(false);
     S.day = 10; expect(peopleHere(S).some((p) => p.id === 'casino')).toBe(true);
-    S.day = 30; expect(peopleHere(S).some((p) => p.id === 'madam')).toBe(true);
+    S.day = 30; expect(peopleHere(S).some((p) => p.id === 'madam')).toBe(false);   // 老闆娘是隱藏角色
+    S.hall = { madam: 30 }; expect(peopleHere(S).some((p) => p.id === 'madam')).toBe(true);
   });
 });

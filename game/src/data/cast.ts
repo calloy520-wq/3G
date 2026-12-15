@@ -19,7 +19,7 @@ export const CAST: CastEntry[] = [
   { id: 'meier', name: '蘇媚兒', role: '舞姬', tier: 'later', debut: 18 },
   { id: 'lengyue', name: '冷月', role: '劍客', tier: 'later', debut: 20 },
   { id: 'xiaotao', name: '小桃', role: '勤快的侍女', tier: 'later', debut: 14 },
-  { id: 'madam', name: '溫晚棠', role: '香凝閣老闆娘（隱藏角色）', tier: 'later', debut: 30 },
+  { id: 'madam', name: '溫晚棠', role: '香凝閣老闆娘（隱藏角色）', tier: 'later', debut: 0 },
   { id: 'casino', name: '尹玲瓏', role: '金骰坊莊家', tier: 'later', debut: 10 },
   { id: 'black', name: '影娘', role: '黑街商人，話很少', tier: 'later', debut: 12 },
   { id: 'scar', name: '狄三娘', role: '護院，以前是鏢師', tier: 'later', debut: 0 },

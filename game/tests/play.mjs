@@ -197,6 +197,21 @@ await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { 
 await page.getByRole('button', { name: '安排' }).first().click(); await page.waitForTimeout(200);
 ok((await page.locator('#sheet h2').textContent()).includes('燕紅綾'), '家人與同伴 → 安排工作打開關係面板');
 await shot('20-bond');
+/* 牽手心願：晚上牽著燕紅綾到田邊，上方條會亮，點了看心願 */
+await closeAll();
+await G(() => { const f = window.__farm, S = f.S; S.day = 5; S.minutes = 20 * 60; f.afterTalk(); f.toggleHand('hongling'); S.x = 10; S.y = 12; f.A.fx = 10; f.A.fy = 12; f.hudCache = ''; });
+await page.waitForTimeout(400); await closeAll();
+ok((await page.locator('#goal').textContent()).includes('有話想說'), '牽著燕紅綾到田邊：上方條提示有心願');
+await page.click('#goal'); await page.getByRole('button', { name: /心願：我的地盤/ }).click();
+await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await clickThrough(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet h2').textContent()).includes('我的地盤') && await G(() => !!window.__farm.S.side.hongling.done), '心願演完、記成完成');
+await closeAll();
+/* 溫泉：樹林裡的石縫挖開 */
+await G(() => { const f = window.__farm, S = f.S; S.minutes = 10 * 60; S.bag.stone = 20; S.bag.wood = 20; S.tools.pick = 1; S.x = 34; S.y = 20; f.A.fx = 34; f.A.fy = 20; });
+await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 8000 });
+await page.getByRole('button', { name: '挖', exact: true }).click(); await page.waitForTimeout(300);
+ok(await G(() => window.__farm.S.spring === 1), '挖好溫泉');
+await page.waitForTimeout(600); await shot('21-spring');
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 回標題、再讀檔 */

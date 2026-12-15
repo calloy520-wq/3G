@@ -69,6 +69,12 @@ export interface GameState {
   festInv?: { key: string; id: string; yr: number } | null;
   /* 同伴與成親（選填）：ring＝同心結、love＝成親後日常的紀錄 */
   ring?: number;
+  /* 心願支線、戀人劇情、香凝閣、溫泉、睡前時光（選填） */
+  side?: Record<string, { on: number; b?: number; done?: number }>;
+  coupleH?: Record<string, { 60?: number; 80?: number; side?: number }>;
+  hall?: Record<string, number>;
+  spring?: number; spaDay?: number; spaN?: number;
+  bedWith?: string[];
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; with?: string; withDay?: number };
 }
 

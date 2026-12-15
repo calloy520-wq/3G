@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { newGame } from '../src/core/state';
+import { npc, isOut } from '../src/core/people';
+import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soak, soaksLeft, SPRING } from '../src/core/side';
+import { SIDE_Q, COUPLE_HEART, COUPLE_SIDE } from '../src/data/side';
+import { GOODS } from '../src/data/goods';
+import { CAST } from '../src/data/cast';
+import { addStat } from '../src/core/skills';
+import { buildFarm } from '../src/world/farmMap';
+import { buildVillage } from '../src/world/villageMap';
+import { handSpot } from '../src/scenes/hand';
+
+const met = (S: ReturnType<typeof newGame>, id: string, aff: number) => { const N = npc(S, id); N.met = true; N.aff = aff; };
+const none = { ids: [] as string[], spot: '' as const };
+
+describe('心願資料', () => {
+  it('每位兩個、物品都存在、說話的人都認得', () => {
+    const ids = CAST.map((c) => c.id);
+    for (const id of ids) { expect(SIDE_Q[id], id).toBeTruthy(); expect(SIDE_Q[id + '_2'], id).toBeTruthy(); }
+    for (const q of Object.values(SIDE_Q)) {
+      for (const k of Object.keys(q.give || {})) expect(GOODS[k], k).toBeTruthy();
+      if (q.gift) expect(GOODS[q.gift[0]]).toBeTruthy();
+      for (const [who] of q.lines) expect(['narr', 'me', ...ids]).toContain(who);
+    }
+    for (const k of Object.keys(COUPLE_HEART)) { expect(COUPLE_HEART[k][60].length).toBeGreaterThan(2); expect(COUPLE_SIDE[k]).toBeTruthy(); }
+  });
+});
+
+describe('心願流程', () => {
+  it('送東西的心願：好感 40 出現、帶齊就能看、第二個要 70', () => {
+    const S = newGame('a', 'player', 1);
+    met(S, 'seed', 39); expect(sideScan(S)).not.toContain('seed');
+    met(S, 'seed', 40); expect(sideScan(S)).toContain('seed');
+    expect(sideReadyOf(S, 'seed', none)).toBe(''); expect(sideNeed(S, 'seed', none)).toContain('鐵礦 0／2');
+    S.bag.ore_iron = 2; expect(sideReadyOf(S, 'seed', none)).toBe('seed');
+    const r = sidePlay(S, 'seed', none)!; expect(r.lines[0].title).toContain('秤壞了呀'); expect(S.bag.ore_iron).toBeUndefined(); expect(S.bag.flower).toBe(3); expect(npc(S, 'seed').aff).toBe(45);
+    expect(sideScan(S)).not.toContain('seed_2'); met(S, 'seed', 70); expect(sideScan(S)).toContain('seed_2');
+  });
+  it('統計的心願：出現後再多 n', () => {
+    const S = newGame('a', 'player', 1); S.day = 12; met(S, 'casino', 45); addStat(S, 'diceWins', 9);
+    sideScan(S); expect(sideReadyOf(S, 'casino', none)).toBe('');
+    addStat(S, 'diceWins', 3); expect(sideReadyOf(S, 'casino', none)).toBe('casino');
+  });
+  it('牽手的心願：牽著她、走到那裡、晚上', () => {
+    const S = newGame('a', 'player', 1); S.day = 5; met(S, 'hongling', 50); sideScan(S);
+    expect(sideReadyOf(S, 'hongling', { ids: ['hongling'], spot: 'field' })).toBe('');   // 白天
+    S.minutes = 20 * 60; expect(sideReadyOf(S, 'hongling', { ids: ['hongling'], spot: 'field' })).toBe('hongling');
+    expect(sideReadyOf(S, 'hongling', { ids: [], spot: 'field' })).toBe('');
+  });
+});
+
+describe('地點判斷', () => {
+  it('田邊、梨樹、溫泉、桃樹、酒館門口', () => {
+    const F = buildFarm(1), V = buildVillage();
+    expect(handSpot(F, 10, 12)).toBe('field'); expect(handSpot(F, 34, 16)).toBe('spa'); expect(handSpot(F, 7, 4)).toBe('pear');
+    expect(handSpot(V, 27, 8)).toBe('peach'); expect(handSpot(V, 4, 21)).toBe('tavern');
+  });
+});
+
+describe('戀人劇情、香凝閣', () => {
+  it('另一半 → 一起 → 支線', () => {
+    const S = newGame('a', 'player', 1); met(S, 'smith', 60); expect(coupleScene(S, 'smith')).toBeNull();   // 還沒認識公輸妍
+    met(S, 'carpenter', 10); const a = coupleScene(S, 'smith')!; expect(a.title).toContain('另一半'); a.done();
+    met(S, 'smith', 80); met(S, 'carpenter', 80); const b = coupleScene(S, 'smith')!; expect(b.title).toContain('一起'); b.done();
+    const c = coupleScene(S, 'smith')!; expect(c.title).toContain('支線'); c.done(); expect(coupleScene(S, 'smith')).toBeNull();
+  });
+  it('三位台柱都娶了才見到老闆娘', () => {
+    const S = newGame('a', 'player', 1); expect(isOut(S, 'madam')).toBe(false);
+    npc(S, 'xiangning').married = true; expect(hallScene(S)).toBe('x'); hallPlay(S, 'x')!.done();
+    npc(S, 'lengyue').married = true; npc(S, 'meier').married = true; expect(hallScene(S)).toBe('last'); hallPlay(S, 'last')!.done();
+    expect(hallScene(S)).toBe('madam'); hallPlay(S, 'madam')!.done(); expect(isOut(S, 'madam')).toBe(true); expect(npc(S, 'madam').met).toBe(true);
+  });
+});
+
+describe('溫泉、睡前時光', () => {
+  it('挖溫泉、泡一次', () => {
+    const S = newGame('a', 'player', 1); S.debris[SPRING.y0 * 40 + SPRING.x0] = 'weed';
+    expect(buildSpring(S)).toBe('材料還不夠'); S.bag.stone = 15; S.bag.wood = 10; S.tools.pick = 1;
+    expect(buildSpring(S)).toBeNull(); expect(S.spring).toBe(1); expect(S.debris[SPRING.y0 * 40 + SPRING.x0]).toBeUndefined();
+    S.energy = 10; expect(soak(S, [])).toBeNull(); expect(S.energy).toBe(70); expect(soaksLeft(S)).toBe(0); expect(soak(S, [])).toBe('今天泡過了');
+  });
+  it('一起睡：好感 +3、早上體力 +20', () => {
+    const S = newGame('a', 'player', 1); npc(S, 'xue').married = true; npc(S, 'xue').aff = 90;
+    bedWith(S, ['xue', 'hongling']); expect(S.bedWith).toEqual(['xue']); expect(npc(S, 'xue').aff).toBe(93);
+    S.energy = 100; expect(bedMorning(S, false)[0]).toContain('司徒雪'); expect(S.energy).toBe(120);
+  });
+});

@@ -69,7 +69,8 @@ export function buildVillage(): MapData {
   for (const x of [3, 9, 15, 20, 38, 42, 49, 55]) set(x, 15, x % 3 ? 'y' : 't');
   for (const x of [3, 8, 14, 19, 33, 38, 43, 51, 55]) set(x, 22, 'y');
   const r = rng(31);
-  for (const [x, y] of [[23, 16], [34, 16], [26, 19], [31, 19], [26, 7], [31, 7], [1, 26], [9, 26], [20, 26], [25, 27], [33, 27], [44, 26], [55, 26]]) if (t[y * W + x] === 'g') set(x, y, y >= 25 && x % 2 ? 't' : 'y');
+  set(26, 7, 'V'); set(31, 7, 'V');   /* 鎮長府前兩棵桃花樹 */
+  for (const [x, y] of [[23, 16], [34, 16], [26, 19], [31, 19], [1, 26], [9, 26], [20, 26], [25, 27], [33, 27], [44, 26], [55, 26]]) if (t[y * W + x] === 'g') set(x, y, y >= 25 && x % 2 ? 't' : 'y');
   for (let y = 25; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (t[y * W + x] === 'g' && r() < 0.08) set(x, y, 't');
   return withBldAt({ id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs, warps, buildings, homes, bldAt: {}, outdoor: true });
 }

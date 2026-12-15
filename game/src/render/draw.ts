@@ -173,6 +173,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (t === 'L') tall.push({ y, draw: () => { if (!prop(ctx, 'props/well.webp', x * TS, y * TS, 1.1)) { ctx.fillStyle = '#8a8a80'; ctx.fillRect(x * TS + 8, y * TS + 14, 32, 28); } } });
     if (t === 't') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pine.webp', x * TS, y * TS, 1.25)) { ctx.fillStyle = '#3b6d44'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 20, 16, 18, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'y') tall.push({ y, draw: () => { if (!prop(ctx, 'props/willow.webp', x * TS, y * TS, 1.35)) { ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 16, 18, 14, 0, 0, Math.PI * 2); ctx.fill(); } } });
+    if (t === 'V') tall.push({ y, draw: () => { if (!prop(ctx, 'decor/peach.webp', x * TS, y * TS, 1.7)) { ctx.fillStyle = '#f2b8c6'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 12, 20, 16, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'P') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pear.webp', x * TS, y * TS, 2.2)) { ctx.fillStyle = '#f4f2ea'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 6, 30, 22, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'n') tall.push({ y, draw: () => sign(ctx, x, y) });
     if (t === 's' && S.plots[k]?.crop && !SC.debris[k]) { const p = S.plots[k]; tall.push({ y, draw: () => crop(ctx, x, y, p, now) }); }

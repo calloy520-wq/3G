@@ -6,6 +6,7 @@ import { shopsMorning } from './business';
 import { loanMorning, rentMorning } from './town';
 import { eleganceBonus } from './workshop';
 import { crewMorning, married, wedMorning } from './bonds';
+import { bedMorning } from './side';
 import type { GameState } from './state';
 import { houseRect } from '../world/farmMap';
 
@@ -45,7 +46,7 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   if (el && !passedOut) lines.push('🏮 家裡布置得雅致，睡得特別好（體力 +' + el + '）。');
   if (doc) lines.unshift('昨晚熬太晚，在外面睡著了……白芷把妳扛回家，一邊唸一邊替妳蓋好被子。體力照樣回滿。');
   else if (passedOut) lines.unshift('昨晚熬太晚，在外面睡著了……體力只回了一半。');
-  lines.push(...wedMorning(S, passedOut));
+  lines.push(...bedMorning(S, passedOut), ...wedMorning(S, passedOut));
   S.minutes = DAY_START;
   const H = houseRect(S.houseLv);
   S.map = 'farm'; S.x = H.door.x; S.y = H.door.y + 1; S.dir = 'down';

@@ -13,6 +13,8 @@ import { castOf, npc } from '../core/people';
 import { freeMeal } from '../core/wed';
 import { buyRing } from '../core/bonds';
 import { RING_PRICE } from '../data/bonds';
+import { hallButton, sideSection, type SideHost } from './side';
+import { hallLine } from '../core/side';
 import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
@@ -98,6 +100,7 @@ export function questBook(g: Host) {
   body.append(h('h3', {}, '📜 主線'), h('p', {}, goal || '目前沒有主線任務，好好過日子吧。'));
   body.append(h('h3', {}, '📋 今日委託'), h('p', { class: 'pr' }, '到鎮長府交付，報酬＋聲望（目前 ' + S.rep + '）。'));
   for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
+  sideSection(g as SideHost, body);
   if (past.length) body.append(h('h3', {}, '走過的路'), ...past.map((t) => h('p', { class: 'pr' }, '✔ ' + t)));
   sheet('📒 任務簿', body, [{ text: '關閉', cls: 'ghost' }]);
 }
@@ -142,7 +145,9 @@ export function blackStreet(g: Host) {
 export function courtesan(g: Host) {
   const S = g.S;
   live('香凝閣', (body, redraw) => {
-    body.append(h('p', {}, '小桃：「客、客官請進！今晚想聽哪一曲？」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
+    const hb = hallButton(g as SideHost); if (hb) body.append(hb);
+    const hl = hallLine(S);
+    body.append(h('p', {}, '小桃：「' + (hl || '客、客官請進！今晚想聽哪一曲？') + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     body.append(row('聽一曲琵琶', '120 文・體力 +30・聽到一些消息', btn('聽曲', () => { if (!refresh(S, 120, 30)) { toast('錢不夠'); return; } g.updateHud(); toast('琵琶聲裡，鄰桌的客人在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
     body.append(row('品一壺清茶', '40 文・體力 +12', btn('品茶', () => { if (!refresh(S, 40, 12)) { toast('錢不夠'); return; } g.updateHud(); toast('清茶回甘，體力 +12'); redraw(); })));
     body.append(row('同心結', RING_PRICE + ' 文・向心儀的人求婚用（有 ' + (S.ring || 0) + ' 個）', btn('買', () => { if (!buyRing(S)) { toast('錢不夠'); return; } g.updateHud(); g.save(); toast('小桃：「同心結……祝妳心想事成。」', 3500); redraw(); })));

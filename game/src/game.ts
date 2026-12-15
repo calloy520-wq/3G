@@ -42,6 +42,10 @@ import { FEST_AT, FEST_PROP } from './data/fest';
 import { makeUp, married, walkers } from './core/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
+import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
+import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
+import { coupleScene, inSpring, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -60,7 +64,7 @@ function blockNear(M: MapData, x: number, y: number) {
   return (a: number, b: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => M.tiles[(b + dy) * M.w + a + dx] === t && a + dx >= 0 && a + dx < M.w);
 }
 
-export class Game implements T.TownHost {
+export class Game implements SideHost {
   S: GameState; maps: Record<string, MapData>; slot: Slot;
   get M(): MapData { return this.maps[this.S.map]; }
   A: Actor; route: [number, number][] = []; goal: Goal | null = null;
@@ -90,6 +94,7 @@ export class Game implements T.TownHost {
     $('b-auto').onclick = () => this.doAuto();
     $('b-bag').onclick = () => P.bag(this);
     $('b-menu').onclick = () => this.showMenu();
+    $('goal').onclick = () => { const ids = handIds(this.S); if (ids.length && !sheetOpen() && !talking()) handPanel(this, ids[0]); };
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     if (!this.S.story.opening) {
@@ -156,6 +161,8 @@ export class Game implements T.TownHost {
     const an = animalAt(S, M, x, y);
     if (an) return this.goTo({ x, y, mode: 'near', run: () => { const a2 = animalAt(S, this.M, x, y) || an; heartAnimal(a2); toast(touchAnimal(S, a2)); this.updateHud(); } });
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
+    const hw = handSprites(S).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
+    if (hw) return handPanel(this, hw.id);
     const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
     if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => openFestival(this)));
@@ -164,6 +171,7 @@ export class Game implements T.TownHost {
     const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
     if (tp) return toast(tp.say);
     if ((M.id === 'house' || M.id === 'farm') && decorAt(S, M.id, x, y) && !this.walkable(x, y)) return toast(DECOR[decorAt(S, M.id, x, y)!.k].name);
+    if (M.id === 'farm' && inSpring(x, y)) return this.goTo(adj(() => spaPanel(this)));
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
     if (M.id === 'farm' && isField(x, y) && t === 's') return this.goTo({ x, y, mode: 'near', run: () => this.farmAt(x, y) });
@@ -182,8 +190,9 @@ export class Game implements T.TownHost {
     if (t === 'I') return this.goTo(adj(() => { const r = mineVein(S, this.M, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); }));
     if (t === 'Y') return this.goTo(adj(() => { const r = pickHerb(S, this.M, k); toast(r.msg); this.updateHud(); }));
     if (t === 'P') return this.goTo(adj(() => this.pearTree()));
-    if (t === 'B') return this.goTo(adj(() => P.bed(this)));
+    if (t === 'B') return this.goTo(adj(() => bedPanel(this)));
     if (t === 'k') return this.goTo(adj(() => P.kitchen(this)));
+    if (t === 'V') return this.goTo(adj(() => toast('🌸 桃花樹：花瓣一直往下飄')));
     if (t === 'U') return P.plaque(this);   /* 牆上的匾額、窗戶：點了直接看，不用走過去 */
     if (t === 'N') return this.goTo(adj(() => P.nest(this)));
     if (t === 'R') return this.goTo(adj(() => { toast(feedHome(S, M.id === 'barn' ? 'barn' : 'coop')); this.anim('water'); this.updateHud(); }));
@@ -260,7 +269,7 @@ export class Game implements T.TownHost {
     cancelFishing();
     const T = this.maps[w.to], at = w.x || w.y ? { x: w.x, y: w.y } : T.entry || { x: 1, y: 1 };
     this.S.map = w.to as MapId; this.S.x = at.x; this.S.y = at.y;
-    this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null;
+    this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null; handArrive(at.x, at.y);
     toast(T.name);
     if (w.to === 'village') { const e = storyCheck(this.S, 'village'); if (e) setTimeout(() => this.runStory(e), 200); }
   }
@@ -287,14 +296,15 @@ export class Game implements T.TownHost {
   here(id: string) { return this.peopleAll().some((p) => p.id === id); }
   met(id: string) { return npc(this.S, id).met; }
   sleep(passedOut: boolean) {
-    this.stopJob(''); this.route = []; this.goal = null; cancelFishing(); resetCrew();
+    this.stopJob(''); this.route = []; this.goal = null; cancelFishing(); resetCrew(); releaseAll();
     const r = nextDay(this.S, passedOut);
     if (r.houseChanged) this.rebuild();
     this.A.fx = this.S.x; this.A.fy = this.S.y;
     this.save();
     const w = weatherOf(this.S.day);
     const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.role.split('，')[0] + '的' + c.name + '，今天會出現在鎮上或田邊。');
-    const lines = r.lines.concat(news, festMorning(this.S));
+    const fresh = sideScan(this.S).map((k) => '🌸 ' + castOf(k.split('_')[0]).name + '有個小心願：' + SIDE_Q[k].ask + '（任務簿）');
+    const lines = r.lines.concat(news, festMorning(this.S), fresh);
     sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => { const e = storyCheck(this.S, 'morning'); if (e) setTimeout(() => this.runStory(e), 0); });
     this.updateHud();
   }
@@ -412,7 +422,7 @@ export class Game implements T.TownHost {
   hudCache = '';
   updateHud() {
     const S = this.S, w = weatherOf(S.day);
-    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep;
+    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key;
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
@@ -422,7 +432,11 @@ export class Game implements T.TownHost {
     $('b-seed').textContent = '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
     const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = goal;
   }
-  goalText(): string { const g = storyGoal(this.S); return g ? '📜 ' + g : ''; }
+  goalText(): string {
+    const H = this.handNow();
+    if (H.ids.length) { const sp = HAND_SPOTS[H.spot || 'farm'], rd = H.ids.find((x) => sideReadyOf(this.S, x, H)); return '🤝 ' + H.ids.map((x) => castOf(x).name).join('、') + '　' + sp[0] + ' ' + sp[1] + (rd ? '・🌸 ' + castOf(rd).name + '有話想說（點這裡）' : '（點這裡）'); }
+    const g = storyGoal(this.S); return g ? '📜 ' + g : '';
+  }
 
   scene(): Scene {
     const S = this.S, M = this.M;
@@ -447,6 +461,7 @@ export class Game implements T.TownHost {
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
+    if (M.id === 'farm') props.push({ img: 'props/sp' + Math.min(3, S.spring || 0) + '.webp', x: 33, y: 19, w: 3, sc: S.spring ? (S.spring >= 3 ? 4.4 : 3.6) : 2.6, ic: '♨' });
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
     if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
@@ -487,19 +502,19 @@ export class Game implements T.TownHost {
   /* 鎮上排程 → 扣掉在農場幫忙的同伴（白天）和回家的伴侶（傍晚），再加上農場上的同伴、家裡的伴侶 */
   peopleAll(): { id: string; x: number; y: number; say?: string }[] {
     const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
-    const out: { id: string; x: number; y: number; say?: string }[] = peopleHere(S).filter((p) => !walk.includes(p.id) && !(slot === 'evening' && married(S, p.id)));
-    out.push(...crewSprites(S));
+    const out: { id: string; x: number; y: number; say?: string }[] = peopleHere(S).filter((p) => !walk.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id));
+    out.push(...crewSprites(S), ...handSprites(S));
     if (S.map === 'house' && slot === 'evening') {
       const floor: [number, number][] = []; const M = this.M;
       for (let y = 3; y < M.h - 1; y++) for (let x = 1; x < M.w - 1; x++) if (M.tiles[y * M.w + x] === 'F' && (x + y) % 2 === 0) floor.push([x, y]);
-      CAST.filter((c) => married(S, c.id)).forEach((c, i) => { const f = floor[(i * 3) % Math.max(1, floor.length)]; if (f) out.push({ id: c.id, x: f[0], y: f[1] }); });
+      CAST.filter((c) => married(S, c.id) && !inHand(S, c.id)).forEach((c, i) => { const f = floor[(i * 3) % Math.max(1, floor.length)]; if (f) out.push({ id: c.id, x: f[0], y: f[1] }); });
     }
     return out;
   }
   people(): Person[] {
     return this.peopleAll().map((p) => {
       const N = npc(this.S, p.id), T = TALK[p.id];
-      const mark = !N.met || (!!T && N.talkDay !== this.S.day && T.events.some((e) => N.aff >= e.aff && !N.seen.includes(e.id)));
+      const mark = !N.met || (!!T && N.talkDay !== this.S.day && T.events.some((e) => N.aff >= e.aff && !N.seen.includes(e.id))) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
       return { ...p, img: chibi(p.id), name: castOf(p.id).name, mark };
     });
   }
@@ -518,6 +533,8 @@ export class Game implements T.TownHost {
   talkTo(id: string) {
     if (!npc(this.S, id).met) { const gr = newYearGreet(this.S, id); if (gr) setTimeout(() => toast(gr, 3500), 300); }
     if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) { this.runStory(e); return; } }
+    const cs = coupleScene(this.S, id);
+    if (cs) { this.playScene([{ title: cs.title, t: '' }, ...cs.lines].filter((l) => l.t || l.title), () => { cs.done(); this.save(); banner('💞 ' + cs.title); this.afterTalk(); }); return; }
     const mk = makeUp(this.S, id);
     if (mk) { const b0 = npc(this.S, id).aff - 2; play([this.said(id, { t: mk, mood: 'shy' })], () => { this.gainToast(id, 2, b0); this.save(); }); return; }
     const before = npc(this.S, id).aff, r = talk(this.S, id);
@@ -539,9 +556,11 @@ export class Game implements T.TownHost {
     const opts: string[] = [];
     if (canGift(this.S, id) && giftables(this.S).length) opts.push('送禮物');
     const N = npc(this.S, id); if (N.aff >= 30 || N.joined || N.married) opts.push('💞 關係');
+    const sk = sideReadyOf(this.S, id, this.handNow()); if (sk) opts.unshift('🌸 心願：' + SIDE_Q[sk].name);
+    if (canHand(this.S, id)) opts.push(inHand(this.S, id) ? '🤝 放開手' : '🤝 牽手');
     if (!opts.length) { play([last]); return; }
     opts.push('再見');
-    ask(last, opts, (i) => { if (opts[i] === '送禮物') this.giftTo(id); if (opts[i] === '💞 關係') bondPanel(this, id); });
+    ask(last, opts, (i) => { const o = opts[i]; if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); this.afterTalk(); });
   }
   giftTo(id: string) {
     const box = h('div', { class: 'grid' });
@@ -556,6 +575,10 @@ export class Game implements T.TownHost {
     }
     sheet('送什麼給' + castOf(id).name + '？', box, [{ text: '算了', cls: 'ghost' }]);
   }
+  /* 聊完：好感變了可能冒出新心願 */
+  afterTalk() { const f = sideScan(this.S); if (f.length) banner('🌸 新心願：' + f.map((k) => castOf(k.split('_')[0]).name + '「' + SIDE_Q[k].name + '」').join('、') + '（選單 → 任務簿）'); }
+  handNow(): HandNow { return { ids: handIds(this.S), spot: handIds(this.S).length ? handSpot(this.M, this.S.x, this.S.y) : '' }; }
+  toggleHand(id: string) { toast('🤝 ' + castOf(id).name + '：' + toggleHand(this.S, id, { x: this.S.x, y: this.S.y })); this.hudCache = ''; }
   afterRepay() { const e = storyCheck(this.S, 'debt'); if (e) { closeSheet(); setTimeout(() => this.runStory(e), 0); } }
   /* 播一段主線：台詞 → 做完的獎勵 → 章節大圖 → 接下來要選的 */
   runStory(e: StoryEv, after?: () => void) {
@@ -598,6 +621,7 @@ export class Game implements T.TownHost {
     const sec = dt / 1000;
     stepAnimals(S, this.M, sec);
     stepCrew(S, sec, () => this.updateHud());
+    stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
     const fr = stepFishing(S, sec);
     if (fr) {

@@ -72,6 +72,7 @@ export function isOut(S: GameState, id: string): boolean {
   if (c.debut > 0) return c.debut <= S.day;
   const step = S.story.step || 0;
   if (id === 'scar') return step >= 3;
+  if (id === 'madam') return !!S.hall?.madam;   /* 隱藏角色：三位台柱都娶回家、看過「後樓的人」才登場 */
   if (id === 'qianmom' || id === 'qiandau') return (step >= 7 && step < 11) || !!S.story.qianFell;
   return c.debut <= S.day;
 }

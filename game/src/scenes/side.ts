@@ -1,0 +1,95 @@
+/* 心願、牽手、溫泉、睡前時光、香凝閣場景的面板 */
+import { HAND_SPOTS, SIDE_Q } from '../data/side';
+import { castOf, npc } from '../core/people';
+import { spouses } from '../core/bonds';
+import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, soak, soaksLeft, spaMates, springGain, springNeed, type HandNow } from '../core/side';
+import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
+import { btn, live, row } from './places';
+import type { TownHost } from './town';
+
+export interface SideHost extends TownHost { handNow(): HandNow; toggleHand(id: string): void; }
+const nm = (id: string) => castOf(id).name;
+
+/* 播一段心願：演完跳獎勵 */
+export function playSide(g: SideHost, k: string) {
+  const r = sidePlay(g.S, k, g.handNow()); if (!r) return;
+  g.save(); closeSheet();
+  setTimeout(() => g.playScene(r.lines, () => { g.updateHud(); sheet('🌸 ' + SIDE_Q[k].name, SIDE_Q[k].lines[SIDE_Q[k].lines.length - 1][1] + '\n\n（' + r.prize + '）', [{ text: '好', cls: 'main' }]); }), 0);
+}
+
+/* 點了牽著的人 */
+export function handPanel(g: SideHost, id: string) {
+  const S = g.S, H = g.handNow(), sp = H.spot ? HAND_SPOTS[H.spot] : null;
+  const body = h('div', {}, h('p', {}, '🤝 牽著' + H.ids.map(nm).join('、') + (sp ? '　' + sp[0] + ' ' + sp[1] : '')), h('p', { class: 'pr' }, '想帶她去哪都行。有些心願要牽著她走到某個地方（任務簿看得到）。'));
+  for (const x of H.ids) { const k = sideReadyOf(S, x, H); if (k) body.append(btn('🌸 心願：' + SIDE_Q[k].name + '（' + nm(x) + '）', () => playSide(g, k))); }
+  sheet(nm(id), body, [
+    { text: '💬 和' + nm(id) + '聊天', cls: 'main', onClick: () => { setTimeout(() => g.talkTo(id), 0); } },
+    { text: '🤝 放開' + nm(id) + '的手', onClick: () => { g.toggleHand(id); } },
+    { text: '繼續走', cls: 'ghost' }
+  ]);
+}
+
+/* 任務簿裡的心願一節 */
+export function sideSection(g: SideHost, body: HTMLElement) {
+  const S = g.S, H = g.handNow();
+  const keys = Object.keys(SIDE_Q).filter((k) => sideRec(S, k) || (npc(S, k.split('_')[0]).met && !k.endsWith('_2')));
+  const open = keys.filter((k) => sideOpen(S, k) && sideRec(S, k)), done = keys.filter((k) => sideDone(S, k)), locked = keys.filter((k) => !sideOpen(S, k) && !sideDone(S, k));
+  body.append(h('h3', {}, '🌸 心願（' + done.length + '／' + Object.keys(SIDE_Q).length + '）'));
+  if (!open.length) body.append(h('p', { class: 'pr' }, '跟認識的人好感 40 以上，她就會說出一個小心願。'));
+  for (const k of open) {
+    const q = SIDE_Q[k], id = k.split('_')[0], ready = sideReadyOf(S, id, H) === k;
+    body.append(h('p', { class: 'pr' }, (ready ? '❗ ' : '🌸 ') + nm(id) + '：' + q.name + '\n　' + q.hint + '（' + sideNeed(S, k, H) + '）'));
+  }
+  if (locked.length) body.append(h('p', { class: 'pr' }, '還沒出現：' + locked.map((k) => nm(k.split('_')[0]) + '（' + sideLock(S, k) + '）').join('；')));
+}
+
+/* 溫泉 */
+export function spaPanel(g: SideHost) {
+  const S = g.S, pick: string[] = [];
+  live('♨ ' + SPRING_NAME[S.spring || 0], (body, redraw) => {
+    const c = SPRING_COST[(S.spring || 0) + 1];
+    if (!S.spring) body.append(h('p', {}, '樹林裡有道石縫一直冒著熱氣。挖開來，就是自家的溫泉。'));
+    else {
+      body.append(h('p', {}, '泡一次體力 +' + springGain(S) + '、花一個鐘頭。今天還能泡 ' + Math.max(0, soaksLeft(S)) + ' 次。'));
+      const mates = spaMates(S);
+      if (mates.length) {
+        body.append(h('p', { class: 'pr' }, '找家人一起泡（最多 3 位，每人好感 +4）：'));
+        body.append(h('div', { class: 'modes' }, ...mates.map((id) => { const b = btn((pick.includes(id) ? '☑ ' : '☐ ') + nm(id), () => { const i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < 3) pick.push(id); redraw(); }); if (pick.includes(id)) b.className = 'main'; return b; })));
+      }
+      body.append(btn(pick.length ? '和' + pick.map(nm).join('、') + '一起泡' : '一個人泡', () => {
+        const err = soak(S, pick); if (err) { toast(err); return; }
+        g.updateHud(); g.save(); closeSheet();
+        toast(pick.length ? '熱氣氤氳，' + pick.map(nm).join('、') + '泡得臉紅紅的。體力恢復了，好感各 +4' : '泡了一小時溫泉，全身暖呼呼，體力恢復了！', 4000);
+      }, soaksLeft(S) <= 0));
+    }
+    if (c) body.append(row(S.spring ? '擴建成' + SPRING_NAME[(S.spring || 0) + 1] : '挖溫泉', springNeed(S) + '・花兩個鐘頭', btn(S.spring ? '擴建' : '挖', () => {
+      const err = buildSpring(S); if (err) { toast(err); return; }
+      g.updateHud(); g.save(); closeSheet(); banner(S.spring === 1 ? '♨ 溫泉挖好了！一天能泡一次' : S.spring === 2 ? '🏮 竹籬溫泉落成！泡一次體力 +80' : '♨ 大溫泉落成！泡一次體力 +100');
+    })));
+  });
+}
+
+/* 床：有伴侶的話可以選睡前時光 */
+export function bedPanel(g: SideHost) {
+  const S = g.S, W = spouses(S), pick: string[] = [];
+  live('床', (body, redraw) => {
+    body.append(h('p', {}, '要睡了嗎？睡覺會到明天早上、自動存檔。'));
+    if (W.length) {
+      body.append(h('h3', {}, '🕯 今晚找誰一起度過睡前時光？'), h('p', { class: 'pr' }, '勾 1～3 位。每人好感 +3，早上體力 +20。'));
+      body.append(h('div', { class: 'modes' }, ...W.map((id) => { const b = btn((pick.includes(id) ? '☑ ' : '☐ ') + nm(id), () => { const i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < 3) pick.push(id); redraw(); }); if (pick.includes(id)) b.className = 'main'; return b; })));
+      if (pick.length) body.append(btn('和' + pick.map(nm).join('、') + '一起睡', () => {
+        bedWith(S, pick); closeSheet();
+        setTimeout(() => g.playScene(pick.map((id, i) => ({ who: id, t: BED_LINE[(S.day + i) % BED_LINE.length] })), () => g.sleep(false)), 0);
+      }));
+    }
+  }, [{ text: W.length ? '一個人睡' : '睡覺（到明天）', cls: 'main', onClick: () => { setTimeout(() => g.sleep(false), 0); } }, { text: '存檔', onClick: () => { g.save(false); return false; } }]);
+}
+
+/* 香凝閣：有場景可以看時的按鈕 */
+export function hallButton(g: SideHost): HTMLElement | null {
+  const k = hallScene(g.S); if (!k) return null;
+  return btn('📖 ' + HALL_NAME[k], () => {
+    const sc = hallPlay(g.S, k); if (!sc) return;
+    closeSheet(); setTimeout(() => g.playScene(sc.lines, () => { sc.done(); g.save(); if (k === 'madam') banner('🪭 香凝閣老闆娘溫晚棠登場了'); }), 0);
+  });
+}

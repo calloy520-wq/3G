@@ -3,6 +3,7 @@ import { CREW_LOVE, CREW_QUIPS } from '../data/bonds';
 import { canWork, doTask, findTask, married, walkers, workOf, type Task } from '../core/bonds';
 import type { GameState } from '../core/state';
 import { idx } from '../world/farmMap';
+import { inHand } from './hand';
 
 interface Mate { x: number; y: number; task: Task | null; to: { x: number; y: number } | null; act: number; wait: number; say: string; sayT: number; }
 const CREW: Record<string, Mate> = {};
@@ -12,7 +13,7 @@ const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 /* 每一幀：走、做事；onDone 讓畫面更新（撒花、HUD） */
 export function stepCrew(S: GameState, dt: number, onDone: (t: Task, id: string) => void) {
-  const ids = S.map === 'farm' && crewTime(S) ? walkers(S) : [];
+  const ids = S.map === 'farm' && crewTime(S) ? walkers(S).filter((id) => !inHand(S, id)) : [];
   for (const id of Object.keys(CREW)) if (!ids.includes(id)) delete CREW[id];
   const taken = new Set<number>();
   for (const id of ids) { const t = CREW[id]?.task; if (t) taken.add(idx(t.x, t.y)); }

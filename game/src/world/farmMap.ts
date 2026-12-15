@@ -68,6 +68,8 @@ export function buildFarm(houseLv = 1): MapData {
   for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
   const r = rng(77);
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
+  for (y = 15; y <= 21; y++) for (x = 31; x <= 37; x++) if (get(x, y) === 't') set(x, y, 'g');
+  for (y = 17; y <= 19; y++) for (x = 33; x <= 35; x++) set(x, y, 'A');   /* 溫泉（還沒挖是冒熱氣的石縫） */
   for (x = 36; x <= 38; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
   set(39, 21, 'E'); set(39, 22, 'E');
   warps[idx(39, 21)] = { to: 'hill', x: 1, y: 12, name: '後山' }; warps[idx(39, 22)] = { to: 'hill', x: 1, y: 13, name: '後山' };
