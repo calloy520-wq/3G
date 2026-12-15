@@ -224,7 +224,7 @@ export function lot(g: Host, id: string) {
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
       h('h3', {}, '庫存 ' + stockCount(sh) + '／' + shopCap(id)),
       h('p', { class: 'pr' }, Object.keys(sh.stock).map((k) => itemName(k) + '×' + sh.stock[k]).join('、') || '空的'),
-      h('p', { class: 'pr' }, '這家店收：' + T.kinds.map((k) => KIND_NAME[k]).join('、') + (T.kinds.includes('dish') ? '（料理在灶台、合成書裡做）' : '') + '。自己種的當季作物賣 1.5 倍；現代料理是新奇貨，客人多三成。'),
+      h('p', { class: 'pr' }, '這家店收：' + T.kinds.map((k) => KIND_NAME[k]).join('、') + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'),
       h('div', { class: 'row2' },
         btn('把背簍裡能賣的上架', () => { const n = stockShop(S, id); toast(n ? '上架了 ' + n + ' 件' : stockCount(sh) >= shopCap(id) ? '店裡放滿了' : '背簍裡沒有這家店收的東西（或都設定要留著）'); g.save(); redraw(); }, !bagFor(S, id)),
         btn('取回庫存', () => { toast('取回 ' + unstockShop(S, id) + ' 件'); g.save(); redraw(); }, !stockCount(sh))));

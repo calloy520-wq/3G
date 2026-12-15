@@ -38,7 +38,7 @@ describe('求婚', () => {
     expect(canWed(S, 'mayor').why).toContain('同心結');
     S.money = 5000; expect(buyRing(S)).toBe(true); expect(S.money).toBe(2000);
     expect(canWed(S, 'mayor').ok).toBe(true);
-    const r = propose(S, 'mayor')!; expect(r.lines.at(-1)!.t).toBe(WED.mayor.yes); expect(npc(S, 'mayor').married).toBe(true); expect(S.ring).toBe(0);
+    const r = propose(S, 'mayor')!; expect(r.lines.some((l) => l.t === WED.mayor.yes)).toBe(true); expect(r.lines.some((l) => l.title === '成親')).toBe(true); expect(npc(S, 'mayor').married).toBe(true); expect(S.ring).toBe(0);
     S.rep = 0; const q = ensureQuests(S)[0]; S.bag[q.k] = q.n; const before = S.money; deliverQuest(S, 0);
     expect(S.money - before).toBe(Math.round(q.reward * 1.5)); expect(S.rep).toBe(2);   // 聲望加倍
   });

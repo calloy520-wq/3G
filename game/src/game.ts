@@ -102,8 +102,8 @@ export class Game implements SideHost {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.S.story.opening) {
       this.S.story.opening = 1;
-      setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土會自動翻土、播種、澆水', 5000); this.save(); }), 300);
-    } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土會自動翻土、播種、澆水', 5000), 600); }
+      setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); }), 300);
+    } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000), 600); }
     npc(this.S, 'mayor').met = true;   /* 開場就見過鎮長了 */
     backGuard(() => this.save());
     (window as unknown as { __farm: Game }).__farm = this;
@@ -316,7 +316,7 @@ export class Game implements SideHost {
     this.A.fx = this.S.x; this.A.fy = this.S.y;
     this.save();
     const w = weatherOf(this.S.day);
-    const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.role.split('，')[0] + '的' + c.name + '，今天會出現在鎮上或田邊。');
+    const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.name + '（' + c.role.split('，')[0] + '）今天會出現在鎮上或田邊。');
     const fresh = sideScan(this.S).map((k) => '🌸 ' + castOf(k.split('_')[0]).name + '有個小心願：' + SIDE_Q[k].ask + '（任務簿）');
     const lines = r.lines.concat(news, festMorning(this.S), fresh);
     sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => {
@@ -360,7 +360,7 @@ export class Game implements SideHost {
     sheet('選種子', box, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 一鍵農事：小人自己一格一格走過去收成、澆水（她 12-15：不要瞬間完成）；再按一次或點地圖就停 */
-  job: { done: number; harvested: number; watered: number } | null = null;
+  job: { done: number; harvested: number; watered: number; refills: number } | null = null;
   autoTodo(): [number, number][] {
     const out: [number, number][] = [], S = this.S;
     if (S.map !== 'farm') return out;
@@ -370,11 +370,17 @@ export class Game implements SideHost {
     }
     return out;
   }
+  /* 水壺空了、但還有作物沒澆：一鍵農事會自己走去井邊裝水再回來（一次工作最多跑 8 趟） */
+  needRefill(): boolean {
+    const S = this.S; if (S.map !== 'farm' || S.water > 0 || (this.job && this.job.refills >= 8)) return false;
+    for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) { const k = y * this.M.w + x, p = S.plots[k]; if (p?.crop && !p.wet && !S.debris[k]) return true; }
+    return false;
+  }
   doAuto() {
     if (this.job) { this.stopJob('停下來了'); return; }
     if (this.S.map !== 'farm') { toast('回到自家農場才能一鍵農事'); return; }
-    if (!this.autoTodo().length) { toast(this.S.water <= 0 ? '水壺空了，去井邊裝水' : '田裡沒有要做的事'); return; }
-    this.job = { done: 0, harvested: 0, watered: 0 };
+    if (!this.autoTodo().length && !this.needRefill()) { toast('沒有要收成、澆水的了（播種要自己點田）'); return; }
+    this.job = { done: 0, harvested: 0, watered: 0, refills: 0 };
     $('b-auto').textContent = '⏹ 停下';
     this.nextJob();
   }
@@ -390,6 +396,12 @@ export class Game implements SideHost {
     if (!this.job) return;
     if (this.S.map !== 'farm') { this.stopJob('離開農場了'); return; }
     if (++this.job.done > 400) { this.stopJob(''); return; }
+    if (this.needRefill()) {
+      const i = this.M.tiles.indexOf('L'); if (i < 0) { this.stopJob('水壺空了'); return; }
+      this.job.refills++;
+      this.goTo({ x: i % this.M.w, y: Math.floor(i / this.M.w), mode: 'adj', run: () => { if (!this.job) return; this.fillCan(); setTimeout(() => this.nextJob(), 150); } });
+      return;
+    }
     const todo = this.autoTodo();
     if (!todo.length) { this.stopJob(this.S.water <= 0 ? '水壺空了，去井邊裝水' : '田裡都弄好了'); return; }
     const sx = this.S.x, sy = this.S.y;

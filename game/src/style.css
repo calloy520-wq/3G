@@ -19,7 +19,7 @@ button:disabled { opacity: .45; }
 .ic { font-size: 34px; line-height: 44px; display: block; height: 44px; }
 .row3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
 .row3 small { color: #7a6a55; }
-.row3 button { flex: none; }
+.row3 button { flex: none; min-width: 56px; padding: 9px 12px; }   /* 「買」「交付」一個字的按鈕也要好按 */
 h3 { margin: 12px 0 4px; font-size: 16px; }
 .pr { color: #7a6a55; font-size: 13px; margin: 4px 0; }
 #water { font-size: 13px; color: #3c6f8a; }
@@ -41,6 +41,7 @@ h3 { margin: 12px 0 4px; font-size: 16px; }
 .item { background: #fff; border-radius: 10px; padding: 6px; text-align: center; font-size: 13px; border: 2px solid transparent; }
 .item img { width: 44px; height: 44px; object-fit: contain; display: block; margin: 0 auto 2px; }
 .item.on { border-color: #d9573b; }
+.item.dim { opacity: .5; filter: grayscale(.6); }   /* 材料不夠、做不出來 */
 #title { position: fixed; inset: 0; z-index: 5; background: linear-gradient(#f6e7c8, #cfe0b3); overflow: auto; padding: calc(24px + env(safe-area-inset-top)) 16px 24px; }
 #title h1 { text-align: center; font-size: 34px; margin: 10px 0 2px; color: #7a3b1d; letter-spacing: 4px; }
 #title .sub { text-align: center; color: #6b5a40; margin-bottom: 20px; }
