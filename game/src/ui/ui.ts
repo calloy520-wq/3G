@@ -37,3 +37,11 @@ export function h(tag: string, attrs: Record<string, string> = {}, ...kids: (Nod
   for (const k of kids) el.append(k);
   return el;
 }
+
+/* 升級、大魚之類的好消息：金色、停久一點 */
+export function banner(text: string) {
+  const box = $('toasts'), el = document.createElement('div');
+  el.className = 'toast gold'; el.textContent = text; box.appendChild(el);
+  while (box.children.length > 3) box.firstChild!.remove();
+  setTimeout(() => el.remove(), 4200);
+}

@@ -1,5 +1,5 @@
 import { CAST } from '../data/cast';
-import { isCrop } from '../data/crops';
+import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
 import { cuiwei } from '../data/talk/cuiwei';
 import { doctor } from '../data/talk/doctor';
@@ -15,7 +15,7 @@ import type { GameState, NpcState } from './state';
 export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue };
 
 /* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–22；晚上 10 點後都回家了 */
-export interface Spot { map: 'farm' | 'village'; x: number; y: number; }
+export interface Spot { map: string; x: number; y: number; }
 export const SCHEDULE: Record<string, Partial<Record<Slot, Spot>>> = {
   hongling: { morning: { map: 'farm', x: 17, y: 5 }, day: { map: 'village', x: 27, y: 11 }, evening: { map: 'village', x: 4, y: 22 } },
   seed: { morning: { map: 'village', x: 4, y: 12 }, day: { map: 'village', x: 3, y: 13 }, evening: { map: 'village', x: 24, y: 10 } },
@@ -106,7 +106,7 @@ export function give(S: GameState, id: string, item: string): { line: string; ga
   const T = TALK[id], N = npc(S, id);
   S.bag[item]--; if (!S.bag[item]) delete S.bag[item];
   N.giftDay = S.day;
-  const kind = T.gifts.love.includes(item) ? 'love' : T.gifts.like.includes(item) ? 'like' : T.gifts.hate.includes(item) ? 'hate' : isCrop(item) ? 'normal' : 'hate';
+  const kind = T.gifts.love.includes(item) ? 'love' : T.gifts.like.includes(item) ? 'like' : T.gifts.hate.includes(item) ? 'hate' : GOODS[item] && GOODS[item].kind !== 'mat' ? 'normal' : 'hate';
   const gain = { love: 8, like: 4, normal: 2, hate: -3 }[kind];
   addAff(S, id, gain);
   return { line: T.giftLines[kind], gain };

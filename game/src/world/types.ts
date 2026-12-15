@@ -6,9 +6,14 @@ export interface MapData {
   id: string; name: string; w: number; h: number; tiles: string[];
   signs: Record<number, string>; warps: Record<number, Warp>;
   buildings: Building[]; homes: Home[]; bldAt: Record<number, string>;
+  outdoor: boolean;
+  spots?: Record<number, string>;                 /* 採集點：格子 → GATHER 種類 */
+  deco?: Record<number, number>; decoList?: { k: string; x: number; y: number; sc: number }[];
+  entry?: { x: number; y: number };               /* 從別張地圖進來站哪 */
 }
 /* 走不過去的格子 */
-export const SOLID = new Set(['t', 'y', 'P', 'w', 'f', 'H', 'K', 'n', 'L', 'o', 'r', 'Q', 'J']);
+export const SOLID = new Set(['t', 'y', 'P', 'w', 'f', 'H', 'K', 'n', 'L', 'o', 'r', 'Q', 'J',
+  'c', 'I', 'Y', 'Z', 'W', 'U', 'M', 'B', 'k', 'C', 'T', 'N', 'R', 'h']);
 export const at = (M: MapData, x: number, y: number) => (x < 0 || y < 0 || x >= M.w || y >= M.h) ? 't' : M.tiles[y * M.w + x];
 export function withBldAt(M: MapData): MapData {
   for (const b of M.buildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) M.bldAt[y * M.w + x] = b.id;

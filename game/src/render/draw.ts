@@ -11,7 +11,7 @@ export const TS = 48;
 type Ctx = CanvasRenderingContext2D;
 
 export interface View { cx: number; cy: number; w: number; h: number; }
-export interface Actor { fx: number; fy: number; moving: boolean; act: '' | 'hoe' | 'water'; actUntil: number; }
+export interface Actor { fx: number; fy: number; moving: boolean; act: string; actUntil: number; }
 
 /* 圖：底部對齊格子、寬度 = 格寬 × scale */
 function prop(ctx: Ctx, path: string, px: number, py: number, scale: number, alpha = 1): boolean {
@@ -132,8 +132,22 @@ function sign(ctx: Ctx, x: number, y: number) {
 type Tall = { y: number; draw: () => void };
 
 export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; }
+export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; }
+export interface Bug { k: string; x: number; y: number; t: number; }
+/* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
+export interface Scene {
+  debris: Record<number, string>;
+  finds?: Record<number, string>;
+  spotImg?: (k: number) => { img: string; dim: boolean; scale: number } | null;
+  veinLeft?: (k: number) => number;
+  herbDone?: (k: number) => boolean;
+  animals?: AnimalSprite[];
+  bugs?: Bug[];
+  bobber?: { x: number; y: number; bite: boolean } | null;
+  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean;
+}
 
-export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor, now: number, people: Person[] = []) {
+export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor, now: number, people: Person[] = [], SC: Scene = { debris: {} }) {
   const season = seasonOf(S.day);
   const x0 = Math.max(0, Math.floor(V.cx / TS) - 1), y0 = Math.max(0, Math.floor(V.cy / TS) - 1);
   const x1 = Math.min(M.w - 1, Math.ceil((V.cx + V.w) / TS) + 1), y1 = Math.min(M.h - 1, Math.ceil((V.cy + V.h) / TS) + 3);
@@ -141,7 +155,10 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   const tall: Tall[] = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * M.w + x, t = M.tiles[k];
+    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t]) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
+    else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || (t === 'Z' && M.id === 'beach')) sand(ctx, x, y);
+    else if (t === 'c') cliff(ctx, M, x, y);
     else if (t === 'w') water(ctx, M, x, y, now);
     else if (t === 'b') bridge(ctx, M, x, y);
     else if (t === 's') { soil(ctx, x, y, S.plots[k]); }
@@ -154,19 +171,116 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (t === 'y') tall.push({ y, draw: () => { if (!prop(ctx, 'props/willow.webp', x * TS, y * TS, 1.35)) { ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 16, 18, 14, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'P') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pear.webp', x * TS, y * TS, 2.2)) { ctx.fillStyle = '#f4f2ea'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 6, 30, 22, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'n') tall.push({ y, draw: () => sign(ctx, x, y) });
-    if (t === 's') {
-      const p = S.plots[k], d = S.debris[k];
-      if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
-      else if (p.crop) tall.push({ y, draw: () => crop(ctx, x, y, p, now) });
-    }
+    if (t === 's' && S.plots[k]?.crop && !SC.debris[k]) { const p = S.plots[k]; tall.push({ y, draw: () => crop(ctx, x, y, p, now) }); }
+    const d = SC.debris[k];
+    if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
+    const fd = SC.finds?.[k];
+    if (fd) prop(ctx, 'props/find_' + fd + '.webp', x * TS, y * TS, 0.7);
+    if (t === 'I') tall.push({ y, draw: () => vein(ctx, x, y, SC.veinLeft ? SC.veinLeft(k) : 3, now) });
+    if (t === 'Y') tall.push({ y, draw: () => { const done = SC.herbDone?.(k); if (done) ctx.globalAlpha = 0.35; if (!prop(ctx, 'props/h_herb.webp', x * TS, y * TS, 1.05)) { ctx.fillStyle = '#4f8f3c'; ctx.beginPath(); ctx.arc(x * TS + 24, y * TS + 30, 12, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
+    if (t === 'Z' && M.spots?.[k]) tall.push({ y, draw: () => { const sp = SC.spotImg?.(k); if (!sp) return; if (sp.dim) ctx.globalAlpha = 0.45; if (!prop(ctx, sp.img, x * TS, y * TS, sp.scale)) { ctx.fillStyle = '#9a8a5a'; ctx.beginPath(); ctx.arc(x * TS + 24, y * TS + 30, 12, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
+    const dc = M.deco?.[k];
+    if (dc !== undefined && M.decoList) { const D = M.decoList[dc]; tall.push({ y, draw: () => prop(ctx, 'props/' + D.k + '.webp', x * TS, y * TS, D.sc) }); }
   }
   /* 建築：一張圖蓋住整塊房子格 */
   for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) tall.push({ y: B.y + B.h - 1, draw: () => bldImage(ctx, B.x, B.y, B.w, B.h, B.img, M.id === 'village' ? B.label : undefined) });
   for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
   for (const P of people) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
+  for (const a of SC.animals || []) tall.push({ y: a.y, draw: () => drawAnimal(ctx, a, now) });
+  for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
   tall.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+  if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
   ctx.restore();
+}
+
+function sand(ctx: Ctx, x: number, y: number) {
+  const px = x * TS, py = y * TS;
+  ctx.fillStyle = hash(x, y) > 0.5 ? '#ecd9a8' : '#e6d29f'; ctx.fillRect(px, py, TS, TS);
+  ctx.fillStyle = 'rgba(180,150,90,0.25)'; ctx.fillRect(px + hash(y, x) * 40, py + hash(x + 3, y) * 40, 3, 2);
+}
+function cliff(ctx: Ctx, M: MapData, x: number, y: number) {
+  const px = x * TS, py = y * TS;
+  if (img(M.id === 'hill' && y === 13 ? 'props/h_pond.webp' : 'props/h_cliff.webp')) { grass(ctx, x, y, false, 0); prop(ctx, M.id === 'hill' && y === 13 ? 'props/h_pond.webp' : 'props/h_cliff.webp', px, py, 1.1); return; }
+  ctx.fillStyle = '#8a7f6e'; ctx.fillRect(px, py, TS, TS);
+  ctx.fillStyle = '#9c917e'; ctx.fillRect(px + 3 + (x % 3) * 4, py + 6, 18, 12); ctx.fillRect(px + 20 - (x % 2) * 6, py + 24, 22, 13);
+  ctx.fillStyle = '#6b6152'; ctx.fillRect(px, py + TS - 6, TS, 6);
+}
+function vein(ctx: Ctx, x: number, y: number, left: number, now: number) {
+  const px = x * TS, py = y * TS;
+  if (!prop(ctx, 'props/h_vein.webp', px, py, 1.25) && !prop(ctx, 'props/rock.webp', px, py, 1.15)) { ctx.fillStyle = '#7d7a72'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 22, 16, 0, 0, 7); ctx.fill(); }
+  for (let i = 0; i < left; i++) { ctx.fillStyle = 'rgba(255,230,140,' + (0.55 + Math.sin(now * 2 + i * 2.1 + x) * 0.35) + ')'; ctx.beginPath(); ctx.arc(px + 14 + i * 10, py + 22 + (i % 2) * 6, 2.5, 0, 7); ctx.fill(); }
+}
+/* 屋內 */
+const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
+function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
+  const t = at(M, x, y), px = x * TS, py = y * TS;
+  if (t === 'W' || t === 'U' || t === 'M') {
+    const bottom = y === M.h - 1;
+    ctx.fillStyle = bottom ? '#5a3b22' : (SC.plaster ? '#e9dfc6' : '#c9ad84'); ctx.fillRect(px, py, TS, TS);
+    if (!bottom) { ctx.fillStyle = '#6e4a2d'; ctx.fillRect(px, py + TS - 8, TS, 8); }
+    if (t === 'M') { const im = img('props/i_window.webp'); if (im) ctx.drawImage(im, px + 4, py + 2, TS - 8, TS - 8); else { ctx.fillStyle = '#9cc4d8'; ctx.fillRect(px + 10, py + 8, 28, 26); } }
+    if (t === 'U') { const im = img('props/i_plaque.webp'); if (im) ctx.drawImage(im, px + 8, py + 1, TS - 16, TS - 6); }
+    return;
+  }
+  if (M.id === 'house') { ctx.fillStyle = SC.plaster ? '#c69a62' : ((x + y) % 2 ? '#b59a72' : '#b0956d'); ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(90,65,40,0.18)'; ctx.fillRect(px, py + TS - 1, TS, 1); }
+  else { ctx.fillStyle = '#b39467'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(201,168,90,0.6)'; ctx.fillRect(px + hash(x, y) * 36, py + 12, 10, 2); ctx.fillRect(px + hash(y, x) * 36, py + 30, 12, 2); }
+  if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); }
+}
+function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Scene) {
+  /* 家具常跨好幾格：只在左上角那格畫整塊 */
+  if ((at(M, x - 1, y) === t && t !== 'N' && t !== 'Z') || (at(M, x, y - 1) === t && t !== 'N' && t !== 'Z')) return;
+  let w = 1, h = 1;
+  if (t !== 'N' && t !== 'Z') { while (at(M, x + w, y) === t) w++; while (at(M, x, y + h) === t) h++; }
+  const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + FURN[t] + '.webp');
+  const fit = (dx: number, dy: number, ww: number, hh: number) => { if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(dx + 4, dy + 4, ww - 8, hh - 8); return; } const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s; ctx.drawImage(im, dx + (ww - iw) / 2, dy + hh - ih, iw, ih); };
+  if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
+  else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);
+  else fit(px + 2, py + 2, bw - 4, bh - 4);
+  if (t === 'R' && SC.trough) { ctx.fillStyle = '#d6b36b'; ctx.fillRect(px + 8, py + 18, bw - 16, 8); }
+  if (t === 'N' && SC.nest) {
+    const c = Math.min(4, SC.nest);
+    for (let e = 0; e < c; e++) { ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = '#c9b48a'; ctx.beginPath(); ctx.ellipse(px + 13 + (e % 2) * 13 + (e > 1 ? 6 : 0), py + 28 - (e > 1 ? 7 : 0), 6, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  if (t === 'N' && SC.hatching && at(M, x + 1, y) !== 'N') bubble(ctx, px + TS / 2, py - 2, '🐣');
+}
+function bubble(ctx: Ctx, x: number, y: number, s: string) {
+  ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.beginPath(); ctx.ellipse(x, y - 12, 15, 13, 0, 0, 7); ctx.fill();
+  ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s, x, y - 6); ctx.textAlign = 'left';
+}
+function drawAnimal(ctx: Ctx, a: AnimalSprite, now: number) {
+  const im = img('animal/' + a.kind + '.webp'), bx = a.x * TS + TS / 2, by = a.y * TS + TS - 4, sz = a.size;
+  const bob = a.moving ? Math.abs(Math.sin(now * 10)) * 3 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(bx, by, sz * 0.35, 5, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(bx, by - bob); if (a.flip) ctx.scale(-1, 1);
+  if (im) { const w = sz * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w / 2, -sz, w, sz); }
+  else { ctx.fillStyle = '#f6eedb'; ctx.beginPath(); ctx.ellipse(0, -sz / 2, sz / 2, sz / 2.4, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+  if (a.bubble) bubble(ctx, bx, by - sz - 4, a.bubble);
+}
+function drawBug(ctx: Ctx, b: Bug) {
+  const x = b.x * TS, y = b.y * TS - 14, f = Math.sin(b.t * 18);
+  if (b.k === 'bug_butterfly') {
+    ctx.fillStyle = '#f0a14a'; ctx.beginPath(); ctx.ellipse(x - 5, y, 6, Math.max(1, 4 + f * 3), -0.4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + 5, y, 6, Math.max(1, 4 + f * 3), 0.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x - 1, y - 4, 2, 9);
+  } else if (b.k === 'bug_dragonfly') {
+    ctx.fillStyle = '#3f7fb0'; ctx.fillRect(x - 1.5, y - 8, 3, 16);
+    ctx.fillStyle = 'rgba(200,230,255,0.75)'; ctx.fillRect(x - 10, y - 5 + f, 9, 3); ctx.fillRect(x + 1, y - 5 - f, 9, 3);
+  } else if (b.k === 'bug_cricket') {
+    const hop = Math.abs(Math.sin(b.t * 5)) * 6;
+    ctx.fillStyle = '#6b4a2e'; ctx.beginPath(); ctx.ellipse(x, y + 10 - hop, 6, 3.5, 0, 0, 7); ctx.fill();
+  } else {
+    const a = 0.5 + 0.5 * Math.sin(b.t * 4), g = ctx.createRadialGradient(x, y, 0, x, y, 14);
+    g.addColorStop(0, 'rgba(255,245,150,' + a * 0.7 + ')'); g.addColorStop(1, 'rgba(255,245,150,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,120,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+  }
+}
+function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Actor, now: number) {
+  const x = B.x * TS + TS / 2, y = B.y * TS + TS / 2 + Math.sin(now * 4) * 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(A.fx * TS + TS / 2, A.fy * TS - 20); ctx.lineTo(x, y); ctx.stroke();
+  ctx.fillStyle = '#c23b2e'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+  if (B.bite) bubble(ctx, x, y - 10, '❗');
 }
 
 function drawPerson(ctx: Ctx, P: Person, now: number) {

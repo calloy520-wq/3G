@@ -3,12 +3,17 @@ import type { LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { FIELD, START, idx } from '../world/farmMap';
+import type { AnimalKind, ToolId } from '../data/nature';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
 export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
+export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; }
+/* 後山、海邊每天重生的東西（換日就整份重來） */
+export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; }
+export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn';
 
 export interface GameState {
   v: number;
@@ -19,7 +24,7 @@ export interface GameState {
   energy: number;
   maxEnergy: number;
   money: number;
-  map: 'farm' | 'village';
+  map: MapId;
   x: number; y: number; dir: Dir;
   debt: number;
   npc: Record<string, NpcState>;
@@ -28,7 +33,18 @@ export interface GameState {
   seed: CropId;
   plots: Record<number, Plot>;
   debris: Record<number, DebrisKind>;
-  stats: { harvested: number; cleared: number; shipped: number };
+  stats: Record<string, number>;
+  tools: Record<ToolId, number>;
+  toolSend: { k: ToolId; lv: number; day: number } | null;
+  smithQ: number;          /* 鐵匠鋪委託做到第幾個；3＝爐子重新開了 */
+  water: number;
+  skills: Record<string, number>;
+  animals: Animal[];
+  nest: number; hatch: number[]; animalsIn: number;
+  houseLv: number; upgradeDay: number;   /* upgradeDay：哪天早上蓋好（0＝沒在蓋） */
+  hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
+  tonic: string[];
+  keep: Record<string, number>;
   tips: Record<string, 1>;
   diary: { day: number; text: string }[];
 }
@@ -39,7 +55,7 @@ export function newGame(name: string, look: LookId, seed = Date.now()): GameStat
     day: 1, minutes: DAY_START, energy: 100, maxEnergy: 100, money: 500,
     map: 'farm', x: START.x, y: START.y, dir: 'down', debt: 10000, npc: {}, story: {},
     bag: { seed_cabbage: 9, seed_radish: 3 }, seed: 'cabbage',
-    plots: {}, debris: {}, stats: { harvested: 0, cleared: 0, shipped: 0 }, tips: {}, diary: []
+    plots: {}, debris: {}, stats: {}, tips: {}, diary: [], ...defaults()
   };
   const r = rng(seed >>> 0);
   for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
@@ -58,6 +74,15 @@ export function cleanName(n: string): string {
   return s || '阿禾';
 }
 
+/* 第 3 段加的欄位：新遊戲與舊存檔共用 */
+function defaults() {
+  return {
+    tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 } as Record<ToolId, number>, toolSend: null, smithQ: 0, water: 30,
+    skills: {}, animals: [] as Animal[], nest: 0, hatch: [] as number[], animalsIn: 0, houseLv: 1, upgradeDay: 0,
+    hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {}
+  };
+}
+
 /* 存檔升級：之後改版一律在這裡補欄位，不讓玩家重來 */
 export function migrate(raw: unknown): GameState {
   if (!raw || typeof raw !== 'object') throw new Error('存檔格式不對');
@@ -65,7 +90,13 @@ export function migrate(raw: unknown): GameState {
   if (typeof S.v !== 'number' || S.v > SAVE_VERSION) throw new Error('這份存檔來自比較新的版本');
   S.bag ||= {}; S.plots ||= {}; S.npc ||= {}; S.story ||= {}; S.map ||= 'farm';
   if (typeof S.debt !== 'number') S.debt = 10000; S.debris ||= {}; S.tips ||= {}; S.diary ||= [];
-  S.stats = Object.assign({ harvested: 0, cleared: 0, shipped: 0 }, S.stats);
+  S.stats ||= {};
+  const D = defaults() as Record<string, unknown>, R = S as unknown as Record<string, unknown>;
+  for (const k of Object.keys(D)) if (R[k] === undefined) R[k] = D[k];
+  if (S.v < 3) {   /* 第 2 段的存檔：已經過了第 3、4 天的，補上那天會送來的工具 */
+    if (S.day >= 3) { S.tools.axe ||= 1; S.tools.pick ||= 1; }
+    if (S.day >= 4) { S.tools.rod ||= 1; S.tools.net ||= 1; }
+  }
   S.v = SAVE_VERSION;
   return S;
 }

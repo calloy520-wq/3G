@@ -5,7 +5,8 @@ import { CAST } from '../src/data/cast';
 import { LOOKS } from '../src/data/looks';
 import { existsSync } from 'node:fs';
 import { DAY_START, dateText, moneyText, seasonOf, weatherOf } from '../src/core/calendar';
-import { actOn, autoFarm, nextDay } from '../src/core/farm';
+import { actOn, autoFarm } from '../src/core/farm';
+import { nextDay } from '../src/core/day';
 import { exportText, importText, listSlots, loadSlot, saveSlot, deleteSlot } from '../src/core/save';
 import { migrate, newGame, SAVE_VERSION } from '../src/core/state';
 import { buildFarm, FIELD, idx, SOLID, START } from '../src/world/farmMap';
@@ -31,7 +32,9 @@ describe('農事', () => {
   it('清雜物 → 翻土 → 播種 → 澆水 → 長大 → 收成', () => {
     const S = newGame('小禾', 'player', 1), x = FIELD.x0, y = FIELD.y0;
     S.debris[idx(x, y)] = 'branch';
-    expect(actOn(S, x, y).tool).toBe('hand'); expect(S.bag.wood).toBe(1);
+    expect(actOn(S, x, y).ok).toBe(false);   /* 徒手只能拔草（她 12-01 定的） */
+    S.tools.axe = 1;
+    expect(actOn(S, x, y).tool).toBe('axe'); expect(S.bag.wood).toBe(1);
     expect(actOn(S, x, y).tool).toBe('hoe'); expect(S.plots[idx(x, y)].till).toBe(true);
     expect(actOn(S, x, y).tool).toBe('seed'); expect(S.plots[idx(x, y)].crop).toBe('cabbage'); expect(S.bag.seed_cabbage).toBe(8);
     for (let d = 0; d < CROPS.cabbage.days; d++) { const p = S.plots[idx(x, y)]; if (!p.wet) expect(actOn(S, x, y).tool).toBe('can'); nextDay(S, false); }
@@ -97,7 +100,7 @@ describe('存檔', () => {
   it('migrate 補上缺的欄位、擋掉未來版本', () => {
     const S = newGame('a', 'player', 9) as unknown as Record<string, unknown>;
     delete S.diary; delete S.stats;
-    const m = migrate(S); expect(m.diary).toEqual([]); expect(m.stats.harvested).toBe(0);
+    const m = migrate(S); expect(m.diary).toEqual([]); expect(m.stats).toEqual({}); expect(m.tools.hoe).toBe(1); expect(m.animals).toEqual([]);
     expect(() => migrate({ v: 999 })).toThrow();
   });
 });

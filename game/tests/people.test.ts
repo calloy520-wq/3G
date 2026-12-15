@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { MapData } from '../src/world/types';
 import { CAST } from '../src/data/cast';
 import { TALK, SCHEDULE, talk, answer, give, npc, peopleHere, stageOf, fill } from '../src/core/people';
 import { buySeed, payDebt, sell, seedStock } from '../src/core/shop';
@@ -10,7 +11,7 @@ import { findPath } from '../src/world/path';
 import { existsSync } from 'node:fs';
 import { chibi, portrait } from '../src/data/art';
 
-const maps = { farm: buildFarm(), village: buildVillage() };
+const maps: Record<string, MapData> = { farm: buildFarm(), village: buildVillage() };
 const walk = (M: ReturnType<typeof buildFarm>) => (x: number, y: number) => !SOLID.has(at(M, x, y)) && at(M, x, y) !== 'D';
 
 describe('桃源鎮地圖', () => {
