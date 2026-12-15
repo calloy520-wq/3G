@@ -142,10 +142,16 @@ export class Game implements SideHost {
     if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y))) return false;
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
   };
+  /* 地圖最上緣要露在狀態列下面再多 1.5 格，出口才不會被擋住、不會太邊緣 */
+  topPad(): number {
+    const g = document.getElementById('goal'), hd = document.getElementById('hud');
+    const el = g && !g.hidden ? g : hd; const b = el ? el.getBoundingClientRect().bottom : 80;
+    return Math.max(80, b + TS * 1.5);
+  }
   view(): View {
     const ww = this.M.w * TS, wh = this.M.h * TS;
     const cx = Math.max(0, Math.min(ww - this.vw, this.A.fx * TS + TS / 2 - this.vw / 2));
-    const cy = Math.max(-80, Math.min(wh - this.vh + 70, this.A.fy * TS + TS / 2 - this.vh / 2));
+    const top = this.topPad(), cy = Math.max(-top, Math.min(wh - this.vh + 70, this.A.fy * TS + TS / 2 - this.vh / 2));
     return { cx: ww < this.vw ? (ww - this.vw) / 2 : cx, cy: wh < this.vh - 150 ? (wh - this.vh) / 2 : cy, w: this.vw, h: this.vh };
   }
   onPointer = (e: PointerEvent) => {
