@@ -261,7 +261,8 @@ export function festInviteMorning(S: GameState, rand: () => number = Math.random
   if (!ids.length) return '';
   const id = ids[Math.min(ids.length - 1, Math.floor(rand() * ids.length))], f = FESTS[key];
   S.festInv = { key, id, yr };
-  return '💌 ' + name(id) + '來約妳：「' + FEST_ASK[id].replace('{f}', f.name) + '」（' + festDateName(f) + (key === 'eve' ? '' : '晚上 6 點後') + '到鎮上廣場的節慶攤赴約）';
+  const say = S.npc[id].married ? f.name + '那晚，我們一起去吧？我等妳。' : FEST_ASK[id].replace('{f}', f.name);   /* 成親了就不用再說「順路」 */
+  return '💌 ' + name(id) + '來約妳：「' + say + '」（' + festDateName(f) + (key === 'eve' ? '' : '晚上 6 點後') + '到鎮上廣場的節慶攤赴約）';
 }
 /* 換日之後呼叫一次：錯過昨天節慶的信、三天後的邀約、今天／快到的節慶提醒 */
 export function festMorning(S: GameState, rand: () => number = Math.random): string[] {

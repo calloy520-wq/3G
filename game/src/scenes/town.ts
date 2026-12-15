@@ -152,7 +152,7 @@ export function courtesan(g: Host) {
   live('香凝閣', (body, redraw) => {
     const hb = hallButton(g as SideHost); if (hb) body.append(hb);
     const hl = hallLine(S);
-    body.append(h('p', {}, '小桃：「' + (hl || '客、客官請進！今晚想聽哪一曲？') + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
+    body.append(h('p', {}, '小桃：「' + (hl || (S.minutes >= 17 * 60 ? '客、客官請進！今晚想聽哪一曲？' : '客、客官請進！姊姊們在練曲，想聽哪一曲？')) + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     body.append(row('聽一曲琵琶', '120 文・體力 +30・聽到一些消息', btn('聽曲', () => { if (!refresh(S, 120, 30)) { toast('錢不夠'); return; } g.updateHud(); toast('琵琶聲裡，鄰桌的客人在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
     body.append(row('品一壺清茶', '40 文・體力 +12', btn('品茶', () => { if (!refresh(S, 40, 12)) { toast('錢不夠'); return; } g.updateHud(); toast('清茶回甘，體力 +12'); redraw(); })));
     body.append(row('同心結', RING_PRICE + ' 文・向心儀的人求婚用（有 ' + (S.ring || 0) + ' 個）', btn('買', () => { if (!buyRing(S)) { toast('錢不夠'); return; } g.updateHud(); g.save(); toast('小桃：「同心結……祝妳心想事成。」', 3500); redraw(); })));
