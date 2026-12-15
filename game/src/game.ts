@@ -35,6 +35,7 @@ import { LOTS, SHOP_TYPES, STALLS } from './data/town';
 import { isLot } from './world/villageMap';
 import { pickDecor, placeDecor, decorAt } from './core/workshop';
 import { stallOpen } from './core/town';
+import { storyCheck, storyGoal, type StoryEv } from './core/story';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SPEED = 5.5;             /* 每秒走幾格 */
@@ -253,6 +254,7 @@ export class Game implements T.TownHost {
     this.S.map = w.to as MapId; this.S.x = at.x; this.S.y = at.y;
     this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null;
     toast(T.name);
+    if (w.to === 'village') { const e = storyCheck(this.S, 'village'); if (e) setTimeout(() => this.runStory(e), 200); }
   }
   openBuilding(id: string) {
     if (id === 'home' || id === 'coop' || id === 'barn') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
@@ -263,7 +265,7 @@ export class Game implements T.TownHost {
     if (id === 'ranch') return P.ranchShop(this);
     if (id === 'smith') return P.smithShop(this);
     if (id === 'carpenter') return P.carpenterShop(this);
-    if (id === 'tavern') return T.tavern(this);
+    if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) return this.runStory(e, () => T.tavern(this)); return T.tavern(this); }
     if (id === 'mayor') return P.mayorOffice(this);
     if (id === 'doctor') return T.clinicShop(this);
     if (id === 'casino') return T.casino(this);
@@ -283,9 +285,9 @@ export class Game implements T.TownHost {
     this.A.fx = this.S.x; this.A.fy = this.S.y;
     this.save();
     const w = weatherOf(this.S.day);
-    const news = CAST.filter((c) => c.tier !== 'later' && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.role.split('，')[0] + '的' + c.name + '，今天會出現在鎮上或田邊。');
+    const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.role.split('，')[0] + '的' + c.name + '，今天會出現在鎮上或田邊。');
     const lines = r.lines.concat(news);
-    sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）');
+    sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => { const e = storyCheck(this.S, 'morning'); if (e) setTimeout(() => this.runStory(e), 0); });
     this.updateHud();
   }
 
@@ -368,6 +370,7 @@ export class Game implements T.TownHost {
   showMenu() {
     sheet('選單', this.S.name + '・' + dateText(this.S.day), [
       { text: '技能・工具', onClick: () => { setTimeout(() => P.skills(this), 0); } },
+      { text: '📒 任務簿', onClick: () => { setTimeout(() => T.questBook(this), 0); } },
       { text: '🧰 合成書', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [{ text: '🏮 布置', onClick: () => { setTimeout(() => T.decorPanel(this), 0); } }] : []),
       ...(this.S.map === 'house' ? [{ text: '🪞 衣櫃・換外形', onClick: () => { setTimeout(() => T.wardrobe(this), 0); } }] : []),
@@ -399,7 +402,7 @@ export class Game implements T.TownHost {
   hudCache = '';
   updateHud() {
     const S = this.S, w = weatherOf(S.day);
-    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.ch1;
+    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep;
     if (key === this.hudCache) return; this.hudCache = key;
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
@@ -409,12 +412,8 @@ export class Game implements T.TownHost {
     $('b-seed').textContent = '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
     const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = goal;
   }
-  goalText(): string {
-    const S = this.S, paid = 10000 - S.debt;
-    if (!S.story.ch1) return '📜 目標：種田賺錢，到鎮長府還 3 貫安家錢（已還 ' + moneyText(paid) + '）';
-    if (S.debt > 0) return '📜 還欠鎮長 ' + moneyText(S.debt) + '（不急，慢慢還）';
-    return '';
-  }
+  goalText(): string { const g = storyGoal(this.S); return g ? '📜 ' + g : ''; }
+
   scene(): Scene {
     const S = this.S, M = this.M;
     const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M), bugs: bugs() };
@@ -462,9 +461,9 @@ export class Game implements T.TownHost {
     toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
     this.save();
   }
-  playScene(lines: { who: string; t: string }[], done: () => void) {
+  playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void) {
     const fix = (w: string) => w === 'courtesan' ? 'xiaotao' : w;
-    play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : this.said('narr', { who: fix(l.who), t: l.t } as Line)), done);
+    play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : l.title ? { name: '', img: null, t: '✦ ' + l.title + ' ✦\n' + l.t } : l.who === 'yamen' ? { name: '差役', img: null, t: l.t } : this.said('narr', { who: l.who ? fix(l.who) : 'narr', t: l.t, mood: l.mood } as Line)), done);
   }
   jumpTo(map: string, x: number, y: number) {
     if (this.S.map !== map) return;
@@ -494,6 +493,7 @@ export class Game implements T.TownHost {
     if (a !== b) toast('和' + castOf(id).name + '的關係變成「' + STAGE_NAME[b] + '」了', 3500);
   }
   talkTo(id: string) {
+    if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) { this.runStory(e); return; } }
     const before = npc(this.S, id).aff, r = talk(this.S, id);
     if (r.kind === 'lines') {
       const lines = r.lines.map((l) => this.said(id, l));
@@ -529,16 +529,17 @@ export class Game implements T.TownHost {
     }
     sheet('送什麼給' + castOf(id).name + '？', box, [{ text: '算了', cls: 'ghost' }]);
   }
-  afterRepay() {
-    if (this.S.story.ch1 || this.S.debt > 7000) return;
-    this.S.story.ch1 = 1; this.save(); closeSheet();
-    setTimeout(() => play([
-      { t: '三貫？……這麼快就還了這麼多。' },
-      { t: '我還以為，妳只是暫時落腳，等世道好一點就走。' },
-      { who: 'me', t: '我想留下來。這裡的人都很好。' },
-      { t: '……嗯。那就留下吧，{名}。桃源鎮歡迎妳。', mood: 'smile' },
-      { who: 'narr', t: '📜 序章完成：妳在桃源鎮落腳了。（第一章下一版開放）' }
-    ].map((l) => this.said('mayor', l as Line))), 0);
+  afterRepay() { const e = storyCheck(this.S, 'debt'); if (e) { closeSheet(); setTimeout(() => this.runStory(e), 0); } }
+  /* 播一段主線：台詞 → 做完的獎勵 → 章節大圖 → 接下來要選的 */
+  runStory(e: StoryEv, after?: () => void) {
+    const fin = () => {
+      e.done(); this.save(); this.updateHud();
+      if (e.banner) banner(e.banner);
+      const next = () => { if (e.next === 'c4choose') T.c4Choose(this); else after?.(); };
+      if (e.cg) { const body = h('div', { class: 'cg' }, h('img', { src: ASSET_BASE + e.cg.img, alt: '' }), h('p', {}, e.cg.text)); sheet(e.cg.title, body, [{ text: '好', cls: 'main' }], next); }
+      else next();
+    };
+    if (e.lines.length) this.playScene(e.lines, fin); else fin();
   }
 
   frame = (t: number) => {

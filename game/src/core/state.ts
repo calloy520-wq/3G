@@ -32,6 +32,7 @@ export interface GameState {
   debt: number;
   npc: Record<string, NpcState>;
   story: Record<string, number>;
+  storyLog?: string[];
   bag: Record<string, number>;
   seed: CropId;
   plots: Record<number, Plot>;

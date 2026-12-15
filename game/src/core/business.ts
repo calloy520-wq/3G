@@ -7,6 +7,7 @@ import { npc } from './people';
 import { addStat, gainXp, skillLv } from './skills';
 import type { GameState, PlayerShop } from './state';
 import { hasTech, popRate } from './town';
+import { firstShopOk, lotCredit, storyShopRate } from './story';
 
 export const FRESH_RATE = 1.5;
 export const shopCap = (id: string) => Math.round(60 * LOTS[id].size);
@@ -19,12 +20,16 @@ export function freshRate(S: GameState, k: string): number { return isCrop(k) &&
 export const fits = (sh: PlayerShop, k: string) => !!GOODS[k] && SHOP_TYPES[sh.type].kinds.includes(GOODS[k].kind);
 
 /* 還欠鎮長安家錢時牙人不賣鋪面（主線第二章會改成鎮長府賒帳） */
-export function lotLocked(S: GameState): string { return S.debt > 0 ? '牙人：「姑娘還欠著鎮長府的帳，先把安家錢還清再來吧。」' : ''; }
+export function lotLocked(S: GameState, id = ''): string {
+  if (firstShopOk(S, id)) return '';
+  return S.debt > 0 ? '牙人：「姑娘還欠著鎮長府的帳（安家錢），先還清再來吧。」' : '';
+}
 export function buyLot(S: GameState, id: string): string | null {
   const L = LOTS[id]; if (!L || S.shops[id]) return '這間已經是妳的了';
-  const lock = lotLocked(S); if (lock) return lock;
-  if (S.money < L.price) return '錢不夠';
-  S.money -= L.price;
+  const lock = lotLocked(S, id); if (lock) return lock;
+  if (lotCredit(S, id)) { S.debt += L.price; S.story.credit = L.price; }
+  else if (S.money < L.price) return '錢不夠';
+  else S.money -= L.price;
   S.shops[id] = { type: 'snack', price: 'fair', stock: {}, mgr: '', opened: S.day, last: null };
   gainXp(S, 'trade', 20);
   return null;
@@ -68,7 +73,7 @@ export function shopsMorning(S: GameState, rand: () => number = Math.random): st
     const sh = S.shops[id], T = SHOP_TYPES[sh.type], P = SHOP_PRICE[sh.price] || SHOP_PRICE.fair;
     if (sh.mgr && !canMgr(S, sh.mgr)) sh.mgr = '';
     const novel = Object.keys(sh.stock).some((k) => k.startsWith('m_') && sh.stock[k] > 0) ? 1.3 : 1;
-    let cust = Math.round(T.base * LOTS[id].size * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S));
+    let cust = Math.round(T.base * LOTS[id].size * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S) * storyShopRate(S));
     let keys = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0), sold = 0, income = 0, freshN = 0;
     while (cust > 0 && keys.length) {
       const k = keys[Math.floor(rand() * keys.length)], fr = freshRate(S, k);

@@ -103,13 +103,13 @@ ok(await G(() => window.__farm.S.money) === money0 - 100, '買 5 包青菜種子
 await page.getByRole('button', { name: '全部賣掉' }).click();
 const m1 = await G(() => window.__farm.S.money); ok(m1 === money0 - 100 + 30 * 45, '30 顆青菜全賣 +1350 文（' + (m1 - money0 + 100) + '）');
 await page.getByRole('button', { name: '離開' }).click();
-await page.evaluate(() => window.__farm.openBuilding('mayor'));
+await page.evaluate(() => { window.__farm.S.story.step = 3; window.__farm.openBuilding('mayor'); });   /* 第一章打完、輪到還 3 貫 */
 await page.waitForSelector('#sheet:not([hidden])');
 await page.getByRole('button', { name: '能還多少還多少' }).click();
 await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 });
-ok(await G(() => window.__farm.S.story.ch1 === 1 && window.__farm.S.debt <= 7000), '還了 3 貫以上，序章完成');
 await shot('09-mayor');
 await clickThrough();
+ok(await G(() => window.__farm.S.story.step === 4 && window.__farm.S.debt <= 7000), '還了 3 貫以上，第二章開始（可以賒鋪面）');
 
 /* 第三段：鐵匠委託、後山挖礦、河邊釣魚、牧場、灶台 */
 await G(() => { const f = window.__farm; f.S.minutes = 10 * 60; f.S.bag.stone = 10; f.S.bag.wood = 15; f.S.bag.ore_copper = 3; f.S.npc.smith = { aff: 0, met: true, talkDay: 0, giftDay: 0, seen: [] }; });
@@ -171,6 +171,13 @@ await page.locator('#sheet .row3', { hasText: '松樹盆栽' }).getByRole('butto
 await page.evaluate(() => window.__farm.tapTile(1, 4)); await page.waitForTimeout(200);
 ok(await G(() => window.__farm.S.decor.length === 1), '家裡擺好盆栽');
 await shot('16-decor');
+
+/* 第 5 段：第 6 天進鎮，第一章劇情 */
+await closeAll();
+await G(() => { const f = window.__farm; f.S.day = 6; f.S.story.step = 0; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await shot('17-story'); await clickThrough();
+ok(await G(() => window.__farm.S.story.step === 1 && window.__farm.S.npc.scar?.met), '第 6 天進鎮：第一章劇情播完，去酒館打聽');
+await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 回標題、再讀檔 */
 await page.click('#b-menu'); await page.getByRole('button', { name: '回標題畫面' }).click();

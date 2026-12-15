@@ -18,10 +18,12 @@ import {
 } from '../core/town';
 import { buyDecor, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeRecipe, researchNeed, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
+import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
 import { btn, buyBlock, icon, live, row, type Host } from './places';
 
 export interface TownHost extends Host {
-  playScene(lines: { who: string; t: string }[], done: () => void): void;
+  playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void): void;
+  runStory(e: StoryEv, after?: () => void): void;
   startPlacing(k: string): void;
   jumpTo(map: string, x: number, y: number): void;
 }
@@ -55,7 +57,11 @@ function haggle(g: Host, H: Haggle, back: () => void) {
 
 /* ---------- 鎮長府：還債、委託、地契 ---------- */
 export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
-  const S = g.S, list = ensureQuests(S);
+  const S = g.S, list = ensureQuests(S), th = g as TownHost, st = stepOf(S);
+  const story = (mk: () => StoryEv | null) => { const e = mk(); if (!e) return; closeSheet(); setTimeout(() => th.runStory(e), 0); };
+  if (st === 'c3_tasting') body.append(btn('📜 舉辦試吃會（現代料理／飲品 ' + modernFood(S) + '／5）', () => story(() => feast(S)), !feastOk(S)));
+  if (st === 'c4_fight') body.append(btn('📜 帶同伴去守店！', () => { closeSheet(); setTimeout(() => c4Choose(th), 0); }));
+  if (st === 'c5_case') body.append(btn('📜 繳 5 貫保證金，請鎮長寫信（好感 ' + npc(S, 'mayor').aff + '／40）', () => story(() => caseWin(S)), !caseOk(S)));
   body.append(h('h3', {}, '委託'), h('p', { class: 'pr' }, '每天都有新的委託，完成能拿報酬，也會提高聲望（目前 ' + S.rep + '：鎮上的人越信任妳，店裡客人越多）。'));
   list.forEach((q, i) => {
     const have = S.bag[q.k] || 0;
@@ -66,9 +72,31 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
   body.append(h('h3', {}, '地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）'));
   for (const k of Object.keys(DEEDS)) {
     const d = DEEDS[k], own = S.deeds[k];
-    body.append(row((own ? '🏮 ' : '') + k, (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租 ' + d.rent + ' 文',
-      ...(own ? [] : [btn('收購', () => { if (buyDeed(S, k)) { toast(DEED_SAY[k]); g.updateHud(); g.save(); } redraw(); }, S.money < d.price)])));
+    body.append(row((own ? '🏮 ' : '') + DEED_NAME[k], (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租 ' + d.rent + ' 文',
+      ...(own ? [] : [btn('收購', () => {
+        if (deedWait(S)) { toast('程婉：「最後一張先等等……錢家母女的事還沒了結，我不想趁人之危。」', 4500); return; }
+        if (!buyDeed(S, k)) { redraw(); return; }
+        g.updateHud(); g.save(); banner('🏮 收購地契！' + DEED_NAME[k] + '歸妳了');
+        const e = afterDeed(S);
+        if (e) { closeSheet(); setTimeout(() => th.runStory(e, () => toast(DEED_SAY[k])), 0); } else { toast(DEED_SAY[k]); redraw(); }
+      }, S.money < d.price)])));
   }
+}
+
+const DEED_NAME: Record<string, string> = { seed: '青禾種子鋪', ranch: '牧歌商行', carpenter: '公輸木匠鋪', tavern: '醉月酒館', black: '黑街', casino: '金骰坊', courtesan: '香凝閣' };
+/* 第四章：帶誰去守店 */
+export function c4Choose(g: TownHost) {
+  const S = g.S, body = h('div', {}, h('p', {}, '挑一位陪妳去，守店的人好感 +15。每個人的打法都不一樣。'));
+  sheet('帶誰去守店？', body, [...c4Ids(S).map((id) => ({ text: nm(id), onClick: () => { const e = c4Fight(S, id); if (e) setTimeout(() => g.runStory(e), 0); } })), { text: '再想想', cls: 'ghost' }]);
+}
+/* 📒 任務簿：主線、今日委託、走過的路 */
+export function questBook(g: Host) {
+  const S = g.S, body = h('div'), goal = storyGoal(S), list = ensureQuests(S), past = storyLogOf(S).slice().reverse();
+  body.append(h('h3', {}, '📜 主線'), h('p', {}, goal || '目前沒有主線任務，好好過日子吧。'));
+  body.append(h('h3', {}, '📋 今日委託'), h('p', { class: 'pr' }, '到鎮長府交付，報酬＋聲望（目前 ' + S.rep + '）。'));
+  for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
+  if (past.length) body.append(h('h3', {}, '走過的路'), ...past.map((t) => h('p', { class: 'pr' }, '✔ ' + t)));
+  sheet('📒 任務簿', body, [{ text: '關閉', cls: 'ghost' }]);
 }
 
 /* ---------- 金骰坊 ---------- */
@@ -135,6 +163,7 @@ export function clinicShop(g: Host) {
 export function tavern(g: Host) {
   const S = g.S;
   live('醉月酒館', (body, redraw) => {
+    if (stepOf(S) === 'c1_food') body.append(btn('📜 把吃的交給燕紅綾（魚 ' + fishCount(S) + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）', () => { const e = c1Feed(S); if (e) { closeSheet(); setTimeout(() => (g as TownHost).runStory(e), 0); } }, !c1FeedOk(S)));
     haggleRow(g, 'tavern', false, () => tavern(g), body);
     const meal = Math.round(80 * (1 - dealRate(S, 'tavern')));
     body.append(row('家常飯菜', meal + ' 文・體力 +40', btn('點一份', () => { if (!refresh(S, meal, 40)) { toast('錢不夠'); return; } g.updateHud(); toast('熱騰騰的飯菜下肚，體力 +40。隔壁桌在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
@@ -167,11 +196,13 @@ function meatStall(g: Host) {
 export function lot(g: Host, id: string) {
   const S = g.S, L = LOTS[id];
   if (!S.shops[id]) {
-    const lock = lotLocked(S);
+    const lock = lotLocked(S, id);
     const body = h('div', {}, h('p', {}, L.name + '（待售）：鋪面大小 ' + Math.round(L.size * 100) + '%・最多放 ' + shopCap(id) + ' 件貨。買下來就能開店，每天早上自動結算收入。'),
       h('p', {}, '售價 ' + moneyText(L.price) + '，手上有 ' + moneyText(S.money) + '。'), ...(lock ? [h('p', { class: 'pr' }, lock)] : []));
+    const cred = lotCredit(S, id);
+    if (cred) body.append(h('p', { class: 'pr' }, '鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。'));
     sheet(L.name, body, [
-      { text: '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner('🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id), 0); } },
+      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner('🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
       { text: '離開', cls: 'ghost' }
     ]);
     return;
@@ -195,12 +226,12 @@ export function lot(g: Host, id: string) {
     body.append(btn('改店種', () => { closeSheet(); setTimeout(() => pickType(g, id), 0); }));
   });
 }
-function pickType(g: Host, id: string) {
+function pickType(g: Host, id: string, first = false) {
   const S = g.S, body = h('div');
   for (const t of Object.keys(SHOP_TYPES) as ShopType[]) {
     const T = SHOP_TYPES[t];
     body.append(row(T.ic + ' ' + T.name, '收' + T.kinds.map((k) => KIND_NAME[k]).join('、') + '・每天約 ' + T.base + ' 位客人起跳',
-      btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); setTimeout(() => lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
+      btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = first ? shopOpened(S) : null; setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
   }
   sheet('要開什麼店？', body, [{ text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
 }

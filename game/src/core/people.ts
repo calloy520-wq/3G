@@ -12,12 +12,13 @@ import { mayor } from '../data/talk/mayor';
 import { ranch } from '../data/talk/ranch';
 import { smith } from '../data/talk/smith';
 import { tavern } from '../data/talk/tavern';
+import { LATER } from '../data/talk/later';
 import { STAGE_AT, type CharTalk, type Choice, type Line, type Slot, type Stage } from '../data/talk/types';
 import { seasonOf, weatherOf } from './calendar';
 import { hash } from './rng';
 import type { GameState, NpcState } from './state';
 
-export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue, mayor, carpenter, smith, ranch, tavern };
+export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue, mayor, carpenter, smith, ranch, tavern, ...LATER };
 
 /* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–22；晚上 10 點後都回家了 */
 export interface Spot { map: string; x: number; y: number; }
@@ -31,8 +32,21 @@ export const SCHEDULE: Record<string, Partial<Record<Slot, Spot>>> = {
   carpenter: { morning: { map: 'village', x: 46, y: 12 }, day: { map: 'village', x: 46, y: 12 }, evening: { map: 'village', x: 46, y: 12 } },
   smith: { morning: { map: 'village', x: 37, y: 12 }, day: { map: 'village', x: 37, y: 12 }, evening: { map: 'village', x: 37, y: 12 } },
   tavern: { morning: { map: 'village', x: 3, y: 21 }, day: { map: 'village', x: 3, y: 21 }, evening: { map: 'village', x: 2, y: 21 } },
-  ranch: { morning: { map: 'village', x: 10, y: 12 }, day: { map: 'village', x: 10, y: 12 }, evening: { map: 'village', x: 10, y: 12 } }
+  ranch: { morning: { map: 'village', x: 10, y: 12 }, day: { map: 'village', x: 10, y: 12 }, evening: { map: 'village', x: 10, y: 12 } },
+  /* 第二批 */
+  scar: { morning: { map: 'village', x: 24, y: 13 }, day: { map: 'village', x: 28, y: 22 }, evening: { map: 'village', x: 5, y: 21 } },
+  casino: { morning: { map: 'village', x: 18, y: 13 }, day: { map: 'village', x: 20, y: 21 }, evening: { map: 'village', x: 20, y: 21 } },
+  black: { day: { map: 'village', x: 55, y: 21 }, evening: { map: 'village', x: 55, y: 21 } },
+  xiaotao: { morning: { map: 'village', x: 30, y: 13 }, day: { map: 'village', x: 45, y: 21 }, evening: { map: 'village', x: 46, y: 21 } },
+  xiangning: { day: { map: 'village', x: 34, y: 13 }, evening: { map: 'village', x: 48, y: 21 } },
+  meier: { morning: { map: 'village', x: 42, y: 13 }, day: { map: 'village', x: 35, y: 12 }, evening: { map: 'village', x: 49, y: 21 } },
+  lengyue: { morning: { map: 'village', x: 50, y: 13 }, day: { map: 'village', x: 52, y: 13 }, evening: { map: 'village', x: 44, y: 21 } },
+  madam: { evening: { map: 'village', x: 50, y: 21 } },
+  qianmom: { morning: { map: 'village', x: 33, y: 11 }, day: { map: 'village', x: 33, y: 13 }, evening: { map: 'village', x: 25, y: 12 } },
+  qiandau: { morning: { map: 'village', x: 22, y: 13 }, day: { map: 'village', x: 25, y: 17 }, evening: { map: 'village', x: 23, y: 12 } }
 };
+/* 錢家母女：黃金樓查封後住在酒館（帳房、跑堂） */
+const QIAN_TAVERN: Record<string, Spot> = { qianmom: { map: 'village', x: 2, y: 22 }, qiandau: { map: 'village', x: 6, y: 22 } };
 
 export function slotOf(min: number): Slot | null { return min < 11 * 60 ? 'morning' : min < 17 * 60 ? 'day' : min < 22 * 60 ? 'evening' : null; }
 export const castOf = (id: string) => CAST.find((c) => c.id === id)!;
@@ -45,13 +59,22 @@ export function peopleHere(S: GameState): { id: string; x: number; y: number }[]
   const slot = slotOf(S.minutes); if (!slot) return [];
   const out: { id: string; x: number; y: number }[] = [];
   for (const c of CAST) {
-    if (c.tier === 'later' || c.debut > S.day) continue;
-    const sp = SCHEDULE[c.id]?.[slot];
+    if (!isOut(S, c.id)) continue;
+    const sp = S.story.qianFell && QIAN_TAVERN[c.id] ? QIAN_TAVERN[c.id] : SCHEDULE[c.id]?.[slot];
     if (sp && sp.map === S.map) out.push({ id: c.id, x: sp.x, y: sp.y });
   }
   return out;
 }
 
+/* 這個人出場了沒：第一批照天數；狄三娘第一章後、錢家母女第三章後（第五章查封後先消失，支線後在酒館） */
+export function isOut(S: GameState, id: string): boolean {
+  const c = castOf(id); if (!c) return false;
+  if (c.debut > 0) return c.debut <= S.day;
+  const step = S.story.step || 0;
+  if (id === 'scar') return step >= 3;
+  if (id === 'qianmom' || id === 'qiandau') return (step >= 7 && step < 11) || !!S.story.qianFell;
+  return c.debut <= S.day;
+}
 /* 把 {名}、{稱} 換掉 */
 export function fill(S: GameState, id: string, text: string): string {
   const T = TALK[id];
