@@ -5,6 +5,7 @@ import { itemName } from '../data/items';
 import { LOOKS, type LookId } from '../data/looks';
 import { DECOR } from '../data/nature';
 import { HANDCRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
+import { DRAMA } from '../data/drama';
 import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
@@ -19,8 +20,10 @@ import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
   VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
-  hagChance, haggleEnd, haggleMax, haggleMove, haggleMoves, haggleOver, haggledToday, loanLeft, loanOpts, refresh, repayLoan, rollDice, rumorOf, startHaggle, stallOpen, townPop, hasTech, type Haggle
+  hagChance, haggleEnd, haggleMax, haggleMove, haggleMoves, haggleOver, haggledToday, loanLeft, loanOpts, refresh, repayLoan, rollDice, rumorOf, startHaggle, stallOpen, townPop, hasTech, type Haggle,
+  addRep
 } from '../core/town';
+import type { GameState } from '../core/state';
 import { buyDecor, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeRecipe, researchNeed, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
@@ -282,6 +285,12 @@ export function craftBook(g: Host) {
   });
 }
 
+/* 短劇打賭贏了：錢＋聲望（研究當下就入帳，存檔才一致） */
+function winBet(S: GameState, k: string): string {
+  const b = DRAMA[k]?.bet; if (!b) return '';
+  S.money += b.money; addRep(S, b.rep);
+  return '\n🏆 ' + b.text + '：+' + moneyText(b.money) + '、聲望 +' + b.rep;
+}
 /* ---------- 研究台：穿越者筆記（灶台旁） ---------- */
 export function research(g: TownHost) {
   const S = g.S;
@@ -294,8 +303,8 @@ export function research(g: TownHost) {
       body.append(row(h('span', {}, icon('m_' + k), r.name), researchNeed(S, r, nm(r.by)) + '・' + moneyText(r.cost) + '・賣 ' + GOODS['m_' + k].sell,
         btn('研究', () => {
           if (!learnRecipe(S, k)) { toast('還不行'); return; }
-          g.updateHud(); g.save(); closeSheet();
-          g.playScene(RESEARCH_SCENE[k] || [], () => { banner('💡 穿越者的知識！學會了「' + r.name + '」'); research(g); });
+          const won = winBet(S, k); g.updateHud(); g.save(); closeSheet();
+          g.playScene(DRAMA[k]?.lines || RESEARCH_SCENE[k] || [], () => { banner('💡 穿越者的知識！學會了「' + r.name + '」' + won); research(g); });
         }, !researchOk(S, r) || S.money < r.cost)));
     }
     body.append(h('h3', {}, '發明'));
@@ -305,8 +314,8 @@ export function research(g: TownHost) {
       body.append(row(t.name, t.desc + '・' + researchNeed(S, t, nm(t.by)) + '・' + moneyText(t.cost) + (t.mat ? '・' + need(S, t.mat) : ''),
         btn('發明', () => {
           const e = inventTech(S, k); if (e) { toast(e); return; }
-          g.updateHud(); g.save(); closeSheet();
-          g.playScene(RESEARCH_SCENE[k] || [], () => { banner('⚙️ 發明成功！' + t.name); g.rebuild(); research(g); });
+          const won = winBet(S, k); g.updateHud(); g.save(); closeSheet();
+          g.playScene(DRAMA[k]?.lines || RESEARCH_SCENE[k] || [], () => { banner('⚙️ 發明成功！' + t.name + won); g.rebuild(); research(g); });
         }, !researchOk(S, t) || S.money < t.cost || (!!t.mat && !canMake(S, t.mat)))));
     }
     void redraw;

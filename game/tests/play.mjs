@@ -146,6 +146,15 @@ await page.locator('#sheet .item', { hasText: '荷包蛋' }).getByText('全做')
 ok(await G(() => window.__farm.S.bag.h_fegg === 2), '灶台做了 2 份荷包蛋');
 await shot('14-kitchen');
 await page.getByRole('button', { name: '離開' }).click();
+const dm0 = await G(() => { const f = window.__farm; f.S.money = Math.max(f.S.money, 2000); f.S.npc.ranch = { ...(f.S.npc.ranch || {}), met: true, aff: 10, talkDay: 0, giftDay: 0, seen: [] }; return f.S.money; });
+await page.evaluate(() => window.__farm.tapTile(5, 1)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+await page.getByRole('button', { name: /研究台/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('穿越者筆記'));
+await page.locator('#sheet button', { hasText: /^研究$/ }).first().click();
+await page.waitForSelector('#talk:not([hidden])');
+ok((await page.locator('#talk .nm').textContent()).includes('黃金樓帳房'), '發明短劇：帳房當眾唱衰'); await shot('14b-drama');
+for (let i = 0; i < 20 && await page.locator('#talk').isVisible(); i++) await page.locator('#talk').click();
+ok(await G(() => window.__farm.S.recipes.includes('popcorn')) && (await G(() => window.__farm.S.money)) === dm0 - 500 + 300, '打賭贏了：錢入帳');
+await G(() => { const s = document.getElementById('sheet'); if (!s.hidden) s.querySelector('.btns button:last-child').click(); });
 
 /* 第 4 段：委託、開店、骰寶、肉攤、合成書、布置 */
 const closeAll = () => G(() => { const s = document.getElementById('sheet'); if (!s.hidden) s.querySelector('.btns button:last-child').click(); });
