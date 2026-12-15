@@ -94,4 +94,12 @@ describe('新手上門', () => {
     expect(Object.values(S.plots).filter((p) => p.till).length).toBeGreaterThanOrEqual(6); expect(npc(S, 'hongling').met).toBe(true);
     expect(debutToday(S)).toBeNull(); S.day = 20; expect(debutToday(S)).toBeNull();
   });
+  it('第一天自己種好的格子不算：紅綾另外翻 6 塊新田，青禾給 6 包青菜種子', () => {
+    const S = newGame('a', 'player', 1);
+    for (let y = 9; y <= 11; y++) for (let x = 3; x <= 5; x++) Object.assign(S.plots[y * 40 + x], { till: true, crop: 'cabbage', wet: true });
+    const before = Object.values(S.plots).filter((p) => p.till).length, seeds = S.bag.seed_cabbage || 0;
+    S.day = 2; debutDone(S, debutToday(S)!);
+    expect(Object.values(S.plots).filter((p) => p.till).length).toBe(before + 6);
+    expect(S.bag.seed_cabbage).toBe(seeds + 6);
+  });
 });

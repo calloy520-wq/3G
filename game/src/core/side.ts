@@ -203,16 +203,23 @@ export function bedMorning(S: GameState, passedOut: boolean): string[] {
 
 /* ---------- 新手前兩週：早上有人上門（一天最多一段，晚了隔天補） ---------- */
 import { DEBUT, type DebutScene } from '../data/debut';
-import { idx } from '../world/farmMap';
+import { FIELD, idx, isField } from '../world/farmMap';
 export function debutToday(S: GameState): DebutScene | null {
   return DEBUT.find((d) => d.day <= S.day && S.day - d.day <= 2 && !S.story['deb_' + d.key]) || null;
 }
 export function debutDone(S: GameState, d: DebutScene): string {
   S.story['deb_' + d.key] = S.day;
   for (const id of d.ids) { const N = npc(S, id); if (!N.met) { N.met = true; N.aff = Math.max(N.aff, 2); } }
-  if (d.key === 'seed') {   /* 燕紅綾「練槍」順手翻好的六塊田 */
-    for (let y = 9; y <= 10; y++) for (let x = 3; x <= 5; x++) { const k = idx(x, y); delete S.debris[k]; const p = S.plots[k]; if (p) p.till = true; else S.plots[k] = { till: true, wet: false, grown: 0 }; }
-    return '燕紅綾翻好了 6 塊田';
+  if (d.key === 'seed') {   /* 燕紅綾「練槍」順手翻好的六塊田：挑還沒動過的格子（玩家第一天可能已經自己種了） */
+    let n = 0;
+    for (let y = FIELD.y0; y <= FIELD.y1 && n < 6; y++) for (let x = FIELD.x0; x <= FIELD.x1 && n < 6; x++) {
+      if (!isField(x, y)) continue;
+      const k = idx(x, y), p = S.plots[k];
+      if (p && (p.till || p.crop)) continue;
+      delete S.debris[k]; if (p) p.till = true; else S.plots[k] = { till: true, wet: false, grown: 0 }; n++;
+    }
+    addItem(S, 'seed_cabbage', 6);   /* 青禾：「鎮長說給五包……多的一包妳就收著吧」 */
+    return (n ? '燕紅綾翻好了 ' + n + ' 塊田・' : '') + '青菜種子 ×6';
   }
   if (d.key === 'tavern') { addItem(S, 'f_niangao', 2); return '年糕 ×2（背簍點一下能吃，體力 +35）'; }
   if (d.key === 'doctor') { addItem(S, 'herb', 2); return '藥草 ×2'; }

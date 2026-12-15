@@ -110,7 +110,11 @@ export function propose(S: GameState, id: string): { lines: { who: string; t: st
   const N = npc(S, id); N.married = true; N.wedDay = S.day;
   const live = SHOPKEEPERS.includes(id) ? nm(id) + '白天照常顧店，晚上回家。' : id === 'madam' ? '香凝閣的帳交給小桃管，溫晚棠白天照常在後樓，晚上回家。' : nm(id) + '搬進妳家了。';
   const pre = id === 'madam' ? MADAM_WED : [];
-  return { lines: [...pre, { who: id, t: WED[id].yes }], text: live + '\n婚後加成：' + WED[id].bonus + '。' };
+  const feast = [
+    { who: 'narr', title: '成親', t: '挑了個好日子，院子裡掛滿紅綢。鎮上的人擠得水洩不通，起鬨著要新人喝交杯酒。' },
+    { who: 'narr', t: nm(id) + '紅著臉舉起酒杯，輕輕碰了碰妳的杯子。紅燭一直燒到天亮。' }
+  ];
+  return { lines: [...pre, { who: id, t: WED[id].yes }, ...feast], text: live + '\n婚後加成：' + WED[id].bonus + '。' };
 }
 
 /* ---------- 農場幫手 ---------- */
