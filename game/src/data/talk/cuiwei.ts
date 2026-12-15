@@ -78,6 +78,6 @@ export const cuiwei: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['cucumber'], like: ['corn', 'cabbage', 'rice'], hate: [] },
+  gifts: { love: ['cucumber', 'h_jam'], like: ['corn', 'cabbage', 'rice'], hate: [] },
   giftLines: { love: '胡瓜！脆脆的！我現在就要吃！', like: '喔！給我的嗎？謝謝妳！', normal: '嘿嘿，謝啦！', hate: '唔……這個不能吃耶。' }
 };

@@ -86,6 +86,6 @@ export const hongling: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['eggplant'], like: ['corn', 'wheat', 'rice'], hate: [] },
+  gifts: { love: ['eggplant', 'h_roastc'], like: ['corn', 'wheat', 'rice'], hate: [] },
   giftLines: { love: '茄子！妳怎麼知道我愛吃這個？……今晚烤了，分妳一半。', like: '給我的？……行，收下了。謝啦。', normal: '嗯？喔，謝了。', hate: '這個……妳自己留著吧。' }
 };

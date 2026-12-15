@@ -7,12 +7,17 @@ import { hongling } from '../data/talk/hongling';
 import { MINOR } from '../data/talk/minor';
 import { seed } from '../data/talk/seed';
 import { xue } from '../data/talk/xue';
+import { carpenter } from '../data/talk/carpenter';
+import { mayor } from '../data/talk/mayor';
+import { ranch } from '../data/talk/ranch';
+import { smith } from '../data/talk/smith';
+import { tavern } from '../data/talk/tavern';
 import { STAGE_AT, type CharTalk, type Choice, type Line, type Slot, type Stage } from '../data/talk/types';
 import { seasonOf, weatherOf } from './calendar';
 import { hash } from './rng';
 import type { GameState, NpcState } from './state';
 
-export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue };
+export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue, mayor, carpenter, smith, ranch, tavern };
 
 /* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–22；晚上 10 點後都回家了 */
 export interface Spot { map: string; x: number; y: number; }

@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { CAST } from '../src/data/cast';
 import { GOODS } from '../src/data/goods';
 import { LATER } from '../src/data/talk/later';
+import { TALK } from '../src/core/people';
 import type { Line, Slot, Stage } from '../src/data/talk/types';
 
 const STAGES: Stage[] = ['new', 'friend', 'close', 'lover'];
 const SLOTS: Slot[] = ['morning', 'day', 'evening'];
 const WHO = new Set(['me', 'narr', ...CAST.map((c) => c.id)]);
 
-describe('之後登場的 10 位角色台詞', () => {
+describe('全部 20 位角色台詞', () => {
   it('剛好是名單上 tier=later 的那 10 位', () => {
     expect(Object.keys(LATER).sort()).toEqual(CAST.filter((c) => c.tier === 'later').map((c) => c.id).sort());
   });
-  for (const [id, T] of Object.entries(LATER)) {
+  for (const [id, T] of Object.entries({ ...TALK, ...LATER })) {
     describe(id, () => {
       const all: Line[] = [...T.intro, ...T.daily, ...T.choices.flatMap((c) => [...c.q, ...c.opts.flatMap((o) => o.reply)]), ...T.events.flatMap((e) => e.lines)];
       it('每個好感階段、每個時段，平常日（不靠天氣季節）都有話可說', () => {

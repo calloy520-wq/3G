@@ -17,6 +17,7 @@ export const doctor: CharTalk = {
     { t: '妳的手上有繭了。……種田辛苦吧，晚上用熱水泡一泡喔。', stage: ['new', 'friend'] },
     { t: '曬藥要看天，今天太陽好，我一早就搬出來了。', weather: ['sun'], slot: ['morning', 'day'] },
     { t: '下雨天藥材會受潮，我得一直顧著。……今天真不想出門呀。', weather: ['rain'] },
+    { t: '下雪了。雪天裡病人少，我就窩在爐邊把藥方抄一遍。……妳手好冰，過來烤烤火。', weather: ['snow'] },
     { t: '天冷了，別穿那麼少出門。染了風寒我可不管妳。……騙妳的，會管。', season: [3], mood: 'shy' },
     { t: '夏天容易中暑，田裡做事要記得喝水喔。', season: [1] },
     { t: '太晚了，妳怎麼還在外面？快回去睡覺。', slot: ['evening'], mood: 'angry' },
@@ -80,6 +81,6 @@ export const doctor: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['tea'], like: ['cabbage', 'radish', 'taro'], hate: [] },
+  gifts: { love: ['tea', 'herb'], like: ['cabbage', 'radish', 'taro'], hate: [] },
   giftLines: { love: '茶葉……是自己種的？謝謝妳，我會好好泡。', like: '謝謝。……妳最近有好好休息吧？', normal: '謝謝妳喔。', hate: '這個……還是妳留著吧。' }
 };
