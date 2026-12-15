@@ -32,10 +32,10 @@ describe('節慶：日子', () => {
     expect(Array.from({ length: 120 }, (_, i) => festToday(G(i + 1))).filter(Boolean).length).toBe(7);
   });
   it('節慶前三天有提醒', () => {
-    expect(festSoon(G(12))).toBe('再過 3 天就是元宵燈會（正月十五）。');
+    expect(festSoon(G(12))).toBe('再過 3 天就是元宵燈會（春 15 日）。');
     expect(festSoon(G(14))).toContain('再過 1 天');
     expect(festSoon(G(11))).toBe(''); expect(festSoon(G(15))).toBe('');
-    expect(festSoon(G(117))).toBe('再過 3 天就是除夕（臘月三十）。');
+    expect(festSoon(G(117))).toBe('再過 3 天就是除夕（冬 30 日）。');
     expect([1, 10, 15, 20, 25, 30].map(dayName).join()).toBe('初一,初十,十五,二十,廿五,三十');
   });
   it('資料齊全：帶去的東西、邀約台詞、擺設圖都對得上', () => {
@@ -206,11 +206,11 @@ describe('節慶：早上的信和邀約', () => {
   it('邀約節慶前三天早上，好感 40 以上最熟的人來約；同一個節慶只約一次', () => {
     const S = G(12); meet(S, 'seed', 45); meet(S, 'mayor', 39);
     const out = festMorning(S, () => 0);
-    expect(out.find((t) => t.startsWith('💌'))).toBe('💌 蘇青禾來約妳：「元宵燈會那天……要不要一起逛逛？秤、秤又壞了呀，鋪子乾脆休息一天。」（正月十五晚上 6 點後到鎮上廣場的節慶攤赴約）');
+    expect(out.find((t) => t.startsWith('💌'))).toBe('💌 蘇青禾來約妳：「元宵燈會那天……要不要一起逛逛？秤、秤又壞了呀，鋪子乾脆休息一天。」（春 15 日晚上 6 點後到鎮上廣場的節慶攤赴約）');
     expect(out[out.length - 1]).toContain('再過 3 天就是元宵燈會');
     expect(S.festInv).toEqual({ key: 'lantern', id: 'seed', yr: 1 });
     expect(festInviteMorning(S, () => 0)).toBe('');
-    expect(festInvAhead(S)).toBe('💌 蘇青禾約妳元宵燈會（正月十五）一起過。');
+    expect(festInvAhead(S)).toBe('💌 蘇青禾約妳元宵燈會（春 15 日）一起過。');
     S.day = 15; expect(festInv(S)?.id).toBe('seed'); expect(festInvAhead(S)).toBe('');
     expect(festInviteMorning(G(12))).toBe('');                       /* 沒有夠熟的人 */
     const D = G(32); meet(D, 'seed', 90); expect(festInviteMorning(D)).toBe('');   /* 端午不約 */

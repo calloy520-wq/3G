@@ -10,7 +10,7 @@ import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
-import { answer, canGift, castOf, fill, give, giftables, npc, peopleHere, stageOf, talk, TALK } from './core/people';
+import { SCHEDULE, answer, canGift, castOf, fill, give, giftables, isOut, nextEvent, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
@@ -32,7 +32,7 @@ import * as T from './scenes/town';
 import { DECOR } from './data/nature';
 import { TECH_PROPS } from './data/recipes';
 import { LOTS, SHOP_TYPES, STALLS } from './data/town';
-import { isLot } from './world/villageMap';
+import { PLAZA, isLot } from './world/villageMap';
 import { pickDecor, placeDecor, decorAt } from './core/workshop';
 import { stallOpen } from './core/town';
 import { storyCheck, storyGoal, type StoryEv } from './core/story';
@@ -44,7 +44,7 @@ import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
 import { backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
-import { dexScan, duoDone, duoToday } from './core/memo';
+import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
 import { coupleScene, debutDone, debutToday, inSpring, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
@@ -233,6 +233,7 @@ export class Game implements SideHost {
     g.run?.();
   }
   farmAt(x: number, y: number) {
+    this.saveSoon();
     const r = actOn(this.S, x, y);
     if (r.tool === 'hoe' || r.tool === 'pick' || r.tool === 'axe') this.anim('hoe', 320);
     if (r.tool === 'can') this.anim('water', 380);
@@ -284,7 +285,7 @@ export class Game implements SideHost {
     if (w.to === 'village') {
       const e = storyCheck(this.S, 'village');
       if (e) setTimeout(() => this.runStory(e), 200);
-      else { const d = this.S.minutes < 21 * 60 ? duoToday(this.S) : null; if (d) { duoDone(this.S, d); setTimeout(() => this.playScene([{ title: '小劇情　' + d.title, t: '（' + d.ids.map((x) => castOf(x).name).join('、') + '）' }, ...d.lines.map(([who, t]) => ({ who, t }))], () => this.save()), 300); } }
+      else { const d = this.S.minutes < 21 * 60 ? duoToday(this.S) : null; if (d) { duoDone(this.S, d); memoNote(this.S, '看到' + d.ids.map((x) => castOf(x).name).join('和') + '「' + d.title + '」'); setTimeout(() => this.playScene([{ title: '小劇情　' + d.title, t: '（' + d.ids.map((x) => castOf(x).name).join('、') + '）' }, ...d.lines.map(([who, t]) => ({ who, t }))], () => this.save()), 300); } }
     }
   }
   openBuilding(id: string) {
@@ -307,6 +308,24 @@ export class Game implements SideHost {
     const b = this.M.buildings.find((b) => b.id === id);
     toast((b?.label || '') + '：下一版開放');
   }
+  /* 某人現在在哪（試玩 12-15：找不到人只能亂逛）：照實際會畫出來的位置推 */
+  whereNow(id: string): string {
+    const S = this.S, slot = slotOf(S.minutes);
+    if (inHand(S, id)) return '跟妳牽著手';
+    if (!isOut(S, id)) return '還沒出現在鎮上';
+    if (!slot) return '回家睡了';
+    if (spaVisitors(S).includes(id)) return '在妳家溫泉泡湯';
+    if (slot === 'evening' && married(S, id)) return '在家裡';
+    if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
+    const sp = (S.story.qianFell && (id === 'qianmom' || id === 'qiandau')) ? { map: 'village', x: id === 'qianmom' ? 2 : 6, y: 22 } : SCHEDULE[id]?.[slot];
+    if (!sp) return '不在外面';
+    const M = this.maps[sp.map]; if (!M) return '';
+    if (sp.map !== 'village') return M.name;
+    if (sp.x >= PLAZA.x0 && sp.x <= PLAZA.x1 && sp.y >= PLAZA.y0 && sp.y <= PLAZA.y1) return '桃源鎮・廣場';
+    let best = '', bd = 1e9;
+    for (const b of M.buildings) { const d = Math.hypot(b.front.x - sp.x, b.front.y - sp.y); if (d < bd) { bd = d; best = b.label; } }
+    return '桃源鎮・' + (bd <= 4 ? best + '一帶' : '街上');
+  }
   here(id: string) { return this.peopleAll().some((p) => p.id === id); }
   met(id: string) { return npc(this.S, id).met; }
   sleep(passedOut: boolean) {
@@ -322,7 +341,7 @@ export class Game implements SideHost {
     sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => {
       const e = storyCheck(this.S, 'morning');
       const d = debutToday(this.S);
-      if (d) { const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
+      if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
       if (e) setTimeout(() => this.runStory(e), 0);
       else if (this.festPending()) setTimeout(() => this.festHint(), 0);
     });
@@ -465,7 +484,11 @@ export class Game implements SideHost {
 
   /* ---------- 畫面 ---------- */
   hudCache = '';
+  /* 狀態一變（種田、買賣、吃東西…）3 秒後存一次（試玩 12-15：手機直接滑掉，最後一分鐘會沒存到） */
+  soonSave = 0;
+  saveSoon() { clearTimeout(this.soonSave); this.soonSave = window.setTimeout(() => { if (this.running) this.save(); }, 3000); }
   updateHud() {
+    this.saveSoon();
     const S = this.S, w = weatherOf(S.day);
     const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
@@ -569,7 +592,7 @@ export class Game implements SideHost {
   people(): Person[] {
     return this.peopleAll().map((p) => {
       const N = npc(this.S, p.id), T = TALK[p.id];
-      const mark = !N.met || (!!T && N.talkDay !== this.S.day && T.events.some((e) => N.aff >= e.aff && !N.seen.includes(e.id))) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
+      const mark = !N.met || (!!T && N.talkDay !== this.S.day && !!nextEvent(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
       return { ...p, img: chibi(p.id), name: castOf(p.id).name, mark };
     });
   }
@@ -595,6 +618,7 @@ export class Game implements SideHost {
     const before = npc(this.S, id).aff, r = talk(this.S, id);
     if (r.kind === 'lines') {
       const lines = r.lines.map((l) => this.said(id, l));
+      if (r.title) memoNote(this.S, '和' + castOf(id).name + '：' + r.title);
       if (r.title) lines.unshift({ name: '', img: null, t: '✦ ' + castOf(id).name + '・' + r.title + ' ✦' });
       play(lines.slice(0, -1), () => this.after(id, lines[lines.length - 1], () => this.gainToast(id, r.gain, before)));
     } else {
@@ -638,6 +662,7 @@ export class Game implements SideHost {
   /* 播一段主線：台詞 → 做完的獎勵 → 章節大圖 → 接下來要選的 */
   runStory(e: StoryEv, after?: () => void) {
     const fin = () => {
+      const tl = e.cg?.title || e.lines.find((l) => l.title)?.title; if (tl) memoNote(this.S, tl.replace(/\s+/g, ' '));
       e.done(); this.save(); this.updateHud();
       if (e.banner) banner(e.banner);
       const next = () => { if (e.next === 'c4choose') T.c4Choose(this); else after?.(); };

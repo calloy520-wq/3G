@@ -3,6 +3,7 @@ import { COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, 
 import { GOODS } from '../data/goods';
 import { CAST } from '../data/cast';
 import { DEBRIS, addItem, isRipe } from './farm';
+import { memoNote } from './memo';
 import { castOf, npc, TALK } from './people';
 import { addStat, st } from './skills';
 import { smithOpen } from './craft';
@@ -100,14 +101,14 @@ export function propose(S: GameState, id: string): { lines: { who: string; t: st
   S.ring = (S.ring || 0) - 1;
   if (c.couple) {
     const p = partnerOf(id), key = coupleKey(id), info = COUPLE_INFO[key];
-    for (const w of [id, p]) { const N = npc(S, w); N.married = true; N.wedDay = S.day; }
+    for (const w of [id, p]) { const N = npc(S, w); N.married = true; N.wedDay = S.day; } memoNote(S, '和' + castOf(id).name + '、' + castOf(p).name + '成親');
     const vows: [string, string][] = COUPLE_VOWS[key] || [[id, WED[id].yes], [p, WED[p].yes]];
     return {
       lines: [{ who: 'narr', title: '雙喜臨門', t: nm(id) + '與' + nm(p) }, ...vows.map(([who, t]) => ({ who, t })), { who: 'narr', t: '紅燭點了兩對。鎮上的人擠滿院子，說頭一回見到兩位新娘一起進門。' }],
       text: nm(id) + '和' + nm(p) + '一起搬進妳家了。\n婚後加成：' + WED[id].bonus + '；' + WED[p].bonus + '。\n兩人一起：' + info.bonus + '。'
     };
   }
-  const N = npc(S, id); N.married = true; N.wedDay = S.day;
+  const N = npc(S, id); N.married = true; N.wedDay = S.day; memoNote(S, '和' + castOf(id).name + '成親');
   const live = SHOPKEEPERS.includes(id) ? nm(id) + '白天照常顧店，晚上回家。' : id === 'madam' ? '香凝閣的帳交給小桃管，溫晚棠白天照常在後樓，晚上回家。' : nm(id) + '搬進妳家了。';
   const pre = id === 'madam' ? MADAM_WED : [];
   const feast = [

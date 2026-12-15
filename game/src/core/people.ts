@@ -88,6 +88,14 @@ export type TalkResult =
   | { kind: 'choice'; choice: Choice };
 
 /* 點了某人：第一次見面 → 介紹；好感到了 → 個人劇情；每天第一次 → 有時候問選擇題、不然講今天的話（好感 +2）；之後 → 短句 */
+/* 心事件：寫著傍晚、夜裡、月光的，只在下午五點以後演（試玩 12-15：早上七點演「天要黑了」很怪） */
+const NIGHT = /傍晚|黃昏|入夜|晚上|夜裡|夜色|深夜|月光|月下|天要黑/;
+export function eventAtNight(e: { lines: Line[] }) { return e.lines.slice(0, 2).some((l) => NIGHT.test(l.t)); }
+export function nextEvent(S: GameState, id: string) {
+  const T = TALK[id], N = npc(S, id); if (!T) return null;
+  const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id));
+  return ev && (!eventAtNight(ev) || S.minutes >= 17 * 60) ? ev : null;
+}
 export function talk(S: GameState, id: string): TalkResult {
   const N = npc(S, id), T = TALK[id], M = MINOR[id];
   if (!N.met) {
@@ -98,7 +106,7 @@ export function talk(S: GameState, id: string): TalkResult {
     const first = N.talkDay !== S.day; N.talkDay = S.day; if (first) addAff(S, id, 1);
     return { kind: 'lines', lines: [{ t: M.lines[Math.floor(hash(S.day, id.length * 7 + (first ? 0 : S.minutes)) * M.lines.length)] }], gain: first ? 1 : 0 };
   }
-  const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id));
+  const ev = nextEvent(S, id);
   if (ev && N.talkDay !== S.day) {
     N.seen.push(ev.id); N.talkDay = S.day; addAff(S, id, 5);
     return { kind: 'lines', lines: ev.lines, title: ev.title, gain: 5 };

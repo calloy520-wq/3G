@@ -6,6 +6,7 @@ import {
 } from '../data/fest';
 import { dateOf, moneyText, seasonOf, yearOf } from './calendar';
 import { maxEnergy } from './farm';
+import { memoNote } from './memo';
 import { addAff, castOf, isOut, npc } from './people';
 import type { GameState } from './state';
 
@@ -44,7 +45,7 @@ export function festDone(S: GameState, k: string): boolean { return (S.fest || {
 export function festMark(S: GameState, k: string): string {
   const yr = yearOf(S.day), f = festToday(S);
   (S.fest ||= {})[k] = yr; S.festUp ||= {};
-  if (f) (S.festGo ||= {})[f.key] = yr;   /* 今年有參加（錯過的話隔天會收到信） */
+  if (f) { (S.festGo ||= {})[f.key] = yr; memoNote(S, '過' + f.name); }   /* 今年有參加（錯過的話隔天會收到信） */
   if (f && !S.festUp[f.key]) { S.festUp[f.key] = 1; S.maxEnergy = maxEnergy(S); return '🎊 第一次參加' + f.name + '！沾沾喜氣，體力上限永久 +5（現在 ' + maxEnergy(S) + '）'; }
   return '';
 }

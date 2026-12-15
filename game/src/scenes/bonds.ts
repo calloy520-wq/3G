@@ -3,6 +3,7 @@ import { JOIN, JOIN_AFF, RING_PRICE, SHOPKEEPERS, SKILL_NAME, WED, WED_AFF, WORK
 import { canJoin, canWed, crewPts, heartText, isCrew, isHeartWed, join, partnerOf, propose, setWork, spouses, workOf } from '../core/bonds';
 import { isMgr } from '../core/business';
 import { castOf, npc } from '../core/people';
+import { CAST } from '../data/cast';
 import { STAGE_NAME } from '../data/talk/types';
 import { stageOf } from '../core/people';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
@@ -59,5 +60,10 @@ export function familyPanel(g: TownHost) {
     for (const id of crew) body.append(row(nm(id), isCrew(S, id) ? WORK_NAME[workOf(S, id)] + '・力氣 ' + crewPts(S, id) : '在店裡當掌櫃', btn('安排', () => { closeSheet(); setTimeout(() => bondPanel(g, id), 0); })));
   }
   if (!sp.length && !crew.length) body.append(h('p', {}, '還沒有同伴。多和鎮上的人聊天、送禮吧。'));
+  const met = CAST.filter((c) => S.npc[c.id]?.met);
+  if (met.length && g.whereNow) {
+    body.append(h('h3', {}, '📍 大家現在在哪'));
+    body.append(h('p', {}, met.map((c) => c.name + '：' + g.whereNow!(c.id)).join('\n')));
+  }
   sheet('💞 家人與同伴', body, [{ text: '關閉', cls: 'ghost' }]);
 }

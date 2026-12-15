@@ -15,7 +15,8 @@ export const FESTS: Record<FestKey, Fest> = {
 export const FEST_KEYS = Object.keys(FESTS) as FestKey[];
 export const MONTHS = ['正月', '五月', '八月', '臘月'];
 export function dayName(n: number): string { const D = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']; return n <= 10 ? '初' + D[n] : n < 20 ? '十' + D[n - 10] : n === 20 ? '二十' : n < 30 ? '廿' + D[n - 20] : '三十'; }
-export const festDateName = (f: Fest) => MONTHS[f.si] + dayName(f.day);
+/* 顯示遊戲日期「夏 20 日」（試玩 12-15：每季只對一個月名，寫「五月二十」會對不上） */
+export const festDateName = (f: Fest) => '春夏秋冬'[f.si] + ' ' + f.day + ' 日';
 
 /* 元宵燈謎：每題三個選項，ok 是答案的位置 */
 export interface Riddle { q: string; a: string[]; ok: number; }

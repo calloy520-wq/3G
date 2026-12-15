@@ -40,13 +40,15 @@ export const adultHens = (S: GameState) => S.animals.filter((a) => a.kind === 'c
 /* 越親的動物賣越好（好感每 20 點 +10%） */
 export const animalPrice = (a: Animal) => Math.round((ANIMAL_SELL[isChick(a) ? 'chick' : a.kind] || 0) * (1 + 0.1 * Math.floor(a.love / 20)));
 export function sellAnimal(S: GameState, id: string): number {
-  const a = S.animals.find((x) => x.id === id); if (!a) return 0;
+  const a = S.animals.find((x) => x.id === id); if (!a || isGift(a)) return 0;
   const p = animalPrice(a);
   S.animals = S.animals.filter((x) => x !== a); S.money += p; return p;
 }
+/* 秦牧歌送的見面禮「小花」：不能賣、不能宰（試玩 12-15） */
+export const isGift = (a: { id: string }) => a.id === 'a_hen1';
 /* 宰成肉：只有雞鴨豬羊牛 */
 export function butcher(S: GameState, id: string): string | null {
-  const a = S.animals.find((x) => x.id === id); if (!a || isChick(a)) return null;
+  const a = S.animals.find((x) => x.id === id); if (!a || isChick(a) || isGift(a)) return null;
   const m = MEAT_OF[a.kind]; if (!m) return null;
   S.animals = S.animals.filter((x) => x !== a); addItem(S, m[0], m[1]);
   return GOODS[m[0]].name + ' ×' + m[1];

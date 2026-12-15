@@ -206,11 +206,13 @@ await shot('18-fest');
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 同伴：燕紅綾加入後白天在農場自己走去澆水；選單看得到家人與同伴 */
-await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 50, joined: true, work: 'field', used: 0 }; S.minutes = 9 * 60; S.plots[12 * 40 + 10] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[12 * 40 + 10]; f.warp({ to: 'farm', x: 3, y: 5, name: '農場' }); });
-await page.waitForFunction(() => window.__farm.S.plots[12 * 40 + 10].wet, null, { timeout: 15000 }).catch(() => {});
-ok(await G(() => window.__farm.S.plots[12 * 40 + 10].wet && window.__farm.people().some((p) => p.id === 'hongling')), '同伴燕紅綾走到田裡把菜澆了');
+await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 50, joined: true, work: 'field', used: 0 }; S.minutes = 9 * 60; S.plots[11 * 40 + 9] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[11 * 40 + 9]; f.warp({ to: 'farm', x: 3, y: 5, name: '農場' }); });
+await page.waitForFunction(() => window.__farm.S.plots[11 * 40 + 9].wet, null, { timeout: 15000 }).catch(() => {});
+ok(await G(() => window.__farm.S.plots[11 * 40 + 9].wet && window.__farm.people().some((p) => p.id === 'hongling')), '同伴燕紅綾走到田裡把菜澆了');
 await shot('19-crew');
 await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: '💞 家人與同伴' }).click();
+await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('家人與同伴'));
+ok((await page.locator('#sheet .body').textContent()).includes('大家現在在哪'), '家人與同伴列出大家現在在哪'); await shot('20a-where');
 await page.getByRole('button', { name: '安排' }).first().click(); await page.waitForTimeout(200);
 ok((await page.locator('#sheet h2').textContent()).includes('燕紅綾'), '家人與同伴 → 安排工作打開關係面板');
 await shot('20-bond');

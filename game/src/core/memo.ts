@@ -10,14 +10,17 @@ const nm = (id: string) => castOf(id).name;
 
 /* ---------- 日記：睡覺時把今天寫下來（最多留 120 天） ---------- */
 const DIARY_STATS: [string, string, string][] = [['harvest', '收成', '株'], ['fish', '釣到', '條魚'], ['bugs', '抓到', '隻蟲'], ['cleared', '清了', '處雜物'], ['forage', '採集', '次'], ['cooked', '做了', '道菜'], ['quests', '交了', '件委託'], ['diceWins', '骰坊贏了', '把']];
+/* 今天發生的劇情：記一筆，睡覺時寫進日記（試玩 12-15：有劇情那天也寫「平平靜靜」） */
+export function memoNote(S: GameState, t: string) { const T = (S.today ||= []); if (!T.includes(t)) T.push(t); }
 export function diaryWrite(S: GameState, passedOut: boolean) {
   const parts: string[] = [], base = S.diarySnap || {};
+  const ev = S.today || []; S.today = [];
   for (const [k, verb, unit] of DIARY_STATS) { const d = (S.stats[k] || 0) - (base[k] || 0); if (d > 0) parts.push(verb + ' ' + d + ' ' + unit); }
   const earn = (S.stats.shipped || 0) + (S.stats.shopIncome || 0) - (base.shipped || 0) - (base.shopIncome || 0);
   if (earn > 0) parts.push('進帳 ' + earn + ' 文');
   const talked = CAST.filter((c) => S.npc[c.id]?.talkDay === S.day).map((c) => c.name);
   if (talked.length) parts.push('和' + talked.slice(0, 4).join('、') + (talked.length > 4 ? '等人' : '') + '說了話');
-  const text = parts.length ? parts.join('，') + '。' : '平平靜靜的一天。';
+  const text = (ev.length ? ev.join('；') + '。' : '') + (parts.length ? parts.join('，') + '。' : ev.length ? '' : '平平靜靜的一天。');
   S.diary = (S.diary || []).concat([{ day: S.day, text: text + (passedOut ? '（在外面睡著了）' : '') }]).slice(-120);
   S.diarySnap = { ...S.stats };
 }

@@ -6,6 +6,7 @@ import { LOOKS, type LookId } from '../data/looks';
 import { DECOR } from '../data/nature';
 import { HANDCRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA } from '../data/drama';
+import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
@@ -34,6 +35,7 @@ export interface TownHost extends Host {
   runStory(e: StoryEv, after?: () => void): void;
   startPlacing(k: string): void;
   jumpTo(map: string, x: number, y: number): void;
+  whereNow?(id: string): string;
 }
 const nm = (id: string) => castOf(id).name;
 const need = (S: Host['S'], r: Record<string, number>) => Object.keys(r).map((k) => itemName(k) + ' ' + (S.bag[k] || 0) + '／' + r[k]).join('、');
@@ -288,7 +290,7 @@ export function craftBook(g: Host) {
 /* 短劇打賭贏了：錢＋聲望（研究當下就入帳，存檔才一致） */
 function winBet(S: GameState, k: string): string {
   const b = DRAMA[k]?.bet; if (!b) return '';
-  S.money += b.money; addRep(S, b.rep);
+  S.money += b.money; addRep(S, b.rep); memoNote(S, '研究成功，' + b.text);
   return '\n🏆 ' + b.text + '：+' + moneyText(b.money) + '、聲望 +' + b.rep;
 }
 /* ---------- 研究台：穿越者筆記（灶台旁） ---------- */
