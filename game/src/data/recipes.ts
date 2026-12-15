@@ -2,6 +2,10 @@
 export interface Dish { name: string; need: Record<string, number>; sell: number; stam: number; tonic?: number; }
 /* 家常菜：家裡灶台隨時能做；成品代號 h_<key> */
 export const HOME_DISHES: Record<string, Dish> = {
+  /* 只用魚、菜就能做（剛開小吃攤還沒養雞時也有貨賣） */
+  greens: { name: '清炒青菜', need: { cabbage: 2 }, sell: 120, stam: 20 },
+  bfish: { name: '烤鯽魚', need: { fish_crucian: 1 }, sell: 75, stam: 20 },
+  fishrad: { name: '蘿蔔燉鯉魚', need: { fish_carp: 1, radish: 1 }, sell: 230, stam: 45 },
   fegg: { name: '荷包蛋', need: { egg: 1 }, sell: 80, stam: 20 },
   eggrice: { name: '蛋炒飯', need: { egg: 1, rice: 1 }, sell: 190, stam: 40 },
   eggpl: { name: '茄子炒蛋', need: { egg: 1, eggplant: 1 }, sell: 200, stam: 35 },

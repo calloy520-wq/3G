@@ -2,7 +2,7 @@ import { CROPS, type CropId } from './data/crops';
 import { GOODS } from './data/goods';
 import { GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
-import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { feedHome, releaseDuck, touchAnimal } from './core/animals';
 import { castLine, netR } from './core/craft';
@@ -360,15 +360,24 @@ export class Game implements SideHost {
     sheet('選種子', box, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 一鍵農事：小人自己一格一格走過去收成、澆水（她 12-15：不要瞬間完成）；再按一次或點地圖就停 */
-  job: { done: number; harvested: number; watered: number; refills: number } | null = null;
+  job: { done: number; harvested: number; sown: number; watered: number; refills: number } | null = null;
   autoTodo(): [number, number][] {
     const out: [number, number][] = [], S = this.S;
     if (S.map !== 'farm') return out;
+    const sow = !!this.autoSeed();
     for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
       const k = y * this.M.w + x, p = S.plots[k];
-      if (p.crop && !S.debris[k] && (isRipe(p) || (!p.wet && S.water > 0))) out.push([x, y]);
+      if (S.debris[k]) continue;
+      if (p.crop ? isRipe(p) || (!p.wet && S.water > 0) : p.till && sow) out.push([x, y]);
     }
     return out;
+  }
+  /* 一鍵農事順便播種（她 12-15 點頭）：翻好的空格種下目前選的種子；選的沒了就換背簍裡這季能種的 */
+  autoSeed(): CropId | null {
+    const S = this.S, ok = (c: CropId) => (S.bag['seed_' + c] || 0) > 0 && canPlantNow(S, c);
+    if (ok(S.seed)) return S.seed;
+    const c = (Object.keys(CROPS) as CropId[]).find(ok); if (c) S.seed = c;
+    return c || null;
   }
   /* 水壺空了、但還有作物沒澆：一鍵農事會自己走去井邊裝水再回來（一次工作最多跑 8 趟） */
   needRefill(): boolean {
@@ -379,8 +388,8 @@ export class Game implements SideHost {
   doAuto() {
     if (this.job) { this.stopJob('停下來了'); return; }
     if (this.S.map !== 'farm') { toast('回到自家農場才能一鍵農事'); return; }
-    if (!this.autoTodo().length && !this.needRefill()) { toast('沒有要收成、澆水的了（播種要自己點田）'); return; }
-    this.job = { done: 0, harvested: 0, watered: 0, refills: 0 };
+    if (!this.autoTodo().length && !this.needRefill()) { toast('沒有要收成、播種、澆水的了（雜物和翻土要自己點田）'); return; }
+    this.job = { done: 0, harvested: 0, sown: 0, watered: 0, refills: 0 };
     $('b-auto').textContent = '⏹ 停下';
     this.nextJob();
   }
@@ -389,6 +398,7 @@ export class Game implements SideHost {
     this.job = null; $('b-auto').textContent = '一鍵農事';
     const parts = [];
     if (j.harvested) parts.push('收成 ' + j.harvested + ' 株');
+    if (j.sown) parts.push('種了 ' + j.sown + ' 格');
     if (j.watered) parts.push('澆了 ' + j.watered + ' 格');
     const msg = (parts.length ? parts.join('、') + '。' : '') + why; if (msg) toast(msg);
   }
@@ -409,9 +419,9 @@ export class Game implements SideHost {
     const [x, y] = todo[0];
     this.goTo({ x, y, mode: 'near', run: () => {
       if (!this.job) return;
-      const k = y * this.M.w + x, p = this.S.plots[k], ripe = isRipe(p), r = actOn(this.S, x, y);
+      const k = y * this.M.w + x, p = this.S.plots[k], ripe = isRipe(p), empty = !p.crop, r = actOn(this.S, x, y);
       if (!r.ok) { this.stopJob(r.msg || '做不下去了'); this.updateHud(); return; }
-      if (ripe) this.job.harvested++; else { this.job.watered++; this.anim('water', 300); }
+      if (ripe) this.job.harvested++; else if (empty) this.job.sown++; else { this.job.watered++; this.anim('water', 300); }
       if (r.banner) banner(r.banner);
       this.updateHud();
       setTimeout(() => this.nextJob(), 150);

@@ -137,6 +137,11 @@ describe('第三段：野外、釣魚、灶台、賣東西', () => {
     S.bag.lobster = 1; S.bag.herb = 2; cook(S, 'lobtonic', false); eat(S, 'h_lobtonic');
     expect(S.tonic).toContain('h_lobtonic'); expect(maxEnergy(S)).toBe(105);
   });
+  it('只用魚、菜的家常菜：剛開小吃攤也有東西做', () => {
+    const S = G(); S.bag.cabbage = 4; S.bag.fish_crucian = 1; S.bag.fish_carp = 1; S.bag.radish = 1;
+    expect(cook(S, 'greens', true)).toBe(2); expect(cook(S, 'bfish', true)).toBe(1); expect(cook(S, 'fishrad', true)).toBe(1);
+    expect(S.bag.h_greens).toBe(2); expect(S.bag.h_bfish).toBe(1); expect(S.bag.h_fishrad).toBe(1);
+  });
   it('店家只收自己收的東西，「留幾個」不會被賣掉', () => {
     const S = G(); S.bag.cabbage = 5; S.bag.fish_carp = 2; S.bag.ore_iron = 1; S.keep.cabbage = 2;
     expect(buyerGoods(S, 'seed')).toEqual(['cabbage']); expect(buyerGoods(S, 'tavern')).toEqual(['fish_carp']);
