@@ -97,7 +97,7 @@ export function c4Fight(S: GameState, pick: string): StoryEv | null {
   L.splice(2, 0, { who: pal, mood: 'angry', t: sty[0] }, { who: 'narr', t: sty[1] });
   return { key: 'c4fight', lines: L, banner: '📜 第四章完成：聲望 +10・' + nm + '好感 +15',
     done: () => { go(S, 'c5_wait'); S.story.at = S.day + 3; S.story.guards = 1; addRep(S, 10); addAff(S, pal, 15); const N = npc(S, 'scar'); N.met = true; if (N.aff < 25) N.aff = 25; log(S, '第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘成了自己人'); },
-    cg: { img: C4_STYLE[pal] ? 'cg/ch4-' + pal + '.webp' : 'cg/ch4.webp', title: '月下一戰', text: nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。' } };
+    cg: { img: 'cg/ch4.webp', title: '月下一戰', text: nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。' } };
 }
 /* 第五章：繳保證金、鎮長寫信給州府 */
 export const caseOk = (S: GameState) => stepOf(S) === 'c5_case' && S.money >= 5000 && npc(S, 'mayor').aff >= 40;
