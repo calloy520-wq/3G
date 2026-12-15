@@ -2,7 +2,7 @@ import { CROPS, type CropId } from './data/crops';
 import { GOODS } from './data/goods';
 import { GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf } from './core/calendar';
-import { actOn, autoFarm, canMax, clearDebris, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { feedHome, releaseDuck, touchAnimal } from './core/animals';
 import { castLine, netR } from './core/craft';
@@ -15,7 +15,7 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { buildFarm, isField } from './world/farmMap';
+import { FIELD, buildFarm, isField } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { buildBeach, buildHill } from './world/wildMaps';
 import { buildBarn, buildCoop, buildHouse } from './world/interiors';
@@ -126,6 +126,7 @@ export class Game implements P.Host {
   onPointer = (e: PointerEvent) => {
     if (sheetOpen() || talking()) return;
     if (fishing()) { if (fishing()!.phase !== 'reel') { cancelFishing(); toast('收竿了'); } return; }
+    if (this.job) this.stopJob('停下來了');
     const V = this.view(), x = Math.floor((e.clientX + V.cx) / TS), y = Math.floor((e.clientY + V.cy) / TS);
     this.tapTile(x, y);
   };
@@ -257,7 +258,7 @@ export class Game implements P.Host {
   here(id: string) { return this.peopleAll().some((p) => p.id === id); }
   met(id: string) { return npc(this.S, id).met; }
   sleep(passedOut: boolean) {
-    this.route = []; this.goal = null; cancelFishing();
+    this.stopJob(''); this.route = []; this.goal = null; cancelFishing();
     const r = nextDay(this.S, passedOut);
     if (r.houseChanged) this.rebuild();
     this.A.fx = this.S.x; this.A.fy = this.S.y;
@@ -299,15 +300,51 @@ export class Game implements P.Host {
     }
     sheet('選種子', box, [{ text: '關閉', cls: 'ghost' }]);
   }
+  /* 一鍵農事：小人自己一格一格走過去收成、澆水（她 12-15：不要瞬間完成）；再按一次或點地圖就停 */
+  job: { done: number; harvested: number; watered: number } | null = null;
+  autoTodo(): [number, number][] {
+    const out: [number, number][] = [], S = this.S;
+    if (S.map !== 'farm') return out;
+    for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+      const k = y * this.M.w + x, p = S.plots[k];
+      if (p.crop && !S.debris[k] && (isRipe(p) || (!p.wet && S.water > 0))) out.push([x, y]);
+    }
+    return out;
+  }
   doAuto() {
-    const r = autoFarm(this.S);
+    if (this.job) { this.stopJob('停下來了'); return; }
+    if (this.S.map !== 'farm') { toast('回到自家農場才能一鍵農事'); return; }
+    if (!this.autoTodo().length) { toast(this.S.water <= 0 ? '水壺空了，去井邊裝水' : '田裡沒有要做的事'); return; }
+    this.job = { done: 0, harvested: 0, watered: 0 };
+    $('b-auto').textContent = '⏹ 停下';
+    this.nextJob();
+  }
+  stopJob(why: string) {
+    const j = this.job; if (!j) return;
+    this.job = null; $('b-auto').textContent = '一鍵農事';
     const parts = [];
-    if (r.harvested) parts.push('收成 ' + r.harvested + ' 株');
-    if (r.watered) parts.push('澆了 ' + r.watered + ' 格');
-    toast(parts.length ? parts.join('、') + (r.tired ? '，體力不夠了' : r.dry ? '，水壺空了' : '') : r.tired ? '體力不夠了' : r.dry ? '水壺空了，去井邊裝水' : '田裡沒有要做的事');
-    for (const b of r.banners) banner(b);
-    if (r.watered) this.anim('water', 500);
-    this.updateHud();
+    if (j.harvested) parts.push('收成 ' + j.harvested + ' 株');
+    if (j.watered) parts.push('澆了 ' + j.watered + ' 格');
+    const msg = (parts.length ? parts.join('、') + '。' : '') + why; if (msg) toast(msg);
+  }
+  nextJob() {
+    if (!this.job) return;
+    if (this.S.map !== 'farm') { this.stopJob('離開農場了'); return; }
+    if (++this.job.done > 400) { this.stopJob(''); return; }
+    const todo = this.autoTodo();
+    if (!todo.length) { this.stopJob(this.S.water <= 0 ? '水壺空了，去井邊裝水' : '田裡都弄好了'); return; }
+    const sx = this.S.x, sy = this.S.y;
+    todo.sort((a, b) => Math.abs(a[0] - sx) + Math.abs(a[1] - sy) - Math.abs(b[0] - sx) - Math.abs(b[1] - sy));
+    const [x, y] = todo[0];
+    this.goTo({ x, y, mode: 'near', run: () => {
+      if (!this.job) return;
+      const k = y * this.M.w + x, p = this.S.plots[k], ripe = isRipe(p), r = actOn(this.S, x, y);
+      if (!r.ok) { this.stopJob(r.msg || '做不下去了'); this.updateHud(); return; }
+      if (ripe) this.job.harvested++; else { this.job.watered++; this.anim('water', 300); }
+      if (r.banner) banner(r.banner);
+      this.updateHud();
+      setTimeout(() => this.nextJob(), 150);
+    } });
   }
   showMenu() {
     sheet('選單', this.S.name + '・' + dateText(this.S.day), [

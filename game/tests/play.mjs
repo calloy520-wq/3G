@@ -57,7 +57,11 @@ await shot('04-planted');
 await page.click('#b-bag'); ok(await page.locator('#sheet .item').count() > 0, '背簍打開有東西'); await page.click('#sheet .btns button');
 await page.click('#b-seed'); await page.locator('#sheet .item').nth(1).click();
 ok(await G(() => window.__farm.S.seed === 'radish'), '選種子換成蘿蔔');
+await G(() => { const f = window.__farm; f.S.energy = 100; f.S.water = 30; for (const x of [10, 13, 16]) { const k = 15 * 40 + x; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: 'cabbage', grown: 0 }); } });
 await page.click('#b-auto');
+ok(await G(() => [10, 13, 16].some((x) => !window.__farm.S.plots[15 * 40 + x].wet) && !!window.__farm.job), '一鍵農事不是瞬間完成：小人要走過去');
+await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
+ok(await G(() => [10, 13, 16].every((x) => window.__farm.S.plots[15 * 40 + x].wet)), '一鍵農事：小人一格一格走過去澆完了');
 
 /* 走進家裡、點床睡覺 */
 await page.evaluate(() => window.__farm.tapTile(3, 4)); await page.waitForFunction(() => window.__farm.S.map === 'house', null, { timeout: 15000 });
@@ -78,7 +82,7 @@ ok(await G(() => window.__farm.S.energy === 50), '熬到半夜 2 點倒下，第
 await page.click('#sheet .btns button');
 
 /* 進鎮上：走到北邊出口 → 換地圖 → 找青禾買種子、賣東西 → 鎮長府還錢 */
-await G(() => { const f = window.__farm; f.S.minutes = 9 * 60; f.S.bag.cabbage = 30; f.S.money = 3000; });
+await G(() => { const f = window.__farm; f.S.minutes = 9 * 60; f.S.bag.cabbage = 30; delete f.S.bag.herb; delete f.S.bag.radish; f.S.money = 3000; });
 await page.evaluate(() => window.__farm.tapTile(14, 0)); await page.waitForFunction(() => window.__farm.S.map === 'village', null, { timeout: 15000 });
 ok(true, '從農場北邊出口走進桃源鎮');
 await page.waitForTimeout(400); await shot('06-village');
@@ -97,7 +101,7 @@ const money0 = await G(() => window.__farm.S.money);
 await page.locator('#sheet .item').filter({ hasText: '青菜種子' }).getByText('買 5').click();
 ok(await G(() => window.__farm.S.money) === money0 - 100, '買 5 包青菜種子扣 100 文');
 await page.getByRole('button', { name: '全部賣掉' }).click();
-ok(await G(() => window.__farm.S.money) === money0 - 100 + 30 * 45, '30 顆青菜全賣 +1350 文');
+const m1 = await G(() => window.__farm.S.money); ok(m1 === money0 - 100 + 30 * 45, '30 顆青菜全賣 +1350 文（' + (m1 - money0 + 100) + '）');
 await page.getByRole('button', { name: '離開' }).click();
 await page.evaluate(() => window.__farm.openBuilding('mayor'));
 await page.waitForSelector('#sheet:not([hidden])');
