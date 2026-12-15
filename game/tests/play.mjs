@@ -74,12 +74,15 @@ await page.waitForFunction(() => window.__farm.S.day === 2);
 ok(await G(() => window.__farm.S.energy === 100 && window.__farm.S.minutes === 360), '睡覺換到第 2 天早上，體力回滿');
 await shot('05-morning');
 await page.click('#sheet .btns button');
+await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await shot('05-debut'); await clickThrough();
+ok(await G(() => !!window.__farm.S.story.deb_seed && window.__farm.S.npc.hongling.met), '第 2 天早上燕紅綾、蘇青禾上門');
 
 /* 時間流逝：快轉到半夜 2 點會倒下 */
 await G(() => { window.__farm.S.minutes = 26 * 60 - 1; });
 await page.waitForFunction(() => window.__farm.S.day === 3, null, { timeout: 5000 });
 ok(await G(() => window.__farm.S.energy === 50), '熬到半夜 2 點倒下，第 3 天體力只有一半');
 await page.click('#sheet .btns button');
+await page.waitForTimeout(300); await clickThrough();
 
 /* 進鎮上：走到北邊出口 → 換地圖 → 找青禾買種子、賣東西 → 鎮長府還錢 */
 await G(() => { const f = window.__farm; f.S.minutes = 9 * 60; f.S.bag.cabbage = 30; delete f.S.bag.herb; delete f.S.bag.radish; f.S.money = 3000; });
@@ -212,7 +215,17 @@ await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForSele
 await page.getByRole('button', { name: '挖', exact: true }).click(); await page.waitForTimeout(300);
 ok(await G(() => window.__farm.S.spring === 1), '挖好溫泉');
 await page.waitForTimeout(600); await shot('21-spring');
+await G(() => { const f = window.__farm, S = f.S; S.minutes = 19 * 60; for (const id of ['seed', 'cuiwei']) S.npc[id] = { ...(S.npc[id] || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 45 }; });
+await page.waitForTimeout(500);
+ok(await G(() => window.__farm.people().filter((p) => p.y > 19 && p.x >= 33).length >= 1), '傍晚有人來溫泉泡湯'); await shot('21b-spa-evening');
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+
+/* 回憶錄：日記、圖鑑 */
+await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: /回憶錄/ }).click();
+ok((await page.locator('#sheet .body').textContent()).includes('第'), '回憶錄打開看得到日記');
+await page.getByRole('button', { name: '📚 圖鑑' }).click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet .body').textContent()).includes('作物'), '圖鑑分類列得出來'); await shot('22-dex');
+await closeAll();
 
 /* 回標題、再讀檔 */
 await page.click('#b-menu'); await page.getByRole('button', { name: '回標題畫面' }).click();

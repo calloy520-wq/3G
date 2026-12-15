@@ -1,0 +1,63 @@
+/* 📔 回憶錄：日記、劇情回看、圖鑑 */
+import { CAST } from '../data/cast';
+import { GOODS } from '../data/goods';
+import { DUO } from '../data/duo';
+import { SIDE_Q, COUPLE_HEART, COUPLE_SIDE } from '../data/side';
+import { COUPLE_INFO } from '../data/bonds';
+import { TALK } from '../core/people';
+import { DEX_KINDS, dexHas, dexOf, dexScan } from '../core/memo';
+import { HALL_NAME, hallPlay } from '../core/side';
+import { dateText } from '../core/calendar';
+import { closeSheet, h, sheet } from '../ui/ui';
+import { btn, icon } from './places';
+import type { TownHost } from './town';
+
+type L = { who?: string; t: string; title?: string };
+let tab: 'diary' | 'replay' | 'dex' = 'diary';
+
+export function memoPanel(g: TownHost) {
+  const S = g.S; dexScan(S);
+  const body = h('div');
+  const tabs = h('div', { class: 'modes' }, ...([['diary', '📔 日記'], ['replay', '📖 劇情回看'], ['dex', '📚 圖鑑']] as const).map(([k, t]) => { const b = btn(t, () => { tab = k; closeSheet(); setTimeout(() => memoPanel(g), 0); }); if (tab === k) b.className = 'main'; return b; }));
+  body.append(tabs);
+  if (tab === 'diary') {
+    const D = (S.diary || []).slice().reverse();
+    if (!D.length) body.append(h('p', { class: 'pr' }, '睡一覺起來，日記就會記下今天做了什麼。'));
+    for (const d of D.slice(0, 60)) body.append(h('p', { class: 'pr' }, dateText(d.day) + '　' + d.text));
+  }
+  if (tab === 'replay') {
+    const play = (title: string, lines: L[]) => btn(title, () => { closeSheet(); setTimeout(() => g.playScene([{ title, t: '' } as L, ...lines].filter((l) => l.t || l.title), () => memoPanel(g)), 0); });
+    const toL = (a: [string, string][]) => a.map(([who, t]) => ({ who, t }));
+    let n = 0;
+    for (const c of CAST) {
+      const N = S.npc[c.id], T = TALK[c.id]; if (!N?.met || !T) continue;
+      const items: HTMLElement[] = [];
+      for (const e of T.events) if (N.seen.includes(e.id)) items.push(play(e.title, e.lines.map((l) => ({ ...l, who: l.who || c.id }))));
+      for (const k of [c.id, c.id + '_2']) if (S.side?.[k]?.done) items.push(play('🌸 ' + SIDE_Q[k].name, toL(SIDE_Q[k].lines)));
+      if (items.length) { body.append(h('h3', {}, c.name), h('div', { class: 'modes' }, ...items)); n += items.length; }
+    }
+    const pairs: HTMLElement[] = [];
+    for (const k of Object.keys(S.coupleH || {})) {
+      const H = S.coupleH![k], info = COUPLE_INFO[k];
+      if (H[60]) pairs.push(play(info.name + '・另一半', toL(COUPLE_HEART[k][60])));
+      if (H[80]) pairs.push(play(info.name + '・一起', toL(COUPLE_HEART[k][80])));
+      if (H.side) pairs.push(play(COUPLE_SIDE[k][0], toL(COUPLE_SIDE[k][1])));
+    }
+    for (const d of DUO) if (S.story['duo_' + d.key]) pairs.push(play(d.title, toL(d.lines)));
+    for (const k of Object.keys(S.hall || {})) { const sc = hallPlay(S, k, true); if (sc) pairs.push(play(HALL_NAME[k], sc.lines)); }
+    if (pairs.length) { body.append(h('h3', {}, '大家的故事'), h('div', { class: 'modes' }, ...pairs)); n += pairs.length; }
+    if (!n) body.append(h('p', { class: 'pr' }, '看過的個人劇情、心願、小劇情都會收在這裡，隨時可以重看。'));
+  }
+  if (tab === 'dex') {
+    let got = 0, all = 0;
+    for (const [kind, name] of DEX_KINDS) {
+      const ks = dexOf(kind); if (!ks.length) continue;
+      const have = ks.filter((k) => dexHas(S, k)); got += have.length; all += ks.length;
+      body.append(h('h3', {}, name + '（' + have.length + '／' + ks.length + '）'));
+      body.append(h('div', { class: 'dex' }, ...ks.map((k) => dexHas(S, k) ? h('span', { title: GOODS[k].name }, icon(k), h('small', {}, GOODS[k].name)) : h('span', {}, h('b', {}, '❓'), h('small', {}, '？？？')))));
+    }
+    body.prepend(h('p', { class: 'pr' }, '拿過的東西都會記在這裡：' + got + '／' + all + '。'));
+    body.prepend(tabs);
+  }
+  sheet('📔 回憶錄', body, [{ text: '關閉', cls: 'ghost' }]);
+}

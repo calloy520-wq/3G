@@ -85,3 +85,13 @@ describe('溫泉、睡前時光', () => {
     S.energy = 100; expect(bedMorning(S, false)[0]).toContain('司徒雪'); expect(S.energy).toBe(120);
   });
 });
+
+import { debutDone, debutToday } from '../src/core/side';
+describe('新手上門', () => {
+  it('第 2 天燕紅綾、蘇青禾上門，翻好 6 塊田；太晚就不補', () => {
+    const S = newGame('a', 'player', 1); expect(debutToday(S)).toBeNull();
+    S.day = 2; const d = debutToday(S)!; expect(d.key).toBe('seed'); debutDone(S, d);
+    expect(Object.values(S.plots).filter((p) => p.till).length).toBeGreaterThanOrEqual(6); expect(npc(S, 'hongling').met).toBe(true);
+    expect(debutToday(S)).toBeNull(); S.day = 20; expect(debutToday(S)).toBeNull();
+  });
+});

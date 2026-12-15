@@ -75,6 +75,8 @@ export interface GameState {
   hall?: Record<string, number>;
   spring?: number; spaDay?: number; spaN?: number;
   bedWith?: string[];
+  diarySnap?: Record<string, number>;   /* 日記：今天開始時的統計 */
+  dex?: Record<string, 1>;              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; with?: string; withDay?: number };
 }
 

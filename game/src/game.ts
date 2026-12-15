@@ -42,9 +42,11 @@ import { FEST_AT, FEST_PROP } from './data/fest';
 import { makeUp, married, walkers } from './core/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
+import { memoPanel } from './scenes/memo';
+import { dexScan, duoDone, duoToday } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
-import { coupleScene, inSpring, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { coupleScene, debutDone, debutToday, inSpring, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
 import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
 
@@ -271,7 +273,11 @@ export class Game implements SideHost {
     this.S.map = w.to as MapId; this.S.x = at.x; this.S.y = at.y;
     this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null; handArrive(at.x, at.y);
     toast(T.name);
-    if (w.to === 'village') { const e = storyCheck(this.S, 'village'); if (e) setTimeout(() => this.runStory(e), 200); }
+    if (w.to === 'village') {
+      const e = storyCheck(this.S, 'village');
+      if (e) setTimeout(() => this.runStory(e), 200);
+      else { const d = this.S.minutes < 21 * 60 ? duoToday(this.S) : null; if (d) { duoDone(this.S, d); setTimeout(() => this.playScene([{ title: '小劇情　' + d.title, t: '（' + d.ids.map((x) => castOf(x).name).join('、') + '）' }, ...d.lines.map(([who, t]) => ({ who, t }))], () => this.save()), 300); } }
+    }
   }
   openBuilding(id: string) {
     if (id === 'home' || id === 'coop' || id === 'barn') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
@@ -305,7 +311,12 @@ export class Game implements SideHost {
     const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.role.split('，')[0] + '的' + c.name + '，今天會出現在鎮上或田邊。');
     const fresh = sideScan(this.S).map((k) => '🌸 ' + castOf(k.split('_')[0]).name + '有個小心願：' + SIDE_Q[k].ask + '（任務簿）');
     const lines = r.lines.concat(news, festMorning(this.S), fresh);
-    sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => { const e = storyCheck(this.S, 'morning'); if (e) setTimeout(() => this.runStory(e), 0); });
+    sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => {
+      const e = storyCheck(this.S, 'morning');
+      const d = debutToday(this.S);
+      if (d) { const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
+      if (e) setTimeout(() => this.runStory(e), 0);
+    });
     this.updateHud();
   }
 
@@ -391,6 +402,7 @@ export class Game implements SideHost {
       { text: '🏮 節慶', onClick: () => { setTimeout(() => openFestival(this), 0); } },
       { text: '📒 任務簿', onClick: () => { setTimeout(() => T.questBook(this), 0); } },
       { text: '💞 家人與同伴', onClick: () => { setTimeout(() => familyPanel(this), 0); } },
+      { text: '📔 回憶錄（日記・劇情回看・圖鑑）', onClick: () => { setTimeout(() => memoPanel(this), 0); } },
       { text: '🧰 合成書', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [{ text: '🏮 布置', onClick: () => { setTimeout(() => T.decorPanel(this), 0); } }] : []),
       ...(this.S.map === 'house' ? [{ text: '🪞 衣櫃・換外形', onClick: () => { setTimeout(() => T.wardrobe(this), 0); } }] : []),
@@ -423,7 +435,7 @@ export class Game implements SideHost {
   updateHud() {
     const S = this.S, w = weatherOf(S.day);
     const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
-    if (key === this.hudCache) return; this.hudCache = key;
+    if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
     ($('energy').firstElementChild as HTMLElement).style.width = Math.min(100, 100 * S.energy / S.maxEnergy) + '%';
@@ -502,12 +514,14 @@ export class Game implements SideHost {
   /* 鎮上排程 → 扣掉在農場幫忙的同伴（白天）和回家的伴侶（傍晚），再加上農場上的同伴、家裡的伴侶 */
   peopleAll(): { id: string; x: number; y: number; say?: string }[] {
     const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
-    const out: { id: string; x: number; y: number; say?: string }[] = peopleHere(S).filter((p) => !walk.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id));
+    const spa = spaVisitors(S).filter((id) => !inHand(S, id));
+    const out: { id: string; x: number; y: number; say?: string }[] = peopleHere(S).filter((p) => !walk.includes(p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id));
+    if (S.map === 'farm') spa.forEach((id, i) => out.push({ id, x: 33 + i, y: 19.3, say: '♨' }));
     out.push(...crewSprites(S), ...handSprites(S));
     if (S.map === 'house' && slot === 'evening') {
       const floor: [number, number][] = []; const M = this.M;
       for (let y = 3; y < M.h - 1; y++) for (let x = 1; x < M.w - 1; x++) if (M.tiles[y * M.w + x] === 'F' && (x + y) % 2 === 0) floor.push([x, y]);
-      CAST.filter((c) => married(S, c.id) && !inHand(S, c.id)).forEach((c, i) => { const f = floor[(i * 3) % Math.max(1, floor.length)]; if (f) out.push({ id: c.id, x: f[0], y: f[1] }); });
+      CAST.filter((c) => married(S, c.id) && !inHand(S, c.id) && !spa.includes(c.id)).forEach((c, i) => { const f = floor[(i * 3) % Math.max(1, floor.length)]; if (f) out.push({ id: c.id, x: f[0], y: f[1] }); });
     }
     return out;
   }
@@ -635,7 +649,7 @@ export class Game implements SideHost {
       if (S.minutes === 18 * 60 && !S.tips.night) { S.tips.night = 1; toast('天黑了。回家點床就能睡覺、存檔', 5000); }
       if (S.minutes >= DAY_END) { this.sleep(true); break; }
     }
-    if (this.saveAcc >= AUTOSAVE_MS) { this.saveAcc = 0; this.save(); }
+    if (this.saveAcc >= AUTOSAVE_MS) { this.saveAcc = 0; dexScan(S); this.save(); }
   }
 }
 

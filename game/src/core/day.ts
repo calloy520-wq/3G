@@ -7,6 +7,7 @@ import { loanMorning, rentMorning } from './town';
 import { eleganceBonus } from './workshop';
 import { crewMorning, married, wedMorning } from './bonds';
 import { bedMorning } from './side';
+import { dexScan, diaryWrite } from './memo';
 import type { GameState } from './state';
 import { houseRect } from '../world/farmMap';
 
@@ -28,6 +29,7 @@ function gifts(S: GameState): string[] {
 export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   const lines: string[] = [];
   const before = seasonOf(S.day), lvBefore = S.houseLv;
+  diaryWrite(S, passedOut); dexScan(S);
   const animalLines = animalsMorning(S);
   S.day++;
   const season = seasonOf(S.day), weather = weatherOf(S.day);

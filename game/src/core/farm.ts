@@ -18,7 +18,7 @@ export const DEBRIS: Record<DebrisKind, { tool: ToolId | null; cost: number; dro
   rock: { tool: 'pick', cost: 3, drop: ['stone', 4], name: '大石' }
 };
 
-export function addItem(S: GameState, k: string, n: number) { S.bag[k] = (S.bag[k] || 0) + n; if (S.bag[k] <= 0) delete S.bag[k]; }
+export function addItem(S: GameState, k: string, n: number) { S.bag[k] = (S.bag[k] || 0) + n; if (S.bag[k] <= 0) delete S.bag[k]; else if (!k.startsWith('seed_')) (S.dex ||= {})[k] = 1; }
 export const isRipe = (p: { crop?: CropId; grown: number }) => !!p.crop && p.grown >= CROPS[p.crop].days;
 export const canPlantNow = (S: GameState, c: CropId) => (CROPS[c].seasons as number[]).includes(seasonOf(S.day));
 export const toolLv = (S: GameState, k: ToolId) => S.tools[k] || 0;

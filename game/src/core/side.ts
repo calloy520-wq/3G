@@ -102,8 +102,8 @@ export function hallScene(S: GameState): string {
   return '';
 }
 export const HALL_NAME: Record<string, string> = { x: '送沈香凝離閣', t: '送雙姝離閣', last: '最後一曲', madam: '後樓的人', feast: '香凝閣家宴' };
-export function hallPlay(S: GameState, k: string): Scene | null {
-  if (hallScene(S) !== k) return null;
+export function hallPlay(S: GameState, k: string, replay = false): Scene | null {
+  if (!replay && hallScene(S) !== k) return null;
   const wife = married(S, 'xiaotao');
   const L: Record<string, L[]> = {
     x: [{ title: '送沈香凝離閣', t: '搬走那天，沈香凝把琵琶裝進布套，在空戲台上站了一會兒。' },
@@ -200,3 +200,30 @@ export function bedMorning(S: GameState, passedOut: boolean): string[] {
   S.energy += 20;
   return ['🛏 ' + ids.map(nm).join('、') + '在妳身邊醒來，替妳理了理頭髮。（體力 +20）'];
 }
+
+/* ---------- 新手前兩週：早上有人上門（一天最多一段，晚了隔天補） ---------- */
+import { DEBUT, type DebutScene } from '../data/debut';
+import { idx } from '../world/farmMap';
+export function debutToday(S: GameState): DebutScene | null {
+  return DEBUT.find((d) => d.day <= S.day && S.day - d.day <= 2 && !S.story['deb_' + d.key]) || null;
+}
+export function debutDone(S: GameState, d: DebutScene): string {
+  S.story['deb_' + d.key] = S.day;
+  for (const id of d.ids) { const N = npc(S, id); if (!N.met) { N.met = true; N.aff = Math.max(N.aff, 2); } }
+  if (d.key === 'seed') {   /* 燕紅綾「練槍」順手翻好的六塊田 */
+    for (let y = 9; y <= 10; y++) for (let x = 3; x <= 5; x++) { const k = idx(x, y); delete S.debris[k]; const p = S.plots[k]; if (p) p.till = true; else S.plots[k] = { till: true, wet: false, grown: 0 }; }
+    return '燕紅綾翻好了 6 塊田';
+  }
+  if (d.key === 'tavern') { addItem(S, 'f_niangao', 2); return '年糕 ×2（背簍點一下能吃，體力 +35）'; }
+  if (d.key === 'doctor') { addItem(S, 'herb', 2); return '藥草 ×2'; }
+  if (d.key === 'cuiwei') { addItem(S, 'berry', 3); return '野莓 ×3'; }
+  return '';
+}
+
+/* 傍晚 6～9 點，熟一點的人（好感 40 以上）會來妳家溫泉泡湯：小溫泉 2 位，越大越多（最多 3 位） */
+export function spaVisitors(S: GameState): string[] {
+  if (!S.spring || S.minutes < 18 * 60 || S.minutes >= 21 * 60) return [];
+  const ids = Object.keys(S.npc).filter((id) => S.npc[id].met && S.npc[id].aff >= 40 && isOut(S, id));
+  return ids.sort((a, b) => hashStr(S.day, a) - hashStr(S.day, b)).slice(0, Math.min(3, S.spring + 1));
+}
+function hashStr(d: number, s: string) { let h = d * 2654435761; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; }
