@@ -63,10 +63,10 @@ await page.click('#b-auto');
 ok(await G(() => [9, 13, 16].some((x) => !window.__farm.S.plots[15 * 40 + x].wet) && !!window.__farm.job), '一鍵農事不是瞬間完成：小人要走過去');
 await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
 ok(await G(() => [9, 13, 16].every((x) => window.__farm.S.plots[15 * 40 + x].wet)), '一鍵農事：小人一格一格走過去澆完了');
-await G(() => { const f = window.__farm, k = 15 * 40 + 11; f.S.water = 0; f.S.bag.seed_radish = 2; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: undefined, grown: 0 }); });
+await G(() => { const f = window.__farm, k = 15 * 40 + 11; f.S.water = 0; f.S.bag.seed_radish = 2; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: 'radish', grown: 0 }); });
 await page.click('#b-auto');
 await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
-ok(await G(() => { const p = window.__farm.S.plots[15 * 40 + 11]; return p.crop === 'radish' && p.wet && window.__farm.S.water > 0; }), '一鍵農事：翻好的空格會播種；水壺空了自己去井邊裝水再澆');
+ok(await G(() => { const p = window.__farm.S.plots[15 * 40 + 11]; return p.crop === 'radish' && p.wet && window.__farm.S.water > 0; }), '一鍵農事：水壺空了自己去井邊裝水再澆');
 
 /* 走進家裡、點床睡覺 */
 await page.evaluate(() => window.__farm.tapTile(3, 4)); await page.waitForFunction(() => window.__farm.S.map === 'house', null, { timeout: 15000 });

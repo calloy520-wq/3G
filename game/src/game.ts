@@ -2,7 +2,7 @@ import { CROPS, type CropId } from './data/crops';
 import { GOODS } from './data/goods';
 import { GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
-import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { feedHome, releaseDuck, touchAnimal } from './core/animals';
 import { castLine, netR } from './core/craft';
@@ -383,20 +383,12 @@ export class Game implements SideHost {
   autoTodo(): [number, number][] {
     const out: [number, number][] = [], S = this.S;
     if (S.map !== 'farm') return out;
-    const sow = !!this.autoSeed();
     for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
       const k = y * this.M.w + x, p = S.plots[k];
       if (S.debris[k]) continue;
-      if (p.crop ? isRipe(p) || (!p.wet && S.water > 0) : p.till && sow) out.push([x, y]);
+      if (p.crop && (isRipe(p) || (!p.wet && S.water > 0))) out.push([x, y]);   /* 她 12-15：一鍵農事只收成、澆水，不自動播種 */
     }
     return out;
-  }
-  /* 一鍵農事順便播種（她 12-15 點頭）：翻好的空格種下目前選的種子；選的沒了就換背簍裡這季能種的 */
-  autoSeed(): CropId | null {
-    const S = this.S, ok = (c: CropId) => (S.bag['seed_' + c] || 0) > 0 && canPlantNow(S, c);
-    if (ok(S.seed)) return S.seed;
-    const c = (Object.keys(CROPS) as CropId[]).find(ok); if (c) S.seed = c;
-    return c || null;
   }
   /* 水壺空了、但還有作物沒澆：一鍵農事會自己走去井邊裝水再回來（一次工作最多跑 8 趟） */
   needRefill(): boolean {
@@ -407,7 +399,7 @@ export class Game implements SideHost {
   doAuto() {
     if (this.job) { this.stopJob('停下來了'); return; }
     if (this.S.map !== 'farm') { toast('回到自家農場才能一鍵農事'); return; }
-    if (!this.autoTodo().length && !this.needRefill()) { toast('沒有要收成、播種、澆水的了（雜物和翻土要自己點田）'); return; }
+    if (!this.autoTodo().length && !this.needRefill()) { toast('沒有要收成、澆水的了（清雜物、翻土、播種要自己點田）'); return; }
     this.job = { done: 0, harvested: 0, sown: 0, watered: 0, refills: 0 };
     $('b-auto').textContent = '⏹ 停下';
     this.nextJob();
