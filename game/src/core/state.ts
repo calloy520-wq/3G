@@ -2,7 +2,7 @@ import type { CropId } from '../data/crops';
 import type { LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
-import { FIELD, START, idx } from '../world/farmMap';
+import { FIELD, START, idx, isField } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
 export const SAVE_VERSION = 4;
@@ -92,6 +92,7 @@ export function newGame(name: string, look: LookId, seed = Date.now()): GameStat
   for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
     S.plots[idx(x, y)] = { till: false, wet: false, grown: 0 };
     const v = r();
+    if (!isField(x, y)) continue;
     if (v < 0.22) S.debris[idx(x, y)] = 'weed';
     else if (v < 0.3) S.debris[idx(x, y)] = 'branch';
     else if (v < 0.37) S.debris[idx(x, y)] = 'stone';
@@ -128,6 +129,13 @@ export function migrate(raw: unknown): GameState {
   if (S.v < 3) {   /* 第 2 段的存檔：已經過了第 3、4 天的，補上那天會送來的工具 */
     if (S.day >= 3) { S.tools.axe ||= 1; S.tools.pick ||= 1; }
     if (S.day >= 4) { S.tools.rod ||= 1; S.tools.net ||= 1; }
+  }
+  /* 田改成 3×3 一塊：走道上的作物退回種子、雜物清掉 */
+  for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+    if (isField(x, y)) continue;
+    const k = idx(x, y), p = S.plots[k];
+    if (p?.crop) S.bag['seed_' + p.crop] = (S.bag['seed_' + p.crop] || 0) + 1;
+    S.plots[k] = { till: false, wet: false, grown: 0 }; delete S.debris[k];
   }
   S.v = SAVE_VERSION;
   return S;

@@ -81,3 +81,5 @@ button .ic { display: inline; font-size: 18px; line-height: 1; height: auto; }
 .dex span { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #5a3a22; }
 .dex img { width: 32px; height: 32px; object-fit: contain; }
 .dex b, .dex .ic { font-size: 24px; line-height: 32px; }
+#goal.fest { background: #c0392b; color: #fff; font-weight: bold; animation: festPulse 1.6s ease-in-out infinite; }
+@keyframes festPulse { 50% { transform: scale(1.03); box-shadow: 0 0 12px rgba(255,200,80,.9); } }

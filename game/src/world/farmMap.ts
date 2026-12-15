@@ -45,7 +45,7 @@ export function buildFarm(houseLv = 1): MapData {
   for (x = 2; x <= 19; x++) { set(x, 8, 'f'); set(x, 21, 'f'); }
   for (y = 8; y <= 21; y++) { set(2, y, 'f'); set(19, y, 'f'); }
   set(8, 8, 'p'); set(9, 8, 'p');
-  for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) set(x, y, 's');
+  for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) set(x, y, isField(x, y) ? 's' : 'p');
   set(5, 7, 'L');
   for (y = PASTURE.y0; y <= PASTURE.y1; y++) for (x = PASTURE.x0; x <= PASTURE.x1; x++) {
     const edge = x === PASTURE.x0 || x === PASTURE.x1 || y === PASTURE.y0 || y === PASTURE.y1;
@@ -81,4 +81,7 @@ export function buildFarm(houseLv = 1): MapData {
   return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps, buildings, homes: [], bldAt: {}, outdoor: true });
 }
 
-export const isField = (x: number, y: number) => x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1;
+/* 田分成 12 塊固定的 3×3（她 12-15），塊和塊中間是走道，不能翻土 */
+export const inFieldRect = (x: number, y: number) => x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1;
+export const isFieldPath = (x: number, y: number) => inFieldRect(x, y) && ((x - FIELD.x0) % 4 === 3 || (y - FIELD.y0) % 4 === 3);
+export const isField = (x: number, y: number) => inFieldRect(x, y) && !isFieldPath(x, y);

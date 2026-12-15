@@ -5,7 +5,7 @@ import { AREA_N, CAN_MAX, ORE_ODDS, TOOLS, type ToolId } from '../data/nature';
 import { seasonOf } from './calendar';
 import { addStat, gainXp, skillLv } from './skills';
 import type { DebrisKind, Dir, GameState, Plot } from './state';
-import { FIELD, idx, isField } from '../world/farmMap';
+import { FIELD, FW, idx, isField } from '../world/farmMap';
 
 export type Tool = 'hand' | 'hoe' | 'can' | 'axe' | 'pick' | 'seed';
 export interface ActResult { ok: boolean; msg?: string; tool?: Tool; cost?: number; banner?: string | null; }
@@ -151,7 +151,7 @@ export function fieldMorning(S: GameState, rainToday: boolean, seasonChanged: bo
     if (seasonChanged && p.crop && !(CROPS[p.crop].seasons as number[]).includes(season)) { p.crop = undefined; p.grown = 0; withered++; }
     if (p.till && p.crop && (rainToday || S.tech.includes('waterwheel'))) p.wet = true;   /* 下雨、水車：早上田都澆好 */
     if (p.crop && isRipe(p)) ripe++;
-    if (sprout < 4 && !p.till && !p.crop && !S.debris[k] && Math.random() < 0.03) { S.debris[k] = 'weed'; sprout++; }
+    if (sprout < 4 && isField(k % FW, Math.floor(k / FW)) && !p.till && !p.crop && !S.debris[k] && Math.random() < 0.03) { S.debris[k] = 'weed'; sprout++; }
   }
   return { withered, ripe };
 }

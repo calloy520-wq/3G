@@ -147,6 +147,7 @@ export interface Scene {
   trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean;
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
+  flag?: { x: number; y: number; t: string } | null;           /* 節慶攤上方跳動的大燈籠＋字 */
   dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
 }
 export interface ScenePropItem { img: string; x: number; y: number; sc: number; ic?: string; flat?: boolean; w?: number; }
@@ -207,6 +208,12 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
   tall.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
+  if (SC.flag) {
+    const fx = SC.flag.x * TS, fy = SC.flag.y * TS - TS * 2.6 + Math.sin(now * 4) * 5;
+    ctx.textAlign = 'center'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('🏮', fx, fy);
+    ctx.font = 'bold 14px sans-serif'; const w = ctx.measureText(SC.flag.t).width + 16;
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(fx - w / 2, fy + 6, w, 22); ctx.fillStyle = '#fff'; ctx.fillText(SC.flag.t, fx, fy + 22);
+  }
   if (SC.dim) { ctx.fillStyle = 'rgba(255,240,160,0.16)'; ctx.fillRect(0, 0, M.w * TS, M.h * TS); }
   ctx.restore();
 }

@@ -1,7 +1,7 @@
 import { CROPS, type CropId } from './data/crops';
 import { GOODS } from './data/goods';
 import { GATHER } from './data/nature';
-import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf } from './core/calendar';
+import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { feedHome, releaseDuck, touchAnimal } from './core/animals';
@@ -97,7 +97,7 @@ export class Game implements SideHost {
     $('b-auto').onclick = () => this.doAuto();
     $('b-bag').onclick = () => P.bag(this);
     $('b-menu').onclick = () => this.showMenu();
-    $('goal').onclick = () => { const ids = handIds(this.S); if (ids.length && !sheetOpen() && !talking()) handPanel(this, ids[0]); };
+    $('goal').onclick = () => { if (this.festPending() && !sheetOpen() && !talking()) { this.festHint(); return; } const ids = handIds(this.S); if (ids.length && !sheetOpen() && !talking()) handPanel(this, ids[0]); };
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
     if (!this.S.story.opening) {
@@ -324,6 +324,7 @@ export class Game implements SideHost {
       const d = debutToday(this.S);
       if (d) { const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
       if (e) setTimeout(() => this.runStory(e), 0);
+      else if (this.festPending()) setTimeout(() => this.festHint(), 0);
     });
     this.updateHud();
   }
@@ -452,10 +453,17 @@ export class Game implements SideHost {
     $('money').textContent = moneyText(S.money);
     $('water').textContent = '💧' + S.water;
     $('b-seed').textContent = '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
-    const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = goal;
+    const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = goal; $('goal').classList.toggle('fest', goal.startsWith('🏮'));
+  }
+  /* 節慶當天還沒去過攤子：上方條一直提醒（她 12-15：節慶要明顯） */
+  festPending() { const f = festToday(this.S); return f && (this.S.festGo || {})[f.key] !== yearOf(this.S.day) ? f : null; }
+  festHint() {
+    const f = this.festPending(); if (!f) return;
+    sheet('🏮 今天是' + f.name + '！', f.desc + '\n\n到桃源鎮廣場中間，找掛著燈籠的節慶攤（' + (f.key === 'newyear' ? '鎮長在那裡發紅包 🧧' : '有節慶活動和限定好禮') + '）。第一次參加，體力上限永久 +5！', [{ text: '知道了', cls: 'main' }]);
   }
   goalText(): string {
     const H = this.handNow();
+    const fp = this.festPending(); if (fp && !H.ids.length) return '🏮 今天' + fp.name + '！到鎮上廣場的節慶攤' + (fp.key === 'newyear' ? '領紅包 🧧' : '') + '（點這裡）';
     if (H.ids.length) { const sp = HAND_SPOTS[H.spot || 'farm'], rd = H.ids.find((x) => sideReadyOf(this.S, x, H)); return '🤝 ' + H.ids.map((x) => castOf(x).name).join('、') + '　' + sp[0] + ' ' + sp[1] + (rd ? '・🌸 ' + castOf(rd).name + '有話想說（點這裡）' : '（點這裡）'); }
     const g = storyGoal(this.S); return g ? '📜 ' + g : '';
   }
@@ -480,6 +488,7 @@ export class Game implements SideHost {
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {
       const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
+      const fp = this.festPending(); if (fp) SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: fp.name + (fp.key === 'newyear' ? '・領紅包' : '・點我') };
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }

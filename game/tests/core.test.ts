@@ -52,7 +52,7 @@ describe('農事', () => {
     const r = actOn(S, x, y); expect(r.ok).toBe(false); expect(S.plots[idx(x, y)].till).toBe(false);
   });
   it('冬天不能播種、換季時不合季節的作物枯掉', () => {
-    const S = newGame('a', 'player', 4), x = FIELD.x0 + 3, y = FIELD.y0; clearCell(S, x, y);
+    const S = newGame('a', 'player', 4), x = FIELD.x0 + 4, y = FIELD.y0; clearCell(S, x, y);
     actOn(S, x, y); actOn(S, x, y);
     S.day = 30; const r = nextDay(S, false);
     expect(S.plots[idx(x, y)].crop).toBeUndefined(); expect(r.lines.join('')).toContain('夏天');
@@ -111,5 +111,18 @@ describe('資料', () => {
   it('首批主要角色 5 位、不重複', () => {
     expect(CAST.filter((c) => c.tier === 'main').length).toBe(5);
     expect(new Set(CAST.map((c) => c.id)).size).toBe(CAST.length);
+  });
+});
+
+import { isField as isF, isFieldPath } from '../src/world/farmMap';
+import { migrate as mig } from '../src/core/state';
+describe('田是 12 塊 3×3', () => {
+  it('走道不能翻土、舊存檔走道上的作物退回種子', () => {
+    let n = 0; for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) if (isF(x, y)) n++;
+    expect(n).toBe(108);
+    const S = newGame('a', 'player', 9), px = FIELD.x0 + 3, py = FIELD.y0;
+    expect(isFieldPath(px, py)).toBe(true); expect(actOn(S, px, py).ok).toBe(false);
+    S.plots[idx(px, py)] = { till: true, wet: false, grown: 1, crop: 'cabbage' } as never; S.bag = {};
+    mig(S); expect(S.plots[idx(px, py)].crop).toBeUndefined(); expect(S.bag.seed_cabbage).toBe(1);
   });
 });
