@@ -85,5 +85,6 @@ export function pickHerb(S: GameState, M: MapData, k: number): { ok: boolean; ms
   if (!spend(S, 1)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
   W.herb[k] = 1; addItem(S, 'herb', 1); addStat(S, 'forage');
   const mush = Math.random() < 0.45; if (mush) addItem(S, 'mushroom', 1);
-  return { ok: true, msg: '採到草藥' + (mush ? '，還有一朵香菇！' : '！') };
+  const root = Math.random() < 0.08; if (root) addItem(S, 'ginseng', 1);
+  return { ok: true, msg: '採到草藥' + (mush ? '，還有一朵香菇' : '') + (root ? '……底下居然挖出一根人參！' : '！') };
 }

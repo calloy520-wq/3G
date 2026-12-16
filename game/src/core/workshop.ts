@@ -1,6 +1,6 @@
 /* 合成書（手工藝）、穿越者筆記（現代料理、發明）、布置與雅致度 */
 import { DECOR } from '../data/nature';
-import { HANDCRAFTS, RECIPES, TECHS, type Modern, type Tech } from '../data/recipes';
+import { HANDCRAFTS, MAT_CRAFTS, RECIPES, TECHS, type Modern, type Tech } from '../data/recipes';
 import { canMake } from './craft';
 import { addAff, npc } from './people';
 import { addStat, gainXp, skillLv } from './skills';
@@ -19,6 +19,16 @@ export function makeHand(S: GameState, k: string, all: boolean): number {
   while (canMake(S, r.need) && (all || n < 1) && n < 50) { take(S, r.need); n++; }
   if (!n) return 0;
   S.bag['k_' + k] = (S.bag['k_' + k] || 0) + n; addStat(S, 'made_k_' + k, n); addStat(S, 'crafted', n); gainXp(S, 'craft', 2 * n);
+  return n;
+}
+
+/* ---------- 合成材料：小麥磨麵粉、棉花或羊毛織布料 ---------- */
+export function makeMat(S: GameState, k: string, all: boolean): number {
+  const r = MAT_CRAFTS[k]; if (!r) return 0;
+  let n = 0;
+  while (canMake(S, r.need) && (all || n < 1) && n < 50) { take(S, r.need); n++; }
+  if (!n) return 0;
+  S.bag[r.out] = (S.bag[r.out] || 0) + n; addStat(S, 'crafted', n); gainXp(S, 'craft', n);
   return n;
 }
 

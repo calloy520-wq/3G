@@ -4,7 +4,7 @@ import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
 import { LOOKS, type LookId } from '../data/looks';
 import { DECOR } from '../data/nature';
-import { HANDCRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
+import { HANDCRAFTS, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
@@ -20,12 +20,12 @@ import { hallLine } from '../core/side';
 import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
-  VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
+  GINSENG_PRICE, VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
   hagChance, haggleEnd, haggleMax, haggleMove, haggleMoves, haggleOver, haggledToday, loanLeft, loanOpts, refresh, repayLoan, rollDice, rumorOf, startHaggle, stallOpen, townPop, hasTech, type Haggle,
   addRep
 } from '../core/town';
 import type { GameState } from '../core/state';
-import { buyDecor, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeRecipe, researchOk, timesCan } from '../core/workshop';
+import { buyDecor, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
 import { btn, buyBlock, icon, live, qhead, qrow, qtyPick, row, type Host } from './places';
@@ -163,13 +163,14 @@ export function courtesan(g: Host) {
 export function clinicShop(g: Host) {
   const S = g.S;
   live('白芷醫館', (body, redraw) => {
-    const go = (w: 'acu' | 'soup' | 'vigor' | 'herb') => { const m = clinic(S, w); if (m) toast(m); g.updateHud(); g.save(); redraw(); };
+    const go = (w: 'acu' | 'soup' | 'vigor' | 'herb' | 'ginseng') => { const m = clinic(S, w); if (m) toast(m); g.updateHud(); g.save(); redraw(); };
     body.append(h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '・體力 ' + S.energy + '／' + S.maxEnergy));
     body.append(row('針灸推拿', '300 文・體力回滿', btn('治療', () => go('acu'))));
-    body.append(row('人參雞湯', '900 文・體力 +80（今天可以超過上限）', btn('喝一碗', () => go('soup'))));
+    body.append(row('藥膳補湯', '900 文・體力 +80（今天可以超過上限）', btn('喝一碗', () => go('soup'))));
     body.append(row('強身散', moneyText(VIGOR_PRICE) + '・體力上限永久 +10（' + (S.vigor || 0) + '／' + VIGOR_MAX + '）', btn('服用', () => go('vigor'), (S.vigor || 0) >= VIGOR_MAX)));
+    body.append(row('人參', moneyText(GINSENG_PRICE) + '・一根・妳有 ' + (S.bag.ginseng || 0), btn('買', () => go('ginseng'))));
     body.append(row('收購草藥', '一株 60 文・妳有 ' + (S.bag.herb || 0), btn('全賣', () => go('herb'), !S.bag.herb)));
-    body.append(h('p', { class: 'pr' }, '白芷：「龍蝦、松露、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點。食譜在家裡灶台。」吃過 ' + S.tonic.length + '／4 種。'));
+    body.append(h('p', { class: 'pr' }, '白芷：「龍蝦、人參、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點。食譜在家裡灶台。」吃過 ' + S.tonic.length + '／4 種。'));
   }, [{ text: '和白芷聊天', onClick: () => { setTimeout(() => g.talkTo('doctor'), 0); } }]);
 }
 
@@ -279,7 +280,8 @@ export function craftBook(g: Host) {
         (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); toast('做了 ' + name + ' ×' + m); g.save(); }, () => craftBook(g)); }
       return { el, n };
     };
-    const all = [...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
+    const all = [...Object.keys(MAT_CRAFTS).map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
+      ...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
       ...S.recipes.map((k) => tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (a) => makeRecipe(S, k, a)))];
     const can = all.filter((t) => t.n), rest = all.filter((t) => !t.n);
     body.append(qhead('現在做得出來（' + can.length + '）', info), can.length ? h('div', { class: 'grid' }, ...can.map((t) => t.el)) : h('p', { class: 'pr' }, '材料還不夠做任何一樣，點下面看要什麼材料。'));

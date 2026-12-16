@@ -30,7 +30,7 @@ export const HOME_DISHES: Record<string, Dish> = {
   kelpsoup: { name: '海帶蛋花湯', need: { seaweed: 1, egg: 1 }, sell: 150, stam: 35 },
   hongshao: { name: '紅燒肉', need: { meat_pork: 2, radish: 1 }, sell: 420, stam: 65 },
   dongpo: { name: '東坡肉', need: { meat_pork: 3, tea: 1 }, sell: 620, stam: 85 },
-  beefnoodle: { name: '牛肉湯麵', need: { meat_beef: 1, rice: 1, cabbage: 1 }, sell: 420, stam: 70 },
+  beefnoodle: { name: '牛肉湯麵', need: { meat_beef: 1, flour: 1, cabbage: 1 }, sell: 420, stam: 70 },
   mutpot: { name: '羊肉爐', need: { meat_mutton: 2, herb: 1, radish: 1 }, sell: 560, stam: 80 },
   truffchick: { name: '松露燉雞', need: { meat_chicken: 1, truffle: 1 }, sell: 1100, stam: 95 },
   bun: { name: '菜包子', need: { flour: 1, cabbage: 1 }, sell: 220, stam: 35 },
@@ -40,9 +40,20 @@ export const HOME_DISHES: Record<string, Dish> = {
   dumpling: { name: '豬肉水餃', need: { flour: 1, meat_pork: 1, cabbage: 1 }, sell: 420, stam: 60 },
   xlb: { name: '小籠包', need: { flour: 1, meat_pork: 1 }, sell: 340, stam: 50 },
   lobtonic: { name: '龍蝦養生湯', need: { lobster: 1, herb: 2 }, sell: 2200, stam: 100, tonic: 1 },
-  truftonic: { name: '松露參湯', need: { truffle: 2, herb: 2, mushroom: 1 }, sell: 1900, stam: 100, tonic: 1 },
+  truftonic: { name: '人參雞湯', need: { meat_chicken: 1, ginseng: 1, herb: 1 }, sell: 1900, stam: 100, tonic: 1 },
   coraltonic: { name: '珊瑚養顏膏', need: { coral: 2, honey: 1, herb: 1 }, sell: 1500, stam: 80, tonic: 1 },
-  dragontonic: { name: '龍鬚鯉補湯', need: { fish_dragon: 1, herb: 3 }, sell: 6500, stam: 150, tonic: 1 }
+  dragontonic: { name: '龍鬚鯉補湯', need: { fish_dragon: 1, herb: 3 }, sell: 6500, stam: 150, tonic: 1 },
+  /* 12-16 大整理：讓芋頭、胡瓜、金瓜、海魚這些原本只能賣的材料也能下鍋 */
+  tarocake: { name: '芋頭糕', need: { taro: 2, rice: 1 }, sell: 300, stam: 45 },
+  cuke: { name: '涼拌胡瓜', need: { cucumber: 2, salt: 1 }, sell: 170, stam: 25 },
+  melonpie: { name: '金瓜餅', need: { melon: 1, flour: 1, honey: 1 }, sell: 1000, stam: 70 },
+  shrimp: { name: '白灼蝦', need: { shrimp: 2 }, sell: 230, stam: 35 },
+  croaknoodle: { name: '黃魚麵', need: { fish_croaker: 1, flour: 1 }, sell: 360, stam: 55 },
+  hairtail: { name: '糖醋帶魚', need: { fish_hairtail: 1, berry: 1 }, sell: 260, stam: 45 },
+  squid: { name: '烤墨魚', need: { squid: 1, salt: 1 }, sell: 300, stam: 45 },
+  breamsoup: { name: '鯛魚海帶湯', need: { fish_bream: 1, seaweed: 1 }, sell: 380, stam: 55 },
+  grasscong: { name: '草魚粥', need: { fish_grass: 1, rice: 1 }, sell: 210, stam: 40 },
+  chilichick: { name: '辣子雞', need: { meat_chicken: 1, chili: 2 }, sell: 400, stam: 60 }
 };
 /* 手工：成品代號 k_<key> */
 export const HANDCRAFTS: Record<string, { name: string; need: Record<string, number>; sell: number }> = {
@@ -54,23 +65,30 @@ export const HANDCRAFTS: Record<string, { name: string; need: Record<string, num
   candle: { name: '松脂蠟燭', need: { resin: 2, reed: 1 }, sell: 160 },
   lantern: { name: '竹紙燈籠', need: { bamboo: 2, reed: 2, resin: 1 }, sell: 280 },
   wreath: { name: '野花花環', need: { flower: 3 }, sell: 80 },
-  sachet: { name: '香包', need: { flower: 2, silk: 1 }, sell: 380 },
+  sachet: { name: '香包', need: { flower: 2, cloth: 1 }, sell: 380 },
   hanky: { name: '繡花絲帕', need: { silk: 2 }, sell: 480 },
   sandal: { name: '蘆葦草鞋', need: { reed: 3 }, sell: 70 },
   rouge: { name: '胭脂', need: { flower: 3, honey: 1 }, sell: 360 },
   chime: { name: '貝殼風鈴', need: { shell: 4, reed: 1 }, sell: 260 },
   hairpin: { name: '珊瑚髮簪', need: { coral: 1, silk: 1 }, sell: 900 },
-  quilt: { name: '蠶絲被', need: { silk: 2, cotton: 2 }, sell: 980 }
+  quilt: { name: '蠶絲被', need: { silk: 2, cotton: 2 }, sell: 980 },
+  jade: { name: '玉佩', need: { ore_jade: 1, silk: 1 }, sell: 1000 }
+};
+/* 合成材料：做出來的是材料本身（麵粉、布料），給別的配方用 */
+export const MAT_CRAFTS: Record<string, { name: string; out: string; need: Record<string, number> }> = {
+  flour: { name: '麵粉', out: 'flour', need: { wheat: 2 } },
+  cloth_cotton: { name: '萬能布料（棉）', out: 'cloth', need: { cotton: 3 } },
+  cloth_wool: { name: '萬能布料（羊毛）', out: 'cloth', need: { wool: 3 } }
 };
 /* 穿越者筆記：現代料理（跟懂行的人學）；成品代號 m_<key> */
 export interface Modern { name: string; kind: string; sell: number; out: number; need: Record<string, number>; by: string; aff: number; cost: number; say: string; }
 export const RECIPES: Record<string, Modern> = {
   popcorn: { name: '爆米花', kind: 'dish', sell: 260, out: 1, need: { corn: 2 }, by: 'ranch', aff: 0, cost: 500, say: '這、這玉米怎麼會開花？！' },
-  pickle: { name: '韓式泡菜', kind: 'dish', sell: 280, out: 2, need: { cabbage: 3, radish: 1 }, by: 'tavern', aff: 10, cost: 1000, say: '酸酸辣辣的，配飯一絕！' },
+  pickle: { name: '韓式泡菜', kind: 'dish', sell: 280, out: 2, need: { cabbage: 3, chili: 1 }, by: 'tavern', aff: 10, cost: 1000, say: '酸酸辣辣的，配飯一絕！' },
   milktea: { name: '珍珠奶茶', kind: 'drink', sell: 380, out: 2, need: { milk: 1, tea: 1 }, by: 'xiaotao', aff: 15, cost: 2000, say: '姑娘這是什麼神仙飲品！' },
   eggtart: { name: '葡式蛋塔', kind: 'dish', sell: 260, out: 3, need: { egg: 2, milk: 1 }, by: 'mayor', aff: 10, cost: 2000, say: '外酥內嫩，入口即化……' },
-  hotpot: { name: '麻辣火鍋', kind: 'dish', sell: 900, out: 1, need: { cabbage: 1, radish: 1, fish_carp: 1 }, by: 'smith', aff: 20, cost: 3000, say: '大家圍著一鍋吃？好熱鬧！' },
-  soap: { name: '香皂', kind: 'craft', sell: 300, out: 3, need: { egg: 2, wool: 1 }, by: 'doctor', aff: 20, cost: 3000, say: '洗完手香香的，貴婦人都搶著要。' },
+  hotpot: { name: '麻辣火鍋', kind: 'dish', sell: 900, out: 1, need: { chili: 2, meat_pork: 1, cabbage: 1 }, by: 'smith', aff: 20, cost: 3000, say: '大家圍著一鍋吃？好熱鬧！' },
+  soap: { name: '香皂', kind: 'craft', sell: 300, out: 3, need: { flower: 2, salt: 1 }, by: 'doctor', aff: 20, cost: 3000, say: '洗完手香香的，貴婦人都搶著要。' },
   sweater: { name: '毛衣', kind: 'craft', sell: 900, out: 1, need: { wool: 2 }, by: 'casino', aff: 25, cost: 4000, say: '用兩根針就能織？太神奇了！' },
   sushi: { name: '壽司拼盤', kind: 'dish', sell: 1200, out: 2, need: { rice: 2, fish_mandarin: 1 }, by: 'black', aff: 35, cost: 6000, say: '生魚配米飯？……咦，好吃！' }
 };

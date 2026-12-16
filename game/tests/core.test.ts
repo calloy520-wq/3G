@@ -127,3 +127,19 @@ describe('田是 12 塊 3×3', () => {
     mig(S); expect(S.plots[idx(px, py)].crop).toBeUndefined(); expect(S.bag.seed_cabbage).toBe(1);
   });
 });
+
+describe('12-16 大整理：材料與配方', () => {
+  it('所有配方用到的材料都存在，成品都有名字', async () => {
+    const { GOODS } = await import('../src/data/goods');
+    const { HOME_DISHES, HANDCRAFTS, RECIPES, MAT_CRAFTS } = await import('../src/data/recipes');
+    for (const r of [...Object.values(HOME_DISHES), ...Object.values(HANDCRAFTS), ...Object.values(RECIPES), ...Object.values(MAT_CRAFTS)]) for (const k of Object.keys(r.need)) expect(GOODS[k], k).toBeTruthy();
+    for (const k of Object.keys(HOME_DISHES)) expect(GOODS['h_' + k], k).toBeTruthy();
+    for (const k of Object.keys(HANDCRAFTS)) expect(GOODS['k_' + k], k).toBeTruthy();
+  });
+  it('小麥能磨成麵粉、棉花能織布料', async () => {
+    const { makeMat } = await import('../src/core/workshop');
+    const S = newGame('t', 'player'); S.bag.wheat = 4; S.bag.cotton = 3;
+    expect(makeMat(S, 'flour', true)).toBe(2); expect(S.bag.flour).toBe(2); expect(S.bag.wheat || 0).toBe(0);
+    expect(makeMat(S, 'cloth_cotton', false)).toBe(1); expect(S.bag.cloth).toBe(1);
+  });
+});

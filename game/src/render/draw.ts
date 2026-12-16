@@ -1,4 +1,5 @@
 import { CROPS } from '../data/crops';
+import { EMOJI } from '../data/goods';
 import { DAY_END, seasonOf, weatherOf } from '../core/calendar';
 import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
@@ -112,6 +113,7 @@ function crop(ctx: Ctx, x: number, y: number, p: Plot, now: number) {
   const pic = ripe ? 'props/c_' + p.crop + '.webp' : stage < 0.5 ? 'props/c_sprout.webp' : 'props/c_young.webp';
   if (!prop(ctx, pic, px, py - 2, ripe ? 1.0 : 0.8)) {
     ctx.fillStyle = ripe ? '#e8c45a' : '#5f9e4a'; ctx.beginPath(); ctx.arc(px + 24, py + 28, ripe ? 12 : 6 + stage * 6, 0, Math.PI * 2); ctx.fill();
+    if (ripe && EMOJI[p.crop]) { ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(EMOJI[p.crop], px + 24, py + 38); ctx.textAlign = 'left'; }
   }
   if (ripe) { ctx.fillStyle = 'rgba(255,240,170,' + (0.5 + Math.sin(now * 4 + x) * 0.3) + ')'; ctx.beginPath(); ctx.arc(px + 40, py + 8, 3, 0, Math.PI * 2); ctx.fill(); }
 }

@@ -130,9 +130,11 @@ export function refresh(S: GameState, cost: number, stam: number, over = false):
 
 /* ---------- 白芷醫館 ---------- */
 export const VIGOR_MAX = 3, VIGOR_PRICE = 5000;
-export function clinic(S: GameState, what: 'acu' | 'soup' | 'vigor' | 'herb'): string | null {
+export const GINSENG_PRICE = 600;
+export function clinic(S: GameState, what: 'acu' | 'soup' | 'vigor' | 'herb' | 'ginseng'): string | null {
   if (what === 'acu') { if (S.energy >= maxEnergy(S)) return '妳現在精神很好，不用治療。'; if (S.money < 300) return '錢不夠'; S.money -= 300; S.energy = maxEnergy(S); return '針灸推拿完，全身都鬆了。體力回滿！'; }
-  if (what === 'soup') return refresh(S, 900, 80, true) ? '人參雞湯下肚，暖到腳底。體力 +80！' : '錢不夠';
+  if (what === 'soup') return refresh(S, 900, 80, true) ? '藥膳補湯下肚，暖到腳底。體力 +80！' : '錢不夠';
+  if (what === 'ginseng') { if (S.money < GINSENG_PRICE) return '錢不夠'; S.money -= GINSENG_PRICE; S.bag.ginseng = (S.bag.ginseng || 0) + 1; return '白芷從藥櫃取出一根人參包好：「燉雞湯最補。」'; }
   if (what === 'vigor') {
     if ((S.vigor || 0) >= VIGOR_MAX) return '底子已經補足了，再吃也沒用。';
     if (S.money < VIGOR_PRICE) return '錢不夠';
