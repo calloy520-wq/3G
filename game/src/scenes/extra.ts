@@ -1,4 +1,4 @@
-/* 第 6 段收尾：小提示、玩法說明、設定（低畫質）、返回鍵防誤觸 */
+/* 第 6 段收尾：小提示、玩法說明、設定（低畫質、成人模式）、返回鍵防誤觸 */
 import { CROPS } from '../data/crops';
 import { spouses } from '../core/bonds';
 import type { GameState } from '../core/state';
@@ -6,17 +6,32 @@ import { h, sheet, sheetOpen, toast } from '../ui/ui';
 import { talking } from '../ui/dialog';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
-export interface Settings { lowq: boolean; tips: boolean; }
+export interface Settings { lowq: boolean; tips: boolean; adult: boolean; }
 const KEY = '3g-farm-settings';
-export function settings(): Settings { try { return { lowq: false, tips: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { lowq: false, tips: true }; } }
+export function settings(): Settings { try { return { lowq: false, tips: true, adult: false, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { lowq: false, tips: true, adult: false }; } }
+/* 成人模式：要先按「我已滿 18 歲」才會打開；內容之後再接（她 12-16 定：先做開關） */
+export const adultOn = () => settings().adult === true;
 function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無痕模式存不了就算了 */ } }
 export function settingsPanel(onChange: () => void) {
   const s = settings();
   const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
   sheet('⚙ 設定', h('div', {},
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
-    row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; })
+    row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
+    adultRow(s, onChange)
   ), [{ text: '好', cls: 'main' }]);
+}
+
+function adultRow(s: Settings, onChange: () => void) {
+  const b = h('button', s.adult ? { class: 'main' } : {}, s.adult ? '開' : '關');
+  b.onclick = () => {
+    if (s.adult) { s.adult = false; saveSettings(s); onChange(); settingsPanel(onChange); return; }
+    sheet('🔞 成人認證', h('div', {}, '成人模式只給滿 18 歲的玩家。', h('br'), '打開後只存在這台裝置，隨時可以在設定關掉。'), [
+      { text: '我已滿 18 歲', cls: 'main', onClick: () => { s.adult = true; saveSettings(s); onChange(); setTimeout(() => settingsPanel(onChange)); } },
+      { text: '取消', onClick: () => { setTimeout(() => settingsPanel(onChange)); } }
+    ]);
+  };
+  return h('div', { class: 'row3' }, h('span', {}, '成人模式', h('br'), h('small', {}, '需要成人認證；內容陸續加入')), h('span', { class: 'row2' }, b));
 }
 
 /* ---------- 小提示：每句一輩子只出一次，彼此至少隔 9 秒 ---------- */

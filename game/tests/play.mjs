@@ -249,7 +249,15 @@ ok((await page.locator('#sheet .body').textContent()).includes('種田'), '玩�
 await page.click('#b-menu'); await page.getByRole('button', { name: /設定/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('設定'));
 await page.locator('#sheet .body button').first().click(); await page.waitForTimeout(200);
 ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').lowq === true), '設定可以開低畫質');
-await page.locator('#sheet .body button').first().click(); await closeAll();
+await page.locator('#sheet .body button').first().click(); await page.waitForTimeout(200); await page.locator('#sheet .body button').nth(2).click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet h2').textContent()).includes('成人認證'), '成人模式要先認證');
+await page.getByRole('button', { name: '取消' }).click(); await page.waitForTimeout(200);
+ok(await G(() => !JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').adult), '取消認證不會打開成人模式');
+await page.locator('#sheet .body button').nth(2).click(); await page.waitForTimeout(200);
+await page.getByRole('button', { name: '我已滿 18 歲' }).click(); await page.waitForTimeout(200);
+ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').adult === true), '認證後成人模式打開');
+await page.locator('#sheet .body button').nth(2).click(); await page.waitForTimeout(200);
+ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').adult === false), '成人模式可以直接關掉'); await closeAll();
 await page.goBack(); await page.waitForTimeout(300);
 ok((await page.locator('#sheet').textContent()).includes('要離開'), '手機返回鍵會先問要不要離開');
 await page.getByRole('button', { name: '留下來繼續玩' }).click(); await closeAll();
