@@ -1,10 +1,12 @@
+import { timesCan } from '../core/workshop';
+import { built, buildFacility, canShip, collectTake, FACILITIES, shipPut, shipTake, shipValue, siloPut, SILO_MAX } from '../core/idle';
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, HOME_CAP, HOME_NAME, HOUSES, NEST_MAX, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, buyAnimal, buyGrass, butcher, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs } from '../core/animals';
+import { animalPrice, buyAnimal, buyGrass, butcher, feedHome, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -49,6 +51,14 @@ export function qrow(label: string | HTMLElement, sub: string, info: string, ...
 }
 /* 標題旁邊放問號 */
 export function qhead(title: string, info: string) { const [q, box] = qmark(info); return h('div', { class: 'qhead' }, h('h3', {}, title, ' ', q), box); }
+/* 點了才選數量：－／＋／最多，按「做 N 份」 */
+export function qtyPick(title: string, info: HTMLElement | string, max: number, make: (n: number) => void, back: () => void) {
+  let n = 1;
+  const num = h('b', { class: 'qtyn' }, '1'), body = h('div', {}, typeof info === 'string' ? h('p', { class: 'pr' }, info) : info, h('p', { class: 'pr' }, '最多可以做 ' + max + ' 份'));
+  const set = (v: number) => { n = Math.max(1, Math.min(max, v)); num.textContent = String(n); const b = document.querySelector('#sheet .btns button') as HTMLElement | null; if (b) b.textContent = '做 ' + n + ' 份'; };
+  body.append(h('div', { class: 'qty' }, btn('－', () => set(n - 1)), num, btn('＋', () => set(n + 1)), btn('最多', () => set(max))));
+  sheet(title, body, [{ text: '做 1 份', cls: 'main', onClick: () => { make(n); setTimeout(back, 0); } }, { text: '返回', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }]);
+}
 /* 同一個面板重畫：按鈕按了不關掉 */
 export function live(title: string, draw: (body: HTMLElement, redraw: () => void) => void, extra: SheetBtn[] = []) {
   const body = h('div');
@@ -165,6 +175,7 @@ export function carpenterShop(g: Host) {
       body.append(row('擴建成' + N.name, '木料 ' + (S.bag.wood || 0) + '／' + c.wood + '・石料 ' + (S.bag.stone || 0) + '／' + c.stone + '・' + moneyText(c.money) + (c.ore ? '・' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.oreN : '') + '。' + N.desc,
         btn('請她蓋', () => { const e = orderHouse(S); toast(e || '交給我！今晚連夜趕工，明天早上就好。'); g.updateHud(); g.save(); redraw(); })));
     }
+    facilityRows(g, body, redraw);
     toolRows(g, 'carpenter', body, redraw);
     decorRows(g, 'carpenter', body, redraw);
   }, [{ text: '和公輸妍聊天', onClick: () => { setTimeout(() => g.talkTo('carpenter'), 0); } }]);
@@ -206,14 +217,15 @@ export function kitchen(g: Host) {
     const tab = kitchenTab && (kitchenTab === 'can' || cats.some(([n]) => n === kitchenTab)) ? kitchenTab : 'can';
     const chip = (id: string, label: string) => { const b = btn(label, () => { kitchenTab = id; redraw(); }); if (tab === id) b.className = 'main'; return b; };
     body.append(h('div', { class: 'chips' }, chip('can', '✅ 做得出來 ' + can.length), ...cats.map(([n, ic]) => chip(n, ic + ' ' + n))));
-    body.append(qhead(tab === 'can' ? '現在做得出來的菜' : tab, '吃了回體力，也可以拿去酒館、自己開的小吃攤賣，或送人。補品第一次吃，體力上限永久 +5。括號裡是背簍現有的數量。'));
+    body.append(qhead(tab === 'can' ? '現在做得出來的菜' : tab, '點做得出來的菜，選要做幾份。吃了回體力，也可以拿去酒館、自己開的小吃攤賣，或送人。補品第一次吃，體力上限永久 +5。括號裡是背簍現有的數量。'));
     const list = (tab === 'can' ? can : keys.filter((k) => dishCat(k) === tab)).slice().sort((a, b) => Number(can.includes(b)) - Number(can.includes(a)));
     if (!list.length) { body.append(h('p', { class: 'pr' }, '背簍裡的材料還不夠做任何一道。點上面的分類看看各道菜要什麼材料。')); return; }
     const grid = h('div', { class: 'grid' });
     for (const k of list) {
       const r = HOME_DISHES[k], ok = can.includes(k);
       const el = h('div', { class: 'item' + (ok ? '' : ' dim') }, icon('h_' + k), r.name, h('br'), h('small', {}, Object.keys(r.need).map((n) => itemName(n) + r.need[n] + '（' + (S.bag[n] || 0) + '）').join('、') + '・體力 ' + r.stam + (r.tonic ? '・補品' : '')));
-      if (ok) el.append(h('div', { class: 'row2' }, btn('做 1', () => { cook(S, k, false); toast('做好了 ' + r.name); redraw(); }), btn('全做', () => { toast('做了 ' + cook(S, k, true) + ' 份' + r.name); redraw(); })));
+      if (ok) { el.classList.add('tap'); el.onclick = () => qtyPick('🍳 ' + r.name, h('div', {}, icon('h_' + k), h('p', { class: 'pr' }, '一份要：' + Object.keys(r.need).map((n) => itemName(n) + ' ' + r.need[n] + '（有 ' + (S.bag[n] || 0) + '）').join('、') + '\n吃了體力 +' + r.stam + '・賣 ' + r.sell + ' 文' + (r.tonic ? '・補品' : ''))),
+        timesCan(S, r.need), (n) => { toast('做了 ' + cook(S, k, n) + ' 份' + r.name); g.save(); }, () => kitchen(g)); }
       grid.appendChild(el);
     }
     body.append(grid);
@@ -255,13 +267,24 @@ export function bag(g: Host) {
     body.append(h('p', { class: 'pr' }, '體力 ' + S.energy + '／' + maxEnergy(S) + '・水壺 ' + S.water + '／' + canMax(S) + '・' + moneyText(S.money)));
     if (!keys.length) { body.append(h('p', {}, '空空的。')); return; }
     const groups = BAG_GROUP.filter(([id]) => keys.some((k) => bagGroup(k) === id));
-    const tab = bagTab === 'all' || groups.some(([id]) => id === bagTab) ? bagTab : 'all';
+    const tab = bagTab === 'all' || bagTab === 'sale' || groups.some(([id]) => id === bagTab) ? bagTab : 'all';
     const chip = (id: string, label: string) => { const b = btn(label, () => { bagTab = id; redraw(); }); if (tab === id) b.className = 'main'; return b; };
-    if (groups.length > 1) body.append(h('div', { class: 'chips' }, chip('all', '全部 ' + keys.length), ...groups.map(([id, label]) => chip(id, label))));
+    if (groups.length > 1) body.append(h('div', { class: 'chips' }, chip('all', '全部 ' + keys.length), ...groups.map(([id, label]) => chip(id, label)), ...(Object.keys(S.forSale).some((k) => S.bag[k]) ? [chip('sale', '🏷 給掌櫃賣')] : [])));
+    const mgrOn = Object.values(S.shops).some((sh) => sh.mgr);
+    if (mgrOn) body.append(qhead('🏷 給掌櫃賣', '有掌櫃的店，每天早上會自己從背簍拿標了「🏷」的東西上架（扣掉「留 N」的數量）。沒標的都會留著，掌櫃不會動。點東西就能切換。'));
     const grid = h('div', { class: 'grid' });
-    for (const k of keys.filter((k) => tab === 'all' || bagGroup(k) === tab)) {
-      const el = h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.bag[k]);
-      if (GOODS[k]?.stam) el.append(btn('吃（體力 +' + GOODS[k].stam + '）', () => { const m = eat(S, k); if (m) toast(m); g.updateHud(); redraw(); }));
+    for (const k of keys.filter((k) => tab === 'all' || (tab === 'sale' ? !!S.forSale[k] : bagGroup(k) === tab))) {
+      const canEat = !!GOODS[k]?.stam, canTag = mgrOn && !!GOODS[k]?.sell;
+      const el = h('div', { class: 'item' + (canEat || canTag ? ' tap' : '') }, icon(k), (S.forSale[k] && mgrOn ? '🏷 ' : '') + itemName(k) + ' ×' + S.bag[k], ...(canEat ? [h('br'), h('small', {}, '體力 +' + GOODS[k].stam)] : []));
+      /* 點了才出選項：吃、給不給掌櫃賣 */
+      if (canEat || canTag) el.onclick = () => {
+        const btns = [
+          ...(canEat ? [{ text: '吃（體力 +' + GOODS[k].stam + '）', cls: 'main', onClick: () => { const m = eat(S, k); if (m) toast(m); g.updateHud(); g.save(); setTimeout(() => bag(g), 0); } }] : []),
+          ...(canTag ? [{ text: S.forSale[k] ? '改成自己留著（掌櫃不拿）' : '🏷 給掌櫃賣', onClick: () => { if (S.forSale[k]) delete S.forSale[k]; else S.forSale[k] = 1; g.save(); setTimeout(() => bag(g), 0); } }] : []),
+          { text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => bag(g), 0); } }
+        ];
+        sheet(itemName(k) + ' ×' + S.bag[k], h('div', {}, icon(k), h('p', { class: 'pr' }, (GOODS[k]?.sell ? '賣價約 ' + sellPrice(S, k) + ' 文' : '') + (canTag ? (S.forSale[k] ? '\n現在：🏷 給掌櫃賣' : '\n現在：自己留著') : ''))), btns);
+      };
       grid.appendChild(el);
     }
     body.append(grid);
@@ -282,4 +305,47 @@ export function skills(g: Host, tab: 'skill' | 'tool' = 'skill') {
   }
   else for (const k of Object.keys(TOOLS) as ToolId[]) { const lv = toolLv(S, k); body.append(lv ? qrow(TOOLS[k].ic + ' ' + TOOL_TIER[lv] + TOOLS[k].name, '', toolEffect(k, lv)) : row(TOOLS[k].ic + ' ' + TOOLS[k].name, '還沒有')); }
   sheet('技能・工具', body, [{ text: '關閉', cls: 'ghost' }]);
+}
+
+/* ---------- 後期放置：出貨箱、收集箱、飼料槽、木匠鋪設施 ---------- */
+export function shipPanel(g: Host) {
+  const S = g.S;
+  live('📦 出貨箱', (body, redraw) => {
+    body.append(qhead('箱子裡（明早可得約 ' + shipValue(S) + ' 文）', '放進來的東西，隔天早上商隊照收購價收走、錢直接入帳。放錯了可以取回。背簍裡設了「留 N」的會先留著。'));
+    const inBox = Object.keys(S.ship);
+    if (inBox.length) body.append(h('div', { class: 'grid' }, ...inBox.map((k) => h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.ship[k], h('br'), h('small', {}, sellPrice(S, k) + ' 文'), btn('取回', () => { shipTake(S, k); g.save(); redraw(); })))));
+    else body.append(h('p', { class: 'pr' }, '還是空的。'));
+    const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && canShip(k));
+    body.append(h('h3', {}, '從背簍放進去'));
+    if (!keys.length) { body.append(h('p', { class: 'pr' }, '背簍裡沒有能賣的東西。')); return; }
+    const spare = (k: string) => Math.max(0, (S.bag[k] || 0) - (S.keep[k] || 0));
+    body.append(btn('全部放進去（留著的除外）', () => { let n = 0; for (const k of keys) n += shipPut(S, k, spare(k)); toast(n ? '放了 ' + n + ' 件' : '都設定要留著'); g.save(); redraw(); }));
+    body.append(h('div', { class: 'grid' }, ...keys.map((k) => h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.bag[k], h('br'), h('small', {}, sellPrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : '')),
+      h('div', { class: 'row2' }, btn('放 1', () => { shipPut(S, k, 1); g.save(); redraw(); }), btn('全放', () => { shipPut(S, k, spare(k)); g.save(); redraw(); }, !spare(k)))))));
+  });
+}
+export function collectPanel(g: Host) {
+  const S = g.S, keys = Object.keys(S.collect);
+  sheet('📥 產物收集箱', keys.length ? keys.map((k) => itemName(k) + ' ×' + S.collect[k]).join('、') : '箱子是空的。明天早上動物的產物、雞窩的蛋會自動收進來。',
+    keys.length ? [{ text: '全部拿走', cls: 'main', onClick: () => { toast('收了 ' + collectTake(S) + ' 份產物'); g.save(); g.updateHud(); } }, { text: '先放著', cls: 'ghost' }] : [{ text: '好' }]);
+}
+export function troughPanel(g: Host, home: 'coop' | 'barn') {
+  const S = g.S;
+  live(home === 'coop' ? '雞舍飼料槽' : '牛棚飼料槽', (body, redraw) => {
+    body.append(qhead('🌾 草料倉 ' + S.silo + '／' + SILO_MAX + ' 份', '每晚自動餵還沒吃的動物（雞舍、牛棚、蠶共用一個倉）。背簍有 ' + (S.bag.grass || 0) + ' 份草料。'));
+    body.append(h('div', { class: 'row2' },
+      btn('存 10 份', () => { const n = siloPut(S, 10); toast(n ? '存了 ' + n + ' 份' : (S.silo >= SILO_MAX ? '倉滿了' : '背簍沒有草料')); g.save(); redraw(); }),
+      btn('全部存進去', () => { const n = siloPut(S, S.bag.grass || 0); toast(n ? '存了 ' + n + ' 份' : (S.silo >= SILO_MAX ? '倉滿了' : '背簍沒有草料')); g.save(); redraw(); })));
+    body.append(h('h3', {}, '現在就餵'), btn('從背簍拿草料餵', () => { toast(feedHome(S, home)); g.updateHud(); g.save(); redraw(); }));
+  });
+}
+export function facilityRows(g: Host, body: HTMLElement, redraw: () => void) {
+  const S = g.S;
+  body.append(h('h3', {}, '農場設施'));
+  for (const k of Object.keys(FACILITIES)) {
+    const F = FACILITIES[k];
+    if (built(S, k)) { body.append(qrow(F.ic + ' ' + F.name + '（蓋好了）', '', F.desc)); continue; }
+    body.append(qrow(F.ic + ' ' + F.name, '木料 ' + (S.bag.wood || 0) + '／' + F.wood + '・石料 ' + (S.bag.stone || 0) + '／' + F.stone + '・' + moneyText(F.money), F.desc,
+      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || '蓋好了！' + F.name + '今晚就開始用。'); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
+  }
 }

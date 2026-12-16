@@ -3,6 +3,7 @@ import { animalsMorning, homeCount } from './animals';
 import { craftMorning } from './craft';
 import { fieldMorning, maxEnergy } from './farm';
 import { shopsMorning } from './business';
+import { collectMorning, feederNight, restockMorning, shipMorning } from './idle';
 import { loanMorning, rentMorning } from './town';
 import { eleganceBonus } from './workshop';
 import { crewMorning, married, wedMorning } from './bonds';
@@ -30,7 +31,9 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   const lines: string[] = [];
   const before = seasonOf(S.day), lvBefore = S.houseLv;
   diaryWrite(S, passedOut); dexScan(S);
-  const animalLines = animalsMorning(S);
+  const animalLines = [...feederNight(S), ...animalsMorning(S)];
+  const col = collectMorning(S);
+  if (col.length) { for (let i = animalLines.length - 1; i >= 0; i--) if (/^(🐾 動物有|🥚 雞窩有)/.test(animalLines[i])) animalLines.splice(i, 1); animalLines.push(...col); }
   S.day++;
   const season = seasonOf(S.day), weather = weatherOf(S.day);
   const f = fieldMorning(S, weather === 'rain');
@@ -40,7 +43,7 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.crop)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');
   if (f.ripe) lines.push('🧺 田裡有 ' + f.ripe + ' 株可以收成。');
-  lines.push(...animalLines, ...gifts(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...crewMorning(S));
+  lines.push(...animalLines, ...gifts(S), ...shipMorning(S), ...restockMorning(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...crewMorning(S));
   S.maxEnergy = maxEnergy(S);
   const el = eleganceBonus(S);
   const doc = passedOut && married(S, 'doctor');   /* 娶了白芷：在外面睡著也有人扛回家 */

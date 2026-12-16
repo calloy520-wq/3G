@@ -32,6 +32,7 @@ import * as P from './scenes/places';
 import * as T from './scenes/town';
 import { DECOR } from './data/nature';
 import { TECH_PROPS } from './data/recipes';
+import { built, COLLECT_AT, SHIP_AT } from './core/idle';
 import { LOTS, SHOP_TYPES, STALLS } from './data/town';
 import { PLAZA, isLot } from './world/villageMap';
 import { pickDecor, placeDecor, decorAt } from './core/workshop';
@@ -143,8 +144,15 @@ export class Game implements SideHost {
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return false;
     const t = M.tiles[y * M.w + x], d = this.debrisMap()[y * M.w + x];
     if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y))) return false;
+    if (M.id === 'farm' && this.farmBox(x, y)) return false;
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
   };
+  /* 出貨箱（一直都在）、收集箱（蓋了才有） */
+  farmBox(x: number, y: number): 'ship' | 'collect' | '' {
+    if (x === SHIP_AT.x && y === SHIP_AT.y) return 'ship';
+    if (x === COLLECT_AT.x && y === COLLECT_AT.y && built(this.S, 'collector')) return 'collect';
+    return '';
+  }
   /* 地圖最上緣要露在狀態列下面再多 1.5 格，出口才不會被擋住、不會太邊緣 */
   topPad(): number {
     const g = document.getElementById('goal'), hd = document.getElementById('hud');
@@ -217,6 +225,7 @@ export class Game implements SideHost {
     const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
     if (tp) return toast(tp.say);
     if ((M.id === 'house' || M.id === 'farm') && decorAt(S, M.id, x, y) && !this.walkable(x, y)) return toast(DECOR[decorAt(S, M.id, x, y)!.k].name);
+    if (M.id === 'farm' && this.farmBox(x, y)) { const b = this.farmBox(x, y); return this.goTo(adj(() => (b === 'ship' ? P.shipPanel(this) : P.collectPanel(this)))); }
     if (M.id === 'farm' && inSpring(x, y)) return this.goTo(adj(() => spaPanel(this)));
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
@@ -241,7 +250,7 @@ export class Game implements SideHost {
     if (t === 'V') return this.goTo(adj(() => toast('🌸 桃花樹：花瓣一直往下飄')));
     if (t === 'U') return P.plaque(this);   /* 牆上的匾額、窗戶：點了直接看，不用走過去 */
     if (t === 'N') return this.goTo(adj(() => P.nest(this)));
-    if (t === 'R') return this.goTo(adj(() => { toast(feedHome(S, M.id === 'barn' ? 'barn' : 'coop')); this.anim('water'); this.updateHud(); }));
+    if (t === 'R') return this.goTo(adj(() => { if (built(S, 'feeder')) { P.troughPanel(this, M.id === 'barn' ? 'barn' : 'coop'); return; } toast(feedHome(S, M.id === 'barn' ? 'barn' : 'coop')); this.anim('water'); this.updateHud(); }));
     if (t === 'C') return this.goTo(adj(() => T.wardrobe(this)));
     if (t === 'T') return this.goTo(adj(() => toast('桌上有一壺熱茶')));
     if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : '窗外是牧場');
@@ -569,6 +578,7 @@ export class Game implements SideHost {
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
+    if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') props.push({ img: 'props/sp' + Math.min(3, S.spring || 0) + '.webp', x: 33, y: 19, w: 3, sc: S.spring ? (S.spring >= 3 ? 4.4 : 3.6) : 2.6, ic: '♨' });
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
     if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });

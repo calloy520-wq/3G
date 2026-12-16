@@ -62,10 +62,12 @@ function houseMorning(S: GameState): string[] {
 
 /* ---------- 灶台：家常菜；吃東西回體力，補品第一次吃永久 +5 體力上限 ---------- */
 export const canMake = (S: GameState, need: Record<string, number>, times = 1) => Object.keys(need).every((k) => (S.bag[k] || 0) >= need[k] * times);
-export function cook(S: GameState, key: string, all: boolean): number {
+/* all：true＝能做多少做多少、false＝1 份、數字＝做幾份 */
+export function cook(S: GameState, key: string, all: boolean | number): number {
   const r = HOME_DISHES[key]; if (!r) return 0;
+  const cap = all === true ? 50 : all === false ? 1 : Math.max(0, Math.min(99, all));
   let n = 0;
-  while (canMake(S, r.need) && (all || n < 1) && n < 50) { for (const k of Object.keys(r.need)) addItem(S, k, -r.need[k]); n++; }
+  while (canMake(S, r.need) && n < cap) { for (const k of Object.keys(r.need)) addItem(S, k, -r.need[k]); n++; }
   if (n) { addItem(S, 'h_' + key, n); addStat(S, 'cooked', n); gainXp(S, 'craft', 2 * n); }
   return n;
 }

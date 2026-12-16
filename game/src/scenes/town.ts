@@ -28,7 +28,7 @@ import type { GameState } from '../core/state';
 import { buyDecor, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
-import { btn, buyBlock, icon, live, qhead, qrow, row, type Host } from './places';
+import { btn, buyBlock, icon, live, qhead, qrow, qtyPick, row, type Host } from './places';
 
 export interface TownHost extends Host {
   playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void): void;
@@ -272,10 +272,11 @@ export function loanPanel(g: Host) {
 export function craftBook(g: Host) {
   const S = g.S;
   live('🧰 合成書', (body, redraw) => {
-    const info = ('點「做 1」或「全做」就做好。手工品可以賣給牧歌商行、放布莊或珍寶閣；現代料理要先在家裡灶台旁的研究台（穿越者筆記）學會。');
+    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣；現代料理要先在家裡灶台旁的研究台（穿越者筆記）學會。');
     const tile = (key: string, name: string, r: Record<string, number>, out: number, make: (all: boolean) => number) => {
       const n = timesCan(S, r), el = h('div', { class: 'item' + (n ? '' : ' dim') }, icon(key), name + (out > 1 ? ' ×' + out : ''), h('br'), h('small', {}, need(S, r)));
-      if (n) el.append(h('div', { class: 'row2' }, btn('做 1', () => { const m = make(false); toast('做好了 ' + name + ' ×' + m); g.save(); redraw(); }), btn('全做', () => { const m = make(true); toast('做了 ' + name + ' ×' + m); g.save(); redraw(); })));
+      if (n) { el.classList.add('tap'); el.onclick = () => qtyPick('🧰 ' + name, h('div', {}, icon(key), h('p', { class: 'pr' }, '一次要：' + need(S, r) + (out > 1 ? '\n一次做出 ' + out + ' 份' : ''))), n,
+        (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); toast('做了 ' + name + ' ×' + m); g.save(); }, () => craftBook(g)); }
       return { el, n };
     };
     const all = [...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
