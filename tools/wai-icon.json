@@ -13,7 +13,8 @@
  "items": {
   "bug_cricket": {
    "item": "cricket insect, brown, long antennae",
-   "status": "redo"
+   "status": "keep-old",
+   "note": "她 12-16：不畫了，用舊圖"
   },
   "coral": {
    "item": "red coral branch, branching tree shape, bright coral red, thin pointed branches",
@@ -27,7 +28,8 @@
   },
   "crab": {
    "item": "crab, red shell, two claws",
-   "status": "redo"
+   "status": "keep-old",
+   "note": "她 12-16：不畫了，用舊圖"
   },
   "m_sweater": {
    "item": "folded knitted sweater, cream wool, cable knit pattern, neatly folded",
@@ -59,7 +61,8 @@
   },
   "h_saltfish": {
    "item": "dried salted fish on a bamboo tray",
-   "status": "redo"
+   "status": "keep-old",
+   "note": "她 12-16：不畫了，用舊圖"
   },
   "bug_firefly": {
    "item": "firefly insect, glowing yellow tail",
@@ -74,7 +77,8 @@
   },
   "taro": {
    "item": "purple taro root",
-   "status": "redo"
+   "status": "keep-old",
+   "note": "她 12-16：不畫了，用舊圖"
   },
   "squid": {
    "item": "squid, pink, tentacles",
