@@ -56,7 +56,8 @@
   },
   "bug_firefly": {
    "item": "firefly insect, glowing yellow tail",
-   "status": "redo"
+   "status": "ok",
+   "pick": "精簡版 v5"
   },
   "coal": {
    "item": "pile of black coal lumps, irregular jagged rocks, matte charcoal black, faint blue sheen",
@@ -68,7 +69,8 @@
   },
   "squid": {
    "item": "squid, pink, tentacles",
-   "status": "redo"
+   "status": "ok",
+   "pick": "精簡版 v5"
   },
   "h_fishrad": {
    "item": "fish stew, a whole braised carp fish in brown sauce with white radish slices, in a shallow clay pot, the fish clearly visible",
@@ -76,7 +78,8 @@
   },
   "grass": {
    "item": "bundle of green hay tied with rope",
-   "status": "redo"
+   "status": "ok",
+   "pick": "精簡版 v5"
   }
  }
 }
