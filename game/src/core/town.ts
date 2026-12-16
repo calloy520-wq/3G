@@ -39,9 +39,11 @@ export function questPool(S: GameState): string[] {
 export function ensureQuests(S: GameState): Quest[] {
   if (S.quests && S.quests.day === S.day) return S.quests.list;
   let seq = 0; const r = () => hash(S.day * 31 + seq++, 4409);
-  let pool = questPool(S); const list: Quest[] = [];
+  /* 前三天剛到鎮上：只要路邊、田裡隨手撿得到的小雜物（她 12-16） */
+  const early = S.day <= 3;
+  let pool = early ? ['wood', 'stone', 'grass'] : questPool(S); const list: Quest[] = [];
   for (let i = 0; i < 3 && pool.length; i++) {
-    const k = pool[Math.floor(r() * pool.length)], n = 1 + Math.floor(r() * (GOODS[k].sell > 150 ? 2 : 4));
+    const k = pool[Math.floor(r() * pool.length)], n = early ? 3 + Math.floor(r() * 4) : 1 + Math.floor(r() * (GOODS[k].sell > 150 ? 2 : 4));
     pool = pool.filter((x) => x !== k);
     list.push({ k, n, reward: Math.round(GOODS[k].sell * n * 1.6 + 40), done: false, who: QUEST_WHO[Math.floor(r() * QUEST_WHO.length)] });
   }

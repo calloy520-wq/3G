@@ -23,6 +23,10 @@ const G = () => { const S = newGame('a', 'player', 7); S.money = 200000; S.debt 
 const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
 
 describe('第四段：委託、殺價、骰寶、黑街、攤子、醫館', () => {
+  it('前三天的委託只要路邊撿得到的小雜物，第四天起才照季節', () => {
+    for (const d of [1, 2, 3]) { const S = G(); S.day = d; S.quests = null; for (const q of ensureQuests(S)) expect(['wood', 'stone', 'grass']).toContain(q.k); }
+    const S = G(); S.day = 4; S.quests = null; expect(ensureQuests(S).some((q) => !['wood', 'stone', 'grass'].includes(q.k))).toBe(true);
+  });
   it('每天三件委託，同一天不變；交了拿錢、聲望 +1', () => {
     const S = G(), a = ensureQuests(S).map((q) => q.k + q.n).join();
     S.quests = null; expect(ensureQuests(S).map((q) => q.k + q.n).join()).toBe(a);
