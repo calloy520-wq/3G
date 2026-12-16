@@ -251,6 +251,14 @@ await page.click('#b-menu'); await page.getByRole('button', { name: /回家睡�
 await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '床', null, { timeout: 5000 }).catch(() => {});
 ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#sheet h2').textContent === '床'), '天黑後選單「回家睡覺」回到床邊');
 await closeAll();
+/* 成人模式：床邊只選一位妻子時才有「共度良宵」；關掉成人模式就沒有 */
+await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 100, married: true }; localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: true })); f.goHomeBed(); });
+await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕紅綾/ }).first().click();
+ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 1, '成人模式：選一位妻子有「共度良宵」');
+await G(() => localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: false })));
+await closeAll(); await G(() => window.__farm.goHomeBed()); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕紅綾/ }).first().click();
+ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人模式關掉就沒有');
+await closeAll(); await G(() => { window.__farm.S.npc.hongling.married = false; window.__farm.S.npc.hongling.aff = 50; });
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 同伴：燕紅綾加入後白天在農場自己走去澆水；選單看得到家人與同伴 */

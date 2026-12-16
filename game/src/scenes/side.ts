@@ -6,6 +6,8 @@ import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, ha
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { btn, live, row } from './places';
 import type { TownHost } from './town';
+import { adultFor } from '../data/adult';
+import { adultOn } from './extra';
 
 export interface SideHost extends TownHost { handNow(): HandNow; toggleHand(id: string): void; }
 const nm = (id: string) => castOf(id).name;
@@ -78,6 +80,13 @@ export function bedPanel(g: SideHost) {
     if (W.length) {
       body.append(h('h3', {}, '🕯 今晚找誰一起度過睡前時光？'), h('p', { class: 'pr' }, '勾 1～3 位。每人好感 +3，早上體力 +20。'));
       body.append(h('div', { class: 'modes' }, ...W.map((id) => { const b = btn((pick.includes(id) ? '☑ ' : '☐ ') + nm(id), () => { const i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < 3) pick.push(id); redraw(); }); if (pick.includes(id)) b.className = 'main'; return b; })));
+      const xs = pick.length === 1 && adultOn() ? adultFor(pick[0]) : [];
+      if (xs.length) body.append(btn('💗 和' + nm(pick[0]) + '共度良宵', () => {
+        const N = npc(S, pick[0]), sc = xs.find((x) => !N.seen.includes(x.id)) || xs[S.day % xs.length];
+        if (!N.seen.includes(sc.id)) N.seen.push(sc.id);
+        bedWith(S, pick); closeSheet();
+        setTimeout(() => g.playScene([{ title: sc.title, t: sc.lines[0].t }, ...sc.lines.slice(1).map((l) => ({ ...l, who: l.who || pick[0] }))], () => g.sleep(false)), 0);
+      }));
       if (pick.length) body.append(btn('和' + pick.map(nm).join('、') + '一起睡', () => {
         bedWith(S, pick); closeSheet();
         setTimeout(() => g.playScene(pick.map((id, i) => ({ who: id, t: BED_LINE[(S.day + i) % BED_LINE.length] })), () => g.sleep(false)), 0);
