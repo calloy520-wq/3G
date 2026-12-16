@@ -36,7 +36,8 @@
   "m_sweater": {
    "item": "folded knitted sweater, cream wool, cable knit pattern, neatly folded",
    "status": "ok",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini（她用新提示自己畫的，12-16）"
   },
   "stone": {
    "item": "pile of gray stones, irregular rough rocks, granite texture, natural rock shapes",
@@ -88,7 +89,8 @@
    "item": "squid, pink, tentacles",
    "status": "ok",
    "pick": "精簡版 v5",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini（她用新提示自己畫的，12-16）"
   },
   "h_fishrad": {
    "item": "fish stew, a whole braised carp fish in brown sauce with white radish slices, in a shallow clay pot, the fish clearly visible",
@@ -99,7 +101,20 @@
    "item": "bundle of green hay tied with rope",
    "status": "ok",
    "pick": "精簡版 v5",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "wool": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "seaweed": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "bug_butterfly": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "meat_chicken": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
   }
  }
 }
