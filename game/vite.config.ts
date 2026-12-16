@@ -1,6 +1,7 @@
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { cpSync, existsSync, createReadStream } from 'node:fs';
+import { cpSync, existsSync, createReadStream, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, join, normalize } from 'node:path';
 
 /* 美術圖放在 repo 根目錄的 assets/（全專案共用一份）：開發時直接提供，打包時複製到 dist/assets/ */
@@ -20,9 +21,23 @@ function sharedArt(): Plugin {
       });
     },
     closeBundle() {
-      cpSync(ART, resolve(import.meta.dirname, 'dist/assets'), { recursive: true });
+      const dist = resolve(import.meta.dirname, 'dist');
+      cpSync(ART, join(dist, 'assets'), { recursive: true });
+      offlineList(dist);
     }
   };
+}
+
+/* 離線：列出整包檔案給 sw.js 第一次上網時全部先下載；版本號＝全部內容的雜湊，換任何一張圖就換版本、舊快取會清掉 */
+function offlineList(dist: string) {
+  const files: string[] = [];
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else files.push(p.slice(dist.length + 1).split('\\').join('/')); } };
+  walk(dist);
+  const list = files.filter((f) => f !== 'sw.js' && f !== 'precache.json').sort();
+  const h = createHash('sha1'); for (const f of list) { h.update(f); h.update(readFileSync(join(dist, f))); }
+  const ver = h.digest('hex').slice(0, 12);
+  writeFileSync(join(dist, 'precache.json'), JSON.stringify(list.map((f) => './' + f)));
+  const sw = join(dist, 'sw.js'); writeFileSync(sw, readFileSync(sw, 'utf8').replace('__VER__', ver));
 }
 
 export default defineConfig({
