@@ -123,3 +123,8 @@ button.q.on { background: #d9573b; color: #fff; }
 .aichat .dim { opacity: .6; }
 .aisend { display: flex; gap: 6px; }
 .aisend input { flex: 1; }
+/* 選項三顆以上排兩欄，手機才裝得下（她 12-16：多了 AI 按鈕「再見」被擠出框外） */
+#talk .opts:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr; }
+#talk .opts:has(> :nth-child(3)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+#talk .opts { max-height: 40dvh; overflow-y: auto; }
+#talk { height: 100dvh; bottom: auto; }
