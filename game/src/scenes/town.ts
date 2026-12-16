@@ -5,7 +5,7 @@ import { itemName } from '../data/items';
 import { LOOKS, type LookId } from '../data/looks';
 import { DECOR } from '../data/nature';
 import { HANDCRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
-import { DRAMA } from '../data/drama';
+import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
@@ -310,7 +310,7 @@ export function research(g: TownHost) {
         go: () => {
           if (!learnRecipe(S, k)) { toast('還不行'); return; }
           const won = winBet(S, k); g.updateHud(); g.save(); closeSheet();
-          g.playScene(DRAMA[k]?.lines || RESEARCH_SCENE[k] || [], () => { banner('💡 穿越者的知識！學會了「' + r.name + '」' + won); research(g); });
+          g.playScene(DRAMA[k] ? dramaLines(k, S.story.step || 0) : RESEARCH_SCENE[k] || [], () => { banner('💡 穿越者的知識！學會了「' + r.name + '」' + won); research(g); });
         } };
     }) : Object.keys(TECHS).map((k) => {
       const t = TECHS[k], st = npc(S, t.by);
@@ -320,7 +320,7 @@ export function research(g: TownHost) {
         go: () => {
           const e = inventTech(S, k); if (e) { toast(e); return; }
           const won = winBet(S, k); g.updateHud(); g.save(); closeSheet();
-          g.playScene(DRAMA[k]?.lines || RESEARCH_SCENE[k] || [], () => { banner('⚙️ 發明成功！' + t.name + won); g.rebuild(); research(g); });
+          g.playScene(DRAMA[k] ? dramaLines(k, S.story.step || 0) : RESEARCH_SCENE[k] || [], () => { banner('⚙️ 發明成功！' + t.name + won); g.rebuild(); research(g); });
         } };
     });
     const label = (e: Ent) => h('span', {}, typeof e.ic === 'string' ? e.ic + ' ' : e.ic, e.name);

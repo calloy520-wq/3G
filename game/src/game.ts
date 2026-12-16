@@ -17,6 +17,7 @@ import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
 import { FIELD, buildFarm, isField } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
+import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
 import { buildBarn, buildCoop, buildHouse } from './world/interiors';
 import { SOLID, type MapData } from './world/types';
@@ -597,7 +598,7 @@ export class Game implements SideHost {
   }
   playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void) {
     const fix = (w: string) => w === 'courtesan' ? 'xiaotao' : w;
-    play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : l.title ? { name: '', img: null, t: '✦ ' + l.title + ' ✦\n' + l.t } : l.who === 'yamen' ? { name: '差役', img: null, t: l.t } : l.who === 'rival' ? { name: '萬利錢莊帳房', img: null, t: l.t } : this.said('narr', { who: l.who ? fix(l.who) : 'narr', t: l.t, mood: l.mood } as Line)), done);
+    play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : l.title ? { name: '', img: null, t: '✦ ' + l.title + ' ✦\n' + l.t } : l.who === 'yamen' ? { name: '差役', img: null, t: l.t } : l.who === 'rival' ? { name: RIVAL_NAME[rivalPhase(this.S.story.step || 0)], img: null, t: l.t } : this.said('narr', { who: l.who ? fix(l.who) : 'narr', t: l.t, mood: l.mood } as Line)), done);
   }
   jumpTo(map: string, x: number, y: number) {
     if (this.S.map !== map) return;

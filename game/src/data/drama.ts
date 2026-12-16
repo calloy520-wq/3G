@@ -1,6 +1,6 @@
 /* 穿越發明短劇版（她 12-15：要有紅果短劇的打臉爽感）
    每段：當眾看不起 → 打賭 → 圍觀 → 做出來 → 狠狠打臉 → 獎勵 → 結尾鉤子。
-   rival＝萬利錢莊帳房（縣令表親的錢莊，主線反派那一邊，一路唱衰妳；錢夫人是好人，別寫成壞人）；crowd＝街坊們；全年齡。 */
+   rival＝唱衰妳的帳房，身分跟著主線換（rivalPhase）：第四章前是「縣城商行」的人、不提縣令；第四章起點明是萬利錢莊（縣令表親）；第五章錢莊查封後換了東家，回到「縣城商行」。錢夫人是好人，別寫成壞人；crowd＝街坊們；全年齡。 */
 export interface DramaLine { who: string; t: string; }
 export interface Drama { lines: DramaLine[]; bet: { money: number; rep: number; text: string }; }
 
@@ -53,11 +53,11 @@ export const DRAMA: Record<string, Drama> = {
   eggtart: {
     lines: [
       { who: 'mayor', t: '蛋和牛奶拿去烤？聽起來像沒蒸熟的蛋羹。' },
-      { who: 'rival', t: '鎮長，府裡下個月要宴請縣裡的大人，這種鄉下玩意兒可端不上桌。點心還是交給我們錢莊東家開的點心鋪吧。' },
+      { who: 'rival', t: '鎮長，府裡下個月要宴請州府的大人，這種鄉下玩意兒可端不上桌。點心還是交給我們錢莊東家開的點心鋪吧。' },
       { who: 'me', t: '那就宴席上兩盤一起擺：錢莊的、我的。大人先吃完哪一盤，下次就用哪一家。' },
       { who: 'mayor', t: '……有意思。就這麼辦。' },
       { who: 'narr', t: '宴席那天，兩盤點心並排擺著。錢莊點心鋪的桂花糕精緻好看，妳的蛋塔金黃酥脆，還冒著熱氣。' },
-      { who: 'narr', t: '縣裡來的大人咬了一口蛋塔，停住了。然後默默把整盤拉到自己面前。' },
+      { who: 'narr', t: '州府來的大人咬了一口蛋塔，停住了。然後默默把整盤拉到自己面前。' },
       { who: 'crowd', t: '大人連吃了四個！桂花糕一塊都沒動！' },
       { who: 'mayor', t: '（壓低聲音）大人問我這是哪家的手藝。我說是我們鎮上自己的人。' },
       { who: 'rival', t: '（臉一陣青一陣白，端著桂花糕退下去了）' },
@@ -186,3 +186,20 @@ export const DRAMA: Record<string, Drama> = {
     bet: { money: 2500, rep: 8, text: '帳房當眾喊了三聲「我服了」' }
   }
 };
+
+/* 主線進度 → 帳房的身分（她 12-15：劇情要順，不能縣令下台了還在喊縣令） */
+export type RivalPhase = 'early' | 'bank' | 'after';
+export function rivalPhase(step: number): RivalPhase { return step >= 11 ? 'after' : step >= 8 ? 'bank' : 'early'; }
+export const RIVAL_NAME: Record<RivalPhase, string> = { early: '縣城商行帳房', bank: '萬利錢莊帳房', after: '縣城商行帳房' };
+const HOOK: Record<RivalPhase, string> = { early: '——我們東家不會就這麼算了，妳等著！', bank: '——縣令大人不會放過妳的，妳等著！', after: '——錢莊倒了還有商行，縣城的大東家遲早會來，妳等著！' };
+export function dramaLines(k: string, step: number): DramaLine[] {
+  const d = DRAMA[k]; if (!d) return [];
+  const ph = rivalPhase(step);
+  return d.lines.map((l) => {
+    const hook = l.t.includes('——縣令大人不會放過妳的，妳等著！');
+    let t = l.t.replace('——縣令大人不會放過妳的，妳等著！', '');
+    if (ph !== 'bank') t = t.replace(/萬利錢莊/g, '縣城商行').replace(/錢、錢莊/g, '商、商行').replace(/錢莊/g, '商行');
+    if (hook) t += HOOK[ph];
+    return { who: l.who, t };
+  });
+}
