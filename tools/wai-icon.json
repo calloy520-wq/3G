@@ -103,7 +103,8 @@
   "h_fishrad": {
    "item": "fish stew, a whole braised carp fish in brown sauce with white radish slices, in a shallow clay pot, the fish clearly visible",
    "status": "ok",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini 全換（她重畫的魚塊版，12-16）"
   },
   "grass": {
    "item": "bundle of green hay tied with rope",
