@@ -80,6 +80,25 @@ export const casino: CharTalk = {
         { who: 'narr', t: '妳沒有搖骰盅，只是握住了她放在桌上的手。她的手心難得有汗。' },
         { t: '……哎呀。還沒開就贏了，這可不合規矩呢。', mood: 'laugh' }
       ]
+    },
+    {
+      id: 'll_e3', aff: 45, title: '玲瓏的牌',
+      lines: [
+        { who: 'narr', t: '金骰坊打烊後，尹玲瓏洗著牌，推給妳一張。' },
+        { t: '來，賭一把～輸了陪玲瓏姊姊喝茶，贏了……也陪玲瓏姊姊喝茶。', mood: 'laugh' },
+        { who: 'me', t: '這不管怎樣都是妳贏吧？' },
+        { t: '呀，被發現了。……如煙說，我想約人就直說，不要拐彎。', mood: 'shy' },
+        { t: '那、那就直說囉～明天陪我喝茶？不許出千拒絕喔。', mood: 'smile' }
+      ]
+    },
+    {
+      id: 'll_e4', aff: 85, title: '莊家的底牌',
+      lines: [
+        { who: 'narr', t: '尹玲瓏把一副牌整齊地攤開在桌上，張張都是同一張：紅心。' },
+        { t: '這是玲瓏姊姊的底牌。從來沒給別人看過呢～' },
+        { t: '賭了這麼多年，我只信規矩。可是遇到妳，我想破一次例。', mood: 'shy' },
+        { t: '……買定離手。我押妳。全部。', mood: 'smile' }
+      ]
     }
   ],
   gifts: { love: ['ore_jade', 'fish_gold', 'k_hairpin'], like: ['melon', 'bug_firefly', 'coral'], hate: ['taro'] },

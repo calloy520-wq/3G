@@ -79,6 +79,26 @@ export const meier: CharTalk = {
         { who: 'narr', t: '她鬆開手，鈴鐺叮叮地響起來。然後她湊過來，在妳臉頰上很輕地親了一下。' },
         { t: '這個不是鬧妳喔。是真的。', mood: 'shy' }
       ]
+    },
+    {
+      id: 'mei_e3', aff: 45, title: '教人家種花',
+      lines: [
+        { who: 'narr', t: '蘇媚兒提著裙襬站在田邊，腳上的鈴鐺叮噹響。' },
+        { t: '人家也想種一朵花～放在月兒的劍架旁邊，嚇她一跳！', mood: 'laugh' },
+        { who: 'narr', t: '她才挖了兩下就喊手痠，賴在妳身上不肯起來。' },
+        { t: '人家不是偷懶喔～是在、是在感受泥土的心情嘛！', mood: 'shy' },
+        { t: '……花開的時候，妳要陪人家一起送給月兒喲。說好了～', mood: 'smile' }
+      ]
+    },
+    {
+      id: 'mei_e4', aff: 85, title: '不跳舞的媚兒',
+      lines: [
+        { who: 'narr', t: '蘇媚兒脫下了舞衣，穿著素色的衣裳，坐在海邊的石頭上。' },
+        { t: '人家跳了好多年舞，大家都只看得到台上的媚兒。' },
+        { t: '只有月兒……還有妳，會看台下的人家。', mood: 'shy' },
+        { who: 'narr', t: '她把腳上的一顆鈴鐺解下來，放進妳手心。' },
+        { t: '月兒送的鈴鐺，人家分妳一顆。以後聽到鈴聲，就是人家在想妳啦～', mood: 'smile' }
+      ]
     }
   ],
   gifts: { love: ['melon', 'bug_butterfly', 'k_rouge', 'k_chime'], like: ['egg', 'flower', 'shell', 'honey'], hate: ['fish_carp'] },

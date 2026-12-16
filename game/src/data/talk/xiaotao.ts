@@ -81,6 +81,27 @@ export const xiaotao: CharTalk = {
         { who: 'narr', t: '她蹲下來撿了一枚貝殼，擦了又擦，放進妳的手心。' },
         { t: '這個給妳……啊，給您！……給妳。今天小桃想說「妳」。', mood: 'shy' }
       ]
+    },
+    {
+      id: 'xt_e3', aff: 45, title: '第一次說不',
+      lines: [
+        { who: 'narr', t: '香凝閣門口，一個醉客拉住小桃的手腕不放。' },
+        { t: '請、請您放手……小、小桃還要做事……', mood: 'cry' },
+        { who: 'narr', t: '妳走過去擋在她前面，醉客嘟囔幾句走了。小桃的手還在抖。' },
+        { t: '謝、謝謝您……小桃從來不敢說不。', mood: 'cry' },
+        { t: '可是看到您，小桃覺得……下次，小桃自己也可以試試看。', mood: 'smile' }
+      ]
+    },
+    {
+      id: 'xt_e4', aff: 85, title: '改口',
+      lines: [
+        { who: 'narr', t: '小桃端著一壺茶進來，倒了兩杯，卻沒有像平常一樣站在旁邊。' },
+        { t: '小桃……可以坐下嗎？', mood: 'shy' },
+        { who: 'narr', t: '她在妳身邊坐下，手指絞著衣角，深吸了一口氣。' },
+        { t: '{名}，妳、妳今天累不累？', mood: 'shy' },
+        { who: 'me', t: '妳剛剛叫我「妳」了。' },
+        { t: '……嗯。從今天起，小桃想用「妳」叫妳。可以嗎？', mood: 'smile' }
+      ]
     }
   ],
   gifts: { love: ['shell', 'k_sachet', 'egg'], like: ['cucumber', 'cabbage', 'flower', 'starfish'], hate: ['fish_gold'] },

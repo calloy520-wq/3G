@@ -81,6 +81,26 @@ export const madam: CharTalk = {
         { t: '今晚是手癢。……不是因為妳說過想聽。', mood: 'shy' },
         { t: '{名}。杯子我不收了，就放妳那個位子。……省得每次再拿。', mood: 'smile' }
       ]
+    },
+    {
+      id: 'wt_e3', aff: 45, title: '順便',
+      lines: [
+        { who: 'narr', t: '妳收到一個包裹，裡面是一件做工很細的披風。沒有署名，只夾著一張字條：「順便。」' },
+        { who: 'narr', t: '字條上有淡淡的香，是香凝閣後樓的那種。' },
+        { who: 'me', t: '（溫晚棠……）' },
+        { t: '……妳來做什麼。披風？不知道。大概是哪個姑娘做多了。', mood: 'angry' },
+        { t: '……天冷了，穿上。別讓我看見妳凍著。', mood: 'shy' }
+      ]
+    },
+    {
+      id: 'wt_e4', aff: 85, title: '團扇後面',
+      lines: [
+        { who: 'narr', t: '後樓的窗邊，溫晚棠用團扇遮著半張臉，看了妳很久。' },
+        { t: '我這種人，不習慣把話說滿。' },
+        { t: '說滿了，就收不回來了。' },
+        { who: 'narr', t: '她把團扇慢慢放下。' },
+        { t: '……所以這句，我只說一次。我在乎妳。比在乎這座香凝閣還多。', mood: 'shy' }
+      ]
     }
   ],
   gifts: { love: ['tea', 'k_fan', 'k_candle'], like: ['bug_firefly', 'ore_jade', 'k_teapot'], hate: ['fish_carp'] },

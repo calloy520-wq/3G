@@ -83,6 +83,27 @@ export const carpenter: CharTalk = {
         { t: '裡面是空的。妳自己放想放的東西。', mood: 'shy' },
         { t: '不准嫌醜。……也不准放在櫃子最裡面。', mood: 'angry' }
       ]
+    },
+    {
+      id: 'carpenter_e3', aff: 45, title: '量三次',
+      lines: [
+        { who: 'narr', t: '公輸妍拿著尺，繞著妳轉了一圈又一圈。' },
+        { t: '別動。量三次，切一次。差半分都不行。' },
+        { who: 'me', t: '妳在量什麼？' },
+        { t: '……做一張椅子。放妳家灶台邊，妳每次煮飯都站著，腰會壞。', mood: 'shy' },
+        { t: '鐵英說我對別人的事都太上心。可是做東西給在乎的人，本來就要量準一點。', mood: 'smile' }
+      ]
+    },
+    {
+      id: 'carpenter_e4', aff: 85, title: '刻了三個人',
+      lines: [
+        { who: 'narr', t: '木匠鋪的工作檯上，多了一個新的小木雕。刻的是三個人，手牽著手。' },
+        { t: '……不准笑。這是練刀工用的。', mood: 'angry' },
+        { who: 'narr', t: '妳仔細一看：一個扛著鐵鎚，一個拿著刨刀，中間那個，戴著斗笠拿著鋤頭。' },
+        { t: '鐵英說刻得很像妳。我說哪裡像，妳比這個好看多了。', mood: 'shy' },
+        { who: 'smith', t: '哈哈哈！妍兒刻了一整晚，刻壞了五個才刻出這個！', mood: 'laugh' },
+        { t: '鐵英！……妳、妳收好就是了。', mood: 'shy' }
+      ]
     }
   ],
   gifts: { love: ['bamboo', 'ore_iron'], like: ['milk', 'fish_carp', 'melon', 'ore_copper'], hate: ['bug_butterfly'] },

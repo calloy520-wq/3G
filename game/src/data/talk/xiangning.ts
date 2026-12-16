@@ -82,6 +82,25 @@ export const xiangning: CharTalk = {
         { t: '{名}，這個結尾我不拿去台上彈。只彈給妳聽。', mood: 'shy' },
         { who: 'narr', t: '她把頭輕輕靠在妳的肩上，琵琶還抱在懷裡。' }
       ]
+    },
+    {
+      id: 'xn_e3', aff: 45, title: '弦斷了',
+      lines: [
+        { who: 'narr', t: '香凝閣的練琴房裡，「錚」的一聲，琵琶的弦斷了一根。' },
+        { t: '……香凝彈了十年，第一次在人前斷弦。', mood: 'surprised' },
+        { who: 'narr', t: '她低頭換弦，手指卻一直對不準。妳伸手替她扶住琴身。' },
+        { t: '謝謝。……妳在旁邊，香凝的手就不太聽話呢。', mood: 'shy' },
+        { t: '這首曲子還沒有名字。等它寫完，香凝想先彈給妳聽。', mood: 'smile' }
+      ]
+    },
+    {
+      id: 'xn_e4', aff: 85, title: '只彈給一個人',
+      lines: [
+        { who: 'narr', t: '香凝閣散場了。沈香凝抱著琵琶，在空蕩蕩的大堂裡等妳。' },
+        { t: '那首沒有名字的曲子，寫完了。' },
+        { who: 'narr', t: '琴聲很輕，像春天的雨落在田裡。一曲終了，她沒抬頭。' },
+        { t: '曲名叫《{名}》。……只彈給一個人聽的曲子，香凝這輩子只寫這一首。', mood: 'shy' }
+      ]
     }
   ],
   gifts: { love: ['melon', 'bug_firefly', 'k_hanky'], like: ['wool', 'ore_jade', 'flower', 'tea'], hate: ['fish_crucian'] },

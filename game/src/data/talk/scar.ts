@@ -82,6 +82,27 @@ export const scar: CharTalk = {
         { t: '……別人對老娘好，老娘就渾身不自在，只想找活幹躲開。', mood: 'shy' },
         { t: '可是妳的話……老娘不躲了。就這一次。……好啦，以後也不躲。', mood: 'smile' }
       ]
+    },
+    {
+      id: 'sn_e3', aff: 45, title: '老娘的針線',
+      lines: [
+        { who: 'narr', t: '狄三娘坐在門檻上，拿著針線縫一件衣服，被妳撞個正著。' },
+        { t: '看、看什麼看！老娘補個衣服不行嗎！', mood: 'angry' },
+        { who: 'narr', t: '那是妳的外衣，袖口磨破的地方，被補得整整齊齊。' },
+        { t: '……順手。妳下田都不顧衣服，看得老娘心煩。', mood: 'shy' },
+        { t: '走開走開！老娘要去巡街了！', mood: 'angry' }
+      ]
+    },
+    {
+      id: 'sn_e4', aff: 85, title: '卸下的刀',
+      lines: [
+        { who: 'narr', t: '狄三娘把隨身的刀解下來，放在妳家的桌上。' },
+        { t: '走鏢的時候，刀不離身，睡覺都抱著。' },
+        { t: '可是在妳這兒……老娘覺得，不用了。', mood: 'shy' },
+        { who: 'me', t: '三娘……' },
+        { t: '別、別哭喪著臉！老娘是說，以後老娘的刀，護的是這個家。', mood: 'angry' },
+        { t: '……也就是護妳。聽懂沒。', mood: 'shy' }
+      ]
     }
   ],
   gifts: { love: ['m_zongzi', 'meat_pork', 'fish_carp'], like: ['egg', 'cabbage', 'h_bun', 'h_hongshao'], hate: ['bug_cricket'] },

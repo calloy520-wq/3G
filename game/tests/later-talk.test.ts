@@ -30,7 +30,7 @@ describe('全部 20 位角色台詞', () => {
       });
       it('選項題 3 題各 3 個選項、心事件（主要角色 6 段、其他 2 段），代號不重複', () => {
         expect(T.choices.length).toBe(3); for (const c of T.choices) expect(c.opts.length).toBe(3);
-        expect(T.events.map((e) => e.aff)).toEqual(MAIN5.includes(id) ? [15, 30, 45, 60, 80, 95] : [30, 60]);   /* 主要 5 位 12-16 加到 6 段 */
+        expect(T.events.map((e) => e.aff)).toEqual(MAIN5.includes(id) ? [15, 30, 45, 60, 80, 95] : [30, 45, 60, 85]);   /* 主要 5 位 12-16 加到 6 段 */
         const ids = [...T.choices.map((c) => c.id), ...T.events.map((e) => e.id)];
         expect(new Set(ids).size).toBe(ids.length);
         expect(T.again.length).toBeGreaterThanOrEqual(3);

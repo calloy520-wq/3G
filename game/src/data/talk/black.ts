@@ -83,6 +83,27 @@ export const black: CharTalk = {
         { t: '……不是裝神秘。是怕生。會臉紅。', mood: 'shy' },
         { t: '{名}。這盞燈……以後也留著。行嗎。', mood: 'smile' }
       ]
+    },
+    {
+      id: 'yn_e3', aff: 45, title: '……給妳',
+      lines: [
+        { who: 'narr', t: '黑街轉角，影娘把一個小布包放到妳手上，轉身就走。' },
+        { who: 'narr', t: '布包裡是一把精巧的小刀，刀柄纏著新的布條。' },
+        { t: '……防身。', mood: 'shy' },
+        { who: 'me', t: '妳特地準備的？' },
+        { t: '……順手。', mood: 'shy' },
+        { t: '……收著。別讓我擔心。', mood: 'shy' }
+      ]
+    },
+    {
+      id: 'yn_e4', aff: 85, title: '兜帽下',
+      lines: [
+        { who: 'narr', t: '影娘把兜帽放下來，露出一張紅透的臉。這次她沒有躲。' },
+        { t: '……一直戴著，是怕被看。' },
+        { t: '……現在，想給妳看。', mood: 'shy' },
+        { who: 'narr', t: '她伸出手，輕輕勾住妳的小指。' },
+        { t: '……別說話。就這樣，一下下。', mood: 'shy' }
+      ]
     }
   ],
   gifts: { love: ['truffle', 'k_lantern', 'fish_gold'], like: ['bug_firefly', 'fish_mandarin', 'k_candle'], hate: ['egg'] },

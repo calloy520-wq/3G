@@ -83,6 +83,26 @@ export const qiandau: CharTalk = {
         { t: '…………再摸一下。就一下。', mood: 'shy' },
         { t: '這棵樹現在是妳在顧。那、那妳也要一直在這裡，聽到沒有。才不是捨不得妳！', mood: 'shy' }
       ]
+    },
+    {
+      id: 'bo_e3', aff: 45, title: '第一次成功的點心',
+      lines: [
+        { who: 'narr', t: '錢寶兒捧著一盤點心衝進來，臉上還沾著麵粉。' },
+        { t: '妳、妳嚐嚐！這次本小姐沒有烤焦！', mood: 'laugh' },
+        { who: 'narr', t: '妳咬了一口，甜而不膩，是真的好吃。' },
+        { t: '怎、怎麼樣？……妳笑什麼！好吃就說好吃啊！', mood: 'shy' },
+        { t: '哼，本小姐第一個拿給妳吃，是、是因為妳嘴最刁！才不是別的原因！', mood: 'angry' }
+      ]
+    },
+    {
+      id: 'bo_e4', aff: 85, title: '本小姐的真話',
+      lines: [
+        { who: 'narr', t: '梨樹下，錢寶兒背對著妳，踢著地上的落葉。' },
+        { t: '本小姐以前覺得，誰都會走的。爹走了，金鈴姐的姐姐也走了。' },
+        { t: '所以本小姐對誰都兇，這樣就不怕被丟下。' },
+        { t: '可是妳……妳一直沒走。', mood: 'cry' },
+        { t: '……本小姐喜歡妳。說完了！不准笑！也、也不准忘記！', mood: 'shy' }
+      ]
     }
   ],
   gifts: { love: ['m_eggtart', 'm_milktea', 'h_jam'], like: ['m_popcorn', 'bug_butterfly', 'egg', 'honey', 'h_hcake'], hate: ['fish_crucian', 'bug_cricket'] },

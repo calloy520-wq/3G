@@ -82,6 +82,27 @@ export const lengyue: CharTalk = {
         { t: '現在慢了。媚兒說，是因為妳。……我沒否認。', mood: 'shy' },
         { t: '{名}。劍不取悅人。……妳例外。', mood: 'smile' }
       ]
+    },
+    {
+      id: 'ly_e3', aff: 45, title: '教劍',
+      lines: [
+        { who: 'narr', t: '冷月把一根削好的木劍丟給妳。' },
+        { t: '握好。' },
+        { who: 'narr', t: '她站到妳身後，握住妳的手腕，調整角度。妳聽見她很輕的呼吸。' },
+        { t: '……手抖。', mood: 'shy' },
+        { who: 'me', t: '是妳靠太近了。' },
+        { t: '……再一次。', mood: 'shy' }
+      ]
+    },
+    {
+      id: 'ly_e4', aff: 85, title: '收劍',
+      lines: [
+        { who: 'narr', t: '月下，冷月練完最後一式，把劍收進鞘裡，走到妳面前。' },
+        { t: '以前，劍是為了殺人。' },
+        { t: '後來，為了護媚兒。' },
+        { t: '……現在，也為了妳。', mood: 'shy' },
+        { who: 'narr', t: '她別開臉，把劍穗解下來，塞進妳手裡，轉身就走。耳朵紅得很明顯。' }
+      ]
     }
   ],
   gifts: { love: ['fish_mandarin', 'fish_gold', 'k_flute'], like: ['taro', 'tea', 'bamboo'], hate: ['bug_butterfly'] },
