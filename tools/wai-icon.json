@@ -1,0 +1,90 @@
+{
+ "_說明": "圖鑑圖示固定流程（12-16 起，雲端 WAI）。模板只換 {item}；每樣可加 neg（額外負面詞）。畫完記下 seed 與結果，定稿的 status 改 ok。",
+ "model": "wai.safetensors",
+ "size": 1024,
+ "steps": 28,
+ "cfg": 5.5,
+ "sampler": "euler_ancestral",
+ "scheduler": "normal",
+ "seed": 20261216,
+ "pos": "no humans, still life, single object, centered, close-up, {item}, object focus, large object filling the frame, cute illustration, simple rounded shapes, soft rich colors, subtle glossy highlight, light cream parchment background, soft beige watercolor wash background, soft lighting, pastel colors, anime painting, illustration, clean lineart, simple background",
+ "neg": "people, human, hand, multiple objects, text, frame, border, card, table, scenery, detailed background, realistic, photorealistic, 3d, oversaturated, dark background, pixel art, blurry, cropped, small object, empty space, face, eyes, mouth, smile, blush, cheeks, kawaii face, mascot, character, chibi, personification, anthropomorphic, cube, sharp edges",
+ "post": "依背景色找出物品範圍、留 18% 邊裁正方形（最小 400px）→ 背景色校成舊圖羊皮紙 (247,238,210) → 縮 160×160 webp q82",
+ "items": {
+  "bug_cricket": {
+   "item": "cricket insect, dark brown body, side view, long thin antennae, long jumping hind legs, insect anatomy",
+   "status": "ok"
+  },
+  "coral": {
+   "item": "red coral branch, branching tree shape, bright coral red, thin pointed branches",
+   "status": "ok"
+  },
+  "cucumber": {
+   "item": "cucumber, long green vegetable with bumpy skin, slightly curved, small yellow flower at the tip",
+   "status": "ok"
+  },
+  "crab": {
+   "item": "cooked crab seen from above, orange red shell, two big claws, eight thin legs spread out",
+   "status": "ok"
+  },
+  "m_sweater": {
+   "item": "folded knitted sweater, cream wool, cable knit pattern, neatly folded",
+   "status": "ok"
+  },
+  "stone": {
+   "item": "pile of gray stones, irregular rough rocks, granite texture, natural rock shapes",
+   "status": "ok"
+  },
+  "h_greens": {
+   "item": "stir-fried leafy green vegetables, chopped bok choy stems and dark green leaves heaped on a white porcelain plate, glossy sauce, garlic bits",
+   "status": "ok",
+   "note": "舊模板畫的"
+  },
+  "h_bfish": {
+   "item": "grilled whole fish, cooked brown charred skin with grill marks, on an oval white plate, chopped scallions on top",
+   "status": "ok",
+   "note": "舊模板畫的"
+  },
+  "wood": {
+   "item": "bundle of firewood logs, tied with rope, cut log ends with tree rings",
+   "status": "ok",
+   "note": "舊模板畫的"
+  },
+  "h_saltfish": {
+   "item": "dried salted fish fillets, flat golden brown fish pieces laid on a round bamboo tray, salt crystals",
+   "neg": "chinese characters, calligraphy, letters",
+   "status": "redo",
+   "note": "上方還是有字（R:D）"
+  },
+  "bug_firefly": {
+   "item": "firefly beetle insect, dark brown body, orange head shield, glowing yellow light on abdomen tip, folded wings, side view",
+   "neg": "butterfly, moth, spread wings",
+   "status": "redo",
+   "note": "畫成橘色甲蟲、沒有發光"
+  },
+  "coal": {
+   "item": "pile of black coal lumps, irregular jagged rocks, matte charcoal black, faint blue sheen",
+   "status": "ok"
+  },
+  "taro": {
+   "item": "taro root, brown hairy oval tuber with ring stripes, cut in half, white flesh with purple dots",
+   "status": "redo",
+   "note": "像捲餅，看不出芋頭"
+  },
+  "squid": {
+   "item": "squid, plump pale pink body, pointed fin on top, short tentacles curled at the bottom, side view",
+   "status": "redo",
+   "note": "只剩一個半透明尖筒"
+  },
+  "h_fishrad": {
+   "item": "fish stew, a whole braised carp fish in brown sauce with white radish slices, in a shallow clay pot, the fish clearly visible",
+   "status": "ok"
+  },
+  "grass": {
+   "item": "green hay bale, bundle of dried grass tied with rope",
+   "neg": "sword, weapon, blade",
+   "status": "redo",
+   "note": "變成一顆蒜頭形草包"
+  }
+ }
+}
