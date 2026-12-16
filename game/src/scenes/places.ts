@@ -6,7 +6,7 @@ import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, HOME_CAP, HOME_NAME, HOUSES, NEST_MAX, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, buyAnimal, buyGrass, butcher, feedHome, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs } from '../core/animals';
+import { animalPrice, buyAnimal, buyGrass, feedHome, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -118,10 +118,9 @@ export function ranchShop(g: Host) {
     }
     body.append(h('h3', {}, '草料'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })));
     if (S.animals.length) {
-      body.append(h('h3', {}, '賣動物・處理成肉'), h('p', { class: 'pr' }, '越親的動物賣越好（好感每 20 點 +10%）。長大的雞鴨豬羊牛可以處理成肉。'));
-      for (const a of S.animals) body.append(isGift(a) ? row(a.name + '（見面禮）', '好感 ' + a.love + '・秦牧歌送的，不賣也不宰') : row(a.name + (isChick(a) ? '（小雞，還要 ' + a.baby + ' 天）' : ''), '好感 ' + a.love + '・賣 ' + animalPrice(a) + ' 文',
-        btn('賣', () => { if (confirmTwice('sell' + a.id)) { toast('收下了，' + moneyText(sellAnimal(S, a.id)) + '。牠會過得很好的。'); g.updateHud(); g.save(); } else toast('再按一次確定賣掉' + a.name); redraw(); }),
-        ...(['chicken', 'duck', 'pig', 'sheep', 'cow'].includes(a.kind) && !isChick(a) ? [btn('做成肉', () => { if (confirmTwice('meat' + a.id)) { toast('處理好了：' + butcher(S, a.id)); g.save(); } else toast('再按一次確定'); redraw(); })] : [])));
+      body.append(h('h3', {}, '賣動物'), h('p', { class: 'pr' }, '越親的動物賣越好（好感每 20 點 +10%）。賣回商行，秦牧歌會幫牠找個好人家。'));
+      for (const a of S.animals) body.append(isGift(a) ? row(a.name + '（見面禮）', '好感 ' + a.love + '・秦牧歌送的，不賣') : row(a.name + (isChick(a) ? '（小雞，還要 ' + a.baby + ' 天）' : ''), '好感 ' + a.love + '・賣 ' + animalPrice(a) + ' 文',
+        btn('賣', () => { if (confirmTwice('sell' + a.id)) { toast('收下了，' + moneyText(sellAnimal(S, a.id)) + '。牠會過得很好的。'); g.updateHud(); g.save(); } else toast('再按一次確定賣掉' + a.name); redraw(); })));
     }
     buyBlock(g, 'ranch', body, redraw);
   }, [{ text: '和秦牧歌聊天', onClick: () => { setTimeout(() => g.talkTo('ranch'), 0); } }]);

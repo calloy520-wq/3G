@@ -1,6 +1,6 @@
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, MEAT_OF, NEST_MAX, type AnimalKind } from '../data/nature';
+import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, NEST_MAX, type AnimalKind } from '../data/nature';
 import { seasonOf } from './calendar';
 import { addItem } from './farm';
 import { addStat } from './skills';
@@ -44,15 +44,8 @@ export function sellAnimal(S: GameState, id: string): number {
   const p = animalPrice(a);
   S.animals = S.animals.filter((x) => x !== a); S.money += p; return p;
 }
-/* 秦牧歌送的見面禮「小花」：不能賣、不能宰（試玩 12-15） */
+/* 秦牧歌送的見面禮「小花」：不能賣（試玩 12-15）。12-16 她定：動物不做成肉，肉一律去肉攤買 */
 export const isGift = (a: { id: string }) => a.id === 'a_hen1';
-/* 宰成肉：只有雞鴨豬羊牛 */
-export function butcher(S: GameState, id: string): string | null {
-  const a = S.animals.find((x) => x.id === id); if (!a || isChick(a) || isGift(a)) return null;
-  const m = MEAT_OF[a.kind]; if (!m) return null;
-  S.animals = S.animals.filter((x) => x !== a); addItem(S, m[0], m[1]);
-  return GOODS[m[0]].name + ' ×' + m[1];
-}
 /* 釣到的胖鴨放進雞舍養 */
 export function releaseDuck(S: GameState): string | null {
   if (!(S.bag.duck_fat > 0)) return '背簍裡沒有胖鴨';

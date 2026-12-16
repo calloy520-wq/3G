@@ -17,7 +17,6 @@ export const ANIMALS: Record<AnimalKind, AnimalDef> = {
 export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hive: 3 };
 export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '牛棚', silk: '雞舍裡的蠶架', hive: '牧場邊的蜂箱位' };
 export const ANIMAL_SELL: Record<string, number> = { chicken: 380, chick: 200, cow: 900, sheep: 650, duck: 450, pig: 700, silkworm: 700, bee: 600 };
-export const MEAT_OF: Record<string, [string, number]> = { chicken: [ 'meat_chicken', 2 ], duck: [ 'meat_duck', 3 ], pig: [ 'meat_pork', 3 ], sheep: [ 'meat_mutton', 3 ], cow: [ 'meat_beef', 4 ] };
 export const PRODUCT_EMOJI: Record<string, string> = { egg: '🥚', milk: '🥛', wool: '🧶', duck_egg: '🥚', mushroom: '🍄', silk: '🪡', honey: '🍯' };
 export const NEST_MAX = 12, HATCH_SLOTS = 2, HATCH_DAYS = 3, CHICK_DAYS = 5, CAN_MAX = 30;
 export type ToolId = 'hoe' | 'can' | 'axe' | 'pick' | 'rod' | 'net';
