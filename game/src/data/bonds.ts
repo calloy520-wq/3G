@@ -114,8 +114,8 @@ export const LOVE_DAILY: Record<string, LoveDaily> = {
 };
 export const LOVE_PAIR = ['{a}和{b}為了誰先幫妳梳頭爭了半天，最後一人梳一邊。', '{a}偷偷教{b}做了一道菜，兩人都說是自己想到的。', '{a}一大早拉著{b}去院子曬被子，笑聲滿院子都聽得到。', '{a}說{b}睡相很差，{b}說{a}會說夢話。妳決定不告訴她們：兩個都會。', '{a}和{b}在廚房搶最後一顆蛋，最後煎成一個大的，說是給妳的。'];
 export const LOVE_MISS = ['{n}在妳枕邊放了一顆糖，什麼也沒寫。（好幾天沒好好跟她說話了）', '早餐時{n}一直替妳夾菜，夾到碗都滿了，自己卻沒說什麼。（好幾天沒找她聊了）', '{n}今天比平常早起，在門口站了一會兒才去忙。（好幾天沒陪她了，找她說說話吧）'];
-/* 母女不排成「姊妹插曲」、不互相吃醋 */
-export const FAMILY_PAIRS: [string, string][] = [['qianmom', 'qiandau']];
+/* 不排成「姊妹插曲」、不互相吃醋的組合（錢金鈴、錢寶兒沒有血緣、不是母女，她 12-16 定：可以同框） */
+export const FAMILY_PAIRS: [string, string][] = [];
 
 /* 在農場幹活時偶爾說的話 */
 export const CREW_QUIPS: Record<string, string[]> = {

@@ -39,7 +39,7 @@ export function storyGoal(S: GameState): string {
     case 'c4_fight': return '三娘一個人擋在店門口！到鎮長府帶同伴去守店';
     case 'c5_wait': return '三娘成了自己人，去找她聊聊吧（約 ' + left(S) + ' 天後縣衙有動靜）';
     case 'c5_case': return '到鎮長府：繳 5 貫保證金（身上 ' + S.money + ' 文），鎮長好感 40 以上（' + npc(S, 'mayor').aff + '／40）';
-    case 'c6_deeds': return '到鎮長府收購鎮上的地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）' + (S.story.qianFell ? '' : S.day >= (S.story.c6at || 0) ? '・聽說酒館來了熟面孔' : deedCount(S) >= Object.keys(DEEDS).length - 1 ? '・最後一張先等錢家母女的事（約 ' + left6(S) + ' 天後）' : '');
+    case 'c6_deeds': return '到鎮長府收購鎮上的地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）' + (S.story.qianFell ? '' : S.day >= (S.story.c6at || 0) ? '・聽說酒館來了熟面孔' : deedCount(S) >= Object.keys(DEEDS).length - 1 ? '・最後一張先等錢家的事（約 ' + left6(S) + ' 天後）' : '');
     default: return S.debt > 0 ? '還清鎮長府的帳（還欠 ' + S.debt + ' 文）' : '';
   }
 }
@@ -109,11 +109,11 @@ export function caseWin(S: GameState): StoryEv | null {
     done: () => { go(S, 'c6_deeds'); S.story.c6at = S.day + 2; S.story.deeds = 1; addRep(S, 15); addAff(S, 'mayor', 15); log(S, '第五章　縣令的算盤：州府撤了縣令，准許收購地契'); },
     cg: { img: 'cg/ch5.webp', title: '州府的批文', text: '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳一步一步拚來的。」\n\n到鎮長府可以收購地契，每天收租。買下全部，就是桃源鎮主。' } };
 }
-/* 支線：黃金樓查封後，錢家母女在酒館重新開始 */
+/* 支線：黃金樓查封後，錢家兩人在酒館重新開始 */
 function qian(S: GameState): StoryEv {
   return { key: 'qian', lines: STORY.qian, banner: '📜 支線完成：錢夫人、錢寶兒好感 +10',
-    done: () => { S.story.qianFell = 1; npc(S, 'qianmom').met = true; npc(S, 'qiandau').met = true; addAff(S, 'qianmom', 10); addAff(S, 'qiandau', 10); log(S, '支線　梨樹下的母女：賠上黃金樓的錢家母女，在醉月酒館重新開始'); },
-    cg: { img: 'cg/qian.webp', title: '梨樹下的母女', text: '黃金樓沒了，錢家母女在醉月酒館重新開始。' } };
+    done: () => { S.story.qianFell = 1; npc(S, 'qianmom').met = true; npc(S, 'qiandau').met = true; addAff(S, 'qianmom', 10); addAff(S, 'qiandau', 10); log(S, '支線　梨樹下的錢家：賠上黃金樓的錢家兩人，在醉月酒館重新開始'); },
+    cg: { img: 'cg/qian.webp', title: '梨樹下的錢家', text: '黃金樓沒了，錢家兩人在醉月酒館重新開始。' } };
 }
 /* 第六章：最後一張地契要等錢家的事了結；第 3 張、最後一張前各有一場短戲；買齊就是結局 */
 export const deedWait = (S: GameState) => deedCount(S) === Object.keys(DEEDS).length - 1 && !S.story.qianFell;

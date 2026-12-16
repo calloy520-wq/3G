@@ -23,9 +23,9 @@ describe('第二輪試玩', () => {
     expect(a.join()).toContain('早'); expect(b.join()).not.toBe(a.join());
     bedWith(S, ['hongling']); expect(npc(S, 'hongling').talkDay).toBe(11);
   });
-  it('地契買到剩最後一張，上方條說要等錢家母女的事', () => {
+  it('地契買到剩最後一張，上方條說要等錢家的事', () => {
     const S = G(); S.story.step = STEPS.indexOf('c6_deeds'); S.story.c6at = 5; S.day = 3;
     S.deeds = {}; Object.keys(DEEDS).slice(0, -1).forEach((k) => { S.deeds[k] = 1 as never; });
-    expect(storyGoal(S)).toContain('最後一張先等錢家母女的事');
+    expect(storyGoal(S)).toContain('最後一張先等錢家的事');
   });
 });

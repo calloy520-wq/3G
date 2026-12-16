@@ -1,5 +1,5 @@
 /* 角色登場規劃（單機版，2026-12-11 Alsea 交給我們決定：一開始不要太多人，有些人晚點來、也可以完全沒戲份）。
-   main＝有完整台詞、選項、個人劇情、可以結婚；minor＝店家或路人，只有短台詞；later＝第二批，晚一點才登場（debut 天數；0＝跟著主線出場：狄三娘第一章後、錢家母女第三章後）。
+   main＝有完整台詞、選項、個人劇情、可以結婚；minor＝店家或路人，只有短台詞；later＝第二批，晚一點才登場（debut 天數；0＝跟著主線出場：狄三娘第一章後、錢家兩人第三章後）。
    debut＝第幾天第一次見到（新手期一天介紹一位，不會一次湧進來）。 */
 export type CastTier = 'main' | 'minor' | 'later';
 export interface CastEntry { id: string; name: string; role: string; tier: CastTier; debut: number; }
@@ -23,6 +23,6 @@ export const CAST: CastEntry[] = [
   { id: 'casino', name: '尹玲瓏', role: '金骰坊莊家', tier: 'later', debut: 10 },
   { id: 'black', name: '影娘', role: '黑街商人，話很少', tier: 'later', debut: 12 },
   { id: 'scar', name: '狄三娘', role: '護院，以前是鏢師', tier: 'later', debut: 0 },
-  { id: 'qianmom', name: '錢金鈴', role: '管帳，寶兒名義上的養母', tier: 'later', debut: 0 },
-  { id: 'qiandau', name: '錢寶兒', role: '錢金鈴名義上的養女，愛做點心', tier: 'later', debut: 0 }
+  { id: 'qianmom', name: '錢金鈴', role: '管帳，收留了姐姐夫家的寶兒', tier: 'later', debut: 0 },
+  { id: 'qiandau', name: '錢寶兒', role: '錢金鈴帶回家的大小姐，愛做點心', tier: 'later', debut: 0 }
 ];

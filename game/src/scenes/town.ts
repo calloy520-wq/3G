@@ -82,9 +82,9 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
   body.append(h('h3', {}, '地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）'));
   for (const k of Object.keys(DEEDS)) {
     const d = DEEDS[k], own = S.deeds[k];
-    body.append(row((own ? '🏮 ' : '') + DEED_NAME[k], (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租 ' + d.rent + ' 文' + (!own && deedWait(S) ? '・先等錢家母女的事了結' : ''),
+    body.append(row((own ? '🏮 ' : '') + DEED_NAME[k], (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租 ' + d.rent + ' 文' + (!own && deedWait(S) ? '・先等錢家的事了結' : ''),
       ...(own ? [] : [btn('收購', () => {
-        if (deedWait(S)) { toast('程婉：「最後一張先等等……錢家母女的事還沒了結，我不想趁人之危。」', 4500); return; }
+        if (deedWait(S)) { toast('程婉：「最後一張先等等……錢家的事還沒了結，我不想趁人之危。」', 4500); return; }
         if (!buyDeed(S, k)) { redraw(); return; }
         g.updateHud(); g.save(); banner('🏮 收購地契！' + DEED_NAME[k] + '歸妳了');
         const e = afterDeed(S);

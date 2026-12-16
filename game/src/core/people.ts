@@ -45,7 +45,7 @@ export const SCHEDULE: Record<string, Partial<Record<Slot, Spot>>> = {
   qianmom: { morning: { map: 'village', x: 33, y: 11 }, day: { map: 'village', x: 33, y: 13 }, evening: { map: 'village', x: 25, y: 12 } },
   qiandau: { morning: { map: 'village', x: 22, y: 13 }, day: { map: 'village', x: 25, y: 17 }, evening: { map: 'village', x: 23, y: 12 } }
 };
-/* 錢家母女：黃金樓查封後住在酒館（帳房、跑堂） */
+/* 錢家兩人：黃金樓查封後住在酒館（帳房、跑堂） */
 const QIAN_TAVERN: Record<string, Spot> = { qianmom: { map: 'village', x: 2, y: 22 }, qiandau: { map: 'village', x: 6, y: 22 } };
 
 export function slotOf(min: number): Slot | null { return min < 11 * 60 ? 'morning' : min < 17 * 60 ? 'day' : min < 22 * 60 ? 'evening' : null; }
@@ -66,7 +66,7 @@ export function peopleHere(S: GameState): { id: string; x: number; y: number }[]
   return out;
 }
 
-/* 這個人出場了沒：第一批照天數；狄三娘第一章後、錢家母女第三章後（第五章查封後先消失，支線後在酒館） */
+/* 這個人出場了沒：第一批照天數；狄三娘第一章後、錢家兩人第三章後（第五章查封後先消失，支線後在酒館） */
 export function isOut(S: GameState, id: string): boolean {
   const c = castOf(id); if (!c) return false;
   if (c.debut > 0) return c.debut <= S.day;
