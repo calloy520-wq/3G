@@ -8,6 +8,7 @@ import type { Line, Slot, Stage } from '../src/data/talk/types';
 const STAGES: Stage[] = ['new', 'friend', 'close', 'lover'];
 const SLOTS: Slot[] = ['morning', 'day', 'evening'];
 const WHO = new Set(['me', 'narr', ...CAST.map((c) => c.id)]);
+const MAIN5 = ['hongling', 'seed', 'cuiwei', 'doctor', 'xue'];
 
 describe('全部 20 位角色台詞', () => {
   it('剛好是名單上 tier=later 的那 10 位', () => {
@@ -27,9 +28,9 @@ describe('全部 20 位角色台詞', () => {
         expect(T.daily.some((l) => l.weather?.includes('snow'))).toBe(true);
         expect(T.daily.filter((l) => l.season).length).toBeGreaterThanOrEqual(2);
       });
-      it('選項題 3 題各 3 個選項、心事件 2 段，代號不重複', () => {
+      it('選項題 3 題各 3 個選項、心事件（主要角色 6 段、其他 2 段），代號不重複', () => {
         expect(T.choices.length).toBe(3); for (const c of T.choices) expect(c.opts.length).toBe(3);
-        expect(T.events.map((e) => e.aff)).toEqual([30, 60]);
+        expect(T.events.map((e) => e.aff)).toEqual(MAIN5.includes(id) ? [15, 30, 45, 60, 80, 95] : [30, 60]);   /* 主要 5 位 12-16 加到 6 段 */
         const ids = [...T.choices.map((c) => c.id), ...T.events.map((e) => e.id)];
         expect(new Set(ids).size).toBe(ids.length);
         expect(T.again.length).toBeGreaterThanOrEqual(3);

@@ -61,7 +61,7 @@ describe('角色', () => {
     else { answer(S, 'hongling', r3.choice, 0); expect(npc(S, 'hongling').seen).toContain(r3.choice.id); }
   });
   it('好感到了會播個人劇情，只播一次', () => {
-    const S = newGame('小禾', 'player', 3); talk(S, 'seed'); npc(S, 'seed').aff = 30; S.day = 4;
+    const S = newGame('小禾', 'player', 3); talk(S, 'seed'); npc(S, 'seed').aff = 30; npc(S, 'seed').seen.push('caterpillar'); S.day = 4;
     const r = talk(S, 'seed'); expect(r.kind === 'lines' && r.title).toBe('壞掉的秤');
     S.day = 5; const r2 = talk(S, 'seed'); expect(r2.kind === 'lines' && r2.title).toBeFalsy();
   });

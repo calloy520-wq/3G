@@ -20,6 +20,7 @@ import { hash } from './rng';
 import type { GameState, NpcState } from './state';
 
 export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue, mayor, carpenter, smith, ranch, tavern, ...LATER };
+for (const T of Object.values(TALK)) T.events.sort((a, b) => a.aff - b.aff);   /* 心事件照好感排，新加的低好感事件會先演 */
 
 /* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–22；晚上 10 點後都回家了 */
 export interface Spot { map: string; x: number; y: number; }
