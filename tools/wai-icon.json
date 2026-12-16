@@ -30,7 +30,7 @@
    "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
   },
   "crab": {
-   "source": "Gemini 第二版（她用新提示自己畫的，12-16）",
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）",
    "status": "ok",
    "installed": "12-16",
    "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
@@ -165,7 +165,7 @@
    "source": "Gemini 畫風統一（她用固定風格提示畫的，12-16）"
   },
   "lobster": {
-   "source": "Gemini 畫風統一（她用固定風格提示畫的，12-16）"
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   },
   "eggplant": {
    "source": "Gemini 畫風統一（她用固定風格提示畫的，12-16）"
@@ -375,6 +375,36 @@
    "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   },
   "h_kelpsoup": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_hongshao": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_dongpo": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_beefnoodle": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_noodle": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_mutpot": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_gduck": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_rduck": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_truffchick": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_bun": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_dumpling": {
    "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   }
  }
