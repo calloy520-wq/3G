@@ -2,11 +2,12 @@
    所以這裡把 dist/ 整包當成 Worker 程式裡的資料模組一起上傳，Worker 自己回檔案。
    正式上線走 GitHub Actions 的 wrangler deploy（wrangler.jsonc 的 assets），不用這支。
    用法：npm run build && node scripts/embed-deploy.mjs [worker 名稱] */
-import { readdirSync, statSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const name = process.argv[2] || '3g-farm-test';
+const AI = name === '3g-farm-test';   /* 「多聊幾句」AI 只接在測試網址（她 12-16：先試白芷） */
 const OUT = '.embed';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
 cpSync('dist', join(OUT, 'site'), { recursive: true });
@@ -14,16 +15,18 @@ const files = [];
 (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative(join(OUT, 'site'), p)); } })(join(OUT, 'site'));
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', json: 'application/json', webmanifest: 'application/manifest+json' };
 const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
+if (AI) lines.push(readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
 lines.push('const F = {' + files.map((f, i) => `${JSON.stringify('/' + f)}: f${i}`).join(',') + '};');
 lines.push('const T = ' + JSON.stringify(TYPES) + ';');
-lines.push(`export default { fetch(req) {
+lines.push(`export default { fetch(req, env) {
+  ${AI ? "if (new URL(req.url).pathname === '/api/chat') return aiChat(req, env);" : ''}
   let p = decodeURIComponent(new URL(req.url).pathname); if (p.endsWith('/')) p += 'index.html';
   const body = F[p] ?? F['/index.html']; const ext = (F[p] ? p : '/index.html').split('.').pop();
   return new Response(body, { headers: { 'content-type': T[ext] || 'application/octet-stream', 'cache-control': p.startsWith('/assets/') ? 'public, max-age=86400' : 'no-cache' } });
 } };`);
 writeFileSync(join(OUT, 'worker.js'), lines.join('\n'));
 writeFileSync(join(OUT, 'wrangler.json'), JSON.stringify({
-  name, main: 'worker.js', compatibility_date: '2026-12-01', workers_dev: true, preview_urls: false, no_bundle: true,
+  name, main: 'worker.js', compatibility_date: '2026-12-01', workers_dev: true, preview_urls: false, no_bundle: true, ...(AI ? { ai: { binding: 'AI' } } : {}),
   rules: [{ type: 'Data', globs: ['site/**/*.webp', 'site/**/*.png', 'site/**/*.json', 'site/**/*.webmanifest'], fallthrough: false }, { type: 'Text', globs: ['site/**/*.html', 'site/**/*.css', 'site/**/*.js'], fallthrough: false }]
 }, null, 1));
 console.log(files.length + ' 個檔案');

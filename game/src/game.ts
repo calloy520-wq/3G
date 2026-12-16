@@ -1,4 +1,5 @@
 import { CROPS, type CropId } from './data/crops';
+import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
 import { GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
@@ -45,7 +46,7 @@ import { makeUp, married, walkers } from './core/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
-import { backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
+import { adultOn, backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
@@ -679,9 +680,10 @@ export class Game implements SideHost {
     const N = npc(this.S, id); if (N.aff >= 30 || N.joined || N.married) opts.push('💞 關係');
     const sk = sideReadyOf(this.S, id, this.handNow()); if (sk) opts.unshift('🌸 心願：' + SIDE_Q[sk].name);
     if (canHand(this.S, id)) opts.push(inHand(this.S, id) ? '🤝 放開手' : '🤝 牽手');
+    if (aiCan(id)) { opts.push('💬 多聊幾句'); if (adultOn()) opts.push('💗 說悄悄話'); }
     if (!opts.length) { play([last]); return; }
     opts.push('再見');
-    ask(last, opts, (i) => { const o = opts[i]; if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); this.afterTalk(); });
+    ask(last, opts, (i) => { const o = opts[i]; if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); if (o === '💬 多聊幾句' || o === '💗 說悄悄話') { aiChat(this.S, id, this.M.name, o === '💗 說悄悄話', () => this.afterTalk()); return; } this.afterTalk(); });
   }
   giftTo(id: string) {
     const box = h('div', { class: 'grid' });
