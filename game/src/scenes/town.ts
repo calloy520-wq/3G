@@ -72,7 +72,7 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
   const story = (mk: () => StoryEv | null) => { const e = mk(); if (!e) return; closeSheet(); setTimeout(() => th.runStory(e), 0); };
   if (st === 'c3_tasting') body.append(btn('📜 舉辦試吃會（現代料理／飲品 ' + modernFood(S) + '／5）', () => story(() => feast(S)), !feastOk(S)));
   if (st === 'c4_fight') body.append(btn('📜 帶同伴去守店！', () => { closeSheet(); setTimeout(() => c4Choose(th), 0); }));
-  if (st === 'c5_case') body.append(btn('📜 繳 5 貫保證金，請鎮長寫信（好感 ' + npc(S, 'mayor').aff + '／40）', () => story(() => caseWin(S)), !caseOk(S)));
+  if (st === 'c5_case') body.append(btn('📜 繳 5 貫保證金（結案退還），請鎮長寫信（好感 ' + npc(S, 'mayor').aff + '／40）', () => story(() => caseWin(S)), !caseOk(S)));
   body.append(h('h3', {}, '委託'), h('p', { class: 'pr' }, '每天都有新的委託，完成能拿報酬，也會提高聲望（目前 ' + S.rep + '：鎮上的人越信任妳，店裡客人越多）。'));
   list.forEach((q, i) => {
     const have = S.bag[q.k] || 0;
@@ -195,8 +195,12 @@ export function stall(g: Host, kind: string) {
   if (kind === 'cloth') return barterStall(g);
   if (kind === 'candy' || kind === 'tea') {
     const cost = kind === 'candy' ? 30 : 20, st = kind === 'candy' ? 15 : 10, n = kind === 'candy' ? '糖葫蘆' : '一碗熱茶';
-    if (!refresh(S, cost, st)) { toast('「' + n + '要 ' + cost + ' 文喔～」（錢不夠）'); return; }
-    g.updateHud(); toast((kind === 'candy' ? '🍡 ' : '🍵 ') + '買了' + n + '（' + cost + ' 文），體力 +' + st); return;
+    const ic = kind === 'candy' ? '🍡 ' : '🍵 ';
+    sheet(ic + (kind === 'candy' ? '糖葫蘆攤' : '茶攤'), h('div', {}, h('p', {}, '「' + n + '，' + cost + ' 文！吃了有精神喔～」'), h('p', { class: 'pr' }, '體力 +' + st + '・手上有 ' + moneyText(S.money) + '。')), [
+      { text: '買（' + cost + ' 文）', cls: 'main', onClick: () => { if (!refresh(S, cost, st)) { toast('「' + n + '要 ' + cost + ' 文喔～」（錢不夠）'); return; } g.updateHud(); g.save(); toast(ic + '買了' + n + '（' + cost + ' 文），體力 +' + st); } },
+      { text: '不用了', cls: 'ghost' }
+    ]);
+    return;
   }
   const L = STALL_TALK[kind] || ['……']; toast('「' + L[Math.floor(Math.random() * L.length)] + '」', 3500);
 }

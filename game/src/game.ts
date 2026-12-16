@@ -11,7 +11,7 @@ import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
-import { SCHEDULE, answer, canGift, castOf, fill, give, giftables, isOut, nextEvent, npc, peopleHere, stageOf, talk, TALK } from './core/people';
+import { spotOf, answer, canGift, castOf, fill, give, giftables, isOut, nextEvent, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
@@ -363,7 +363,7 @@ export class Game implements SideHost {
     if (spaVisitors(S).includes(id)) return '在妳家溫泉泡湯';
     if (slot === 'evening' && married(S, id)) return '在家裡';
     if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
-    const sp = (S.story.qianFell && (id === 'qianmom' || id === 'qiandau')) ? { map: 'village', x: id === 'qianmom' ? 2 : 6, y: 22 } : SCHEDULE[id]?.[slot];
+    const sp = spotOf(S, id, slot);
     if (!sp) return '不在外面';
     const M = this.maps[sp.map]; if (!M) return '';
     if (sp.map !== 'village') return M.name;

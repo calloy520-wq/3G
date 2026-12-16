@@ -34,7 +34,7 @@ describe('主線從第一章走到結局', () => {
     expect(npc(S, 'scar').aff).toBeGreaterThanOrEqual(25); expect(stepOf(S)).toBe('c5_wait');
     S.day += 3; run(storyCheck(S, 'morning')); expect(stepOf(S)).toBe('c5_case');
     S.money = 6000; expect(caseWin(S)).toBeNull(); npc(S, 'mayor').aff = 40;
-    run(caseWin(S)); expect(S.money).toBe(1000); expect(stepOf(S)).toBe('c6_deeds'); expect(isOut(S, 'qianmom')).toBe(false);
+    run(caseWin(S)); expect(S.money).toBe(6000); expect(stepOf(S)).toBe('c6_deeds'); expect(isOut(S, 'qianmom')).toBe(false);
     S.money = 10 ** 7; const ids = Object.keys(DEEDS);
     for (const k of ids.slice(0, -1)) { expect(buyDeed(S, k)).toBe(true); afterDeed(S)?.done(); }
     expect(deedWait(S)).toBe(true);

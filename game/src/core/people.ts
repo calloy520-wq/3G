@@ -1,4 +1,5 @@
 import { CAST } from '../data/cast';
+import { FESTS, FEST_KEYS } from '../data/fest';
 import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
 import { cuiwei } from '../data/talk/cuiwei';
@@ -14,7 +15,7 @@ import { smith } from '../data/talk/smith';
 import { tavern } from '../data/talk/tavern';
 import { LATER } from '../data/talk/later';
 import { STAGE_AT, type CharTalk, type Choice, type Line, type Slot, type Stage } from '../data/talk/types';
-import { seasonOf, weatherOf } from './calendar';
+import { dateOf, seasonOf, weatherOf } from './calendar';
 import { hash } from './rng';
 import type { GameState, NpcState } from './state';
 
@@ -48,19 +49,32 @@ export const SCHEDULE: Record<string, Partial<Record<Slot, Spot>>> = {
 /* 錢家兩人：黃金樓查封後住在酒館（帳房、跑堂） */
 const QIAN_TAVERN: Record<string, Spot> = { qianmom: { map: 'village', x: 2, y: 22 }, qiandau: { map: 'village', x: 6, y: 22 } };
 
+/* 節慶當天白天、傍晚：不用顧店的人都跑去廣場湊熱鬧 */
+const FEST_CROWD: Record<string, Spot> = {
+  hongling: { map: 'village', x: 25, y: 14 }, cuiwei: { map: 'village', x: 27, y: 14 }, xue: { map: 'village', x: 31, y: 10 },
+  qiandau: { map: 'village', x: 30, y: 14 }, casino: { map: 'village', x: 32, y: 14 }, xiaotao: { map: 'village', x: 23, y: 14 },
+  meier: { map: 'village', x: 34, y: 14 }, lengyue: { map: 'village', x: 26, y: 11 }
+};
+export const festDay = (day: number) => FEST_KEYS.some((k) => FESTS[k].si === seasonOf(day) && FESTS[k].day === dateOf(day));
 export function slotOf(min: number): Slot | null { return min < 11 * 60 ? 'morning' : min < 17 * 60 ? 'day' : min < 22 * 60 ? 'evening' : null; }
 export const castOf = (id: string) => CAST.find((c) => c.id === id)!;
 export function stageOf(aff: number): Stage { return aff >= STAGE_AT.lover ? 'lover' : aff >= STAGE_AT.close ? 'close' : aff >= STAGE_AT.friend ? 'friend' : 'new'; }
 export function npc(S: GameState, id: string): NpcState { return (S.npc[id] ||= { aff: 0, met: false, talkDay: 0, giftDay: 0, seen: [] }); }
 export function addAff(S: GameState, id: string, n: number) { const N = npc(S, id); N.aff = Math.max(0, Math.min(100, N.aff + n)); }
 
+/* 這個時段站在哪（節慶湊熱鬧 → 錢家住酒館 → 平常行程） */
+export function spotOf(S: GameState, id: string, slot: Slot): Spot | undefined {
+  if (slot !== 'morning' && FEST_CROWD[id] && festDay(S.day)) return FEST_CROWD[id];
+  if (S.story.qianFell && QIAN_TAVERN[id]) return QIAN_TAVERN[id];
+  return SCHEDULE[id]?.[slot];
+}
 /* 現在這張地圖上有誰、站在哪 */
 export function peopleHere(S: GameState): { id: string; x: number; y: number }[] {
   const slot = slotOf(S.minutes); if (!slot) return [];
   const out: { id: string; x: number; y: number }[] = [];
   for (const c of CAST) {
     if (!isOut(S, c.id)) continue;
-    const sp = S.story.qianFell && QIAN_TAVERN[c.id] ? QIAN_TAVERN[c.id] : SCHEDULE[c.id]?.[slot];
+    const sp = spotOf(S, c.id, slot);
     if (sp && sp.map === S.map) out.push({ id: c.id, x: sp.x, y: sp.y });
   }
   return out;

@@ -1,7 +1,7 @@
 import { CAST } from '../data/cast';
 import { GOODS } from '../data/goods';
 import {
-  BRING_AFF, BRING_PRIZE, BRING_RANK, DATE_REC, DATE_TEXT, FESTS, FEST_ASK, FEST_BRING, FEST_KEYS, INVITE_FESTS, INV_LETTER, INV_LETTER_GIFT,
+  BRING_AFF, BRING_PRIZE, BRING_RANK, DATE_ONE, DATE_REC, DATE_TEXT, FESTS, FEST_ASK, FEST_BRING, FEST_KEYS, INVITE_FESTS, INV_LETTER, INV_LETTER_GIFT,
   MISS_LETTER, NIGHT_FESTS, RIDDLES, RIDDLE_PRIZE, festDateName, type Fest, type FestKey
 } from '../data/fest';
 import { dateOf, moneyText, seasonOf, yearOf } from './calendar';
@@ -218,7 +218,7 @@ export function festDate(S: GameState, ev: string, id: string): (FestResult & { 
   addAff(S, id, gain);
   const up = festMark(S, f.key); festRec(S, '和' + name(id) + DATE_REC[f.key]);
   if (ev === 'moon') give(S, 'm_mooncake', 3);
-  const msg = (kept ? '說好的約，妳來了。' : '') + DATE_TEXT[f.key]!(name(id)) + '\n\n（' + name(id) + '好感 +' + gain + '）';
+  const msg = (kept ? '說好的約，妳來了。' : '') + (DATE_ONE[f.key]?.[id] || DATE_TEXT[f.key]!(name(id))) + '\n\n（' + name(id) + '好感 +' + gain + '）';
   return { ...res(msg, up), scene: { who: id, title: f.name }, gain, kept };
 }
 

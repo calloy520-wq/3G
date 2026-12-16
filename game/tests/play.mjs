@@ -181,6 +181,15 @@ await closeAll();
 await page.evaluate(() => window.__farm.tapTile(32, 15)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
 ok((await page.locator('#sheet h2').textContent()).includes('肉攤'), '點廣場的肉攤會走過去開肉攤');
 await closeAll();
+for (const [x, y, nm] of [[27, 20, '糖葫蘆'], [24, 15, '茶攤']]) {
+  await G(() => { window.__farm.S.energy = 10; });
+  const mm = await G(() => window.__farm.S.money);
+  await page.evaluate(([x, y]) => window.__farm.tapTile(x, y), [x, y]); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+  ok((await page.locator('#sheet h2').textContent()).includes(nm) && (await G(() => window.__farm.S.money)) === mm, '點' + nm + '先問要不要買，還沒扣錢');
+  await page.getByRole('button', { name: /^買/ }).click(); await page.waitForTimeout(200);
+  ok((await G(() => window.__farm.S.money)) < mm && (await G(() => window.__farm.S.energy)) > 10, '按「買」才扣錢、加體力');
+  await closeAll();
+}
 await G(() => { const S = window.__farm.S; for (const k of ['cabbage','radish','tea','wheat','cucumber','eggplant','corn','cotton','chili','rice','taro','egg','milk','wool','fish_crucian','fish_carp','fish_grass','ore_copper','ore_iron','coal','bamboo','clay','flower','reed','resin','salt','shell','seaweed','herb','mushroom','shrimp','fish_croaker','berry','bug_butterfly','bug_dragonfly','bug_firefly','chestnut','pear','bug_cricket']) S.bag[k] = 40; });
 await page.evaluate(() => window.__farm.tapTile(31, 9)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
 ok((await page.locator('#sheet h2').textContent()).includes('以物易物'), '點廣場的布攤會開行腳商以物易物'); await shot('15b-barter');

@@ -6,7 +6,7 @@ import {
   canDate, datable, dragonRace, eveDinner, festBring, festBringList, festBringTier, festDate, festDone, festInv, festInvAhead, festInviteMorning, festLogLines, festMark,
   festMorning, festSoon, festToday, giveHongbao, hongbaoAmount, laba, newYearGreet, newYearHongbao, riddleAnswer, riddleFinish, riddleOpen, riddleOrder, riddlePick
 } from '../src/core/fest';
-import { npc } from '../src/core/people';
+import { npc, spotOf } from '../src/core/people';
 import { migrate, newGame } from '../src/core/state';
 import { CAST } from '../src/data/cast';
 import { FESTS, FEST_ASK, FEST_AT, FEST_BRING, FEST_KEYS, FEST_PROP, RIDDLES, dayName } from '../src/data/fest';
@@ -166,6 +166,15 @@ describe('節慶：約會', () => {
       expect(festDone(S, ev)).toBe(true); expect(festDate(S, ev, 'seed')).toBeNull();
     }
     const N = G(1, 1200); meet(N, 'seed', 50); expect(festDate(N, 'newyear', 'seed')).toBeNull();
+  });
+  it('主要角色約會有自己的一句；節慶白天大家在廣場', () => {
+    const S = G(DAY.lantern, 1100); meet(S, 'hongling', 30); meet(S, 'tavern', 30);
+    expect(festDate(S, 'lantern', 'hongling')!.msg).toContain('師父');
+    expect(festDate(G(DAY.lantern, 1100), 'lantern', 'nobody')).toBeNull();
+    const P = G(DAY.lantern, 13 * 60); P.map = 'village';
+    expect(spotOf(P, 'hongling', 'day')).toEqual({ map: 'village', x: 25, y: 14 });
+    expect(spotOf(G(DAY.lantern + 1, 13 * 60), 'hongling', 'day')!.x).toBe(27);
+    expect(spotOf(P, 'hongling', 'morning')!.map).toBe('farm');
   });
   it('赴約多 +4', () => {
     const S = G(50, 1100); meet(S, 'seed', 40); S.festInv = { key: 'qixi', id: 'seed', yr: 1 };

@@ -105,8 +105,8 @@ export const caseOk = (S: GameState) => stepOf(S) === 'c5_case' && S.money >= 50
 export function caseWin(S: GameState): StoryEv | null {
   if (!caseOk(S)) return null;
   S.money -= 5000;
-  return { key: 'c5win', lines: STORY.c5win, banner: '📜 第五章完成：聲望 +15・程婉好感 +15',
-    done: () => { go(S, 'c6_deeds'); S.story.c6at = S.day + 2; S.story.deeds = 1; addRep(S, 15); addAff(S, 'mayor', 15); log(S, '第五章　縣令的算盤：州府撤了縣令，准許收購地契'); },
+  return { key: 'c5win', lines: STORY.c5win, banner: '📜 第五章完成：保證金 5 貫退回・聲望 +15・程婉好感 +15',
+    done: () => { S.money += 5000; go(S, 'c6_deeds'); S.story.c6at = S.day + 2; S.story.deeds = 1; addRep(S, 15); addAff(S, 'mayor', 15); log(S, '第五章　縣令的算盤：州府撤了縣令，准許收購地契'); },
     cg: { img: 'cg/ch5.webp', title: '州府的批文', text: '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳一步一步拚來的。」\n\n到鎮長府可以收購地契，每天收租。買下全部，就是桃源鎮主。' } };
 }
 /* 支線：黃金樓查封後，錢家兩人在酒館重新開始 */
