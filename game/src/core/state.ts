@@ -79,6 +79,7 @@ export interface GameState {
   bedWith?: string[];
   diarySnap?: Record<string, number>;   /* 日記：今天開始時的統計 */
   today?: string[];                       /* 日記：今天發生的劇情（睡覺時寫進日記） */
+  barter?: { day: number; n: number[] };   /* 廣場以物易物：今天每張單換了幾次 */
   dex?: Record<string, 1>;              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };
 }

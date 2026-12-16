@@ -41,6 +41,7 @@ export const QUEST_WHO = ['王大娘', '李掌櫃', '張家姑娘', '趙阿婆',
 export const RUMORS = [
   '聽說河裡偶爾有金鯉，很難釣，一條值五百文。', '金瓜種子只有黑街買得到，春夏秋都能種。', '雞每天放草料就會下蛋，摸摸牠們會更親人。',
   '夏天晚上田邊會有螢火蟲，黑街收得很高。', '換季時田裡已經種的不會枯，照樣長到能收；只是換季後不能再種上一季的。', '妳家樹林那條冒熱氣的石縫，聽說挖開就是溫泉。',
+  '廣場上那個布攤換了個行腳商，不收銅錢，只肯以物易物，單子每天都不一樣。',
   '鐵英姊的爐子又開了，帶礦石去，工具就能升級。'
 ];
 
@@ -50,8 +51,7 @@ export const STALLS: { k: string; x: number; y: number; stall: 'veg' | 'cloth' |
   { k: 't_tea', x: 24, y: 15, stall: 'tea' }, { k: 't_meat', x: 32, y: 15, stall: 'meat' }, { k: 't_candy', x: 27, y: 20, stall: 'candy' }
 ];
 export const STALL_TALK: Record<string, string[]> = {
-  veg: ['剛摘的青菜，水嫩著呢！種子要去青禾種子鋪買喔。', '今天的蘿蔔特別甜，可惜是給酒館的。'],
-  cloth: ['江南來的絲綢！……姑娘要做衣裳，布莊比較齊全。', '這匹花布是今天最後一匹啦。']
+  veg: ['剛摘的青菜，水嫩著呢！種子要去青禾種子鋪買喔。', '今天的蘿蔔特別甜，可惜是給酒館的。']
 };
 export const MEAT_STALL: [string, number][] = [['meat_pork', 150], ['meat_beef', 200], ['meat_mutton', 180], ['meat_chicken', 190], ['meat_duck', 170]];
 

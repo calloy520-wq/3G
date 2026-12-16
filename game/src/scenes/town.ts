@@ -17,6 +17,7 @@ import { buyRing } from '../core/bonds';
 import { RING_PRICE } from '../data/bonds';
 import { hallButton, sideSection, type SideHost } from './side';
 import { hallLine } from '../core/side';
+import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter';
 import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
@@ -191,6 +192,7 @@ export function stall(g: Host, kind: string) {
   const S = g.S;
   if (!stallOpen(S)) { toast('🌙 攤子收了，明天早上七點再來'); return; }
   if (kind === 'meat') return meatStall(g);
+  if (kind === 'cloth') return barterStall(g);
   if (kind === 'candy' || kind === 'tea') {
     const cost = kind === 'candy' ? 30 : 20, st = kind === 'candy' ? 15 : 10, n = kind === 'candy' ? '糖葫蘆' : '一碗熱茶';
     if (!refresh(S, cost, st)) { toast('「' + n + '要 ' + cost + ' 文喔～」（錢不夠）'); return; }
@@ -204,6 +206,21 @@ function meatStall(g: Host) {
     body.append(h('p', {}, '「新鮮的！今早剛到的貨，姑娘要哪塊？」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     for (const [k, p] of MEAT_STALL) body.append(row(h('span', {}, icon(k), itemName(k)), '一份 ' + p + ' 文・有 ' + (S.bag[k] || 0),
       btn('買 1', () => { if (!buyMeat(S, k, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buyMeat(S, k, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
+  });
+}
+
+/* 廣場行腳商：以物易物，每天三張單 */
+function barterStall(g: Host) {
+  const S = g.S;
+  live('🔄 行腳商・以物易物', (body, redraw) => {
+    body.append(h('p', {}, '「南來北往的貨！不收銅錢，拿東西來換。單子每天換新的喔。」'),
+      h('p', { class: 'pr' }, '每張單一天最多換 ' + BARTER_TIMES + ' 次；背簍裡設定「留著」的不會拿去換。'));
+    barterOffers(S).forEach((o, i) => {
+      const left = barterLeft(S, i), have = Math.max(0, (S.bag[o.give] || 0) - (S.keep[o.give] || 0));
+      body.append(row(h('span', {}, icon(o.give), itemName(o.give) + '×' + o.n + ' → ', icon(o.get), itemName(o.get) + '×' + o.m),
+        '有 ' + have + '・今天還能換 ' + left + ' 次',
+        btn('換', () => { const e = doBarter(S, i); if (e) toast(e); else { toast('換到' + itemName(o.get) + '×' + o.m); g.save(); } g.updateHud(); redraw(); }, left <= 0 || have < o.n)));
+    });
   });
 }
 

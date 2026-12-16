@@ -181,6 +181,12 @@ await closeAll();
 await page.evaluate(() => window.__farm.tapTile(32, 15)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
 ok((await page.locator('#sheet h2').textContent()).includes('肉攤'), '點廣場的肉攤會走過去開肉攤');
 await closeAll();
+await G(() => { const S = window.__farm.S; for (const k of ['cabbage','radish','tea','wheat','cucumber','eggplant','corn','cotton','chili','rice','taro','egg','milk','wool','fish_crucian','fish_carp','fish_grass','ore_copper','ore_iron','coal','bamboo','clay','flower','reed','resin','salt','shell','seaweed','herb','mushroom','shrimp','fish_croaker','berry','bug_butterfly','bug_dragonfly','bug_firefly','chestnut','pear','bug_cricket']) S.bag[k] = 40; });
+await page.evaluate(() => window.__farm.tapTile(31, 9)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+ok((await page.locator('#sheet h2').textContent()).includes('以物易物'), '點廣場的布攤會開行腳商以物易物'); await shot('15b-barter');
+{ const b0 = await G(() => JSON.stringify(window.__farm.S.bag)); await page.locator('#sheet .row3').first().getByRole('button', { name: '換' }).click();
+  ok((await G(() => JSON.stringify(window.__farm.S.bag))) !== b0 && (await G(() => window.__farm.S.barter?.n[0])) === 1, '以物易物換到東西'); }
+await closeAll();
 await page.click('#b-menu'); await page.getByRole('button', { name: '🧰 合成書' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('合成書'));
 ok((await page.locator('#sheet').textContent()).includes('竹籃'), '合成書列出手工藝');
 await closeAll();
