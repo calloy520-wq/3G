@@ -17,11 +17,13 @@
   },
   "coral": {
    "item": "red coral branch, branching tree shape, bright coral red, thin pointed branches",
-   "status": "ok"
+   "status": "ok",
+   "installed": "12-16"
   },
   "cucumber": {
    "item": "cucumber, long green vegetable with bumpy skin, slightly curved, small yellow flower at the tip",
-   "status": "ok"
+   "status": "ok",
+   "installed": "12-16"
   },
   "crab": {
    "item": "crab, red shell, two claws",
@@ -29,26 +31,31 @@
   },
   "m_sweater": {
    "item": "folded knitted sweater, cream wool, cable knit pattern, neatly folded",
-   "status": "ok"
+   "status": "ok",
+   "installed": "12-16"
   },
   "stone": {
    "item": "pile of gray stones, irregular rough rocks, granite texture, natural rock shapes",
-   "status": "ok"
+   "status": "ok",
+   "installed": "12-16"
   },
   "h_greens": {
    "item": "stir-fried leafy green vegetables, chopped bok choy stems and dark green leaves heaped on a white porcelain plate, glossy sauce, garlic bits",
    "status": "ok",
-   "note": "舊模板畫的"
+   "note": "舊模板畫的",
+   "installed": "12-16"
   },
   "h_bfish": {
    "item": "grilled whole fish, cooked brown charred skin with grill marks, on an oval white plate, chopped scallions on top",
    "status": "ok",
-   "note": "舊模板畫的"
+   "note": "舊模板畫的",
+   "installed": "12-16"
   },
   "wood": {
    "item": "bundle of firewood logs, tied with rope, cut log ends with tree rings",
    "status": "ok",
-   "note": "舊模板畫的"
+   "note": "舊模板畫的",
+   "installed": "12-16"
   },
   "h_saltfish": {
    "item": "dried salted fish on a bamboo tray",
@@ -57,11 +64,13 @@
   "bug_firefly": {
    "item": "firefly insect, glowing yellow tail",
    "status": "ok",
-   "pick": "精簡版 v5"
+   "pick": "精簡版 v5",
+   "installed": "12-16"
   },
   "coal": {
    "item": "pile of black coal lumps, irregular jagged rocks, matte charcoal black, faint blue sheen",
-   "status": "ok"
+   "status": "ok",
+   "installed": "12-16"
   },
   "taro": {
    "item": "taro root, brown hairy tuber, cut in half, white flesh with purple specks",
@@ -70,16 +79,19 @@
   "squid": {
    "item": "squid, pink, tentacles",
    "status": "ok",
-   "pick": "精簡版 v5"
+   "pick": "精簡版 v5",
+   "installed": "12-16"
   },
   "h_fishrad": {
    "item": "fish stew, a whole braised carp fish in brown sauce with white radish slices, in a shallow clay pot, the fish clearly visible",
-   "status": "ok"
+   "status": "ok",
+   "installed": "12-16"
   },
   "grass": {
    "item": "bundle of green hay tied with rope",
    "status": "ok",
-   "pick": "精簡版 v5"
+   "pick": "精簡版 v5",
+   "installed": "12-16"
   }
  }
 }
