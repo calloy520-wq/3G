@@ -45,6 +45,7 @@ import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
 import { MINE_ENTRY, buildMine, canDescend, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { makeUp, married, walkers } from './core/bonds';
+import { COUPLES } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
@@ -334,6 +335,7 @@ export class Game implements SideHost {
     if (!w || !this.maps[w.to]) { toast((w?.name || '那邊') + '：下一版開放'); return; }
     cancelFishing();
     const T = this.maps[w.to], at = w.x || w.y ? { x: w.x, y: w.y } : T.entry || { x: 1, y: 1 };
+    this.strollCache = {};
     this.S.map = w.to as MapId; this.S.x = at.x; this.S.y = at.y;
     this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null; handArrive(at.x, at.y);
     toast(T.name);
@@ -677,7 +679,7 @@ export class Game implements SideHost {
   peopleAll(): { id: string; x: number; y: number; say?: string }[] {
     const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
     const spa = spaVisitors(S).filter((id) => !inHand(S, id));
-    const out: { id: string; x: number; y: number; say?: string }[] = peopleHere(S).filter((p) => !walk.includes(p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id));
+    const out: { id: string; x: number; y: number; say?: string }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
     if (S.map === 'farm') spa.forEach((id, i) => out.push({ id, x: 33 + i, y: 19.3, say: '♨' }));
     out.push(...crewSprites(S), ...handSprites(S));
     if (S.map === 'house' && slot === 'evening') {
@@ -686,6 +688,39 @@ export class Game implements SideHost {
       CAST.filter((c) => married(S, c.id) && !inHand(S, c.id) && !spa.includes(c.id)).forEach((c, i) => { const f = floor[(i * 3) % Math.max(1, floor.length)]; if (f) out.push({ id: c.id, x: f[0], y: f[1] }); });
     }
     return out;
+  }
+  /* 鎮民會走動（她 12-16 大更新 E）：在自己的位置附近來回散步，停一停再走；下雨下雪就站著不動。
+     傍晚情侶（COUPLES）兩人都在同一張地圖時，會牽著一起散步。對話或打開面板時大家停下來。 */
+  strolling(list: { id: string; x: number; y: number }[], slot: string | null): { id: string; x: number; y: number; say?: string }[] {
+    const S = this.S, M = this.M; if (!M.outdoor || M.id === 'mine') return list;
+    const still = weatherOf(S.day) !== 'sun' || sheetOpen() || talking();
+    const now = still ? (this.strollT ||= performance.now()) : (this.strollT = 0, performance.now());
+    const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string }));
+    if (slot === 'evening') for (const [a, b] of COUPLES) {
+      const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b);
+      if (A && B && !married(S, a) && !married(S, b)) { B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕'; }
+    }
+    const base0: Record<string, { x: number; y: number }> = {}; for (const p of out) base0[p.id] = { x: p.x, y: p.y };
+    for (const p of out) {
+      const lead = (p as { pair?: string }).pair, base = lead ? base0[lead] : base0[p.id];
+      const off = this.strollOff(lead || p.id, base.x, base.y);
+      if (!off) continue;
+      const seed = [...(lead || p.id)].reduce((a, c) => a + c.charCodeAt(0), 0), ph = ((now / 1000 + seed * 3.7) / 18) % 1;
+      const f = ph < 0.35 ? 0 : ph < 0.5 ? (ph - 0.35) / 0.15 : ph < 0.85 ? 1 : 1 - (ph - 0.85) / 0.15;
+      if (lead) { p.x = base.x + 1 + off[0] * f; p.y = base.y + off[1] * f; } else { p.x = base.x + off[0] * f; p.y = base.y + off[1] * f; }
+    }
+    return out;
+  }
+  strollT = 0;
+  strollCache: Record<string, [number, number] | null> = {};
+  /* 往哪個方向散步：照名字固定選一個方向，路上 3 格都走得過去才走（走不過去就減到 2 格，再不行就不走） */
+  strollOff(id: string, x: number, y: number): [number, number] | null {
+    const key = this.S.map + id + x + ',' + y;
+    if (key in this.strollCache) return this.strollCache[key];
+    const dirs: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]], s = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
+    let res: [number, number] | null = null;
+    for (let i = 0; i < 4 && !res; i++) { const [dx, dy] = dirs[(s + i) % 4]; for (const n of [3, 2]) { let ok = true; for (let j = 1; j <= n; j++) if (!this.walkable(x + dx * j, y + dy * j) || !this.walkable(x + 1 + dx * j, y + dy * j)) ok = false; if (ok) { res = [dx * n, dy * n]; break; } } }
+    return (this.strollCache[key] = res);
   }
   people(): Person[] {
     return this.peopleAll().map((p) => {
