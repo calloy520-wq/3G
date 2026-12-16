@@ -427,6 +427,27 @@
   },
   "h_roastc": {
    "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "f_niangao": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "m_popcorn": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "m_pickle": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "m_eggtart": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "m_hotpot": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "m_sushi": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "m_zongzi": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   }
  }
 }
