@@ -60,7 +60,8 @@
    "item": "bundle of firewood logs, tied with rope, cut log ends with tree rings",
    "status": "ok",
    "note": "舊模板畫的",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini（她用新提示自己畫的，12-16）"
   },
   "h_saltfish": {
    "source": "Gemini 第二版（她用新提示自己畫的，12-16）",
@@ -115,6 +116,27 @@
    "source": "Gemini（她用新提示自己畫的，12-16）"
   },
   "meat_chicken": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "clay": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "resin": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "silk": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "k_rouge": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "fish_croaker": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "h_corncb": {
+   "source": "Gemini（她用新提示自己畫的，12-16）"
+  },
+  "h_eggpl": {
    "source": "Gemini（她用新提示自己畫的，12-16）"
   }
  }
