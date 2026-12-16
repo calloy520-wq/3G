@@ -187,10 +187,13 @@ export class Game implements SideHost {
   dragStep() {
     const p = this.press; if (!p?.drag || this.route.length) return;
     if (sheetOpen() || talking() || fishing()) { this.endDrag(); return; }
-    const S = this.S, sx = Math.sign(p.dx), sy = Math.sign(p.dy), xMain = Math.abs(p.dx) >= Math.abs(p.dy);
-    const minor = xMain ? Math.abs(p.dy) > Math.abs(p.dx) * 0.4 : Math.abs(p.dx) > Math.abs(p.dy) * 0.4;
-    const tries: [number, number][] = xMain ? [[sx, 0], ...(minor ? [[0, sy] as [number, number]] : [])] : [[0, sy], ...(minor ? [[sx, 0] as [number, number]] : [])];
-    for (const [ox, oy] of tries) { if (!ox && !oy) continue; if (this.walkable(S.x + ox, S.y + oy)) { this.route = [[S.x + ox, S.y + oy]]; return; } }
+    /* 八方向：手指角度落在斜角 ±22.5° 內就斜走（兩邊都要能走，不切牆角），走不過去再退回直的 */
+    const S = this.S, sx = Math.sign(p.dx), sy = Math.sign(p.dy), ax = Math.abs(p.dx), ay = Math.abs(p.dy);
+    const diag = ax > 0 && ay > 0 && Math.min(ax, ay) / Math.max(ax, ay) > 0.414;
+    const main: [number, number] = ax >= ay ? [sx, 0] : [0, sy], other: [number, number] = ax >= ay ? [0, sy] : [sx, 0];
+    const tries: [number, number][] = diag ? [[sx, sy], main, other] : [main, ...(Math.min(ax, ay) / Math.max(ax, ay) > 0.25 ? [other] : [])];
+    const ok = (ox: number, oy: number) => this.walkable(S.x + ox, S.y + oy) && (!ox || !oy || (this.walkable(S.x + ox, S.y) && this.walkable(S.x, S.y + oy)));
+    for (const [ox, oy] of tries) { if (!ox && !oy) continue; if (ok(ox, oy)) { this.route = [[S.x + ox, S.y + oy]]; return; } }
     const [ox, oy] = tries[0]; this.face(S.x + ox, S.y + oy);
   };
   tapTile(x: number, y: number) {
