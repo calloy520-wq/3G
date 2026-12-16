@@ -9,6 +9,7 @@ import { eleganceBonus } from './workshop';
 import { crewMorning, married, wedMorning } from './bonds';
 import { bedMorning } from './side';
 import { dexScan, diaryWrite } from './memo';
+import { dailyMorning } from './daily';
 import type { GameState } from './state';
 import { houseRect } from '../world/farmMap';
 
@@ -43,7 +44,7 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.crop)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');
   if (f.ripe) lines.push('🧺 田裡有 ' + f.ripe + ' 株可以收成。');
-  lines.push(...animalLines, ...gifts(S), ...shipMorning(S), ...restockMorning(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...crewMorning(S));
+  lines.push(...animalLines, ...gifts(S), ...shipMorning(S), ...restockMorning(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...crewMorning(S), ...dailyMorning(S));
   S.maxEnergy = maxEnergy(S);
   const el = eleganceBonus(S);
   const doc = passedOut && married(S, 'doctor');   /* 娶了白芷：在外面睡著也有人扛回家 */

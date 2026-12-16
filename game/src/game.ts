@@ -41,6 +41,7 @@ import { stallOpen } from './core/town';
 import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
+import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { makeUp, married, walkers } from './core/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
@@ -220,7 +221,7 @@ export class Game implements SideHost {
     if (hw) return handPanel(this, hw.id);
     const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
-    if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => openFestival(this)));
+    if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => festToday(this.S) ? openFestival(this) : T.marketPanel(this)));
     const st = M.id === 'village' ? this.stallAt(x, y) : null;
     if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
     const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
@@ -390,6 +391,7 @@ export class Game implements SideHost {
       if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
       if (e) setTimeout(() => this.runStory(e), 0);
       else if (this.festPending()) setTimeout(() => this.festHint(), 0);
+      else { const dv = dailyToday(this.S); if (dv) setTimeout(() => this.runDaily(dv), 0); }
     });
     this.updateHud();
   }
@@ -510,6 +512,20 @@ export class Game implements SideHost {
       sys('回標題畫面', () => { closeSheet(); this.save().then(() => { this.stop(); this.onQuit(); }); }));
     sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
   }
+  dailyNow() { return dailyToday(this.S); }
+  /* 每天的小事件：演完前幾句，最後一句停著給選項 */
+  runDaily(ev: DailyEv) {
+    const lines = ev.lines.map((l) => ({ who: l.who || 'narr', t: l.t }));
+    const last = lines.pop()!;
+    const pick = () => ask(this.said('narr', { who: last.who, t: last.t } as Line), ev.opts.map((o) => o.t + (o.ok?.(this.S) ? '（' + o.ok(this.S) + '）' : '')), (i) => {
+      if (this.S.story.dv === this.S.day) return;
+      const err = ev.opts[i].ok?.(this.S); if (err) { toast(err); setTimeout(pick, 0); return; }
+      const msg = dailyPick(this.S, ev, i); this.updateHud(); this.save();
+      memoNote(this.S, ev.title);
+      if (msg) sheet('🌾 ' + ev.title, msg);
+    });
+    this.playScene([{ title: ev.title, t: lines.length ? lines[0].t : '' }, ...lines.slice(1)], pick);
+  }
   /* 天黑後選單「回家睡覺」：直接回到床邊、打開床（省得半夜從鎮上走回家） */
   goHomeBed() {
     const H = this.maps.house; if (!H) return;
@@ -586,6 +602,7 @@ export class Game implements SideHost {
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {
       const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
+      else if (isMarket(S.day) && stallOpen(S)) { props.push({ img: 'props/t_cart.webp', x: FEST_AT.x, y: FEST_AT.y, sc: 2.3, w: 2, ic: '🛍' }); SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: '市集日・點我' }; }
       const fp = this.festPending(); if (fp) SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: fp.name + (fp.key === 'newyear' ? '・領紅包' : '・點我') };
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
@@ -602,7 +619,7 @@ export class Game implements SideHost {
     if (!stallOpen(this.S)) return null;
     return STALLS.find((s) => y === s.y && x >= s.x && x < s.x + (s.stall === 'candy' ? 1 : 2)) || null;
   }
-  festAt(x: number, y: number) { return y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && !!festToday(this.S); }
+  festAt(x: number, y: number) { return y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && (!!festToday(this.S) || (isMarket(this.S.day) && stallOpen(this.S))); }
   placing: string | null = null;
   startPlacing(k: string) {
     this.placing = k;

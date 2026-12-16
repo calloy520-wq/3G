@@ -44,6 +44,7 @@ const tapTile = async (x, y) => {
   await page.mouse.click(x * 48 + 24 - p.cx, y * 48 + 24 - p.cy);
 };
 const clickThrough = async () => { for (let i = 0; i < 30 && await page.locator('#talk').isVisible(); i++) { if (await page.locator('#talk .opts button').count()) { await page.locator('#talk .opts button').last().click(); } else await page.locator('#talk').click(); await page.waitForTimeout(60); } };
+const clickThrough0 = async () => { for (let i = 0; i < 12; i++) { await page.waitForTimeout(150); if (!(await page.locator('#talk').isVisible())) continue; if (await page.locator('#talk .opts button').count()) { await page.locator('#talk .opts button').last().click(); } else await page.locator('#talk').click(); } };
 const waitIdle = () => page.waitForFunction(() => !window.__farm.route.length && !window.__farm.goal, null, { timeout: 15000 });
 const target = await G(() => { const f = window.__farm; for (let y = 9; y <= 12; y++) for (let x = 3; x <= 7; x++) { const k = y * 40 + x; if (f.S.debris[k] === 'weed') return { x, y }; } f.S.debris[10 * 40 + 4] = 'weed'; return { x: 4, y: 10 }; });
 ok(!!target, '田上找得到雜草');
@@ -230,6 +231,18 @@ for (let i = 0; i < 60; i++) { await oar.dispatchEvent('pointerdown'); await pag
 await shot('18b-dragon');
 await page.waitForFunction(() => (window.__farm.S.bag.m_zongzi || 0) >= 5, null, { timeout: 8000 }).catch(() => {});
 ok(await G(() => (window.__farm.S.bag.m_zongzi || 0) >= 5), '龍舟賽小遊戲：划完拿到粽子');
+await closeAll();
+/* 市集日：第 7 天廣場中間的商隊 */
+await G(() => { const f = window.__farm; f.S.day = 7; f.S.minutes = 10 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForTimeout(300); await closeAll();
+await page.evaluate(() => window.__farm.tapTile(28, 10)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+ok((await page.locator('#sheet h2').textContent()).includes('市集日'), '市集日點廣場中間開商隊'); await shot('18c-market');
+await closeAll();
+/* 每天的小事件：第 11 天是說書人：演完跳出選項 */
+await G(() => { const f = window.__farm; f.S.day = 11; delete f.S.story.dv; f.S.bag.cabbage = 3; f.runDaily(f.dailyNow()); });
+await clickThrough0();
+await shot('18d-daily');
+ok(await G(() => window.__farm.S.story.dv === 11), '早上的小事件演完、選了選項');
 await closeAll();
 /* 天黑後選單「回家睡覺」：直接回床邊打開床 */
 await G(() => { const f = window.__farm; f.S.minutes = 19 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });

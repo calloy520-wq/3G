@@ -9,6 +9,7 @@ import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
+import { MARKET_RATE, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell } from '../core/daily';
 import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
 import { castOf, npc } from '../core/people';
@@ -210,6 +211,22 @@ function meatStall(g: Host) {
     body.append(h('p', {}, '「新鮮的！今早剛到的貨，姑娘要哪塊？」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     for (const [k, p] of MEAT_STALL) body.append(row(h('span', {}, icon(k), itemName(k)), '一份 ' + p + ' 文・有 ' + (S.bag[k] || 0),
       btn('買 1', () => { if (!buyMeat(S, k, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buyMeat(S, k, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
+  });
+}
+
+/* 市集日（每 7 天）：廣場中間的外地商人，當季作物收購 1.3 倍、賣幾樣稀罕貨 */
+export function marketPanel(g: Host) {
+  const S = g.S;
+  live('🛍 市集日', (body, redraw) => {
+    body.append(h('p', {}, '「外地來的商隊，七天才來一次！當季的好作物我們出高價收，南北稀罕貨也看看！」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。背簍裡設定「留著」的不會賣。'));
+    body.append(h('h3', {}, '高價收購（當季作物 ×' + MARKET_RATE + '）'));
+    const can = marketBuyable(S);
+    if (!can.length) body.append(h('p', { class: 'pr' }, '背簍裡沒有當季作物。'));
+    for (const k of can) body.append(row(h('span', {}, icon(k), itemName(k)), '一個 ' + marketPrice(S, k) + ' 文・可賣 ' + Math.max(0, S.bag[k] - (S.keep[k] || 0)),
+      btn('全賣', () => { const got = marketSell(S, k); toast('賣了 ' + moneyText(got)); g.updateHud(); g.save(); redraw(); })));
+    body.append(h('h3', {}, '今天的稀罕貨'));
+    marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×5' : '')), moneyText(p) + '・有 ' + (S.bag[k] || 0),
+      btn('買', () => { const e = marketBuy(S, i); if (e) toast(e); else { toast('買到' + itemName(k)); g.save(); } g.updateHud(); redraw(); }, S.money < p))));
   });
 }
 
