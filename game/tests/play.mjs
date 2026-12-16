@@ -183,7 +183,7 @@ await page.click('#b-menu'); await page.getByRole('button', { name: '🧰 合成
 ok((await page.locator('#sheet').textContent()).includes('竹籃'), '合成書列出手工藝');
 await closeAll();
 await G(() => { const f = window.__farm; f.S.decorBag.bonsai = 1; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
-await page.waitForTimeout(300); await page.click('#b-menu'); await page.getByRole('button', { name: '🏮 布置' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('布置'));
+await page.waitForTimeout(300); await page.click('#b-menu'); await page.getByRole('button', { name: /布置/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('布置'));
 await page.locator('#sheet .row3', { hasText: '松樹盆栽' }).getByRole('button', { name: '擺放' }).click();
 await page.evaluate(() => window.__farm.tapTile(1, 4)); await page.waitForTimeout(200);
 ok(await G(() => window.__farm.S.decor.length === 1), '家裡擺好盆栽');

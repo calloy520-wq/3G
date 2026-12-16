@@ -7,7 +7,7 @@ import { CAST } from '../data/cast';
 import { STAGE_NAME } from '../data/talk/types';
 import { stageOf } from '../core/people';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
-import { btn, live, row } from './places';
+import { btn, live, qhead, row } from './places';
 import type { TownHost } from './town';
 
 const nm = (id: string) => castOf(id).name;
@@ -53,7 +53,7 @@ export function familyPanel(g: TownHost) {
   const S = g.S;
   const sp = spouses(S), crew = Object.keys(S.npc).filter((id) => (S.npc[id].joined || S.npc[id].married) && JOIN[id]);
   const body = h('div');
-  body.append(h('p', { class: 'pr' }, '好感 ' + JOIN_AFF + ' 以上可以邀請當同伴（有空來農場幫忙）；好感 ' + WED_AFF + '、各自的條件、一個同心結（香凝閣 ' + RING_PRICE + ' 文）就能求婚。和她聊天時點「💞 關係」看條件。'));
+  body.append(qhead('同伴與成親', '好感 ' + JOIN_AFF + ' 以上可以邀請當同伴（有空來農場幫忙）；好感 ' + WED_AFF + '、各自的條件、一個同心結（香凝閣 ' + RING_PRICE + ' 文）就能求婚。和她聊天時點「💞 關係」看條件。'));
   if (sp.length) body.append(h('h3', {}, '💍 伴侶'), h('p', {}, sp.map((id) => nm(id) + '：' + WED[id].bonus).join('\n')));
   if (crew.length) {
     body.append(h('h3', {}, '🧑‍🌾 同伴的工作'));
@@ -62,8 +62,7 @@ export function familyPanel(g: TownHost) {
   if (!sp.length && !crew.length) body.append(h('p', {}, '還沒有同伴。多和鎮上的人聊天、送禮吧。'));
   const met = CAST.filter((c) => S.npc[c.id]?.met);
   if (met.length && g.whereNow) {
-    body.append(h('h3', {}, '📍 大家現在在哪'));
-    body.append(h('p', {}, met.map((c) => c.name + '：' + g.whereNow!(c.id)).join('\n')));
+    body.append(h('details', { class: 'fold' }, h('summary', {}, '📍 大家現在在哪（' + met.length + ' 位）'), h('p', {}, met.map((c) => c.name + '：' + g.whereNow!(c.id)).join('\n'))));
   }
   sheet('💞 家人與同伴', body, [{ text: '關閉', cls: 'ghost' }]);
 }

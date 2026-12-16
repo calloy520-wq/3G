@@ -470,26 +470,30 @@ export class Game implements SideHost {
       setTimeout(() => this.nextJob(), 150);
     } });
   }
+  /* 選單：常用的排成圖示格子，存檔、設定這些系統的收在最下面一排小按鈕 */
   showMenu() {
-    sheet('選單', this.S.name + '・' + dateText(this.S.day), [
-      { text: '技能・工具', onClick: () => { setTimeout(() => P.skills(this), 0); } },
-      { text: '🏮 節慶', onClick: () => { setTimeout(() => openFestival(this), 0); } },
-      { text: '📒 任務簿', onClick: () => { setTimeout(() => T.questBook(this), 0); } },
-      { text: '💞 家人與同伴', onClick: () => { setTimeout(() => familyPanel(this), 0); } },
-      { text: '📔 回憶錄（日記・劇情回看・圖鑑）', onClick: () => { setTimeout(() => memoPanel(this), 0); } },
-      { text: '🧰 合成書', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
-      ...(this.S.map === 'house' || this.S.map === 'farm' ? [{ text: '🏮 布置', onClick: () => { setTimeout(() => T.decorPanel(this), 0); } }] : []),
-      ...(this.S.map === 'house' ? [{ text: '🪞 衣櫃・換外形', onClick: () => { setTimeout(() => T.wardrobe(this), 0); } }] : []),
-      ...(this.S.map === 'village' ? [{ text: '🗺 鎮上地圖', onClick: () => { setTimeout(() => T.townMap(this, this.M.buildings), 0); } }] : []),
-      ...(this.S.loan || npc(this.S, 'qianmom').met ? [{ text: '💰 錢家借錢', onClick: () => { setTimeout(() => T.loanPanel(this), 0); } }] : []),
-      { text: '釣魚：' + (autoFish() ? '自動（點這裡改手動拉竿）' : '手動拉竿（點這裡改自動）'), onClick: () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); } },
-      { text: '❓ 玩法說明', onClick: () => { setTimeout(() => helpPanel(), 0); } },
-      { text: '⚙ 設定', onClick: () => { setTimeout(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }), 0); } },
-      { text: '存檔', onClick: () => { this.save(false); } },
-      { text: '匯出備份', onClick: () => { setTimeout(() => this.exportBackup(), 0); } },
-      { text: '回標題畫面', onClick: () => { this.save().then(() => { this.stop(); this.onQuit(); }); } },
-      { text: '繼續玩', cls: 'ghost' }
-    ]);
+    const later = (f: () => void) => () => { closeSheet(); setTimeout(f, 0); };
+    const tile = (ic: string, name: string, on: () => void, sub = '') => { const b = h('button', { class: 'tile' }, h('span', { class: 'ti' }, ic), ' ' + name, ...(sub ? [h('small', {}, sub)] : [])); b.onclick = on; return b; };
+    const main = h('div', { class: 'tiles' },
+      tile('📒', '任務簿', later(() => T.questBook(this))),
+      tile('💞', '家人與同伴', later(() => familyPanel(this))),
+      tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
+      tile('📈', '技能・工具', later(() => P.skills(this))),
+      tile('🧰', '合成書', later(() => T.craftBook(this))),
+      tile('🏮', '節慶', later(() => openFestival(this))),
+      ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
+      ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
+      ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M.buildings)))] : []),
+      ...(this.S.loan || npc(this.S, 'qianmom').met ? [tile('💰', '錢家借錢', later(() => T.loanPanel(this)))] : []),
+      tile('🎣', '釣魚：' + (autoFish() ? '自動' : '手動'), () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); closeSheet(); }, '點一下切換'));
+    const sys = (name: string, on: () => void) => { const b = h('button', { class: 'ghost' }, name); b.onclick = on; return b; };
+    const foot = h('div', { class: 'sysrow' },
+      sys('存檔', () => { this.save(false); closeSheet(); }),
+      sys('❓ 玩法說明', later(() => helpPanel())),
+      sys('⚙ 設定', later(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }))),
+      sys('匯出備份', later(() => this.exportBackup())),
+      sys('回標題畫面', () => { closeSheet(); this.save().then(() => { this.stop(); this.onQuit(); }); }));
+    sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
   }
   exportBackup() {
     const text = exportText(this.S);

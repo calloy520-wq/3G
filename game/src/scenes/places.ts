@@ -37,6 +37,18 @@ export function row(label: string | HTMLElement, sub: string, ...btns: HTMLEleme
   return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, ...btns));
 }
 export function btn(text: string, on: () => void, disabled = false) { const b = h('button', disabled ? { disabled: '' } : {}, text); b.onclick = on; return b; }
+/* 小問號：說明先收起來，想看再點開 */
+export function qmark(info: string): [HTMLElement, HTMLElement] {
+  const box = h('small', { class: 'qinfo', hidden: '' }, info), q = h('button', { class: 'q', 'aria-label': '說明' }, '?');
+  q.onclick = (e) => { e.stopPropagation(); box.hidden = !box.hidden; q.classList.toggle('on', !box.hidden); };
+  return [q, box];
+}
+export function qrow(label: string | HTMLElement, sub: string, info: string, ...btns: HTMLElement[]) {
+  const [q, box] = qmark(info);
+  return h('div', { class: 'row3' }, h('span', {}, label, ' ', q, ...(sub ? [h('br'), h('small', {}, sub)] : []), box), h('span', { class: 'row2' }, ...btns));
+}
+/* 標題旁邊放問號 */
+export function qhead(title: string, info: string) { const [q, box] = qmark(info); return h('div', { class: 'qhead' }, h('h3', {}, title, ' ', q), box); }
 /* 同一個面板重畫：按鈕按了不關掉 */
 export function live(title: string, draw: (body: HTMLElement, redraw: () => void) => void, extra: SheetBtn[] = []) {
   const body = h('div');
@@ -175,21 +187,37 @@ export function bed(g: Host) {
     { text: '還不睏', cls: 'ghost' }
   ]);
 }
+/* 灶台：分類分頁（預設「做得出來」），材料不夠的排後面變灰；說明收在問號裡 */
+const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => boolean][] = [
+  ['補品', '💪', (k) => !!HOME_DISHES[k].tonic],
+  ['甜品茶飲', '🍯', (k) => ['pearp', 'jam', 'htea', 'roastc', 'shuangpi', 'hcake'].includes(k)],
+  ['飯麵點心', '🍚', (_k, n) => !!(n.rice || n.flour)],
+  ['魚鮮海味', '🐟', (_k, n) => Object.keys(n).some((x) => x.startsWith('fish_') || ['crab', 'seaweed', 'lobster'].includes(x))],
+  ['肉料理', '🍗', (_k, n) => Object.keys(n).some((x) => x.startsWith('meat_'))],
+  ['家常小菜', '🥬', () => true]
+];
+const dishCat = (k: string) => DISH_CAT.find(([, , f]) => f(k, HOME_DISHES[k].need))![0];
+let kitchenTab = '';
 export function kitchen(g: Host) {
   const S = g.S;
   live('灶台', (body, redraw) => {
-    body.append(btn('📒 研究台（穿越者筆記）', () => { closeSheet(); setTimeout(() => research(g as TownHost), 0); }));
-    body.append(h('p', { class: 'pr' }, '家常菜：吃了回體力，也可以拿去酒館賣。補品第一次吃，體力上限永久 +5。'));
-    const keys = Object.keys(HOME_DISHES), can = keys.filter((k) => canMake(S, HOME_DISHES[k].need)), rest = keys.filter((k) => !can.includes(k));
+    const keys = Object.keys(HOME_DISHES), can = keys.filter((k) => canMake(S, HOME_DISHES[k].need));
+    const cats = DISH_CAT.map(([n, ic]) => [n, ic] as [string, string]).reverse();
+    const tab = kitchenTab && (kitchenTab === 'can' || cats.some(([n]) => n === kitchenTab)) ? kitchenTab : 'can';
+    const chip = (id: string, label: string) => { const b = btn(label, () => { kitchenTab = id; redraw(); }); if (tab === id) b.className = 'main'; return b; };
+    body.append(h('div', { class: 'chips' }, chip('can', '✅ 做得出來 ' + can.length), ...cats.map(([n, ic]) => chip(n, ic + ' ' + n))));
+    body.append(qhead(tab === 'can' ? '現在做得出來的菜' : tab, '吃了回體力，也可以拿去酒館、自己開的小吃攤賣，或送人。補品第一次吃，體力上限永久 +5。括號裡是背簍現有的數量。'));
+    const list = (tab === 'can' ? can : keys.filter((k) => dishCat(k) === tab)).slice().sort((a, b) => Number(can.includes(b)) - Number(can.includes(a)));
+    if (!list.length) { body.append(h('p', { class: 'pr' }, '背簍裡的材料還不夠做任何一道。點上面的分類看看各道菜要什麼材料。')); return; }
     const grid = h('div', { class: 'grid' });
-    for (const k of can.concat(rest)) {
+    for (const k of list) {
       const r = HOME_DISHES[k], ok = can.includes(k);
       const el = h('div', { class: 'item' + (ok ? '' : ' dim') }, icon('h_' + k), r.name, h('br'), h('small', {}, Object.keys(r.need).map((n) => itemName(n) + r.need[n] + '（' + (S.bag[n] || 0) + '）').join('、') + '・體力 ' + r.stam + (r.tonic ? '・補品' : '')));
       if (ok) el.append(h('div', { class: 'row2' }, btn('做 1', () => { cook(S, k, false); toast('做好了 ' + r.name); redraw(); }), btn('全做', () => { toast('做了 ' + cook(S, k, true) + ' 份' + r.name); redraw(); })));
       grid.appendChild(el);
     }
     body.append(grid);
-  });
+  }, [{ text: '📒 研究台（穿越者筆記）', onClick: () => { setTimeout(() => research(g as TownHost), 0); } }]);
 }
 export function plaque(g: Host) {
   const S = g.S, H = HOUSES[S.houseLv], c = houseCost(S);
@@ -208,14 +236,30 @@ export function nest(g: Host) {
 }
 
 /* ---------- 背簍（可以吃東西）、技能、工具 ---------- */
+/* 背簍：依種類分頁（只列有東西的種類），預設全部 */
+const BAG_GROUP: [string, string, (k: string) => boolean][] = [
+  ['seed', '🌱 種子', (k) => k.startsWith('seed_')],
+  ['food', '🍱 吃的', (k) => !!GOODS[k]?.stam],
+  ['crop', '🥬 作物', (k) => GOODS[k]?.kind === 'crop'],
+  ['fish', '🐟 魚', (k) => GOODS[k]?.kind === 'fish'],
+  ['animal', '🥚 蛋奶毛', (k) => GOODS[k]?.kind === 'animal'],
+  ['wild', '🍄 採集', (k) => ['forage', 'herb', 'bug', 'ore'].includes(GOODS[k]?.kind as string)],
+  ['craft', '🧺 手工・材料', () => true]
+];
+const bagGroup = (k: string) => BAG_GROUP.find(([, , f]) => f(k))![0];
+let bagTab = 'all';
 export function bag(g: Host) {
   const S = g.S;
   live('背簍', (body, redraw) => {
     const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
     body.append(h('p', { class: 'pr' }, '體力 ' + S.energy + '／' + maxEnergy(S) + '・水壺 ' + S.water + '／' + canMax(S) + '・' + moneyText(S.money)));
     if (!keys.length) { body.append(h('p', {}, '空空的。')); return; }
+    const groups = BAG_GROUP.filter(([id]) => keys.some((k) => bagGroup(k) === id));
+    const tab = bagTab === 'all' || groups.some(([id]) => id === bagTab) ? bagTab : 'all';
+    const chip = (id: string, label: string) => { const b = btn(label, () => { bagTab = id; redraw(); }); if (tab === id) b.className = 'main'; return b; };
+    if (groups.length > 1) body.append(h('div', { class: 'chips' }, chip('all', '全部 ' + keys.length), ...groups.map(([id, label]) => chip(id, label))));
     const grid = h('div', { class: 'grid' });
-    for (const k of keys) {
+    for (const k of keys.filter((k) => tab === 'all' || bagGroup(k) === tab)) {
       const el = h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.bag[k]);
       if (GOODS[k]?.stam) el.append(btn('吃（體力 +' + GOODS[k].stam + '）', () => { const m = eat(S, k); if (m) toast(m); g.updateHud(); redraw(); }));
       grid.appendChild(el);
@@ -223,14 +267,19 @@ export function bag(g: Host) {
     body.append(grid);
   });
 }
-export function skills(g: Host) {
+/* 技能：每項一張小卡（等級、經驗條、下一個能力），點開才看全部能力；工具另一頁 */
+export function skills(g: Host, tab: 'skill' | 'tool' = 'skill') {
   const S = g.S, body = h('div');
-  for (const k of Object.keys(SKILLS) as SkillId[]) {
-    const lv = skillLv(S, k), xp = S.skills[k] || 0, next = lv < 10 ? XP_NEED[lv + 1] : 0;
-    const perks = Object.entries(SKILL_PERKS[k]).map(([n, t]) => (Number(n) <= lv ? '✓ ' : '　') + n + ' 級：' + t).join('\n');
-    body.append(h('h3', {}, SKILLS[k].ic + ' ' + SKILLS[k].name + ' ' + lv + ' 級'), h('p', { class: 'pr' }, lv < 10 ? '經驗 ' + xp + '／' + next : '滿級了！'), h('pre', { class: 'pr' }, perks));
+  const tabs = h('div', { class: 'modes two' }, ...([['skill', '📈 技能'], ['tool', '🧰 工具']] as const).map(([k, t]) => { const b = btn(t, () => { closeSheet(); setTimeout(() => skills(g, k), 0); }); if (tab === k) b.className = 'main'; return b; }));
+  body.append(tabs);
+  if (tab === 'skill') for (const k of Object.keys(SKILLS) as SkillId[]) {
+    const lv = skillLv(S, k), xp = S.skills[k] || 0, next = lv < 10 ? XP_NEED[lv + 1] : 0, prev = XP_NEED[lv] || 0;
+    const list = Object.entries(SKILL_PERKS[k]), nx = list.find(([n]) => Number(n) > lv);
+    const bar = h('div', { class: 'bar' }, h('i', { style: 'width:' + (lv < 10 ? Math.round(Math.max(0, Math.min(1, (xp - prev) / Math.max(1, next - prev))) * 100) : 100) + '%' }));
+    body.append(h('details', { class: 'fold' },
+      h('summary', {}, SKILLS[k].ic + ' ' + SKILLS[k].name + ' ' + lv + ' 級', h('small', { class: 'pr' }, lv < 10 ? '經驗 ' + xp + '／' + next : '　滿級'), bar, h('small', { class: 'pr' }, nx ? '下一個：' + nx[0] + ' 級 ' + nx[1] : '全部能力都有了')),
+      h('pre', { class: 'pr' }, list.map(([n, t]) => (Number(n) <= lv ? '✓ ' : '　') + n + ' 級：' + t).join('\n'))));
   }
-  body.append(h('h3', {}, '工具'));
-  for (const k of Object.keys(TOOLS) as ToolId[]) { const lv = toolLv(S, k); body.append(h('p', { class: 'pr' }, TOOLS[k].ic + ' ' + (lv ? TOOL_TIER[lv] + TOOLS[k].name + '：' + toolEffect(k, lv) : TOOLS[k].name + '：還沒有'))); }
+  else for (const k of Object.keys(TOOLS) as ToolId[]) { const lv = toolLv(S, k); body.append(lv ? qrow(TOOLS[k].ic + ' ' + TOOL_TIER[lv] + TOOLS[k].name, '', toolEffect(k, lv)) : row(TOOLS[k].ic + ' ' + TOOLS[k].name, '還沒有')); }
   sheet('技能・工具', body, [{ text: '關閉', cls: 'ghost' }]);
 }

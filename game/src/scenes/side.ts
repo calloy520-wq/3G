@@ -36,11 +36,12 @@ export function sideSection(g: SideHost, body: HTMLElement) {
   const open = keys.filter((k) => sideOpen(S, k) && sideRec(S, k)), done = keys.filter((k) => sideDone(S, k)), locked = keys.filter((k) => !sideOpen(S, k) && !sideDone(S, k));
   body.append(h('h3', {}, '🌸 心願（' + done.length + '／' + Object.keys(SIDE_Q).length + '）'));
   if (!open.length) body.append(h('p', { class: 'pr' }, '跟認識的人好感 40 以上，她就會說出一個小心願。'));
-  for (const k of open) {
-    const q = SIDE_Q[k], id = k.split('_')[0], ready = sideReadyOf(S, id, H) === k;
-    body.append(h('p', { class: 'pr' }, (ready ? '❗ ' : '🌸 ') + nm(id) + '：' + q.name + '\n　' + q.hint + '（' + sideNeed(S, k, H) + '）'));
-  }
-  if (locked.length) body.append(h('p', { class: 'pr' }, '還沒出現：' + locked.map((k) => nm(k.split('_')[0]) + '（' + sideLock(S, k) + '）').join('；')));
+  /* 條件湊齊（❗）的放外面，其餘進行中的、還沒出現的摺起來 */
+  const line = (k: string, ready: boolean) => { const q = SIDE_Q[k], id = k.split('_')[0]; return h('p', { class: 'pr' }, (ready ? '❗ ' : '🌸 ') + nm(id) + '：' + q.name + '\n　' + q.hint + '（' + sideNeed(S, k, H) + '）'); };
+  const ready = open.filter((k) => sideReadyOf(S, k.split('_')[0], H) === k), going = open.filter((k) => !ready.includes(k));
+  for (const k of ready) body.append(line(k, true));
+  if (going.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '進行中的心願（' + going.length + '）'), ...going.map((k) => line(k, false))));
+  if (locked.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '還沒出現的心願（' + locked.length + '）'), h('p', { class: 'pr' }, locked.map((k) => nm(k.split('_')[0]) + '（' + sideLock(S, k) + '）').join('\n'))));
 }
 
 /* 溫泉 */
