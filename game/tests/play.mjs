@@ -232,6 +232,20 @@ await shot('18b-dragon');
 await page.waitForFunction(() => (window.__farm.S.bag.m_zongzi || 0) >= 5, null, { timeout: 8000 }).catch(() => {});
 ok(await G(() => (window.__farm.S.bag.m_zongzi || 0) >= 5), '龍舟賽小遊戲：划完拿到粽子');
 await closeAll();
+/* 後山礦坑：洞口進去、敲到梯子、往下一層、開寶箱 */
+await G(() => { const f = window.__farm; f.S.minutes = 10 * 60; f.S.energy = 999; f.S.tools.pick = 1; f.warp({ to: 'hill', x: 2, y: 3, name: '後山' }); });
+await page.waitForTimeout(300); await closeAll();
+await page.evaluate(() => window.__farm.tapTile(2, 1)); await page.waitForFunction(() => window.__farm.S.map === 'mine', null, { timeout: 15000 });
+ok(await G(() => window.__farm.S.mine.floor === 1), '後山洞口進礦坑第 1 層');
+await shot('18e-mine');
+const lad = await G(() => { const m = window.__farm.S.mine; return { x: m.ladder % 18, y: Math.floor(m.ladder / 18) }; });
+await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), lad); await page.waitForFunction(() => window.__farm.S.mine.open, null, { timeout: 15000 }).catch(() => {});
+await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), lad); await page.waitForFunction(() => window.__farm.S.mine.floor === 2, null, { timeout: 15000 }).catch(() => {});
+ok(await G(() => window.__farm.S.mine.floor === 2 && window.__farm.S.map === 'mine'), '敲開梯子那顆石頭、走下第 2 層');
+const ch = await G(() => { const m = window.__farm.S.mine; return { x: m.chest % 18, y: Math.floor(m.chest / 18) }; });
+await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), ch); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 }).catch(() => {});
+ok(await G(() => window.__farm.S.mine.got), '礦坑寶箱打開了'); await closeAll();
+await G(() => window.__farm.warp({ to: 'farm', x: 3, y: 5, name: '農場' }));
 /* 市集日：第 7 天廣場中間的商隊 */
 await G(() => { const f = window.__farm; f.S.day = 7; f.S.minutes = 10 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
 await page.waitForTimeout(300); await closeAll();

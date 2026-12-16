@@ -68,7 +68,7 @@ function bugKinds(S: GameState): string[] {
 }
 export function stepBugs(S: GameState, M: MapData, dt: number, px: number, py: number, moving: boolean) {
   if (bugMap !== M.id) { BUGS = []; bugMap = M.id; }
-  if (!M.outdoor || M.id === 'village') return;
+  if (!M.outdoor || M.id === 'village' || M.id === 'mine') return;
   bugTimer -= dt;
   const kinds = bugKinds(S);
   if (bugTimer <= 0) {

@@ -1,3 +1,4 @@
+import { buildMine } from '../src/core/mine';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { SAVE_VERSION, newGame, migrate } from '../src/core/state';
@@ -25,8 +26,8 @@ const near = (M: MapData, x: number, y: number) => (a: number, b: number) => Mat
 describe('第三段：地圖', () => {
   const all: MapData[] = [buildFarm(1), buildFarm(5), buildVillage(), buildHill(), buildBeach(), buildHouse(1), buildHouse(5), buildCoop(), buildBarn()];
   it('每張地圖的出口都通到另一張地圖走得到的格子', () => {
-    const by: Record<string, MapData> = { farm: buildFarm(1), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(1), coop: buildCoop(), barn: buildBarn() };
-    for (const M of all) for (const w of Object.values(M.warps)) {
+    const by: Record<string, MapData> = { farm: buildFarm(1), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(1), coop: buildCoop(), barn: buildBarn(), mine: buildMine(1, 1) };
+    for (const M of [...all, by.mine]) for (const w of Object.values(M.warps)) {
       const T = by[w.to]; expect(T, M.id + '→' + w.to).toBeTruthy();
       const at = w.x || w.y ? { x: w.x, y: w.y } : T.entry!;
       expect(walk(T)(at.x, at.y), M.id + '→' + w.to + ' ' + JSON.stringify(at)).toBe(true);

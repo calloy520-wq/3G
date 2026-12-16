@@ -42,6 +42,7 @@ import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
 import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
+import { MINE_ENTRY, buildMine, canDescend, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { makeUp, married, walkers } from './core/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
@@ -86,7 +87,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv), coop: buildCoop(), barn: buildBarn() };
+    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv), coop: buildCoop(), barn: buildBarn(), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -139,6 +140,7 @@ export class Game implements SideHost {
   debrisMap(): Record<number, DebrisKind> {
     if (this.S.map === 'farm') return this.S.debris;
     if (this.S.map === 'hill') return wildDay(this.S, this.M).deb;
+    if (this.S.map === 'mine') return this.S.mine?.deb || {};
     return {};
   }
   walkable = (x: number, y: number) => {
@@ -229,6 +231,11 @@ export class Game implements SideHost {
     if ((M.id === 'house' || M.id === 'farm') && decorAt(S, M.id, x, y) && !this.walkable(x, y)) return toast(DECOR[decorAt(S, M.id, x, y)!.k].name);
     if (M.id === 'farm' && this.farmBox(x, y)) { const b = this.farmBox(x, y); return this.goTo(adj(() => (b === 'ship' ? P.shipPanel(this) : P.collectPanel(this)))); }
     if (M.id === 'farm' && inSpring(x, y)) return this.goTo(adj(() => spaPanel(this)));
+    if (M.id === 'mine' && S.mine) {
+      if (k === S.mine.ladder && S.mine.open && !S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const e = canDescend(S); if (e) { toast(e); return; } this.mineFloor(S.mine!.floor + 1); } });
+      if (k === S.mine.chest && !S.mine.got) return this.goTo({ x, y, mode: 'near', run: () => { const m = openChest(S); if (m) sheet('寶箱', m); this.updateHud(); this.save(); } });
+      if (S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = mineRock(S, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); } });
+    }
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
     if (M.id === 'farm' && isField(x, y) && t === 's') return this.goTo({ x, y, mode: 'near', run: () => this.farmAt(x, y) });
@@ -323,6 +330,7 @@ export class Game implements SideHost {
     sheet('🐔 牧場', '動物 ' + S.animals.length + ' 隻。白天 7～18 點在牧場散步，晚上回屋裡。\n現在：' + (!S.animals.length ? '還沒有動物' : !day ? '天黑了，大家都在屋裡睡覺' : inNow ? '今天叫回家了，都待在屋裡' : '都在牧場散步'), btns);
   }
   warp(w?: { to: string; x: number; y: number; name: string }) {
+    if (w?.to === 'mine' && !w.x) { this.mineGate(); return; }
     if (!w || !this.maps[w.to]) { toast((w?.name || '那邊') + '：下一版開放'); return; }
     cancelFishing();
     const T = this.maps[w.to], at = w.x || w.y ? { x: w.x, y: w.y } : T.entry || { x: 1, y: 1 };
@@ -512,6 +520,19 @@ export class Game implements SideHost {
       sys('回標題畫面', () => { closeSheet(); this.save().then(() => { this.stop(); this.onQuit(); }); }));
     sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
   }
+  /* 礦坑：從後山洞口進去；到過第 5 層以上可以搭升降籃直接下去 */
+  mineGate() {
+    const L = lifts(this.S);
+    if (L.length <= 1) { this.mineFloor(1); return; }
+    sheet('⛏ 礦坑入口', '洞口旁掛著一個升降籃。要下到第幾層？（最深到過第 ' + (this.S.mine?.best || 1) + ' 層）', [...L.map((f) => ({ text: '第 ' + f + ' 層', cls: f === L[L.length - 1] ? 'main' : '', onClick: () => { setTimeout(() => this.mineFloor(f), 0); } })), { text: '不進去了', cls: 'ghost' }]);
+  }
+  mineFloor(f: number) {
+    this.maps.mine = buildMine(f, this.S.day);
+    enterFloor(this.S, f, this.maps.mine);
+    this.warp({ to: 'mine', x: MINE_ENTRY.x, y: MINE_ENTRY.y, name: '礦坑・第 ' + f + ' 層' });
+    if (f > 1 && f % 5 === 0 && f === this.S.mine!.best) banner('⛏ 到了第 ' + f + ' 層！這層有升降籃，下次可以直接下來');
+    this.save();
+  }
   dailyNow() { return dailyToday(this.S); }
   /* 每天的小事件：演完前幾句，最後一句停著給選項 */
   runDaily(ev: DailyEv) {
@@ -607,6 +628,12 @@ export class Game implements SideHost {
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
+    if (M.id === 'mine' && S.mine) {
+      const W = this.M.w;
+      if (S.mine.open && !S.mine.deb[S.mine.ladder]) props.push({ img: 'props/mine_ladder.webp', x: S.mine.ladder % W, y: Math.floor(S.mine.ladder / W), sc: 1, ic: '🪜', flat: true });
+      if (S.mine.chest >= 0 && !S.mine.got) props.push({ img: 'props/i_chest.webp', x: S.mine.chest % W, y: Math.floor(S.mine.chest / W), sc: 1, ic: '📦' });
+    }
+    if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') props.push({ img: 'props/sp' + Math.min(3, S.spring || 0) + '.webp', x: 33, y: 19, w: 3, sc: S.spring ? (S.spring >= 3 ? 4.4 : 3.6) : 2.6, ic: '♨' });
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
@@ -754,7 +781,7 @@ export class Game implements SideHost {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.fillStyle = this.M.outdoor ? '#2d3a26' : '#2a1d12'; ctx.fillRect(0, 0, this.vw, this.vh);
     drawWorld(ctx, this.S, this.M, this.view(), this.A, now, this.people(), this.scene());
-    if (this.M.outdoor) drawSky(ctx, this.S, this.vw, this.vh, now);
+    if (this.M.outdoor && this.M.id !== 'mine') drawSky(ctx, this.S, this.vw, this.vh, now);
     this.updateHud();
     this.raf = requestAnimationFrame(this.frame);
   };

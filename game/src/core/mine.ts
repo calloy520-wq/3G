@@ -1,0 +1,78 @@
+/* 後山礦坑（她 12-16 大更新 C）：從後山北邊石壁的洞口進去，一層層往下挖。
+   每層一張小地圖：敲石頭（小石 2 體力、大石要十字鎬 4 體力）掉礦，越深越好；其中一顆石頭底下藏著往下的梯子，每層一個寶箱。
+   每 5 層有升降籃，下次可以直接下到那層。地圖用 floor＋天數當亂數種子，同一天同一層長一樣。 */
+import { itemName } from '../data/items';
+import { moneyText } from './calendar';
+import { addItem, spend, toolLv } from './farm';
+import { rng } from './rng';
+import { addStat } from './skills';
+import type { DebrisKind, GameState } from './state';
+import type { MapData } from '../world/types';
+
+export interface MineState { floor: number; best: number; day: number; deb: Record<number, DebrisKind>; ladder: number; open: boolean; chest: number; got: boolean; }
+export const MW = 18, MH = 14, MINE_MAX = 30;
+export const MINE_ENTRY = { x: 1, y: 2 };
+
+export function buildMine(floor: number, day: number): MapData {
+  const t: string[] = [], r = rng(floor * 977 + day * 31 + 5);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) t[y * MW + x] = x === 0 || y === 0 || x === MW - 1 || y === MH - 1 || y === 1 ? 'c' : 'm';
+  for (let i = 0; i < 6 + Math.min(10, floor); i++) {   /* 石柱 */
+    const x = 2 + Math.floor(r() * (MW - 4)), y = 3 + Math.floor(r() * (MH - 5));
+    if (Math.abs(x - MINE_ENTRY.x) + Math.abs(y - MINE_ENTRY.y) > 3) t[y * MW + x] = 'c';
+  }
+  t[1 * MW + 1] = 'E';
+  const signs: Record<number, string> = {};
+  return { id: 'mine', name: '礦坑・第 ' + floor + ' 層', w: MW, h: MH, tiles: t, signs, warps: { [1 * MW + 1]: { to: 'hill', x: 2, y: 2, name: '後山' } }, buildings: [], homes: [], bldAt: {}, outdoor: true, entry: MINE_ENTRY };
+}
+
+/* 進新的一層：撒石頭、藏梯子、放寶箱 */
+export function enterFloor(S: GameState, floor: number, M: MapData) {
+  const r = rng(floor * 131 + S.day * 7 + 3), deb: Record<number, DebrisKind> = {}, free: number[] = [];
+  for (let y = 2; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) { const k = y * MW + x; if (M.tiles[k] === 'm' && Math.abs(x - MINE_ENTRY.x) + Math.abs(y - MINE_ENTRY.y) > 1) free.push(k); }
+  for (const k of free) if (r() < 0.32) deb[k] = r() < 0.25 + Math.min(0.35, floor * 0.02) ? 'rock' : 'stone';
+  const rocks = Object.keys(deb).map(Number);
+  const ladder = rocks.length ? rocks[Math.floor(r() * rocks.length)] : free[free.length - 1];
+  const empty = free.filter((k) => !deb[k]);
+  const chest = empty.length ? empty[Math.floor(r() * empty.length)] : -1;
+  const best = Math.max(S.mine?.best || 0, floor);
+  S.mine = { floor, best, day: S.day, deb, ladder, open: !deb[ladder], chest, got: false };
+}
+export const lifts = (S: GameState) => { const out = [1]; for (let f = 5; f <= Math.min(MINE_MAX, S.mine?.best || 0); f += 5) out.push(f); return out; };
+
+/* 一顆石頭掉什麼：越深越好 */
+function loot(floor: number, big: boolean, roll: number): [string, number] {
+  const d = Math.min(1, floor / MINE_MAX), r = roll - (big ? 0.15 : 0) - d * 0.2;
+  if (floor >= 8 && r < 0.05) return ['ore_jade', 1];
+  if (r < 0.22) return ['ore_iron', floor >= 5 ? 2 : 1];
+  if (r < 0.45) return ['ore_copper', big ? 2 : 1];
+  if (r < 0.62) return ['coal', 1];
+  return ['stone', big ? 3 : 1];
+}
+export function mineRock(S: GameState, k: number): { ok: boolean; msg: string } {
+  const m = S.mine; if (!m) return { ok: false, msg: '' };
+  const kind = m.deb[k]; if (!kind) return { ok: false, msg: '' };
+  const big = kind === 'rock';
+  if (big && !toolLv(S, 'pick')) return { ok: false, msg: '大石頭太硬了，要有十字鎬' };
+  if (!spend(S, big ? 4 : 2)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
+  delete m.deb[k];
+  const [it, n] = loot(m.floor, big, Math.random());
+  addItem(S, it, n); addStat(S, 'forage');
+  let msg = (it === 'stone' ? '敲下石料' : '挖到' + itemName(it)) + ' ×' + n;
+  if (k === m.ladder) { m.open = true; msg += '　🪜 石頭底下有往下的梯子！'; }
+  return { ok: true, msg };
+}
+export function openChest(S: GameState): string {
+  const m = S.mine; if (!m || m.got) return '';
+  m.got = true;
+  const r = rng(m.floor * 53 + S.day), cash = 60 * m.floor + Math.floor(r() * 100);
+  const pool = m.floor >= 20 ? ['ore_jade', 'coral', 'ginseng', 'k_jade'] : m.floor >= 10 ? ['ore_jade', 'ginseng', 'truffle', 'silk'] : ['ore_iron', 'honey', 'herb', 'resin'];
+  const it = pool[Math.floor(r() * pool.length)];
+  S.money += cash; addItem(S, it, 1);
+  return '📦 打開寶箱：' + moneyText(cash) + '＋' + itemName(it) + (m.floor % 10 === 0 ? '\n箱底壓著一張發黃的紙條：「第 ' + m.floor + ' 層，前人到此一遊。」' : '');
+}
+export function canDescend(S: GameState): string {
+  const m = S.mine; if (!m) return '';
+  if (!m.open) return '梯子還埋在某顆石頭底下';
+  if (m.floor >= MINE_MAX) return '再往下是地下河，過不去了。這裡就是礦坑最深處！';
+  return '';
+}

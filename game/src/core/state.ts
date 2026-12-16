@@ -1,3 +1,4 @@
+import type { MineState } from './mine';
 import type { CropId } from '../data/crops';
 import type { LookId } from '../data/looks';
 import { DAY_START } from './calendar';
@@ -17,7 +18,7 @@ export interface WildDay { day: number; gat: Record<number, number>; mine: Recor
 export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
 export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; }
 export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; }
-export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn';
+export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'mine';
 
 export interface GameState {
   v: number;
@@ -48,6 +49,7 @@ export interface GameState {
   nest: number; hatch: number[]; animalsIn: number;
   houseLv: number; upgradeDay: number;   /* upgradeDay：哪天早上蓋好（0＝沒在蓋） */
   hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
+  mine?: MineState;   /* 後山礦坑：現在在第幾層、這層的石頭（12-16 新增，舊存檔沒有也沒關係） */
   tonic: string[];
   keep: Record<string, number>;
   rep: number;

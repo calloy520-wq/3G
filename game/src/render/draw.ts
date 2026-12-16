@@ -165,6 +165,8 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t]) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
     else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || (t === 'Z' && M.id === 'beach')) sand(ctx, x, y);
+    else if (t === 'm') caveFloor(ctx, x, y);
+    else if (t === 'c' && M.id === 'mine') caveWall(ctx, x, y);
     else if (t === 'c') cliff(ctx, M, x, y);
     else if (t === 'w') water(ctx, M, x, y, now);
     else if (t === 'b') bridge(ctx, M, x, y);
@@ -224,6 +226,18 @@ function sand(ctx: Ctx, x: number, y: number) {
   const px = x * TS, py = y * TS;
   ctx.fillStyle = hash(x, y) > 0.5 ? '#ecd9a8' : '#e6d29f'; ctx.fillRect(px, py, TS, TS);
   ctx.fillStyle = 'rgba(180,150,90,0.25)'; ctx.fillRect(px + hash(y, x) * 40, py + hash(x + 3, y) * 40, 3, 2);
+}
+/* 礦坑：地面和岩壁用程式畫（沒有另外的圖） */
+function caveFloor(ctx: Ctx, x: number, y: number) {
+  const px = x * TS, py = y * TS, v = ((x * 7 + y * 13) % 5) * 4;
+  ctx.fillStyle = 'rgb(' + (92 + v) + ',' + (80 + v) + ',' + (68 + v) + ')'; ctx.fillRect(px, py, TS, TS);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(px + ((x * 5) % 30), py + ((y * 11) % 30), 8, 5); ctx.fillRect(px + ((x * 17) % 34), py + ((y * 3) % 36), 5, 4);
+}
+function caveWall(ctx: Ctx, x: number, y: number) {
+  const px = x * TS, py = y * TS;
+  ctx.fillStyle = '#3d342c'; ctx.fillRect(px, py, TS, TS);
+  ctx.fillStyle = '#4f453b'; ctx.fillRect(px + 4 + (x % 3) * 5, py + 6, 20, 14); ctx.fillRect(px + 18 - (y % 2) * 8, py + 26, 24, 14);
+  ctx.fillStyle = '#2a231d'; ctx.fillRect(px, py + TS - 5, TS, 5);
 }
 function cliff(ctx: Ctx, M: MapData, x: number, y: number) {
   const px = x * TS, py = y * TS;
