@@ -53,7 +53,7 @@ export const STALL_TALK: Record<string, string[]> = {
   veg: ['剛摘的青菜，水嫩著呢！種子要去青禾種子鋪買喔。', '今天的蘿蔔特別甜，可惜是給酒館的。'],
   cloth: ['江南來的絲綢！……姑娘要做衣裳，布莊比較齊全。', '這匹花布是今天最後一匹啦。']
 };
-export const MEAT_STALL: [string, number][] = [['meat_pork', 150], ['meat_beef', 200], ['meat_mutton', 180], ['meat_chicken', 190]];
+export const MEAT_STALL: [string, number][] = [['meat_pork', 150], ['meat_beef', 200], ['meat_mutton', 180], ['meat_chicken', 190], ['meat_duck', 170]];
 
 export const DICE_BETS: Record<string, { name: string; pay: number; tip: string }> = {
   big: { name: '大', pay: 1, tip: '11～17' }, small: { name: '小', pay: 1, tip: '4～10' }, odd: { name: '單', pay: 1, tip: '總和單數' }, even: { name: '雙', pay: 1, tip: '總和雙數' }, triple: { name: '豹子', pay: 24, tip: '三顆一樣' }
