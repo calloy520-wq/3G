@@ -51,13 +51,15 @@
    "item": "stir-fried leafy green vegetables, chopped bok choy stems and dark green leaves heaped on a white porcelain plate, glossy sauce, garlic bits",
    "status": "ok",
    "note": "舊模板畫的",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   },
   "h_bfish": {
    "item": "grilled whole fish, cooked brown charred skin with grill marks, on an oval white plate, chopped scallions on top",
    "status": "ok",
    "note": "舊模板畫的",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   },
   "wood": {
    "item": "bundle of firewood logs, tied with rope, cut log ends with tree rings",
@@ -333,6 +335,12 @@
    "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   },
   "m_milktea": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_fegg": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_eggrice": {
    "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   }
  }
