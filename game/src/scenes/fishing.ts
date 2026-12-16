@@ -18,7 +18,10 @@ export function startFishing(S: GameState, x: number, y: number, sea: boolean) {
   F = { phase: 'wait', auto, t: auto ? Math.max(1.5, 3.5 - skillLv(S, 'fish') * 0.2) : 1.2 + Math.random() * 2.3, x, y, sea, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, prog: 0.4 };
   toast(auto ? '拋竿……🎣 自動釣魚中' : '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
 }
-export function cancelFishing() { F = null; $('reel').hidden = true; }
+let endedAt = 0;
+export function cancelFishing() { if (F) endedAt = performance.now(); F = null; $('reel').hidden = true; }
+/* 拉竿條剛收起來時，手指還在按：這一下不算點地圖（以前會蓋掉「釣到了」變成「走不過去」） */
+export const justFished = () => performance.now() - endedAt < 600;
 function zoneW(S: GameState) { const df = F?.fish?.diff ?? 1; return Math.max(0.09, 0.21 - 0.055 * df) + skillLv(S, 'fish') * 0.006 + (Math.max(1, toolLv(S, 'rod')) - 1) * 0.02; }
 let wired = false;
 function wire() {

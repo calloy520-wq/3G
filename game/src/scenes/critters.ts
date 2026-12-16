@@ -38,8 +38,18 @@ export function stepAnimals(S: GameState, M: MapData, dt: number) {
   }
 }
 export function animalAt(S: GameState, M: MapData, x: number, y: number): Animal | undefined {
-  return animalsOn(S, M.id).find((a) => { const q = POS[a.id]; return q && q.map === M.id && Math.round(q.x) === x && Math.round(q.y) === y; });
+  /* 好幾隻擠在同一格時：先挑有東西可收的，再挑離點的位置最近的（以前只拿第一隻，點鴨子卻摸到雞） */
+  let best: Animal | undefined, bd = Infinity;
+  for (const a of animalsOn(S, M.id)) {
+    const q = POS[a.id]; if (!q || q.map !== M.id) continue;
+    const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d > 0.6) continue;
+    const score = d - (a.ready ? 0.15 : 0);
+    if (score < bd) { bd = score; best = a; }
+  }
+  return best;
 }
+/* 點到的動物先停下來等玩家走過去 */
+export function holdAnimal(a: Animal) { const q = POS[a.id]; if (q) { q.freeze = Math.max(q.freeze, 4); q.tx = Math.round(q.x); q.ty = Math.round(q.y); } }
 export function heartAnimal(a: Animal) { const q = POS[a.id]; if (q) { q.heart = 2; q.freeze = 1.5; } }
 export function animalSprites(S: GameState, M: MapData): AnimalSprite[] {
   return animalsOn(S, M.id).filter((a) => POS[a.id]?.map === M.id).map((a) => {

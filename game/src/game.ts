@@ -25,8 +25,8 @@ import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View 
 import { ASSET_BASE, img } from './render/images';
 import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, talking, type Said } from './ui/dialog';
-import { animalAt, animalSprites, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
-import { autoFish, cancelFishing, fishing, setAutoFish, startFishing, stepFishing } from './scenes/fishing';
+import { animalAt, animalSprites, holdAnimal, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
+import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing } from './scenes/fishing';
 import * as P from './scenes/places';
 import * as T from './scenes/town';
 import { DECOR } from './data/nature';
@@ -157,6 +157,7 @@ export class Game implements SideHost {
   onPointer = (e: PointerEvent) => {
     if (sheetOpen() || talking()) return;
     if (fishing()) { if (fishing()!.phase !== 'reel') { cancelFishing(); toast('收竿了'); } return; }
+    if (justFished()) return;
     if (this.job) this.stopJob('停下來了');
     const V = this.view(), x = Math.floor((e.clientX + V.cx) / TS), y = Math.floor((e.clientY + V.cy) / TS);
     this.tapTile(x, y);
@@ -169,7 +170,7 @@ export class Game implements SideHost {
     if (this.placing) { this.placeAt(x, y); return; }
     /* 1 動物 2 蟲 3 人 */
     const an = animalAt(S, M, x, y);
-    if (an) return this.goTo({ x, y, mode: 'near', run: () => { const a2 = animalAt(S, this.M, x, y) || an; heartAnimal(a2); toast(touchAnimal(S, a2)); this.updateHud(); } });
+    if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an); toast(touchAnimal(S, an)); this.updateHud(); } }); }
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
     const hw = handSprites(S).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (hw) return handPanel(this, hw.id);
