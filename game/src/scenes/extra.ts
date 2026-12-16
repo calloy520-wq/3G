@@ -25,7 +25,7 @@ export function tipTick(S: GameState, mapId: string, outdoor: boolean, now: numb
   if (!settings().tips || sheetOpen() || talking() || now - tipAt < 9000) return;
   const T = S.tips, has = (f: (k: string) => boolean) => Object.keys(S.bag).some((k) => S.bag[k] > 0 && f(k));
   const list: [string, boolean, string][] = [
-    ['move', mapId === 'house', '👣 點地面就會走過去；鍵盤也可以用方向鍵、空白鍵。'],
+    ['move', mapId === 'house', '👣 點地面就會走過去；按住往哪邊滑就一直往那邊走，放開就停；鍵盤也可以用方向鍵、空白鍵。'],
     ['auto', mapId === 'farm' && Object.values(S.plots).filter((p) => p.crop).length >= 4, '🧺 種了好幾格以後，按下方「一鍵農事」，小人會自己走去澆水、收成。'],
     ['village', mapId === 'village', '🏘 點店門口就能進店；點路上的人可以聊天、送禮。'],
     ['sell', has((k) => k in CROPS), '🧺 收成了！菜拿到青禾種子鋪賣，存的錢到鎮長府還安家錢。'],

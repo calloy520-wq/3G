@@ -91,6 +91,7 @@ export class Game implements SideHost {
     $('hud').hidden = false; $('bar').hidden = false;
     this.resize(); addEventListener('resize', this.resize);
     this.cv.addEventListener('pointerdown', this.onPointer);
+    addEventListener('pointermove', this.onMove); addEventListener('pointerup', this.onUp); addEventListener('pointercancel', this.onCancel);
     addEventListener('keydown', this.onKey);
     document.addEventListener('visibilitychange', this.onHide);
     $('b-seed').onclick = () => this.pickSeed();
@@ -112,6 +113,7 @@ export class Game implements SideHost {
     this.running = false; cancelAnimationFrame(this.raf); cancelFishing();
     removeEventListener('resize', this.resize); removeEventListener('keydown', this.onKey);
     this.cv.removeEventListener('pointerdown', this.onPointer);
+    removeEventListener('pointermove', this.onMove); removeEventListener('pointerup', this.onUp); removeEventListener('pointercancel', this.onCancel); this.endDrag();
     document.removeEventListener('visibilitychange', this.onHide);
     $('hud').hidden = true; $('bar').hidden = true;
   }
@@ -154,13 +156,42 @@ export class Game implements SideHost {
     const top = this.topPad(), cy = Math.max(-top, Math.min(wh - this.vh + 70, this.A.fy * TS + TS / 2 - this.vh / 2));
     return { cx: ww < this.vw ? (ww - this.vw) / 2 : cx, cy: wh < this.vh - 150 ? (wh - this.vh) / 2 : cy, w: this.vw, h: this.vh };
   }
+  /* 手指按下：放開時沒滑動＝點一下（走過去做事）；按住滑動＝像搖桿一樣朝那個方向一直走，放開就停 */
+  press: { id: number; x: number; y: number; dx: number; dy: number; drag: boolean } | null = null;
   onPointer = (e: PointerEvent) => {
     if (sheetOpen() || talking()) return;
     if (fishing()) { if (fishing()!.phase !== 'reel') { cancelFishing(); toast('收竿了'); } return; }
     if (justFished()) return;
     if (this.job) this.stopJob('停下來了');
-    const V = this.view(), x = Math.floor((e.clientX + V.cx) / TS), y = Math.floor((e.clientY + V.cy) / TS);
+    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, drag: false };
+  };
+  onMove = (e: PointerEvent) => {
+    const p = this.press; if (!p || p.id !== e.pointerId) return;
+    p.dx = e.clientX - p.x; p.dy = e.clientY - p.y;
+    if (!p.drag && Math.hypot(p.dx, p.dy) > 18) {
+      p.drag = true; this.goal = null; this.route = this.route.slice(0, 1);   /* 走到眼前這一格就改照手指方向 */
+      const st = $('stick'); st.style.left = p.x + 'px'; st.style.top = p.y + 'px'; st.hidden = false;
+    }
+    if (p.drag) { const r = Math.min(36, Math.hypot(p.dx, p.dy)), a = Math.atan2(p.dy, p.dx); ($('stick').firstElementChild as HTMLElement).style.transform = 'translate(' + Math.cos(a) * r + 'px,' + Math.sin(a) * r + 'px)'; }
+  };
+  onUp = (e: PointerEvent) => {
+    const p = this.press; if (!p || p.id !== e.pointerId) return;
+    this.endDrag();
+    if (p.drag || sheetOpen() || talking() || fishing()) return;
+    const V = this.view(), x = Math.floor((p.x + V.cx) / TS), y = Math.floor((p.y + V.cy) / TS);
     this.tapTile(x, y);
+  };
+  onCancel = (e: PointerEvent) => { if (this.press?.id === e.pointerId) this.endDrag(); };
+  endDrag() { this.press = null; $('stick').hidden = true; }
+  /* 滑動中：每走完一格，照手指方向挑下一格（主要方向走不過去就試另一個方向） */
+  dragStep() {
+    const p = this.press; if (!p?.drag || this.route.length) return;
+    if (sheetOpen() || talking() || fishing()) { this.endDrag(); return; }
+    const S = this.S, sx = Math.sign(p.dx), sy = Math.sign(p.dy), xMain = Math.abs(p.dx) >= Math.abs(p.dy);
+    const minor = xMain ? Math.abs(p.dy) > Math.abs(p.dx) * 0.4 : Math.abs(p.dx) > Math.abs(p.dy) * 0.4;
+    const tries: [number, number][] = xMain ? [[sx, 0], ...(minor ? [[0, sy] as [number, number]] : [])] : [[0, sy], ...(minor ? [[sx, 0] as [number, number]] : [])];
+    for (const [ox, oy] of tries) { if (!ox && !oy) continue; if (this.walkable(S.x + ox, S.y + oy)) { this.route = [[S.x + ox, S.y + oy]]; return; } }
+    const [ox, oy] = tries[0]; this.face(S.x + ox, S.y + oy);
   };
   tapTile(x: number, y: number) {
     const M = this.M, S = this.S;
@@ -681,6 +712,7 @@ export class Game implements SideHost {
   };
   step(dt: number) {
     const A = this.A, S = this.S;
+    this.dragStep();
     if (this.route.length) {
       const [nx, ny] = this.route[0];
       if (!this.walkable(nx, ny)) { this.route = []; this.goal = null; A.moving = false; }
