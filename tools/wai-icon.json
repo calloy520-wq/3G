@@ -12,7 +12,7 @@
  "post": "依背景色找出物品範圍、留 18% 邊裁正方形（最小 400px）→ 背景色校成舊圖羊皮紙 (247,238,210) → 縮 160×160 webp q82",
  "items": {
   "bug_cricket": {
-   "source": "Gemini（她自己畫的，12-16）",
+   "source": "Gemini 第二版（她用新提示自己畫的，12-16）",
    "status": "ok",
    "installed": "12-16",
    "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
@@ -28,7 +28,7 @@
    "installed": "12-16"
   },
   "crab": {
-   "source": "Gemini（她自己畫的，12-16）",
+   "source": "Gemini 第二版（她用新提示自己畫的，12-16）",
    "status": "ok",
    "installed": "12-16",
    "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
@@ -62,7 +62,7 @@
    "installed": "12-16"
   },
   "h_saltfish": {
-   "source": "Gemini（她自己畫的，12-16）",
+   "source": "Gemini 第二版（她用新提示自己畫的，12-16）",
    "status": "ok",
    "installed": "12-16",
    "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
@@ -79,7 +79,7 @@
    "installed": "12-16"
   },
   "taro": {
-   "source": "Gemini（她自己畫的，12-16）",
+   "source": "Gemini 第二版（她用新提示自己畫的，12-16）",
    "status": "ok",
    "installed": "12-16",
    "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
