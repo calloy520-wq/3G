@@ -1,6 +1,6 @@
 import { dateOf, dateText, moneyText, seasonOf } from '../core/calendar';
 import {
-  bringTitle, datable, dragonRace, eveDinner, festBring, festBringList, festBringTier, festBringTip, festDate, festDone, festEve, festInv, festInvAhead,
+  bringTitle, datable, dragonPower, dragonRace, eveDinner, festBring, festBringList, festBringTier, festBringTip, festDate, festDone, festEve, festInv, festInvAhead,
   festLogLines, festToday, giveHongbao, giveHongbaoCost, laba, newYearHongbao, riddleAnswer, riddleFinish, riddleNight, riddleOrder, riddlePick,
   type FestNow, type FestResult
 } from '../core/fest';
@@ -24,7 +24,7 @@ const mainBtn = (t: string, on: () => void, disabled = false) => { const b = btn
 /* 節慶面板：點廣場中間的節慶攤（FEST_AT）或選單「節慶」打開。沒有節慶的日子列出一年的節慶和邀約 */
 export function openFestival(g: FestHost) {
   const S = g.S, today = festToday(S);
-  let msg = '', scene: FestResult['scene'], rid: { list: number[]; i: number; ok: number; ord: number[] } | null = null;
+  let msg = '', scene: FestResult['scene'], rid: { list: number[]; i: number; ok: number; ord: number[] } | null = null, rowing = false;
   live(today ? '🏮 ' + today.name : '🏮 節慶', (body, redraw) => {
     const f = festToday(S);
     /* 做完一件事：顯示結果、金色提示、存檔 */
@@ -41,6 +41,7 @@ export function openFestival(g: FestHost) {
       logBlock(); return;
     }
     if (rid) return riddleStep(f, redraw, act);
+    if (rowing) return rowStep(body, (r) => dragonPower(S, r), (roll) => { rowing = false; act(dragonRace(S, () => roll)); });
 
     if (scene) {
       const im = h('img', { src: ASSET_BASE + portrait(scene.who), alt: '', style: 'display:block;max-height:180px;margin:0 auto 6px' }) as HTMLImageElement;
@@ -77,10 +78,10 @@ export function openFestival(g: FestHost) {
     } else if (f.key === 'newyear') {
       body.append(wrap(mainBtn('領鎮長的紅包、四處拜年', () => act(newYearHongbao(S)))), h('p', { class: 'pr' }, '拜年：已經認識的人好感 +3；今天才認識的人，第一次見面時也 +3。'));
     } else if (f.key === 'dragon') {
-      body.append(wrap(mainBtn('組隊參加龍舟賽', () => act(dragonRace(S)))), h('p', { class: 'pr' }, '同伴越多、划得越快；出發前先帶吃的給龍舟隊加油，也會划得更快。拿名次有賞金，參加還送粽子。'));
+      body.append(wrap(mainBtn('組隊參加龍舟賽', () => { rowing = true; redraw(); })), h('p', { class: 'pr' }, '鼓聲一響就拚命點「划！」，點得越快船越快；同伴越多、出發前帶吃的給龍舟隊加油，也會划得更快。拿名次有賞金，參加還送粽子。'));
     } else if (f.key === 'qixi') invite();
     else if (f.key === 'moon') { body.append(h('p', { class: 'pr' }, '鎮上送每戶月餅 3 個。')); invite(); }
-    else if (f.key === 'laba') body.append(wrap(mainBtn('去醫館喝臘八粥', () => act(laba(S)))));
+    else if (f.key === 'laba') body.append(wrap(mainBtn('去醫館喝臘八粥', () => act(laba(S))), btn('幫白芷分粥（花 1 小時）', () => act(laba(S, true)))), h('p', { class: 'pr' }, '幫忙分粥：聲望 +2，白芷好感多 +3。'));
     else if (f.key === 'eve') body.append(wrap(mainBtn('回家吃年夜飯', () => act(eveDinner(S)))), h('p', { class: 'pr' }, '家裡的妻子和同伴都會一起，大家好感 +5。'));
 
     if (f.key === 'newyear') {
@@ -113,4 +114,32 @@ export function openFestival(g: FestHost) {
         }))));
     }
   });
+}
+
+/* 端午龍舟賽小遊戲：8 秒內狂點「划！」，點越多 roll 越高（0～1），交給 dragonRace 算名次 */
+export const ROW_SEC = 8, ROW_FULL = 48;
+export const rowRoll = (taps: number) => Math.max(0, Math.min(1, taps / ROW_FULL));
+function rowStep(body: HTMLElement, power: (roll: number) => number, done: (roll: number) => void) {
+  /* 對手的終點位置就是名次門檻（12＝冠軍、8＝第二、5＝第三），妳的船照實力 power 前進，畫面和名次對得上 */
+  const lanes = ['妳的隊伍', '漁家隊', '鏢局隊', '書院隊'], speed = [0, 11.9 / 13, 7.9 / 13, 4.9 / 13];
+  const bars = lanes.map(() => h('i', { style: 'display:block;height:100%;width:0;background:#c0392b;border-radius:6px;transition:width .1s' }) as HTMLElement);
+  bars.slice(1).forEach((b) => { b.style.background = '#8a9aa8'; });
+  const clock = h('b', {}, String(ROW_SEC));
+  body.append(h('h3', {}, '🐉 龍舟賽・剩 ', clock, ' 秒'),
+    ...lanes.map((n, i) => h('div', { style: 'margin:4px 0' }, h('small', {}, (i ? '' : '🚣 ') + n), h('div', { style: 'height:12px;background:#eee3cf;border-radius:6px;overflow:hidden' }, bars[i]))));
+  let taps = 0, ended = false;
+  const go = h('button', { class: 'main', style: 'width:100%;font-size:1.5em;padding:22px 0;touch-action:manipulation' }, '🥁 划！') as HTMLButtonElement;
+  go.onpointerdown = (e) => { e.preventDefault(); if (ended) return; taps++; go.style.transform = 'scale(.96)'; setTimeout(() => { go.style.transform = ''; }, 60); };
+  body.append(h('p', { class: 'pr' }, '跟著鼓聲一直點！'), go);
+  const t0 = performance.now();
+  const tick = () => {
+    if (!go.isConnected) return;   /* 中途關掉面板：這次不算 */
+    const t = Math.min(ROW_SEC, (performance.now() - t0) / 1000);
+    clock.textContent = String(Math.ceil(ROW_SEC - t));
+    bars[0].style.width = Math.min(100, power(rowRoll(taps * ROW_SEC / Math.max(t, 0.5))) / 13 * 100 * (t / ROW_SEC)) + '%';
+    for (let i = 1; i < 4; i++) bars[i].style.width = Math.min(100, speed[i] * 100 * (t / ROW_SEC)) + '%';
+    if (t >= ROW_SEC) { ended = true; go.disabled = true; setTimeout(() => done(rowRoll(taps)), 500); return; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }

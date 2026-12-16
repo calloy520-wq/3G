@@ -220,6 +220,24 @@ await page.waitForTimeout(300);
 await page.evaluate(() => window.__farm.tapTile(28, 10)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
 ok((await page.locator('#sheet h2').textContent()).includes('新春'), '新春點節慶攤打開節慶面板');
 await shot('18-fest');
+/* 端午龍舟賽：狂點「划！」8 秒後出名次 */
+await closeAll(); await G(() => { const f = window.__farm; f.S.day = 35; f.S.minutes = 10 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForTimeout(300); await closeAll();
+await page.evaluate(() => window.__farm.tapTile(28, 10)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
+await page.getByRole('button', { name: '組隊參加龍舟賽' }).click();
+const oar = page.getByRole('button', { name: /划！/ });
+for (let i = 0; i < 60; i++) { await oar.dispatchEvent('pointerdown'); await page.waitForTimeout(100); }
+await shot('18b-dragon');
+await page.waitForFunction(() => (window.__farm.S.bag.m_zongzi || 0) >= 5, null, { timeout: 8000 }).catch(() => {});
+ok(await G(() => (window.__farm.S.bag.m_zongzi || 0) >= 5), '龍舟賽小遊戲：划完拿到粽子');
+await closeAll();
+/* 天黑後選單「回家睡覺」：直接回床邊打開床 */
+await G(() => { const f = window.__farm; f.S.minutes = 19 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
+await page.waitForTimeout(300); await closeAll();
+await page.click('#b-menu'); await page.getByRole('button', { name: /回家睡覺/ }).click();
+await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '床', null, { timeout: 5000 }).catch(() => {});
+ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#sheet h2').textContent === '床'), '天黑後選單「回家睡覺」回到床邊');
+await closeAll();
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 同伴：燕紅綾加入後白天在農場自己走去澆水；選單看得到家人與同伴 */

@@ -497,6 +497,7 @@ export class Game implements SideHost {
       tile('🏮', '節慶', later(() => openFestival(this))),
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
+      ...(this.S.map !== 'house' && this.S.minutes >= 18 * 60 ? [tile('🏠', '回家睡覺', later(() => this.goHomeBed()), '天黑了，直接回床邊')] : []),
       ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M.buildings)))] : []),
       ...(this.S.loan || npc(this.S, 'qianmom').met ? [tile('💰', '錢家借錢', later(() => T.loanPanel(this)))] : []),
       tile('🎣', '釣魚：' + (autoFish() ? '自動' : '手動'), () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); closeSheet(); }, '點一下切換'));
@@ -508,6 +509,16 @@ export class Game implements SideHost {
       sys('匯出備份', later(() => this.exportBackup())),
       sys('回標題畫面', () => { closeSheet(); this.save().then(() => { this.stop(); this.onQuit(); }); }));
     sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
+  }
+  /* 天黑後選單「回家睡覺」：直接回到床邊、打開床（省得半夜從鎮上走回家） */
+  goHomeBed() {
+    const H = this.maps.house; if (!H) return;
+    const i = H.tiles.indexOf('B'), bx = i % H.w, by = Math.floor(i / H.w);
+    const near = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]].map(([dx, dy]) => ({ x: bx + dx, y: by + dy }))
+      .find((p) => p.x >= 0 && p.y >= 0 && p.x < H.w && p.y < H.h && !SOLID.has(H.tiles[p.y * H.w + p.x]) && H.tiles[p.y * H.w + p.x] !== 'B');
+    this.stopJob('');
+    this.warp({ to: 'house', x: near ? near.x : 0, y: near ? near.y : 0, name: H.name });
+    setTimeout(() => bedPanel(this), 300);
   }
   exportBackup() {
     const text = exportText(this.S);

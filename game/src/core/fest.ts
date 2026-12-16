@@ -128,8 +128,9 @@ export function riddleFinish(S: GameState, ok: number): FestResult | null {
 
 /* ---------- 端午：龍舟賽 ---------- */
 export const DRAGON_PRIZE = [0, 3000, 1500, 600, 0];
+export const dragonPower = (S: GameState, roll: number) => 2 + (joinedIds(S).length + spouseIds(S).length) * 1.5 + roll * 6 + (festDone(S, 'dragon_bring') ? 2 : 0);
 export function dragonPlace(S: GameState, roll: number): number {
-  const crew = joinedIds(S).length + spouseIds(S).length, power = 2 + crew * 1.5 + roll * 6 + (festDone(S, 'dragon_bring') ? 2 : 0);
+  const power = dragonPower(S, roll);
   return power >= 12 ? 1 : power >= 8 ? 2 : power >= 5 ? 3 : 4;
 }
 export function dragonRace(S: GameState, rand: () => number = Math.random): (FestResult & { place: number; prize: number }) | null {
@@ -143,14 +144,25 @@ export function dragonRace(S: GameState, rand: () => number = Math.random): (Fes
 }
 
 /* ---------- 臘八：去醫館喝粥 ---------- */
-export function laba(S: GameState): FestResult | null {
+export function laba(S: GameState, help = false): FestResult | null {
   if (!open(S, 'laba')) return null;
-  S.energy = Math.max(S.energy, maxEnergy(S)) + 50; addAff(S, 'doctor', 3);
-  const up = festMark(S, 'laba'); festRec(S, '去醫館喝白芷的臘八粥');
-  return res('白芷遞來一碗熱騰騰的臘八粥：「趁熱喝，暖身子。」體力 +50。', up);
+  S.energy = Math.max(S.energy, maxEnergy(S)) + 50; addAff(S, 'doctor', help ? 6 : 3);
+  if (help) { S.minutes += 60; S.rep = (S.rep || 0) + 2; }
+  const up = festMark(S, 'laba'); festRec(S, help ? '幫白芷在醫館門口分臘八粥' : '去醫館喝白芷的臘八粥');
+  return res(help ? '妳挽起袖子站到大鍋旁，一碗一碗舀給排隊的鎮民。白芷在旁邊偷偷看了妳好幾次，最後把鍋底最稠的一碗留給妳：「辛苦了喔。……這碗是大夫特製的。」\n\n（花了一個鐘頭・體力 +50・聲望 +2・白芷好感 +6）'
+    : '白芷遞來一碗熱騰騰的臘八粥：「趁熱喝，暖身子。」體力 +50。', up);
 }
 
 /* ---------- 除夕：年夜飯（家人＋約妳的人一起；大家好感 +5，赴約再 +4，體力回滿） ---------- */
+/* 年夜飯上每個人的新年願望（沒寫的人用共用句） */
+const EVE_WISH: Record<string, string> = {
+  hongling: '明年要把師父的劍法練到第九式。……還有，明年也跟妳一起過年',
+  seed: '願明年風調雨順，田裡的苗都長得好好的呢，妳也是呀',
+  cuiwei: '明年要抓到後山那隻大山豬！嘿嘿，抓到了給大家加菜',
+  doctor: '願大家明年都不用來醫館看病……妳尤其是喔',
+  xue: '算過了，明年的帳會比今年好看三成。剩下的七成，留給一起過的日子',
+  mayor: '公文少一點，糕多一點。……還有，大家都平平安安'
+};
 export function eveDinner(S: GameState): (FestResult & { fam: string[] }) | null {
   if (!open(S, 'eve')) return null;
   const eiv = festInv(S), fam = uniq(family(S).concat(eiv ? [eiv.id] : []));
@@ -159,7 +171,8 @@ export function eveDinner(S: GameState): (FestResult & { fam: string[] }) | null
   const up = festMark(S, 'eve'); festRec(S, fam.length ? '和' + fam.map(name).join('、') + '吃年夜飯' : '程婉送來餃子，陪妳吃年夜飯');
   S.energy = Math.max(S.energy, maxEnergy(S));
   if (!fam.length) return { ...res('一個人吃年夜飯……鎮長程婉敲門送來一盤餃子：「一個人過年太冷清了，來，一起吃吧。」', up), fam };
-  const msg = fam.map(name).join('、') + '圍著桌子，舉杯說：「新年快樂！」' + (eiv ? '\n' + name(eiv.id) + '坐在妳旁邊，悄悄替妳夾了一塊最大的魚：「……年年有餘。」' : '')
+  const wish = fam.slice(0, 4).map((id) => name(id) + '：「' + (EVE_WISH[id] || '新的一年，也要一起過喔。') + '」').join('\n');
+  const msg = fam.map(name).join('、') + '圍著桌子，舉杯說：「新年快樂！」\n' + wish + (eiv ? '\n' + name(eiv.id) + '坐在妳旁邊，悄悄替妳夾了一塊最大的魚：「……年年有餘。」' : '')
     + '\n\n（大家好感 +5' + (eiv ? '，' + name(eiv.id) + '再 +4' : '') + '，體力回滿。）';
   return { ...res(msg, up), scene: { who: eiv ? eiv.id : fam[0], title: '除夕・年夜飯' }, fam };
 }

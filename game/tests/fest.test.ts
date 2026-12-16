@@ -7,6 +7,7 @@ import {
   festMorning, festSoon, festToday, giveHongbao, hongbaoAmount, laba, newYearGreet, newYearHongbao, riddleAnswer, riddleFinish, riddleOpen, riddleOrder, riddlePick
 } from '../src/core/fest';
 import { npc, spotOf } from '../src/core/people';
+import { rowRoll } from '../src/scenes/fest';
 import { migrate, newGame } from '../src/core/state';
 import { CAST } from '../src/data/cast';
 import { FESTS, FEST_ASK, FEST_AT, FEST_BRING, FEST_KEYS, FEST_PROP, RIDDLES, dayName } from '../src/data/fest';
@@ -111,6 +112,14 @@ describe('節慶：燈謎、龍舟、臘八、除夕', () => {
     const S = G(98), m0 = maxEnergy(S); S.energy = 10; meet(S, 'doctor', 5);
     expect(laba(S)!.msg).toContain('體力 +50');
     expect(S.energy).toBe(m0 + 50); expect(maxEnergy(S)).toBe(m0 + 5); expect(S.npc.doctor.aff).toBe(8); expect(laba(S)).toBeNull();
+  });
+  it('臘八幫白芷分粥：多花一小時、聲望 +2、白芷好感 +6', () => {
+    const S = G(98, 600); meet(S, 'doctor', 5); const r0 = S.rep || 0;
+    expect(laba(S, true)!.msg).toContain('舀給');
+    expect(S.minutes).toBe(660); expect(S.rep).toBe(r0 + 2); expect(S.npc.doctor.aff).toBe(11);
+  });
+  it('龍舟小遊戲：點越多 roll 越高', () => {
+    expect(rowRoll(0)).toBe(0); expect(rowRoll(24)).toBe(0.5); expect(rowRoll(999)).toBe(1);
   });
   it('除夕年夜飯：家人和約妳的人好感 +5，赴約再 +4；一個人過鎮長會來', () => {
     const A = G(120); A.energy = 3; const a = eveDinner(A)!;
