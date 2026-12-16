@@ -26,7 +26,8 @@
   "cucumber": {
    "item": "cucumber, long green vegetable with bumpy skin, slightly curved, small yellow flower at the tip",
    "status": "ok",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
   },
   "crab": {
    "source": "Gemini 第二版（她用新提示自己畫的，12-16）",
@@ -43,7 +44,8 @@
   "stone": {
    "item": "pile of gray stones, irregular rough rocks, granite texture, natural rock shapes",
    "status": "ok",
-   "installed": "12-16"
+   "installed": "12-16",
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
   },
   "h_greens": {
    "item": "stir-fried leafy green vegetables, chopped bok choy stems and dark green leaves heaped on a white porcelain plate, glossy sauce, garlic bits",
@@ -164,6 +166,63 @@
   },
   "eggplant": {
    "source": "Gemini 畫風統一（她用固定風格提示畫的，12-16）"
+  },
+  "cabbage": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "radish": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "rice": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "tea": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "wheat": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "cotton": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "bamboo": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "flower": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "honey": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "reed": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "chestnut": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "truffle": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "salt": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "shell": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "herb": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "mushroom": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "ore_copper": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "ore_iron": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
+  },
+  "ore_jade": {
+   "source": "Gemini 全換第1批（她用固定風格提示畫的，12-16）"
   }
  }
 }
