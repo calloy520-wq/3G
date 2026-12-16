@@ -9,6 +9,7 @@ import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
+import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell } from '../core/daily';
 import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
@@ -74,6 +75,7 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
   if (st === 'c3_tasting') body.append(btn('📜 舉辦試吃會（現代料理／飲品 ' + modernFood(S) + '／5）', () => story(() => feast(S)), !feastOk(S)));
   if (st === 'c4_fight') body.append(btn('📜 帶同伴去守店！', () => { closeSheet(); setTimeout(() => c4Choose(th), 0); }));
   if (st === 'c5_case') body.append(btn('📜 繳 5 貫保證金（結案退還），請鎮長寫信（好感 ' + npc(S, 'mayor').aff + '／40）', () => story(() => caseWin(S)), !caseOk(S)));
+  if (p2Open(S)) body.append(btn('📜 ' + p2Chap(S).title.replace('　', ' ') + '：交差（' + needText(S) + '）', () => story(() => p2Deliver(S)), !p2Ok(S)));
   body.append(h('h3', {}, '委託'), h('p', { class: 'pr' }, '每天都有新的委託，完成能拿報酬，也會提高聲望（目前 ' + S.rep + '：鎮上的人越信任妳，店裡客人越多）。'));
   list.forEach((q, i) => {
     const have = S.bag[q.k] || 0;

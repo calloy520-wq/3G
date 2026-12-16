@@ -6,6 +6,7 @@ import { DEEDS, LOTS } from '../data/town';
 import { castOf, npc, addAff } from './people';
 import type { GameState } from './state';
 import { deedCount, addRep } from './town';
+import { p2Goal, p2Morning } from './story2';
 
 export const STEPS = ['c1_wait', 'c1_find', 'c1_food', 'c2_debt', 'c2_shop', 'c3_wait', 'c3_tasting', 'c4_wait', 'c4_fight', 'c5_wait', 'c5_case', 'c6_deeds', 'end'] as const;
 export type Step = (typeof STEPS)[number];
@@ -40,7 +41,7 @@ export function storyGoal(S: GameState): string {
     case 'c5_wait': return '三娘成了自己人，去找她聊聊吧（約 ' + left(S) + ' 天後縣衙有動靜）';
     case 'c5_case': return '到鎮長府：繳 5 貫保證金（身上 ' + S.money + ' 文），鎮長好感 40 以上（' + npc(S, 'mayor').aff + '／40）';
     case 'c6_deeds': return '到鎮長府收購鎮上的地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）' + (S.story.qianFell ? '' : S.day >= (S.story.c6at || 0) ? '・聽說酒館來了熟面孔' : deedCount(S) >= Object.keys(DEEDS).length - 1 ? '・最後一張先等錢家的事（約 ' + left6(S) + ' 天後）' : '');
-    default: return S.debt > 0 ? '還清鎮長府的帳（還欠 ' + S.debt + ' 文）' : '';
+    default: return S.debt > 0 ? '還清鎮長府的帳（還欠 ' + S.debt + ' 文）' : p2Goal(S);
   }
 }
 
@@ -54,6 +55,7 @@ export function storyCheck(S: GameState, where: string): StoryEv | null {
   if (st === 'c4_wait' && where === 'morning' && S.day >= (S.story.at || 0)) { const e = ev(S, 'c4', () => go(S, 'c4_fight')); e.next = 'c4choose'; return e; }
   if (st === 'c5_wait' && where === 'morning' && S.day >= (S.story.at || 0)) return ev(S, 'c5', () => go(S, 'c5_case'), '📜 繳 5 貫保證金，讓鎮長好感 40 以上');
   if (at(S, 'c6_deeds') && !S.story.qianFell && where === 'npc:tavern' && S.day >= (S.story.c6at || 0)) return qian(S);
+  if (where === 'morning') return p2Morning(S);   /* 第二部：桃源縣 */
   return null;
 }
 function ev(S: GameState, key: string, done: () => void, banner?: string): StoryEv { void S; return { key, lines: STORY[key], done, banner }; }
