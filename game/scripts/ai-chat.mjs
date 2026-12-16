@@ -51,7 +51,7 @@ export async function aiChat(req, env) {
   msgs.push({ role: 'user', content: msg });
   const t0 = Date.now();
   try {
-    const r = await env.AI.run(MODEL, { messages: msgs, max_tokens: s.adult ? 180 : 120, temperature: 0.7 });
+    const r = await env.AI.run(MODEL, { messages: msgs, max_tokens: s.adult ? 180 : 120, temperature: 0.7, chat_template_kwargs: { enable_thinking: false } });
     let t = r?.response ?? r?.choices?.[0]?.message?.content ?? '';
     t = trad(String(t).replace(/<think>[\s\S]*?<\/think>/g, '').trim()).replace(/^「|」$/g, '');
     const u = r?.usage || {}, n = (u.prompt_tokens || 0) * PRICE[0] / 1e6 + (u.completion_tokens || 0) * PRICE[1] / 1e6;
