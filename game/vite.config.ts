@@ -34,9 +34,10 @@ function offlineList(dist: string) {
   const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else files.push(p.slice(dist.length + 1).split('\\').join('/')); } };
   walk(dist);
   const list = files.filter((f) => f !== 'sw.js' && f !== 'precache.json').sort();
-  const h = createHash('sha1'); for (const f of list) { h.update(f); h.update(readFileSync(join(dist, f))); }
+  const h = createHash('sha1'), each: Record<string, string> = {};
+  for (const f of list) { const b = readFileSync(join(dist, f)); each['./' + f] = createHash('sha1').update(b).digest('hex').slice(0, 12); h.update(f); h.update(b); }
   const ver = h.digest('hex').slice(0, 12);
-  writeFileSync(join(dist, 'precache.json'), JSON.stringify(list.map((f) => './' + f)));
+  writeFileSync(join(dist, 'precache.json'), JSON.stringify(each));   /* 每個檔案的指紋：換版時沒變的直接從舊快取搬，不重下載 */
   const sw = join(dist, 'sw.js'); writeFileSync(sw, readFileSync(sw, 'utf8').replace('__VER__', ver));
 }
 

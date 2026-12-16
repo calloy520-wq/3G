@@ -1,13 +1,24 @@
 /* 離線玩：版本號在打包時自動換成整包內容的雜湊（vite.config.ts 的 offlineList）。
-   第一次上網就把 precache.json 列的全部圖片、程式先下載好；之後圖片、程式先用快取，網頁本身先上網拿新的、拿不到用快取。
+   第一次上網就把 precache.json 列的全部圖片、程式先下載好；換版時指紋沒變的檔案從舊快取搬、只下載有改過的；之後圖片、程式先用快取，網頁本身先上網拿新的、拿不到用快取。
    換了任何一張圖，版本號就會變，瀏覽器會裝新的 sw、重新下載、清掉舊快取。 */
 const VER = 'farm-__VER__';
 async function precache() {
   const c = await caches.open(VER);
   await c.addAll(['./', './index.html', './manifest.webmanifest']);
-  let list = [];
+  let list = {};
   try { list = await (await fetch('./precache.json', { cache: 'no-store' })).json(); } catch { return; }
-  for (let i = 0; i < list.length; i += 20) await Promise.allSettled(list.slice(i, i + 20).map((u) => c.add(new Request(u, { cache: 'no-store' }))));
+  /* 舊版的清單（記著每個檔案的指紋）：指紋一樣的檔案直接從舊快取搬過來，只下載有改過的 */
+  let prev = {};
+  const olds = (await caches.keys()).filter((k) => k !== VER);
+  for (const k of olds) { try { const r = await (await caches.open(k)).match('./precache.json'); const j = r && await r.json(); if (j && !Array.isArray(j)) { prev = j; break; } } catch { /* 舊格式就整包重下 */ } }
+  const need = [];
+  for (const [u, h] of Object.entries(list)) {
+    let hit = null;
+    if (prev[u] === h) for (const k of olds) { hit = await (await caches.open(k)).match(u); if (hit) break; }
+    if (hit) await c.put(u, hit); else need.push(u);
+  }
+  for (let i = 0; i < need.length; i += 20) await Promise.allSettled(need.slice(i, i + 20).map((u) => c.add(new Request(u, { cache: 'no-store' }))));
+  await c.put('./precache.json', new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } }));
 }
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(precache()); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VER).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
