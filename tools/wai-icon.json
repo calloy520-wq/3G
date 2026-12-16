@@ -448,6 +448,27 @@
   },
   "m_zongzi": {
    "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_lobtonic": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_coraltonic": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "h_dragontonic": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "m_mooncake": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "f_tangyuan": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "f_qiaoguo": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
+  },
+  "f_laba": {
+   "source": "Gemini 全換（她用固定風格提示畫的，12-16）"
   }
  }
 }
