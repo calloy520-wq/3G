@@ -12,9 +12,10 @@
  "post": "依背景色找出物品範圍、留 18% 邊裁正方形（最小 400px）→ 背景色校成舊圖羊皮紙 (247,238,210) → 縮 160×160 webp q82",
  "items": {
   "bug_cricket": {
-   "item": "cricket insect, brown, long antennae",
-   "status": "keep-old",
-   "note": "她 12-16：不畫了，用舊圖"
+   "source": "Gemini（她自己畫的，12-16）",
+   "status": "ok",
+   "installed": "12-16",
+   "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
   },
   "coral": {
    "item": "red coral branch, branching tree shape, bright coral red, thin pointed branches",
@@ -27,9 +28,10 @@
    "installed": "12-16"
   },
   "crab": {
-   "item": "crab, red shell, two claws",
-   "status": "keep-old",
-   "note": "她 12-16：不畫了，用舊圖"
+   "source": "Gemini（她自己畫的，12-16）",
+   "status": "ok",
+   "installed": "12-16",
+   "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
   },
   "m_sweater": {
    "item": "folded knitted sweater, cream wool, cable knit pattern, neatly folded",
@@ -60,9 +62,10 @@
    "installed": "12-16"
   },
   "h_saltfish": {
-   "item": "dried salted fish on a bamboo tray",
-   "status": "keep-old",
-   "note": "她 12-16：不畫了，用舊圖"
+   "source": "Gemini（她自己畫的，12-16）",
+   "status": "ok",
+   "installed": "12-16",
+   "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
   },
   "bug_firefly": {
    "item": "firefly insect, glowing yellow tail",
@@ -76,9 +79,10 @@
    "installed": "12-16"
   },
   "taro": {
-   "item": "purple taro root",
-   "status": "keep-old",
-   "note": "她 12-16：不畫了，用舊圖"
+   "source": "Gemini（她自己畫的，12-16）",
+   "status": "ok",
+   "installed": "12-16",
+   "note": "2048px 原圖在 project-files 3g/圖鑑補圖/gemini/；照同一套後處理裁切＋校色"
   },
   "squid": {
    "item": "squid, pink, tentacles",
