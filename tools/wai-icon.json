@@ -8,7 +8,7 @@
  "scheduler": "normal",
  "seed": 20261216,
  "pos": "no humans, single object, centered, {item}, large object filling the frame, cute illustration, watercolor, parchment background",
- "neg": "human, hand, face, eyes, mouth, anthropomorphic, text, watermark, frame, realistic, 3d",
+ "neg": "human, hand, face, eyes, mouth, anthropomorphic, text, watermark, frame, realistic, 3d, border, signature, seal stamp, artist name, cartoon eyes",
  "post": "依背景色找出物品範圍、留 18% 邊裁正方形（最小 400px）→ 背景色校成舊圖羊皮紙 (247,238,210) → 縮 160×160 webp q82",
  "items": {
   "bug_cricket": {
@@ -73,7 +73,7 @@
    "installed": "12-16"
   },
   "taro": {
-   "item": "taro root, brown hairy tuber, cut in half, white flesh with purple specks",
+   "item": "purple taro root",
    "status": "redo"
   },
   "squid": {
