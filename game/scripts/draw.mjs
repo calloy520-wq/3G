@@ -70,7 +70,8 @@ Rules:
   let o; try { o = JSON.parse(m[0]); } catch { return { ok: false, why: '看不懂描述，換個說法試試' }; }
   if (!o.ok) return { ok: false, why: String(o.why || '這個沒辦法畫').slice(0, 60) };
   const clean = (s) => String(s || '').replace(/[^a-zA-Z0-9 ,:()._'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
-  const look = clean(o.look), outfit = clean(o.outfit), body = clean(o.body).slice(0, 120), face = clean(o.face).slice(0, 80);
+  const look = clean(o.look), outfit = clean(o.outfit).replace(/\bgauze\b/gi, 'sheer fabric'),   /* gauze 在繪圖模型裡是「紗布繃帶」，會畫成貼繃帶 */
+    body = clean(o.body).slice(0, 120), face = clean(o.face).slice(0, 80);
   if (BAN.test(look + ' ' + outfit + ' ' + body + ' ' + face)) return { ok: false, why: '這個描述沒辦法畫（不畫未成年、幼態、真人或強迫的內容）' };
   if (!adult && NSFW.test(look + ' ' + outfit + ' ' + body + ' ' + face)) return { ok: false, why: '全年齡模式不能畫這個；要的話到設定打開成人模式' };
   return { ok: true, look, outfit, body, face, zh: String(o.zh || '').slice(0, 40) };
@@ -104,8 +105,10 @@ function prompt(j, k, seed) {
   const one = j.g === 'm' ? '1boy, male focus' : '1girl', wf = j.model === 'wai' ? wai : anima;
   if (k === 'hero') {
     const pos = `masterpiece, best quality, amazing quality, ${one}, solo, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}${j.face ? ', ' + j.face : ''}, (simple white background:1.2)`;   /* 固定詞只留畫質、取景、白底（她 12-17：不要多設提示影響玩家寫的） */
-    const neg = NEG + (j.adult ? '' : ', nsfw, nude, nipples, underwear') + (j.g === 'm' ? ', 1girl, female' : '');
-    return wf(pos, neg, 832, 1216, seed);
+    /* 成人模式寫了全裸：WAI 會自己補腰布、貼片（12-17 實測），所以只針對這幾樣加負面詞 */
+    const bare = j.adult && /\b(nude|naked)\b/.test(j.outfit);
+    const neg = NEG + (j.adult ? '' : ', nsfw, nude, nipples, underwear') + (bare ? ', loincloth, pasties, bandages, censored' : '') + (j.g === 'm' ? ', 1girl, female' : '');
+    return wf(bare ? pos.replace(/\b(nude|naked)\b/, 'completely nude') : pos, neg, 832, 1216, seed);
   }
   /* Q 版：不論模式一律穿衣服；三格各一個姿勢，同一個人 */
   const clothes = j.outfit.split(',').filter((t) => !NSFW.test(t)).join(',') || 'chinese clothes, hanfu';
