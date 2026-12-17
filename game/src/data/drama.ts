@@ -191,7 +191,7 @@ export const DRAMA: Record<string, Drama> = {
 export type RivalPhase = 'early' | 'bank' | 'after';
 export function rivalPhase(step: number): RivalPhase { return step >= 11 ? 'after' : step >= 8 ? 'bank' : 'early'; }
 export const RIVAL_NAME: Record<RivalPhase, string> = { early: '縣城商行帳房', bank: '萬利錢莊帳房', after: '縣城商行帳房' };
-const HOOK: Record<RivalPhase, string> = { early: '——我們東家不會就這麼算了，妳等著！', bank: '——縣令大人不會放過妳的，妳等著！', after: '——錢莊倒了還有商行，縣城的大東家遲早會來，妳等著！' };
+const HOOK: Record<RivalPhase, string> = { early: '——我們東家不會就這麼算了，妳等著！', bank: '——縣令大人不會放過妳的，妳等著！', after: '（他看了看四周，聲音越來越小）……我、我回去就勸東家，別再惹桃源鎮了。' };
 export function dramaLines(k: string, step: number): DramaLine[] {
   const d = DRAMA[k]; if (!d) return [];
   const ph = rivalPhase(step);
