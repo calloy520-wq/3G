@@ -82,6 +82,16 @@ describe('第三段：工具與鐵匠', () => {
 });
 
 describe('第三段：牧場', () => {
+  it('鴨吃飽隔天下鴨蛋到雞窩，跟雞蛋一起收；沒餵不下', () => {
+    const S = G(); S.money = 99999;
+    expect(buyAnimal(S, 'duck')).toBeNull(); expect(buyAnimal(S, 'chicken')).toBeNull();
+    S.bag.grass = 5; feedHome(S, 'coop');
+    const lines = nextDay(S, false);
+    expect(S.duckNest).toBe(1); expect(S.nest).toBe(1); expect(S.animals.some((a) => a.ready)).toBe(false);
+    expect(JSON.stringify(lines)).toContain('鴨蛋 1 顆');
+    expect(takeEggs(S)).toBe(2); expect(S.bag.duck_egg).toBe(1); expect(S.bag.egg).toBe(1); expect(S.duckNest).toBe(0);
+    nextDay(S, false); expect(S.duckNest || 0).toBe(0);
+  });
   it('買雞、餵草料、隔天下蛋到雞窩、收蛋、孵蛋', () => {
     const S = G();
     expect(buyAnimal(S, 'chicken')).toBeNull(); expect(buyAnimal(S, 'chicken')).toBeNull();

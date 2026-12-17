@@ -4,18 +4,20 @@ export const FISH: FishDef[] = [ { k: 'fish_crucian', seasons: [ 0, 1, 2, 3 ], w
 export const SEA_FISH: FishDef[] = [ { k: 'fish_croaker', seasons: [ 0, 1, 2, 3 ], w: 40, diff: 0.75 }, { k: 'fish_hairtail', seasons: [ 2, 3 ], w: 25, diff: 1 }, { k: 'fish_bream', seasons: [ 0, 1 ], w: 14, diff: 1.3 }, { k: 'squid', seasons: [ 1, 2 ], w: 14, diff: 1.2 }, { k: 'shrimp', seasons: [ 0, 1, 2, 3 ], w: 18, diff: 0.6 }, { k: 'lobster', seasons: [ 0, 1, 2, 3 ], w: 2.5, diff: 2, lv: 5 } ];
 export const BUGS_BY_SEASON: Record<number, string[]> = { '0': [ 'bug_butterfly' ], '1': [ 'bug_butterfly', 'bug_dragonfly' ], '2': [ 'bug_cricket', 'bug_dragonfly' ], '3': [] };
 export type AnimalKind = 'chicken' | 'cow' | 'sheep' | 'duck' | 'pig' | 'silkworm' | 'bee';
-export interface AnimalDef { name: string; price: number; home: 'coop' | 'barn' | 'silk' | 'hive'; product: string; every: number; size: number; still?: string; nofeed?: boolean; seasons?: number[]; }
+export interface AnimalDef { name: string; price: number; home: 'coop' | 'barn' | 'fold' | 'sty' | 'silk' | 'hive'; product: string; every: number; size: number; still?: string; nofeed?: boolean; seasons?: number[]; }
 export const ANIMALS: Record<AnimalKind, AnimalDef> = {
   chicken: { name: '雞', price: 600, home: 'coop', product: 'egg', every: 1, size: 42 },
   cow: { name: '牛', price: 1500, home: 'barn', product: 'milk', every: 1, size: 72 },
-  sheep: { name: '羊', price: 1100, home: 'barn', product: 'wool', every: 3, size: 62 },
+  sheep: { name: '羊', price: 1100, home: 'fold', product: 'wool', every: 3, size: 62 },
   duck: { name: '鴨', price: 800, home: 'coop', product: 'duck_egg', every: 1, size: 40 },
-  pig: { name: '豬', price: 1200, home: 'barn', product: 'mushroom', every: 1, size: 58 },
-  silkworm: { name: '蠶', price: 1200, home: 'silk', product: 'silk', every: 2, size: 40, still: 'coop' },
+  pig: { name: '豬', price: 1200, home: 'sty', product: 'mushroom', every: 1, size: 58 },
+  silkworm: { name: '蠶', price: 1200, home: 'silk', product: 'silk', every: 2, size: 40, still: 'silkroom' },
   bee: { name: '蜂箱', price: 1000, home: 'hive', product: 'honey', every: 2, size: 46, still: 'farm', nofeed: true, seasons: [ 0, 1, 2 ] }
 };
-export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hive: 3 };
-export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '牛棚', silk: '雞舍裡的蠶架', hive: '牧場邊的蜂箱位' };
+export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, fold: 4, sty: 4, silk: 3, hive: 3 };
+/* 要先到木匠鋪蓋的住處（12-17 擴建：牛羊豬分開養、蠶有自己的蠶房） */
+export const HOME_BUILD: Record<string, string> = { fold: 'fold', sty: 'sty', silk: 'silkroom' };
+export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '牛棚', fold: '羊圈', sty: '豬圈', silk: '蠶房', hive: '牧場邊的蜂箱位' };
 export const ANIMAL_SELL: Record<string, number> = { chicken: 380, chick: 200, cow: 900, sheep: 650, duck: 450, pig: 700, silkworm: 700, bee: 600 };
 export const PRODUCT_EMOJI: Record<string, string> = { egg: '🥚', milk: '🥛', wool: '🧶', duck_egg: '🥚', mushroom: '🍄', silk: '🪡', honey: '🍯' };
 export const NEST_MAX = 12, HATCH_SLOTS = 2, HATCH_DAYS = 3, CHICK_DAYS = 5, CAN_MAX = 30;

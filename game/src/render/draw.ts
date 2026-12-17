@@ -4,7 +4,7 @@ import { DAY_END, seasonOf, weatherOf } from '../core/calendar';
 import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
 import { isRipe } from '../core/farm';
-import { PASTURE } from '../world/farmMap';
+import { PASTURE, PASTURE2 } from '../world/farmMap';
 import { at, type Furn, type MapData } from '../world/types';
 import { img } from './images';
 import { itemEmoji, itemIcon } from '../data/items';
@@ -151,7 +151,7 @@ function postBoard(ctx: Ctx, x: number, y: number, lines: string[]) {
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
-export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; }
+export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; }
 export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; }
 export interface Bug { k: string; x: number; y: number; t: number; }
 /* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
@@ -165,6 +165,7 @@ export interface Scene {
   animals?: AnimalSprite[];
   bugs?: Bug[];
   bobber?: { x: number; y: number; bite: boolean } | null;
+  bldEggs?: Record<string, number>;                            /* 農場上雞舍頂冒「🥚N」 */
   trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
@@ -190,9 +191,9 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     else if (t === 'c') cliff(ctx, M, x, y);
     else if (t === 'w') water(ctx, M, x, y, now);
     else if (t === 'b') bridge(ctx, M, x, y);
-    else if (t === 's') { soil(ctx, x, y, S.plots[k]); }
+    else if (t === 's') { soil(ctx, x, y, S.plots[k] || { till: false, wet: false, grown: 0 }); }
     else if (t === 'q') plaza(ctx, x, y);
-    else grass(ctx, x, y, t === 'G' || (M.id === 'farm' && t === 'f' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1), season);
+    else grass(ctx, x, y, t === 'G' || (M.id === 'farm' && t === 'f' && [PASTURE, PASTURE2].some((P) => x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1)), season);
     if (t === 'r') tall.push({ y, draw: () => townWall(ctx, x, y) });
     if (t === 'f') fence(ctx, M, x, y);
     if (t === 'L') tall.push({ y, draw: () => { if (!prop(ctx, 'props/well.webp', x * TS, y * TS, 1.1)) { ctx.fillStyle = '#8a8a80'; ctx.fillRect(x * TS + 8, y * TS + 14, 32, 28); } } });
@@ -216,7 +217,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   /* 建築：一張圖蓋住整塊房子格 */
   for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) {
     const o = SC.bld?.(B.id);
-    tall.push({ y: B.y + B.h - 1, draw: () => bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : undefined) });
+    tall.push({ y: B.y + B.h - 1, draw: () => { bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : M.id === 'farm' && B.id !== 'home' ? B.label : undefined); const e = SC.bldEggs?.[B.id]; if (e) eggSign(ctx, (B.x + B.w / 2) * TS, B.y * TS + 10, e, performance.now() / 1000); } });
   }
   for (const D of SC.props || []) {
     const draw = () => {
@@ -227,7 +228,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (D.flat) draw(); else tall.push({ y: D.y, draw });
   }
   for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
-  for (const P of people) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
+  for (const P of people) if (!P.hide) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
   for (const a of SC.animals || []) tall.push({ y: a.y, draw: () => drawAnimal(ctx, a, now) });
   for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
@@ -312,7 +313,16 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
     const c = Math.min(4, SC.nest);
     for (let e = 0; e < c; e++) { ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = '#c9b48a'; ctx.beginPath(); ctx.ellipse(px + 13 + (e % 2) * 13 + (e > 1 ? 6 : 0), py + 28 - (e > 1 ? 7 : 0), 6, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); }
   }
-  if (t === 'N' && SC.hatching && at(M, x + 1, y) !== 'N') bubble(ctx, px + TS / 2, py - 2, '🐣');
+  if (t === 'N' && SC.hatching && at(M, x + 1, y) !== 'N' && !SC.nest) bubble(ctx, px + TS / 2, py - 2, '🐣');
+  if (t === 'N' && SC.nest && at(M, x - 1, y) !== 'N') eggSign(ctx, px + TS, py - 4, SC.nest, performance.now() / 1000);
+}
+/* 有蛋要明顯（她 12-17）：上下跳的大泡泡＋數字 */
+function eggSign(ctx: Ctx, x: number, y: number, n: number, t: number) {
+  const b = Math.abs(Math.sin(t * 3)) * 6, yy = y - b;
+  ctx.fillStyle = 'rgba(255,236,170,.97)'; ctx.strokeStyle = '#c98a1a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, yy - 16, 26, 17, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 5, yy); ctx.lineTo(x + 5, yy); ctx.lineTo(x, yy + 7); ctx.closePath(); ctx.fill();
+  ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#7a3e00'; ctx.fillText('🥚' + n, x, yy - 10); ctx.textAlign = 'left'; ctx.lineWidth = 1;
 }
 function bubble(ctx: Ctx, x: number, y: number, s: string) {
   ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.beginPath(); ctx.ellipse(x, y - 12, 15, 13, 0, 0, 7); ctx.fill();
@@ -352,15 +362,17 @@ function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Act
   const side = x < A.fx * TS + TS / 2 - 4 ? -1 : 1, hx = A.fx * TS + TS / 2 + side * 12, hy = A.fy * TS + TS - 2 - TS * 0.7;
   const tx = hx + side * 30, ty = hy - 44 + (B.bite ? Math.sin(now * 30) * 3 : 0);
   if (!A.rodDrawn) { ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt'; }
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + x) / 2, Math.max(ty, y) + 6, x, y); ctx.stroke();
+  if (!A.rodDrawn) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + x) / 2, Math.max(ty, y) + 6, x, y); ctx.stroke(); }
   ctx.fillStyle = '#c23b2e'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
   if (B.bite) bubble(ctx, x, y - 10, '❗');
 }
 
 function drawPerson(ctx: Ctx, P: Person, now: number) {
-  const cx = P.x * TS + TS / 2, by = P.y * TS + TS - 2, im = img(P.img);
-  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-  const bob = Math.sin(now * 2 + P.x) * 1.2;
+  /* 情侶牽手：用兩人牽手的那張圖，畫在兩格中間；走動時一蹦一跳 */
+  const pim = P.pairImg ? img(P.pairImg) : null;
+  const cx = P.x * TS + TS / 2 + (pim ? TS / 2 : 0), by = P.y * TS + TS - 2, im = pim || img(P.img);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, pim ? 28 : 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+  const bob = P.hop ? -Math.abs(Math.sin(now * 7 + P.x)) * 9 : Math.sin(now * 2 + P.x) * 1.2;
   if (im) { const h = TS * 1.7, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, cx - w / 2, by - h + bob, w, h); }
   else { ctx.fillStyle = '#d9a0a0'; ctx.fillRect(cx - 10, by - 48, 20, 46); }
   ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(P.name).width + 10;
@@ -371,8 +383,10 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
   ctx.textAlign = 'left';
 }
 
+/* 姿勢圖整張含竿子、舉手，縮放到人物大小跟走路圖差不多 */
+const POSE_SCALE: Record<string, number> = { fish: 1.3, fish_up: 1.3, fish_down: 1.45, show: 1.15, net: 1.15, crouch: 0.85 };
 function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
-  const t = performance.now(), act = A.show && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
+  const t = performance.now(), act = A.show && t >= A.show.t0 && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
   /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
   const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
   const own = dirAct && (dirAct === 'hoe' || dirAct === 'water' || POSES.has(S.look + '/' + dirAct)) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
@@ -382,7 +396,7 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
   const bob = A.moving ? Math.abs(Math.sin(now * 12)) * 3 : 0;
   if (!im) { ctx.fillStyle = '#7fb6d6'; ctx.fillRect(cx - 12, by - 52 - bob, 24, 50); return; }
-  const h = TS * 1.75, w = h * im.naturalWidth / im.naturalHeight;
+  const h = TS * 1.75 * (own ? POSE_SCALE[dirAct] || 1 : 1), w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(cx, by - bob);
   if (S.dir === 'left') ctx.scale(-1, 1);
   ctx.drawImage(im, -w / 2, -h, w, h);
@@ -401,7 +415,7 @@ function drawNet(ctx: Ctx, p: number, h: number) {
 }
 /* 釣到東西：把它舉在頭上展示一下（先跳起來、再上下晃，周圍閃光） */
 function drawShow(ctx: Ctx, A: Actor, cx: number, top: number) {
-  const s = A.show, t = performance.now(); if (!s || t > s.until) return;
+  const s = A.show, t = performance.now(); if (!s || t > s.until || t < s.t0) return;
   const age = (t - s.t0) / 1000, left = (s.until - t) / 1000;
   const pop = Math.min(1, age / 0.25), y = top - 6 - 22 * pop + Math.sin(age * 5) * 2, sz = 34 * (0.6 + 0.4 * pop);
   ctx.save(); ctx.globalAlpha = Math.min(1, left / 0.3);

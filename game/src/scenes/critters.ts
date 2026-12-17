@@ -4,6 +4,8 @@ import { seasonOf } from '../core/calendar';
 import type { Animal, GameState } from '../core/state';
 import type { AnimalSprite, Bug } from '../render/draw';
 import { at, type MapData } from '../world/types';
+import { EAST } from '../world/farmMap';
+const EAST_X = EAST.x0;
 
 /* 動物在牧場／屋裡慢慢晃；位置不存檔 */
 interface Pos { map: string; x: number; y: number; tx: number; ty: number; wait: number; heart: number; freeze: number; flip: boolean; }
@@ -21,7 +23,10 @@ export function stepAnimals(S: GameState, M: MapData, dt: number) {
     let q = POS[a.id];
     if (!q || q.map !== M.id) {
       floor ||= floorTiles(M); if (!floor.length) return;
-      const f = ANIMALS[a.kind].still ? stillTile(S, a, M, floor) : floor[Math.floor(Math.random() * floor.length)];
+      /* 農場上：羊、豬在東牧區吃草，其他在原本的牧場（12-17 擴建） */
+      const east = M.id === 'farm' && (a.kind === 'sheep' || a.kind === 'pig');
+      const zone = M.id === 'farm' ? floor.filter(([fx]) => (fx >= EAST_X) === east) : floor, pool = zone.length ? zone : floor;
+      const f = ANIMALS[a.kind].still ? stillTile(S, a, M, pool) : pool[Math.floor(Math.random() * pool.length)];
       q = POS[a.id] = { map: M.id, x: f[0], y: f[1], tx: f[0], ty: f[1], wait: Math.random() * 3, heart: 0, freeze: 0, flip: false };
     }
     if (q.heart > 0) q.heart -= dt;

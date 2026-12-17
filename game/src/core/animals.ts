@@ -1,6 +1,7 @@
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, NEST_MAX, type AnimalKind } from '../data/nature';
+import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_BUILD, HOME_CAP, HOME_NAME, NEST_MAX, type AnimalKind } from '../data/nature';
+export type PenId = 'coop' | 'barn' | 'fold' | 'sty' | 'silkroom';
 import { seasonOf } from './calendar';
 import { addItem } from './farm';
 import { addStat } from './skills';
@@ -30,6 +31,8 @@ export function nextName(S: GameState, kind: AnimalKind): string {
 }
 export function buyAnimal(S: GameState, kind: AnimalKind): string | null {
   const d = ANIMALS[kind];
+  const need = HOME_BUILD[d.home];
+  if (need && !S.builds?.[need]) return '要先到桃源鎮公輸木匠鋪蓋' + HOME_NAME[d.home];
   if (homeCount(S, d.home) >= HOME_CAP[d.home]) return '住不下了（最多 ' + HOME_CAP[d.home] + '）';
   const price = off(S, 'ranch', d.price);
   if (S.money < price) return '錢不夠';
@@ -77,9 +80,9 @@ export function touchAnimal(S: GameState, a: Animal): string {
   return a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '肚子餓了，在飼料槽放草料吧');
 }
 /* 飼料槽放草料：雞舍（含蠶架）或牛棚 */
-export function feedHome(S: GameState, home: 'coop' | 'barn'): string {
+export function feedHome(S: GameState, home: PenId): string {
   const all = S.animals.filter((a) => { const d = ANIMALS[a.kind]; return (d.home === home || d.still === home) && !d.nofeed; });
-  if (!all.length) return home === 'coop' ? '雞舍還沒有雞，到鎮上牧歌商行買' : '牛棚還沒有動物，到鎮上牧歌商行買';
+  if (!all.length) return ({ coop: '雞舍還沒有雞', barn: '牛棚還沒有牛', fold: '羊圈還沒有羊', sty: '豬圈還沒有豬', silkroom: '蠶房還沒有蠶' })[home] + '，到鎮上牧歌商行買';
   const hungry = all.filter((a) => !a.fed);
   if (!hungry.length) return '今天都餵過了';
   const n = Math.min(hungry.length, S.bag.grass || 0);
@@ -89,7 +92,18 @@ export function feedHome(S: GameState, home: 'coop' | 'barn'): string {
   return '放了 ' + n + ' 份草料' + (n < hungry.length ? '，還有 ' + (hungry.length - n) + ' 隻沒吃到' : '，大家都吃到了');
 }
 /* 雞窩：收蛋，或留幾顆孵小雞 */
-export function takeEggs(S: GameState): number { const n = S.nest; S.nest = 0; addItem(S, 'egg', n); return n; }
+export function nestText(S: GameState): string {
+  const p: string[] = []; if (S.nest) p.push('雞蛋 ' + S.nest + ' 顆'); if (S.duckNest) p.push('鴨蛋 ' + S.duckNest + ' 顆');
+  return p.join('、') || '沒有蛋';
+}
+export function nestEggs(S: GameState): number { return S.nest + (S.duckNest || 0); }
+/* 收雞窩：雞蛋和鴨蛋一起收，回傳收到的說明 */
+export function takeEggs(S: GameState): number {
+  const n = S.nest, d = S.duckNest || 0; S.nest = 0; S.duckNest = 0;
+  addItem(S, 'egg', n); if (d) addItem(S, 'duck_egg', d);
+  for (let i = 0; i < d; i++) addStat(S, 'animalGoods');
+  return n + d;
+}
 export function hatchEgg(S: GameState): string | null {
   if (adultHens(S) < 2) return '至少要兩隻大雞才孵得出小雞';
   if (!((S.bag.egg || 0) > 0)) return '背簍裡沒有雞蛋';
@@ -103,7 +117,7 @@ export function buyGrass(S: GameState, n: number): boolean { const c = off(S, 'r
 /* 換日：吃飽的動物長大、出產物；雞下蛋到雞窩；孵蛋 */
 export function animalsMorning(S: GameState): string[] {
   const lines: string[] = [], prods: string[] = [], grown: string[] = [];
-  let products = 0, laid = 0, hatched = 0;
+  let products = 0, laid = 0, dlaid = 0, hatched = 0;
   const season = seasonOf(S.day);
   for (const a of S.animals) {
     const d = ANIMALS[a.kind];
@@ -111,19 +125,24 @@ export function animalsMorning(S: GameState): string[] {
     if (a.kind === 'chicken') {
       if (a.baby > 0) { if (a.fed) { a.baby--; if (!a.baby) { a.name = a.name.replace('小雞', '雞'); grown.push(a.name); } } }
       else if (a.fed || Math.random() < 0.3) laid++;
+    } else if (a.kind === 'duck') {
+      /* 鴨蛋也下到雞窩，跟雞蛋一起收（她 12-17）；舊存檔頭上冒蛋的也搬進雞窩 */
+      if (a.ready) { a.ready = false; dlaid++; }
+      else if (a.fed) { a.days++; if (a.days >= d.every) { a.days = 0; dlaid++; } }
     } else if (a.fed) { a.days++; if (a.days >= d.every && !a.ready) { a.ready = true; a.days = 0; } }
     a.love = a.fed ? Math.min(100, a.love + 1) : d.nofeed ? a.love : Math.max(0, a.love - 3);
     if (a.petted) a.love = Math.min(100, a.love + 2);
     a.fed = false; a.petted = false;
     if (a.ready) { products++; const nm = GOODS[d.product].name; if (!prods.includes(nm)) prods.push(nm); }
   }
-  const full = S.nest + laid > NEST_MAX;
-  S.nest = Math.min(NEST_MAX, S.nest + laid);
+  const dn = S.duckNest || 0, full = S.nest + dn + laid + dlaid > NEST_MAX;
+  const room = Math.max(0, NEST_MAX - S.nest - dn), addC = Math.min(laid, room), addD = Math.min(dlaid, room - addC);
+  S.nest += addC; S.duckNest = dn + addD;
   S.hatch = S.hatch.map((d) => d - 1);
   for (const d of S.hatch) if (d <= 0) { S.animals.push(newAnimal('chicken', '小雞' + (S.animals.filter((x) => x.kind === 'chicken').length + 1), CHICK_DAYS)); hatched++; }
   S.hatch = S.hatch.filter((d) => d > 0);
   if (products) lines.push('🐾 動物有 ' + products + ' 份產物可以收：' + prods.join('、') + '。');
-  if (S.nest) lines.push('🥚 雞窩有 ' + S.nest + '／' + NEST_MAX + ' 顆蛋' + (full ? '（滿了，快去收！）' : '') + '。');
+  if (S.nest || S.duckNest) lines.push('🥚 雞窩有 ' + nestText(S) + '（' + (S.nest + (S.duckNest || 0)) + '／' + NEST_MAX + '）' + (full ? '，滿了，快去收！' : '，到雞舍點雞窩收') + '。');
   if (hatched) lines.push('🐣 孵出了 ' + hatched + ' 隻小雞！記得餵牠們長大。');
   if (grown.length) lines.push('🐔 ' + grown.join('、') + ' 長成大雞了，開始會下蛋！');
   return lines;

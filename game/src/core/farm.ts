@@ -5,7 +5,7 @@ import { AREA_N, CAN_MAX, ORE_ODDS, TOOLS, type ToolId } from '../data/nature';
 import { seasonOf } from './calendar';
 import { addStat, gainXp, skillLv } from './skills';
 import type { DebrisKind, Dir, GameState, Plot } from './state';
-import { FIELD, FW, idx, isField } from '../world/farmMap';
+import { fieldCells, FW, idx, isField } from '../world/farmMap';
 
 export type Tool = 'hand' | 'hoe' | 'can' | 'axe' | 'pick' | 'seed';
 export interface ActResult { ok: boolean; msg?: string; tool?: Tool; cost?: number; banner?: string | null; }
@@ -127,9 +127,9 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
 export function autoFarm(S: GameState): { harvested: number; watered: number; tired: boolean; dry: boolean; banners: string[] } {
   let harvested = 0, watered = 0, tired = false, dry = false;
   const banners: string[] = [];
-  for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+  for (const [x, y] of fieldCells(!!S.builds.field2)) {
     const p = S.plots[idx(x, y)];
-    if (!p.crop || S.debris[idx(x, y)]) continue;
+    if (!p?.crop || S.debris[idx(x, y)]) continue;
     if (isRipe(p)) { const h = harvest(S, p); harvested += h.n; if (h.banner) banners.push(h.banner); continue; }
     if (p.wet) continue;
     if (S.water <= 0) { dry = true; continue; }

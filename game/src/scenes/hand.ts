@@ -3,7 +3,7 @@ import type { HandSpot } from '../data/side';
 import { npc } from '../core/people';
 import { inSpring } from '../core/side';
 import type { GameState } from '../core/state';
-import { FIELD, FOREST } from '../world/farmMap';
+import { FIELDS, FOREST } from '../world/farmMap';
 import type { MapData } from '../world/types';
 
 export const HAND_MAX = 3, HAND_AFF = 30;
@@ -53,7 +53,7 @@ export function handSpot(M: MapData, x: number, y: number): HandSpot {
     if (sp) return 'spa';
     if (near('P')) return 'pear';
     if (near('w')) return 'river';
-    if (x >= FIELD.x0 - 1 && x <= FIELD.x1 + 1 && y >= FIELD.y0 - 1 && y <= FIELD.y1 + 1) return 'field';
+    if (FIELDS.some((F) => x >= F.x0 - 1 && x <= F.x1 + 1 && y >= F.y0 - 1 && y <= F.y1 + 1)) return 'field';
     if (x >= FOREST.x0 && x <= FOREST.x1 && y >= FOREST.y0 && y <= FOREST.y1) return 'forest';
   }
   return 'farm';

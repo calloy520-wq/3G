@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { newGame, migrate, SAVE_VERSION } from '../src/core/state';
+import { buyAnimal, feedHome } from '../src/core/animals';
+import { buildFacility } from '../src/core/idle';
+import { nextDay } from '../src/core/day';
+import { buildFarm, FIELD2, FW, START, idx, isField, EAST_BLD } from '../src/world/farmMap';
+import { buildPen } from '../src/world/interiors';
+import { buildHill } from '../src/world/wildMaps';
+import { findPath } from '../src/world/path';
+import { SOLID, type MapData } from '../src/world/types';
+
+const walk = (M: MapData) => (x: number, y: number) => x >= 0 && y >= 0 && x < M.w && y < M.h && !SOLID.has(M.tiles[y * M.w + x]) && M.tiles[y * M.w + x] !== 'D';
+const goal = (x: number, y: number) => (a: number, b: number) => Math.abs(a - x) + Math.abs(b - y) <= 1;
+const ALL = { fold: 1, sty: 1, silkroom: 1, field2: 1 } as Record<string, 1>;
+
+describe('農場擴建（12-17）', () => {
+  it('蓋好以後：三棟門口、南田、東牧區、後山出口都從起點走得到', () => {
+    const M = buildFarm(1, ALL), ok = walk(M);
+    for (const E of EAST_BLD) expect(findPath(M.w, M.h, ok, START.x, START.y, goal(E.B.door.x, E.B.door.y + 1)), E.id).not.toBeNull();
+    for (let y = FIELD2.y0; y <= FIELD2.y1; y++) for (let x = FIELD2.x0; x <= FIELD2.x1; x++) if (isField(x, y)) expect(findPath(M.w, M.h, ok, START.x, START.y, goal(x, y)), x + ',' + y).not.toBeNull();
+    expect(findPath(M.w, M.h, ok, START.x, START.y, goal(FW - 1, 21))).not.toBeNull();
+    expect(findPath(M.w, M.h, ok, START.x, START.y, goal(49, 14))).not.toBeNull();   /* 東牧區裡面 */
+    for (const E of EAST_BLD) { const w = M.warps[idx(E.B.door.x, E.B.door.y)]; expect(w?.to).toBe(E.id); const P = buildPen(E.id); expect(ok(w.x, w.y) || walk(P)(P.entry!.x, P.entry!.y)).toBe(true); }
+    const H = buildHill(); for (const w of Object.values(H.warps)) if (w.to === 'farm') expect(ok(w.x, w.y)).toBe(true);
+  });
+  it('還沒蓋：沒有門、南田是荒地', () => {
+    const M = buildFarm(1);
+    for (const E of EAST_BLD) expect(M.warps[idx(E.B.door.x, E.B.door.y)]).toBeUndefined();
+    expect(M.tiles.slice(idx(0, FIELD2.y0)).includes('s')).toBe(false);
+  });
+  it('羊豬蠶要先蓋圈；蓋好才買得到、餵得到', () => {
+    const S = newGame('a', 'player', 3); S.money = 99999; S.bag.wood = 500; S.bag.stone = 500;
+    expect(buyAnimal(S, 'sheep')).toContain('羊圈'); expect(buyAnimal(S, 'pig')).toContain('豬圈'); expect(buyAnimal(S, 'silkworm')).toContain('蠶房');
+    expect(buyAnimal(S, 'cow')).toBeNull();
+    expect(buildFacility(S, 'fold')).toBeNull(); expect(buyAnimal(S, 'sheep')).toBeNull();
+    S.bag.grass = 9; expect(feedHome(S, 'fold')).toContain('大家都吃到了'); expect(feedHome(S, 'barn')).toContain('大家都吃到了');
+  });
+  it('開墾南田：多 12 塊田，可以翻土', () => {
+    const S = newGame('a', 'player', 3); S.money = 99999; S.bag.wood = 500; S.bag.stone = 500;
+    expect(buildFacility(S, 'field2')).toBeNull();
+    let n = 0; for (let y = FIELD2.y0; y <= FIELD2.y1; y++) for (let x = FIELD2.x0; x <= FIELD2.x1; x++) if (isField(x, y)) { expect(S.plots[idx(x, y)]).toBeTruthy(); n++; }
+    expect(n).toBe(12 * 9);
+    nextDay(S, false);
+  });
+  it('舊存檔（40 寬）：田和雜物換到同一個位置，已經養的羊豬蠶直接有圈', () => {
+    const S = newGame('a', 'player', 5) as unknown as Record<string, unknown>;
+    const old = 10 * 40 + 4, plots = { [old]: { till: true, wet: false, grown: 2, crop: 'cabbage' } }, debris = { [10 * 40 + 5]: 'weed' };
+    Object.assign(S, { farmW: undefined, plots, debris, v: SAVE_VERSION, animals: [{ id: 'x1', kind: 'sheep', name: '羊1', love: 10, fed: false, petted: false, ready: false, days: 0, baby: 0 }] });
+    const M = migrate(JSON.parse(JSON.stringify(S)));
+    expect(M.farmW).toBe(FW); expect(M.plots[idx(4, 10)]?.crop).toBe('cabbage'); expect(M.debris[idx(5, 10)]).toBe('weed');
+    expect(M.builds.fold).toBe(1); expect(M.builds.sty).toBeUndefined();
+    const again = migrate(JSON.parse(JSON.stringify(M)));
+    expect(again.plots[idx(4, 10)]?.crop).toBe('cabbage');   /* 不會換算第二次 */
+  });
+});

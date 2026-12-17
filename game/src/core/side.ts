@@ -173,7 +173,7 @@ export function buildSpring(S: GameState): string | null {
   if (toolLv(S, 'pick') < c.pick || (S.bag.stone || 0) < c.stone || (S.bag.wood || 0) < c.wood || (c.bag && Object.keys(c.bag).some((k) => (S.bag[k] || 0) < c.bag![k]))) return '材料還不夠';
   addItem(S, 'stone', -c.stone); addItem(S, 'wood', -c.wood); if (c.bag) for (const k of Object.keys(c.bag)) addItem(S, k, -c.bag[k]);
   S.spring = nx; S.minutes += 120;
-  for (let y = SPRING.y0 - 1; y <= SPRING.y1 + 1; y++) for (let x = SPRING.x0 - 1; x <= SPRING.x1 + 1; x++) delete S.debris[y * 40 + x];
+  for (let y = SPRING.y0 - 1; y <= SPRING.y1 + 1; y++) for (let x = SPRING.x0 - 1; x <= SPRING.x1 + 1; x++) delete S.debris[idx(x, y)];
   return null;
 }
 export const soakMax = (S: GameState) => (married(S, 'xiangning') ? 2 : 1);
@@ -203,7 +203,7 @@ export function bedMorning(S: GameState, passedOut: boolean): string[] {
 
 /* ---------- 新手前兩週：早上有人上門（一天最多一段，晚了隔天補） ---------- */
 import { DEBUT, type DebutScene } from '../data/debut';
-import { FIELD, idx, isField } from '../world/farmMap';
+import { fieldCells, idx, isField } from '../world/farmMap';
 export function debutToday(S: GameState): DebutScene | null {
   return DEBUT.find((d) => d.day <= S.day && S.day - d.day <= 2 && !S.story['deb_' + d.key]) || null;
 }
@@ -212,7 +212,7 @@ export function debutDone(S: GameState, d: DebutScene): string {
   for (const id of d.ids) { const N = npc(S, id); if (!N.met) { N.met = true; N.aff = Math.max(N.aff, 2); } }
   if (d.key === 'seed') {   /* 燕紅綾「練槍」順手翻好的六塊田：挑還沒動過的格子（玩家第一天可能已經自己種了） */
     let n = 0;
-    for (let y = FIELD.y0; y <= FIELD.y1 && n < 6; y++) for (let x = FIELD.x0; x <= FIELD.x1 && n < 6; x++) {
+    for (const [x, y] of fieldCells(!!S.builds.field2)) { if (!(n < 6)) break;
       if (!isField(x, y)) continue;
       const k = idx(x, y), p = S.plots[k];
       if (p && (p.till || p.crop)) continue;
