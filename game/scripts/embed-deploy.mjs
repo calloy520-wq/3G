@@ -16,17 +16,19 @@ const files = [];
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', json: 'application/json', webmanifest: 'application/manifest+json' };
 const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
 if (AI) lines.push(readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
+lines.push(readFileSync('scripts/draw.mjs', 'utf8').replace(/^export /m, ''));   /* 裁縫台當場畫（她 12-17：測試和正式都開；機密 GW_URL／GW_HEADER／GW_TOKEN 放在 Cloudflare） */
 lines.push('const F = {' + files.map((f, i) => `${JSON.stringify('/' + f)}: f${i}`).join(',') + '};');
 lines.push('const T = ' + JSON.stringify(TYPES) + ';');
 lines.push(`export default { fetch(req, env) {
   ${AI ? "if (new URL(req.url).pathname === '/api/chat') return aiChat(req, env);" : ''}
+  if (new URL(req.url).pathname.startsWith('/api/draw')) return aiDraw(req, env);
   let p = decodeURIComponent(new URL(req.url).pathname); if (p.endsWith('/')) p += 'index.html';
   const body = F[p] ?? F['/index.html']; const ext = (F[p] ? p : '/index.html').split('.').pop();
   return new Response(body, { headers: { 'content-type': T[ext] || 'application/octet-stream', 'cache-control': p.startsWith('/assets/') ? 'public, max-age=86400' : 'no-cache' } });
 } };`);
 writeFileSync(join(OUT, 'worker.js'), lines.join('\n'));
 writeFileSync(join(OUT, 'wrangler.json'), JSON.stringify({
-  name, main: 'worker.js', compatibility_date: '2026-12-01', workers_dev: true, preview_urls: false, no_bundle: true, ...(AI ? { ai: { binding: 'AI' } } : {}),
+  name, main: 'worker.js', compatibility_date: '2026-12-01', workers_dev: true, preview_urls: false, no_bundle: true, ai: { binding: 'AI' },
   rules: [{ type: 'Data', globs: ['site/**/*.webp', 'site/**/*.png', 'site/**/*.json', 'site/**/*.webmanifest'], fallthrough: false }, { type: 'Text', globs: ['site/**/*.html', 'site/**/*.css', 'site/**/*.js'], fallthrough: false }]
 }, null, 1));
 console.log(files.length + ' 個檔案');

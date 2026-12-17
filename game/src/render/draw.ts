@@ -390,8 +390,9 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const t = performance.now(), act = A.show && t >= A.show.t0 && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
   /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
   const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
-  const own = dirAct && POSES.has(S.look + '/' + dirAct) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
-  const im = own || img('chibi/' + S.look + '/walk.webp');
+  const own = !S.me?.on && dirAct && POSES.has(S.look + '/' + dirAct) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
+  const mine = S.me?.on && S.me.chibi ? img(S.me.chibi) : null;   /* 自訂外觀：所有動作都用這一張 */
+  const im = mine || own || img('chibi/' + S.look + '/walk.webp');
   A.rodDrawn = act === 'fish' && !!own;
   const cx = A.fx * TS + TS / 2, by = A.fy * TS + TS - 2;
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();

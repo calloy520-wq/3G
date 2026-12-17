@@ -177,3 +177,6 @@ button.q.on { background: #d9573b; color: #fff; }
 .mail.new { border-color: #e07a3f; box-shadow: 0 0 0 2px rgba(224,122,63,.25); }
 .mail p { margin: 4px 0; }
 .mail button { width: 100%; }
+.mepv { display: flex; gap: 8px; align-items: flex-end; justify-content: center; }
+.mepv .heropic { max-height: 46vh; margin: 0; }
+.mepv .mechibi { height: 120px; }

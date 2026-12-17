@@ -799,10 +799,11 @@ export class Game implements SideHost {
       return { ...p, img: chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
     });
   }
+  openWardrobe() { T.wardrobe(this); }   /* 衣櫃（測試也從這裡開） */
   said(defaultWho: string, l: Line): Said {
     const who = l.who || defaultWho;
     if (who === 'narr') return { name: '', img: null, t: fill(this.S, defaultWho, l.t) };
-    if (who === 'me') return { name: this.S.name, img: ASSET_BASE + heroOf(this.S.look), t: fill(this.S, defaultWho, l.t) };   /* 主角說話用立繪（12-17 她要立繪回來） */
+    if (who === 'me') return { name: this.S.name, img: this.S.me?.on ? this.S.me.hero : ASSET_BASE + heroOf(this.S.look), t: fill(this.S, defaultWho, l.t) };   /* 主角說話用立繪（12-17 她要立繪回來） */
     return { name: castOf(who).name, img: ASSET_BASE + portrait(who, l.mood), t: fill(this.S, who, l.t) };
   }
   gainToast(id: string, gain: number, before: number) {

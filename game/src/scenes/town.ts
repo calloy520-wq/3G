@@ -1,4 +1,5 @@
 /* 第 4 段的面板：殺價、委託、金骰坊、黑街、香凝閣、醫館、酒館、攤子、開店、地契、借錢、合成書、研究台、布置、鎮上地圖、換外形 */
+import { tailor } from './tailor';
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
@@ -435,11 +436,17 @@ export function townMap(g: TownHost, M: { w: number; h: number; tiles: string[];
 export function wardrobe(g: Host) {
   const S = g.S, body = h('div', { class: 'looks' });
   const sx = genderOf(S.look);
-  const top = h('img', { src: ASSET_BASE + heroOf(S.look), alt: '', class: 'heropic' });   /* 立繪（12-17 她要回來） */
+  const top = h('img', { src: S.me?.on ? S.me.hero : ASSET_BASE + heroOf(S.look), alt: '', class: 'heropic' });   /* 立繪（12-17 她要回來） */
   for (const L of LOOKS.filter((x) => x.g === sx)) {
     const el = h('div', { class: 'item' + (S.look === L.id ? ' on' : '') }, h('img', { src: ASSET_BASE + 'chibi/' + L.id + '/walk.webp', alt: '', class: 'look' }), L.name);
-    el.onclick = () => { S.look = L.id as LookId; closeSheet(); toast('換好了！'); g.save(); };
+    if (S.me?.on) el.classList.remove('on');
+    el.onclick = () => { S.look = L.id as LookId; if (S.me) S.me.on = false; closeSheet(); toast('換好了！'); g.save(); };
     body.appendChild(el);
   }
-  sheet('🪞 衣櫃・換外形', h('div', {}, top, body), [{ text: '關閉', cls: 'ghost' }]);
+  if (S.me) {   /* 裁縫台畫的自訂外觀 */
+    const el = h('div', { class: 'item' + (S.me.on ? ' on' : '') }, h('img', { src: S.me.chibi, alt: '', class: 'look' }), '✨ 自己設計的');
+    el.onclick = () => { S.me!.on = true; closeSheet(); toast('換好了！'); g.save(); };
+    body.appendChild(el);
+  }
+  sheet('🪞 衣櫃・換外形', h('div', {}, top, body), [{ text: '🧵 裁縫台・自己設計', cls: 'main', onClick: () => { setTimeout(() => tailor(g), 0); } }, { text: '關閉', cls: 'ghost' }]);
 }
