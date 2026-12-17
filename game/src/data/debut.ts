@@ -67,7 +67,7 @@ export const DEBUT: DebutScene[] = [
    ],
    [
     "hongling",
-    "……妳們鎮上的人，眼睛怎麼都這麼尖。"
+    "……你們鎮上的人，眼睛怎麼都這麼尖。"
    ],
    [
     "seed",

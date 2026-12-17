@@ -23,7 +23,7 @@ export function playSide(g: SideHost, k: string) {
 /* 點了牽著的人 */
 export function handPanel(g: SideHost, id: string) {
   const S = g.S, H = g.handNow(), sp = H.spot ? HAND_SPOTS[H.spot] : null;
-  const body = h('div', {}, h('p', {}, '🤝 牽著' + H.ids.map(nm).join('、') + (sp ? '　' + sp[0] + ' ' + sp[1] : '')), h('p', { class: 'pr' }, '想去哪都行。有些心願要牽著她走到某個地方（任務簿看得到）。'));
+  const body = h('div', {}, h('p', {}, '🤝 牽著' + H.ids.map(nm).join('、') + (sp ? '　' + sp[0] + ' ' + sp[1] : '')), h('p', { class: 'pr' }, '想去哪都行。有些心願要牽著對方走到某個地方（任務簿看得到）。'));
   for (const x of H.ids) { const k = sideReadyOf(S, x, H); if (k) body.append(btn('🌸 心願：' + SIDE_Q[k].name + '（' + nm(x) + '）', () => playSide(g, k))); }
   sheet(nm(id), body, [
     { text: '💬 和' + nm(id) + '聊天', cls: 'main', onClick: () => { setTimeout(() => g.talkTo(id), 0); } },
