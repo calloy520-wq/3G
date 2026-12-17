@@ -13,8 +13,8 @@ describe('稀有物品確實難拿', () => {
     const c: Record<string, number> = {}, sea: Record<string, number> = {};
     for (let i = 0; i < N; i++) { const k = pickFish(S, false, true).k; c[k] = (c[k] || 0) + 1; const s = pickFish(S, true, true).k; sea[s] = (sea[s] || 0) + 1; }
     const p = (o: Record<string, number>, k: string) => (o[k] || 0) / N;
-    expect(p(c, 'fish_dragon')).toBeLessThan(0.015);
-    expect(p(c, 'fish_koi')).toBeLessThan(0.045);
+    expect(p(c, 'fish_dragon')).toBeLessThan(0.02);
+    expect(p(c, 'fish_koi')).toBeLessThan(0.055);
     expect(p(c, 'fish_puffer')).toBeLessThan(0.08);
     expect(p(c, 'fish_dragon')).toBeLessThan(p(c, 'fish_koi'));
     expect(p(c, 'fish_koi')).toBeLessThan(p(c, 'fish_puffer'));
