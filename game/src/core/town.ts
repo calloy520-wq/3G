@@ -4,7 +4,7 @@ import { CROPS, CROP_IDS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { ANIMALS, BUGS_BY_SEASON, FISH, GATHER } from '../data/nature';
 import { HAGGLE_MOVES, HAGGLE_NO, HAGGLE_OK } from '../data/recipes';
-import { DEEDS, DICE_BETS, LOAN_DAYS, LOAN_OPTS, MEAT_STALL, QUEST_WHO, RUMORS, type LotDef } from '../data/town';
+import { DEEDS, deedBaseRent, DICE_BETS, LOAN_DAYS, LOAN_OPTS, MEAT_STALL, QUEST_WHO, RUMORS, type LotDef } from '../data/town';
 import { seasonOf } from './calendar';
 import { maxEnergy } from './farm';
 import { npc, addAff } from './people';
@@ -193,7 +193,7 @@ export function townPop(S: GameState): number {
 export const popRate = (S: GameState) => 0.8 + townPop(S) / 600;
 export function rentMorning(S: GameState): string[] {
   let total = 0;
-  for (const k of Object.keys(DEEDS)) if (S.deeds[k]) total += Math.round(DEEDS[k].rent * (0.7 + townPop(S) / 500));
+  for (const k of Object.keys(DEEDS)) if (S.deeds[k]) total += Math.round(deedBaseRent(k) * (0.7 + townPop(S) / 500));
   if (!total) return [];
   S.money += total; addStat(S, 'rent', total);
   return ['🏮 收租：' + deedCount(S) + ' 間，' + total + ' 文'];

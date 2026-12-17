@@ -8,11 +8,11 @@ import { DECOR } from '../data/nature';
 import { HANDCRAFTS, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
-import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
+import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
-import { bagFor, buyLot, canMgr, canStock, fits, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
+import { bagFor, buyLot, lotRate, canMgr, canStock, fits, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
 import { castOf, eventWait, npc } from '../core/people';
 import { CAST } from '../data/cast';
@@ -92,7 +92,7 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
   body.append(h('h3', {}, '地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）'));
   for (const k of Object.keys(DEEDS)) {
     const d = DEEDS[k], own = S.deeds[k];
-    body.append(row((own ? '🏮 ' : '') + DEED_NAME[k], (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租 ' + d.rent + ' 文' + (!own && deedWait(S) ? '・先等錢家的事了結' : ''),
+    body.append(row((own ? '🏮 ' : '') + DEED_NAME[k], (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租約 ' + deedBaseRent(k) + ' 文起（' + d.where + '・' + d.area + ' 格・' + TRADE_NAME[k] + '）' + (!own && deedWait(S) ? '・先等錢家的事了結' : ''),
       ...(own ? [] : [btn('收購', () => {
         if (deedWait(S)) { toast('程硯之：「最後一張先等等……錢家的事還沒了結，我不想趁人之危。」', 4500); return; }
         if (!buyDeed(S, k)) { redraw(); return; }
@@ -260,7 +260,8 @@ export function lot(g: Host, id: string) {
   const S = g.S, L = LOTS[id];
   if (!S.shops[id]) {
     const lock = lotLocked(S, id);
-    const body = h('div', {}, h('p', {}, L.name + '（待售）：鋪面大小 ' + Math.round(L.size * 100) + '%・最多放 ' + shopCap(id) + ' 件貨。買下來就能開店，每天早上自動結算收入。'),
+    const body = h('div', {}, h('p', {}, L.name + '（待售）：' + L.where + '。鋪面大小 ' + Math.round(L.size * 100) + '%・地段人潮 ' + Math.round(L.spot * 100) + '%・最多放 ' + shopCap(id) + ' 件貨。買下來就能開店，每天早上自動結算收入。'),
+      h('p', { class: 'pr' }, '這裡適合開：' + L.fit.map((t) => SHOP_TYPES[t as ShopType].ic + SHOP_TYPES[t as ShopType].name).join('、') + '（客人多三成）。'),
       h('p', {}, '售價 ' + moneyText(L.price) + '，手上有 ' + moneyText(S.money) + '。'), ...(lock ? [h('p', { class: 'pr' }, lock)] : []));
     const cred = lotCredit(S, id);
     if (cred) body.append(h('p', { class: 'pr' }, '鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。'));
@@ -306,7 +307,8 @@ function pickType(g: Host, id: string, first = false) {
   const S = g.S, body = h('div');
   for (const t of Object.keys(SHOP_TYPES) as ShopType[]) {
     const T = SHOP_TYPES[t];
-    body.append(row(T.ic + ' ' + T.name, '收' + T.kinds.map((k) => KIND_NAME[k]).join('、') + '・每天約 ' + T.base + ' 位客人起跳',
+    const good = LOTS[id].fit.includes(t);
+    body.append(row((good ? '👍 ' : '') + T.ic + ' ' + T.name, '收' + T.kinds.map((k) => KIND_NAME[k]).join('、') + '・每天約 ' + Math.round(T.base * lotRate(id, t)) + ' 位客人起跳' + (good ? '・這個地段合適' : ''),
       btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = first ? shopOpened(S) : null; setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
   }
   sheet('要開什麼店？', body, [{ text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
