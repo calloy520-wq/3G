@@ -268,7 +268,7 @@ await closeAll();
 /* 成人模式：床邊只選一位妻子時才有「共度良宵」；關掉成人模式就沒有 */
 await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 100, married: true }; localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: true })); f.goHomeBed(); });
 await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕紅綾/ }).first().click();
-ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 1, '成人模式：選一位妻子有「共度良宵」');
+ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人劇情目前留空：不會出現空的「共度良宵」');
 await G(() => localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: false })));
 await closeAll(); await G(() => window.__farm.goHomeBed()); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕紅綾/ }).first().click();
 ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人模式關掉就沒有');

@@ -30,7 +30,7 @@ export const seed: CharTalk = {
     { t: '今天進了一批新種子呢，有一包說是從南方來的，我也不知道會長出什麼呀。', slot: ['day'], mood: 'smile' },
     { t: '早上的露水好重呀，花都在發亮。妳出門時，有沒有看見？', slot: ['morning'] },
     { t: '翠微又送了一隻蟲給我當禮物……她說是蝴蝶的寶寶。我、我還是不敢碰呀。', stage: ['friend', 'close', 'lover'], mood: 'cry' },
-    { t: '妳的手又起繭了呢。來，這是我自己做的護手膏，抹一點呀。', stage: ['friend', 'close', 'lover'], mood: 'smile' },
+    { t: '妳的手被太陽曬得好燙呢。來，這是我自己做的護手膏，抹一點呀。', stage: ['friend', 'close', 'lover'], mood: 'smile' },
     { t: '今天的風好溫柔呀，像在摸頭一樣。……我只是說風喔。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '鋪子打烊以後……可以陪我在門口坐一會兒嗎？就一會兒呀。', stage: ['close', 'lover'], slot: ['evening'], mood: 'shy' },
     { t: '我現在每天早上第一件事，就是看妳的田。然後才看我的花呢。', stage: ['lover'], slot: ['morning'], mood: 'smile' },

@@ -14,7 +14,7 @@ export const doctor: CharTalk = {
   ],
   daily: [
     { t: '今天氣色不錯耶。有好好吃早飯嗎？', slot: ['morning'] },
-    { t: '妳的手上有繭了。……種田辛苦吧，晚上用熱水泡一泡喔。', stage: ['new', 'friend'] },
+    { t: '妳的手好冰。……種田辛苦吧，晚上用熱水泡一泡喔。', stage: ['new', 'friend'] },
     { t: '曬藥要看天，今天太陽好，我一早就搬出來了。', weather: ['sun'], slot: ['morning', 'day'] },
     { t: '下雨天藥材會受潮，我得一直顧著。……今天真不想出門呀。', weather: ['rain'] },
     { t: '下雪了。雪天裡病人少，我就窩在爐邊把藥方抄一遍。……妳手好冰，過來烤烤火。', weather: ['snow'] },

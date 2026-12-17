@@ -15,7 +15,7 @@ export const lengyue: CharTalk = {
     { t: '……早。', slot: ['morning'] },
     { t: '有事？', stage: ['new'] },
     { t: '別站那裡。劍不長眼。', stage: ['new'] },
-    { t: '……妳的手有繭。握鋤頭的？還行。', stage: ['new', 'friend'] },
+    { t: '……握鋤頭的手，很穩。還行。', stage: ['new', 'friend'] },
     { t: '雨天地滑。……走路看腳下。', weather: ['rain'] },
     { t: '雪。安靜。……不錯。', weather: ['snow'], mood: 'smile' },
     { t: '春天蝴蝶多。……煩。牠們老往劍上停。', season: [0], mood: 'angry' },
