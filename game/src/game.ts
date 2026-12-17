@@ -43,7 +43,8 @@ function cgMedia(still: string, video?: string): HTMLElement {
   return v;
 }
 import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
-import { ask, play, talking, type Said } from './ui/dialog';
+import { ask, play, setSnap, talking, type Said } from './ui/dialog';
+import { snap } from './scenes/snap';
 import { animalAt, animalSprites, holdAnimal, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
 import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing } from './scenes/fishing';
 import * as P from './scenes/places';
@@ -101,6 +102,7 @@ export class Game implements SideHost {
   onQuit: () => void;
 
   constructor(S: GameState, slot: Slot, onQuit: () => void) {
+    setSnap((lines) => snap(this, lines));   /* 對話框的「📷 畫這一幕」 */
     this.S = S; this.slot = slot; this.onQuit = onQuit;
     this.maps = this.buildMaps();
     if (!this.maps[S.map]) S.map = 'farm';
@@ -883,8 +885,8 @@ export class Game implements SideHost {
   said(defaultWho: string, l: Line): Said {
     const who = l.who || defaultWho;
     if (who === 'narr') return { name: '', img: null, t: fill(this.S, defaultWho, l.t) };
-    if (who === 'me') return { name: this.S.name, img: this.S.me?.on ? this.S.me.hero : ASSET_BASE + heroOf(this.S.look), t: fill(this.S, defaultWho, l.t) };   /* 主角說話用立繪（12-17 她要立繪回來） */
-    return { name: castOf(who).name, img: ASSET_BASE + portrait(who, l.mood), t: fill(this.S, who, l.t) };
+    if (who === 'me') return { name: this.S.name, id: 'me', img: this.S.me?.on ? this.S.me.hero : ASSET_BASE + heroOf(this.S.look), t: fill(this.S, defaultWho, l.t) };   /* 主角說話用立繪（12-17 她要立繪回來） */
+    return { name: castOf(who).name, id: who, img: ASSET_BASE + portrait(who, l.mood), t: fill(this.S, who, l.t) };
   }
   gainToast(id: string, gain: number, before: number) {
     if (gain > 0) toast('♥ ' + castOf(id).name + ' 好感 +' + gain);

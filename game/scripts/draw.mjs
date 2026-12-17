@@ -8,7 +8,7 @@
    模型：wai（預設，她 12-17 定）或 anima（她電腦的 oneobsession_anima_v5），可以切換。
    底線（她的規則）：不畫未成年或幼態、不畫強迫、不畫真人；沒開成人模式是全年齡；Q 版不論模式一律穿衣服。 */
 const DRAW_MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const TXT_LIMIT = 8, IMG_LIMIT = 60, ALL_LIMIT = 400;   /* 每個 IP 每天：寫描述 8 次、畫 60 張；全部玩家每天 400 張（免得別人一直用她的顯卡） */
+const TXT_LIMIT = 40, IMG_LIMIT = 60, ALL_LIMIT = 400;   /* 每個 IP 每天：AI 轉提示 40 次（裁縫台＋畫這一幕共用；Gemma 一次約 5 點，免費額度夠）、畫 60 張；全部玩家每天 400 張（免得別人一直用她的顯卡） */
 /* 9 個 Q 版姿勢分 3 組，每組畫成一張橫的三格圖（她 12-17 的點子：分 3 次比一次 9 格準） */
 const STRIPS = { A: ['walk', 'show', 'crouch'], B: ['hoe', 'water', 'net'], C: ['fish', 'fish_up', 'fish_down'] };
 const PANEL = {
@@ -101,7 +101,59 @@ function anima(pos, neg, w, h, seed) {
     9: { class_type: 'SaveImage', inputs: { filename_prefix: 'game_avatar', images: ['8', 0] } }
   };
 }
+
+/* 「📷 畫這一幕」（她 12-17 要做回來）：把現在的對話＋在場的人交給 AI 轉成畫面，再交給她電腦畫。
+   一個人用 WAI（玩家選的畫風），兩個人以上用 Anima（多人比較穩）。外觀照人設正本（CAST，身材詞照她的表）。 */
+const CAST = {"cuiwei": ["f", "dark brown hair, gradient hair, yellow-green hair tips, high ponytail, green eyes, medium breasts", "chinese clothes, green and white hanfu, short sleeves, leather bracer, green hair ribbon, quiver on back"], "carpenter": ["f", "grey hair, high bun, (grey eyes:1.2), small breasts", "chinese clothes, dark blue hanfu, short sleeves, pink apron, hair stick"], "tavern": ["f", "lavender hair, long hair, wavy hair, half updo, purple eyes, medium breasts", "chinese clothes, red hanfu, black outer robe, off shoulder, bare shoulders, gold hairpin, earrings"], "casino": ["f", "silver hair, very long hair, double bun, yellow eyes, large breasts", "chinese clothes, black china dress, black dress, mandarin collar, chinese knot buttons, gold dragon embroidery, wide sleeves, yellow hair ribbons"], "meier": ["f", "pink hair, very long hair, one side up, yellow eyes, medium breasts", "dancer, pink crop top, bare shoulders, midriff, navel, see-through sleeves, gold armlet, gold bracelet, hair bell, gold choker"], "lengyue": ["f", "(royal blue hair:1.2), dark blue hair, very long hair, straight hair, double bun, light purple eyes, small breasts", "chinese clothes, black china dress, black dress, mandarin collar, silver trim, see-through grey sleeves, crescent moon hair ornament"], "qianmom": ["f", "black hair, very long hair, single hair bun, amber eyes, mole under eye, large breasts", "chinese clothes, red hanfu, gold embroidery, wide sleeves, white fur shawl, gold hairpin"], "qiandau": ["f", "black hair, double bun, blunt bangs, orange eyes, small breasts", "chinese clothes, pink hanfu jacket, open clothes, gold embroidery, white inner dress, yellow shawl, yellow hair ribbons, flower hair ornament"], "doctor": ["f", "black hair, streaked hair, white streak, two-tone hair, very long hair, straight hair, blunt bangs, grey eyes, huge breasts", "chinese clothes, white hanfu, black collar, black trim, black sash, wide sleeves, silver hairpin"], "smith": ["f", "dark brown hair, low ponytail, orange eyes, small breasts", "chinese clothes, olive green shirt, rolled up sleeves, leather apron, brown belt, red headscarf"], "hongling": ["m", "handsome, masculine face, adam's apple, broad shoulders, young man, red hair in a long high ponytail, high ponytail, orange eyes, thick eyebrows", "chinese clothes, red hanfu, crossed collar, red sash, gold shoulder armor"], "seed": ["m", "handsome, bishounen, young man, blonde hair, short hair, small low ponytail, amber eyes", "chinese clothes, light green hanfu, wide sleeves, white apron"], "xue": ["m", "handsome, bishounen, young man, scholar, silver hair, long hair, half updo, blue eyes", "chinese clothes, white hanfu, light blue trim, silver embroidery, silver sash"], "mayor": ["m", "handsome, masculine face, adam's apple, broad shoulders, young man, dark green hair, short hair, topknot, small guan hair crown, amber eyes", "chinese clothes, dark green official robe, wide sleeves, white collar"], "ranch": ["m", "handsome, masculine face, adam's apple, broad shoulders, young man, orange hair, short spiky hair, amber eyes", "chinese clothes, brown vest over white hanfu, floral embroidery on vest, rolled up sleeves, blue sash, blue bandana"], "xiangning": ["m", "handsome, bishounen, young man, light aqua hair, pastel blue hair, long hair, low ponytail, red eyes", "chinese clothes, crimson hanfu, white inner robe, gold hairpin"], "xiaotao": ["m", "handsome, bishounen, young man, light orange hair, short messy hair, brown eyes", "chinese clothes, light brown servant hanfu, white apron"], "madam": ["m", "handsome, bishounen, man, white hair, very long hair, straight hair, red eyes, narrow eyes", "red and black hanfu, black outer robe, open robe, red inner robe, gold embroidery"], "black": ["m", "handsome, bishounen, young man, dark purple hair, short hair, bangs, purple eyes", "dark purple cloak, chinese clothes, black hanfu, hood up"], "scar": ["m", "handsome, masculine face, adam's apple, broad shoulders, man, dark red hair, medium hair, short ponytail, messy hair, yellow eyes, stubble, muscular arms", "chinese clothes, black hanfu, crossed collar, short sleeves, torn sleeves, black sash, red neckerchief, bandaged forearms"]};
+const LOOK_TAGS = {"player": ["f", "black hair, bob cut, short hair, blunt bangs, brown eyes", "light blue hanfu, white sash, long flowing sleeves"], "look_b": ["f", "brown hair, long hair, twin braids, green eyes, hair flower", "light green hanfu, white sash, green trim, jade necklace"], "look_c": ["f", "silver hair, very long hair, light blue hair ribbon, blue eyes", "light blue and white hanfu, white skirt, blue sash"], "look_d": ["f", "brown hair, long hair, high ponytail, red hair tie, orange eyes", "red short hanfu, black sash, brown trousers"], "look_e": ["f", "pink hair, very long hair, double bun, hair flowers, pink eyes", "peach pink hanfu, pink skirt, wide sleeves"], "look_f": ["f", "black hair, very long hair, half updo, gold hairpin, purple eyes", "lavender and purple hanfu, purple sash, wide sleeves"], "male_m1": ["m", "black hair, short messy hair, dark eyes, tan skin, muscular, broad shoulders", "brown short sleeve tunic, white sash"], "male_m2": ["m", "dark brown hair, short hair, brown eyes, chubby", "grey hanfu, white sash"], "male_m3": ["m", "dark brown hair, short hair, bangs, slim", "light blue short hanfu, orange sash"]};   /* 內建 9 套外形：當初沒留提示詞，12-17 照現有立繪和 Q 版看圖寫的 */
+async function toScene(env, sc, adult) {
+  const sheet = Object.entries(sc.people).map(([id, p]) => `${id} (${p.name}, ${p.g === 'm' ? 'man' : 'woman'})`).join('; ');
+  const lines = sc.lines.map((l) => (l.who === 'narr' ? '' : (sc.people[l.who]?.name || l.who) + ': ') + l.t).join('\n');
+  const sys = `You turn a scene from a Chinese farm-life game into an illustration plan for an anime image model. Everyone in the game is an adult (20+).
+People available (id, name, gender): ${sheet}. "me" is the player character.
+Place: ${sc.place}. Time: ${sc.time}.
+Output ONLY JSON: {"ok":true,"who":["ids in the picture, 1 to 3, most important first"],"action":"English Danbooru-style tags for what is happening: poses, interaction, expressions, camera","place":"background tags","dress":{"<id>":"default" or clothing-state tags such as nude, open clothes},"zh":"one short Traditional Chinese caption"} or {"ok":false,"why":"reason in Traditional Chinese"}.
+Rules:
+- Pick the people the scene is about: always include everyone who speaks, including "me". Do not describe hair or eye colors (they are added later). In "action" never use ids or names; say "the man", "the woman", "the two".
+- The player's request (if any) is the most important: follow it. ${adult ? 'If it asks for intimacy, nudity or sex, set dress of those people to nude (or the undress state asked) and describe the act in action.' : ''}
+- Refuse (ok:false) children, minors, childlike looks, real people, non-consent or violence.
+- ${adult ? 'Adult mode is on (player confirmed 18+): nudity and consensual sex between adults are allowed when the scene or the player asks for it; describe it plainly with tags.' : 'All-ages mode: everyone stays fully clothed; no nudity or sexual content (ok:false if that is all the player asks).'}`;
+  const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: 'Dialogue:\n' + (lines || '(no dialogue)') + (sc.wish ? '\n\nPlayer\'s request for the picture: ' + sc.wish : '') }], max_tokens: 400, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } });
+  const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
+  const m = raw.match(/\{[\s\S]*\}/); if (!m) return { ok: false, why: '看不懂這一幕，換一段再試' };
+  let o; try { o = JSON.parse(m[0]); } catch { return { ok: false, why: '看不懂這一幕，換一段再試' }; }
+  if (!o.ok) return { ok: false, why: String(o.why || '這一幕沒辦法畫').slice(0, 60) };
+  const clean = (t) => String(t || '').replace(/[^a-zA-Z0-9 ,:()._'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  /* 說話的人一定要在畫面裡（AI 有時會漏掉主角，12-17 實測男主角＋白芷只畫了白芷） */
+  const spoke = [...new Set(sc.lines.map((l) => l.who).filter((id) => sc.people[id]))];
+  const who = [...new Set([...(Array.isArray(o.who) ? o.who : []).map(String).filter((id) => sc.people[id]), ...spoke])].slice(0, 3);
+  if (!who.length) who.push(Object.keys(sc.people)[0]);
+  /* 成人模式玩家明寫要色色、裸、做愛：AI 偶爾只畫成穿著衣服親吻（12-17 實測），這種直接脫掉 */
+  const strip = adult && /色色|裸|脫|做愛|上床|歡愛|雲雨|交合|nude|naked|sex/i.test(sc.wish || '');
+  const dress = {}; for (const id of who) { const d = clean(o.dress?.[id]); dress[id] = d && d !== 'default' ? d.replace(/\bgauze\b/gi, 'sheer fabric') : strip ? 'nude' : ''; }
+  const ids = new RegExp('\\b(' + Object.keys(sc.people).join('|') + ')\\b', 'g');
+  const action = clean(o.action).replace(ids, (id) => (sc.people[id].g === 'm' ? 'the man' : 'the woman')), place = clean(o.place), all = action + ' ' + Object.values(dress).join(' ');
+  if (BAN.test(all)) return { ok: false, why: '這一幕沒辦法畫（不畫未成年、幼態、真人或強迫的內容）' };
+  if (!adult && NSFW.test(all)) return { ok: false, why: '全年齡模式不能畫這個；要的話到設定打開成人模式' };
+  return { ok: true, who, action, place, dress, zh: String(o.zh || '').slice(0, 40) };
+}
+function scenePrompt(j, seed) {
+  const ps = j.who.map((id) => { const p = j.people[id]; return { ...p, wear: j.dress[id] || p.outfit }; });
+  const bare = j.adult && /\b(nude|naked)\b/.test(j.action + ' ' + Object.values(j.dress).join(' '));
+  const neg = NEG.replace(', multiple views', '') + (j.adult ? '' : ', nsfw, nude, nipples, underwear') + (bare ? ', loincloth, pasties, bandages, censored' : '');
+  const nf = ps.filter((p) => p.g === 'f').length, nm = ps.length - nf;
+  const count = [nf ? (nf > 1 ? nf + 'girls' : '1girl') : '', nm ? (nm > 1 ? nm + 'boys' : '1boy') : ''].filter(Boolean).join(', ');
+  if (ps.length === 1) {
+    const p = ps[0], pos = `masterpiece, best quality, amazing quality, ${count}, solo, ${p.look}, ${p.body ? p.body + ', ' : ''}${p.wear}, ${j.action}, ${j.place}`;
+    return (j.model === 'anima' ? anima : wai)(pos, neg, 1216, 832, seed);
+  }
+  const side = ps.length === 2 ? ['on the left', 'on the right'] : ['on the left', 'in the middle', 'on the right'];
+  const desc = ps.map((p, i) => `the ${p.g === 'm' ? 'man' : 'woman'} ${side[i]} has ${p.look}${p.body ? ', ' + p.body : ''}, wearing ${p.wear}`).join('; ');
+  const pos = `masterpiece, best quality, ${count}, ${j.action}. ${desc}. ${j.place}, anime coloring, bright vivid colors`;
+  return anima(pos, neg, 1216, 832, seed);
+}
 function prompt(j, k, seed) {
+  if (k === 'scene') return scenePrompt(j, seed);
   const one = j.g === 'm' ? '1boy, male focus' : '1girl', wf = j.model === 'wai' ? wai : anima;
   if (k === 'hero') {
     const pos = `masterpiece, best quality, amazing quality, ${one}, solo, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}${j.face ? ', ' + j.face : ''}, (simple white background:1.2)`;   /* 固定詞只留畫質、取景、白底（她 12-17：不要多設提示影響玩家寫的） */
@@ -143,12 +195,22 @@ export async function aiDraw(req, env) {
       if (b.ping) return json({ ok: true, up: await comfyUp(env) });
       const model = b.model === 'anima' ? 'anima' : 'wai';   /* 預設 WAI（她 12-17 定） */
       let j;
-      if (b.job) {   /* 用上一次的標籤再畫：重畫立繪、畫整套 Q 版、重畫某一組 */
+      if (b.scene) {   /* 畫這一幕：AI 讀對話挑人和動作；外觀用人設表或玩家自己的 */
+        const sc = b.scene, adult = b.adult === true, people = {};
+        for (const id of (sc.cast || []).slice(0, 6)) if (CAST[id]) { const [g, look, outfit] = CAST[id]; people[id] = { name: String(sc.names?.[id] || id).slice(0, 8), g, look, outfit, body: '' }; }
+        const me = sc.me || {}, base = LOOK_TAGS[me.lookId] || LOOK_TAGS.player, clean = (t) => String(t || '').replace(/[^a-zA-Z0-9 ,:()._'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+        people.me = { name: String(me.name || '主角').slice(0, 8), g: me.g === 'm' ? 'm' : 'f', look: clean(me.look) || base[1], outfit: clean(me.outfit) || base[2], body: clean(me.body) };
+        const lines = (sc.lines || []).slice(-8).map((l) => ({ who: String(l.who || 'narr'), t: String(l.t || '').slice(0, 120) }));
+        if ((await over(req, 'txt')) || (await over(req, 'img'))) return json({ ok: false, err: 'limit', why: '今天畫太多次了，明天再來吧' });
+        const t = await toScene(env, { people, lines, place: String(sc.place || '').slice(0, 40), time: String(sc.time || '').slice(0, 40), wish: String(sc.wish || '').slice(0, 100) }, adult); if (!t.ok) return json(t);
+        const used = {}; for (const id of t.who) used[id] = people[id];
+        j = { adult, people: used, who: t.who, action: t.action, place: t.place, dress: t.dress, zh: t.zh, model, want: ['scene'], t: Date.now() };
+      } else if (b.job) {   /* 用上一次的標籤再畫：重畫立繪、畫整套 Q 版、重畫某一組 */
         const o = await unsign(env, b.job); if (!o) return json({ ok: false, err: 'job', why: '這次的畫已經過期了，從頭再畫一次吧' }, 400);
-        const want = b.step === 'set' ? ['A', 'B', 'C'] : ['hero', 'A', 'B', 'C'].includes(b.step) ? [b.step] : null;
+        const want = b.step === 'set' ? ['A', 'B', 'C'] : ['hero', 'A', 'B', 'C', 'scene'].includes(b.step) ? [b.step] : null;
         if (!want) return json({ ok: false, err: 'bad' }, 400);
         if (await over(req, 'img', want.length)) return json({ ok: false, err: 'limit', why: '今天畫太多次了，明天再來吧' });
-        j = { g: o.g, adult: o.adult, look: o.look, outfit: o.outfit, body: o.body, face: o.face, zh: o.zh, model, want, t: Date.now() };
+        j = { ...o, model, want, t: Date.now() }; delete j.ids;   /* 帶著上次的標籤（立繪、Q 版或這一幕）重畫 */
       } else {
         const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!text) return json({ ok: false, why: '先寫一點描述吧' });
         const g = b.g === 'm' ? 'm' : 'f', adult = b.adult === true;

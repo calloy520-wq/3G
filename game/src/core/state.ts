@@ -88,7 +88,7 @@ export interface GameState {
   today?: string[];                       /* 日記：今天發生的劇情（睡覺時寫進日記） */
   limit?: { day: number; got: Record<string, number> };   /* 今天限量的東西買過沒（市集稀有貨、醫館人參） */
   barter?: { day: number; n: number[] };   /* 廣場以物易物：今天每張單換了幾次 */
-  me?: { text: string; fields?: Record<string, string>; zh?: string; hero: string; chibi: string; poses?: Record<string, string>; on: boolean; made: number };   /* 自訂外觀（裁縫台當場畫的立繪＋Q 版，dataURL；12-17） */
+  me?: { text: string; fields?: Record<string, string>; tags?: { look: string; outfit: string; body: string }; zh?: string; hero: string; chibi: string; poses?: Record<string, string>; on: boolean; made: number };   /* 自訂外觀（裁縫台當場畫的立繪＋Q 版，dataURL；12-17） */
   dex?: Record<string, 1>;              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };
 }

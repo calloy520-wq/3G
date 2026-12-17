@@ -194,3 +194,8 @@ button.q.on { background: #d9573b; color: #fff; }
 .mechips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .mechips .mechip { padding: 6px 10px; font-size: 14px; min-height: 34px; background: #f1e2c4; color: #6d5536; box-shadow: none; }
 .mechips .mechip.on { background: #d9573b; color: #fff; }
+#talk .box .snap { position: absolute; top: 6px; right: 6px; padding: 2px 8px; font-size: 18px; min-height: 0; background: rgba(255,248,232,.9); box-shadow: none; }
+.snappic { display: block; width: 100%; border-radius: 8px; margin-bottom: 6px; }
+#sheet .body > div > img.snappic { width: 100%; height: auto; }
+#sheet .body > div > img.heropic { width: auto; height: auto; max-height: 46vh; }
+#sheet .body > div > img.heropic.mesmall { max-height: 22vh; }
