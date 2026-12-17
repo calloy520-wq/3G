@@ -41,7 +41,7 @@ export function storyGoal(S: GameState): string {
     case 'c5_wait': return '三娘成了自己人，去找她聊聊吧（約 ' + left(S) + ' 天後縣衙有動靜）';
     case 'c5_case': return '到鎮長府：繳 5 貫保證金（身上 ' + S.money + ' 文），鎮長好感 40 以上（' + npc(S, 'mayor').aff + '／40）';
     case 'c6_deeds': return '到鎮長府收購鎮上的地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）' + (S.story.qianFell ? '' : S.day >= (S.story.c6at || 0) ? '・聽說酒館來了熟面孔' : deedCount(S) >= Object.keys(DEEDS).length - 1 ? '・最後一張先等錢家的事（約 ' + left6(S) + ' 天後）' : '');
-    default: return S.debt > 0 ? '還清鎮長府的帳（還欠 ' + S.debt + ' 文）' : p2Goal(S);
+    default: return S.debt > 0 ? '還清鎮長府的帳（還欠 ' + S.debt + ' 文' + (S.story.credit ? '：安家錢＋賒的鋪面錢' : '') + '）' : p2Goal(S);
   }
 }
 

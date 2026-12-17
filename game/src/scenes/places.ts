@@ -207,7 +207,7 @@ export function carpenterShop(g: Host) {
 export function mayorOffice(g: Host) {
   const S = g.S;
   live('鎮長府', (body, redraw) => {
-    body.append(h('p', {}, S.debt > 0 ? '還欠鎮長安家錢 ' + moneyText(S.debt) + '。手上有 ' + moneyText(S.money) + '。不收利息、不限期限。' : '安家錢已經還清了。'));
+    body.append(h('p', {}, S.debt > 0 ? '還欠鎮長府 ' + moneyText(S.debt) + (S.story.credit ? '（安家錢 1 萬，加上開第一家店時賒的鋪面錢 ' + moneyText(S.story.credit) + '，扣掉已經還的）' : '（安家錢）') + '。手上有 ' + moneyText(S.money) + '。不收利息、不限期限。' : '鎮長府的帳已經還清了。'));
     const repay = (n: number) => { const p = payDebt(S, n); if (!p) { toast('手上的錢不夠'); return; } toast('還了 ' + moneyText(p)); g.updateHud(); g.afterRepay(); redraw(); };
     if (S.debt > 0) body.append(h('div', { class: 'row2' }, btn('還 1 貫', () => repay(1000)), btn('能還多少還多少', () => repay(S.debt))));
     mayorBoard(g, body, redraw);

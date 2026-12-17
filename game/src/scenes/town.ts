@@ -261,7 +261,7 @@ export function lot(g: Host, id: string) {
     const cred = lotCredit(S, id);
     if (cred) body.append(h('p', { class: 'pr' }, '鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。'));
     sheet(L.name, body, [
-      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner('🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
+      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner(cred ? '🏮 賒下' + L.name + '！鋪面錢 ' + moneyText(L.price) + ' 記在鎮長府帳上（現在共欠 ' + moneyText(S.debt) + '）' : '🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
       { text: '離開', cls: 'ghost' }
     ]);
     return;
