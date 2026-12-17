@@ -103,8 +103,8 @@ function anima(pos, neg, w, h, seed) {
 function prompt(j, k, seed) {
   const one = j.g === 'm' ? '1boy, male focus' : '1girl', wf = j.model === 'wai' ? wai : anima;
   if (k === 'hero') {
-    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, adult, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}, ${j.face || 'smile'}, (simple white background:1.2), ancient chinese setting`;
-    const neg = NEG + (j.adult ? '' : ', nsfw, nude, nipples, underwear, cleavage, bare legs, thighs, revealing clothes') + (j.g === 'm' ? ', 1girl, female' : '');
+    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}${j.face ? ', ' + j.face : ''}, (simple white background:1.2)`;   /* 固定詞只留畫質、取景、白底（她 12-17：不要多設提示影響玩家寫的） */
+    const neg = NEG + (j.adult ? '' : ', nsfw, nude, nipples, underwear') + (j.g === 'm' ? ', 1girl, female' : '');
     return wf(pos, neg, 832, 1216, seed);
   }
   /* Q 版：不論模式一律穿衣服；三格各一個姿勢，同一個人 */
