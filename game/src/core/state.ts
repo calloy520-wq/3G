@@ -1,7 +1,7 @@
 import { NEW_GAME_MAIL, deliverSystemMail } from './mail';
 import type { MineState } from './mine';
 import type { CropId } from '../data/crops';
-import type { LookId } from '../data/looks';
+import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { openField2 } from './idle';
@@ -166,6 +166,7 @@ export function migrate(raw: unknown): GameState {
     if (d.m !== 'farm' || !reservedLot(d.x, d.y)) return true;
     S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
   });
+  if (!isLook(S.look)) S.look = 'player';
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
   return S;
