@@ -113,7 +113,7 @@ export function hallPlay(S: GameState, k: string, replay = false): Scene | null 
     x: [{ title: '送沈清弦離閣', t: '搬走那天，沈清弦把琵琶裝進布套，在空戲台上站了一會兒。' },
       { who: 'xiangning', t: '這個台子，我站了四年。' },
       { who: 'xiaotao', t: wife ? '清弦哥，以後在家裡也要彈給我們聽喔。' : '清弦哥……以後還回來彈嗎？' },
-      { who: 'xiangning', t: wife ? '好，在家裡彈給妳聽。閣裡的琴，你也要好好練。' : '回來。回來聽你彈。（摸摸小松的頭）要好好練。' },
+      { who: 'xiangning', t: wife ? '好，在家裡彈給你們聽。閣裡的琴，你也要好好練。' : '回來。回來聽你彈。（摸摸小松的頭）要好好練。' },
       { who: 'narr', t: '後樓的簾子動了一下，沒有人出來。' }],
     t: [{ title: '送雙姝離閣', t: '蘇媚兒把鈴鐺一串串摘下來，冷月替她收進箱子。' },
       { who: 'meier', t: '人家的舞衣太多了啦，月兒幫我拿嘛～' },

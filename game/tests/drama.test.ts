@@ -27,7 +27,7 @@ describe('帳房身分跟著主線', () => {
       expect(all).not.toContain('縣令'); expect(all).not.toContain('錢夫人'); expect(all).not.toContain('商行倒了');
       if (step === 0) expect(all).not.toContain('錢莊');
     }
-    expect(dramaLines('ad', 12).map((l) => l.t).join('')).toContain('錢莊倒了還有商行');
+    expect(dramaLines('ad', 12).map((l) => l.t).join('')).toContain('別再惹桃源鎮了');
     const mid = dramaLines('ad', 9).map((l) => l.t).join('');
     expect(mid).toContain('縣令大人'); expect(RIVAL_NAME[rivalPhase(9)]).toBe('萬利錢莊帳房');
     expect(RIVAL_NAME[rivalPhase(0)]).toBe('縣城商行帳房');

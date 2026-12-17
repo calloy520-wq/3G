@@ -16,7 +16,7 @@ export const DRAMA: Record<string, Drama> = {
       { who: 'crowd', t: '開、開花了！真的開花了！給我一把！' },
       { who: 'ranch', t: '（抓了一大把塞進嘴裡）……鬆的？甜的？姑娘，這個我商行要了，有多少收多少！' },
       { who: 'rival', t: '……（帳本往袖子裡一藏）米、米我明天送來。' },
-      { who: 'narr', t: '帳房走得飛快。轉過街角時，她回頭看了妳一眼，臉色很難看。' }
+      { who: 'narr', t: '帳房走得飛快。轉過街角時，他回頭看了妳一眼，臉色很難看。' }
     ],
     bet: { money: 300, rep: 2, text: '帳房賭輸，請了全場一斗米' }
   },
@@ -76,7 +76,7 @@ export const DRAMA: Record<string, Drama> = {
       { who: 'smith', t: '（滿頭大汗）痛快！比打一天鐵還痛快！大家都來！今天我請！' },
       { who: 'crowd', t: '一群人圍著一個鍋吃？好熱鬧！讓個位子給我！' },
       { who: 'rival', t: '（被擠在最外圈，聞著香味嚥了一下口水）……我、我只是路過。' },
-      { who: 'smith', t: '路過的也坐！多一雙筷子的事！——欸，妳別跑啊！' }
+      { who: 'smith', t: '路過的也坐！多一雙筷子的事！——欸，你別跑啊！' }
     ],
     bet: { money: 700, rep: 3, text: '劉鐵英請了一整條街吃火鍋' }
   },
@@ -104,7 +104,7 @@ export const DRAMA: Record<string, Drama> = {
       { who: 'crowd', t: '一賠五？我押一百文……不，我押二百！' },
       { who: 'narr', t: '三天後的傍晚，妳把一件軟軟的毛衣，套在尹玲瓏身上。' },
       { who: 'casino', t: '（摸著袖子，愣了很久）……暖的。而且是一整片，沒有接縫。' },
-      { who: 'casino', t: '算我輸。這件我穿走，再訂兩件。還有——帳房，妳的十貫呢？' },
+      { who: 'casino', t: '算我輸。這件我穿走，再訂兩件。還有——帳房，你的十貫呢？' },
       { who: 'rival', t: '（掏錢的手一直在抖）……東家要是知道了……' },
       { who: 'crowd', t: '贏了！押她的都贏了！姑娘真是福星！' }
     ],
@@ -133,7 +133,7 @@ export const DRAMA: Record<string, Drama> = {
       { who: 'seed', t: '……好，我親自看著。' },
       { who: 'narr', t: '第七天，兩畦苗還差不多。第十天，黑土那一畦，整整高出半個頭。' },
       { who: 'narr', t: '半個月後，連路過的人都停下來看：這一畦的菜，又大又綠，葉子油亮亮的。' },
-      { who: 'seed', t: '（蹲在田邊看了很久）……我從小賣種子，沒見過一晚長這麼多的。' },
+      { who: 'seed', t: '（蹲在田邊看了很久）……我從小賣種子，沒見過長得這麼快的。' },
       { who: 'crowd', t: '這是什麼神仙土？我家的田也要！怎麼堆？教教我們！' },
       { who: 'rival', t: '（捏著鼻子）臭、臭是臭了點……這法子，錢莊收來的田能不能也……' },
       { who: 'seed', t: '先排隊。種子鋪第一個學，你最後一個。' }
@@ -191,7 +191,7 @@ export const DRAMA: Record<string, Drama> = {
 export type RivalPhase = 'early' | 'bank' | 'after';
 export function rivalPhase(step: number): RivalPhase { return step >= 11 ? 'after' : step >= 8 ? 'bank' : 'early'; }
 export const RIVAL_NAME: Record<RivalPhase, string> = { early: '縣城商行帳房', bank: '萬利錢莊帳房', after: '縣城商行帳房' };
-const HOOK: Record<RivalPhase, string> = { early: '——我們東家不會就這麼算了，妳等著！', bank: '——縣令大人不會放過妳的，妳等著！', after: '——錢莊倒了還有商行，縣城的大東家遲早會來，妳等著！' };
+const HOOK: Record<RivalPhase, string> = { early: '——我們東家不會就這麼算了，妳等著！', bank: '——縣令大人不會放過妳的，妳等著！', after: '（他看了看四周，聲音越來越小）……我、我回去就勸東家，別再惹桃源鎮了。' };
 export function dramaLines(k: string, step: number): DramaLine[] {
   const d = DRAMA[k]; if (!d) return [];
   const ph = rivalPhase(step);
