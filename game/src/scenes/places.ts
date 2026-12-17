@@ -51,13 +51,38 @@ export function qrow(label: string | HTMLElement, sub: string, info: string, ...
 }
 /* 標題旁邊放問號 */
 export function qhead(title: string, info: string) { const [q, box] = qmark(info); return h('div', { class: 'qhead' }, h('h3', {}, title, ' ', q), box); }
-/* 點了才選數量：－／＋／最多，按「做 N 份」 */
-export function qtyPick(title: string, info: HTMLElement | string, max: number, make: (n: number) => void, back: () => void) {
+/* 點了才選數量：－／＋／最多，按「做 N 份」；有 show 就先跑一段製作畫面再回去 */
+export interface MakeShow { ins: string[]; out: string; kind: 'cook' | 'craft'; }
+export function qtyPick(title: string, info: HTMLElement | string, max: number, make: (n: number) => string | void, back: () => void, show?: MakeShow) {
   let n = 1;
   const num = h('b', { class: 'qtyn' }, '1'), body = h('div', {}, typeof info === 'string' ? h('p', { class: 'pr' }, info) : info, h('p', { class: 'pr' }, '最多可以做 ' + max + ' 份'));
   const set = (v: number) => { n = Math.max(1, Math.min(max, v)); num.textContent = String(n); const b = document.querySelector('#sheet .btns button') as HTMLElement | null; if (b) b.textContent = '做 ' + n + ' 份'; };
   body.append(h('div', { class: 'qty' }, btn('－', () => set(n - 1)), num, btn('＋', () => set(n + 1)), btn('最多', () => set(max))));
-  sheet(title, body, [{ text: '做 1 份', cls: 'main', onClick: () => { make(n); setTimeout(back, 0); } }, { text: '返回', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }]);
+  sheet(title, body, [{ text: '做 1 份', cls: 'main', onClick: () => {
+    const msg = make(n);
+    if (show) { makeShow(title, show, msg || '', back); return false; }
+    if (msg) toast(msg);
+    setTimeout(back, 0);
+  } }, { text: '返回', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }]);
+}
+/* 製作畫面（她 12-17：做菜最好跑個製作畫面）：材料一樣樣下鍋 → 翻炒冒煙 → 出鍋；約 2 秒，按「略過」直接看結果。東西在按下時就做好了，畫面只是過程 */
+const STEPS: Record<MakeShow['kind'], string[]> = { cook: ['備料……', '下鍋！滋——', '翻炒中……', '起鍋！'], craft: ['備料……', '敲敲打打……', '再修一修……', '完成！'] };
+export function makeShow(title: string, show: MakeShow, msg: string, back: () => void) {
+  const ins = show.ins.slice(0, 5), steps = STEPS[show.kind], T = 520;
+  const pot = h('div', { class: 'mk-pot ' + show.kind }, h('span', { class: 'mk-base' }, show.kind === 'cook' ? '🍲' : '🧰'),
+    ...ins.map((k, i) => { const e = h('span', { class: 'mk-in' }, icon(k)); e.style.animationDelay = i * (T / Math.max(1, ins.length)) + 'ms'; return e; }),
+    ...[0, 1, 2].map((i) => { const e = h('span', { class: 'mk-steam' }, show.kind === 'cook' ? '💨' : '✨'); e.style.animationDelay = (T + i * 300) + 'ms'; return e; }),
+    show.kind === 'cook' ? h('span', { class: 'mk-fire' }, '🔥') : h('span', { class: 'mk-fire' }, '🔨'));
+  const say = h('p', { class: 'mk-say' }, steps[0]), bar = h('div', { class: 'mk-bar' }, h('i')), body = h('div', { class: 'mk' }, pot, say, bar);
+  let done = false; const timers: number[] = [];
+  const finish = () => {
+    if (done) return; done = true; timers.forEach(clearTimeout);
+    const got = h('div', { class: 'mk-done' }, icon(show.out), h('p', {}, msg || '做好了！'));
+    sheet(title, got, [{ text: '好', cls: 'main', onClick: () => { setTimeout(back, 0); } }]);
+  };
+  steps.forEach((t, i) => { if (i) timers.push(window.setTimeout(() => { if (!done) say.textContent = t; }, i * T)); });
+  timers.push(window.setTimeout(finish, steps.length * T));
+  sheet(title, body, [{ text: '略過', cls: 'ghost', onClick: () => { finish(); return false; } }]);
 }
 /* 同一個面板重畫：按鈕按了不關掉 */
 export function live(title: string, draw: (body: HTMLElement, redraw: () => void) => void, extra: SheetBtn[] = []) {
@@ -224,7 +249,7 @@ export function kitchen(g: Host) {
       const r = HOME_DISHES[k], ok = can.includes(k);
       const el = h('div', { class: 'item' + (ok ? '' : ' dim') }, icon('h_' + k), r.name, h('br'), h('small', {}, Object.keys(r.need).map((n) => itemName(n) + r.need[n] + '（' + (S.bag[n] || 0) + '）').join('、') + '・體力 ' + r.stam + (r.tonic ? '・補品' : '')));
       if (ok) { el.classList.add('tap'); el.onclick = () => qtyPick('🍳 ' + r.name, h('div', {}, icon('h_' + k), h('p', { class: 'pr' }, '一份要：' + Object.keys(r.need).map((n) => itemName(n) + ' ' + r.need[n] + '（有 ' + (S.bag[n] || 0) + '）').join('、') + '\n吃了體力 +' + r.stam + '・賣 ' + r.sell + ' 文' + (r.tonic ? '・補品' : ''))),
-        timesCan(S, r.need), (n) => { toast('做了 ' + cook(S, k, n) + ' 份' + r.name); g.save(); }, () => kitchen(g)); }
+        timesCan(S, r.need), (n) => { const m = cook(S, k, n); g.save(); return '做好了 ' + m + ' 份' + r.name + '！'; }, () => kitchen(g), { ins: Object.keys(r.need), out: 'h_' + k, kind: 'cook' }); }
       grid.appendChild(el);
     }
     body.append(grid);
