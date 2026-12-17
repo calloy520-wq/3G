@@ -90,9 +90,9 @@ function bldImage(ctx: Ctx, tx: number, ty: number, tw: number, th: number, pic:
     ctx.drawImage(im, x + w / 2 - sw / 2, y + h - sh + 4, sw, sh);
   }
   if (label) {
-    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(label).width + 14;
-    ctx.fillStyle = 'rgba(60,35,20,.78)'; ctx.fillRect(x + w / 2 - lw / 2, y + h - 2, lw, 19);
-    ctx.fillStyle = '#ffe9b8'; ctx.fillText(label, x + w / 2, y + h + 12); ctx.textAlign = 'left';
+    ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(label).width + 16;
+    ctx.fillStyle = 'rgba(60,35,20,.85)'; ctx.fillRect(x + w / 2 - lw / 2, y + h - 3, lw, 23);
+    ctx.fillStyle = '#ffe9b8'; ctx.fillText(label, x + w / 2, y + h + 14); ctx.textAlign = 'left';
   }
 }
 function soil(ctx: Ctx, x: number, y: number, p: Plot) {
@@ -130,6 +130,15 @@ function sign(ctx: Ctx, x: number, y: number) {
   ctx.fillStyle = '#c9a46a'; ctx.fillRect(px + 8, py + 8, 32, 18);
 }
 
+/* 路標牌：牌子上方一直顯示方向和店名 */
+function postBoard(ctx: Ctx, x: number, y: number, lines: string[]) {
+  ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 17 + 8, cx = x * TS + TS / 2, top = y * TS - h + 6;
+  ctx.fillStyle = 'rgba(92,58,30,.92)'; ctx.fillRect(cx - w / 2, top, w, h);
+  ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 2; ctx.strokeRect(cx - w / 2 + 1, top + 1, w - 2, h - 2);
+  ctx.fillStyle = '#fff3cf'; lines.forEach((l, i) => ctx.fillText(l, cx, top + 18 + i * 17));
+  ctx.textAlign = 'left';
+}
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
@@ -180,7 +189,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (t === 'y') tall.push({ y, draw: () => { if (!prop(ctx, 'props/willow.webp', x * TS, y * TS, 1.35)) { ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 16, 18, 14, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'V') tall.push({ y, draw: () => { if (!prop(ctx, 'decor/peach.webp', x * TS, y * TS, 1.7)) { ctx.fillStyle = '#f2b8c6'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 12, 20, 16, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'P') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pear.webp', x * TS, y * TS, 2.2)) { ctx.fillStyle = '#f4f2ea'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 6, 30, 22, 0, 0, Math.PI * 2); ctx.fill(); } } });
-    if (t === 'n') tall.push({ y, draw: () => sign(ctx, x, y) });
+    if (t === 'n') { const ps = M.posts?.[k]; tall.push({ y, draw: () => { sign(ctx, x, y); if (ps) postBoard(ctx, x, y, ps); } }); }
     if (t === 's' && S.plots[k]?.crop && !SC.debris[k]) { const p = S.plots[k]; tall.push({ y, draw: () => crop(ctx, x, y, p, now) }); }
     const d = SC.debris[k];
     if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });

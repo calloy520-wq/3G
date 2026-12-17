@@ -511,7 +511,7 @@ export class Game implements SideHost {
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
       ...(this.S.map !== 'house' && this.S.minutes >= 18 * 60 ? [tile('🏠', '回家睡覺', later(() => this.goHomeBed()), '天黑了，直接回床邊')] : []),
-      ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M.buildings)))] : []),
+      ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M)))] : []),
       ...(this.S.loan || npc(this.S, 'qianmom').met ? [tile('💰', '錢家借錢', later(() => T.loanPanel(this)))] : []),
       tile('🎣', '釣魚：' + (autoFish() ? '自動' : '手動'), () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); closeSheet(); }, '點一下切換'));
     const sys = (name: string, on: () => void) => { const b = h('button', { class: 'ghost' }, name); b.onclick = on; return b; };

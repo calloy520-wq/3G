@@ -5,6 +5,7 @@ export interface Home { x: number; y: number; w: number; h: number; img: string;
 export interface MapData {
   id: string; name: string; w: number; h: number; tiles: string[];
   signs: Record<number, string>; warps: Record<number, Warp>;
+  posts?: Record<number, string[]>;              /* 路標：一直顯示在牌子上的短字（她 12-17：新手不知道哪裡是哪裡） */
   buildings: Building[]; homes: Home[]; bldAt: Record<number, string>;
   outdoor: boolean;
   spots?: Record<number, string>;                 /* 採集點：格子 → GATHER 種類 */
