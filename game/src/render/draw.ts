@@ -191,7 +191,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     else if (t === 'c') cliff(ctx, M, x, y);
     else if (t === 'w') water(ctx, M, x, y, now);
     else if (t === 'b') bridge(ctx, M, x, y);
-    else if (t === 's') { soil(ctx, x, y, S.plots[k]); }
+    else if (t === 's') { soil(ctx, x, y, S.plots[k] || { till: false, wet: false, grown: 0 }); }
     else if (t === 'q') plaza(ctx, x, y);
     else grass(ctx, x, y, t === 'G' || (M.id === 'farm' && t === 'f' && [PASTURE, PASTURE2].some((P) => x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1)), season);
     if (t === 'r') tall.push({ y, draw: () => townWall(ctx, x, y) });

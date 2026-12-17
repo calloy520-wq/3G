@@ -4,6 +4,7 @@ import type { CropId } from '../data/crops';
 import type { LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
+import { openField2 } from './idle';
 import { FIELD, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
@@ -151,6 +152,7 @@ export function migrate(raw: unknown): GameState {
     if (S.animals.some((a) => a.kind === 'silkworm')) S.builds.silkroom = 1;
     if (S.map === 'farm' && reservedLot(S.x, S.y) && !inHomeLot(S.x, S.y)) { S.x = START.x; S.y = START.y; }
   }
+  if (S.builds?.field2) openField2(S);   /* 南田的格子補齊（已經有的不動） */
   for (const k of Object.keys(S.debris)) { const n = Number(k), x = n % FW, y = Math.floor(n / FW); if (reservedLot(x, y) && !inFieldRect(x, y)) delete S.debris[n]; }
   /* 田改成 3×3 一塊：走道上的作物退回種子、雜物清掉 */
   for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
