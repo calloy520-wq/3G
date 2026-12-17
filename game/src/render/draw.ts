@@ -185,7 +185,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     const k = y * M.w + x, t = M.tiles[k];
     if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
-    else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || (t === 'Z' && M.id === 'beach')) sand(ctx, x, y);
+    else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || ((t === 'Z' || t === 'n') && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
     else if (t === 'c' && M.id === 'mine') caveWall(ctx, x, y);
     else if (t === 'c') cliff(ctx, M, x, y);
