@@ -73,7 +73,7 @@ import { adultOn, backGuard, helpPanel, settings, settingsPanel, tipTick } from 
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
-import { coupleScene, debutDone, debutToday, inSpring, soakStep, soakTick, soakWith, spaMates, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { coupleScene, debutDone, debutToday, inSpring, soakOnce, soakWith, spaMates, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
 import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
 
@@ -1001,11 +1001,10 @@ export class Game implements SideHost {
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
-    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const hd = handIds(S), got = soakWith(S, hd); if (got.length) this.save(); toast('♨ 泡進溫泉了，每 10 分鐘體力 +' + soakStep(S) + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaMates(S).length ? '。點池子可以叫家人一起泡' : ''), 3500); } else this.spaWith = []; } }
+    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const gain = soakOnce(S), hd = handIds(S), got = soakWith(S, hd); if (gain > 0 || got.length) { this.save(); this.updateHud(); } toast('♨ 泡進溫泉了，' + (gain > 0 ? '體力 +' + gain : gain < 0 ? '今天已經泡過，體力明天再回' : '體力是滿的，今天的次數先留著') + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaMates(S).length ? '。點池子可以叫家人一起泡' : ''), 3500); } else this.spaWith = []; } }
     this.minAcc += dt; this.saveAcc += dt;
     while (this.minAcc >= MS_PER_MIN) {
       this.minAcc -= MS_PER_MIN; S.minutes++;
-      if (S.minutes % 10 === 0 && this.inPool() && soakTick(S)) this.updateHud();
       if (S.minutes === 18 * 60 && !S.tips.night) { S.tips.night = 1; toast('天黑了。回家點床就能睡覺、存檔', 5000); }
       if (S.minutes >= DAY_END) { this.sleep(true); break; }
     }

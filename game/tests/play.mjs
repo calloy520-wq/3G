@@ -333,7 +333,7 @@ await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await clic
 ok((await page.locator('#sheet h2').textContent()).includes('我的地盤') && await G(() => !!window.__farm.S.side.hongling.done), '心願演完、記成完成');
 await closeAll();
 /* 溫泉：樹林裡的石縫挖開 */
-await G(() => { const f = window.__farm, S = f.S; S.minutes = 10 * 60; S.bag.stone = 20; S.bag.wood = 20; S.tools.pick = 1; S.x = 34; S.y = 20; f.A.fx = 34; f.A.fy = 20; });
+await G(() => { const f = window.__farm, S = f.S; S.minutes = 10 * 60; S.energy = 10; S.bag.stone = 20; S.bag.wood = 20; S.tools.pick = 1; S.x = 34; S.y = 20; f.A.fx = 34; f.A.fy = 20; });
 await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 8000 });
 await page.getByRole('button', { name: '挖', exact: true }).click(); await page.waitForTimeout(300);
 ok(await G(() => window.__farm.S.spring === 1), '挖好溫泉');
@@ -342,7 +342,8 @@ await G(() => { const f = window.__farm, S = f.S; S.minutes = 19 * 60; for (cons
 await page.waitForTimeout(500);
 ok(await G(() => window.__farm.people().filter((p) => p.bath && p.img.startsWith('chibi/bath/')).length >= 1), '傍晚有人來溫泉泡湯（用泡湯圖坐在池子裡）');
 await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForFunction(() => window.__farm.inPool(), null, { timeout: 8000 });
-ok(await G(() => window.__farm.A.bath === true), '走進溫泉就換泡湯樣子'); await shot('21b-spa-evening');
+ok(await G(() => window.__farm.A.bath === true), '走進溫泉就換泡湯樣子');
+ok(await G(() => { const S = window.__farm.S; return S.spaDay === S.day && S.spaN === 1 && S.energy >= 70; }), '泡溫泉回 60 體力（一天一次）'); await shot('21b-spa-evening');
 ok(await G(() => { const f = window.__farm; if (!f.handNow().ids.includes('hongling')) f.toggleHand('hongling'); const p = f.people().filter((q) => q.id === 'hongling'); return p.length === 1 && p[0].bath && p[0].img === 'chibi/bath/hongling.webp'; }), '牽著手的人跟著一起泡（用泡湯圖、不會站在池子裡）'); await shot('21c-spa-hand');
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 

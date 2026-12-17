@@ -322,11 +322,11 @@
 
 ### 溫泉
 - 農場樹林裡冒熱氣的石縫，點了可以挖。三級：露天溫泉（石料 15、木料 10）、竹籬溫泉（石料 30、木料 40）、大溫泉（石料 80、木料 80、陶土 20、竹子 20，要 2 級十字鎬）。每次花兩個鐘頭，池子每級變大。
-- 走進池子就泡，每 10 分鐘體力 +2（娶沈清弦 +3），不超過上限。
+- 走進池子就泡：體力 +60，一天一次，不超過上限（體力滿的時候走進去不算次數）。
 - 泡著再點池子，可以叫最多 3 位家人或同伴一起泡，每人每天第一次好感 +4。
 - 牽著手走進池子，牽的人（最多 3 位）會換泡湯圖一起坐進池子，每人每天第一次好感 +4；走出池子又牽著走（`game.ts` 的 `peopleAll`）。
 - 傍晚 6 到 9 點，好感 40 以上的熟人會自己來泡（2 到 3 位）。
-- 檔案：`core/side.ts`（`buildSpring`、`soakTick`、`soakWith`、`spaVisitors`）、`scenes/side.ts`（`spaPanel`）、`world/farmMap.ts`（`SPRING_LOT`）。
+- 檔案：`core/side.ts`（`buildSpring`、`soakOnce`、`soakWith`、`spaVisitors`）、`scenes/side.ts`（`spaPanel`）、`world/farmMap.ts`（`SPRING_LOT`）。
 
 ### 睡前時光
 - 點床時勾 1 到 3 位伴侶，每人好感 +3，隔天早上體力 +20。
