@@ -1,7 +1,6 @@
 /* 牽手：好感 30 以上（同伴、伴侶不限），她跟在妳後面走、一起換地圖；最多 3 位，不存檔，隔天自動放開 */
 import type { HandSpot } from '../data/side';
 import { npc } from '../core/people';
-import { inSpring } from '../core/side';
 import type { GameState } from '../core/state';
 import { FIELDS, FOREST } from '../world/farmMap';
 import type { MapData } from '../world/types';
@@ -49,7 +48,7 @@ export function handSpot(M: MapData, x: number, y: number): HandSpot {
     return 'town';
   }
   if (M.id === 'farm') {
-    let sp = false; for (let b = y - 2; b <= y + 2; b++) for (let a = x - 2; a <= x + 2; a++) if (inSpring(a, b)) sp = true;
+    let sp = false; for (let b = y - 2; b <= y + 2; b++) for (let a = x - 2; a <= x + 2; a++) if (M.tiles[b * M.w + a] === 'A') sp = true;
     if (sp) return 'spa';
     if (near('P')) return 'pear';
     if (near('w')) return 'river';

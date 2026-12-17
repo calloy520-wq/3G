@@ -19,6 +19,11 @@ export function reservedLot(x: number, y: number): boolean {
   if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
   return EAST_BLD.some(({ B }) => x >= B.x && x < B.x + B.w && y >= B.y && y <= B.y + B.h);
 }
+/* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣 */
+export function springRect(lv = 0) {
+  const l = Math.max(0, Math.min(3, lv || 0)), w = 3 + 2 * l, h = 3 + l, x0 = SPRING_LOT.x0 + (9 - w) / 2;
+  return { x0, y0: SPRING_LOT.y1 - h + 1, x1: x0 + w - 1, y1: SPRING_LOT.y1, w, h };
+}
 export const inSpringLot = (x: number, y: number) => x >= SPRING_LOT.x0 && x <= SPRING_LOT.x1 && y >= SPRING_LOT.y0 && y <= SPRING_LOT.y1;
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
 export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
@@ -51,7 +56,7 @@ import { HOUSES } from '../data/nature';
 export { SOLID } from './types';
 export const idx = (x: number, y: number) => y * FW + x;
 
-export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}): MapData {
+export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv = 0): MapData {
   const HO = houseRect(houseLv);
   const t: string[] = new Array(FW * FH).fill('g');
   const signs: Record<number, string> = {}, warps: Record<number, Warp> = {};
@@ -100,7 +105,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}): MapData 
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
   for (y = 15; y <= 21; y++) for (x = 31; x <= 37; x++) if (get(x, y) === 't') set(x, y, 'g');
   for (y = SPRING_LOT.y0; y <= SPRING_LOT.y1; y++) for (x = SPRING_LOT.x0; x <= SPRING_LOT.x1; x++) if (get(x, y) === 't') set(x, y, 'g');
-  for (y = 17; y <= 19; y++) for (x = 33; x <= 35; x++) set(x, y, 'A');   /* 溫泉（還沒挖是冒熱氣的石縫） */
+  { const R = springRect(springLv); for (y = R.y0; y <= R.y1; y++) for (x = R.x0; x <= R.x1; x++) set(x, y, 'A'); }   /* 溫泉（還沒挖是冒熱氣的石縫） */
   for (x = 36; x <= FW - 2; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
   set(FW - 1, 21, 'E'); set(FW - 1, 22, 'E');
   warps[idx(FW - 1, 21)] = { to: 'hill', x: 1, y: 12, name: '後山' }; warps[idx(FW - 1, 22)] = { to: 'hill', x: 1, y: 13, name: '後山' };

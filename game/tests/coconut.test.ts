@@ -19,3 +19,12 @@ describe('海邊椰子', () => {
     for (const k of ['coconut', 'h_cocochick', 'h_cocoshrimp', 'h_cococake']) { expect(GOODS[k]).toBeTruthy(); expect(ICONS.has(k)).toBe(true); }
   });
 });
+
+import { buildFarm, springRect } from '../src/world/farmMap';
+describe('溫泉每階變大', () => {
+  it('3×3→5×4→7×5→9×6，都在預留地裡', () => {
+    const sz = [0, 1, 2, 3].map((l) => { const R = springRect(l); return R.w + 'x' + R.h; });
+    expect(sz).toEqual(['3x3', '5x4', '7x5', '9x6']);
+    for (let l = 0; l <= 3; l++) { const M = buildFarm(1, {}, l); expect(M.tiles.filter((t) => t === 'A').length).toBe(springRect(l).w * springRect(l).h); }
+  });
+});

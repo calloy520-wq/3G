@@ -16,7 +16,7 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { buildFarm, fieldCells, isField, reservedLot } from './world/farmMap';
+import { buildFarm, fieldCells, isField, reservedLot, springRect } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
@@ -90,7 +90,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv, this.S.builds), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), fold: buildPen('fold'), sty: buildPen('sty'), silkroom: buildPen('silkroom'), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
+    return { farm: buildFarm(this.S.houseLv, this.S.builds, this.S.spring || 0), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), fold: buildPen('fold'), sty: buildPen('sty'), silkroom: buildPen('silkroom'), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -236,7 +236,7 @@ export class Game implements SideHost {
     if (tp) return toast(tp.say);
     if ((M.id === 'house' || M.id === 'farm') && decorAt(S, M.id, x, y) && !this.walkable(x, y)) return toast(DECOR[decorAt(S, M.id, x, y)!.k].name);
     if (M.id === 'farm' && this.farmBox(x, y)) { const b = this.farmBox(x, y); return this.goTo(adj(() => (b === 'ship' ? P.shipPanel(this) : P.collectPanel(this)))); }
-    if (M.id === 'farm' && inSpring(x, y)) return this.goTo(adj(() => spaPanel(this)));
+    if (M.id === 'farm' && inSpring(x, y, S.spring || 0)) return this.goTo(adj(() => spaPanel(this)));
     if (M.id === 'mine' && S.mine) {
       if (k === S.mine.ladder && S.mine.open && !S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const e = canDescend(S); if (e) { toast(e); return; } this.mineFloor(S.mine!.floor + 1); } });
       if (k === S.mine.chest && !S.mine.got) return this.goTo({ x, y, mode: 'near', run: () => { const m = openChest(S); if (m) sheet('寶箱', m); this.updateHud(); this.save(); } });
@@ -686,7 +686,7 @@ export class Game implements SideHost {
     }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
-    if (M.id === 'farm') props.push({ img: 'props/sp' + Math.min(3, S.spring || 0) + '.webp', x: 33, y: 19, w: 3, sc: S.spring ? (S.spring >= 3 ? 4.4 : 3.6) : 2.6, ic: '♨' });
+    if (M.id === 'farm') { const lv = Math.min(3, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6][lv], ic: '♨' }); }
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
     if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
