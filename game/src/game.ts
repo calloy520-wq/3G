@@ -304,10 +304,10 @@ export class Game implements SideHost {
   waterAt(x: number, y: number) {
     if (toolLv(this.S, 'rod')) {
       if (!castLine(this.S)) { toast('累壞了，回家睡一覺吧'); return; }
-      this.fillCan();
       startFishing(this.S, x, y, this.S.map === 'beach'); this.updateHud(); return;
     }
-    this.fillCan();
+    /* 她 12-17：水只有水井能裝；河、池塘是釣魚的地方 */
+    toast('這裡可以釣魚（要有釣竿）。澆水壺請到水井裝水');
   }
   swingNet(x: number, y: number) {
     if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }

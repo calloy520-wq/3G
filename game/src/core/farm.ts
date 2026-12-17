@@ -114,7 +114,7 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
     return { ok: true, tool: 'seed', banner: gainXp(S, 'farm', 1), msg: '種下' + CROPS[c].name + '，每天澆水，' + CROPS[c].days + ' 天後收成' };
   }
   if (!p.wet) {
-    if (S.water <= 0) return { ok: false, msg: '水壺空了，去井邊或河邊裝水' };
+    if (S.water <= 0) return { ok: false, msg: '水壺空了，去水井裝水' };
     const c = farmCost(S, 'can');
     if (!spend(S, c)) return { ok: false, msg: TIRED };
     p.wet = true; S.water--; spreadTool(S, 'can', x, y);
