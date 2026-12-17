@@ -1,9 +1,21 @@
 /* 對話框：立繪＋名字＋一句話，點一下換下一句；選擇題用按鈕。 */
-export interface Said { name: string; img: string | null; t: string; }
+export interface Said { name: string; img: string | null; t: string; id?: string; }
 import { gx } from '../core/gender';
 const $ = (id: string) => document.getElementById(id)!;
 let busy = false;
 export const talking = () => busy;
+/* 「📷 畫這一幕」：記住最近幾句（含誰說的），按相機時交給 onSnap */
+const recent: Said[] = [];
+let onSnap: ((lines: Said[]) => void) | null = null;
+export function setSnap(f: (lines: Said[]) => void) { onSnap = f; }
+export const recentLines = () => recent.slice();
+function snapBtn() {
+  const box = $('talk').querySelector('.box') as HTMLElement;
+  let b = box.querySelector('.snap') as HTMLButtonElement | null;
+  if (!b) { b = document.createElement('button'); b.className = 'snap'; b.textContent = '📷'; b.title = '畫這一幕'; box.appendChild(b); }
+  b.onclick = (e) => { e.stopPropagation(); onSnap?.(recent.slice()); };
+  b.hidden = !onSnap;
+}
 
 function show(s: Said) {
   const box = $('talk'), por = box.querySelector('.por') as HTMLImageElement;
@@ -13,6 +25,8 @@ function show(s: Said) {
   (box.querySelector('.nm') as HTMLElement).hidden = !s.name;
   (box.querySelector('.tx') as HTMLElement).textContent = gx(s.t);
   (box.querySelector('.opts') as HTMLElement).innerHTML = '';
+  recent.push({ ...s, t: gx(s.t) }); if (recent.length > 8) recent.shift();
+  snapBtn();
 }
 function hide() { $('talk').hidden = true; busy = false; }
 

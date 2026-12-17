@@ -83,9 +83,9 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const 
 const on = (b: HTMLElement, f: () => void) => { b.onclick = f; return b; };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class Fail extends Error {}
-const post = async (b: object) => (await fetch('./api/draw', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
+export const post = async (b: object) => (await fetch('./api/draw', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
 /* 送出後一直問到畫好，回傳最新的工作號碼 */
-async function until(r: { ok: boolean; state?: string; job?: string; why?: string }, note: (t: string) => void): Promise<string> {
+export async function until(r: { ok: boolean; state?: string; job?: string; why?: string }, note: (t: string) => void): Promise<string> {
   if (!r.ok) throw new Fail(r.why || '畫師那邊連不上，等一下再試');
   if (r.state === 'waking') note('畫師剛起床，等一下喔…');
   const t0 = Date.now();
@@ -98,20 +98,20 @@ async function until(r: { ok: boolean; state?: string; job?: string; why?: strin
   }
   return r.job!;
 }
-async function fetchImg(job: string, k: string) {
+export async function fetchImg(job: string, k: string) {
   const res = await fetch('./api/draw/img?k=' + k + '&job=' + encodeURIComponent(job));
   if (!res.ok) throw new Fail('圖拿不回來，再試一次');
   const u = URL.createObjectURL(await res.blob());
   try { return await load(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
 }
 /* 畫畫中的面板：可以先關掉，畫好會自己跳出來 */
-function waiting(title: string, t: string) {
+export function waiting(title: string, t: string) {
   const p = h('p', { class: 'pr' }, t);
   sheet(title, h('div', {}, h('p', {}, '畫好會自己跳出來，可以先關掉這個視窗去做別的事。'), p), [{ text: '先去忙別的', cls: 'ghost' }]);
   return (s: string) => { p.textContent = s; };
 }
 /* 按鈕按下去面板會先關掉，所以下一個面板晚一拍再開 */
-function run(f: () => Promise<void>) {
+export function run(f: () => Promise<void>) {
   busy = true;
   setTimeout(() => go(f), 0);
 }
@@ -221,9 +221,13 @@ function setSheet(g: Host, w: Work) {
       if (!w.free && (S.bag.cloth || 0) < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
       if (!w.free) S.bag.cloth = Math.max(0, (S.bag.cloth || 0) - 1);
       const ps: Record<string, string> = {}; for (const p of poses) if (w.cells[p]?.url) ps[p] = w.cells[p].url;
-      S.me = { text: w.text, fields: w.fields, zh: w.zh, hero: w.hero, chibi: ps.walk, poses: ps, on: true, made: (S.me?.made || 0) + 1 }; g.save(); toast('換上新外觀了！');
+      S.me = { text: w.text, fields: w.fields, tags: jobTags(w.job), zh: w.zh, hero: w.hero, chibi: ps.walk, poses: ps, on: true, made: (S.me?.made || 0) + 1 }; g.save(); toast('換上新外觀了！');
       return true;
     } },
     { text: '不要了', cls: 'ghost', onClick: () => { toast('沒有扣布料'); } }]);
+}
+/* 工作號碼前半是畫師用的標籤（簽過名、讀得到），記下來給「畫這一幕」用 */
+function jobTags(job: string) {
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(job.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))))); return { look: String(o.look || ''), outfit: String(o.outfit || ''), body: String(o.body || '') }; } catch { return undefined; }
 }
 export const closeTailor = closeSheet;
