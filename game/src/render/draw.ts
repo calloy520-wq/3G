@@ -309,6 +309,7 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
   if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
   else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);
   else fit(px + 2, py + 2, bw - 4, bh - 4);
+  if (t === 'C' && M.id === 'house' && at(M, x - 1, y) !== 'C') bubble(ctx, px + TS / 2, py + 4, '🪞');   /* 衣櫃：一看就知道點這裡換外形 */
   if (t === 'R' && SC.trough) { ctx.fillStyle = '#d6b36b'; ctx.fillRect(px + 8, py + 18, bw - 16, 8); }
   if (t === 'N' && SC.nest) {
     const c = Math.min(4, SC.nest);

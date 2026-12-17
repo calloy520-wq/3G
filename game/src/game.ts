@@ -120,8 +120,8 @@ export class Game implements SideHost {
     addEventListener('keydown', this.onKey);
     document.addEventListener('visibilitychange', this.onHide);
     if (unread(this.S)) setTimeout(() => toast('📮 信箱有 ' + unread(this.S) + ' 封新信（選單 → 信箱）', 4000), 1500);
-    $('b-seed').onclick = () => this.pickSeed();
-    $('b-auto').onclick = () => this.doAuto();
+    $('b-seed').onclick = () => { if (this.S.map === 'house') this.startPlacing('__move'); else this.pickSeed(); };
+    $('b-auto').onclick = () => { if (this.S.map === 'house' && !this.job) T.wardrobe(this); else this.doAuto(); };
     $('b-bag').onclick = () => P.bag(this);
     $('b-menu').onclick = () => this.showMenu();
     $('goal').onclick = () => { if (this.festPending() && !sheetOpen() && !talking()) { this.festHint(); return; } const ids = handIds(this.S); if (ids.length && !sheetOpen() && !talking()) handPanel(this, ids[0]); };
@@ -656,14 +656,17 @@ export class Game implements SideHost {
   updateHud() {
     this.saveSoon();
     const S = this.S, w = weatherOf(S.day);
-    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
+    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
     ($('energy').firstElementChild as HTMLElement).style.width = Math.min(100, 100 * S.energy / S.maxEnergy) + '%';
     $('money').textContent = moneyText(S.money);
     $('water').textContent = '💧' + S.water;
-    $('b-seed').textContent = '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
+    /* 屋裡（她 12-17：找不到搬家具、衣櫃）：底下兩顆按鈕直接換成「搬家具」「衣櫃」 */
+    const inHouse = S.map === 'house';
+    $('b-seed').textContent = inHouse ? '🪑 搬家具' : '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
+    if (!this.job) $('b-auto').textContent = inHouse ? '🪞 衣櫃' : '一鍵農事';
     const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = gx(goal); $('goal').classList.toggle('fest', goal.startsWith('🏮'));
   }
   /* 節慶當天還沒去過攤子：上方條一直提醒（她 12-15：節慶要明顯） */
@@ -729,7 +732,7 @@ export class Game implements SideHost {
   startPlacing(k: string) {
     this.placing = k;
     this.moving = null;
-    toast(k === '__move' ? '點要搬的家具（床、灶、箱子、桌子）' : k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+    toast(k === '__move' ? '點要搬的家具（床、灶台、衣櫃、桌子），再點新位置放下' : k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
   }
   /* 搬家具：先點家具拿起，再點新位置（左上角那格）放下 */
   moving: number | null = null;

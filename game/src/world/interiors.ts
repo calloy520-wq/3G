@@ -1,9 +1,9 @@
 import type { Furn, MapData, Warp } from './types';
 import { BARN, COOP, FOLD, SILKROOM, STY, houseRect } from './farmMap';
 
-/* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 儲物箱、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
+/* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 衣櫃（點了換外形；12-17 茅草屋也有）、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
 const HOUSE_ROWS: Record<number, string[]> = {
-  1: ['WWUWMWWW', 'WBBFkkFW', 'WBBFTTFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWOWWWW'],
+  1: ['WWUWMWWW', 'WBBCkkFW', 'WBBFTTFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWOWWWW'],
   2: ['WWUWMWMWWW', 'WBBFFCFkkW', 'WBBFFFFFFW', 'WFFFTTFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'],
   3: ['WWWUWWMWWMWW', 'WBBBFFFFCkkW', 'WBBBFFFFFFFW', 'WFFFFTTFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WWWWWOWWWWWW'],
   4: ['WWWMWWUWWWMWWW', 'WBBBFFFFFCCkkW', 'WBBBFFFFFFFFFW', 'WFFFFFTTFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'],
