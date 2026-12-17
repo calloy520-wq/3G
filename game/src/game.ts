@@ -16,7 +16,7 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { FIELD, buildFarm, isField } from './world/farmMap';
+import { FIELD, buildFarm, isField, inHomeLot } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
@@ -659,8 +659,8 @@ export class Game implements SideHost {
     if (M.id !== 'house' && M.id !== 'farm') { this.placing = null; return; }
     if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
     const t = M.tiles[y * M.w + x];
-    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
-    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡和路上）'); this.placing = null; return; }
+    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !inHomeLot(x, y) && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
+    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡、路上和蓋房子的空地）'); this.placing = null; return; }
     toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
     this.save();
   }

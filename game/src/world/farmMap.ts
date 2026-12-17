@@ -8,7 +8,10 @@ export const FIELD = { x0: 3, y0: 9, x1: 18, y1: 20 };
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
 export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
 export const HOUSE = { x: 2, y: 2, w: 3, h: 3, door: { x: 3, y: 4 } };
-/* 房子五個等級佔地不同：門永遠在 y=4，往右、往上長 */
+/* 房子五個等級佔地不同：每級寬一格（3～7），門永遠在 y=4，往右、往上長。
+   HOME_LOT 是府邸的大小，一開始就留空（她 12-17）：不長樹、不能放擺設 */
+export const HOME_LOT = { x0: 2, y0: 1, x1: 8, y1: 5 };
+export const inHomeLot = (x: number, y: number) => x >= HOME_LOT.x0 && x <= HOME_LOT.x1 && y >= HOME_LOT.y0 && y <= HOME_LOT.y1;
 export function houseRect(lv: number) {
   const H = HOUSES[Math.max(1, Math.min(5, lv || 1))], y = H.h >= 4 ? 1 : 2;
   return { x: 2, y, w: H.w, h: 5 - y, door: { x: H.door, y: 4 } };
@@ -34,7 +37,7 @@ export function buildFarm(houseLv = 1): MapData {
   set(21, FH - 3, 'b'); set(22, FH - 3, 'b'); set(21, FH - 2, 'b'); set(22, FH - 2, 'b');
   for (y = HO.y; y < HO.y + HO.h; y++) for (x = HO.x; x < HO.x + HO.w; x++) set(x, y, 'H');
   set(HO.door.x, HO.door.y, 'D'); warps[idx(HO.door.x, HO.door.y)] = { to: 'house', x: 0, y: 0, name: '家' };
-  const pearX = HO.x + HO.w + 1; set(pearX, 3, 'P');
+  const pearX = HOME_LOT.x1 + 2; set(pearX, 3, 'P');
   for (x = 2; x <= 23; x++) set(x, 6, 'p');
   for (y = 1; y <= 5; y++) { set(14, y, 'p'); set(15, y, 'p'); }
   set(HO.door.x, 5, 'p');
@@ -64,7 +67,7 @@ export function buildFarm(houseLv = 1): MapData {
   set(23, 14, 'n'); signs[idx(23, 14)] = '樹林：撿樹枝、敲石頭';
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
   set(37, 20, 'n'); signs[idx(37, 20)] = '往後山：礦脈、藥草、山中小潭';
-  for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
+  for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !inHomeLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
   for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
   const r = rng(77);
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
