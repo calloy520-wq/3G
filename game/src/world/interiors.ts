@@ -1,7 +1,7 @@
 import type { Furn, MapData, Warp } from './types';
 import { BARN, COOP, SILKROOM, houseRect } from './farmMap';
 
-/* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 衣櫃（點了換外形；12-17 茅草屋也有）、J 工作台（合成、裁縫台）、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
+/* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 衣櫃（點了換外形；12-17 小木屋也有）、J 工作台（合成、裁縫台）、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
 const HOUSE_ROWS: Record<number, string[]> = {
   1: ['WWUWMWWW', 'WBBCkkFW', 'WBBFTTFW', 'WFFFFFFW', 'WJFFFFFW', 'WWWOWWWW'],
   2: ['WWUWMWMWWW', 'WBBFFCJkkW', 'WBBFFFFFFW', 'WFFFTTFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'],
@@ -9,7 +9,7 @@ const HOUSE_ROWS: Record<number, string[]> = {
   4: ['WWWMWWUWWWMWWW', 'WBBBFFFFJCCkkW', 'WBBBFFFFFFFFFW', 'WFFFFFTTFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'],
   5: ['WWWMWWWUWWWWMWWW', 'WBBBFFFFFFJCCkkW', 'WBBBFFFFFFFFFFFW', 'WFFFFFFTTFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WWWWWWWOWWWWWWWW']
 };
-/* 屋裡家具都能搬（她 12-17：有人就喜歡一進門就是床或灶）。佔地：床 2×2（三合院起 3×2）、灶和桌 2×1、箱子 1×1 */
+/* 屋裡家具都能搬（她 12-17：有人就喜歡一進門就是床或灶）。佔地：床 2×2（雙翼小屋起 3×2）、灶和桌 2×1、箱子 1×1 */
 const MOVABLE = 'BkCTJ';
 export const furnSize = (t: string, lv: number) => t === 'B' ? { w: lv >= 3 ? 3 : 2, h: 2 } : t === 'k' || t === 'T' ? { w: 2, h: 1 } : { w: 1, h: 1 };
 type Spot = { t: string; x: number; y: number };
@@ -67,7 +67,7 @@ function interior(id: string, name: string, rows: string[], exitTo: { x: number;
   return { id, name, w, h, tiles: t, signs: {}, warps, buildings: [], homes: [], bldAt: {}, outdoor: false, entry };
 }
 export function buildHouse(lv: number, saved?: Spot[] | null): MapData {
-  const H = houseRect(lv), names = ['', '茅草屋', '瓦房', '三合院', '四合院', '府邸'], B = bare(lv), furn = houseLayout(lv, saved);
+  const H = houseRect(lv), names = ['', '小木屋', '加蓋小屋', '雙翼小屋', '兩層小樓', '花園小宅'], B = bare(lv), furn = houseLayout(lv, saved);
   const rows: string[] = [];
   for (let y = 0; y < B.h; y++) rows.push(B.tiles.slice(y * B.w, (y + 1) * B.w).join(''));
   const M = interior('house', names[Math.max(1, Math.min(5, lv))], rows, { x: H.door.x, y: H.door.y + 1 });

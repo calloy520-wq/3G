@@ -7,7 +7,7 @@ export interface Drama { lines: DramaLine[]; bet: { money: number; rep: number; 
 export const DRAMA: Record<string, Drama> = {
   popcorn: {
     lines: [
-      { who: 'rival', t: '喲，茅草屋的外地人要拿餵雞的乾玉米炒菜？這鎮上是真沒東西吃了。' },
+      { who: 'rival', t: '喲，小木屋的外地人要拿餵雞的乾玉米炒菜？這鎮上是真沒東西吃了。' },
       { who: 'ranch', t: '姑娘，乾玉米粒丟進鍋裡只會焦掉，我養了十年雞，這個我懂。' },
       { who: 'me', t: '一鍋玉米賭一斗米：它要是在鍋裡開出花來，帳房先生請在場的人一人一碗。' },
       { who: 'rival', t: '好！大家作個見證——玉米開花，我把這張帳本吃下去都行。' },

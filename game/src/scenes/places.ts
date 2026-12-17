@@ -262,7 +262,7 @@ export function kitchen(g: Host) {
 }
 export function plaque(g: Host) {
   const S = g.S, H = HOUSES[S.houseLv], c = houseCost(S);
-  sheet(H.name + '（' + S.houseLv + '／5 級）', H.desc + '\n\n' + (c ? '想擴建，到桃源鎮的公輸木匠鋪找公輸妍。下一級要木料 ' + c.wood + '、石料 ' + c.stone + '、' + moneyText(c.money) + (c.ore ? '、' + GOODS[c.ore].name + ' ' + c.oreN : '') + '。' : '已經是桃源鎮最氣派的府邸了。'));
+  sheet(H.name + '（' + S.houseLv + '／5 級）', H.desc + '\n\n' + (c ? '想擴建，到桃源鎮的公輸木匠鋪找公輸妍。下一級要木料 ' + c.wood + '、石料 ' + c.stone + '、' + moneyText(c.money) + (c.ore ? '、' + GOODS[c.ore].name + ' ' + c.oreN : '') + '。' : '已經是桃源鎮最漂亮的房子了。'));
 }
 export function nest(g: Host) {
   const S = g.S;
