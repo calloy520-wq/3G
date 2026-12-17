@@ -23,6 +23,6 @@ export const CAST: CastEntry[] = [
   { id: 'casino', name: '尹玲瓏', role: '金骰坊莊家', tier: 'later', debut: 10 },
   { id: 'black', name: '影娘', role: '黑街商人，話很少', tier: 'later', debut: 12 },
   { id: 'scar', name: '狄三娘', role: '護院，以前是鏢師', tier: 'later', debut: 0 },
-  { id: 'qianmom', name: '錢金鈴', role: '管帳，收留了姐姐夫家的寶兒', tier: 'later', debut: 0 },
+  { id: 'qianmom', name: '錢金鈴', role: '黃金樓老闆娘，把姐夫家的寶兒帶回家', tier: 'later', debut: 0 },
   { id: 'qiandau', name: '錢寶兒', role: '錢金鈴帶回家的大小姐，愛做點心', tier: 'later', debut: 0 }
 ];
