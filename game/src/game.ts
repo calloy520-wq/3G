@@ -255,7 +255,7 @@ export class Game implements SideHost {
     if (t === 'E' || t === 'O') return this.goTo({ x, y, mode: 'on', run: () => this.warp(this.M.warps[k]) });
     /* 東西 */
     if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : sheet('告示牌', M.signs[k] || ''))));
-    if (t === 'w') return this.goTo(adj(() => this.waterAt(x, y)));
+    if (t === 'w') return this.fishTo(x, y);
     if (t === 'L') return this.goTo(adj(() => this.fillCan()));
     if (t === 'Z' && M.spots?.[k]) return this.goTo(adj(() => { const r = doGather(S, this.M, k); if (r.tool) this.anim(r.tool); toast(r.msg); this.updateHud(); }));
     if (t === 'I') return this.goTo(adj(() => { const r = mineVein(S, this.M, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); }));
@@ -283,6 +283,28 @@ export class Game implements SideHost {
     if (!p) { toast('走不過去'); return; }
     this.route = p; this.goal = g;
     if (!p.length) this.arrive();
+  }
+  /* 點水面：岸邊旁就走過去；點到遠處的水（海、大池子中間）就走到離那格夠近的岸邊，面向那裡把竿拋過去 */
+  fishTo(x: number, y: number) {
+    const M = this.M, S = this.S;
+    const isW = (a: number, b: number) => a >= 0 && b >= 0 && a < M.w && b < M.h && M.tiles[b * M.w + a] === 'w';
+    const nb: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    if (nb.some(([dx, dy]) => this.walkable(x + dx, y + dy))) return this.goTo({ x, y, mode: 'adj', run: () => this.waterAt(x, y) });
+    /* 找離那格最近、走得到的岸邊（一樣近就挑離自己近的） */
+    let best: { a: number; b: number; d: number; p: [number, number][] } | null = null;
+    for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) {
+      if (!this.walkable(a, b) || !nb.some(([dx, dy]) => isW(a + dx, b + dy))) continue;
+      const d = Math.abs(a - x) + Math.abs(b - y); if (best && d > best.d) continue;
+      const p = findPath(M.w, M.h, this.walkable, S.x, S.y, (u, v) => u === a && v === b); if (!p) continue;
+      if (!best || d < best.d || p.length < best.p.length) best = { a, b, d, p };
+    }
+    if (!best) { toast('走不到岸邊'); return; }
+    /* 竿子拋得到的距離：3＋釣竿等級；太遠就落在那個方向拋得到的最遠處 */
+    const R = 3 + Math.max(1, toolLv(S, 'rod')), sx = best.a, sy = best.b;
+    let bx = x, by = y;
+    if (best.d > R) { const k = R / best.d; bx = Math.round(sx + (x - sx) * k); by = Math.round(sy + (y - sy) * k); if (!isW(bx, by)) { bx = x; by = y; } }
+    this.route = best.p; this.goal = { x: bx, y: by, mode: 'adj', run: () => this.waterAt(bx, by) };
+    if (!best.p.length) this.arrive();
   }
   face(tx: number, ty: number) {
     const dx = tx - this.S.x, dy = ty - this.S.y;
