@@ -56,7 +56,11 @@ function split3(im: HTMLImageElement): HTMLCanvasElement[] {
   const cut = (t: number): [number, number] => {
     let l0 = -1, l1 = -1;
     for (let i = Math.round(t - W / 8); i <= Math.round(t + W / 8); i++) if (colLine(i)) { if (l0 < 0) l0 = i; l1 = i; }
-    return l0 < 0 ? [Math.round(t) - 10, Math.round(t) + 10] : [l0 - 4, l1 + 5];
+    if (l0 >= 0) return [l0 - 4, l1 + 5];
+    /* 沒畫線：改切在附近最空白的那一直條（兩個人物中間），不平均切 */
+    let best = Math.round(t), bn = H;
+    for (let i = Math.round(t - W / 8); i <= Math.round(t + W / 8); i++) { let n = 0; for (let j = 0; j < H; j += 2) if (dark(j * W + i) || p[(j * W + i) * 4] + p[(j * W + i) * 4 + 1] + p[(j * W + i) * 4 + 2] < 690) n++; if (n < bn) { bn = n; best = i; } }
+    return [best, best + 1];
   };
   let e0 = 0, e1 = W; while (e0 < 40 && colLine(e0)) e0++; while (e1 > W - 40 && colLine(e1 - 1)) e1--;
   const [a1, b1] = cut(W / 3), [a2, b2] = cut(W * 2 / 3);
