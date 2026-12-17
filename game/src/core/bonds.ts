@@ -2,7 +2,7 @@
 import { COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, JOIN, JOIN_AFF, LOVE_DAILY, LOVE_MISS, LOVE_PAIR, RING_PRICE, SHOPKEEPERS, WED, WED_AFF, type WorkMode } from '../data/bonds';
 import { GOODS } from '../data/goods';
 import { CAST, ta } from '../data/cast';
-import { DEBRIS, addItem, isRipe } from './farm';
+import { DEBRIS, addItem, cropYield, isRipe } from './farm';
 import { memoNote } from './memo';
 import { castOf, npc, TALK } from './people';
 import { addStat, st } from './skills';
@@ -11,7 +11,7 @@ import { isMgr } from './business';
 import type { GameState } from './state';
 import { genderOf } from '../data/looks';
 import { fieldCells, idx } from '../world/farmMap';
-import { BUGS_BY_SEASON, FISH } from '../data/nature';
+import { BUGS_BY_SEASON, FISH, SEA_FISH } from '../data/nature';
 import { seasonOf } from './calendar';
 
 const nm = (id: string) => castOf(id).name;
@@ -132,6 +132,8 @@ export const isCrew = (S: GameState, id: string) => !!JOIN[id] && (joined(S, id)
 export const walkers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id) && !SHOPKEEPERS.includes(id) && !outing(S, id));
 /* 派去釣魚、抓蟲的人白天不在農場（冬天沒蟲，抓蟲的照常下田） */
 export const outing = (S: GameState, id: string) => { const m = workOf(S, id); return m === 'fish' || (m === 'bug' && seasonOf(S.day) !== 3); };
+/* 白天真的出門去了（開店的人只是開店前順路去，人還在店裡） */
+export const away = (S: GameState, id: string) => isCrew(S, id) && !SHOPKEEPERS.includes(id) && outing(S, id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60;
 export const helpers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id));
 export const workOf = (S: GameState, id: string): WorkMode => npc(S, id).work || 'auto';
 export function setWork(S: GameState, id: string, m: WorkMode) { npc(S, id).work = m; }
@@ -162,7 +164,7 @@ export function findTask(S: GameState, id: string, fx: number, fy: number, taken
 export function doTask(S: GameState, id: string, t: Task): boolean {
   const k = fk(t.x, t.y), p = S.plots[k]; let ok = false;
   if (t.kind === 'water' && p && p.crop && !p.wet && !isRipe(p) && !S.debris[k]) { p.wet = true; ok = true; }
-  if (t.kind === 'harvest' && p && p.crop && isRipe(p)) { addItem(S, p.crop, 1); addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = false; ok = true; }
+  if (t.kind === 'harvest' && p && p.crop && isRipe(p)) { addItem(S, p.crop, cropYield(p.crop)); addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = false; ok = true; }
   if (t.kind === 'clear' && S.debris[k]) { const D = DEBRIS[S.debris[k]]; addItem(S, D.drop[0], D.drop[1]); delete S.debris[k]; addStat(S, 'cleared'); ok = true; }
   if (!ok) return false;
   const N = npc(S, id); N.used = (N.used || 0) + ((JOIN[id]?.skill as string[] || []).includes(t.kind) ? 0.5 : 1);
@@ -185,7 +187,8 @@ export function handHelp(S: GameState, ids: string[], x: number, y: number): { i
 export function outingHaul(S: GameState, id: string, rand: () => number = Math.random): { kind: 'fish' | 'bug'; got: Record<string, number> } | null {
   if (!outing(S, id) || !canWork(S, id)) return null;
   const kind = workOf(S, id) === 'fish' ? 'fish' : 'bug', s = seasonOf(S.day);
-  const pool = kind === 'fish' ? FISH.filter((f) => f.seasons.includes(s) && !f.legend && !f.duck && !f.lv).map((f) => ({ k: f.k, w: f.w }))
+  const sea = SEA_FISH.filter((f) => f.seasons.includes(s) && !f.legend && !f.duck && !f.lv).map((f) => ({ k: f.k, w: f.w }));   /* 去的是海邊，釣海魚；這季沒有海魚才退回河魚 */
+  const pool = kind === 'fish' ? sea.length ? sea : FISH.filter((f) => f.seasons.includes(s) && !f.legend && !f.duck && !f.lv).map((f) => ({ k: f.k, w: f.w }))
     : [...(BUGS_BY_SEASON[s] || []).map((k) => ({ k, w: 4 })), ...(s === 1 ? [{ k: 'bug_firefly', w: 1 }] : [])];
   if (!pool.length) return null;
   const n = Math.max(1, Math.round(crewPts(S, id) / 4)), got: Record<string, number> = {}, total = pool.reduce((a, p) => a + p.w, 0);
@@ -195,7 +198,7 @@ export function outingHaul(S: GameState, id: string, rand: () => number = Math.r
     for (const p of pool) { r -= p.w; if (r <= 0) { k = p.k; break; } }
     const pricey = (GOODS[k]?.sell || 0) >= 150 || k === 'bug_firefly';
     if (pricey && rare++ >= 1) k = pool[0].k;   /* 第二份值錢的換成最普通的 */
-    got[k] = (got[k] || 0) + 1; addItem(S, k, 1); addStat(S, kind === 'fish' ? 'fish' : 'bugs');
+    got[k] = (got[k] || 0) + 1; addItem(S, k, 1);   /* 不算進妳自己釣魚、抓蟲的次數（成親條件要自己動手） */
   }
   return { kind, got };
 }
@@ -207,7 +210,7 @@ export function crewMorning(S: GameState): string[] {
     if (trip) {
       npc(S, id).used = 0;
       const list = Object.keys(trip.got).map((k) => GOODS[k].name + ' ×' + trip.got[k]).join('、');
-      out.push((trip.kind === 'fish' ? '🎣 ' + nm(id) + '昨天去河邊釣魚，早上提著魚簍回來：' : '🦋 ' + nm(id) + '昨天去抓蟲，早上捧著小竹籠回來：') + list + '，都放進妳的背簍了。');
+      out.push((trip.kind === 'fish' ? '🎣 ' + nm(id) + '昨天去海邊釣魚，早上提著魚簍回來：' : '🦋 ' + nm(id) + '昨天上後山抓蟲，早上捧著小竹籠回來：') + list + '，都放進妳的背簍了。');
       continue;
     }
     const got: Record<TaskKind, number> = { harvest: 0, water: 0, clear: 0 };

@@ -93,3 +93,43 @@ describe('夥伴去釣魚、抓蟲（12-17）', () => {
     S.day = 1 + 30 * 3; expect(outingHaul(S, 'hongling')).toBeNull();
   });
 });
+
+/* 12-17 全面測試後她選全做的 8 條 */
+import { marketBuy, marketGoods, marketSoldOut, MARKET_SEEDS } from '../src/core/daily';
+import { clinic, ginsengSold } from '../src/core/town';
+import { eventWait, npc } from '../src/core/people';
+import { setWork, away } from '../src/core/bonds';
+import { cropYield } from '../src/core/farm';
+import { SIDE_Q } from '../src/data/side';
+import { TALK } from '../src/core/people';
+describe('全面測試後的平衡修正', () => {
+  it('市集稀有貨每次每樣只賣 1 個，隔次市集又能買；金瓜種子一次 2 包', () => {
+    const S = newGame('a', 'player', 1); S.money = 1e7;
+    let day = 1; while (!marketGoods(day).some(([k]) => k === 'ore_jade') || !marketGoods(day).some(([k]) => k === 'seed_melon')) day++;
+    S.day = day; const i = marketGoods(day).findIndex(([k]) => k === 'ore_jade'), j = marketGoods(day).findIndex(([k]) => k === 'seed_melon');
+    expect(marketBuy(S, i)).toBe(''); expect(marketSoldOut(S, 'ore_jade')).toBe(true); expect(marketBuy(S, i)).toContain('賣完'); expect(S.bag.ore_jade).toBe(1);
+    const m0 = S.bag.seed_melon || 0; marketBuy(S, j); marketBuy(S, j); expect((S.bag.seed_melon || 0) - m0).toBe(MARKET_SEEDS * 2);
+    S.day = day + 7; expect(marketSoldOut(S, 'ore_jade')).toBe(false);
+  });
+  it('醫館人參一天一根', () => {
+    const S = newGame('a', 'player', 1); S.money = 1e6;
+    clinic(S, 'ginseng'); expect(ginsengSold(S)).toBe(true); expect(clinic(S, 'ginseng')).toContain('明天'); expect(S.bag.ginseng).toBe(1);
+    S.day++; clinic(S, 'ginseng'); expect(S.bag.ginseng).toBe(2);
+  });
+  it('一株收 2 個、金瓜 1 個；夥伴釣魚抓蟲不算進自己的次數', () => {
+    expect(cropYield('cabbage')).toBe(2); expect(cropYield('melon')).toBe(1);
+    const S = newGame('a', 'player', 1); const N = npc(S, 'hongling'); N.met = true; N.joined = true; setWork(S, 'hongling', 'fish');
+    crewMorning(S); expect(S.stats.fish || 0).toBe(0); expect(Object.keys(S.bag).some((k) => k.startsWith('fish_'))).toBe(true);
+  });
+  it('去釣魚的同伴白天不在鎮上，傍晚回來', () => {
+    const S = newGame('a', 'player', 1); const N = npc(S, 'hongling'); N.met = true; N.joined = true; setWork(S, 'hongling', 'fish');
+    S.minutes = 10 * 60; expect(away(S, 'hongling')).toBe(true); S.minutes = 18 * 60; expect(away(S, 'hongling')).toBe(false);
+  });
+  it('任務簿提示：夜裡的心事白天會說「傍晚以後去找」，到了晚上就不提示', () => {
+    const S = newGame('a', 'player', 1); S.day = 30; const N = npc(S, 'tavern'); N.met = true; N.aff = 35; S.minutes = 10 * 60;
+    expect(eventWait(S, 'tavern')).toContain('傍晚'); S.minutes = 19 * 60; expect(eventWait(S, 'tavern')).toBe('');
+  });
+  it('心願和心事件不同名', () => {
+    for (const k of Object.keys(SIDE_Q)) { const id = k.split('_')[0]; expect(TALK[id].events.map((e) => e.title), k).not.toContain(SIDE_Q[k].name); }
+  });
+});

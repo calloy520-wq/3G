@@ -20,8 +20,8 @@ export const JOIN: Record<string, JoinInfo> = {
   xue: { text: '鎮上聲望 5 以上', pts: 12, skill: ['harvest', 'water'], say: '外頭那麼亂，妳的農場倒是很清靜。往後就打擾了，帳本我順便幫妳看。' },
   cuiwei: { text: '自己養 2 隻以上動物', pts: 13, skill: ['harvest'], say: '真的可以嗎？太好了！妳家的動物我會照顧得好好的！' },
   scar: { text: '主線第四章之後', pts: 12, skill: ['clear'], say: '……行。粗活交給老子，妳顧好妳的生意。' },
-  qianmom: { text: '收留錢家之後', pts: 9, skill: ['harvest'], say: '……錢家欠妳的，總得慢慢還。帳我順便幫妳看。' },
-  qiandau: { text: '收留錢家之後', pts: 9, skill: ['water'], say: '本、本小姐只是閒著也是閒著！才不是想去妳家！' },
+  qianmom: { text: '支線「梨樹下的錢家」之後', pts: 9, skill: ['harvest'], say: '……錢家欠妳的，總得慢慢還。帳我順便幫妳看。' },
+  qiandau: { text: '支線「梨樹下的錢家」之後', pts: 9, skill: ['water'], say: '本、本小姐只是閒著也是閒著！才不是想去妳家！' },
   doctor: { text: '沒有其他條件', pts: 7, skill: ['water'], say: '醫館不忙的時候，我去看看妳的田……順便看看妳有沒有好好吃飯。' },
   seed: { text: '沒有其他條件', pts: 7, skill: ['harvest', 'water'], say: '好呀！鋪子不忙的時候，我就去幫妳顧田。' },
   ranch: { text: '沒有其他條件', pts: 7, skill: ['harvest'], say: '好耶！早上餵完商行的動物，我就過去！' },
@@ -55,8 +55,8 @@ export const WED: Record<string, WedInfo> = {
   lengyue: { text: '釣過 20 條魚、看過她所有的心事、她喜歡的東西每樣都送過', bonus: '清雜物不花體力、不用工具（一劍就碎）', yes: '……嗯。（她別過臉，耳根紅了）' },
   doctor: { text: '在醫館買過強身散（懂得愛惜身體）', bonus: '體力上限 +20；在外面睡著也能睡飽', yes: '……以後妳的身體就交給我照顧了。不准再熬夜，聽到沒有？' },
   scar: { text: '主線第四章之後', bonus: '在農場幹活的力氣 1.5 倍；天天陪在妳身邊', yes: '……老子這輩子，沒想過會有人要我。……好。' },
-  qianmom: { text: '收留錢家之後、聲望 40', bonus: '自己的店收入 +20%（十年的生意經）', yes: '……我錢金鈴這輩子算過無數筆帳，這一筆，不算了。好。' },
-  qiandau: { text: '收留錢家之後、好感 100', bonus: '賣東西的收入 +10%；殺價時大小姐幫腔，成功率提升', yes: '本、本小姐答應了！……不准反悔，一輩子都不准！' },
+  qianmom: { text: '支線「梨樹下的錢家」之後、聲望 40', bonus: '自己的店收入 +20%（十年的生意經）', yes: '……我錢金鈴這輩子算過無數筆帳，這一筆，不算了。好。' },
+  qiandau: { text: '支線「梨樹下的錢家」之後、好感 100', bonus: '賣東西的收入 +10%；殺價時大小姐幫腔，成功率提升', yes: '本、本小姐答應了！……不准反悔，一輩子都不准！' },
   smith: { text: '鐵匠鋪重新開張、聲望 10', bonus: '工具升級費用 -30%、礦石少要 1 塊', yes: '……哈、哈哈！我這個打鐵的也有人要啊！好！這輩子，我替妳打一輩子的鐵！' },
   xiaotao: { text: '看過他所有的心事、他喜歡的東西每樣都送過', bonus: '每天早上澆 6 株、送草料，還會做早餐（體力至少 120）', yes: '小、小松真的可以嗎……我會好好照顧妳的家！' },
   madam: { text: '買下香凝閣的地契', bonus: '清弦、媚兒、冷月每天早上表演，體力 +30', yes: '妳連我的閣都買下了，還想要什麼？……好，就這麼定了。' }
@@ -68,7 +68,7 @@ export const HEART_WED = ['xiangning', 'meier', 'lengyue', 'xiaotao'];
 export const COUPLES: [string, string][] = [['smith', 'carpenter'], ['lengyue', 'meier'], ['tavern', 'casino'], ['doctor', 'cuiwei']];
 export const COUPLE_INFO: Record<string, { name: string; bonus: string }> = {
   'smith+carpenter': { name: '工匠搭檔', bonus: '每天早上一起送妳銅礦 1、木料 2、石料 2' },
-  'lengyue+meier': { name: '清弦雙姝', bonus: '每天早上為妳跳一支舞（體力 +20）' },
+  'lengyue+meier': { name: '劍舞雙姝', bonus: '每天早上為妳跳一支舞（體力 +20）' },
   'tavern+casino': { name: '酒骰戀人', bonus: '兩間鋪子每天分紅 1 貫' },
   'doctor+cuiwei': { name: '醫館與獵弓', bonus: '每天早上送妳草藥 2、香菇 1' }
 };

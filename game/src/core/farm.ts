@@ -81,13 +81,15 @@ export function growText(p: Plot): string {
   const n = Math.max(0, CROPS[p.crop].days - p.grown);
   return !p.wet ? '還要澆 ' + n + ' 天水才能收成' : n <= 1 ? '明天就能收成！' : n + ' 天後收成';
 }
-function harvest(S: GameState, p: Plot): { n: number; c: CropId; banner: string | null } {
+/* 一株收幾個（12-17 她定：種田賺太少，收成加倍；金瓜本來就貴，維持 1 顆） */
+export const cropYield = (c: CropId) => (c === 'melon' ? 1 : 2);
+function harvest(S: GameState, p: Plot): { n: number; extra: number; c: CropId; banner: string | null } {
   const c = p.crop!, lv = skillLv(S, 'farm'), r = Math.random();
   let extra = 0;
   if (lv >= 6 && r < (lv - 5) * 0.03) extra = 2; else if (lv >= 3 && r < (lv >= 10 ? 0.5 : lv * 0.04)) extra = 1;
-  addItem(S, c, 1 + extra); if (c === 'rice') addItem(S, 'grass', 2);
+  addItem(S, c, cropYield(c) + extra); if (c === 'rice') addItem(S, 'grass', 2);
   addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = false;
-  return { n: 1 + extra, c, banner: gainXp(S, 'farm', 3) };
+  return { n: cropYield(c) + extra, extra, c, banner: gainXp(S, 'farm', 3) };
 }
 
 /* 點一格田（或田上的雜物）：自動判斷要做什麼、用什麼工具 */
@@ -97,7 +99,7 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
   if (S.debris[k]) return clearDebris(S, S.debris, k, false);
   if (p.crop && isRipe(p)) {
     const h = harvest(S, p), nm = CROPS[h.c].name;
-    return { ok: true, tool: 'hand', banner: h.banner, msg: h.n === 3 ? '✨ 極品！' + nm + ' ×3' : h.n === 2 ? '豐收！' + nm + ' ×2' : '收成 ' + nm + ' +1' + (h.c === 'rice' ? '・稻草 +2' : '') };
+    return { ok: true, tool: 'hand', banner: h.banner, msg: h.extra === 2 ? '✨ 極品！' + nm + ' ×' + h.n : h.extra === 1 ? '豐收！' + nm + ' ×' + h.n : '收成 ' + nm + ' +' + h.n + (h.c === 'rice' ? '・稻草 +2' : '') };
   }
   if (!p.till) {
     const c = farmCost(S, 'hoe');

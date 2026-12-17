@@ -13,7 +13,7 @@ import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
-import { spotOf, answer, canGift, castOf, fill, give, giftables, isOut, nextEvent, npc, peopleHere, stageOf, talk, TALK } from './core/people';
+import { spotOf, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
@@ -63,7 +63,7 @@ import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
 import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
-import { handHelp, makeUp, married, walkers } from './core/bonds';
+import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
 import { COUPLES } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
@@ -72,7 +72,7 @@ import { adultOn, backGuard, helpPanel, settings, settingsPanel, tipTick } from 
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
-import { coupleScene, debutDone, debutToday, inSpring, soakStep, soakTick, spaMates, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { coupleScene, debutDone, debutToday, inSpring, soakStep, soakTick, soakWith, spaMates, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
 import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
 
@@ -129,7 +129,7 @@ export class Game implements SideHost {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.S.story.opening) {
       this.S.story.opening = 1;
-      setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); if (this.S.tips.design) { delete this.S.tips.design; setTimeout(() => tailor(this), 400); } }), 300);
+      setTimeout(() => this.playScene(OPENING, () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); if (this.S.tips.design) { delete this.S.tips.design; setTimeout(() => tailor(this), 400); } }), 300);
     } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000), 600); }
     npc(this.S, 'mayor').met = true;   /* 開場就見過鎮長了 */
     backGuard(() => this.save());
@@ -243,7 +243,7 @@ export class Game implements SideHost {
     const an = animalAt(S, M, x, y);
     if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
-    const hw = handSprites(S).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
+    const hw = (this.inPool() ? this.people().filter((p) => inHand(S, p.id)) : handSprites(S)).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (hw) return handPanel(this, hw.id);
     const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
@@ -428,8 +428,9 @@ export class Game implements SideHost {
     if (inHand(S, id)) return '跟妳牽著手';
     if (!isOut(S, id)) return '還沒出現在鎮上';
     if (!slot) return '回家睡了';
-    if (spaVisitors(S).includes(id) || (this.inPool() && this.spaWith.includes(id))) return '在妳家溫泉泡湯';
+    if (spaVisitors(S).includes(id) || (this.inPool() && (this.spaWith.includes(id) || inHand(S, id)))) return '在妳家溫泉泡湯';
     if (slot === 'evening' && married(S, id)) return '在家裡';
+    if (away(S, id)) return workOf(S, id) === 'fish' ? '在海邊釣魚（傍晚 5 點回來）' : '在後山抓蟲（傍晚 5 點回來）';
     if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
     const sp = spotOf(S, id, slot);
     if (!sp) return '不在外面';
@@ -771,7 +772,15 @@ export class Game implements SideHost {
     toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
     this.save();
   }
-  playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void) {
+  playScene(lines: { who?: string; t: string; mood?: string; title?: string; cg?: string; cgTitle?: string }[], done: () => void) {
+    /* 劇情中間的大圖（12-17）：帶 cg 的那句改成大圖＋這句話，看完再接著播 */
+    const k = lines.findIndex((l) => l.cg);
+    if (k >= 0) {
+      const c = lines[k], rest = lines.slice(k + 1);
+      const show = () => sheet(c.cgTitle || '', h('div', { class: 'cg' }, cgMedia(c.cg!), h('p', {}, fill(this.S, 'mayor', c.t))), [{ text: '好', cls: 'main' }], () => rest.length ? this.playScene(rest, done) : done());
+      if (k) this.playScene(lines.slice(0, k), show); else show();
+      return;
+    }
     const fix = (w: string) => w === 'courtesan' ? 'xiaotao' : w;
     play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : l.title ? { name: '', img: null, t: '✦ ' + l.title + ' ✦\n' + l.t } : l.who === 'yamen' ? { name: '差役', img: null, t: l.t } : l.who === 'rival' ? { name: RIVAL_NAME[rivalPhase(this.S.story.step || 0)], img: null, t: l.t } : this.said('narr', { who: l.who ? fix(l.who) : 'narr', t: l.t, mood: l.mood } as Line)), done);
   }
@@ -785,11 +794,25 @@ export class Game implements SideHost {
   /* 鎮上排程 → 扣掉在農場幫忙的同伴（白天）和回家的伴侶（傍晚），再加上農場上的同伴、家裡的伴侶 */
   peopleAll(): { id: string; x: number; y: number; say?: string }[] {
     const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
-    const pool = this.inPool() ? this.spaWith.filter((id) => !inHand(S, id)) : [];
+    /* 牽著手的人跟妳一起泡進池子（她 12-17：牽手時要一起泡） */
+    const held = this.inPool() ? handIds(S) : [];
+    const pool = this.inPool() ? [...held, ...this.spaWith.filter((id) => !held.includes(id))] : [];
     const spa = [...pool, ...spaVisitors(S).filter((id) => !inHand(S, id) && !pool.includes(id))].slice(0, 6);
-    const out: { id: string; x: number; y: number; say?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
+    const out: { id: string; x: number; y: number; say?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !away(S, p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
     if (S.map === 'farm') { const seats = this.poolSeats(spa.length); spa.forEach((id, i) => { const st = seats[i]; if (st) out.push({ id, x: st[0], y: st[1], bath: true }); }); }
-    out.push(...crewSprites(S), ...handSprites(S));
+    out.push(...crewSprites(S), ...handSprites(S).filter((p) => !held.includes(p.id)));
+    /* 派去釣魚的白天站在海邊水邊、抓蟲的在後山草地（她 12-17：去那裡找得到人，照樣能聊天送禮） */
+    if (S.map === 'beach' || S.map === 'hill') {
+      const M = this.M, want = S.map === 'beach' ? 'fish' : 'bug', who = CAST.map((c) => c.id).filter((id) => away(S, id) && workOf(S, id) === want && !inHand(S, id));
+      if (who.length) {
+        const free: [number, number][] = [];
+        for (let y = 1; y < M.h - 1; y++) for (let x = 3; x < M.w - 2; x++) {
+          const k = y * M.w + x, t = M.tiles[k]; if (M.spots?.[k] || M.warps[k]) continue;
+          if (S.map === 'beach' ? t === 'a' && M.tiles[k + M.w] === 'w' && x % 4 === 2 : t === 'g' && (x * 7 + y * 13) % 29 === 0 && y > 4) free.push([x, y]);
+        }
+        who.forEach((id, i) => { const f = free[(i * 3 + 1) % Math.max(1, free.length)]; if (f && !out.some((o) => o.x === f[0] && o.y === f[1])) out.push({ id, x: f[0], y: f[1] }); });
+      }
+    }
     if (S.map === 'house' && slot === 'evening') {
       const floor: [number, number][] = []; const M = this.M;
       for (let y = 3; y < M.h - 1; y++) for (let x = 1; x < M.w - 1; x++) if (M.tiles[y * M.w + x] === 'F' && (x + y) % 2 === 0) floor.push([x, y]);
@@ -844,7 +867,7 @@ export class Game implements SideHost {
   people(): Person[] {
     return this.peopleAll().map((p) => {
       const N = npc(this.S, p.id), T = TALK[p.id];
-      const mark = !N.met || (!!T && N.talkDay !== this.S.day && !!nextEvent(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
+      const mark = !N.met || (!!T && !!eventReady(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
       const mate = (p as { pairImg?: string }).pairImg?.split('/').pop()!.replace('.webp', '').split('_')[1];
       return { ...p, img: (p as { bath?: boolean }).bath ? 'chibi/bath/' + p.id + '.webp' : chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
     });
@@ -976,7 +999,7 @@ export class Game implements SideHost {
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
-    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) toast('♨ 泡進溫泉了，每 10 分鐘體力 +' + soakStep(S) + (spaMates(S).length ? '。點池子可以叫家人一起泡' : ''), 3500); else this.spaWith = []; } }
+    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const hd = handIds(S), got = soakWith(S, hd); if (got.length) this.save(); toast('♨ 泡進溫泉了，每 10 分鐘體力 +' + soakStep(S) + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaMates(S).length ? '。點池子可以叫家人一起泡' : ''), 3500); } else this.spaWith = []; } }
     this.minAcc += dt; this.saveAcc += dt;
     while (this.minAcc >= MS_PER_MIN) {
       this.minAcc -= MS_PER_MIN; S.minutes++;

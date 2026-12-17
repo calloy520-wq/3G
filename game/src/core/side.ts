@@ -12,7 +12,7 @@ import { joined, married, noWed } from './bonds';
 import type { GameState } from './state';
 
 const nm = (id: string) => castOf(id).name;
-type L = { who?: string; t: string; title?: string };
+type L = { who?: string; t: string; title?: string; cg?: string; cgTitle?: string };
 const toLines = (a: [string, string][]): L[] => a.map(([who, t]) => ({ who, t }));
 
 /* ---------- 心願 ---------- */
@@ -113,7 +113,7 @@ export function hallPlay(S: GameState, k: string, replay = false): Scene | null 
     x: [{ title: '送沈清弦離閣', t: '搬走那天，沈清弦把琵琶裝進布套，在空戲台上站了一會兒。' },
       { who: 'xiangning', t: '這個台子，我站了四年。' },
       { who: 'xiaotao', t: wife ? '清弦哥，以後在家裡也要彈給我們聽喔。' : '清弦哥……以後還回來彈嗎？' },
-      { who: 'xiangning', t: wife ? '好，在家裡彈給妳聽。閣裡的琴，你也要好好練。' : '回來。回來聽你彈。（摸摸小松的頭）要好好練。' },
+      { who: 'xiangning', t: wife ? '好，在家裡彈給你們聽。閣裡的琴，你也要好好練。' : '回來。回來聽你彈。（摸摸小松的頭）要好好練。' },
       { who: 'narr', t: '後樓的簾子動了一下，沒有人出來。' }],
     t: [{ title: '送雙姝離閣', t: '蘇媚兒把鈴鐺一串串摘下來，冷月替她收進箱子。' },
       { who: 'meier', t: '人家的舞衣太多了啦，月兒幫我拿嘛～' },
@@ -144,7 +144,8 @@ export function hallPlay(S: GameState, k: string, replay = false): Scene | null 
       { who: 'lengyue', t: '……湯要涼了。（默默把最大塊的肉夾進小松碗裡）' },
       { who: 'xiaotao', t: '（眼眶紅紅的）……謝謝月兒姊。' },
       { who: 'xiangning', t: '（看著滿桌的人，輕輕笑了）這樣真好。' },
-      { who: 'madam', t: '（紙扇擋著臉）他說的是我們家。' }]
+      { who: 'madam', t: '（紙扇擋著臉）他說的是我們家。' },
+      { who: 'narr', t: '那天晚上，香凝閣的燈一直亮到很晚。', cg: 'cg/feast.webp', cgTitle: '香凝閣家宴' }]
   };
   return { title: HALL_NAME[k], lines: L[k], done: () => { (S.hall ||= {})[k] = S.day; if (k === 'madam') { npc(S, 'madam').met = true; (S.storyLog ||= []).push('香凝閣的閣主溫晚舟登場'); } } };
 }

@@ -15,7 +15,7 @@ import type { GameState } from './state';
 export type FestNow = Fest & { key: FestKey };
 export interface FestInvite { key: string; id: string; yr: number; }
 /* 做完一件事的結果：msg＝面板上面那句話；banners＝金色提示；scene＝有人陪的場面（who 的立繪＋title） */
-export interface FestResult { msg: string; banners: string[]; scene?: { who: string; title: string }; }
+export interface FestResult { msg: string; banners: string[]; scene?: { who: string; title: string; bg?: string }; }
 
 const festOn = (day: number): FestNow | null => {
   const si = seasonOf(day), d = dateOf(day);
@@ -232,7 +232,7 @@ export function festDate(S: GameState, ev: string, id: string): (FestResult & { 
   const up = festMark(S, f.key); festRec(S, '和' + name(id) + DATE_REC[f.key]);
   if (ev === 'moon') give(S, 'm_mooncake', 3);
   const msg = (kept ? '說好的約，妳來了。' : '') + (DATE_ONE[f.key]?.[id] || DATE_TEXT[f.key]!(name(id))) + '\n\n（' + name(id) + '好感 +' + gain + '）';
-  return { ...res(msg, up), scene: { who: id, title: f.name }, gain, kept };
+  return { ...res(msg, up), scene: { who: id, title: f.name, bg: 'cg/fest_' + f.key + '.webp' }, gain, kept };   /* 約會配節慶夜景大圖（12-17，沒畫人，約誰都能用） */
 }
 
 /* ---------- 早上：錯過昨天的節慶會收到信；三天後有邀約節慶，最熟的人來約 ---------- */

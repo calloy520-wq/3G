@@ -127,6 +127,22 @@ export function nextEvent(S: GameState, id: string) {
   const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id) && skyFits(S, e.lines[0]?.t || ''));
   return ev && eventFits(S, ev) ? ev : null;
 }
+/* 現在點下去會不會演心事件：一天最多一段。平常要當天第一次聊天；
+   挑時間的（傍晚夜裡、一早）當天早先打過招呼也照演，不然早上聊過的人永遠等不到夜裡的心事 */
+export function eventReady(S: GameState, id: string) {
+  const N = npc(S, id), ev = nextEvent(S, id);
+  if (!ev || N.evDay === S.day) return null;
+  const timed = eventAtNight(ev) || MORNING.test(ev.lines[0]?.t || '');
+  return N.talkDay !== S.day || timed ? ev : null;
+}
+/* 有心事在等時機（任務簿提示用）：回傳要什麼時候去找；沒有在等就回空字串 */
+export function eventWait(S: GameState, id: string): string {
+  const T = TALK[id], N = npc(S, id); if (!T || !N.met || !isOut(S, id) || eventReady(S, id)) return '';
+  const open = T.events.filter((e) => N.aff >= e.aff && !N.seen.includes(e.id)); if (!open.length) return '';
+  const e = open.find((x) => skyFits(S, x.lines[0]?.t || ''));
+  if (e) return eventFits(S, e) ? '' : eventAtNight(e) ? '傍晚 5 點以後去找' : '一早（11 點前）去找';
+  return RAINY.test(open[0].lines[0]?.t || '') ? '等下雨天去找' : '等夏天去找';
+}
 export function talk(S: GameState, id: string): TalkResult {
   const N = npc(S, id), T = TALK[id], M = MINOR[id];
   if (!N.met) {
@@ -137,9 +153,9 @@ export function talk(S: GameState, id: string): TalkResult {
     const first = N.talkDay !== S.day; N.talkDay = S.day; if (first) addAff(S, id, 1);
     return { kind: 'lines', lines: [{ t: M.lines[Math.floor(hash(S.day, id.length * 7 + (first ? 0 : S.minutes)) * M.lines.length)] }], gain: first ? 1 : 0 };
   }
-  const ev = nextEvent(S, id);
-  if (ev && N.talkDay !== S.day) {
-    N.seen.push(ev.id); N.talkDay = S.day; addAff(S, id, 5);
+  const ev = eventReady(S, id);
+  if (ev) {
+    N.seen.push(ev.id); N.talkDay = S.day; N.evDay = S.day; addAff(S, id, 5);
     return { kind: 'lines', lines: ev.lines, title: ev.title, gain: 5 };
   }
   if (N.talkDay === S.day) {

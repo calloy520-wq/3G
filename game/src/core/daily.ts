@@ -136,8 +136,14 @@ export function marketSell(S: GameState, k: string): number {
   const n = Math.max(0, (S.bag[k] || 0) - (S.keep[k] || 0)); if (!n) return 0;
   const got = n * marketPrice(S, k); addItem(S, k, -n); S.money += got; return got;
 }
+/* 稀有貨每次市集每樣只賣 1 個（12-17 她定：稀有的不能有錢就無限買）；金瓜種子一次 2 包 */
+export const MARKET_RARE = ['ore_jade', 'coral', 'truffle', 'ginseng'];
+export const MARKET_SEEDS = 2;
+export const marketSoldOut = (S: GameState, k: string) => MARKET_RARE.includes(k) && S.limit?.day === S.day && !!S.limit.got['mk_' + k];
 export function marketBuy(S: GameState, i: number): string {
   const g = marketGoods(S.day)[i]; if (!g) return '';
+  if (marketSoldOut(S, g[0])) return '這個今天賣完了，下次市集再來';
   if (!pay(S, g[1])) return '錢不夠';
-  addItem(S, g[0], g[0].startsWith('seed_') ? 5 : 1); return '';
+  if (MARKET_RARE.includes(g[0])) { if (S.limit?.day !== S.day) S.limit = { day: S.day, got: {} }; S.limit.got['mk_' + g[0]] = 1; }
+  addItem(S, g[0], g[0].startsWith('seed_') ? MARKET_SEEDS : 1); return '';
 }

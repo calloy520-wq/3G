@@ -22,7 +22,7 @@ function genHillDebris(day: number, M: MapData): Record<number, DebrisKind> {
   const out: Record<number, DebrisKind> = {}, r = lcg(day * 7919 + 13); let n = 0;
   for (let i = 0; i < 600 && n < 34; i++) {
     const x = 1 + Math.floor(r() * (M.w - 2)), y = 2 + Math.floor(r() * (M.h - 3)), k = y * M.w + x;
-    if (M.tiles[k] !== 'g' || out[k] || (x < 5 && y > 9 && y < 16) || (x <= 3 && y <= 4)) continue;
+    if (M.tiles[k] !== 'g' || out[k] || (x < 5 && y > 9 && y < 16) || (x <= 3 && y <= 4) || (M.id === 'hill' && x >= 22 && x <= 29 && y >= 8 && y <= 10)) continue;   /* 後者：瀑布岩壁後面 */
     let w = r() * 100, t: DebrisKind = 'branch';
     for (const [kk, ww] of HILL_DEB_W) { if (w < ww) { t = kk as DebrisKind; break; } w -= ww; }
     out[k] = t; n++;

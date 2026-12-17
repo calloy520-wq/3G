@@ -40,7 +40,7 @@ describe('農事', () => {
     expect(actOn(S, x, y).tool).toBe('seed'); expect(S.plots[idx(x, y)].crop).toBe('cabbage'); expect(S.bag.seed_cabbage).toBe(8);
     for (let d = 0; d < CROPS.cabbage.days; d++) { const p = S.plots[idx(x, y)]; if (!p.wet) expect(actOn(S, x, y).tool).toBe('can'); nextDay(S, false); }
     const r = actOn(S, x, y);
-    expect(r.msg).toContain('收成'); expect(S.bag.cabbage).toBe(1); expect(S.plots[idx(x, y)].crop).toBeUndefined();
+    expect(r.msg).toContain('收成'); expect(S.bag.cabbage).toBe(2); expect(S.plots[idx(x, y)].crop).toBeUndefined();
   });
   it('沒澆水就不會長', () => {
     const S = newGame('a', 'player', 2), x = FIELD.x0 + 1, y = FIELD.y0; clearCell(S, x, y);
@@ -66,7 +66,7 @@ describe('農事', () => {
     for (let x = FIELD.x0; x < FIELD.x0 + 3; x++) { clearCell(S, x, y); actOn(S, x, y); actOn(S, x, y); }
     expect(autoFarm(S).watered).toBe(3);
     S.plots[idx(FIELD.x0, y)].grown = 99;
-    expect(autoFarm(S).harvested).toBe(1);
+    expect(autoFarm(S).harvested).toBe(2);
   });
   it('熬夜倒下體力只回一半；睡覺回滿、回到家門口、早上 6 點', () => {
     const S = newGame('a', 'player', 6); S.energy = 0; S.minutes = 1500;

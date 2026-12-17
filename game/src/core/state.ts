@@ -12,7 +12,7 @@ export const SAVE_VERSION = 4;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
 export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean;
-  know?: string[]; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; }
+  know?: string[]; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; evDay?: number; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
 export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; }
 /* 後山、海邊每天重生的東西（換日就整份重來） */
@@ -86,6 +86,7 @@ export interface GameState {
   bedWith?: string[];
   diarySnap?: Record<string, number>;   /* 日記：今天開始時的統計 */
   today?: string[];                       /* 日記：今天發生的劇情（睡覺時寫進日記） */
+  limit?: { day: number; got: Record<string, number> };   /* 今天限量的東西買過沒（市集稀有貨、醫館人參） */
   barter?: { day: number; n: number[] };   /* 廣場以物易物：今天每張單換了幾次 */
   me?: { text: string; fields?: Record<string, string>; zh?: string; hero: string; chibi: string; poses?: Record<string, string>; on: boolean; made: number };   /* 自訂外觀（裁縫台當場畫的立繪＋Q 版，dataURL；12-17） */
   dex?: Record<string, 1>;              /* 圖鑑：拿過的東西 */

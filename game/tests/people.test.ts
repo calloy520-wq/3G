@@ -106,3 +106,23 @@ describe('店', () => {
     expect(payDebt(S, 3000)).toBe(1500); expect(S.debt).toBe(8500); expect(S.money).toBe(0);
   });
 });
+
+describe('挑時間的心事件（12-17 全面測試）', () => {
+  it('早上先聊過，晚上再去找照樣會演夜裡的心事；一天最多一段', () => {
+    for (const id of Object.keys(TALK)) {
+      const S = newGame('a', 'player', 1), N = npc(S, id); N.met = true; N.aff = 100;
+      for (let d = 0; d < 40; d++) {
+        S.day++; const n0 = N.seen.length;
+        S.minutes = 9 * 60; talk(S, id); S.minutes = 13 * 60; talk(S, id); S.minutes = 20 * 60; talk(S, id);
+        expect(N.seen.length - n0).toBeLessThanOrEqual(1);
+      }
+      const left = TALK[id].events.filter((e) => !N.seen.includes(e.id) && !/下起.{0,2}雨|雨下|淋著雨|大熱天/.test(e.lines[0].t));
+      expect(left.map((e) => e.title), id).toEqual([]);
+    }
+  });
+  it('不挑時間的心事件還是等隔天第一次聊天', () => {
+    const S = newGame('a', 'player', 1), N = npc(S, 'xue'); N.met = true; N.aff = 14; S.minutes = 9 * 60;
+    talk(S, 'xue'); N.aff = 20; expect((talk(S, 'xue') as { title?: string }).title).toBeUndefined();
+    S.day++; expect((talk(S, 'xue') as { title?: string }).title).toBe('迷路的掌櫃');
+  });
+});
