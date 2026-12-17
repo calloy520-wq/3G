@@ -152,6 +152,8 @@ export class Game implements SideHost {
     if (M.id === 'farm' && this.farmBox(x, y)) return false;
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
   };
+  /* 出口格（E 路口、O 門）：用拖曳／方向鍵走上去就直接換地圖；從出口格出發的那一步不算，免得一進門又被彈回去 */
+  isExit(x: number, y: number) { const M = this.M, k = y * M.w + x, t = M.tiles[k]; return (t === 'E' || t === 'O') && !!M.warps[k]; }
   /* 出貨箱（一直都在）、收集箱（蓋了才有） */
   farmBox(x: number, y: number): 'ship' | 'collect' | '' {
     if (x === SHIP_AT.x && y === SHIP_AT.y) return 'ship';
@@ -311,7 +313,7 @@ export class Game implements SideHost {
   }
   swingNet(x: number, y: number) {
     if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }
-    this.S.energy--; this.anim('hoe', 300);
+    this.S.energy--; this.anim('net', 300);
     const b = bugNear(x + 0.5, y + 0.5, netR(this.S));
     if (b && catchBug(b)) { this.S.bag[b.k] = (this.S.bag[b.k] || 0) + 1; addStat(this.S, 'bugs'); toast('抓到' + GOODS[b.k].name + '！'); }
     else toast(b ? '差一點！飛走了' : '網子揮空了');
@@ -830,7 +832,7 @@ export class Game implements SideHost {
         this.face(nx, ny);
         const dx = nx - A.fx, dy = ny - A.fy, dist = Math.hypot(dx, dy), stepLen = SPEED * dt / 1000;
         A.moving = true;
-        if (dist <= stepLen) { A.fx = nx; A.fy = ny; S.x = nx; S.y = ny; this.route.shift(); if (!this.route.length) { A.moving = false; this.arrive(); } }
+        if (dist <= stepLen) { const fromExit = this.isExit(S.x, S.y); A.fx = nx; A.fy = ny; S.x = nx; S.y = ny; this.route.shift(); if (!this.route.length) { A.moving = false; if (!this.goal && !fromExit && this.isExit(nx, ny)) { this.warp(this.M.warps[ny * this.M.w + nx]); return; } this.arrive(); } }
         else { A.fx += dx / dist * stepLen; A.fy += dy / dist * stepLen; }
       }
     } else A.moving = false;
@@ -841,9 +843,10 @@ export class Game implements SideHost {
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
     const fr = stepFishing(S, sec);
+    A.pose = fishing() ? 'fish' : '';
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
-      else { if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
+      else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
     this.minAcc += dt; this.saveAcc += dt;
