@@ -157,3 +157,15 @@ button.q.on { background: #d9573b; color: #fff; }
 @keyframes mkFill { to { width: 100%; } }
 @keyframes mkPop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mk * { animation-duration: .01ms !important; } }
+
+/* 鎮上俯瞰小地圖 */
+.tmap-box { overflow: auto; max-height: 52vh; border-radius: 10px; border: 2px solid #c9a46a; -webkit-overflow-scrolling: touch; }
+.tmap { position: relative; }
+.tmap canvas { display: block; }
+.tm-bld { position: absolute; padding: 0 2px; margin: 0; border: 2px solid #7a4b22; border-radius: 4px; background: #f7d58c; color: #4a2b10; font-size: 11px; line-height: 1.15; font-weight: bold; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; min-height: 0; }
+.tm-bld.lot { background: #efe6d2; border-style: dashed; color: #8a7a60; font-weight: normal; }
+.tm-bld.mine { background: #ffb3a0; }
+.tm-tag { position: absolute; transform: translate(-50%, -50%); font-size: 11px; font-weight: bold; white-space: nowrap; pointer-events: none; padding: 1px 5px; border-radius: 8px; }
+.tm-tag.area { background: rgba(255,255,255,.7); color: #7a4b22; }
+.tm-tag.exit { background: #4a7a3a; color: #fff; }
+.tm-tag.me { background: #e0453a; color: #fff; animation: blink 1.2s infinite; z-index: 2; }
