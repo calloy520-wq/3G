@@ -15,7 +15,7 @@ const at = (S: GameState, s: Step) => STEPS.indexOf(stepOf(S)) >= STEPS.indexOf(
 function go(S: GameState, s: Step) { S.story.step = STEPS.indexOf(s); }
 function log(S: GameState, t: string) { S.storyLog = (S.storyLog || []).concat([t]).slice(-30); }
 
-export interface StoryEv { key: string; lines: SL[]; done: () => void; banner?: string; cg?: { img: string; title: string; text: string }; next?: 'c4choose'; }
+export interface StoryEv { key: string; lines: SL[]; done: () => void; banner?: string; cg?: { img: string; video?: string; title: string; text: string }; next?: 'c4choose'; }
 
 export const fishCount = (S: GameState) => Object.keys(S.bag).filter((k) => GOODS[k]?.kind === 'fish').reduce((n, k) => n + S.bag[k], 0);
 export const modernFood = (S: GameState) => Object.keys(S.bag).filter((k) => k.startsWith('m_') && (GOODS[k]?.kind === 'dish' || GOODS[k]?.kind === 'drink')).reduce((n, k) => n + S.bag[k], 0);
@@ -106,7 +106,7 @@ export function caseWin(S: GameState): StoryEv | null {
   S.money -= 5000;
   return { key: 'c5win', lines: STORY.c5win, banner: '📜 第五章完成：聲望 +15・程婉好感 +15',
     done: () => { go(S, 'c6_deeds'); S.story.c6at = S.day + 2; S.story.deeds = 1; addRep(S, 15); addAff(S, 'mayor', 15); log(S, '第五章　縣令的算盤：州府撤了縣令，准許收購地契'); },
-    cg: { img: 'cg/ch5.webp', title: '州府的批文', text: '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳一步一步拚來的。」\n\n到鎮長府可以收購地契，每天收租。買下全部，就是桃源鎮主。' } };
+    cg: { img: 'cg/ch5.webp', video: 'cg/ch5.webm', title: '州府的批文', text: '程婉把蓋著大紅官印的批文交到妳手上：「收好。這是妳一步一步拚來的。」\n\n到鎮長府可以收購地契，每天收租。買下全部，就是桃源鎮主。' } };
 }
 /* 支線：黃金樓查封後，錢家母女在酒館重新開始 */
 function qian(S: GameState): StoryEv {

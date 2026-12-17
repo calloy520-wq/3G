@@ -69,7 +69,8 @@ textarea { height: 110px; font-size: 12px; }
 .row2 { display: flex; gap: 4px; margin-top: 4px; }
 .row2 button { flex: 1; padding: 6px 2px; font-size: 13px; }
 #sheet .body > b { display: block; margin: 12px 0 6px; }
-.cg img { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; }
+.cg img, .cg video { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; }
+.cg video { aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
 .dice { font-size: 44px; text-align: center; letter-spacing: 6px; }
 .festnote { background: #fff3d6; border-radius: 8px; padding: 6px 8px; }
 .riddle { font-size: 17px; line-height: 1.6; }
