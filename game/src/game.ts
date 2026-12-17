@@ -63,7 +63,7 @@ import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
 import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
-import { makeUp, married, walkers } from './core/bonds';
+import { handHelp, makeUp, married, walkers } from './core/bonds';
 import { COUPLES } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
@@ -341,6 +341,14 @@ export class Game implements SideHost {
     if (r.ok && (r.tool === 'hand' || r.tool === 'seed')) this.anim('crouch', 450);
     if (r.ok && r.tool === 'seed' && !this.S.tips.plant) { this.S.tips.plant = 1; toast('種好了！每天澆水，熟了再點一下就收成', 4000); }
     this.feedback(r);
+    if (r.ok) { const n = this.helpHand(x, y); if (n && !r.msg) toast(n); }
+  }
+  /* 牽著手的人順手幫旁邊一格（回傳要顯示的話） */
+  helpHand(x: number, y: number): string {
+    const done = handHelp(this.S, handIds(this.S), x, y); if (!done.length) return '';
+    if (this.job) this.job.helped = (this.job.helped || 0) + done.length;
+    const verb = { harvest: '收了', water: '澆了', clear: '清了' };
+    return done.map((d) => (CAST.find((c) => c.id === d.id)?.name || '') + '順手' + verb[d.t.kind] + '旁邊那格').join('，');
   }
   clearAt(x: number, y: number) {
     const k = y * this.M.w + x, r = clearDebris(this.S, this.debrisMap(), k, this.S.map === 'hill');
@@ -489,7 +497,7 @@ export class Game implements SideHost {
     sheet('選種子', body, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 一鍵農事：小人自己一格一格走過去收成、播種、澆水（她 12-15：不要瞬間完成；12-17：翻好的空田也播種）；再按一次或點地圖就停 */
-  job: { done: number; harvested: number; sown: number; watered: number; refills: number } | null = null;
+  job: { done: number; harvested: number; sown: number; watered: number; refills: number; helped?: number } | null = null;
   /* 一鍵播種只用選好的那包種子（她 12-17：種完就停，不自己換別種） */
   autoSeed(): CropId | null {
     const S = this.S;
@@ -528,6 +536,7 @@ export class Game implements SideHost {
     if (j.harvested) parts.push('收成 ' + j.harvested + ' 株');
     if (j.sown) parts.push('種了 ' + j.sown + ' 格');
     if (j.watered) parts.push('澆了 ' + j.watered + ' 格');
+    if (j.helped) parts.push('牽著手的人幫了 ' + j.helped + ' 格');
     const msg = (parts.length ? parts.join('、') + '。' : '') + why; if (msg) toast(msg);
   }
   nextJob() {
@@ -552,6 +561,7 @@ export class Game implements SideHost {
       const r = actOn(this.S, x, y);
       if (!r.ok) { this.stopJob(r.msg || '做不下去了'); this.updateHud(); return; }
       if (ripe) this.job.harvested++; else if (empty) this.job.sown++; else { this.job.watered++; this.anim('water', 300); }
+      this.helpHand(x, y);
       if (r.banner) banner(r.banner);
       this.updateHud();
       setTimeout(() => this.nextJob(), 150);

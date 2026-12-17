@@ -164,6 +164,17 @@ export function doTask(S: GameState, id: string, t: Task): boolean {
   const N = npc(S, id); N.used = (N.used || 0) + ((JOIN[id]?.skill as string[] || []).includes(t.kind) ? 0.5 : 1);
   return true;
 }
+/* 牽著手的人順手幫忙（她 12-17：牽手要能一起幫忙）：妳在田裡做一件事，牽著的每個人就把旁邊 2 格內的一件事做掉 */
+export function handHelp(S: GameState, ids: string[], x: number, y: number): { id: string; t: Task }[] {
+  const out: { id: string; t: Task }[] = [], taken = new Set<number>([fk(x, y)]);
+  for (const id of ids) {
+    const t = findTask(S, id, x, y, taken);
+    if (!t || Math.abs(t.x - x) + Math.abs(t.y - y) > 2) continue;
+    taken.add(fk(t.x, t.y));
+    if (doTask(S, id, t)) out.push({ id, t });
+  }
+  return out;
+}
 /* 早上：昨天沒做完的力氣補做（開店的人就是早上過來幫忙），然後力氣歸零重算 */
 export function crewMorning(S: GameState): string[] {
   const out: string[] = [];
