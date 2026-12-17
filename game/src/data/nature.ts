@@ -35,6 +35,8 @@ export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hiv
 export const BARN_KINDS = ['cow', 'sheep', 'pig'] as const;
 export const PEN_NAME: Record<string, string> = { cow: '牛欄', sheep: '羊欄', pig: '豬欄' };
 export const BARN_CAP = [0, 4, 6, 8];
+/* 雞舍升級（12-17 她要）：木匠鋪蓋 coop2、coop3，雞鴨共用 8→12→16 隻，屋裡也跟著變大 */
+export const COOP_CAP = [0, 8, 12, 16];
 /* 要先到木匠鋪蓋才能養的：羊欄、豬欄、蠶房 */
 export const KIND_BUILD: Record<string, string> = { sheep: 'fold', pig: 'sty', silkworm: 'silkroom' };
 export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '大穀倉', silk: '蠶房', hive: '牧場邊的蜂箱位' };
