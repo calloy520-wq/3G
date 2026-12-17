@@ -58,8 +58,8 @@ export function deliverQuest(S: GameState, i: number): string | null {
   return q.who + '很高興，託我把 ' + pay + ' 文交給妳。';
 }
 
-/* ---------- 殺價：三回合、老闆耐心 3 顆心；結果當天整天有效（買東西打折、黑街賣更貴） ---------- */
-export interface Haggle { id: string; round: number; rate: number; patience: number; log: string[]; }
+/* ---------- 殺價：三回合、老闆耐心 2 顆心（失敗兩次就氣走，已砍的只留一半）；隨時可以見好就收；結果當天整天有效（買東西打折、黑街賣更貴） ---------- */
+export interface Haggle { id: string; round: number; rate: number; patience: number; log: string[]; stop?: boolean; }
 export const dealRate = (S: GameState, id: string) => { const d = S.deals[id]; return d && d.day === S.day ? d.rate : 0; };
 export const haggledToday = (S: GameState, id: string) => S.deals[id]?.day === S.day;
 export const haggleMax = (S: GameState) => skillLv(S, 'talk') >= 7 ? 0.4 : 0.3;
@@ -68,11 +68,12 @@ export function hagChance(S: GameState, m: (typeof HAGGLE_MOVES)[number], id: st
   const aff = npc(S, id).aff, talk = skillLv(S, 'talk');
   return Math.max(0.05, Math.min(0.97, m.base + talk * 0.045 + aff / 100 * ('aff' in m && m.aff ? 0.5 : 0.15) + (talk >= 10 ? 0.3 : 0) + haggleBonus(S)));
 }
-export const startHaggle = (id: string): Haggle => ({ id, round: 0, rate: 0, patience: 3, log: [] });
-export const haggleOver = (H: Haggle) => H.round >= 3 || H.patience <= 0;
+export const startHaggle = (id: string): Haggle => ({ id, round: 0, rate: 0, patience: 2, log: [] });
+export const haggleOver = (H: Haggle) => !!H.stop || H.round >= 3 || H.patience <= 0;
+export const hagSay = (S: GameState, m: (typeof HAGGLE_MOVES)[number]) => m.k === 'plead' && S.day > 28 ? '老闆～最近手頭真的有點緊……' : m.say;
 export function haggleMove(S: GameState, H: Haggle, k: string, who: string, rand: Rand = R): boolean {
   const m = HAGGLE_MOVES.find((x) => x.k === k); if (!m || haggleOver(H)) return false;
-  H.round++; H.log.push('妳：「' + m.say + '」');
+  H.round++; H.log.push('妳：「' + hagSay(S, m) + '」');
   if (rand() < hagChance(S, m, H.id)) {
     const g = m.gain * (rand() < 0.15 ? 2 : 1);
     H.rate += g; H.log.push(who + '：「' + HAGGLE_OK[Math.floor(rand() * HAGGLE_OK.length)] + '」（-' + Math.round(g * 100) + '%）');

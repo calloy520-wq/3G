@@ -46,8 +46,16 @@ describe('第四段：委託、殺價、骰寶、黑街、攤子、醫館', () =
   it('殺價把老闆惹毛只留一半', () => {
     const S = G(), H = startHaggle('ranch');
     haggleMove(S, H, 'plead', 'x', seq(0, 0.9, 0)); haggleMove(S, H, 'walk', 'x', seq(0.99, 0, 0)); haggleMove(S, H, 'walk', 'x', seq(0.99, 0, 0));
-    expect(H.patience).toBe(1); haggleMove(S, H, 'walk', 'x', seq(0.99)); // 第 4 次不算
-    expect(H.round).toBe(3);
+    expect(H.patience).toBe(0); expect(haggleMove(S, H, 'walk', 'x', seq(0.99))).toBe(false); // 氣走了不能再講
+    expect(H.round).toBe(3); expect(haggleEnd(S, H)).toBeCloseTo(0.04);
+  });
+  it('殺價失敗兩次就氣走；見好就收保住全部', () => {
+    const S = G(), H = startHaggle('smith');
+    haggleMove(S, H, 'walk', 'x', seq(0.99)); haggleMove(S, H, 'walk', 'x', seq(0.99));
+    expect(H.round).toBe(2); expect(haggleMove(S, H, 'plead', 'x', seq(0, 0.9, 0))).toBe(false);
+    const S2 = G(), H2 = startHaggle('seed');
+    haggleMove(S2, H2, 'modern', 'x', seq(0, 0.9, 0)); H2.stop = true;
+    expect(haggleMove(S2, H2, 'plead', 'x', seq(0, 0.9, 0))).toBe(false); expect(haggleEnd(S2, H2)).toBeCloseTo(0.18);
   });
   it('骰寶：押大開大贏一倍，開豹子莊家贏；押豹子 1 賠 24', () => {
     const S = G(), m = S.money;

@@ -44,10 +44,12 @@ const nm = (id: string) => castOf(id).name;
 const need = (S: Host['S'], r: Record<string, number>) => Object.keys(r).map((k) => itemName(k) + ' ' + (S.bag[k] || 0) + '／' + r[k]).join('、');
 
 /* ---------- 殺價 ---------- */
+let cur: (Haggle & { day: number }) | null = null;   /* 講到一半（電腦按 Esc 關掉）回來可以接著講，不能重來 */
 export function haggleRow(g: Host, id: string, sell: boolean, back: () => void, body: HTMLElement) {
   const S = g.S;
+  if (cur && cur.id === id && cur.day === S.day && !haggleOver(cur)) { const H = cur; body.append(btn('💬 接著講價', () => { closeSheet(); setTimeout(() => haggle(g, H, back), 0); })); return; }
   if (haggledToday(S, id)) { const r = dealRate(S, id); body.append(h('p', { class: 'pr' }, '今天的殺價結果：' + (r ? (sell ? '收購價 +' : '全部打 ') + (sell ? Math.round(r * 100) + '%' : Math.round((1 - r) * 100) / 10 + ' 折') : '老闆不肯讓價'))); return; }
-  body.append(btn('💬 殺價（' + (sell ? '賣得更貴' : '買得更便宜') + '）', () => { closeSheet(); setTimeout(() => haggle(g, startHaggle(id), back), 0); }));
+  body.append(btn('💬 殺價（' + (sell ? '賣得更貴' : '買得更便宜') + '）', () => { closeSheet(); cur = { ...startHaggle(id), day: S.day }; const H = cur; setTimeout(() => haggle(g, H, back), 0); }));
 }
 function haggle(g: Host, H: Haggle, back: () => void) {
   const S = g.S, who = nm(H.id), max = haggleMax(S);
@@ -63,8 +65,9 @@ function haggle(g: Host, H: Haggle, back: () => void) {
     sheet('殺價', body, [{ text: '回到店裡', cls: 'main', onClick: () => { setTimeout(back, 0); } }]);
     return;
   }
-  body.append(h('p', { class: 'pr' }, '選一招，% 是成功率；失敗扣 1 ♥，扣光就停（已砍的留一半）。折扣今天整天有效。'));
-  const moves = haggleMoves(S).map((m) => ({ text: m.name + ' ' + Math.round(hagChance(S, m, H.id) * 100) + '%', onClick: () => { haggleMove(S, H, m.k, who); setTimeout(() => haggle(g, H, back), 0); } }));
+  body.append(h('p', { class: 'pr' }, '選一招：前面是成功率，後面是成功能砍多少。失敗扣 1 ♥，扣光老闆就生氣，已砍的只留一半。折扣今天整天有效。'));
+  const moves = haggleMoves(S).map((m) => ({ text: m.name + ' ' + Math.round(hagChance(S, m, H.id) * 100) + '%・-' + Math.round(m.gain * 100) + '%', onClick: () => { haggleMove(S, H, m.k, who); setTimeout(() => haggle(g, H, back), 0); } }));
+  if (H.rate > 0) moves.push({ text: '✋ 見好就收（' + Math.round(Math.min(max, H.rate) * 100) + '%）', onClick: () => { H.stop = true; setTimeout(() => haggle(g, H, back), 0); } });
   sheet('跟' + who + '講價', body, moves);
 }
 

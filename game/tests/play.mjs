@@ -191,6 +191,15 @@ for (const [x, y, nm] of [[27, 20, '糖葫蘆'], [24, 15, '茶攤']]) {
   ok((await G(() => window.__farm.S.money)) < mm && (await G(() => window.__farm.S.energy)) > 10, '按「買」才扣錢、加體力');
   await closeAll();
 }
+/* 殺價：成功一次後可以見好就收，結果整天有效 */
+await G(() => { window.__rnd = Math.random; Math.random = () => 0; window.__farm.openBuilding('seed'); });
+await page.getByRole('button', { name: /殺價/ }).click();
+await page.getByRole('button', { name: /誠懇求情/ }).click();
+await page.getByRole('button', { name: /見好就收/ }).click(); await page.getByRole('button', { name: '回到店裡' }).waitFor();
+ok(await G(() => (window.__farm.S.deals.seed?.rate || 0) > 0) && (await page.locator('#sheet').textContent()).includes('今天就給妳這個價'), '殺價成功後可以見好就收');
+await page.getByRole('button', { name: '回到店裡' }).click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet').textContent()).includes('今天的殺價結果'), '回到店裡顯示今天的殺價結果');
+await G(() => { Math.random = window.__rnd; }); await closeAll();
 await G(() => { const S = window.__farm.S; for (const k of ['cabbage','radish','tea','wheat','cucumber','eggplant','corn','cotton','chili','rice','taro','egg','milk','wool','fish_crucian','fish_carp','fish_grass','ore_copper','ore_iron','coal','bamboo','clay','flower','reed','resin','salt','shell','seaweed','herb','mushroom','shrimp','fish_croaker','berry','bug_butterfly','bug_dragonfly','bug_firefly','chestnut','pear','bug_cricket']) S.bag[k] = 40; });
 await page.evaluate(() => window.__farm.tapTile(31, 9)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
 ok((await page.locator('#sheet h2').textContent()).includes('以物易物'), '點廣場的布攤會開行腳商以物易物'); await shot('15b-barter');
