@@ -362,7 +362,7 @@ function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Act
   const side = x < A.fx * TS + TS / 2 - 4 ? -1 : 1, hx = A.fx * TS + TS / 2 + side * 12, hy = A.fy * TS + TS - 2 - TS * 0.7;
   const tx = hx + side * 30, ty = hy - 44 + (B.bite ? Math.sin(now * 30) * 3 : 0);
   if (!A.rodDrawn) { ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt'; }
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + x) / 2, Math.max(ty, y) + 6, x, y); ctx.stroke();
+  if (!A.rodDrawn) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + x) / 2, Math.max(ty, y) + 6, x, y); ctx.stroke(); }
   ctx.fillStyle = '#c23b2e'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
   if (B.bite) bubble(ctx, x, y - 10, '❗');
 }
@@ -381,8 +381,10 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
   ctx.textAlign = 'left';
 }
 
+/* 姿勢圖整張含竿子、舉手，縮放到人物大小跟走路圖差不多 */
+const POSE_SCALE: Record<string, number> = { fish: 1.3, fish_up: 1.3, fish_down: 1.45, show: 1.15, net: 1.15, crouch: 0.85 };
 function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
-  const t = performance.now(), act = A.show && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
+  const t = performance.now(), act = A.show && t >= A.show.t0 && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
   /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
   const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
   const own = dirAct && (dirAct === 'hoe' || dirAct === 'water' || POSES.has(S.look + '/' + dirAct)) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
@@ -392,7 +394,7 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
   const bob = A.moving ? Math.abs(Math.sin(now * 12)) * 3 : 0;
   if (!im) { ctx.fillStyle = '#7fb6d6'; ctx.fillRect(cx - 12, by - 52 - bob, 24, 50); return; }
-  const h = TS * 1.75, w = h * im.naturalWidth / im.naturalHeight;
+  const h = TS * 1.75 * (own ? POSE_SCALE[dirAct] || 1 : 1), w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(cx, by - bob);
   if (S.dir === 'left') ctx.scale(-1, 1);
   ctx.drawImage(im, -w / 2, -h, w, h);
@@ -411,7 +413,7 @@ function drawNet(ctx: Ctx, p: number, h: number) {
 }
 /* 釣到東西：把它舉在頭上展示一下（先跳起來、再上下晃，周圍閃光） */
 function drawShow(ctx: Ctx, A: Actor, cx: number, top: number) {
-  const s = A.show, t = performance.now(); if (!s || t > s.until) return;
+  const s = A.show, t = performance.now(); if (!s || t > s.until || t < s.t0) return;
   const age = (t - s.t0) / 1000, left = (s.until - t) / 1000;
   const pop = Math.min(1, age / 0.25), y = top - 6 - 22 * pop + Math.sin(age * 5) * 2, sz = 34 * (0.6 + 0.4 * pop);
   ctx.save(); ctx.globalAlpha = Math.min(1, left / 0.3);

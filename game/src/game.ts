@@ -223,7 +223,7 @@ export class Game implements SideHost {
     if (this.placing) { this.placeAt(x, y); return; }
     /* 1 動物 2 蟲 3 人 */
     const an = animalAt(S, M, x, y);
-    if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an); toast(touchAnimal(S, an)); this.updateHud(); } }); }
+    if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
     const hw = handSprites(S).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (hw) return handPanel(this, hw.id);
@@ -246,7 +246,7 @@ export class Game implements SideHost {
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
     if (M.id === 'farm' && isField(x, y) && t === 's') return this.goTo({ x, y, mode: 'near', run: () => this.farmAt(x, y) });
-    if (M.id === 'beach' && S.beach?.day === S.day && S.beach.finds[k]) return this.goTo({ x, y, mode: 'near', run: () => { const m = pickFind(S, this.M, k); if (m) toast(m); this.updateHud(); } });
+    if (M.id === 'beach' && S.beach?.day === S.day && S.beach.finds[k]) return this.goTo({ x, y, mode: 'near', run: () => { const m = pickFind(S, this.M, k); if (m) { toast(m); this.anim('crouch', 450); } this.updateHud(); } });
     /* 建築、出口 */
     if (M.bldAt[k] || t === 'D') {
       const b = M.buildings.find((b) => b.id === M.bldAt[k]) || M.buildings.find((b) => b.front.x === x && b.front.y === y + 1); if (!b) return;
@@ -259,7 +259,7 @@ export class Game implements SideHost {
     if (t === 'L') return this.goTo(adj(() => this.fillCan()));
     if (t === 'Z' && M.spots?.[k]) return this.goTo(adj(() => { const r = doGather(S, this.M, k); if (r.tool) this.anim(r.tool); toast(r.msg); this.updateHud(); }));
     if (t === 'I') return this.goTo(adj(() => { const r = mineVein(S, this.M, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); }));
-    if (t === 'Y') return this.goTo(adj(() => { const r = pickHerb(S, this.M, k); toast(r.msg); this.updateHud(); }));
+    if (t === 'Y') return this.goTo(adj(() => { const r = pickHerb(S, this.M, k); this.anim('crouch', 450); toast(r.msg); this.updateHud(); }));
     if (t === 'P') return this.goTo(adj(() => this.pearTree()));
     if (t === 'B') return this.goTo(adj(() => bedPanel(this)));
     if (t === 'k') return this.goTo(adj(() => P.kitchen(this)));
@@ -298,6 +298,7 @@ export class Game implements SideHost {
     const r = actOn(this.S, x, y);
     if (r.tool === 'hoe' || r.tool === 'pick' || r.tool === 'axe') this.anim('hoe', 320);
     if (r.tool === 'can') this.anim('water', 380);
+    if (r.ok && (r.tool === 'hand' || r.tool === 'seed')) this.anim('crouch', 450);
     if (r.ok && r.tool === 'seed' && !this.S.tips.plant) { this.S.tips.plant = 1; toast('種好了！每天澆水，熟了再點一下就收成', 4000); }
     this.feedback(r);
   }
@@ -319,7 +320,7 @@ export class Game implements SideHost {
     if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }
     this.S.energy--; this.anim('net', 300);
     const b = bugNear(x + 0.5, y + 0.5, netR(this.S));
-    if (b && catchBug(b)) { this.S.bag[b.k] = (this.S.bag[b.k] || 0) + 1; addStat(this.S, 'bugs'); toast('抓到' + GOODS[b.k].name + '！'); }
+    if (b && catchBug(b)) { this.S.bag[b.k] = (this.S.bag[b.k] || 0) + 1; addStat(this.S, 'bugs'); this.A.show = { k: b.k, t0: performance.now() + 250, until: performance.now() + 1900 }; toast('抓到' + GOODS[b.k].name + '！'); }
     else toast(b ? '差一點！飛走了' : '網子揮空了');
     this.updateHud();
   }
@@ -878,6 +879,7 @@ export class Game implements SideHost {
         else { A.fx += dx / dist * stepLen; A.fy += dy / dist * stepLen; }
       }
     } else A.moving = false;
+    A.pose = fishing() ? 'fish' : '';
     if (sheetOpen() || talking()) return;
     const sec = dt / 1000;
     stepAnimals(S, this.M, sec);
@@ -885,7 +887,6 @@ export class Game implements SideHost {
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
     const fr = stepFishing(S, sec);
-    A.pose = fishing() ? 'fish' : '';
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
