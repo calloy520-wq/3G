@@ -11,6 +11,8 @@ import { isMgr } from './business';
 import type { GameState } from './state';
 import { genderOf } from '../data/looks';
 import { fieldCells, idx } from '../world/farmMap';
+import { BUGS_BY_SEASON, FISH } from '../data/nature';
+import { seasonOf } from './calendar';
 
 const nm = (id: string) => castOf(id).name;
 export const married = (S: GameState, id: string) => !!S.npc[id]?.married;
@@ -127,7 +129,9 @@ export function propose(S: GameState, id: string): { lines: { who: string; t: st
 export const crewPts = (S: GameState, id: string) => JOIN[id] ? JOIN[id].pts * (married(S, id) ? 1.5 : 1) : 0;
 export const isCrew = (S: GameState, id: string) => !!JOIN[id] && (joined(S, id) || married(S, id)) && !isMgr(S, id);
 /* 會在農場走來走去的（開店的人早上幫完忙就回店裡） */
-export const walkers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id) && !SHOPKEEPERS.includes(id));
+export const walkers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id) && !SHOPKEEPERS.includes(id) && !outing(S, id));
+/* 派去釣魚、抓蟲的人白天不在農場（冬天沒蟲，抓蟲的照常下田） */
+export const outing = (S: GameState, id: string) => { const m = workOf(S, id); return m === 'fish' || (m === 'bug' && seasonOf(S.day) !== 3); };
 export const helpers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id));
 export const workOf = (S: GameState, id: string): WorkMode => npc(S, id).work || 'auto';
 export function setWork(S: GameState, id: string, m: WorkMode) { npc(S, id).work = m; }
@@ -175,10 +179,37 @@ export function handHelp(S: GameState, ids: string[], x: number, y: number): { i
   }
   return out;
 }
+/* 派出去釣魚、抓蟲（她 12-17：早上睡醒給段文字和道具就好）。
+   份數看力氣：約 力氣÷4（12～14 力氣＝3 份，成親 1.5 倍＝4～5 份）。照魚、蟲本身的權重抽，傳說魚和胖鴨不會有；
+   值錢的（賣價 ≥ 150 的魚、螢火蟲）一天最多 1 份 */
+export function outingHaul(S: GameState, id: string, rand: () => number = Math.random): { kind: 'fish' | 'bug'; got: Record<string, number> } | null {
+  if (!outing(S, id) || !canWork(S, id)) return null;
+  const kind = workOf(S, id) === 'fish' ? 'fish' : 'bug', s = seasonOf(S.day);
+  const pool = kind === 'fish' ? FISH.filter((f) => f.seasons.includes(s) && !f.legend && !f.duck && !f.lv).map((f) => ({ k: f.k, w: f.w }))
+    : [...(BUGS_BY_SEASON[s] || []).map((k) => ({ k, w: 4 })), ...(s === 1 ? [{ k: 'bug_firefly', w: 1 }] : [])];
+  if (!pool.length) return null;
+  const n = Math.max(1, Math.round(crewPts(S, id) / 4)), got: Record<string, number> = {}, total = pool.reduce((a, p) => a + p.w, 0);
+  let rare = 0;
+  for (let i = 0; i < n; i++) {
+    let r = rand() * total, k = pool[0].k;
+    for (const p of pool) { r -= p.w; if (r <= 0) { k = p.k; break; } }
+    const pricey = (GOODS[k]?.sell || 0) >= 150 || k === 'bug_firefly';
+    if (pricey && rare++ >= 1) k = pool[0].k;   /* 第二份值錢的換成最普通的 */
+    got[k] = (got[k] || 0) + 1; addItem(S, k, 1); addStat(S, kind === 'fish' ? 'fish' : 'bugs');
+  }
+  return { kind, got };
+}
 /* 早上：昨天沒做完的力氣補做（開店的人就是早上過來幫忙），然後力氣歸零重算 */
 export function crewMorning(S: GameState): string[] {
   const out: string[] = [];
   for (const id of helpers(S)) {
+    const trip = outingHaul(S, id);
+    if (trip) {
+      npc(S, id).used = 0;
+      const list = Object.keys(trip.got).map((k) => GOODS[k].name + ' ×' + trip.got[k]).join('、');
+      out.push((trip.kind === 'fish' ? '🎣 ' + nm(id) + '昨天去河邊釣魚，早上提著魚簍回來：' : '🦋 ' + nm(id) + '昨天去抓蟲，早上捧著小竹籠回來：') + list + '，都放進妳的背簍了。');
+      continue;
+    }
     const got: Record<TaskKind, number> = { harvest: 0, water: 0, clear: 0 };
     let guard = 0;
     while (canWork(S, id) && guard++ < 60) { const t = findTask(S, id, 20, 14); if (!t || !doTask(S, id, t)) break; got[t.kind]++; }
