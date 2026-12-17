@@ -4,7 +4,7 @@ import type { CropId } from '../data/crops';
 import type { LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
-import { FIELD, START, idx, isField } from '../world/farmMap';
+import { FIELD, START, idx, isField, inHomeLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
 export const SAVE_VERSION = 4;
@@ -146,6 +146,11 @@ export function migrate(raw: unknown): GameState {
     if (p?.crop) S.bag['seed_' + p.crop] = (S.bag['seed_' + p.crop] || 0) + 1;
     S.plots[k] = { till: false, wet: false, grown: 0 }; delete S.debris[k];
   }
+  /* 房子預留地（12-17）：院子擺設在那塊的收回背包，免得擋住升級後的房子 */
+  S.decor = (S.decor || []).filter((d) => {
+    if (d.m !== 'farm' || !inHomeLot(d.x, d.y)) return true;
+    S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
+  });
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
   return S;

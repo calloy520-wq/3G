@@ -16,7 +16,7 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { FIELD, buildFarm, isField } from './world/farmMap';
+import { FIELD, buildFarm, isField, inHomeLot } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
@@ -154,6 +154,8 @@ export class Game implements SideHost {
     if (M.id === 'farm' && this.farmBox(x, y)) return false;
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
   };
+  /* 出口格（E 路口、O 門）：用拖曳／方向鍵走上去就直接換地圖；從出口格出發的那一步不算，免得一進門又被彈回去 */
+  isExit(x: number, y: number) { const M = this.M, k = y * M.w + x, t = M.tiles[k]; return (t === 'E' || t === 'O') && !!M.warps[k]; }
   /* 出貨箱（一直都在）、收集箱（蓋了才有） */
   farmBox(x: number, y: number): 'ship' | 'collect' | '' {
     if (x === SHIP_AT.x && y === SHIP_AT.y) return 'ship';
@@ -314,7 +316,7 @@ export class Game implements SideHost {
   }
   swingNet(x: number, y: number) {
     if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }
-    this.S.energy--; this.anim('hoe', 300);
+    this.S.energy--; this.anim('net', 300);
     const b = bugNear(x + 0.5, y + 0.5, netR(this.S));
     if (b && catchBug(b)) { this.S.bag[b.k] = (this.S.bag[b.k] || 0) + 1; addStat(this.S, 'bugs'); toast('抓到' + GOODS[b.k].name + '！'); }
     else toast(b ? '差一點！飛走了' : '網子揮空了');
@@ -642,7 +644,7 @@ export class Game implements SideHost {
       };
     }
     if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest; SC.hatching = S.hatch.length > 0; } }
-    if (M.id === 'house') SC.plaster = S.houseLv >= 2;
+    if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {
       const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
@@ -681,8 +683,8 @@ export class Game implements SideHost {
     if (M.id !== 'house' && M.id !== 'farm') { this.placing = null; return; }
     if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
     const t = M.tiles[y * M.w + x];
-    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
-    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡和路上）'); this.placing = null; return; }
+    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !inHomeLot(x, y) && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
+    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡、路上和蓋房子的空地）'); this.placing = null; return; }
     toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
     this.save();
   }
@@ -853,7 +855,7 @@ export class Game implements SideHost {
         this.face(nx, ny);
         const dx = nx - A.fx, dy = ny - A.fy, dist = Math.hypot(dx, dy), stepLen = SPEED * dt / 1000;
         A.moving = true;
-        if (dist <= stepLen) { A.fx = nx; A.fy = ny; S.x = nx; S.y = ny; this.route.shift(); if (!this.route.length) { A.moving = false; this.arrive(); } }
+        if (dist <= stepLen) { const fromExit = this.isExit(S.x, S.y); A.fx = nx; A.fy = ny; S.x = nx; S.y = ny; this.route.shift(); if (!this.route.length) { A.moving = false; if (!this.goal && !fromExit && this.isExit(nx, ny)) { this.warp(this.M.warps[ny * this.M.w + nx]); return; } this.arrive(); } }
         else { A.fx += dx / dist * stepLen; A.fy += dy / dist * stepLen; }
       }
     } else A.moving = false;
@@ -864,9 +866,10 @@ export class Game implements SideHost {
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
     const fr = stepFishing(S, sec);
+    A.pose = fishing() ? 'fish' : '';
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
-      else { if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
+      else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
     this.minAcc += dt; this.saveAcc += dt;
@@ -884,6 +887,6 @@ export class Game implements SideHost {
 export function warmImages(look: string) {
   for (const p of ['bld/home1.webp', 'bld/coop.webp', 'bld/barn.webp', 'props/pine.webp', 'props/willow.webp', 'props/pear.webp', 'props/well.webp', 'props/sign.webp',
     'props/weed.webp', 'props/stone.webp', 'props/rock.webp', 'props/stump.webp', 'props/branch2.webp', 'props/c_sprout.webp', 'props/c_young.webp',
-    'props/i_bed.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
+    'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
     'chibi/' + look + '/walk.webp', 'chibi/' + look + '/hoe.webp', 'chibi/' + look + '/water.webp']) img(p);
 }

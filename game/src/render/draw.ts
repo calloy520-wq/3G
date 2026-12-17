@@ -7,12 +7,14 @@ import { isRipe } from '../core/farm';
 import { PASTURE } from '../world/farmMap';
 import { at, type MapData } from '../world/types';
 import { img } from './images';
+import { itemEmoji, itemIcon } from '../data/items';
+import { POSES } from '../data/looks';
 
 export const TS = 48;
 type Ctx = CanvasRenderingContext2D;
 
 export interface View { cx: number; cy: number; w: number; h: number; }
-export interface Actor { fx: number; fy: number; moving: boolean; act: string; actUntil: number; }
+export interface Actor { fx: number; fy: number; moving: boolean; act: string; actUntil: number; pose?: string; rodDrawn?: boolean; show?: { k: string; t0: number; until: number } }
 
 /* 圖：底部對齊格子、寬度 = 格寬 × scale */
 function prop(ctx: Ctx, path: string, px: number, py: number, scale: number, alpha = 1): boolean {
@@ -163,7 +165,7 @@ export interface Scene {
   animals?: AnimalSprite[];
   bugs?: Bug[];
   bobber?: { x: number; y: number; bite: boolean } | null;
-  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean;
+  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;           /* 節慶攤上方跳動的大燈籠＋字 */
@@ -290,7 +292,7 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
   if ((at(M, x - 1, y) === t && t !== 'N' && t !== 'Z') || (at(M, x, y - 1) === t && t !== 'N' && t !== 'Z')) return;
   let w = 1, h = 1;
   if (t !== 'N' && t !== 'Z') { while (at(M, x + w, y) === t) w++; while (at(M, x, y + h) === t) h++; }
-  const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + FURN[t] + '.webp');
+  const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + (t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[t]) + '.webp');
   const fit = (dx: number, dy: number, ww: number, hh: number) => { if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(dx + 4, dy + 4, ww - 8, hh - 8); return; } const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s; ctx.drawImage(im, dx + (ww - iw) / 2, dy + hh - ih, iw, ih); };
   if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
   else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);
@@ -336,7 +338,11 @@ function drawBug(ctx: Ctx, b: Bug) {
 }
 function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Actor, now: number) {
   const x = B.x * TS + TS / 2, y = B.y * TS + TS / 2 + Math.sin(now * 4) * 2;
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(A.fx * TS + TS / 2, A.fy * TS - 20); ctx.lineTo(x, y); ctx.stroke();
+  /* 竿子：從手上斜斜往水面伸出去（畫好釣魚姿勢的 Q 版就不另外畫竿） */
+  const side = x < A.fx * TS + TS / 2 - 4 ? -1 : 1, hx = A.fx * TS + TS / 2 + side * 12, hy = A.fy * TS + TS - 2 - TS * 0.7;
+  const tx = hx + side * 30, ty = hy - 44 + (B.bite ? Math.sin(now * 30) * 3 : 0);
+  if (!A.rodDrawn) { ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt'; }
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + x) / 2, Math.max(ty, y) + 6, x, y); ctx.stroke();
   ctx.fillStyle = '#c23b2e'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
   if (B.bite) bubble(ctx, x, y - 10, '❗');
 }
@@ -356,8 +362,10 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
 }
 
 function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
-  const act = A.act && performance.now() < A.actUntil ? A.act : '';
-  const im = img('chibi/' + S.look + '/' + (act || 'walk') + '.webp');
+  const t = performance.now(), act = A.show && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
+  const own = act && (act === 'hoe' || act === 'water' || POSES.has(S.look + '/' + act)) ? img('chibi/' + S.look + '/' + act + '.webp') : null;
+  const im = own || img('chibi/' + S.look + '/walk.webp');
+  A.rodDrawn = act === 'fish' && !!own;
   const cx = A.fx * TS + TS / 2, by = A.fy * TS + TS - 2;
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
   const bob = A.moving ? Math.abs(Math.sin(now * 12)) * 3 : 0;
@@ -365,7 +373,35 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const h = TS * 1.75, w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(cx, by - bob);
   if (S.dir === 'left') ctx.scale(-1, 1);
-  ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+  ctx.drawImage(im, -w / 2, -h, w, h);
+  if (act === 'net' && !own) drawNet(ctx, 1 - (A.actUntil - t) / 300, h);
+  ctx.restore();
+  drawShow(ctx, A, cx, by - h - bob);
+}
+/* 還沒畫揮網姿勢時：在手邊畫一支捕蟲網，從頭上往前揮下去（p：0→1） */
+function drawNet(ctx: Ctx, p: number, h: number) {
+  const a = -2.3 + Math.min(1, Math.max(0, p)) * 2.0, hx = 8, hy = -h * 0.42, L = h * 0.55;
+  const ex = hx + Math.cos(a) * L, ey = hy + Math.sin(a) * L;
+  ctx.strokeStyle = '#8a6236'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.lineCap = 'butt';
+  const r = 11, cx = ex + Math.cos(a) * r, cy = ey + Math.sin(a) * r;
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.8, a, 0, 7); ctx.fill(); ctx.stroke();
+}
+/* 釣到東西：把它舉在頭上展示一下（先跳起來、再上下晃，周圍閃光） */
+function drawShow(ctx: Ctx, A: Actor, cx: number, top: number) {
+  const s = A.show, t = performance.now(); if (!s || t > s.until) return;
+  const age = (t - s.t0) / 1000, left = (s.until - t) / 1000;
+  const pop = Math.min(1, age / 0.25), y = top - 6 - 22 * pop + Math.sin(age * 5) * 2, sz = 34 * (0.6 + 0.4 * pop);
+  ctx.save(); ctx.globalAlpha = Math.min(1, left / 0.3);
+  const g = ctx.createRadialGradient(cx, y - sz / 2, 0, cx, y - sz / 2, sz);
+  g.addColorStop(0, 'rgba(255,240,170,0.8)'); g.addColorStop(1, 'rgba(255,240,170,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, y - sz / 2, sz, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff6c8';
+  for (let i = 0; i < 4; i++) { const a = age * 2 + i * Math.PI / 2, r = sz * 0.75, px = cx + Math.cos(a) * r, py = y - sz / 2 + Math.sin(a) * r, q = 2.5 + Math.sin(age * 8 + i) * 1.2; ctx.beginPath(); ctx.moveTo(px, py - q * 2); ctx.lineTo(px + q, py); ctx.lineTo(px, py + q * 2); ctx.lineTo(px - q, py); ctx.fill(); }
+  const path = itemIcon(s.k), im = path ? img(path) : null;
+  if (im) ctx.drawImage(im, cx - sz / 2, y - sz, sz, sz);
+  else { ctx.font = Math.round(sz * 0.85) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(itemEmoji(s.k), cx, y); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; }
+  ctx.restore();
 }
 
 /* 早中晚色調、雨雪：蓋在整個畫面上 */

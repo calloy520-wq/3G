@@ -9,3 +9,5 @@ export const LOOKS = [
 ] as const;
 export type LookId = (typeof LOOKS)[number]['id'];
 export const isLook = (k: string): k is LookId => LOOKS.some((l) => l.id === k);
+/* 畫好的特殊姿勢（<資料夾>/<姿勢>）：fish＝拿竿釣魚、show＝釣到東西舉在頭上。沒畫的照舊用 walk */
+export const POSES = new Set<string>([]);

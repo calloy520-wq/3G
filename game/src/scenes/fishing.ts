@@ -32,7 +32,7 @@ function wire() {
   addEventListener('pointercancel', () => { hold = false; });
 }
 /* 每幀推進；釣到或跑掉時回傳結果 */
-export function stepFishing(S: GameState, dt: number): { done: true; msg: string; big: boolean; banner: string | null; duck: boolean } | { done: true; lost: string } | null {
+export function stepFishing(S: GameState, dt: number): { done: true; k: string; msg: string; big: boolean; banner: string | null; duck: boolean } | { done: true; lost: string } | null {
   if (!F) return null;
   if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.sea, !F.auto); toast('魚上鉤了！'); } return null; }
   if (F.phase === 'bite') {
@@ -40,7 +40,7 @@ export function stepFishing(S: GameState, dt: number): { done: true; msg: string
     if (F.auto) {
       const fish = F.fish!, ok = autoCatch(S, fish); F = null;
       if (!ok) return { done: true, lost: '魚跑掉了……（等級越高越不容易跑）' };
-      return { done: true, duck: !!fish.duck, ...landFish(S, fish, true) };
+      return { done: true, k: fish.k, duck: !!fish.duck, ...landFish(S, fish, true) };
     }
     F.phase = 'reel'; wire(); $('reel').hidden = false;
   }
@@ -56,7 +56,7 @@ export function stepFishing(S: GameState, dt: number): { done: true; msg: string
   (r.querySelector('.fish') as HTMLElement).style.left = F.pos * 100 + '%';
   const p = r.querySelector('.prog i') as HTMLElement; p.style.width = Math.max(0, Math.min(1, F.prog)) * 100 + '%';
   p.style.background = F.prog > 0.66 ? '#4f9a3e' : F.prog > 0.33 ? '#c9973b' : '#a8342a';
-  if (F.prog >= 1) { const fish = F.fish!; cancelFishing(); return { done: true, duck: !!fish.duck, ...landFish(S, fish, false) }; }
+  if (F.prog >= 1) { const fish = F.fish!; cancelFishing(); return { done: true, k: fish.k, duck: !!fish.duck, ...landFish(S, fish, false) }; }
   if (F.prog <= 0) { cancelFishing(); return { done: true, lost: '魚跑掉了……' }; }
   return null;
 }
