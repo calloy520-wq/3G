@@ -165,6 +165,7 @@ export interface Scene {
   animals?: AnimalSprite[];
   bugs?: Bug[];
   bobber?: { x: number; y: number; bite: boolean } | null;
+  bldEggs?: Record<string, number>;                            /* 農場上雞舍頂冒「🥚N」 */
   trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
@@ -216,7 +217,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   /* 建築：一張圖蓋住整塊房子格 */
   for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) {
     const o = SC.bld?.(B.id);
-    tall.push({ y: B.y + B.h - 1, draw: () => bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : undefined) });
+    tall.push({ y: B.y + B.h - 1, draw: () => { bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : undefined); const e = SC.bldEggs?.[B.id]; if (e) eggSign(ctx, (B.x + B.w / 2) * TS, B.y * TS + 10, e, performance.now() / 1000); } });
   }
   for (const D of SC.props || []) {
     const draw = () => {
@@ -312,7 +313,16 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
     const c = Math.min(4, SC.nest);
     for (let e = 0; e < c; e++) { ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = '#c9b48a'; ctx.beginPath(); ctx.ellipse(px + 13 + (e % 2) * 13 + (e > 1 ? 6 : 0), py + 28 - (e > 1 ? 7 : 0), 6, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); }
   }
-  if (t === 'N' && SC.hatching && at(M, x + 1, y) !== 'N') bubble(ctx, px + TS / 2, py - 2, '🐣');
+  if (t === 'N' && SC.hatching && at(M, x + 1, y) !== 'N' && !SC.nest) bubble(ctx, px + TS / 2, py - 2, '🐣');
+  if (t === 'N' && SC.nest && at(M, x - 1, y) !== 'N') eggSign(ctx, px + TS, py - 4, SC.nest, performance.now() / 1000);
+}
+/* 有蛋要明顯（她 12-17）：上下跳的大泡泡＋數字 */
+function eggSign(ctx: Ctx, x: number, y: number, n: number, t: number) {
+  const b = Math.abs(Math.sin(t * 3)) * 6, yy = y - b;
+  ctx.fillStyle = 'rgba(255,236,170,.97)'; ctx.strokeStyle = '#c98a1a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, yy - 16, 26, 17, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 5, yy); ctx.lineTo(x + 5, yy); ctx.lineTo(x, yy + 7); ctx.closePath(); ctx.fill();
+  ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#7a3e00'; ctx.fillText('🥚' + n, x, yy - 10); ctx.textAlign = 'left'; ctx.lineWidth = 1;
 }
 function bubble(ctx: Ctx, x: number, y: number, s: string) {
   ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.beginPath(); ctx.ellipse(x, y - 12, 15, 13, 0, 0, 7); ctx.fill();

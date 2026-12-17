@@ -644,7 +644,8 @@ export class Game implements SideHost {
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season), scale: 1.1 };
       };
     }
-    if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest; SC.hatching = S.hatch.length > 0; } }
+    if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
+    if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {

@@ -48,7 +48,7 @@ export interface GameState {
   water: number;
   skills: Record<string, number>;
   animals: Animal[];
-  nest: number; hatch: number[]; animalsIn: number;
+  nest: number; duckNest?: number; hatch: number[]; animalsIn: number;
   houseLv: number; upgradeDay: number;   /* upgradeDay：哪天早上蓋好（0＝沒在蓋） */
   hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
   mine?: MineState;   /* 後山礦坑：現在在第幾層、這層的石頭（12-16 新增，舊存檔沒有也沒關係） */

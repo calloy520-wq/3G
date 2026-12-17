@@ -79,6 +79,7 @@ export function collectMorning(S: GameState): string[] {
   let n = 0;
   for (const a of S.animals) if (a.ready) { const p = ANIMALS[a.kind].product; S.collect[p] = (S.collect[p] || 0) + 1; a.ready = false; n++; addStat(S, 'animalGoods'); }
   if (S.nest) { S.collect.egg = (S.collect.egg || 0) + S.nest; n += S.nest; S.nest = 0; }
+  if (S.duckNest) { S.collect.duck_egg = (S.collect.duck_egg || 0) + S.duckNest; n += S.duckNest; S.duckNest = 0; }
   return n ? ['📥 收集箱收了 ' + n + ' 份產物，到牧場門口拿。'] : [];
 }
 export function collectTake(S: GameState): number {

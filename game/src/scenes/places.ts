@@ -6,7 +6,7 @@ import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, HOME_CAP, HOME_NAME, HOUSES, NEST_MAX, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, buyAnimal, buyGrass, feedHome, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs } from '../core/animals';
+import { animalPrice, buyAnimal, buyGrass, feedHome, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestText } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -264,9 +264,10 @@ export function plaque(g: Host) {
 export function nest(g: Host) {
   const S = g.S;
   live('雞窩', (body, redraw) => {
-    body.append(h('p', {}, '雞窩裡有 ' + S.nest + '／' + NEST_MAX + ' 顆蛋。' + (S.nest >= NEST_MAX ? '滿了，雞不會再多下了！' : '')),
-      h('p', { class: 'pr' }, '吃飽的大雞每天自己下 1 顆蛋（沒餵也有三成機會），滿 ' + NEST_MAX + ' 顆就停。'),
-      btn('全部收走', () => { toast('收了 ' + takeEggs(S) + ' 顆雞蛋！'); g.save(); redraw(); }, !S.nest),
+    const all = nestEggs(S);
+    body.append(h('p', {}, '雞窩裡有' + nestText(S) + '（' + all + '／' + NEST_MAX + '）。' + (all >= NEST_MAX ? '滿了，不會再多下了！' : '')),
+      h('p', { class: 'pr' }, '吃飽的大雞、鴨每天各下 1 顆蛋到雞窩（雞沒餵也有三成機會，鴨要吃飽才下），滿 ' + NEST_MAX + ' 顆就停。'),
+      btn('全部收走', () => { const t = nestText(S); takeEggs(S); toast('收了' + t + '！'); g.updateHud(); g.save(); redraw(); }, !all),
       h('h3', {}, '🐣 孵蛋箱'), h('p', { class: 'pr' }, '放 1 顆雞蛋，' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞。'),
       h('p', {}, S.hatch.length ? S.hatch.map((d) => '🥚 還要 ' + d + ' 天').join('　') : '孵蛋箱是空的。'),
       btn('放一顆蛋孵化', () => { const e = hatchEgg(S); toast(e || '把蛋放進溫暖的稻草裡……' + HATCH_DAYS + ' 天後見！'); g.save(); redraw(); }));
