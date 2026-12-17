@@ -80,10 +80,10 @@ describe('夥伴去釣魚、抓蟲（12-17）', () => {
   const mk = () => { const S = newGame('a', 'player', 3); S.npc.hongling = { ...(S.npc.hongling || {}), met: true, aff: 60, joined: true, seen: [], talkDay: 0, giftDay: 0 } as never; return S; };
   it('派去釣魚：早上有文字和魚，沒有傳說魚和胖鴨，值錢的最多 1 條', () => {
     const S = mk(); S.npc.hongling.work = 'fish';
+    const cnt = () => Object.values(S.bag).reduce((a, v) => a + (v as number), 0), before = cnt();
     const lines = crewMorning(S);
     expect(lines.join()).toContain('釣魚');
-    const fish = Object.keys(S.bag).filter((k) => k.startsWith('fish_'));
-    expect(fish.reduce((a, k) => a + S.bag[k], 0)).toBeGreaterThanOrEqual(3);
+    expect(cnt() - before).toBeGreaterThanOrEqual(3);   /* 海邊也會釣到不是 fish_ 開頭的（蝦蟹之類），所以算背簍總數 */
     expect(S.bag.fish_dragon || 0).toBe(0); expect(S.bag.duck_fat || 0).toBe(0);
     for (let i = 0; i < 50; i++) { const r = outingHaul(S, 'hongling', Math.random)!; expect(Object.keys(r.got).filter((k) => ['fish_gold', 'fish_mandarin', 'fish_koi'].includes(k)).reduce((a, k) => a + r.got[k], 0)).toBeLessThanOrEqual(1); }
   });
