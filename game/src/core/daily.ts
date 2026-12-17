@@ -86,7 +86,7 @@ export const DAILY: DailyEv[] = [
   }
 ];
 const TALES: Record<string, string> = {
-  fish_gold: '河裡有一尾金鯉，誰釣到誰發財！', fish_koi: '溪上游有龍鬚鯉，百年才露一次面。', bug_firefly: '夏夜的螢火蟲，黑街高價收。',
+  fish_gold: '後山潭裡有一尾金鯉，誰釣到誰發財！', fish_koi: '後山瀑布底下的潭裡有龍鬚鯉，百年才露一次面。', bug_firefly: '夏夜的螢火蟲，黑街高價收。',
   truffle: '豬會拱出一種黑黑的菌子，比金子還貴！', coral: '海邊退潮的時候，礁石縫裡有紅珊瑚。'
 };
 

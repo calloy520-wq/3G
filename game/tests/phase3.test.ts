@@ -137,8 +137,8 @@ describe('第三段：野外、釣魚、灶台、賣東西', () => {
   });
   it('釣魚：冬天河裡沒有草魚、海裡釣得到海魚、釣到加經驗', () => {
     const S = G(); S.day = 100;
-    for (let i = 0; i < 50; i++) expect(pickFish(S, false, false).k).not.toBe('fish_grass');
-    const sea = pickFish(S, true, false); expect(['fish_croaker', 'fish_hairtail', 'shrimp']).toContain(sea.k);
+    for (let i = 0; i < 50; i++) expect(pickFish(S, 'river', false).k).not.toBe('fish_grass');
+    const sea = pickFish(S, 'sea', false); expect(['fish_croaker', 'fish_hairtail', 'shrimp']).toContain(sea.k);
     landFish(S, sea, true); expect(S.bag[sea.k]).toBe(1); expect(S.skills.fish).toBeGreaterThan(0);
   });
   it('灶台做菜、吃東西回體力、補品第一次吃加上限', () => {

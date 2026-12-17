@@ -56,6 +56,10 @@ export const HOME_DISHES: Record<string, Dish> = {
   squid: { name: '烤墨魚', need: { squid: 1, salt: 1 }, sell: 300, stam: 45 },
   breamsoup: { name: '鯛魚海帶湯', need: { fish_bream: 1, seaweed: 1 }, sell: 380, stam: 55 },
   grasscong: { name: '草魚粥', need: { fish_grass: 1, rice: 1 }, sell: 210, stam: 40 },
+  /* 12-17 她要的鰻魚料理 */
+  eelsalt: { name: '鹽烤鰻魚', need: { fish_eel: 1, salt: 1 }, sell: 420, stam: 55 },
+  eelrice: { name: '蜜汁鰻魚飯', need: { fish_eel: 1, rice: 1, honey: 1 }, sell: 680, stam: 85 },
+  eelstew: { name: '藥燉鰻魚', need: { fish_eel: 1, herb: 2 }, sell: 560, stam: 80 },
   chilichick: { name: '辣子雞', need: { meat_chicken: 1, chili: 2 }, sell: 400, stam: 60 }
 };
 /* 手工：成品代號 k_<key> */

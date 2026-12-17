@@ -1,6 +1,20 @@
 /* 由舊版 Farm.html 原樣搬過來的資料（2026-12-15）。數值照舊，要調再改這裡。 */
-export interface FishDef { k: string; seasons: number[]; w: number; diff: number; lv?: number; legend?: boolean; duck?: boolean; }
-export const FISH: FishDef[] = [ { k: 'fish_crucian', seasons: [ 0, 1, 2, 3 ], w: 50, diff: 0.55 }, { k: 'fish_carp', seasons: [ 0, 2 ], w: 25, diff: 0.9 }, { k: 'fish_grass', seasons: [ 1 ], w: 25, diff: 0.85 }, { k: 'fish_mandarin', seasons: [ 3, 0 ], w: 12, diff: 1.3 }, { k: 'fish_gold', seasons: [ 0, 1, 2, 3 ], w: 2.5, diff: 1.8 }, { k: 'fish_shad', seasons: [ 0, 1 ], w: 5, diff: 1.35, lv: 3 }, { k: 'fish_puffer', seasons: [ 1, 2 ], w: 2, diff: 1.6, lv: 6 }, { k: 'fish_koi', seasons: [ 0, 1, 2, 3 ], w: 1.4, diff: 1.9, lv: 8 }, { k: 'fish_dragon', seasons: [ 0, 1, 2, 3 ], w: 0.4, diff: 2.2, lv: 10, legend: true }, { k: 'duck_fat', seasons: [ 0, 1, 2 ], w: 4, diff: 1.25, duck: true } ];
+export interface FishDef { k: string; seasons: number[]; w: number; diff: number; lv?: number; legend?: boolean; duck?: boolean; at?: Water[]; }
+export type Water = 'river' | 'lake' | 'sea';
+/* 淡水魚：at＝在哪釣得到（她 12-17 定：農場的河、後山的潭各有各的魚，海邊另一份 SEA_FISH）。潭裡魚種少，錦鯉、龍鬚鯉權重減半，機率才跟以前一樣稀有 */
+export const FISH: FishDef[] = [
+  { k: 'fish_crucian', seasons: [ 0, 1, 2, 3 ], w: 50, diff: 0.55, at: [ 'river', 'lake' ] },
+  { k: 'fish_carp', seasons: [ 0, 1, 2 ], w: 25, diff: 0.9, at: [ 'river', 'lake' ] },
+  { k: 'fish_grass', seasons: [ 1 ], w: 25, diff: 0.85, at: [ 'river' ] },
+  { k: 'fish_eel', seasons: [ 1, 2, 3 ], w: 9, diff: 1.45, lv: 2, at: [ 'river' ] },
+  { k: 'fish_shad', seasons: [ 0, 1 ], w: 5, diff: 1.35, lv: 3, at: [ 'river' ] },
+  { k: 'fish_puffer', seasons: [ 1, 2 ], w: 2, diff: 1.6, lv: 6, at: [ 'river' ] },
+  { k: 'duck_fat', seasons: [ 0, 1, 2 ], w: 4, diff: 1.25, duck: true, at: [ 'river' ] },
+  { k: 'fish_mandarin', seasons: [ 3, 0 ], w: 12, diff: 1.3, at: [ 'lake' ] },
+  { k: 'fish_gold', seasons: [ 0, 1, 2, 3 ], w: 2.5, diff: 1.8, at: [ 'lake' ] },
+  { k: 'fish_koi', seasons: [ 0, 1, 2, 3 ], w: 0.8, diff: 1.9, lv: 8, at: [ 'lake' ] },
+  { k: 'fish_dragon', seasons: [ 0, 1, 2, 3 ], w: 0.2, diff: 2.2, lv: 10, legend: true, at: [ 'lake' ] }
+];
 export const SEA_FISH: FishDef[] = [ { k: 'fish_croaker', seasons: [ 0, 1, 2, 3 ], w: 40, diff: 0.75 }, { k: 'fish_hairtail', seasons: [ 2, 3 ], w: 25, diff: 1 }, { k: 'fish_bream', seasons: [ 0, 1 ], w: 14, diff: 1.3 }, { k: 'squid', seasons: [ 1, 2 ], w: 14, diff: 1.2 }, { k: 'shrimp', seasons: [ 0, 1, 2, 3 ], w: 18, diff: 0.6 }, { k: 'lobster', seasons: [ 0, 1, 2, 3 ], w: 1.2, diff: 2, lv: 5 } ];
 export const BUGS_BY_SEASON: Record<number, string[]> = { '0': [ 'bug_butterfly' ], '1': [ 'bug_butterfly', 'bug_dragonfly' ], '2': [ 'bug_cricket', 'bug_dragonfly' ], '3': [] };
 export type AnimalKind = 'chicken' | 'cow' | 'sheep' | 'duck' | 'pig' | 'silkworm' | 'bee';
@@ -44,7 +58,7 @@ export const SKILLS: Record<SkillId, { name: string; ic: string }> = {
 export const XP_NEED = [ 0, 0, 30, 80, 160, 280, 450, 680, 1000, 1450, 2050 ];
 export const SKILL_PERKS: Record<SkillId, Record<number, string>> = {
   farm: { '2': '播種不花體力', '3': '收成有機會豐收（多收一個）', '5': '鋤地只要 1 體力；體力上限 +10', '6': '有機會收到極品（多收兩個）', '8': '澆水不花體力', '10': '神農再世：豐收機率大增；體力上限 +10' },
-  fish: { '2': '魚比較好釣', '3': '春夏釣得到鰣魚（320 文）', '5': '拋竿只要 1 體力', '6': '夏秋釣得到河豚（680 文）', '8': '釣得到錦鯉（1 貫 500 文）', '10': '傳說中的龍鬚鯉（5 貫）出沒！' },
+  fish: { '2': '農場河裡釣得到鰻魚（夏秋冬，280 文）', '3': '春夏河裡釣得到鰣魚（320 文）', '5': '拋竿只要 1 體力', '6': '夏秋河裡釣得到河豚（680 文）', '8': '後山潭裡釣得到錦鯉（1 貫 500 文）', '10': '傳說中的龍鬚鯉（5 貫）在後山潭出沒！' },
   talk: { '2': '殺價成功率提升', '4': '解鎖殺價招式「現代話術」', '5': '聊天好感多 +1', '7': '殺價最多砍到四成', '10': '舌燦蓮花：殺價幾乎必成' },
   trade: { '2': '賣價 +3%', '4': '賣價 +9%', '6': '賣價 +15%', '8': '賣價 +21%', '10': '富甲一方：賣價 +27%' },
   craft: { '2': '巧手：做東西更熟練', '5': '做東西更快更省材料', '10': '天工開物' }

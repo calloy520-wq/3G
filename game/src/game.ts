@@ -46,7 +46,7 @@ import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
 import { animalAt, animalSprites, holdAnimal, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
-import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing } from './scenes/fishing';
+import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
 import * as T from './scenes/town';
 import { tailor } from './scenes/tailor';
@@ -362,7 +362,7 @@ export class Game implements SideHost {
   waterAt(x: number, y: number) {
     if (toolLv(this.S, 'rod')) {
       if (!castLine(this.S)) { toast('累壞了，回家睡一覺吧'); return; }
-      startFishing(this.S, x, y, this.S.map === 'beach'); this.updateHud(); return;
+      startFishing(this.S, x, y, waterOfMap(this.S.map)); this.updateHud(); return;
     }
     /* 她 12-17：水只有水井能裝；河、池塘是釣魚的地方 */
     toast('這裡可以釣魚（要有釣竿）。澆水壺請到水井裝水');

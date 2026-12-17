@@ -1,11 +1,11 @@
-import type { FishDef } from '../data/nature';
+import type { FishDef, Water } from '../data/nature';
 import { autoCatch, handFish, landFish, pickFish } from '../core/craft';
 import { handIds } from './hand';
 import { CAST } from '../data/cast';
 const handNames = (S: GameState) => handIds(S).map((id) => CAST.find((c) => c.id === id)?.name || '');
 /* 釣到了：牽著手的人可能也釣到一條，接在訊息後面 */
-function landed(S: GameState, fish: FishDef, auto: boolean, sea: boolean) {
-  const r = landFish(S, fish, auto), extra = handFish(S, handNames(S), sea);
+function landed(S: GameState, fish: FishDef, auto: boolean, water: Water) {
+  const r = landFish(S, fish, auto), extra = handFish(S, handNames(S), water);
   return { done: true as const, k: fish.k, duck: !!fish.duck, ...r, msg: r.msg + (extra ? '　🤝 ' + extra + '！' : '') };
 }
 import { skillLv } from '../core/skills';
@@ -14,17 +14,19 @@ import type { GameState } from '../core/state';
 import { toast } from '../ui/ui';
 
 /* 釣魚：拋竿 → 等上鉤 → 自動（預設）或手動拉竿（按住讓綠框往右、放開往左，蓋住魚就累積） */
-interface Fishing { phase: 'wait' | 'bite' | 'reel'; auto: boolean; t: number; x: number; y: number; sea: boolean; fish: FishDef | null; pos: number; target: number; tt: number; zone: number; prog: number; }
+interface Fishing { phase: 'wait' | 'bite' | 'reel'; auto: boolean; t: number; x: number; y: number; water: Water; fish: FishDef | null; pos: number; target: number; tt: number; zone: number; prog: number; }
 let F: Fishing | null = null, hold = false;
 export const fishing = () => F;
 export const autoFish = () => { try { return localStorage.getItem('farm_autofish') !== '0'; } catch { return true; } };
 export function setAutoFish(on: boolean) { try { localStorage.setItem('farm_autofish', on ? '1' : '0'); } catch { /* 無痕模式存不了就算了 */ } }
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
-export function startFishing(S: GameState, x: number, y: number, sea: boolean) {
+const WATER_NAME: Record<Water, string> = { river: '河裡', lake: '後山潭裡', sea: '海裡' };
+export const waterOfMap = (map: string): Water => (map === 'beach' ? 'sea' : map === 'hill' ? 'lake' : 'river');
+export function startFishing(S: GameState, x: number, y: number, water: Water) {
   const auto = autoFish();
-  F = { phase: 'wait', auto, t: auto ? Math.max(1.5, 3.5 - skillLv(S, 'fish') * 0.2) : 1.2 + Math.random() * 2.3, x, y, sea, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, prog: 0.4 };
-  toast(auto ? '拋竿……🎣 自動釣魚中' : '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
+  F = { phase: 'wait', auto, t: auto ? Math.max(1.5, 3.5 - skillLv(S, 'fish') * 0.2) : 1.2 + Math.random() * 2.3, x, y, water, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, prog: 0.4 };
+  toast(auto ? '往' + WATER_NAME[water] + '拋竿……🎣 自動釣魚中' : '往' + WATER_NAME[water] + '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
 }
 let endedAt = 0;
 export function cancelFishing() { if (F) endedAt = performance.now(); F = null; $('reel').hidden = true; }
@@ -42,17 +44,17 @@ function wire() {
 /* 每幀推進；釣到或跑掉時回傳結果 */
 export function stepFishing(S: GameState, dt: number): { done: true; k: string; msg: string; big: boolean; banner: string | null; duck: boolean } | { done: true; lost: string } | null {
   if (!F) return null;
-  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.sea, !F.auto); toast('魚上鉤了！'); } return null; }
+  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.water, !F.auto); toast('魚上鉤了！'); } return null; }
   if (F.phase === 'bite') {
     F.t -= dt; if (F.t > 0) return null;
     if (F.auto) {
-      const fish = F.fish!, sea = F.sea, ok = autoCatch(S, fish); F = null;
+      const fish = F.fish!, water = F.water, ok = autoCatch(S, fish); F = null;
       if (!ok) {   /* 牽著手的人 30% 幫妳一把拉住 */
         const nm = handNames(S)[0];
-        if (nm && Math.random() < 0.3) { const r = landed(S, fish, true, sea); return { ...r, msg: '🤝 ' + nm + '一把幫妳拉住了！' + r.msg }; }
+        if (nm && Math.random() < 0.3) { const r = landed(S, fish, true, water); return { ...r, msg: '🤝 ' + nm + '一把幫妳拉住了！' + r.msg }; }
         return { done: true, lost: '魚跑掉了……（等級越高越不容易跑）' };
       }
-      return landed(S, fish, true, sea);
+      return landed(S, fish, true, water);
     }
     F.phase = 'reel'; wire(); $('reel').hidden = false;
   }
@@ -68,7 +70,7 @@ export function stepFishing(S: GameState, dt: number): { done: true; k: string; 
   (r.querySelector('.fish') as HTMLElement).style.left = F.pos * 100 + '%';
   const p = r.querySelector('.prog i') as HTMLElement; p.style.width = Math.max(0, Math.min(1, F.prog)) * 100 + '%';
   p.style.background = F.prog > 0.66 ? '#4f9a3e' : F.prog > 0.33 ? '#c9973b' : '#a8342a';
-  if (F.prog >= 1) { const fish = F.fish!, sea = F.sea; cancelFishing(); return landed(S, fish, false, sea); }
+  if (F.prog >= 1) { const fish = F.fish!, water = F.water; cancelFishing(); return landed(S, fish, false, water); }
   if (F.prog <= 0) { cancelFishing(); return { done: true, lost: '魚跑掉了……' }; }
   return null;
 }

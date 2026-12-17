@@ -1,7 +1,7 @@
 import { houseMult, toolMult, toolOreLess } from './wed';
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { FISH, HOUSES, SEA_FISH, SMITH_Q, TOOL_TIER, TOOL_UP, TOOLS, type FishDef, type ToolId } from '../data/nature';
+import { FISH, HOUSES, SEA_FISH, SMITH_Q, TOOL_TIER, TOOL_UP, TOOLS, type FishDef, type ToolId, type Water } from '../data/nature';
 import { HOME_DISHES } from '../data/recipes';
 import { seasonOf } from './calendar';
 import { addItem, maxEnergy, spend, toolLv } from './farm';
@@ -83,10 +83,12 @@ export function eat(S: GameState, k: string): string | null {
 }
 
 /* ---------- 釣魚：挑魚＋自動判斷有沒有釣到（手動拉竿在畫面那邊） ---------- */
-export function pickFish(S: GameState, sea: boolean, manual: boolean): FishDef {
-  const s = seasonOf(S.day), lv = skillLv(S, 'fish'), rl = Math.max(1, toolLv(S, 'rod'));
-  let pool = (sea ? SEA_FISH : FISH).filter((f) => f.seasons.includes(s) && (!f.lv || lv >= f.lv));
-  if (!sea && rl >= 4 && lv >= 7 && lv < 10) pool = pool.concat(FISH.filter((f) => f.legend && !pool.includes(f)));
+/* 這片水裡有哪些魚（不看季節等級）：海邊、農場的河、後山的潭各一份 */
+export const fishOf = (w: Water) => (w === 'sea' ? SEA_FISH : FISH.filter((f) => !f.at || f.at.includes(w)));
+export function pickFish(S: GameState, water: Water, manual: boolean): FishDef {
+  const s = seasonOf(S.day), lv = skillLv(S, 'fish'), rl = Math.max(1, toolLv(S, 'rod')), all = fishOf(water);
+  let pool = all.filter((f) => f.seasons.includes(s) && (!f.lv || lv >= f.lv));
+  if (rl >= 4 && lv >= 7 && lv < 10) pool = pool.concat(all.filter((f) => f.legend && !pool.includes(f)));
   const sell = (f: FishDef) => GOODS[f.k].sell;
   const wt = (f: FishDef) => (manual && (sell(f) >= 300 || f.lv) ? 1.3 : 1) * f.w * (f.k === 'fish_crucian' ? Math.max(0.4, 1 - lv * 0.06 - (rl - 1) * 0.08) : 1 + (f.lv ? lv * 0.05 : 0) + (sell(f) > 200 || f.lv ? (rl - 1) * 0.15 : 0));
   let r = Math.random() * pool.reduce((a, f) => a + wt(f), 0);
@@ -104,12 +106,12 @@ export function landFish(S: GameState, f: FishDef, auto: boolean): { msg: string
   return { msg: f.legend ? '🐉 傳說之魚！釣到了龍鬚鯉！' : f.duck ? '🦆 釣到一隻胖鴨？！' : (g.sell >= 300 ? '✨ 大魚上鉤！' : '釣到 ') + g.name + '（' + g.sell + ' 文）', big: g.sell >= 300 || !!f.legend, banner };
 }
 /* 牽手一起釣（她 12-17）：牽著的每個人有 25% 也釣到一條普通的魚（不會是傳說魚、胖鴨），給一點小加成不搶風頭 */
-export function handFish(S: GameState, names: string[], sea: boolean, rand: () => number = Math.random): string {
+export function handFish(S: GameState, names: string[], water: Water, rand: () => number = Math.random): string {
   const got: string[] = [];
   for (const nm of names) {
     if (rand() >= 0.25) continue;
-    let f = pickFish(S, sea, false);
-    if (f.legend || f.duck) f = (sea ? SEA_FISH : FISH).find((x) => !x.legend && !x.duck && x.seasons.includes(seasonOf(S.day))) || f;
+    let f = pickFish(S, water, false);
+    if (f.legend || f.duck) f = fishOf(water).find((x) => !x.legend && !x.duck && x.seasons.includes(seasonOf(S.day))) || f;
     if (f.legend || f.duck) continue;
     addItem(S, f.k, 1); addStat(S, 'fish'); got.push(nm + '也釣到' + GOODS[f.k].name);
   }
