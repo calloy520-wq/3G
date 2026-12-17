@@ -23,7 +23,7 @@ export function bondPanel(g: TownHost, id: string) {
       if (N.joined || N.married) {
         const mgr = isMgr(S, id);
         body.append(h('p', { class: 'pr' }, mgr ? '現在在妳的店裡當掌櫃，沒空下田。' : (SHOPKEEPERS.includes(id) ? '每天早上開店前來田裡幫忙' : '白天 6～17 點在農場幫忙') + '，力氣 ' + crewPts(S, id) + '（擅長' + J.skill.map((k) => SKILL_NAME[k]).join('、') + '，擅長的事只花一半力氣）。'));
-        if (!mgr) body.append(h('div', { class: 'modes' }, ...(Object.keys(WORK_NAME) as WorkMode[]).map((m) => { const b = btn((workOf(S, id) === m ? '✓ ' : '') + WORK_NAME[m], () => { setWork(S, id, m); toast(nm(id) + '：' + WORK_NAME[m]); g.save(); redraw(); }); if (workOf(S, id) === m) b.className = 'main'; return b; })));
+        if (!mgr) body.append(h('div', { class: 'modes' }, ...(Object.keys(WORK_NAME) as WorkMode[]).map((m) => { const b = btn((workOf(S, id) === m ? '✓ ' : '') + WORK_NAME[m], () => { setWork(S, id, m); toast(nm(id) + '：' + WORK_NAME[m] + (m === 'fish' || m === 'bug' ? '（白天不在農場，每天早上把收穫放進妳的背簍；冬天沒蟲就照常下田）' : '')); g.save(); redraw(); }); if (workOf(S, id) === m) b.className = 'main'; return b; })));
       } else {
         const c = canJoin(S, id);
         body.append(row('邀請' + ta(id) + '當同伴', '好感 ' + JOIN_AFF + '＋' + J.text + '・' + (c.ok ? '可以邀請了' : c.why), btn('邀請', () => {

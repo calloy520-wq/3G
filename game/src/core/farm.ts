@@ -57,7 +57,7 @@ export function clearDebris(S: GameState, store: Record<number, DebrisKind>, k: 
   return { ok: true, tool: D.tool === 'pick' || D.tool === 'axe' ? D.tool : 'hand', cost, msg: '清掉' + D.name + '　' + got.join(' ') };
 }
 function rollOdds(L: [string, number][]): string | null { let r = Math.random() * 100; for (const [k, w] of L) { r -= w; if (r < 0) return k; } return null; }
-function rollOre(): string | null { const r = Math.random(); return r < 0.05 ? 'ore_jade' : r < 0.2 ? 'ore_iron' : r < 0.55 ? 'ore_copper' : null; }
+function rollOre(): string | null { const r = Math.random(); return r < 0.01 ? 'ore_jade' : r < 0.16 ? 'ore_iron' : r < 0.55 ? 'ore_copper' : null; }
 
 /* 鋤頭、水壺升級後一次處理好幾格：3 格一排 → 3×2 → 3×3（往面對的方向） */
 const DIRV: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };

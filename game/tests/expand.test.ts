@@ -75,3 +75,21 @@ describe('牽手一起釣（12-17）', () => {
     expect(S.bag.fish_dragon || 0).toBe(0); expect(S.bag.duck_fat || 0).toBe(0); expect(before).toBe(0);
   });
 });
+import { outingHaul, crewMorning } from '../src/core/bonds';
+describe('夥伴去釣魚、抓蟲（12-17）', () => {
+  const mk = () => { const S = newGame('a', 'player', 3); S.npc.hongling = { ...(S.npc.hongling || {}), met: true, aff: 60, joined: true, seen: [], talkDay: 0, giftDay: 0 } as never; return S; };
+  it('派去釣魚：早上有文字和魚，沒有傳說魚和胖鴨，值錢的最多 1 條', () => {
+    const S = mk(); S.npc.hongling.work = 'fish';
+    const lines = crewMorning(S);
+    expect(lines.join()).toContain('釣魚');
+    const fish = Object.keys(S.bag).filter((k) => k.startsWith('fish_'));
+    expect(fish.reduce((a, k) => a + S.bag[k], 0)).toBeGreaterThanOrEqual(3);
+    expect(S.bag.fish_dragon || 0).toBe(0); expect(S.bag.duck_fat || 0).toBe(0);
+    for (let i = 0; i < 50; i++) { const r = outingHaul(S, 'hongling', Math.random)!; expect(Object.keys(r.got).filter((k) => ['fish_gold', 'fish_mandarin', 'fish_koi'].includes(k)).reduce((a, k) => a + r.got[k], 0)).toBeLessThanOrEqual(1); }
+  });
+  it('派去抓蟲：冬天沒蟲就照常下田', () => {
+    const S = mk(); S.npc.hongling.work = 'bug';
+    expect(outingHaul(S, 'hongling')?.kind).toBe('bug');
+    S.day = 1 + 30 * 3; expect(outingHaul(S, 'hongling')).toBeNull();
+  });
+});
