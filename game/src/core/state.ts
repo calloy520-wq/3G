@@ -12,7 +12,7 @@ export const SAVE_VERSION = 4;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
 export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean;
-  know?: string[]; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; }
+  know?: string[]; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; evDay?: number; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
 export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; }
 /* 後山、海邊每天重生的東西（換日就整份重來） */

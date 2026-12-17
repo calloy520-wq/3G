@@ -13,7 +13,7 @@ import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
-import { spotOf, answer, canGift, castOf, fill, give, giftables, isOut, nextEvent, npc, peopleHere, stageOf, talk, TALK } from './core/people';
+import { spotOf, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
@@ -852,7 +852,7 @@ export class Game implements SideHost {
   people(): Person[] {
     return this.peopleAll().map((p) => {
       const N = npc(this.S, p.id), T = TALK[p.id];
-      const mark = !N.met || (!!T && N.talkDay !== this.S.day && !!nextEvent(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
+      const mark = !N.met || (!!T && !!eventReady(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
       const mate = (p as { pairImg?: string }).pairImg?.split('/').pop()!.replace('.webp', '').split('_')[1];
       return { ...p, img: (p as { bath?: boolean }).bath ? 'chibi/bath/' + p.id + '.webp' : chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
     });

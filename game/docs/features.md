@@ -333,7 +333,7 @@
 ### 台詞與個人劇情
 - 每人一個檔案 `data/talk/<代號>.ts`，內容有：見面介紹、日常台詞（依好感、季節、天氣、時段）、選擇題、送禮反應與喜好、心事件。
 - 主要 5 位（燕長纓、蘇青禾、林翠微、白芷、司徒霽）心事件 6 段，其他人 5 段左右，好感到了、當天第一次聊天時演出。
-- 心事件有時間規則：寫傍晚或夜裡的只在 17 點後演，寫一早的只在 11 點前演，寫下雨的等雨天，寫大熱天的只在夏天。新寫台詞要配合。
+- 心事件有時間規則：寫傍晚或夜裡的只在 17 點後演，寫一早的只在 11 點前演，寫下雨的等雨天，寫大熱天的只在夏天。新寫台詞要配合。一天最多演一段；平常要當天第一次聊天才演，挑時間的（傍晚夜裡、一早）當天早先聊過也照演（`eventReady`）。
 - 每人每個時段站在哪：`core/people.ts` 的 `SCHEDULE`。晚上 10 點後都回家。節慶當天不用顧店的人會到廣場。
 - 找不到人時，選單的「家人與同伴」裡有「📍 大家現在在哪」（`game.ts` 的 `whereNow`、`scenes/bonds.ts`）。
 - 鎮民會在自己的位置附近散步，傍晚情侶會並肩走（`game.ts` 的 `strolling`）。
@@ -600,5 +600,5 @@
 - 檔案：`scenes/aichat.ts`、`scripts/ai-chat.mjs`。
 
 ### 測試與部署
-- 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。按鈕巡邏在 `tests/buttons.mjs`，兩年長跑在 `tests/soak.test.ts`。
+- 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。按鈕巡邏在 `tests/buttons.mjs`，新功能巡邏（裁縫台用假畫師、男主角、同伴釣魚抓蟲）在 `tests/tour.mjs`，兩年長跑在 `tests/soak.test.ts`。
 - 部署：`node scripts/embed-deploy.mjs` 是測試網址，加 `3g-farm` 是正式網址。
