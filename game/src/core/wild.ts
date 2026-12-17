@@ -66,7 +66,7 @@ export function doGather(S: GameState, M: MapData, k: number): { ok: boolean; ms
   const n = G.n[0] + Math.floor(Math.random() * (G.n[1] - G.n[0] + 1)) + (G.tool && toolLv(S, G.tool) >= 3 && Math.random() < 0.4 ? 1 : 0);
   const give = G.alt && Math.random() < 0.5 ? G.alt : G.give;
   addItem(S, give, n); addStat(S, 'forage', n);
-  return { ok: true, tool: G.tool === 'axe' || G.tool === 'pick' ? 'hoe' : '', msg: G.ic + ' ' + (G.alt ? '撈到' : '採到') + GOODS[give].name + ' ×' + n + (G.times > 1 && used + 1 < G.times ? '（今天還能採 ' + (G.times - used - 1) + ' 次）' : '') };
+  return { ok: true, tool: G.tool === 'axe' || G.tool === 'pick' ? 'hoe' : '', msg: G.ic + ' ' + (G.alt ? '撈到' : kind === 'palm' ? '搖下' : '採到') + GOODS[give].name + ' ×' + n + (G.times > 1 && used + 1 < G.times ? '（今天還能採 ' + (G.times - used - 1) + ' 次）' : '') };
 }
 /* 後山礦脈：十字鎬，每條每天 3 下 */
 export function mineVein(S: GameState, M: MapData, k: number): { ok: boolean; msg: string } {

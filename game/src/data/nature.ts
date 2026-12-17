@@ -47,7 +47,7 @@ export const SKILL_PERKS: Record<SkillId, Record<number, string>> = {
   trade: { '2': '賣價 +3%', '4': '賣價 +9%', '6': '賣價 +15%', '8': '賣價 +21%', '10': '富甲一方：賣價 +27%' },
   craft: { '2': '巧手：做東西更熟練', '5': '做東西更快更省材料', '10': '天工開物' }
 };
-export interface GatherDef { name: string; ic: string; tool?: ToolId; toolName?: string; times: number; cost: number; seasons: number[]; give: string; alt?: string; n: [number, number]; img?: string; }
+export interface GatherDef { name: string; ic: string; tool?: ToolId; toolName?: string; times: number; cost: number; seasons: number[]; give: string; alt?: string; n: [number, number]; img?: string; sc?: number; }
 export const GATHER: Record<string, GatherDef> = {
   bamboo: { name: '竹叢', ic: '🎋', tool: 'axe', toolName: '斧頭', times: 1, cost: 3, seasons: [ 0, 1, 2, 3 ], give: 'bamboo', n: [ 2, 3 ] },
   clay: { name: '陶土坑', ic: '🟫', tool: 'pick', toolName: '十字鎬', times: 3, cost: 3, seasons: [ 0, 1, 2, 3 ], give: 'clay', n: [ 1, 2 ] },
@@ -57,12 +57,13 @@ export const GATHER: Record<string, GatherDef> = {
   chestnut: { name: '栗子樹', ic: '🌰', times: 1, cost: 2, seasons: [ 2 ], give: 'chestnut', n: [ 2, 3 ] },
   reed: { name: '蘆葦叢', ic: '🌾', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'reed', n: [ 2, 3 ] },
   pool: { name: '潮池', ic: '🦀', tool: 'net', toolName: '捕蟲網', times: 2, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'crab', alt: 'shrimp', n: [ 1, 1 ], img: 'b_pool' },
+  palm: { name: '椰子樹', ic: '🥥', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'coconut', n: [ 1, 2 ], img: 'b_palm', sc: 1.8 },
   pan: { name: '曬鹽池', ic: '🧂', times: 99, cost: 0, seasons: [ 0, 1, 2, 3 ], give: 'salt', n: [ 0, 0 ], img: 'b_pan' },
   wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1 ], give: 'flower', n: [ 1, 2 ] }
 };
 export const HILL_SPOTS: [string, number, number][] = [ [ 'bamboo', 2, 6 ], [ 'bamboo', 3, 17 ], [ 'bamboo', 7, 22 ], [ 'bamboo', 12, 9 ], [ 'clay', 8, 3 ], [ 'clay', 21, 3 ], [ 'clay', 27, 5 ], [ 'hive', 19, 6 ], [ 'hive', 30, 9 ], [ 'mulberry', 6, 15 ], [ 'mulberry', 11, 19 ], [ 'berry', 13, 6 ], [ 'berry', 23, 10 ], [ 'berry', 18, 21 ], [ 'chestnut', 4, 4 ], [ 'chestnut', 29, 22 ], [ 'reed', 20, 15 ], [ 'reed', 30, 17 ], [ 'reed', 25, 21 ], [ 'wildflower', 7, 10 ], [ 'wildflower', 14, 15 ], [ 'wildflower', 26, 11 ] ];
-export const BEACH_SPOTS: [string, number, number][] = [ [ 'pan', 12, 8 ], [ 'pan', 15, 8 ], [ 'pan', 18, 8 ], [ 'pool', 26, 15 ], [ 'pool', 31, 14 ] ];
-export const BEACH_DECO: { k: string; x: number; y: number; sc: number }[] = [ { k: 'b_palm', x: 6, y: 7, sc: 1.8 }, { k: 'b_palm', x: 23, y: 7, sc: 1.8 }, { k: 'b_palm', x: 33, y: 9, sc: 1.8 }, { k: 'b_rock', x: 9, y: 16, sc: 1.4 }, { k: 'b_rock', x: 21, y: 16, sc: 1.2 }, { k: 'b_rock', x: 29, y: 16, sc: 1.3 } ];
+export const BEACH_SPOTS: [string, number, number][] = [ [ 'pan', 12, 8 ], [ 'pan', 15, 8 ], [ 'pan', 18, 8 ], [ 'pool', 26, 15 ], [ 'pool', 31, 14 ], [ 'palm', 6, 7 ], [ 'palm', 23, 7 ], [ 'palm', 33, 9 ] ];
+export const BEACH_DECO: { k: string; x: number; y: number; sc: number }[] = [ { k: 'b_rock', x: 9, y: 16, sc: 1.4 }, { k: 'b_rock', x: 21, y: 16, sc: 1.2 }, { k: 'b_rock', x: 29, y: 16, sc: 1.3 } ];
 export const HILL_DEB_W: [string, number][] = [ [ 'branch', 30 ], [ 'weed', 18 ], [ 'stone', 27 ], [ 'stump', 10 ], [ 'rock', 15 ] ];
 export const ORE_ODDS: Record<string, [string, number][]> = { rock: [ [ 'ore_copper', 34 ], [ 'coal', 25 ], [ 'ore_iron', 20 ], [ 'ore_jade', 6 ] ], stone: [ [ 'ore_copper', 20 ], [ 'coal', 15 ], [ 'ore_iron', 5 ] ] };
 export const SMITH_Q: { mat?: string; ore?: string; n: number; ask: string; done: string }[] = [ { mat: 'stone', n: 10, ask: '爐子冷了好幾年，裂了好幾道縫……能幫我找 10 塊石料補爐子嗎？', done: '好石頭！爐子補好了！' }, { mat: 'wood', n: 15, ask: '爐子補好了，可是沒柴燒呀。15 塊木料，拜託啦！', done: '柴火夠了！今晚就生火！' }, { ore: 'ore_copper', n: 3, ask: '最後一步！給我 3 塊銅礦，我試打一把，看看手藝生疏了沒。', done: '' } ];
