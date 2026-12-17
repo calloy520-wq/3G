@@ -111,22 +111,26 @@ async function toScene(env, sc, adult) {
   const lines = sc.lines.map((l) => (l.who === 'narr' ? '' : (sc.people[l.who]?.name || l.who) + ': ') + l.t).join('\n');
   const sys = `You turn a scene from a Chinese farm-life game into an illustration plan for an anime image model. Everyone in the game is an adult (20+).
 People available (id, name, gender): ${sheet}. "me" is the player character.
-Place: ${sc.place}. Time: ${sc.time}.${sc.wish ? ' The player also asks: ' + sc.wish : ''}
+Place: ${sc.place}. Time: ${sc.time}.
 Output ONLY JSON: {"ok":true,"who":["ids in the picture, 1 to 3, most important first"],"action":"English Danbooru-style tags for what is happening: poses, interaction, expressions, camera","place":"background tags","dress":{"<id>":"default" or clothing-state tags such as nude, open clothes},"zh":"one short Traditional Chinese caption"} or {"ok":false,"why":"reason in Traditional Chinese"}.
 Rules:
-- Pick the people the scene is about; usually the speakers. Do not describe hair or eye colors (they are added later).
+- Pick the people the scene is about: always include everyone who speaks, including "me". Do not describe hair or eye colors (they are added later). In "action" never use ids or names; say "the man", "the woman", "the two".
+- The player's request (if any) is the most important: follow it. ${adult ? 'If it asks for intimacy, nudity or sex, set dress of those people to nude (or the undress state asked) and describe the act in action.' : ''}
 - Refuse (ok:false) children, minors, childlike looks, real people, non-consent or violence.
 - ${adult ? 'Adult mode is on (player confirmed 18+): nudity and consensual sex between adults are allowed when the scene or the player asks for it; describe it plainly with tags.' : 'All-ages mode: everyone stays fully clothed; no nudity or sexual content (ok:false if that is all the player asks).'}`;
-  const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: lines || '(no dialogue)' }], max_tokens: 400, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } });
+  const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: 'Dialogue:\n' + (lines || '(no dialogue)') + (sc.wish ? '\n\nPlayer\'s request for the picture: ' + sc.wish : '') }], max_tokens: 400, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } });
   const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
   const m = raw.match(/\{[\s\S]*\}/); if (!m) return { ok: false, why: '看不懂這一幕，換一段再試' };
   let o; try { o = JSON.parse(m[0]); } catch { return { ok: false, why: '看不懂這一幕，換一段再試' }; }
   if (!o.ok) return { ok: false, why: String(o.why || '這一幕沒辦法畫').slice(0, 60) };
   const clean = (t) => String(t || '').replace(/[^a-zA-Z0-9 ,:()._'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
-  const who = (Array.isArray(o.who) ? o.who : []).map(String).filter((id) => sc.people[id]).slice(0, 3);
+  /* 說話的人一定要在畫面裡（AI 有時會漏掉主角，12-17 實測男主角＋白芷只畫了白芷） */
+  const spoke = [...new Set(sc.lines.map((l) => l.who).filter((id) => sc.people[id]))];
+  const who = [...new Set([...(Array.isArray(o.who) ? o.who : []).map(String).filter((id) => sc.people[id]), ...spoke])].slice(0, 3);
   if (!who.length) who.push(Object.keys(sc.people)[0]);
   const dress = {}; for (const id of who) { const d = clean(o.dress?.[id]); dress[id] = d && d !== 'default' ? d.replace(/\bgauze\b/gi, 'sheer fabric') : ''; }
-  const action = clean(o.action), place = clean(o.place), all = action + ' ' + Object.values(dress).join(' ');
+  const ids = new RegExp('\\b(' + Object.keys(sc.people).join('|') + ')\\b', 'g');
+  const action = clean(o.action).replace(ids, (id) => (sc.people[id].g === 'm' ? 'the man' : 'the woman')), place = clean(o.place), all = action + ' ' + Object.values(dress).join(' ');
   if (BAN.test(all)) return { ok: false, why: '這一幕沒辦法畫（不畫未成年、幼態、真人或強迫的內容）' };
   if (!adult && NSFW.test(all)) return { ok: false, why: '全年齡模式不能畫這個；要的話到設定打開成人模式' };
   return { ok: true, who, action, place, dress, zh: String(o.zh || '').slice(0, 40) };
