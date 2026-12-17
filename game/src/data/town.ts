@@ -1,12 +1,14 @@
 /* 桃源鎮的經濟資料：鋪面、店種、地契、委託、攤子、骰寶、借錢。數值照舊版 Farm.html（2026-12-15 搬過來）。 */
 import type { Kind } from './goods';
 
-export interface LotDef { name: string; price: number; size: number; }
+/* 鋪面：size＝鋪面大小（客人多寡、能放幾件貨），spot＝地段（人潮）。客人 ∝ size × spot；她 12-17：貴的要真的比較好 */
+export interface LotDef { name: string; price: number; size: number; spot: number; where: string; fit: string[]; }
+export const LOT_FIT = 1.3;   /* 開在合適的鋪面：客人 ×1.3 */
 export const LOTS: Record<string, LotDef> = {
-  lotB: { name: '廣場攤位', price: 12000, size: 0.8 },
-  lotA: { name: '西街小鋪', price: 20000, size: 1 },
-  lotC: { name: '東街鋪面', price: 30000, size: 1.2 },
-  lotD: { name: '南街大鋪', price: 50000, size: 1.5 }
+  lotB: { name: '廣場攤位', price: 12000, size: 0.8, spot: 1.35, where: '廣場邊，人最多', fit: ['snack'] },
+  lotA: { name: '西街小鋪', price: 20000, size: 1, spot: 1.2, where: '西街，離廣場幾步路', fit: ['tea', 'cloth'] },
+  lotC: { name: '東街鋪面', price: 30000, size: 1.3, spot: 1.15, where: '東街，木匠鋪、鐵匠鋪的客人路過', fit: ['curio', 'cloth'] },
+  lotD: { name: '南街大鋪', price: 50000, size: 1.8, spot: 1.25, where: '南街，金骰坊、香凝閣旁，靠著小河', fit: ['fish', 'snack'] }
 };
 export type ShopType = 'snack' | 'tea' | 'fish' | 'cloth' | 'curio';
 export const SHOP_TYPES: Record<ShopType, { name: string; ic: string; kinds: Kind[]; base: number }> = {
@@ -27,11 +29,21 @@ export const SHOP_FAN: Record<string, ShopType[]> = {
   carpenter: ['curio', 'cloth'], mayor: ['snack', 'tea', 'fish', 'cloth', 'curio'], cuiwei: ['fish'], lengyue: ['fish', 'curio'], xue: ['tea', 'curio'], hongling: ['snack']
 };
 
-/* 地契：老闆照常營業，每天付租金；第六章才在鎮長府開放收購 */
-export const DEEDS: Record<string, { price: number; rent: number }> = {
-  seed: { price: 30000, rent: 500 }, ranch: { price: 45000, rent: 750 }, carpenter: { price: 40000, rent: 650 }, tavern: { price: 60000, rent: 1000 },
-  black: { price: 70000, rent: 1200 }, casino: { price: 90000, rent: 1600 }, courtesan: { price: 110000, rent: 2000 }
+/* 地契：老闆照常營業，每天付租金；第六章才在鎮長府開放收購。
+   她 12-17：租金要看地點和鋪面。基本租金＝鋪面格數（地圖上的 w×h）× 地段 × 行業 × 25 文，再乘鎮上人口 */
+export interface DeedDef { price: number; area: number; spot: number; trade: number; where: string; }
+export const DEED_UNIT = 25;
+export const DEEDS: Record<string, DeedDef> = {
+  seed: { price: 30000, area: 20, spot: 0.95, trade: 1, where: '西街尾' },
+  ranch: { price: 45000, area: 20, spot: 1.05, trade: 1.4, where: '西街' },
+  carpenter: { price: 40000, area: 20, spot: 1.05, trade: 1.25, where: '東街' },
+  tavern: { price: 60000, area: 24, spot: 0.95, trade: 1.75, where: '南街尾' },
+  black: { price: 70000, area: 15, spot: 0.9, trade: 3.5, where: '南街最裡面' },
+  casino: { price: 90000, area: 24, spot: 1.2, trade: 2.2, where: '南街，近廣場' },
+  courtesan: { price: 110000, area: 45, spot: 1.1, trade: 1.6, where: '南街' }
 };
+export const TRADE_NAME: Record<string, string> = { seed: '種子', ranch: '牲口買賣', carpenter: '木工', tavern: '酒菜', black: '黑市', casino: '賭坊', courtesan: '歌樓' };
+export const deedBaseRent = (k: string) => { const d = DEEDS[k]; return Math.round(d.area * d.spot * d.trade * DEED_UNIT / 10) * 10; };
 export const DEED_SAY: Record<string, string> = {
   seed: '以後也請多關照我的種子鋪喔！', ranch: '房東大人～動物們也要叫妳老闆了！', carpenter: '房子是妳的，手藝還是我的。', tavern: '那以後喝酒，房東大人可要常來。',
   black: '……有意思。從今天起，黑街聽妳的。', casino: '哎呀，連莊家都輸給妳了！', courtesan: '台柱們都說，以後新曲子要先彈給東家聽呢。'

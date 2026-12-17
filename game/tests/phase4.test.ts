@@ -5,7 +5,7 @@ import { nextDay } from '../src/core/day';
 import { npc } from '../src/core/people';
 import { buySeed, seedPrice, sellPrice } from '../src/core/shop';
 import { maxEnergy } from '../src/core/farm';
-import { bagFor, buyLot, canStock, setType, shopsMorning, stockItem, stockShop, unstockItem, unstockShop } from '../src/core/business';
+import { bagFor, buyLot, lotRate, canStock, setType, shopsMorning, stockItem, stockShop, unstockItem, unstockShop } from '../src/core/business';
 import {
   blackSell, borrow, buyDeed, buyMeat, clinic, deliverQuest, ensureQuests, haggleEnd, haggleMove, loanMorning, repayLoan, rentMorning, rollDice, startHaggle, townPop
 } from '../src/core/town';
@@ -13,7 +13,7 @@ import { buyDecor, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, m
 import { GOODS } from '../src/data/goods';
 import { DECOR } from '../src/data/nature';
 import { TECH_PROPS } from '../src/data/recipes';
-import { LOTS, SHOP_TYPES, STALLS } from '../src/data/town';
+import { DEEDS, deedBaseRent, LOTS, SHOP_TYPES, STALLS } from '../src/data/town';
 import { buildVillage } from '../src/world/villageMap';
 import { findPath } from '../src/world/path';
 import { SOLID } from '../src/world/types';
@@ -88,7 +88,19 @@ describe('第四段：借錢、地契、開店', () => {
   it('地契要第六章才開；收租看人口', () => {
     const S = G(); expect(buyDeed(S, 'seed')).toBe(false);
     S.story.deeds = 1; expect(buyDeed(S, 'seed')).toBe(true); expect(S.rep).toBe(3);
-    const m = S.money; rentMorning(S); expect(S.money - m).toBe(Math.round(500 * (0.7 + townPop(S) / 500)));
+    const m = S.money; rentMorning(S); expect(S.money - m).toBe(Math.round(deedBaseRent('seed') * (0.7 + townPop(S) / 500)));
+  });
+  it('租金看地點和鋪面：格數跟地圖一樣，貴的地契租金比較高', () => {
+    const V = buildVillage();
+    for (const k of Object.keys(DEEDS)) { const b = V.buildings.find((x) => x.id === k)!; expect(b.w * b.h).toBe(DEEDS[k].area); }
+    const ks = Object.keys(DEEDS).sort((a, b) => DEEDS[a].price - DEEDS[b].price);
+    for (let i = 1; i < ks.length; i++) expect(deedBaseRent(ks[i])).toBeGreaterThan(deedBaseRent(ks[i - 1]));
+  });
+  it('鋪面：越貴客人越多，開對店種多三成', () => {
+    const ids = Object.keys(LOTS).sort((a, b) => LOTS[a].price - LOTS[b].price);
+    for (let i = 1; i < ids.length; i++) expect(LOTS[ids[i]].size * LOTS[ids[i]].spot).toBeGreaterThan(LOTS[ids[i - 1]].size * LOTS[ids[i - 1]].spot);
+    expect(lotRate('lotB', 'snack') / lotRate('lotB', 'curio')).toBeCloseTo(1.3);
+    expect(lotRate('lotD', 'curio') / lotRate('lotB', 'curio')).toBeGreaterThan(1.8);
   });
   it('還欠安家錢不能買鋪面；買了上架，隔天早上賣錢', () => {
     const S = G(); S.debt = 100; expect(buyLot(S, 'lotA')).toContain('安家錢');

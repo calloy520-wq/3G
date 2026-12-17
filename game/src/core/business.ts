@@ -2,7 +2,7 @@ import { shopMult } from './wed';
 /* 自己開店：買鋪面、選店種、定價、上架，早上自動結算；同伴可以當掌櫃 */
 import { CROPS, isCrop } from '../data/crops';
 import { GOODS } from '../data/goods';
-import { LOTS, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, type PriceLine, type ShopType } from '../data/town';
+import { LOT_FIT, LOTS, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, type PriceLine, type ShopType } from '../data/town';
 import { seasonOf } from './calendar';
 import { npc } from './people';
 import { addStat, gainXp, skillLv } from './skills';
@@ -11,6 +11,8 @@ import { hasTech, popRate } from './town';
 import { firstShopOk, lotCredit, storyShopRate } from './story';
 
 export const FRESH_RATE = 1.5;
+/* 鋪面帶來的客人倍率：大小 × 地段 ×（開對店種 1.3） */
+export const lotRate = (id: string, type: string) => { const L = LOTS[id]; return L.size * L.spot * (L.fit.includes(type) ? LOT_FIT : 1); };
 export const shopCap = (id: string) => Math.round(60 * LOTS[id].size);
 export const stockCount = (sh: PlayerShop) => Object.values(sh.stock).reduce((a, b) => a + (b || 0), 0);
 export const canMgr = (S: GameState, id: string) => !!(npc(S, id).joined || npc(S, id).married);
@@ -90,7 +92,7 @@ export function shopsMorning(S: GameState, rand: () => number = Math.random): st
     const sh = S.shops[id], T = SHOP_TYPES[sh.type], P = SHOP_PRICE[sh.price] || SHOP_PRICE.fair;
     if (sh.mgr && !canMgr(S, sh.mgr)) sh.mgr = '';
     const novel = Object.keys(sh.stock).some((k) => k.startsWith('m_') && sh.stock[k] > 0) ? 1.3 : 1;
-    let cust = Math.round(T.base * LOTS[id].size * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S) * storyShopRate(S));
+    let cust = Math.round(T.base * lotRate(id, sh.type) * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S) * storyShopRate(S));
     let keys = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0), sold = 0, income = 0, freshN = 0;
     while (cust > 0 && keys.length) {
       const k = keys[Math.floor(rand() * keys.length)], fr = freshRate(S, k);
