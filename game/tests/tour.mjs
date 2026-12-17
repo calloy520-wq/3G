@@ -113,6 +113,9 @@ async function session(male, design) {
   const who = await G(() => Object.entries(window.__farm.S.npc).filter(([, n]) => n.work === 'fish').map(([k]) => k));
   ok(who.length === 1, '按「去釣魚」有記下來：' + who);
   await G(() => { window.__farm.S.npc.cuiwei.work = 'bug'; document.getElementById('sheet').hidden = true; });
+  const at = await G(() => { const f = window.__farm, S = f.S, m0 = S.map, out = {}; for (const m of ['beach', 'hill', 'village']) { S.map = m; out[m] = f.peopleAll().filter((p) => ['hongling', 'cuiwei'].includes(p.id)).map((p) => p.id + '@' + p.x + ',' + p.y + ':' + f.M.tiles[p.y * f.M.w + p.x]).join(' '); } S.map = m0; return out; });
+  ok(at.beach.startsWith('hongling@') && at.beach.endsWith(':a') && at.hill.startsWith('cuiwei@') && at.hill.endsWith(':g') && !at.village, '釣魚的白天站在海邊、抓蟲的在後山、鎮上沒有：' + JSON.stringify(at));
+  ok(await G(() => window.__farm.whereNow('hongling').includes('海邊') && window.__farm.whereNow('cuiwei').includes('後山')), '「大家現在在哪」寫海邊、後山');
   const before = await G(() => JSON.stringify(window.__farm.S.bag));
   await G(() => window.__farm.sleep(false)); await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/tour-f-morning.png' });

@@ -430,7 +430,7 @@ export class Game implements SideHost {
     if (!slot) return '回家睡了';
     if (spaVisitors(S).includes(id) || (this.inPool() && this.spaWith.includes(id))) return '在妳家溫泉泡湯';
     if (slot === 'evening' && married(S, id)) return '在家裡';
-    if (away(S, id)) return workOf(S, id) === 'fish' ? '去河邊釣魚了（傍晚 5 點回來）' : '上山抓蟲去了（傍晚 5 點回來）';
+    if (away(S, id)) return workOf(S, id) === 'fish' ? '在海邊釣魚（傍晚 5 點回來）' : '在後山抓蟲（傍晚 5 點回來）';
     if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
     const sp = spotOf(S, id, slot);
     if (!sp) return '不在外面';
@@ -799,6 +799,18 @@ export class Game implements SideHost {
     const out: { id: string; x: number; y: number; say?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !away(S, p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
     if (S.map === 'farm') { const seats = this.poolSeats(spa.length); spa.forEach((id, i) => { const st = seats[i]; if (st) out.push({ id, x: st[0], y: st[1], bath: true }); }); }
     out.push(...crewSprites(S), ...handSprites(S));
+    /* 派去釣魚的白天站在海邊水邊、抓蟲的在後山草地（她 12-17：去那裡找得到人，照樣能聊天送禮） */
+    if (S.map === 'beach' || S.map === 'hill') {
+      const M = this.M, want = S.map === 'beach' ? 'fish' : 'bug', who = CAST.map((c) => c.id).filter((id) => away(S, id) && workOf(S, id) === want && !inHand(S, id));
+      if (who.length) {
+        const free: [number, number][] = [];
+        for (let y = 1; y < M.h - 1; y++) for (let x = 3; x < M.w - 2; x++) {
+          const k = y * M.w + x, t = M.tiles[k]; if (M.spots?.[k] || M.warps[k]) continue;
+          if (S.map === 'beach' ? t === 'a' && M.tiles[k + M.w] === 'w' && x % 4 === 2 : t === 'g' && (x * 7 + y * 13) % 29 === 0 && y > 4) free.push([x, y]);
+        }
+        who.forEach((id, i) => { const f = free[(i * 3 + 1) % Math.max(1, free.length)]; if (f && !out.some((o) => o.x === f[0] && o.y === f[1])) out.push({ id, x: f[0], y: f[1] }); });
+      }
+    }
     if (S.map === 'house' && slot === 'evening') {
       const floor: [number, number][] = []; const M = this.M;
       for (let y = 3; y < M.h - 1; y++) for (let x = 1; x < M.w - 1; x++) if (M.tiles[y * M.w + x] === 'F' && (x + y) % 2 === 0) floor.push([x, y]);

@@ -11,7 +11,7 @@ import { isMgr } from './business';
 import type { GameState } from './state';
 import { genderOf } from '../data/looks';
 import { fieldCells, idx } from '../world/farmMap';
-import { BUGS_BY_SEASON, FISH } from '../data/nature';
+import { BUGS_BY_SEASON, FISH, SEA_FISH } from '../data/nature';
 import { seasonOf } from './calendar';
 
 const nm = (id: string) => castOf(id).name;
@@ -187,7 +187,8 @@ export function handHelp(S: GameState, ids: string[], x: number, y: number): { i
 export function outingHaul(S: GameState, id: string, rand: () => number = Math.random): { kind: 'fish' | 'bug'; got: Record<string, number> } | null {
   if (!outing(S, id) || !canWork(S, id)) return null;
   const kind = workOf(S, id) === 'fish' ? 'fish' : 'bug', s = seasonOf(S.day);
-  const pool = kind === 'fish' ? FISH.filter((f) => f.seasons.includes(s) && !f.legend && !f.duck && !f.lv).map((f) => ({ k: f.k, w: f.w }))
+  const sea = SEA_FISH.filter((f) => f.seasons.includes(s) && !f.legend && !f.duck && !f.lv).map((f) => ({ k: f.k, w: f.w }));   /* 去的是海邊，釣海魚；這季沒有海魚才退回河魚 */
+  const pool = kind === 'fish' ? sea.length ? sea : FISH.filter((f) => f.seasons.includes(s) && !f.legend && !f.duck && !f.lv).map((f) => ({ k: f.k, w: f.w }))
     : [...(BUGS_BY_SEASON[s] || []).map((k) => ({ k, w: 4 })), ...(s === 1 ? [{ k: 'bug_firefly', w: 1 }] : [])];
   if (!pool.length) return null;
   const n = Math.max(1, Math.round(crewPts(S, id) / 4)), got: Record<string, number> = {}, total = pool.reduce((a, p) => a + p.w, 0);
@@ -209,7 +210,7 @@ export function crewMorning(S: GameState): string[] {
     if (trip) {
       npc(S, id).used = 0;
       const list = Object.keys(trip.got).map((k) => GOODS[k].name + ' ×' + trip.got[k]).join('、');
-      out.push((trip.kind === 'fish' ? '🎣 ' + nm(id) + '昨天去河邊釣魚，早上提著魚簍回來：' : '🦋 ' + nm(id) + '昨天去抓蟲，早上捧著小竹籠回來：') + list + '，都放進妳的背簍了。');
+      out.push((trip.kind === 'fish' ? '🎣 ' + nm(id) + '昨天去海邊釣魚，早上提著魚簍回來：' : '🦋 ' + nm(id) + '昨天上後山抓蟲，早上捧著小竹籠回來：') + list + '，都放進妳的背簍了。');
       continue;
     }
     const got: Record<TaskKind, number> = { harvest: 0, water: 0, clear: 0 };
