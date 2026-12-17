@@ -38,8 +38,14 @@ async function unsign(env, job) {
 function gw(env, path, init = {}) {
   return fetch(env.GW_URL + path, { ...init, headers: { ...(init.headers || {}), [env.GW_HEADER]: env.GW_TOKEN, 'content-type': 'application/json' } });
 }
+/* 回傳 true＝開著、false＝電腦開著但 ComfyUI 沒開、null＝電腦沒開、'busy'＝沒開而且顯卡在忙別的（練 LoRA），不能去吵它 */
 async function comfyUp(env) {
-  try { const r = await gw(env, '/_ctl/status'); if (!r.ok) return null; return !!(await r.json()).comfy; } catch { return null; }
+  try { const r = await gw(env, '/_ctl/status'); if (!r.ok) return null; const o = await r.json(); return o.comfy ? true : o.busy ? 'busy' : false; } catch { return null; }
+}
+const BUSY = { ok: false, err: 'busy', why: '畫師在忙別的工作（電腦的顯卡正在用），晚點再來' };
+/* 叫電腦開 ComfyUI；閘道說在忙就回 false */
+async function wake(env) {
+  try { const r = await gw(env, '/_ctl/start/comfy', { method: 'POST' }); const o = await r.json().catch(() => ({})); return !(o && o.busy); } catch { return true; }
 }
 /* 每天次數：用 Cache 記（同一個機房內準確、跨機房大概）。回傳 true＝超過了 */
 async function over(req, kind, n = 1) {
@@ -219,8 +225,9 @@ export async function aiDraw(req, env) {
         j = { g, adult, look: t.look, outfit: t.outfit, body: t.body, face: t.face, zh: t.zh, model, want: ['hero'], t: Date.now() };
       }
       const up = await comfyUp(env);
-      if (up === null) return json({ ok: false, err: 'pc', why: '畫師休息中（電腦沒開），外觀先維持原樣' });
-      if (!up) { await gw(env, '/_ctl/start/comfy', { method: 'POST' }).catch(() => {}); return json({ ok: true, state: 'waking', job: await sign(env, j), zh: j.zh }); }
+      if (up === null) return json({ ok: false, err: 'pc', why: '畫師休息中（電腦沒開），晚點再試' });
+      if (up === 'busy') return json(BUSY);
+      if (!up) { if (!(await wake(env))) return json(BUSY); return json({ ok: true, state: 'waking', job: await sign(env, j), zh: j.zh }); }
       await submit(env, j);
       return json({ ok: true, state: 'drawing', job: await sign(env, j), zh: j.zh });
     }
@@ -232,6 +239,7 @@ export async function aiDraw(req, env) {
     }
     if (!j.ids) {   /* 剛叫電腦開 ComfyUI：開好了就送圖 */
       const up = await comfyUp(env); if (up === null) return json({ ok: false, err: 'pc', why: '畫師休息中（電腦沒開）' });
+      if (up === 'busy') return json(BUSY);
       if (!up) return json({ ok: true, state: 'waking', job: u.searchParams.get('job') });
       await submit(env, j); return json({ ok: true, state: 'drawing', job: await sign(env, j) });
     }
