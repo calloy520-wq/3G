@@ -61,7 +61,8 @@ Rules:
 - Only describe what the player wrote; do not invent body-size words they did not write. Keep it under 30 tags total.
 - Refuse (ok:false) anything about children, minors, childlike or very young looks, school uniforms, real people or celebrities, non-consent or violence.
 - ${adult ? 'Adult mode is on (player confirmed 18+): nudity and adult content between adults are allowed if the player asked for it; put such tags in "outfit".' : 'All-ages mode: refuse nudity, underwear-only or sexual content (ok:false).'}
-- If the description is not about appearance or clothing, return ok:false.`;
+- If the description is short or vague (e.g. "黑色美女", "帥氣書生"), do NOT refuse: fill in fitting hair, eye color and an ancient Chinese outfit that match its spirit (colors, mood), but still no body-size words.
+- Only return ok:false for "not about appearance" when it has nothing to do with how a person looks.`;
   const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 300, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
   const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
   const m = raw.match(/\{[\s\S]*\}/); if (!m) return { ok: false, why: '看不懂描述，換個說法試試' };
