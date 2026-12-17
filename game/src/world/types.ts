@@ -2,6 +2,7 @@
 export interface Warp { to: string; x: number; y: number; name: string; }
 export interface Building { id: string; x: number; y: number; w: number; h: number; label: string; img: string; front: { x: number; y: number }; }
 export interface Home { x: number; y: number; w: number; h: number; img: string; }
+export interface Furn { t: string; x: number; y: number; w: number; h: number; }
 export interface MapData {
   id: string; name: string; w: number; h: number; tiles: string[];
   signs: Record<number, string>; warps: Record<number, Warp>;
@@ -11,6 +12,7 @@ export interface MapData {
   spots?: Record<number, string>;                 /* 採集點：格子 → GATHER 種類 */
   deco?: Record<number, number>; decoList?: { k: string; x: number; y: number; sc: number }[];
   entry?: { x: number; y: number };               /* 從別張地圖進來站哪 */
+  furn?: Furn[];                                  /* 屋裡可搬動的家具（床、灶、箱、桌），一件一塊 */
 }
 /* 走不過去的格子 */
 export const SOLID = new Set(['t', 'y', 'P', 'w', 'f', 'H', 'K', 'n', 'L', 'o', 'r', 'Q', 'J',

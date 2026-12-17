@@ -20,7 +20,8 @@ import { FIELD, buildFarm, isField, inHomeLot } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
-import { buildBarn, buildCoop, buildHouse } from './world/interiors';
+import { buildBarn, buildCoop, buildHouse, moveFurn } from './world/interiors';
+const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
 import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View } from './render/draw';
@@ -88,7 +89,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv), coop: buildCoop(), barn: buildBarn(), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
+    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -655,11 +656,28 @@ export class Game implements SideHost {
   placing: string | null = null;
   startPlacing(k: string) {
     this.placing = k;
-    toast(k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+    this.moving = null;
+    toast(k === '__move' ? '點要搬的家具（床、灶、箱子、桌子）' : k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+  }
+  /* 搬家具：先點家具拿起，再點新位置（左上角那格）放下 */
+  moving: number | null = null;
+  moveFurnAt(x: number, y: number) {
+    const S = this.S, M = this.M, L = M.furn || [];
+    if (M.id !== 'house') { this.placing = null; return; }
+    if (this.moving === null) {
+      const i = L.findIndex((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+      if (i < 0) { this.placing = null; toast('那裡沒有家具，結束搬動'); return; }
+      this.moving = i; toast('拿起' + FURN_NAME[L[i].t] + '，點新位置放下（家具的左上角會對齊那格）', 3500); return;
+    }
+    const i = this.moving; this.moving = null; this.placing = null;
+    const next = moveFurn(S.houseLv, L, i, x, y, (cx, cy) => (cx === S.x && cy === S.y) || !!decorAt(S, 'house', cx, cy));
+    if (!next) { toast('放不下（要整塊空地板，不能壓到擺設、人或擋住門口）'); return; }
+    S.furn = next.map(({ t, x, y }) => ({ t, x, y })); this.rebuild(); this.save(); toast('搬好了！');
   }
   placeAt(x: number, y: number) {
     const S = this.S, M = this.M, k = this.placing!, m = M.id as 'house' | 'farm';
     if (M.id !== 'house' && M.id !== 'farm') { this.placing = null; return; }
+    if (k === '__move') { this.moveFurnAt(x, y); return; }
     if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
     const t = M.tiles[y * M.w + x];
     const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !inHomeLot(x, y) && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
