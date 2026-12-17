@@ -71,7 +71,7 @@ export function takeDucks(S: GameState): string {
 export function touchAnimal(S: GameState, a: Animal): string {
   const d = ANIMALS[a.kind];
   if (a.ready) {
-    const prod = a.kind === 'pig' && Math.random() < 0.2 ? 'truffle' : d.product;
+    const prod = a.kind === 'pig' && Math.random() < 0.08 ? 'truffle' : d.product;
     a.ready = false; addItem(S, prod, 1); addStat(S, 'animalGoods');
     return a.kind === 'pig' ? '🐷 ' + a.name + '拱出了' + GOODS[prod].name + '！' : '收到' + GOODS[prod].name + '！';
   }

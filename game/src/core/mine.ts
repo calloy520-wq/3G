@@ -46,7 +46,8 @@ export const lifts = (S: GameState) => { const out = [1]; for (let f = 5; f <= M
 /* 一顆石頭掉什麼：越深越好 */
 function loot(floor: number, big: boolean, roll: number): [string, number] {
   const d = Math.min(1, floor / MINE_MAX), r = roll - (big ? 0.15 : 0) - d * 0.2;
-  if (floor >= 8 && r < 0.05) return ['ore_jade', 1];
+  /* 玉石另外算機率（舊寫法深層大石頭會到四成），最深處大石頭最多 8% */
+  if (floor >= 8 && roll < 0.02 + d * 0.04 + (big ? 0.02 : 0)) return ['ore_jade', 1];
   if (r < 0.22) return ['ore_iron', floor >= 5 ? 2 : 1];
   if (r < 0.45) return ['ore_copper', big ? 2 : 1];
   if (r < 0.62) return ['coal', 1];
@@ -68,8 +69,10 @@ export function mineRock(S: GameState, k: number): { ok: boolean; msg: string } 
 /* 鬆土：用鋤頭挖 */
 function dirtLoot(floor: number, hoe: number, roll: number): [string, number] | ['cash', number] {
   const r = roll - (hoe - 1) * 0.06 - Math.min(1, floor / MINE_MAX) * 0.15;
-  if (floor >= 10 && r < 0.04) return ['ginseng', 1];
-  if (floor >= 6 && r < 0.1) return ['truffle', 1];
+  /* 人參、松露另外算機率（舊寫法鋤頭滿級深層會到四成）：人參最多約 5%、松露最多約 9% */
+  const d = Math.min(1, floor / MINE_MAX), gin = floor >= 10 ? 0.015 + d * 0.02 + (hoe - 1) * 0.005 : 0;
+  if (roll < gin) return ['ginseng', 1];
+  if (floor >= 6 && roll < gin + 0.03 + d * 0.03 + (hoe - 1) * 0.005) return ['truffle', 1];
   if (r < 0.3) return ['cash', 20 + floor * 12];
   if (r < 0.5) return ['ore_copper', 1];
   if (r < 0.62) return ['coal', 1];

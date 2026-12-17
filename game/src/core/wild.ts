@@ -34,7 +34,7 @@ function genBeachFinds(day: number, M: MapData): Record<number, string> {
   for (let i = 0; i < 300 && n < 10; i++) {
     const x = 2 + Math.floor(r() * (M.w - 4)), y = 9 + Math.floor(r() * 8), k = y * M.w + x;
     if (M.tiles[k] !== 'a' || out[k] || M.deco?.[k] !== undefined) continue;
-    const w = r(); out[k] = w < 0.42 ? 'shell' : w < 0.72 ? 'seaweed' : w < 0.93 ? 'starfish' : 'coral'; n++;
+    const w = r(); out[k] = w < 0.42 ? 'shell' : w < 0.72 ? 'seaweed' : w < 0.98 ? 'starfish' : 'coral'; n++;
   }
   return out;
 }
@@ -75,7 +75,9 @@ export function mineVein(S: GameState, M: MapData, k: number): { ok: boolean; ms
   if (n >= 3) return { ok: false, msg: '這條礦脈今天挖空了，明天再來' };
   if (!spend(S, 3)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
   W.mine[k] = n + 1;
-  const r = Math.random() + toolLv(S, 'pick') * 0.03, got = r > 0.93 ? 'ore_jade' : r > 0.74 ? 'ore_iron' : r > 0.46 ? 'ore_copper' : r > 0.3 ? 'coal' : '';
+  /* 稀有度（12-17 她說稀有要真的難拿）：玉石只有 2%，十字鎬每升一級 +0.5%；鎬子加成不再推到玉石 */
+  const jade = Math.random() < 0.02 + toolLv(S, 'pick') * 0.005;
+  const r = Math.min(0.92, Math.random() + toolLv(S, 'pick') * 0.03), got = jade ? 'ore_jade' : r > 0.74 ? 'ore_iron' : r > 0.46 ? 'ore_copper' : r > 0.3 ? 'coal' : '';
   if (got) addItem(S, got, 1); else addItem(S, 'stone', 2);
   return { ok: true, msg: (got ? '挖到' + GOODS[got].name + '！' : '敲下 2 塊石料') + '（這條今天還能挖 ' + (2 - n) + ' 下）' };
 }
@@ -85,6 +87,6 @@ export function pickHerb(S: GameState, M: MapData, k: number): { ok: boolean; ms
   if (!spend(S, 1)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
   W.herb[k] = 1; addItem(S, 'herb', 1); addStat(S, 'forage');
   const mush = Math.random() < 0.45; if (mush) addItem(S, 'mushroom', 1);
-  const root = Math.random() < 0.08; if (root) addItem(S, 'ginseng', 1);
+  const root = Math.random() < 0.03; if (root) addItem(S, 'ginseng', 1);
   return { ok: true, msg: '採到草藥' + (mush ? '，還有一朵香菇' : '') + (root ? '……底下居然挖出一根人參！' : '！') };
 }
