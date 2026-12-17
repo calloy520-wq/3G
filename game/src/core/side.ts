@@ -8,7 +8,7 @@ import { ta } from '../data/cast';
 import { smithOpen } from './craft';
 import { addRep } from './town';
 import { st } from './skills';
-import { joined, married, noWed } from './bonds';
+import { joined, married, oldNoWed } from './bonds';
 import type { GameState } from './state';
 
 const nm = (id: string) => castOf(id).name;
@@ -92,9 +92,9 @@ export function coupleScene(S: GameState, id: string): Scene | null {
 }
 
 /* ---------- 香凝閣：送行 → 最後一曲 → 後樓的閣主 → 家宴 ---------- */
-/* 男主角不能娶沈清弦（男男不能成親），清弦當同伴就算數 */
-const xDone = (S: GameState) => married(S, 'xiangning') || (noWed(S, 'xiangning') && joined(S, 'xiangning'));
-const madamHome = (S: GameState) => married(S, 'madam') || (noWed(S, 'madam') && joined(S, 'madam'));
+/* 舊規則時男主角不能娶沈清弦，清弦當同伴就算數（12-17 起男主角也能娶，舊進度照算） */
+const xDone = (S: GameState) => married(S, 'xiangning') || (oldNoWed(S, 'xiangning') && joined(S, 'xiangning'));
+const madamHome = (S: GameState) => married(S, 'madam') || (oldNoWed(S, 'madam') && joined(S, 'madam'));
 export const madamOpen = (S: GameState) => xDone(S) && married(S, 'lengyue') && married(S, 'meier');
 export function hallScene(S: GameState): string {
   const H = S.hall || {}, x = xDone(S), t = married(S, 'lengyue') && married(S, 'meier');

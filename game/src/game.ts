@@ -67,7 +67,7 @@ import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
-import { COUPLES } from './data/bonds';
+import { COUPLES, PAIR_IMG } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
@@ -832,9 +832,12 @@ export class Game implements SideHost {
     const still = weatherOf(S.day) !== 'sun' || sheetOpen() || talking();
     const now = still ? (this.strollT ||= performance.now()) : (this.strollT = 0, performance.now());
     const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string; pairImg?: string; hide?: boolean; hop?: boolean }));
-    if (slot === 'evening') for (const [a, b] of COUPLES) {
-      const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b);
-      if (A && B && !married(S, a) && !married(S, b)) { B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕'; A.pairImg = 'chibi/pair/' + a + '_' + b + '.webp'; B.hide = true; }
+    /* 情侶（12-17 她要）：兩人在同一張地圖就一起散步、頭上跳愛心；有牽手圖的用牽手圖（原本 4 對只在傍晚），沒有的兩人並排走 */
+    for (const [a, b] of COUPLES) {
+      const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b), img = PAIR_IMG.has(a + '_' + b);
+      if (!A || !B || married(S, a) || married(S, b) || (img && slot !== 'evening')) continue;
+      B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕';
+      if (img) { A.pairImg = 'chibi/pair/' + a + '_' + b + '.webp'; B.hide = true; } else B.say = '💕';
     }
     const base0: Record<string, { x: number; y: number }> = {}; for (const p of out) base0[p.id] = { x: p.x, y: p.y };
     for (const p of out) {

@@ -1,5 +1,5 @@
 /* 同伴與成親：邀請、求婚（一對的要一起娶）、農場幫手做事、成親後的每天早上 */
-import { COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, JOIN, JOIN_AFF, LOVE_DAILY, LOVE_MISS, LOVE_PAIR, RING_PRICE, SHOPKEEPERS, WED, WED_AFF, type WorkMode } from '../data/bonds';
+import { ALL_COUPLES, COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, JOIN, JOIN_AFF, LOVE_DAILY, LOVE_MISS, LOVE_PAIR, RING_PRICE, SHOPKEEPERS, WED, WED_AFF, type WorkMode } from '../data/bonds';
 import { GOODS } from '../data/goods';
 import { CAST, ta } from '../data/cast';
 import { DEBRIS, addItem, cropYield, isRipe } from './farm';
@@ -84,14 +84,14 @@ export function wedNeed(S: GameState, id: string): boolean {
     default: return false;
   }
 }
-/* 婚配規則（她 12-17）：男主角不能和男生成親；男女、女女、女男都可以 */
+/* 婚配規則：12-17 她改成男女主角都能跟任何人成親（原本男主角不能和男生成親）。
+   oldNoWed＝舊規則，只留給香凝閣劇情：舊存檔裡男主角把清弦、晚舟邀成同伴就算數的進度不能斷 */
 export const maleLead = (S: GameState) => genderOf(S.look) === 'm';
-export const noWed = (S: GameState, id: string) => maleLead(S) && !!castOf(id).male;
+export const oldNoWed = (S: GameState, id: string) => maleLead(S) && !!castOf(id).male;
 /* 一個人能不能娶：好感 100、條件、同心結；原本一對的要等兩人都準備好一起娶 */
 export function canWed(S: GameState, id: string): { ok: boolean; why: string; couple: boolean } {
   const N = npc(S, id), p = partnerOf(id);
   if (!WED[id] || N.married) return { ok: false, why: '', couple: false };
-  if (noWed(S, id)) return { ok: false, why: '男主角不能和男生成親（可以邀請當同伴）', couple: false };
   const couple = !!p && !married(S, p);
   const whos = couple ? [id, p] : [id];
   for (const w of whos) {
@@ -111,7 +111,7 @@ export function propose(S: GameState, id: string): { lines: { who: string; t: st
     for (const w of [id, p]) { const N = npc(S, w); N.married = true; N.wedDay = S.day; } memoNote(S, '和' + castOf(id).name + '、' + castOf(p).name + '成親');
     const vows: [string, string][] = COUPLE_VOWS[key] || [[id, WED[id].yes], [p, WED[p].yes]];
     return {
-      lines: [{ who: 'narr', title: '雙喜臨門', t: nm(id) + '與' + nm(p) }, ...vows.map(([who, t]) => ({ who, t })), { who: 'narr', t: '紅燭點了兩對。鎮上的人擠滿院子，說頭一回見到兩位新娘一起進門。' }],
+      lines: [{ who: 'narr', title: '雙喜臨門', t: nm(id) + '與' + nm(p) }, ...vows.map(([who, t]) => ({ who, t })), { who: 'narr', t: '紅燭點了兩對。鎮上的人擠滿院子，說頭一回見到兩位新人一起進門。' }],
       text: nm(id) + '和' + nm(p) + '一起搬進妳家了。\n婚後加成：' + WED[id].bonus + '；' + WED[p].bonus + '。\n兩人一起：' + info.bonus + '。'
     };
   }
@@ -238,12 +238,15 @@ export function wedMorning(S: GameState, passedOut: boolean, rand: () => number 
   if (married(S, 'carpenter')) { addItem(S, 'wood', 3); addItem(S, 'stone', 2); out.push('🪚 公輸妍送來木料 3、石料 2。'); }
   if (married(S, 'xiangning') && !passedOut) { S.energy = Math.max(S.energy, 150); out.push('🎵 沈清弦昨晚彈了一夜琴，妳睡得很沉（體力至少 150）。'); }
   if (married(S, 'madam')) { S.energy += 30; out.push('🪭 清弦、媚兒、冷月一早回閣裡表演，溫晚舟看完才放他們回家（體力 +30）。'); }
-  for (const c of COUPLES) {
+  for (const c of ALL_COUPLES) {   /* 舊存檔已經雙人成親的（一般版拿掉的那 4 對）加成照給 */
     if (!married(S, c[0]) || !married(S, c[1])) continue;
     const k = c.join('+'), two = nm(c[0]) + '和' + nm(c[1]);
     if (k === 'smith+carpenter') { addItem(S, 'ore_copper', 1); addItem(S, 'wood', 2); addItem(S, 'stone', 2); out.push(two + '一早送來銅礦 1、木料 2、石料 2。'); }
     if (k === 'lengyue+meier') { S.energy += 20; out.push(two + '在院子裡為妳跳了一支舞（體力 +20）。'); }
     if (k === 'tavern+casino') { S.money += 1000; out.push(two + '把兩間鋪子的分紅交給妳：1 貫。'); }
+    if (k === 'smith+scar') { addItem(S, 'ore_iron', 1); addItem(S, 'coal', 2); out.push(two + '一早送來鐵礦 1、煤炭 2。'); }
+    if (k === 'casino+ranch') { addItem(S, 'egg', 2); addItem(S, 'milk', 1); S.money += 500; out.push(two + '送來雞蛋 2、牛奶 1，還有骰坊分紅 500 文。'); }
+    if (k === 'black+xiaotao') { addItem(S, 'h_bun', 2); S.money += 300; out.push(two + '一早送來菜包子 2，還有黑街收來的 300 文。'); }
     if (k === 'doctor+cuiwei') { addItem(S, 'herb', 2); addItem(S, 'mushroom', 1); out.push(two + '從後山帶回草藥 2、香菇 1。'); }
   }
   out.push(...loveDaily(S, rand));

@@ -1,7 +1,7 @@
 import type { CharTalk } from './types';
 
 /* 白芷：醫館大夫。平常輕聲細語，句尾「喔」「耶」「呀」；看到人不愛惜身體就變兇、用命令句；害羞時話說一半改口。
-   和林翠微是相愛多年的戀人。 */
+   和林翠微是多年的好朋友。 */
 export const doctor: CharTalk = {
   call: { new: '姑娘', friend: '{名}', close: '{名}', lover: '{名}' },
   intro: [

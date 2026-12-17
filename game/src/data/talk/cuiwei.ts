@@ -1,7 +1,7 @@
 import type { CharTalk } from './types';
 
 /* 林翠微：後山獵戶。說話輕快、想到什麼說什麼，驚嘆號多，「嘿嘿」「走走走」「喔！」；講到吃的和小動物越講越快。
-   和白芷是相愛多年的戀人，叫她「阿芷」。 */
+   和白芷是多年的好朋友，叫她「阿芷」。 */
 export const cuiwei: CharTalk = {
   call: { new: '{名}', friend: '{名}', close: '{名}', lover: '{名}' },
   intro: [

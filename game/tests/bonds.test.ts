@@ -42,29 +42,37 @@ describe('求婚', () => {
     S.rep = 0; const q = ensureQuests(S)[0]; S.bag[q.k] = q.n; const before = S.money; deliverQuest(S, 0);
     expect(S.money - before).toBe(Math.round(q.reward * 1.5)); expect(S.rep).toBe(2);   // 聲望加倍
   });
-  it('男主角不能和男生成親，其他組合都可以', () => {
+  it('男主角也能和男生成親（12-17 她改）', () => {
     const S = newGame('a', 'male_m1', 1);
     aff(S, 'mayor', 100); S.rep = 15; S.ring = 1;
-    expect(canWed(S, 'mayor').ok).toBe(false); expect(canWed(S, 'mayor').why).toContain('男主角');
-    aff(S, 'doctor', 100); expect(canWed(S, 'doctor').why).not.toContain('男主角');
+    expect(canWed(S, 'mayor').ok).toBe(true);
   });
-  it('原本一對的要一起娶', () => {
+  it('情侶要一起娶（一般版 3 對：鐵英＋三郎、玲瓏＋牧歌、影七＋小松）', () => {
+    expect(COUPLES).toEqual([['smith', 'scar'], ['casino', 'ranch'], ['black', 'xiaotao']]);
     const S = newGame('a', 'player', 1);
-    S.ring = 1; S.houseLv = 2; S.smithQ = 99; S.rep = 10;
-    aff(S, 'carpenter', 100); aff(S, 'smith', 80);
-    expect(canWed(S, 'carpenter').ok).toBe(false); expect(canWed(S, 'carpenter').couple).toBe(true);
-    aff(S, 'smith', 100); expect(canWed(S, 'carpenter').ok).toBe(true);
-    const r = propose(S, 'carpenter')!; expect(r.lines[0].title).toBe('雙喜臨門');
-    expect(npc(S, 'smith').married && npc(S, 'carpenter').married).toBe(true);
-    const L = wedMorning(S, false, () => 0.99); expect(L.join('')).toContain('銅礦 1、木料 2');
+    S.ring = 1; S.smithQ = 99; S.rep = 10; S.story.guards = 1;
+    aff(S, 'scar', 100); aff(S, 'smith', 80);
+    expect(canWed(S, 'scar').ok).toBe(false); expect(canWed(S, 'scar').couple).toBe(true);
+    aff(S, 'smith', 100); expect(canWed(S, 'scar').ok).toBe(true);
+    const r = propose(S, 'scar')!; expect(r.lines[0].title).toBe('雙喜臨門'); expect(r.lines.some((l) => l.t.includes('兩位新人'))).toBe(true);
+    expect(npc(S, 'smith').married && npc(S, 'scar').married).toBe(true);
+    const L = wedMorning(S, false, () => 0.99); expect(L.join('')).toContain('鐵礦 1、煤炭 2');
+  });
+  it('原本 4 對拆開後各自單身；舊存檔已雙人成親的加成照給', () => {
+    const S = newGame('a', 'player', 1);
+    S.ring = 1; S.houseLv = 2; aff(S, 'carpenter', 100);
+    expect(canWed(S, 'carpenter').couple).toBe(false); expect(canWed(S, 'carpenter').ok).toBe(true);
+    npc(S, 'tavern').married = true; npc(S, 'casino').married = true;
+    const before = S.money; const L = wedMorning(S, false, () => 0.99);
+    expect(L.join('')).toContain('分紅'); expect(S.money).toBeGreaterThan(before);
   });
   it('香凝閣的姑娘要看完心事、送過每樣最喜歡的', () => {
     const S = newGame('a', 'player', 1), id = 'xiaotao';
+    npc(S, 'black').married = true;   // 另一半已經娶了，就能單獨娶
     aff(S, id, 100); S.ring = 1; expect(heartWed(S, id)).toBe(false);
     npc(S, id).seen.push(...TALK[id].events.map((e) => e.id));
     for (const k of TALK[id].gifts.love) { S.bag[k] = 1; npc(S, id).giftDay = 0; give(S, id, k); }
     expect(heartWed(S, id)).toBe(true); expect(canWed(S, id).ok).toBe(true);
-    for (const c of COUPLES) expect(c).not.toContain(id);
   });
 });
 

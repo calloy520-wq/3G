@@ -1,7 +1,7 @@
 import type { CharTalk } from './types';
 
 /* 蘇媚兒：香凝閣台柱舞姬。自稱「人家」，甜、黏、愛撒嬌、愛捉弄人，尾音拖長；腳上的鈴鐺是冷月送的；
-   散場後總找藉口留人，不承認是捨不得人走。和冷月是一對，叫她「月兒」。 */
+   散場後總找藉口留人，不承認是捨不得人走。和冷月是最要好的朋友，叫她「月兒」。 */
 export const meier: CharTalk = {
   call: { new: '姑娘', friend: '{名}', close: '{名}', lover: '{名}' },
   intro: [

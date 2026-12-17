@@ -9,11 +9,13 @@ const MALE = /燕長纓|長纓|司徒霽|程硯之|硯之|沈清弦|清弦|小�
 const files: string[] = [];
 (function walk(d: string) { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.ts')) files.push(p); } })(join(import.meta.dirname, '../src'));
 
+/* 一般版才有的 3 對情侶資料（全女版用不到）不檢查 */
+const ONLY_M = new Set(['smith+scar', 'casino+ranch', 'black+xiaotao']);
 function strings(v: unknown, out: string[], seen = new Set<unknown>()) {
   if (typeof v === 'string') { out.push(v); return; }
   if (!v || typeof v !== 'object' || seen.has(v)) return;
   seen.add(v);
-  for (const x of Object.values(v)) strings(x, out, seen);
+  for (const [k, x] of Object.entries(v)) if (!ONLY_M.has(k)) strings(x, out, seen);
 }
 
 describe('全女版', () => {
@@ -31,6 +33,8 @@ describe('全女版', () => {
     it('20 位都是女生，所有資料字串沒有男生版名字', async () => {
       const { CAST, ta } = await import('../src/data/cast');
       expect(CAST.every((c) => !c.male)).toBe(true);
+      const { COUPLES } = await import('../src/data/bonds');
+      expect(COUPLES.map((c) => c.join('+'))).toEqual(['smith+carpenter', 'lengyue+meier', 'tavern+casino', 'doctor+cuiwei']);
       expect(CAST.find((c) => c.id === 'hongling')!.name).toBe('燕紅綾');
       expect(ta('scar')).toBe('她');
       const mods = import.meta.glob('../src/data/**/*.ts');

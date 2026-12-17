@@ -1,3 +1,4 @@
+import { FEM } from '../core/allf';
 /* 同伴與成親（照舊版 CAST.join／wed 搬過來）：
    好感 40 以上＋條件 → 邀請當同伴（有空來農場幫忙）；好感 100＋條件＋同心結 → 求婚。每個人的條件和婚後加成都不一樣。
    條件寫在 core/bonds.ts（要看存檔），這裡只放文字。 */
@@ -64,15 +65,28 @@ export const WED: Record<string, WedInfo> = {
 /* 香凝閣的姑娘不收解約金，要證明真心（2026-11-30 她定的） */
 export const HEART_WED = ['xiangning', 'meier', 'lengyue', 'xiaotao'];
 
-/* 原本就是一對的戀人：要娶就兩個一起娶 */
-export const COUPLES: [string, string][] = [['smith', 'carpenter'], ['lengyue', 'meier'], ['tavern', 'casino'], ['doctor', 'cuiwei']];
+/* 原本就是一對的戀人：要娶就兩個一起娶。
+   12-17 她定：一般版拿掉 4 對女女 CP，改成 3 對（鐵英＋三郎、玲瓏＋牧歌、影七＋小松）；全女版（設定開關）照原本 4 對。
+   已經雙人成親的舊存檔：兩人照樣是配偶，「兩人一起」的加成也照給（ALL_COUPLES）。 */
+export const OLD_COUPLES: [string, string][] = [['smith', 'carpenter'], ['lengyue', 'meier'], ['tavern', 'casino'], ['doctor', 'cuiwei']];
+export const NEW_COUPLES: [string, string][] = [['smith', 'scar'], ['casino', 'ranch'], ['black', 'xiaotao']];
+export const COUPLES: [string, string][] = FEM ? OLD_COUPLES : NEW_COUPLES;
+export const ALL_COUPLES: [string, string][] = [...OLD_COUPLES, ...NEW_COUPLES];
+/* 有兩人牽手圖的（chibi/pair/）；沒有的就兩人並排走 */
+export const PAIR_IMG = new Set(OLD_COUPLES.map((c) => c.join('_')));
 export const COUPLE_INFO: Record<string, { name: string; bonus: string }> = {
+  'smith+scar': { name: '鐵與鏢', bonus: '每天早上一起送妳鐵礦 1、煤炭 2' },
+  'casino+ranch': { name: '骰子與牧場', bonus: '每天早上送妳雞蛋 2、牛奶 1，外加骰坊分紅 500 文' },
+  'black+xiaotao': { name: '兜帽與小冊子', bonus: '每天早上送妳菜包子 2，外加黑街收來的 300 文' },
   'smith+carpenter': { name: '工匠搭檔', bonus: '每天早上一起送妳銅礦 1、木料 2、石料 2' },
   'lengyue+meier': { name: '劍舞雙姝', bonus: '每天早上為妳跳一支舞（體力 +20）' },
   'tavern+casino': { name: '酒骰戀人', bonus: '兩間鋪子每天分紅 1 貫' },
   'doctor+cuiwei': { name: '醫館與獵弓', bonus: '每天早上送妳草藥 2、香菇 1' }
 };
 export const COUPLE_VOWS: Record<string, [string, string][]> = {
+  'smith+scar': [['smith', '哈哈！三郎，聽到沒？妹子要我們兩個！往後我打鐵、你護院，這個家誰也別想欺負！'], ['scar', '……老、老子沒哭，是爐火燻的。……好。往後妳們兩個，老子護一輩子。']],
+  'casino+ranch': [['ranch', '好耶好耶！玲瓏，我們有家了！……喂喂，妳幫我算算，這是不是我這輩子最划算的一筆？'], ['casino', '這一局呀，是我們兩個一起押妳。……牧歌，這回你可別又算錯了喲～']],
+  'black+xiaotao': [['xiaotao', '小、小松真的可以嗎？……和影七哥一起？嗚……小松覺得，今天就是最好的一天！'], ['black', '……（他把兜帽放了下來）嗯。往後三個人，一起吃飯。']],
   'smith+carpenter': [['smith', '哈哈！這回我們真的成一家了！妍兒，妹子——往後我替妳們倆打一輩子的鐵！'], ['carpenter', '……那我就替我們三個，蓋一輩子的房子。長凳我早就做好了，三個人坐剛剛好。']],
   'lengyue+meier': [['meier', '嗚……人家以後要跳給妳們兩個看一輩子嘛！月兒，妳也說句話呀～'], ['lengyue', '……嗯。（她別過臉，耳根紅了）往後我的劍，只為妳們兩個舞。']],
   'tavern+casino': [['tavern', '呵……四年了，原來是在等妳來湊成一桌。好，我嫁。'], ['casino', '這一把，我跟如煙一起押妳。……這輩子都不下桌了。']],

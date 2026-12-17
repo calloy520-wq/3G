@@ -1,7 +1,7 @@
 import type { CharTalk } from './types';
 
 /* 冷月：香凝閣劍舞，以前是劍客。話很少很冷，多半三五個字；不說甜話，用動作表示（擋在前面、遞東西、收劍）；
-   害羞時不看人。和蘇媚兒是一對，叫她「媚兒」。 */
+   害羞時不看人。和蘇媚兒是最要好的朋友，叫她「媚兒」。 */
 export const lengyue: CharTalk = {
   call: { new: '妳', friend: '妳', close: '{名}', lover: '{名}' },
   intro: [

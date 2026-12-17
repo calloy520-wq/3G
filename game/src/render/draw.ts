@@ -430,7 +430,8 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
   ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(P.name).width + 10;
   ctx.fillStyle = 'rgba(255,248,232,.88)'; ctx.fillRect(cx - lw / 2, by - TS * 1.7 - 14, lw, 16);
   ctx.fillStyle = '#5a3a22'; ctx.fillText(P.name, cx, by - TS * 1.7 - 2);
-  if (P.say) { const say = gx(P.say); ctx.font = '13px sans-serif'; const sw = ctx.measureText(say).width + 14; ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(cx - sw / 2, by - TS * 1.7 - 38, sw, 20); ctx.fillStyle = '#5a3a22'; ctx.fillText(say, cx, by - TS * 1.7 - 23); }
+  if (P.say === '💕') { ctx.font = '16px sans-serif'; ctx.fillText('💕', cx, by - TS * 1.7 - 22 - Math.abs(Math.sin(now * 4 + P.x)) * 8); }   /* 情侶頭上的愛心一跳一跳 */
+  else if (P.say) { const say = gx(P.say); ctx.font = '13px sans-serif'; const sw = ctx.measureText(say).width + 14; ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(cx - sw / 2, by - TS * 1.7 - 38, sw, 20); ctx.fillStyle = '#5a3a22'; ctx.fillText(say, cx, by - TS * 1.7 - 23); }
   if (P.mark) { ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#e0a020'; ctx.fillText('！', cx + lw / 2 + 6, by - TS * 1.7 + 2 + Math.sin(now * 5) * 2); }
   ctx.textAlign = 'left';
 }
