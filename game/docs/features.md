@@ -601,9 +601,13 @@
 - 對話框（立繪、名字、選項）：`ui/dialog.ts`。提示泡泡、底部面板、金色橫幅：`ui/ui.ts`。
 - 地圖：農場 `world/farmMap.ts`（60×42）、桃源鎮 `world/villageMap.ts`（58×30）、後山與海邊 `world/wildMaps.ts`、屋內 `world/interiors.ts`。
 
-### AI 多聊幾句（只有測試網址）
-- 白芷聊完多一個「💬 多聊幾句」，用 Cloudflare Workers AI。正式網址沒有，離線時按鈕不出現。
-- 檔案：`scenes/aichat.ts`、`scripts/ai-chat.mjs`。
+### AI 聊天：多聊幾句／說悄悄話（20 位角色）
+- 任何角色聊完寫好的台詞，最後一句下面多「💬 多聊幾句」（全年齡，往色色帶會害羞岔開）；成人模式開著再多「💗 說悄悄話」（可露骨，底線不寫未成年、幼態、強迫）。離線或伺服器沒回應時按鈕不出現。
+- 模型 Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`（一定要 `enable_thinking:false`），免費額度每天 1 萬 Neuron 全部玩家共用，台灣早上 8 點歸零，用完顯示「今天的聊天額度用完了」。實測一句約 1 秒、6～10 點，一天約 1,000 句。每句下面小字顯示秒數和點數。
+- 人設：部署時 `scripts/ai-chars.mjs` 從 `data/cast.ts`（名字、身分、男女）和各 talk 檔開頭註解＋日常台詞抽出來，改台詞就跟著變。玩家男女、角色怎麼叫玩家（call 表）、好感、同伴、牽手、成親與配偶、季節天氣節慶地點、主線進度都帶進提示；男主角時回話經 `gx` 換稱呼。
+- 世界書 `scripts/ai-lore.mjs`：聊天提到關鍵字（縣令、錢莊、錢家、黃金樓、地契、穿越、溫泉、香凝閣、情侶…）或其他角色名字才帶入，最多 4 條。改劇情時要對一下。
+- 記憶存在存檔 `npc[id].ai`（全年齡）／`npc[id].aix`（悄悄話），各留最近 6 句＋回憶筆記（150 字內）；每聊 10 句背景濃縮一次。兩邊分開，全年齡看不到悄悄話。
+- 檔案：`scenes/aichat.ts`、`scripts/ai-chat.mjs`、`scripts/ai-chars.mjs`、`scripts/ai-lore.mjs`；`embed-deploy.mjs` 把三者貼進 worker（測試、正式都接）。
 
 ### 測試與部署
 - 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。按鈕巡邏在 `tests/buttons.mjs`，新功能巡邏（裁縫台用假畫師、男主角、同伴釣魚抓蟲）在 `tests/tour.mjs`，兩年長跑在 `tests/soak.test.ts`。

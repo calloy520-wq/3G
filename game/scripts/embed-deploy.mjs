@@ -5,9 +5,11 @@
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { buildChars } from './ai-chars.mjs';
+import { LORE } from './ai-lore.mjs';
 
 const name = process.argv[2] || '3g-farm-test';
-const AI = name === '3g-farm-test';   /* 「多聊幾句」AI 只接在測試網址（她 12-16：先試白芷） */
+const AI = true;   /* 「多聊幾句」AI 聊天：12-17 她要 20 位都接、測過上正式 */
 const OUT = '.embed';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
 cpSync('dist', join(OUT, 'site'), { recursive: true });
@@ -15,7 +17,7 @@ const files = [];
 (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative(join(OUT, 'site'), p)); } })(join(OUT, 'site'));
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', webm: 'video/webm', json: 'application/json', webmanifest: 'application/manifest+json' };
 const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
-if (AI) lines.push(readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
+if (AI) lines.push('const AI_CHARS = ' + JSON.stringify(buildChars()) + ';', 'const LORE = ' + JSON.stringify(LORE) + ';', readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
 lines.push(readFileSync('scripts/draw.mjs', 'utf8').replace(/^export /m, ''));   /* 裁縫台當場畫（她 12-17：測試和正式都開；機密 GW_URL／GW_HEADER／GW_TOKEN 放在 Cloudflare） */
 lines.push('const F = {' + files.map((f, i) => `${JSON.stringify('/' + f)}: f${i}`).join(',') + '};');
 lines.push('const T = ' + JSON.stringify(TYPES) + ';');
