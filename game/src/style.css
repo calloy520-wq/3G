@@ -32,7 +32,8 @@ h3 { margin: 12px 0 4px; font-size: 16px; }
 #reel .prog i { display: block; height: 100%; background: #4f9a3e; }
 @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
 #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
-#sheet[hidden], #title[hidden], #hud[hidden], #bar[hidden], #talk[hidden], #goal[hidden] { display: none; }
+#sheet[hidden].hold { display: flex; pointer-events: none; }
+#sheet[hidden]:not(.hold), #title[hidden], #hud[hidden], #bar[hidden], #talk[hidden], #goal[hidden] { display: none; }
 #sheet .card { width: min(520px, 100%); max-height: 82vh; overflow: auto; background: #fff8e8; border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 #sheet h2 { margin: 0 0 10px; font-size: 18px; }
 #sheet .body { font-size: 15px; line-height: 1.6; white-space: pre-line; }

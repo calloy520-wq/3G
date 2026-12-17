@@ -7,6 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "play": "node tests/play.mjs",
+    "buttons": "node tests/buttons.mjs",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {

@@ -10,9 +10,14 @@ export function toast(text: string, ms = 2200) {
 
 export interface SheetBtn { text: string; cls?: string; onClick?: () => void | boolean; }
 let onClose: (() => void) | null = null;
+/* 按鈕常常「關掉面板 → 下一刻開新的」：關的時候畫面先留 80 毫秒（點不到），
+   這期間又打開就無縫換內容，不會閃一下；同一個面板重開時捲動位置不跳回最上面 */
+let lastTitle = '', holdTimer = 0;
 
 export function sheet(title: string, body: string | HTMLElement, btns: SheetBtn[] = [{ text: '好' }], closed?: () => void) {
-  const s = $('sheet');
+  const s = $('sheet'), card = s.querySelector('.card') as HTMLElement;
+  const shown = !s.hidden || s.classList.contains('hold');
+  const keep = shown && title === lastTitle ? card.scrollTop : 0;
   s.querySelector('h2')!.textContent = title;
   const b = s.querySelector('.body') as HTMLElement;
   b.innerHTML = ''; if (typeof body === 'string') b.textContent = body; else b.appendChild(body);
@@ -23,11 +28,15 @@ export function sheet(title: string, body: string | HTMLElement, btns: SheetBtn[
     bb.appendChild(el);
   }
   onClose = closed || null;
-  s.hidden = false;
+  clearTimeout(holdTimer); s.classList.remove('hold');
+  s.hidden = false; lastTitle = title;
+  card.scrollTop = keep;
 }
 export function closeSheet() {
   const s = $('sheet'); if (s.hidden) return;
-  s.hidden = true; const f = onClose; onClose = null; f?.();
+  s.hidden = true;
+  s.classList.add('hold'); clearTimeout(holdTimer); holdTimer = window.setTimeout(() => s.classList.remove('hold'), 80);
+  const f = onClose; onClose = null; f?.();
 }
 export const sheetOpen = () => !$('sheet').hidden;
 
