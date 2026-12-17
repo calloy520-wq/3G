@@ -26,7 +26,7 @@ export const meier: CharTalk = {
     { t: '清弦哥昨晚又半夜寫曲子了，早上還跟大家說是古曲。人家忍笑忍得好辛苦～', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
     { t: '散場了……大家一下子都走光了。{稱}，妳再陪人家坐一下，好不好？', stage: ['close', 'lover'], slot: ['evening'] },
     { t: '……人家今天不想鬧妳。就這樣靠一下就好。', stage: ['close', 'lover'], mood: 'shy' },
-    { t: '人家今天只跳給妳一個人看喔～其他人要看？叫她們去排隊啦！', stage: ['lover'], mood: 'laugh' },
+    { t: '人家今天只跳給妳一個人看喔～其他人要看？叫他們去排隊啦！', stage: ['lover'], mood: 'laugh' },
     { t: '{稱}～抱一下嘛。田裡的事等一下再做，菜又不會跑掉～', stage: ['lover'], mood: 'smile' }
   ],
   again: ['嗯～？還有事嗎？', '再陪人家聊一下嘛～', '不准走喔，人家還沒說完。', '嘻嘻，又來找人家啦？'],

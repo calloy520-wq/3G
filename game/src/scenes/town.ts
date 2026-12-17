@@ -348,7 +348,7 @@ export function research(g: TownHost) {
   live('📒 穿越者筆記', (body, redraw) => {
     const tabs = h('div', { class: 'modes two' }, ...([['dish', '🍳 現代料理'], ['tech', '⚙️ 發明']] as const).map(([k, t]) => { const b = btn(t, () => { researchTab = k; redraw(); }); if (researchTab === k) b.className = 'main'; return b; }));
     body.append(tabs);
-    const info = ('現代的記憶，光靠妳一個人做不出來，要找懂行的熟人一起試。條件三個：認識她、跟她夠熟（好感）、付研究費' + (researchTab === 'tech' ? '，有些還要材料' : '') + '。做成了她也會更喜歡妳。' + (researchTab === 'dish' ? '學會的料理到「選單 → 合成書」做。' : '發明做成就一直有效。'));
+    const info = ('現代的記憶，光靠妳一個人做不出來，要找懂行的熟人一起試。條件三個：認識對方、跟對方夠熟（好感）、付研究費' + (researchTab === 'tech' ? '，有些還要材料' : '') + '。做成了她也會更喜歡妳。' + (researchTab === 'dish' ? '學會的料理到「選單 → 合成書」做。' : '發明做成就一直有效。'));
     type Ent = { name: string; ic: HTMLElement | string; by: string; ok: boolean; met: boolean; done: boolean; checks: [boolean, string][]; info: string; go: () => void; doneSub: string };
     const ents: Ent[] = researchTab === 'dish' ? Object.keys(RECIPES).map((k) => {
       const r = RECIPES[k], st = npc(S, r.by);

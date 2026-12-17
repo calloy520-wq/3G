@@ -1,3 +1,4 @@
+import { isMale } from '../core/gender';
 /* 裁縫台・自己設計（她 12-17：跟舊版一樣打字 → AI 轉提示詞 → 她電腦當場畫立繪＋Q 版）。
    伺服器在 scripts/draw.mjs；電腦沒開就說畫師休息中，外觀維持原樣。第一次免費，之後每次 1 匹萬能布料（畫好才扣）。
    成人模式打開時立繪可以畫成人內容；Q 版一律穿衣服；不畫未成年／幼態、強迫、真人（伺服器擋）。 */
@@ -43,7 +44,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function tailor(g: Host) {
   const S = g.S, free = !S.me?.made, cloth = S.bag.cloth || 0;
-  const ta = h('textarea', { maxlength: '120', rows: '4', placeholder: '例如：及腰的淡金色長髮、紅色眼睛，穿月白色長裙，繡著藍色蝴蝶' }) as HTMLTextAreaElement;
+  const ta = h('textarea', { maxlength: '120', rows: '4', placeholder: isMale() ? '例如：黑色短髮束成小馬尾、琥珀色眼睛，穿深藍色俠客勁裝，腰繫紅色腰帶' : '例如：及腰的淡金色長髮、紅色眼睛，穿月白色長裙，繡著藍色蝴蝶' }) as HTMLTextAreaElement;
   if (S.me?.text) ta.value = S.me.text;
   const msg = h('p', { class: 'pr' }, free ? '第一次免費。' : '每畫一次用 1 匹萬能布料（手上 ' + cloth + ' 匹，畫好才扣）。');
   const body = h('div', {}, h('p', {}, '用中文寫妳想要的長相和穿著，畫師會照著畫出妳的立繪和 Q 版（約半分鐘到一分鐘）。'), ta, msg,

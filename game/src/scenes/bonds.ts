@@ -53,7 +53,7 @@ export function familyPanel(g: TownHost) {
   const S = g.S;
   const sp = spouses(S), crew = Object.keys(S.npc).filter((id) => (S.npc[id].joined || S.npc[id].married) && JOIN[id]);
   const body = h('div');
-  body.append(qhead('同伴與成親', '好感 ' + JOIN_AFF + ' 以上可以邀請當同伴（有空來農場幫忙）；好感 ' + WED_AFF + '、各自的條件、一個同心結（香凝閣 ' + RING_PRICE + ' 文）就能求婚。和她聊天時點「💞 關係」看條件。'));
+  body.append(qhead('同伴與成親', '好感 ' + JOIN_AFF + ' 以上可以邀請當同伴（有空來農場幫忙）；好感 ' + WED_AFF + '、各自的條件、一個同心結（香凝閣 ' + RING_PRICE + ' 文）就能求婚。和對方聊天時點「💞 關係」看條件。'));
   if (sp.length) body.append(h('h3', {}, '💍 伴侶'), h('p', {}, sp.map((id) => nm(id) + '：' + WED[id].bonus).join('\n')));
   if (crew.length) {
     body.append(h('h3', {}, '🧑‍🌾 同伴的工作'));

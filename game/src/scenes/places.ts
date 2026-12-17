@@ -97,7 +97,7 @@ export function live(title: string, draw: (body: HTMLElement, redraw: () => void
 export function buyBlock(g: Host, shop: string, body: HTMLElement, redraw: () => void) {
   const S = g.S, list = buyerGoods(S, shop);
   body.append(h('h3', {}, '收購'), h('p', { class: 'pr' }, '收' + BUYERS[shop].map((k) => KIND_NAME[k]).join('、') + '，當場付錢。'));
-  if (!list.length) { body.append(h('p', { class: 'pr' }, '背簍裡沒有她收的東西。')); return; }
+  if (!list.length) { body.append(h('p', { class: 'pr' }, '背簍裡沒有這家收的東西。')); return; }
   body.append(btn('全部賣掉', () => { const r = sellAll(S, shop); toast(r.n ? '賣了 ' + r.n + ' 件，' + moneyText(r.got) : '都設定要留著'); g.updateHud(); redraw(); }));
   const grid = h('div', { class: 'grid' });
   for (const k of list) {

@@ -23,7 +23,7 @@ export const DEBUT: DebutScene[] = [
    ],
    [
     "me",
-    "這些田，是妳翻的？"
+    "這些田，是你翻的？"
    ],
    [
     "hongling",

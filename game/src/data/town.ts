@@ -34,7 +34,7 @@ export const DEEDS: Record<string, { price: number; rent: number }> = {
 };
 export const DEED_SAY: Record<string, string> = {
   seed: '以後也請多關照我的種子鋪喔！', ranch: '房東大人～動物們也要叫妳老闆了！', carpenter: '房子是妳的，手藝還是我的。', tavern: '那以後喝酒，房東大人可要常來。',
-  black: '……有意思。從今天起，黑街聽妳的。', casino: '哎呀，連莊家都輸給妳了！', courtesan: '姑娘們都說，以後新曲子要先彈給東家聽呢。'
+  black: '……有意思。從今天起，黑街聽妳的。', casino: '哎呀，連莊家都輸給妳了！', courtesan: '台柱們都說，以後新曲子要先彈給東家聽呢。'
 };
 
 export const QUEST_WHO = ['王大娘', '李掌櫃', '張家姑娘', '趙阿婆', '陳書生', '鐵匠鐵英姊'];
