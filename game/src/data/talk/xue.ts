@@ -89,7 +89,7 @@ export const xue: CharTalk = {
       id: 'crossroad', aff: 15, title: '迷路的掌櫃',
       lines: [
         { who: 'narr', t: '鎮外的岔路口，司徒雪拿著一張地圖，站在原地轉了第三圈。' },
-        { t: '……{名}姑娘。妳來得正好。', mood: 'surprised' },
+        { t: '……{稱}。妳來得正好。', mood: 'surprised' },
         { t: '這張地圖，我算過三次，每次算出來的方向都不一樣。', mood: 'shy' },
         { who: 'me', t: '妳要去哪？' },
         { t: '書鋪。……就在妳身後那條街。', mood: 'shy' },
@@ -99,11 +99,11 @@ export const xue: CharTalk = {
     {
       id: 'fan', aff: 45, title: '摺扇',
       lines: [
-        { who: 'narr', t: '大熱天，司徒雪把一把摺扇遞給妳。扇面上題了一行小字。' },
+        { who: 'narr', t: '司徒雪把一把摺扇遞給妳。扇面上題了一行小字。' },
         { t: '我自己題的。字寫得不好，妳別笑。' },
         { who: 'narr', t: '扇面寫著：「一畝田，四時雨，有人同。」' },
         { who: 'me', t: '「有人同」是誰？' },
-        { t: '……天熱，搧搧風就好，別問那麼多。', mood: 'shy' },
+        { t: '……扇子拿來搧風就好，別問那麼多。', mood: 'shy' },
         { t: '若真要問——答案也許就在拿著扇子的那個人身上。', mood: 'smile' }
       ]
     },

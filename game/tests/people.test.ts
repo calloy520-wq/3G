@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapData } from '../src/world/types';
 import { CAST } from '../src/data/cast';
-import { TALK, SCHEDULE, talk, answer, give, npc, peopleHere, stageOf, fill } from '../src/core/people';
+import { TALK, SCHEDULE, talk, answer, give, npc, peopleHere, stageOf, fill, nextEvent, eventFits } from '../src/core/people';
 import { buySeed, payDebt, sell, seedStock } from '../src/core/shop';
 import { newGame } from '../src/core/state';
 import { buildFarm } from '../src/world/farmMap';
@@ -61,9 +61,16 @@ describe('角色', () => {
     else { answer(S, 'hongling', r3.choice, 0); expect(npc(S, 'hongling').seen).toContain(r3.choice.id); }
   });
   it('好感到了會播個人劇情，只播一次', () => {
-    const S = newGame('小禾', 'player', 3); talk(S, 'seed'); npc(S, 'seed').aff = 30; npc(S, 'seed').seen.push('caterpillar'); S.day = 4;
+    const S = newGame('小禾', 'player', 3); talk(S, 'seed'); npc(S, 'seed').aff = 30; npc(S, 'seed').seen.push('caterpillar'); S.day = 4; S.minutes = 18 * 60;
     const r = talk(S, 'seed'); expect(r.kind === 'lines' && r.title).toBe('壞掉的秤');
     S.day = 5; const r2 = talk(S, 'seed'); expect(r2.kind === 'lines' && r2.title).toBeFalsy();
+  });
+  it('心事件看時間：一早的事件下午不演、打烊後的早上不演', () => {
+    const S = newGame('小禾', 'player', 3); talk(S, 'seed'); npc(S, 'seed').aff = 30; npc(S, 'seed').seen.push('caterpillar'); S.day = 4;
+    S.minutes = 8 * 60; expect(nextEvent(S, 'seed')).toBeNull();
+    S.minutes = 18 * 60; expect(nextEvent(S, 'seed')?.id).toBe('scale');
+    expect(eventFits({ ...S, minutes: 15 * 60 }, { lines: [{ t: '一早，青禾拉著妳跑到田邊。' }] })).toBe(false);
+    expect(eventFits({ ...S, minutes: 8 * 60 }, { lines: [{ t: '一早，青禾拉著妳跑到田邊。' }] })).toBe(true);
   });
   it('送禮：最愛 +8、一天一次', () => {
     const S = newGame('a', 'player', 4); talk(S, 'hongling'); S.bag.eggplant = 2;

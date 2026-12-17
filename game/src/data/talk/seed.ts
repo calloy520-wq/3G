@@ -30,7 +30,7 @@ export const seed: CharTalk = {
     { t: '今天進了一批新種子呢，有一包說是從南方來的，我也不知道會長出什麼呀。', slot: ['day'], mood: 'smile' },
     { t: '早上的露水好重呀，花都在發亮。妳出門時，有沒有看見？', slot: ['morning'] },
     { t: '翠微又送了一隻蟲給我當禮物……她說是蝴蝶的寶寶。我、我還是不敢碰呀。', stage: ['friend', 'close', 'lover'], mood: 'cry' },
-    { t: '妳的手被太陽曬得好燙呢。來，這是我自己做的護手膏，抹一點呀。', stage: ['friend', 'close', 'lover'], mood: 'smile' },
+    { t: '妳在田裡忙了一整天，手都乾乾的呢。來，這是我自己做的護手膏，抹一點呀。', stage: ['friend', 'close', 'lover'], mood: 'smile' },
     { t: '今天的風好溫柔呀，像在摸頭一樣。……我只是說風喔。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '鋪子打烊以後……可以陪我在門口坐一會兒嗎？就一會兒呀。', stage: ['close', 'lover'], slot: ['evening'], mood: 'shy' },
     { t: '我現在每天早上第一件事，就是看妳的田。然後才看我的花呢。', stage: ['lover'], slot: ['morning'], mood: 'smile' },
@@ -101,7 +101,7 @@ export const seed: CharTalk = {
     {
       id: 'rain', aff: 45, title: '屋簷下',
       lines: [
-        { who: 'narr', t: '午後突然下起大雨。妳躲進種子鋪的屋簷下，青禾正好也在收門口的花盆。' },
+        { who: 'narr', t: '突然下起大雨。妳躲進種子鋪的屋簷下，青禾正好也在收門口的花盆。' },
         { t: '這場雨來得好呀。田裡的苗，一定在偷偷笑呢。', mood: 'smile' },
         { who: 'narr', t: '雨越下越大，屋簷很窄，兩個人的肩膀碰在一起。' },
         { t: '……要不要進來喝杯茶？等雨停呀。', mood: 'shy' },

@@ -103,13 +103,28 @@ export type TalkResult =
   | { kind: 'choice'; choice: Choice };
 
 /* 點了某人：第一次見面 → 介紹；好感到了 → 個人劇情；每天第一次 → 有時候問選擇題、不然講今天的話（好感 +2）；之後 → 短句 */
-/* 心事件：寫著傍晚、夜裡、月光的，只在下午五點以後演（試玩 12-15：早上七點演「天要黑了」很怪） */
-const NIGHT = /傍晚|黃昏|入夜|晚上|夜裡|夜色|深夜|夜深|半夜|夜晚|今晚|天黑|月光|月下|天要黑/;
+/* 心事件的時間：寫著傍晚、夜裡、月光、打烊、散場的，只在下午五點以後演（試玩 12-15：早上七點演「天要黑了」很怪）；
+   開頭寫「一早、天還沒亮」的只在上午十一點前；開頭寫下雨的只在雨天；寫大熱天的只在夏天 */
+const NIGHT = /傍晚|黃昏|入夜|晚上|夜裡|夜色|深夜|夜深|半夜|夜晚|今晚|天黑|月光|月下|天要黑|打烊|散場/;
+const MORNING = /^(一早|一大早|早上|清晨|天剛亮|天還沒亮|妳醒來)/;
+const RAINY = /下起.{0,2}雨|雨下|淋著雨/;
 export function eventAtNight(e: { lines: Line[]; title?: string }) { return NIGHT.test(e.title || '') || e.lines.slice(0, 2).some((l) => NIGHT.test(l.t)); }
+/* 雨天、夏天才有的事件等不到就先跳過、輪到後面的；早晚的事件當天就等得到，照順序等 */
+function skyFits(S: GameState, first: string) {
+  if (RAINY.test(first)) return weatherOf(S.day) === 'rain';
+  if (/大熱天/.test(first)) return seasonOf(S.day) === 1;
+  return true;
+}
+export function eventFits(S: GameState, e: { lines: Line[]; title?: string }) {
+  if (!skyFits(S, e.lines[0]?.t || '')) return false;
+  if (eventAtNight(e)) return S.minutes >= 17 * 60;
+  if (MORNING.test(e.lines[0]?.t || '')) return S.minutes < 11 * 60;
+  return true;
+}
 export function nextEvent(S: GameState, id: string) {
   const T = TALK[id], N = npc(S, id); if (!T) return null;
-  const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id));
-  return ev && (!eventAtNight(ev) || S.minutes >= 17 * 60) ? ev : null;
+  const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id) && skyFits(S, e.lines[0]?.t || ''));
+  return ev && eventFits(S, ev) ? ev : null;
 }
 export function talk(S: GameState, id: string): TalkResult {
   const N = npc(S, id), T = TALK[id], M = MINOR[id];
