@@ -111,7 +111,8 @@ function prompt(j, k, seed) {
   const [l, m, r] = STRIPS[k].map((p) => PANEL[p]);
   const pos = `masterpiece, best quality, three panels side by side separated by thin black vertical lines, the exact same chibi character in all three panels, super deformed chibi, 2.5 heads tall, ${one}, ${j.look}, ${clothes}, fully clothed, plain white background, full body, whole body visible, nothing cut off. Left panel: ${l}. Middle panel: ${m}. Right panel: ${r}.`;
   const neg = NEG + ', nsfw, nude, naked, nipples, underwear, swimsuit, text, scenery, background, cropped, extra panels, grid' + (j.g === 'm' ? ', 1girl, female' : '');
-  return wf(pos, neg, 1536, 640, seed);
+  /* 三格圖一律用 Anima：WAI（SDXL）看不懂「三格並排、左中右各一個動作」，12-17 實測畫成 6 個一樣的小人、沒有分隔線 */
+  return anima(pos, neg, 1536, 640, seed);
 }
 async function submit(env, j) {
   const seed = Math.floor(Math.random() * 1e9); j.ids = {};
