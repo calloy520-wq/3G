@@ -5,7 +5,7 @@ import { nextDay } from '../src/core/day';
 import { npc } from '../src/core/people';
 import { buySeed, seedPrice, sellPrice } from '../src/core/shop';
 import { maxEnergy } from '../src/core/farm';
-import { bagFor, buyLot, setType, shopsMorning, stockShop, unstockShop } from '../src/core/business';
+import { bagFor, buyLot, canStock, setType, shopsMorning, stockItem, stockShop, unstockItem, unstockShop } from '../src/core/business';
 import {
   blackSell, borrow, buyDeed, buyMeat, clinic, deliverQuest, ensureQuests, haggleEnd, haggleMove, loanMorning, repayLoan, rentMorning, rollDice, startHaggle, townPop
 } from '../src/core/town';
@@ -148,5 +148,14 @@ describe('第四段：地圖、圖、存檔', () => {
     const S = G() as unknown as Record<string, unknown>; for (const k of ['rep', 'quests', 'deals', 'loan', 'shops', 'deeds', 'decor', 'decorBag', 'recipes', 'tech', 'vigor']) delete S[k]; S.v = 3;
     const m = migrate(S); expect(m.v).toBe(SAVE_VERSION); expect(m.rep).toBe(0); expect(m.shops).toEqual({}); expect(m.tech).toEqual([]);
     expect(idx(0, 0)).toBe(0);
+  });
+  it('上架可以一樣一樣挑：只上選的、照數量、扣掉留著的、取回也能挑', () => {
+    const S = G(); S.debt = 0; buyLot(S, 'lotA');
+    S.bag.h_fegg = 10; S.bag.m_pickle = 5; S.keep.m_pickle = 2;
+    expect(stockItem(S, 'lotA', 'h_fegg', 3)).toBe(3); expect(S.bag.h_fegg).toBe(7); expect(S.shops.lotA.stock.m_pickle).toBeUndefined();
+    expect(canStock(S, 'lotA', 'm_pickle')).toBe(3); expect(stockItem(S, 'lotA', 'm_pickle', 99)).toBe(3); expect(S.bag.m_pickle).toBe(2);
+    expect(stockItem(S, 'lotA', 'cabbage', 1)).toBe(0);
+    expect(unstockItem(S, 'lotA', 'h_fegg', 1)).toBe(1); expect(S.shops.lotA.stock.h_fegg).toBe(2); expect(S.bag.h_fegg).toBe(8);
+    expect(unstockItem(S, 'lotA', 'm_pickle', 9)).toBe(3); expect(S.shops.lotA.stock.m_pickle).toBeUndefined();
   });
 });
