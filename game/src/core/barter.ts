@@ -18,7 +18,7 @@ const WANT_SEASON: Record<number, string[]> = { 0: ['berry', 'bug_butterfly'], 1
 /* 商人給的：比較難拿、或要花錢買的東西 */
 const OFFER = ['meat_pork', 'meat_beef', 'meat_mutton', 'meat_chicken', 'meat_duck', 'ginseng', 'honey', 'silk', 'duck_egg', 'ore_jade', 'coral', 'truffle',
   'fish_mandarin', 'fish_shad', 'crab', 'squid', 'cloth', 'flour', 'seed_melon'];
-const RARE: Record<string, number> = { ore_jade: 3, coral: 3, truffle: 4, seed_melon: 2, fish_shad: 2 };   /* 數字越大越少出現 */
+const RARE: Record<string, number> = { ore_jade: 3, coral: 3, truffle: 4, ginseng: 3, seed_melon: 2, fish_shad: 2 };   /* 數字越大越少出現 */
 
 /* 東西「值多少」：買得到的照買價，其他照收購價 */
 function worth(k: string): number {
@@ -43,7 +43,7 @@ export function barterOffers(S: GameState): Barter[] {
     if (used.has(give) || !GOODS[give]) continue;
     const gv = worth(get), m = gv >= 400 ? 1 : gv >= 150 ? 1 : 2;
     /* 給的東西照收購價大約是拿到的 0.8～0.95 倍：拿來換比直接賣划算一點 */
-    const n = Math.max(1, Math.min(30, Math.round((gv * m * (0.8 + r() * 0.15)) / GOODS[give].sell)));
+    const n = Math.max(1, Math.min(30, Math.round((gv * m * (0.8 + r() * 0.15) * (RARE[get] ? 1.4 : 1)) / GOODS[give].sell)));   /* 稀有貨要多給一點才換得到 */
     used.add(get); used.add(give);
     out.push({ give, n, get, m });
   }
