@@ -103,6 +103,18 @@ export function landFish(S: GameState, f: FishDef, auto: boolean): { msg: string
   if (f.legend) addStat(S, 'legend');
   return { msg: f.legend ? '🐉 傳說之魚！釣到了龍鬚鯉！' : f.duck ? '🦆 釣到一隻胖鴨？！' : (g.sell >= 300 ? '✨ 大魚上鉤！' : '釣到 ') + g.name + '（' + g.sell + ' 文）', big: g.sell >= 300 || !!f.legend, banner };
 }
+/* 牽手一起釣（她 12-17）：牽著的每個人有 25% 也釣到一條普通的魚（不會是傳說魚、胖鴨），給一點小加成不搶風頭 */
+export function handFish(S: GameState, names: string[], sea: boolean, rand: () => number = Math.random): string {
+  const got: string[] = [];
+  for (const nm of names) {
+    if (rand() >= 0.25) continue;
+    let f = pickFish(S, sea, false);
+    if (f.legend || f.duck) f = (sea ? SEA_FISH : FISH).find((x) => !x.legend && !x.duck && x.seasons.includes(seasonOf(S.day))) || f;
+    if (f.legend || f.duck) continue;
+    addItem(S, f.k, 1); addStat(S, 'fish'); got.push(nm + '也釣到' + GOODS[f.k].name);
+  }
+  return got.join('、');
+}
 /* 捕蟲：網子範圍 */
 export const netR = (S: GameState) => 1.3 + 0.3 * (Math.max(1, toolLv(S, 'net')) - 1);
 

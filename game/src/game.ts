@@ -286,6 +286,7 @@ export class Game implements SideHost {
     if (t === 'N') return this.goTo(adj(() => P.nest(this)));
     if (t === 'R') return this.goTo(adj(() => { const hm = M.id as PenId; if (built(S, 'feeder')) { P.troughPanel(this, hm); return; } toast(feedHome(S, hm)); this.anim('water'); this.updateHud(); }));
     if (t === 'C') return this.goTo(adj(() => T.wardrobe(this)));
+    if (t === 'J') return this.goTo(adj(() => this.workbench()));
     if (t === 'T') return this.goTo(adj(() => toast('桌上有一壺熱茶')));
     if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : '窗外是牧場');
     if (t === 'Z') return this.goTo(adj(() => toast('乾草堆：在飼料槽放草料就能餵動物')));
@@ -742,7 +743,7 @@ export class Game implements SideHost {
   startPlacing(k: string) {
     this.placing = k;
     this.moving = null;
-    toast(k === '__move' ? '點要搬的家具（床、灶台、衣櫃、桌子），再點新位置放下' : k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+    toast(k === '__move' ? '點要搬的家具（床、灶台、衣櫃、工作台、桌子），再點新位置放下' : k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
   }
   /* 搬家具：先點家具拿起，再點新位置（左上角那格）放下 */
   moving: number | null = null;
@@ -847,6 +848,13 @@ export class Game implements SideHost {
       const mate = (p as { pairImg?: string }).pairImg?.split('/').pop()!.replace('.webp', '').split('_')[1];
       return { ...p, img: (p as { bath?: boolean }).bath ? 'chibi/bath/' + p.id + '.webp' : chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
     });
+  }
+  /* 工作台（她 12-17：要有個做東西的地方）：合成書、裁縫台都從這裡進 */
+  workbench() {
+    sheet('🔨 工作台', '在這裡做東西：手工藝、學會的現代料理，或是到裁縫台自己設計外觀。', [
+      { text: '🧰 合成書', cls: 'main', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
+      { text: '🧵 裁縫台', onClick: () => { setTimeout(() => tailor(this), 0); } },
+      { text: '關閉', cls: 'ghost' }]);
   }
   openWardrobe() { T.wardrobe(this); }   /* 衣櫃（測試也從這裡開） */
   said(defaultWho: string, l: Line): Said {

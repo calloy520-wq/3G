@@ -65,3 +65,13 @@ describe('牽手幫忙（12-17）', () => {
     S.plots[b].wet = true; expect(handHelp(S, ['hongling'], 4, 10).length).toBe(0); expect(S.plots[far].wet).toBe(false);
   });
 });
+import { handFish } from '../src/core/craft';
+describe('牽手一起釣（12-17）', () => {
+  it('骰到才多一條，而且不是傳說魚或胖鴨', () => {
+    const S = newGame('a', 'player', 3), before = Object.keys(S.bag).filter((k) => k.startsWith('fish_') || k === 'duck_fat').length;
+    expect(handFish(S, ['紅綾'], false, () => 0.9)).toBe('');
+    const m = handFish(S, ['紅綾', '青禾'], false, () => 0.1);
+    expect(m).toContain('紅綾也釣到'); expect(m).toContain('青禾也釣到');
+    expect(S.bag.fish_dragon || 0).toBe(0); expect(S.bag.duck_fat || 0).toBe(0); expect(before).toBe(0);
+  });
+});
