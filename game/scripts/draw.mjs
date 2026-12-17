@@ -149,23 +149,9 @@ function scenePrompt(j, seed) {
   }
   const side = ps.length === 2 ? ['on the left', 'on the right'] : ['on the left', 'in the middle', 'on the right'];
   const desc = ps.map((p, i) => `the ${p.g === 'm' ? 'man' : 'woman'} ${side[i]} has ${p.look}${p.body ? ', ' + p.body : ''}, wearing ${p.wear}`).join('; ');
-  const pos = `masterpiece, best quality, ${count}, ${j.action}. ${desc}. ${j.place}`;
-  /* 多人：Anima 排人和姿勢 → WAI 用同一張圖修 60%（她 12-17：Anima 太動畫，要貼近 WAI），修圖這步可以掛角色的 WAI LoRA（Anima 掛不上） */
-  const wf = anima(pos, neg, 1216, 832, seed), loras = j.who.map((id) => SCENE_LORA[id]).filter(Boolean);
-  const wpos = `masterpiece, best quality, amazing quality, ${count}, ${loras.map((l) => l[1]).join(', ')}${loras.length ? ', ' : ''}${ps.map((p) => p.look + ', ' + p.wear).join(', ')}, ${j.action}, ${j.place}`;
-  let m = ['20', 0], c = ['20', 1];
-  wf[20] = { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'wai.safetensors' } };
-  loras.forEach(([file], i) => { const n = 30 + i; wf[n] = { class_type: 'LoraLoader', inputs: { model: m, clip: c, lora_name: file, strength_model: 0.8, strength_clip: 0.8 } }; m = [String(n), 0]; c = [String(n), 1]; });
-  wf[21] = { class_type: 'VAEEncode', inputs: { pixels: ['8', 0], vae: ['20', 2] } };
-  wf[22] = { class_type: 'CLIPTextEncode', inputs: { text: wpos, clip: c } };
-  wf[23] = { class_type: 'CLIPTextEncode', inputs: { text: neg, clip: c } };
-  wf[24] = { class_type: 'KSampler', inputs: { seed, steps: 28, cfg: 5.5, sampler_name: 'euler_ancestral', scheduler: 'normal', denoise: 0.6, model: m, positive: ['22', 0], negative: ['23', 0], latent_image: ['21', 0] } };
-  wf[25] = { class_type: 'VAEDecode', inputs: { samples: ['24', 0], vae: ['20', 2] } };
-  wf[9] = { class_type: 'SaveImage', inputs: { filename_prefix: 'game_scene', images: ['25', 0] } };
-  return wf;
+  const pos = `masterpiece, best quality, ${count}, ${j.action}. ${desc}. ${j.place}, anime coloring, bright vivid colors`;
+  return anima(pos, neg, 1216, 832, seed);
 }
-/* 有 WAI LoRA 的角色（檔名、觸發詞）；司徒雪的 situxue 是女版，司徒霽改男生後不用 */
-const SCENE_LORA = { doctor: ['baizhi_v4.safetensors', 'baizhi'], casino: ['linglong_v4.safetensors', 'linglong'] };
 function prompt(j, k, seed) {
   if (k === 'scene') return scenePrompt(j, seed);
   const one = j.g === 'm' ? '1boy, male focus' : '1girl', wf = j.model === 'wai' ? wai : anima;
