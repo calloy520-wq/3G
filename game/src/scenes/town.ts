@@ -92,7 +92,7 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
     const d = DEEDS[k], own = S.deeds[k];
     body.append(row((own ? '🏮 ' : '') + DEED_NAME[k], (own ? '妳的・' : moneyText(d.price) + '・') + '每天收租 ' + d.rent + ' 文' + (!own && deedWait(S) ? '・先等錢家的事了結' : ''),
       ...(own ? [] : [btn('收購', () => {
-        if (deedWait(S)) { toast('程婉：「最後一張先等等……錢家的事還沒了結，我不想趁人之危。」', 4500); return; }
+        if (deedWait(S)) { toast('程硯之：「最後一張先等等……錢家的事還沒了結，我不想趁人之危。」', 4500); return; }
         if (!buyDeed(S, k)) { redraw(); return; }
         g.updateHud(); g.save(); banner('🏮 收購地契！' + DEED_NAME[k] + '歸妳了');
         const e = afterDeed(S);
@@ -142,7 +142,7 @@ export function casino(g: Host, say = '買定離手～押大還是押小？') {
 export function blackStreet(g: Host) {
   const S = g.S;
   live('黑街', (body, redraw) => {
-    body.append(h('p', {}, '影娘：「……蟲子、魚，好貨我高價收。別問來路。」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
+    body.append(h('p', {}, '影七：「……蟲子、魚，好貨我高價收。別問來路。」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     haggleRow(g, 'black', true, () => blackStreet(g), body);
     body.append(h('h3', {}, '高價收購（賣價的 1.8 倍）'));
     const list = blackGoods(S);
@@ -160,10 +160,10 @@ export function courtesan(g: Host) {
   live('香凝閣', (body, redraw) => {
     const hb = hallButton(g as SideHost); if (hb) body.append(hb);
     const hl = hallLine(S);
-    body.append(h('p', {}, '小桃：「' + (hl || (S.minutes >= 17 * 60 ? '客、客官請進！今晚想聽哪一曲？' : '客、客官請進！姊姊們在練曲，想聽哪一曲？')) + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
+    body.append(h('p', {}, '小松：「' + (hl || (S.minutes >= 17 * 60 ? '客、客官請進！今晚想聽哪一曲？' : '客、客官請進！哥哥姊姊們在練曲，想聽哪一曲？')) + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     body.append(row('聽一曲琵琶', '120 文・體力 +30・聽到一些消息', btn('聽曲', () => { if (!refresh(S, 120, 30)) { toast('錢不夠'); return; } g.updateHud(); toast('琵琶聲裡，鄰桌的客人在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
     body.append(row('品一壺清茶', '40 文・體力 +12', btn('品茶', () => { if (!refresh(S, 40, 12)) { toast('錢不夠'); return; } g.updateHud(); toast('清茶回甘，體力 +12'); redraw(); })));
-    body.append(row('同心結', RING_PRICE + ' 文・向心儀的人求婚用（有 ' + (S.ring || 0) + ' 個）', btn('買', () => { if (!buyRing(S)) { toast('錢不夠'); return; } g.updateHud(); g.save(); toast('小桃：「同心結……祝妳心想事成。」', 3500); redraw(); })));
+    body.append(row('同心結', RING_PRICE + ' 文・向心儀的人求婚用（有 ' + (S.ring || 0) + ' 個）', btn('買', () => { if (!buyRing(S)) { toast('錢不夠'); return; } g.updateHud(); g.save(); toast('小松：「同心結……祝妳心想事成。」', 3500); redraw(); })));
   });
 }
 
@@ -186,7 +186,7 @@ export function clinicShop(g: Host) {
 export function tavern(g: Host) {
   const S = g.S;
   live('醉月酒館', (body, redraw) => {
-    if (stepOf(S) === 'c1_food') body.append(btn('📜 把吃的交給燕紅綾（魚 ' + fishCount(S) + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）', () => { const e = c1Feed(S); if (e) { closeSheet(); setTimeout(() => (g as TownHost).runStory(e), 0); } }, !c1FeedOk(S)));
+    if (stepOf(S) === 'c1_food') body.append(btn('📜 把吃的交給燕長纓（魚 ' + fishCount(S) + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）', () => { const e = c1Feed(S); if (e) { closeSheet(); setTimeout(() => (g as TownHost).runStory(e), 0); } }, !c1FeedOk(S)));
     haggleRow(g, 'tavern', false, () => tavern(g), body);
     const meal = freeMeal(S) ? 0 : Math.round(80 * (1 - dealRate(S, 'tavern')));
     body.append(row('家常飯菜', meal + ' 文・體力 +40', btn('點一份', () => { if (!refresh(S, meal, 40)) { toast('錢不夠'); return; } g.updateHud(); toast('熱騰騰的飯菜下肚，體力 +40。隔壁桌在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));

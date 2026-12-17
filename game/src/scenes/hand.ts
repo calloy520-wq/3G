@@ -1,4 +1,5 @@
 /* 牽手：好感 30 以上（同伴、伴侶不限），她跟在妳後面走、一起換地圖；最多 3 位，不存檔，隔天自動放開 */
+import { ta } from '../data/cast';
 import type { HandSpot } from '../data/side';
 import { npc } from '../core/people';
 import type { GameState } from '../core/state';
@@ -16,7 +17,7 @@ export function toggleHand(S: GameState, id: string, from: { x: number; y: numbe
   if (!canHand(S, id)) return '好感 ' + HAND_AFF + ' 才能牽手';
   if (H.ids.length >= HAND_MAX) return '最多牽 ' + HAND_MAX + ' 位';
   H.ids.push(id); H.pos[id] = { ...from };
-  return '牽起了手，她會跟著妳走';
+  return '牽起了手，' + ta(id) + '會跟著妳走';
 }
 export function releaseAll() { H.ids = []; H.pos = {}; }
 /* 換地圖：大家站到妳身上，一走就排開 */

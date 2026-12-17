@@ -82,7 +82,7 @@ export function peopleHere(S: GameState): { id: string; x: number; y: number }[]
   return out;
 }
 
-/* 這個人出場了沒：第一批照天數；狄三娘第一章後、錢家兩人第三章後（第五章查封後先消失，支線後在酒館） */
+/* 這個人出場了沒：第一批照天數；狄三郎第一章後、錢家兩人第三章後（第五章查封後先消失，支線後在酒館） */
 export function isOut(S: GameState, id: string): boolean {
   const c = castOf(id); if (!c) return false;
   if (c.debut > 0) return c.debut <= S.day;

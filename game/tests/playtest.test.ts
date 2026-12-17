@@ -15,7 +15,7 @@ describe('第二輪試玩', () => {
   it('住在一起的妻子錯過節慶不寄信，是留字條', () => {
     const S = G(); wed(S, 'hongling'); S.day = 16;   /* 春 15 元宵沒去 */
     const t = festMorning(S).join();
-    expect(t).not.toContain('燕紅綾寄來一封信'); expect(t).toContain('燕紅綾在桌上留了張字條');
+    expect(t).not.toContain('燕長纓寄來一封信'); expect(t).toContain('燕長纓在桌上留了張字條');
   });
   it('同一句早餐不會連兩天出現；睡前聊過隔天不算冷落', () => {
     const S = G(); wed(S, 'hongling'); npc(S, 'hongling').talkDay = 10;

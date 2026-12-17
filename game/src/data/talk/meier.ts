@@ -23,7 +23,7 @@ export const meier: CharTalk = {
     { t: '{稱}！妳怎麼這麼久才來？人家數過了，三天！整整三天喔！', stage: ['friend'], mood: 'angry' },
     { t: '人家新練了一個轉身，還沒給別人看過。妳是第一個喔，要誇獎人家。', stage: ['friend', 'close'], mood: 'smile' },
     { t: '月兒今天練劍的時候偷看人家，被人家抓到了，她說在看「風」。嘻嘻。', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
-    { t: '香凝姊姊昨晚又半夜寫曲子了，早上還跟大家說是古曲。人家忍笑忍得好辛苦～', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
+    { t: '清弦哥昨晚又半夜寫曲子了，早上還跟大家說是古曲。人家忍笑忍得好辛苦～', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
     { t: '散場了……大家一下子都走光了。{稱}，妳再陪人家坐一下，好不好？', stage: ['close', 'lover'], slot: ['evening'] },
     { t: '……人家今天不想鬧妳。就這樣靠一下就好。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '人家今天只跳給妳一個人看喔～其他人要看？叫她們去排隊啦！', stage: ['lover'], mood: 'laugh' },

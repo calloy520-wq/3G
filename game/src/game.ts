@@ -840,7 +840,7 @@ export class Game implements SideHost {
     const N = npc(this.S, id); if (N.aff >= 30 || N.joined || N.married) opts.push('💞 關係');
     const sk = sideReadyOf(this.S, id, this.handNow()); if (sk) opts.unshift('🌸 心願：' + SIDE_Q[sk].name);
     if (canHand(this.S, id)) opts.push(inHand(this.S, id) ? '🤝 放開手' : '🤝 牽手');
-    if (id === 'mayor' && this.S.debt > 0) opts.unshift('💰 還錢（還欠 ' + moneyText(this.S.debt) + '）');   /* 她 12-17：收錢的地方要統一 → 跟程婉說話也能開同一個還錢窗口 */
+    if (id === 'mayor' && this.S.debt > 0) opts.unshift('💰 還錢（還欠 ' + moneyText(this.S.debt) + '）');   /* 她 12-17：收錢的地方要統一 → 跟程硯之說話也能開同一個還錢窗口 */
     if (aiCan(id)) { opts.push('💬 多聊幾句'); if (adultOn()) opts.push('💗 說悄悄話'); }
     if (!opts.length) { play([last]); return; }
     opts.push('再見');

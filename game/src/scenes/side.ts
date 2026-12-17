@@ -3,6 +3,7 @@ import { HAND_SPOTS, SIDE_Q } from '../data/side';
 import { castOf, npc } from '../core/people';
 import { spouses } from '../core/bonds';
 import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, soak, soaksLeft, spaMates, springGain, springNeed, type HandNow } from '../core/side';
+import { ta } from '../data/cast';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { btn, live, row } from './places';
 import type { TownHost } from './town';
@@ -22,7 +23,7 @@ export function playSide(g: SideHost, k: string) {
 /* 點了牽著的人 */
 export function handPanel(g: SideHost, id: string) {
   const S = g.S, H = g.handNow(), sp = H.spot ? HAND_SPOTS[H.spot] : null;
-  const body = h('div', {}, h('p', {}, '🤝 牽著' + H.ids.map(nm).join('、') + (sp ? '　' + sp[0] + ' ' + sp[1] : '')), h('p', { class: 'pr' }, '想帶她去哪都行。有些心願要牽著她走到某個地方（任務簿看得到）。'));
+  const body = h('div', {}, h('p', {}, '🤝 牽著' + H.ids.map(nm).join('、') + (sp ? '　' + sp[0] + ' ' + sp[1] : '')), h('p', { class: 'pr' }, '想去哪都行。有些心願要牽著她走到某個地方（任務簿看得到）。'));
   for (const x of H.ids) { const k = sideReadyOf(S, x, H); if (k) body.append(btn('🌸 心願：' + SIDE_Q[k].name + '（' + nm(x) + '）', () => playSide(g, k))); }
   sheet(nm(id), body, [
     { text: '💬 和' + nm(id) + '聊天', cls: 'main', onClick: () => { setTimeout(() => g.talkTo(id), 0); } },
@@ -37,7 +38,7 @@ export function sideSection(g: SideHost, body: HTMLElement) {
   const keys = Object.keys(SIDE_Q).filter((k) => sideRec(S, k) || (npc(S, k.split('_')[0]).met && !k.endsWith('_2')));
   const open = keys.filter((k) => sideOpen(S, k) && sideRec(S, k)), done = keys.filter((k) => sideDone(S, k)), locked = keys.filter((k) => !sideOpen(S, k) && !sideDone(S, k));
   body.append(h('h3', {}, '🌸 心願（' + done.length + '／' + Object.keys(SIDE_Q).length + '）'));
-  if (!open.length) body.append(h('p', { class: 'pr' }, '跟認識的人好感 40 以上，她就會說出一個小心願。'));
+  if (!open.length) body.append(h('p', { class: 'pr' }, '跟認識的人好感 40 以上，對方就會說出一個小心願。'));
   /* 條件湊齊（❗）的放外面，其餘進行中的、還沒出現的摺起來 */
   const line = (k: string, ready: boolean) => { const q = SIDE_Q[k], id = k.split('_')[0]; return h('p', { class: 'pr' }, (ready ? '❗ ' : '🌸 ') + nm(id) + '：' + q.name + '\n　' + q.hint + '（' + sideNeed(S, k, H) + '）'); };
   const ready = open.filter((k) => sideReadyOf(S, k.split('_')[0], H) === k), going = open.filter((k) => !ready.includes(k));
@@ -89,7 +90,7 @@ export function bedPanel(g: SideHost) {
       }));
       if (pick.length) body.append(btn('和' + pick.map(nm).join('、') + '一起睡', () => {
         bedWith(S, pick); closeSheet();
-        setTimeout(() => g.playScene(pick.map((id, i) => ({ who: id, t: BED_LINE[(S.day + i) % BED_LINE.length] })), () => g.sleep(false)), 0);
+        setTimeout(() => g.playScene(pick.map((id, i) => ({ who: id, t: BED_LINE[(S.day + i) % BED_LINE.length].replace('她', ta(id)) })), () => g.sleep(false)), 0);
       }));
     }
   }, [{ text: W.length ? '一個人睡' : '睡覺（到明天）', cls: 'main', onClick: () => { setTimeout(() => g.sleep(false), 0); } }, { text: '存檔', onClick: () => { g.save(false); return false; } }]);
@@ -100,6 +101,6 @@ export function hallButton(g: SideHost): HTMLElement | null {
   const k = hallScene(g.S); if (!k) return null;
   return btn('📖 ' + HALL_NAME[k], () => {
     const sc = hallPlay(g.S, k); if (!sc) return;
-    closeSheet(); setTimeout(() => g.playScene(sc.lines, () => { sc.done(); g.save(); if (k === 'madam') banner('🪭 香凝閣老闆娘溫晚棠登場了'); }), 0);
+    closeSheet(); setTimeout(() => g.playScene(sc.lines, () => { sc.done(); g.save(); if (k === 'madam') banner('🪭 香凝閣閣主溫晚舟登場了'); }), 0);
   });
 }

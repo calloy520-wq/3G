@@ -42,7 +42,7 @@ describe('節慶：日子', () => {
   it('資料齊全：帶去的東西、邀約台詞、擺設圖都對得上', () => {
     for (const k of FEST_KEYS) { for (const b of FEST_BRING[k].best) expect(GOODS[b], b).toBeTruthy(); expect(existsSync('../assets/' + FEST_PROP[k]) || existsSync('public/assets/' + FEST_PROP[k]), FEST_PROP[k]).toBe(true); }
     for (const c of CAST) expect(FEST_ASK[c.id], c.id).toBeTruthy();
-    for (const k of Object.keys(FEST_ASK)) expect(FEST_ASK[k]).not.toMatch(/[⁠他你]/);
+    for (const k of Object.keys(FEST_ASK)) expect(FEST_ASK[k]).not.toMatch(/[⁠你]/);
     expect(RIDDLES.length).toBe(6); for (const r of RIDDLES) expect(r.a[r.ok]).toBeTruthy();
   });
 });
@@ -64,9 +64,9 @@ describe('節慶：第一次參加、紅包', () => {
     const m0 = S.money; expect(hongbaoAmount(S)).toBe(440);
     const r = newYearHongbao(S)!;
     expect(S.money).toBe(m0 + 440); expect(S.npc.seed.aff).toBe(13); expect(S.npc.xue.aff).toBe(0);
-    expect(r.msg).toContain('程婉'); expect(r.banners.length).toBe(2);
+    expect(r.msg).toContain('程硯之'); expect(r.banners.length).toBe(2);
     expect(newYearHongbao(S)).toBeNull(); expect(S.money).toBe(m0 + 440);
-    expect(newYearGreet(S, 'xue')).toContain('司徒雪好感 +3'); expect(S.npc.xue.aff).toBe(3);
+    expect(newYearGreet(S, 'xue')).toContain('司徒霽好感 +3'); expect(S.npc.xue.aff).toBe(3);
     S.day = 2; expect(newYearGreet(S, 'xue')).toBe(''); expect(newYearHongbao(S)).toBeNull();
   });
   it('換妳發紅包：好感 20 以上一人 200 文，錢不夠不能發', () => {
@@ -123,7 +123,7 @@ describe('節慶：燈謎、龍舟、臘八、除夕', () => {
   });
   it('除夕年夜飯：家人和約妳的人好感 +5，赴約再 +4；一個人過鎮長會來', () => {
     const A = G(120); A.energy = 3; const a = eveDinner(A)!;
-    expect(a.msg).toContain('程婉敲門'); expect(a.fam).toEqual([]); expect(A.energy).toBe(maxEnergy(A)); expect(festLogLines(A)[0]).toBe('第一年除夕・程婉送來餃子，陪妳吃年夜飯');
+    expect(a.msg).toContain('程硯之敲門'); expect(a.fam).toEqual([]); expect(A.energy).toBe(maxEnergy(A)); expect(festLogLines(A)[0]).toBe('第一年除夕・程硯之送來餃子，陪妳吃年夜飯');
     const S = G(120); meet(S, 'hongling', 30, { joined: true }); meet(S, 'seed', 30, { married: true, joined: true }); meet(S, 'xue', 50);
     S.festInv = { key: 'eve', id: 'xue', yr: 1 };
     const r = eveDinner(S)!;
@@ -206,7 +206,7 @@ describe('節慶：早上的信和邀約', () => {
       expect(festMorning(S, () => 0).some((t) => t.includes('✉️'))).toBe(false);   /* 信只寄一次 */
     }
     const N = G(122), m0 = N.money, out = festMorning(N);   /* 第 121 天是第二年的新春 */
-    expect(out[0]).toContain('程婉寄來一封信'); expect(out[0]).toContain('紅包 300 文'); expect(N.money).toBe(m0 + 300);
+    expect(out[0]).toContain('程硯之寄來一封信'); expect(out[0]).toContain('紅包 300 文'); expect(N.money).toBe(m0 + 300);
     expect(festMorning(G(1)).some((t) => t.includes('✉️'))).toBe(false);
   });
   it('有參加就沒有信；除夕跨年也算得對', () => {
@@ -216,7 +216,7 @@ describe('節慶：早上的信和邀約', () => {
   });
   it('有心上人的話是她寄的；有約沒去是約妳的人寄的', () => {
     const S = G(76); meet(S, 'seed', 70); meet(S, 'xue', 90);
-    expect(festMorning(S)[0]).toContain('司徒雪寄來一封信：「昨晚的月亮好圓');
+    expect(festMorning(S)[0]).toContain('司徒霽寄來一封信：「昨晚的月亮好圓');
     const T = G(51); meet(T, 'seed', 45); meet(T, 'xue', 90); T.festInv = { key: 'qixi', id: 'seed', yr: 1 };
     const t = festMorning(T)[0]; expect(t).toContain('蘇青禾寄來一封信：「說好的七夕，妳沒來'); expect(T.bag.f_qiaoguo).toBe(2);
     const U = G(51); expect(festMorning(U)[0]).toContain('蘇青禾寄來一封信：「七夕的巧果做多了');
@@ -235,9 +235,9 @@ describe('節慶：早上的信和邀約', () => {
   });
   it('上次約過的人讓一讓；除夕不約已經住一起的家人', () => {
     const S = G(47); meet(S, 'seed', 90); meet(S, 'mayor', 50); S.festInv = { key: 'lantern', id: 'seed', yr: 1 };
-    expect(festInviteMorning(S, () => 0)).toContain('程婉來約妳'); expect(S.festInv!.key).toBe('qixi');
+    expect(festInviteMorning(S, () => 0)).toContain('程硯之來約妳'); expect(S.festInv!.key).toBe('qixi');
     const E = G(117); meet(E, 'seed', 90, { married: true }); meet(E, 'hongling', 80, { joined: true }); meet(E, 'mayor', 41);
-    expect(festInviteMorning(E, () => 0.99)).toContain('程婉來約妳：「除夕那天');
+    expect(festInviteMorning(E, () => 0.99)).toContain('程硯之來約妳：「除夕那天');
     expect(yearOf(E.day)).toBe(1);
   });
 });

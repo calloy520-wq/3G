@@ -5,7 +5,7 @@ import type { CharTalk } from './types';
 export const ranch: CharTalk = {
   call: { new: '{名}', friend: '{名}', close: '{名}', lover: '{名}' },
   intro: [
-    { who: 'narr', t: '商行門口，一個綁著藍頭巾的姑娘正蹲著跟一隻母雞講話，頭髮上還沾著乾草。' },
+    { who: 'narr', t: '商行門口，一個綁著藍頭巾的少年正蹲著跟一隻母雞講話，頭髮上還沾著乾草。' },
     { t: '喂喂喂！妳就是鎮南新來的{名}吧！', mood: 'laugh' },
     { t: '我是秦牧歌，牧歌商行的老闆。雞鴨牛羊都有，等妳家的雞舍修好了，再來挑吧！', mood: 'smile' },
     { who: 'narr', t: '那隻母雞走過來，在妳腳邊繞了一圈，蹲下不走了。' },

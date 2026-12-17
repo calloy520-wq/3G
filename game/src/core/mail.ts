@@ -7,7 +7,7 @@ import type { GameState } from './state';
 export interface Mail { id: string; day: number; title: string; body: string; money?: number; items?: Record<string, number>; got?: boolean; read?: boolean; }
 /* 要發給舊存檔的信：代號固定，發過就不再發 */
 export const SYSTEM_MAIL: Omit<Mail, 'day'>[] = [
-  { id: 'comp1217', title: '鎮長府的賠禮', body: '前陣子鎮長府的還錢窗口出了差錯，一按就把姑娘身上的錢全收走了，真是對不住。窗口已經修好，現在只會收妳按的數目。\n這 10 貫是一點賠禮，請收下。\n——桃源鎮鎮長 程婉', money: 10000 }
+  { id: 'comp1217', title: '鎮長府的賠禮', body: '前陣子鎮長府的還錢窗口出了差錯，一按就把姑娘身上的錢全收走了，真是對不住。窗口已經修好，現在只會收妳按的數目。\n這 10 貫是一點賠禮，請收下。\n——桃源鎮鎮長 程硯之', money: 10000 }
 ];
 export const NEW_GAME_MAIL = SYSTEM_MAIL.map((m) => m.id);
 export function deliverSystemMail(S: GameState) {

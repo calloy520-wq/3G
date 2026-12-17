@@ -4,6 +4,7 @@ import { COUPLE_INFO, COUPLES } from '../data/bonds';
 import { GOODS } from '../data/goods';
 import { addItem, toolLv } from './farm';
 import { addAff, castOf, isOut, npc, TALK } from './people';
+import { ta } from '../data/cast';
 import { smithOpen } from './craft';
 import { addRep } from './town';
 import { st } from './skills';
@@ -60,7 +61,7 @@ export function sideNeed(S: GameState, k: string, H: HandNow): string {
 }
 export function sideLock(S: GameState, k: string): string {
   const q = SIDE_Q[k], id = sideWho(k), N = npc(S, id), second = k.endsWith('_2'), lv = second ? SIDE_AFF2 : SIDE_AFF, out: string[] = [];
-  if (!N.met) return '還沒認識她';
+  if (!N.met) return '還沒認識' + ta(id);
   if (second && !sideDone(S, id)) out.push('先完成「' + SIDE_Q[id].name + '」');
   if (N.aff < lv) out.push('好感 ' + lv + '（現在 ' + N.aff + '）');
   if (!gateOk(S, q.gate)) out.push(q.gateText || '');
@@ -90,7 +91,7 @@ export function coupleScene(S: GameState, id: string): Scene | null {
   return null;
 }
 
-/* ---------- 香凝閣：送行 → 最後一曲 → 後樓的老闆娘 → 家宴 ---------- */
+/* ---------- 香凝閣：送行 → 最後一曲 → 後樓的閣主 → 家宴 ---------- */
 export const madamOpen = (S: GameState) => married(S, 'xiangning') && married(S, 'lengyue') && married(S, 'meier');
 export function hallScene(S: GameState): string {
   const H = S.hall || {}, x = married(S, 'xiangning'), t = married(S, 'lengyue') && married(S, 'meier');
@@ -101,56 +102,56 @@ export function hallScene(S: GameState): string {
   if (married(S, 'madam') && !H.feast) return 'feast';
   return '';
 }
-export const HALL_NAME: Record<string, string> = { x: '送沈香凝離閣', t: '送雙姝離閣', last: '最後一曲', madam: '後樓的人', feast: '香凝閣家宴' };
+export const HALL_NAME: Record<string, string> = { x: '送沈清弦離閣', t: '送雙姝離閣', last: '最後一曲', madam: '後樓的人', feast: '香凝閣家宴' };
 export function hallPlay(S: GameState, k: string, replay = false): Scene | null {
   if (!replay && hallScene(S) !== k) return null;
   const wife = married(S, 'xiaotao');
   const L: Record<string, L[]> = {
-    x: [{ title: '送沈香凝離閣', t: '搬走那天，沈香凝把琵琶裝進布套，在空戲台上站了一會兒。' },
+    x: [{ title: '送沈清弦離閣', t: '搬走那天，沈清弦把琵琶裝進布套，在空戲台上站了一會兒。' },
       { who: 'xiangning', t: '這個台子，我站了四年。' },
-      { who: 'xiaotao', t: wife ? '香凝姊姊，以後在家裡也要彈給我們聽喔。' : '姑娘……以後還回來彈嗎？' },
-      { who: 'xiangning', t: wife ? '好，在家裡彈給妳聽。閣裡的琴，妳也要好好練。' : '回來。回來聽妳彈。（摸摸小桃的頭）要好好練。' },
+      { who: 'xiaotao', t: wife ? '清弦哥，以後在家裡也要彈給我們聽喔。' : '清弦哥……以後還回來彈嗎？' },
+      { who: 'xiangning', t: wife ? '好，在家裡彈給妳聽。閣裡的琴，你也要好好練。' : '回來。回來聽你彈。（摸摸小松的頭）要好好練。' },
       { who: 'narr', t: '後樓的簾子動了一下，沒有人出來。' }],
     t: [{ title: '送雙姝離閣', t: '蘇媚兒把鈴鐺一串串摘下來，冷月替她收進箱子。' },
       { who: 'meier', t: '人家的舞衣太多了啦，月兒幫我拿嘛～' },
       { who: 'lengyue', t: '……拿了。' },
-      { who: 'xiaotao', t: wife ? '兩位姊姊一走，白天閣裡就剩我一個了。' : '兩位姑娘一走，台子就空了。' },
-      { who: 'meier', t: wife ? '傻瓜，晚上不就見到了嘛。白天替我們看好閣。' : '傻瓜，妳還在呀。替我們看好閣。' }],
+      { who: 'xiaotao', t: wife ? '兩位姊姊一走，白天閣裡就剩我一個了。' : '兩位姊姊一走，台子就空了。' },
+      { who: 'meier', t: wife ? '傻瓜，晚上不就見到了嘛。白天替我們看好閣。' : '傻瓜，你還在呀。替我們看好閣。' }],
     last: [{ title: '最後一曲', t: '搬走前的最後一晚，閣裡沒有客人。三個人上了空戲台。' },
-      { who: 'narr', t: '香凝撥弦，媚兒起舞，冷月的劍跟著拍子走。小桃坐在台下，一直沒眨眼。' },
+      { who: 'narr', t: '清弦撥弦，媚兒起舞，冷月的劍跟著拍子走。小松坐在台下，一直沒眨眼。' },
       { who: 'meier', t: '好久沒三個人一起跳了。' },
-      { who: 'xiangning', t: '最後一曲了。……她聽得到吧。' },
+      { who: 'xiangning', t: '最後一曲了。……他聽得到吧。' },
       { who: 'lengyue', t: '聽得到。' },
       { who: 'narr', t: '曲子停了。後樓傳來一聲很輕的嘆氣。三個人互看一眼，誰也沒說破。' }],
-    madam: [{ title: '香凝閣　老闆娘', t: (wife ? '小桃拉著妳的袖子往後樓走：「老闆娘說想見妳。」' : '小桃說，老闆娘在後樓等妳。') + '簾子拉開了一半，一個雪白長髮的女人倚在欄杆上，手裡轉著團扇。' },
-      { who: 'madam', t: '就是妳？把我三個姑娘，一個一個拐回家的那位。' },
+    madam: [{ title: '香凝閣　閣主', t: (wife ? '小松拉著妳的袖子往後樓走：「閣主說想見妳。」' : '小松說，閣主在後樓等妳。') + '簾子拉開了一半，一個雪白長髮的男人倚在欄杆上，手裡轉著紙扇。' },
+      { who: 'madam', t: '就是妳？把我閣裡三個台柱，一個一個拐回家的那位。' },
       { who: 'me', t: '……您是？' },
-      { who: 'madam', t: '溫晚棠，這間閣的主人。坐。（替妳倒了茶）我只問一句。' },
-      { who: 'madam', t: '她們在妳家，晚上睡得好嗎？' },
-      { who: 'me', t: '睡得很好。香凝還會打呼。' },
-      { who: 'madam', t: '（愣了一下，團扇掩著嘴笑了）……香凝她，以前從來不打呼的。' },
+      { who: 'madam', t: '溫晚舟，這間閣的主人。坐。（替妳倒了茶）我只問一句。' },
+      { who: 'madam', t: '他們在妳家，晚上睡得好嗎？' },
+      { who: 'me', t: '睡得很好。清弦還會打呼。' },
+      { who: 'madam', t: '（愣了一下，紙扇掩著嘴笑了）……清弦那小子，以前從來不打呼的。' },
       { who: 'madam', t: '茶喝完了。明天再來，我還沒看夠妳。' }],
-    feast: [{ title: '香凝閣家宴', t: '成親後的第一個晚上，四個人把妳拉回了香凝閣。小桃早就擺好一桌菜。' },
-      { who: 'meier', t: '晚棠姊坐上座！今天妳最大嘛～' },
-      { who: 'madam', t: '吵死了。……香凝，彈一曲。《歸鄉》，改過結尾的那個。' },
+    feast: [{ title: '香凝閣家宴', t: '成親後的第一個晚上，四個人把妳拉回了香凝閣。小松早就擺好一桌菜。' },
+      { who: 'meier', t: '晚舟哥坐上座！今天你最大嘛～' },
+      { who: 'madam', t: '吵死了。……清弦，彈一曲。《歸鄉》，改過結尾的那個。' },
       { who: 'xiangning', t: '（撥了撥弦）好。……以前總覺得這首太冷清，今晚不會了。' },
       { who: 'lengyue', t: '（替妳倒了酒，難得先開口）……以後常回來。' },
-      { who: 'xiaotao', t: '（端上最後一道湯，被媚兒拉著坐下）小桃也、也可以一起吃嗎？……那我要坐妳旁邊！' },
+      { who: 'xiaotao', t: '（端上最後一道湯，被媚兒拉著坐下）小松也、也可以一起吃嗎？……那我要坐妳旁邊！' },
       { who: 'meier', t: '坐嘛坐嘛～今天沒有客人，只有一家人。' },
-      { who: 'lengyue', t: '……湯要涼了。（默默把最大塊的肉夾進小桃碗裡）' },
+      { who: 'lengyue', t: '……湯要涼了。（默默把最大塊的肉夾進小松碗裡）' },
       { who: 'xiaotao', t: '（眼眶紅紅的）……謝謝月兒姊。' },
       { who: 'xiangning', t: '（看著滿桌的人，輕輕笑了）這樣真好。' },
-      { who: 'madam', t: '（團扇擋著臉）她說的是我們家。' }]
+      { who: 'madam', t: '（紙扇擋著臉）他說的是我們家。' }]
   };
-  return { title: HALL_NAME[k], lines: L[k], done: () => { (S.hall ||= {})[k] = S.day; if (k === 'madam') { npc(S, 'madam').met = true; (S.storyLog ||= []).push('香凝閣的老闆娘溫晚棠登場'); } } };
+  return { title: HALL_NAME[k], lines: L[k], done: () => { (S.hall ||= {})[k] = S.day; if (k === 'madam') { npc(S, 'madam').met = true; (S.storyLog ||= []).push('香凝閣的閣主溫晚舟登場'); } } };
 }
-/* 閣裡沒人的時候小桃說的話 */
+/* 閣裡沒人的時候小松說的話 */
 export function hallLine(S: GameState): string {
   const a = married(S, 'xiangning'), b = married(S, 'lengyue') && married(S, 'meier');
-  if (married(S, 'madam')) return '（小桃撥著算盤）夫人在後樓喝茶。姊姊們早上來表演過，又回家了。閣裡的帳我管著，姑娘放心。';
-  if (a && b) return S.hall?.madam ? '老闆娘在後樓，姑娘直接上去吧。' : '';
-  if (a) return '首席的名牌收起來了……現在琵琶是小桃在彈，姑娘別笑。';
-  if (b) return '台子空著，好安靜。後樓有時候會傳來一聲嘆氣，小桃也不敢問。';
+  if (married(S, 'madam')) return '（小松撥著算盤）閣主在後樓喝茶。哥哥姊姊們早上來表演過，又回家了。閣裡的帳我管著，姑娘放心。';
+  if (a && b) return S.hall?.madam ? '閣主在後樓，姑娘直接上去吧。' : '';
+  if (a) return '首席的名牌收起來了……現在琵琶是小松在彈，姑娘別笑。';
+  if (b) return '台子空著，好安靜。後樓有時候會傳來一聲嘆氣，小松也不敢問。';
   return '';
 }
 
@@ -210,7 +211,7 @@ export function debutToday(S: GameState): DebutScene | null {
 export function debutDone(S: GameState, d: DebutScene): string {
   S.story['deb_' + d.key] = S.day;
   for (const id of d.ids) { const N = npc(S, id); if (!N.met) { N.met = true; N.aff = Math.max(N.aff, 2); } }
-  if (d.key === 'seed') {   /* 燕紅綾「練槍」順手翻好的六塊田：挑還沒動過的格子（玩家第一天可能已經自己種了） */
+  if (d.key === 'seed') {   /* 燕長纓「練槍」順手翻好的六塊田：挑還沒動過的格子（玩家第一天可能已經自己種了） */
     let n = 0;
     for (const [x, y] of fieldCells(!!S.builds.field2)) { if (!(n < 6)) break;
       if (!isField(x, y)) continue;
@@ -219,7 +220,7 @@ export function debutDone(S: GameState, d: DebutScene): string {
       delete S.debris[k]; if (p) p.till = true; else S.plots[k] = { till: true, wet: false, grown: 0 }; n++;
     }
     addItem(S, 'seed_cabbage', 6);   /* 青禾：「鎮長說給五包……多的一包妳就收著吧」 */
-    return (n ? '燕紅綾翻好了 ' + n + ' 塊田・' : '') + '青菜種子 ×6';
+    return (n ? '燕長纓翻好了 ' + n + ' 塊田・' : '') + '青菜種子 ×6';
   }
   if (d.key === 'tavern') { addItem(S, 'f_niangao', 2); return '年糕 ×2（背簍點一下能吃，體力 +35）'; }
   if (d.key === 'doctor') { addItem(S, 'herb', 2); return '藥草 ×2'; }

@@ -98,7 +98,7 @@ describe('成親後的日常', () => {
     const S = newGame('a', 'player', 1); S.day = 10;
     for (const id of ['hongling', 'xue']) { npc(S, id).married = true; npc(S, id).aff = 90; npc(S, id).wedDay = 1; }
     npc(S, 'hongling').talkDay = 9;
-    const L = loveDaily(S, () => 0.1); expect(L[0]).toContain('燕紅綾'); expect(S.love!.jeal).toBe('xue');
+    const L = loveDaily(S, () => 0.1); expect(L[0]).toContain('燕長纓'); expect(S.love!.jeal).toBe('xue');
     expect(makeUp(S, 'hongling')).toBeNull(); expect(makeUp(S, 'xue')).toBe(LOVE_DAILY.xue.make); expect(npc(S, 'xue').aff).toBe(92); expect(makeUp(S, 'xue')).toBeNull();
   });
 });

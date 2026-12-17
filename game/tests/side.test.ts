@@ -82,19 +82,19 @@ describe('溫泉、睡前時光', () => {
   it('一起睡：好感 +3、早上體力 +20', () => {
     const S = newGame('a', 'player', 1); npc(S, 'xue').married = true; npc(S, 'xue').aff = 90;
     bedWith(S, ['xue', 'hongling']); expect(S.bedWith).toEqual(['xue']); expect(npc(S, 'xue').aff).toBe(93);
-    S.energy = 100; expect(bedMorning(S, false)[0]).toContain('司徒雪'); expect(S.energy).toBe(120);
+    S.energy = 100; expect(bedMorning(S, false)[0]).toContain('司徒霽'); expect(S.energy).toBe(120);
   });
 });
 
 import { debutDone, debutToday } from '../src/core/side';
 describe('新手上門', () => {
-  it('第 2 天燕紅綾、蘇青禾上門，翻好 6 塊田；太晚就不補', () => {
+  it('第 2 天燕長纓、蘇青禾上門，翻好 6 塊田；太晚就不補', () => {
     const S = newGame('a', 'player', 1); expect(debutToday(S)).toBeNull();
     S.day = 2; const d = debutToday(S)!; expect(d.key).toBe('seed'); debutDone(S, d);
     expect(Object.values(S.plots).filter((p) => p.till).length).toBeGreaterThanOrEqual(6); expect(npc(S, 'hongling').met).toBe(true);
     expect(debutToday(S)).toBeNull(); S.day = 20; expect(debutToday(S)).toBeNull();
   });
-  it('第一天自己種好的格子不算：紅綾另外翻 6 塊新田，青禾給 6 包青菜種子', () => {
+  it('第一天自己種好的格子不算：長纓另外翻 6 塊新田，青禾給 6 包青菜種子', () => {
     const S = newGame('a', 'player', 1);
     for (let y = 9; y <= 11; y++) for (let x = 3; x <= 5; x++) Object.assign(S.plots[y * 60 + x], { till: true, crop: 'cabbage', wet: true });
     const before = Object.values(S.plots).filter((p) => p.till).length, seeds = S.bag.seed_cabbage || 0;
