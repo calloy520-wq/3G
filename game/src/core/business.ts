@@ -61,6 +61,22 @@ export function stockShop(S: GameState, id: string): number {
   }
   return moved;
 }
+/* 背簍裡這樣東西可以上架幾個（扣掉設定「留著」的） */
+export const canStock = (S: GameState, id: string, k: string) => S.shops[id] && fits(S.shops[id], k) ? Math.max(0, (S.bag[k] || 0) - (S.keep[k] || 0)) : 0;
+/* 挑一樣上架 n 個（她 12-17：上架要可以選，不要一次全上） */
+export function stockItem(S: GameState, id: string, k: string, n: number): number {
+  const sh = S.shops[id]; if (!sh) return 0;
+  const q = Math.min(n, canStock(S, id, k), shopCap(id) - stockCount(sh)); if (q <= 0) return 0;
+  S.bag[k] -= q; if (!S.bag[k]) delete S.bag[k];
+  sh.stock[k] = (sh.stock[k] || 0) + q; return q;
+}
+/* 從店裡取回一樣 n 個 */
+export function unstockItem(S: GameState, id: string, k: string, n: number): number {
+  const sh = S.shops[id]; if (!sh) return 0;
+  const q = Math.min(n, sh.stock[k] || 0); if (q <= 0) return 0;
+  sh.stock[k] -= q; if (!sh.stock[k]) delete sh.stock[k];
+  S.bag[k] = (S.bag[k] || 0) + q; return q;
+}
 export function unstockShop(S: GameState, id: string): number {
   const sh = S.shops[id]; if (!sh) return 0;
   let n = 0;

@@ -12,7 +12,7 @@ import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SH
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
-import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
+import { bagFor, buyLot, canMgr, canStock, fits, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
 import { castOf, eventWait, npc } from '../core/people';
 import { CAST } from '../data/cast';
@@ -273,12 +273,25 @@ export function lot(g: Host, id: string) {
   live(SHOP_TYPES[S.shops[id].type].ic + ' 我的' + SHOP_TYPES[S.shops[id].type].name + '（' + L.name + '）', (body, redraw) => {
     const sh = S.shops[id], T = SHOP_TYPES[sh.type];
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
-      h('h3', {}, '庫存 ' + stockCount(sh) + '／' + shopCap(id)),
-      h('p', { class: 'pr' }, Object.keys(sh.stock).map((k) => itemName(k) + '×' + sh.stock[k]).join('、') || '空的'),
-      h('p', { class: 'pr' }, '這家店收：' + T.kinds.map((k) => KIND_NAME[k]).join('、') + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'),
-      h('div', { class: 'row2' },
-        btn('把背簍裡能賣的上架', () => { const n = stockShop(S, id); toast(n ? '上架了 ' + n + ' 件' : stockCount(sh) >= shopCap(id) ? '店裡放滿了' : '背簍裡沒有這家店收的東西（或都設定要留著）'); g.save(); redraw(); }, !bagFor(S, id)),
-        btn('取回庫存', () => { toast('取回 ' + unstockShop(S, id) + ' 件'); g.save(); redraw(); }, !stockCount(sh))));
+      h('p', { class: 'pr' }, '這家店收：' + T.kinds.map((k) => KIND_NAME[k]).join('、') + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
+    const full = stockCount(sh) >= shopCap(id), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
+    /* 她 12-17：上架要可以挑，一樣一樣選要放幾個 */
+    body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id)));
+    const inShop = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0);
+    if (!inShop.length) body.append(h('p', { class: 'pr' }, '架上空空的，從下面挑背簍裡的東西放上來。'));
+    for (const k of inShop) body.append(row(h('span', {}, icon(k), itemName(k)), '架上 ' + sh.stock[k] + ' 個',
+      btn('取 1', () => done(unstockItem(S, id, k, 1), '取回')), btn('全取', () => done(unstockItem(S, id, k, sh.stock[k]), '取回'))));
+    body.append(h('h3', {}, '背簍裡可以上架的'));
+    const can = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && fits(sh, k));
+    if (!can.length) body.append(h('p', { class: 'pr' }, '背簍裡沒有這家店收的東西。'));
+    for (const k of can) {
+      const n = canStock(S, id, k), kp = S.keep[k] || 0;
+      body.append(row(h('span', {}, icon(k), itemName(k)), '有 ' + S.bag[k] + (kp ? '・留著 ' + Math.min(kp, S.bag[k]) : '') + '・可上 ' + n,
+        btn('上 1', () => done(stockItem(S, id, k, 1), '上架了'), !n || full), btn('上 10', () => done(stockItem(S, id, k, 10), '上架了'), n < 2 || full), btn('全上', () => done(stockItem(S, id, k, n), '上架了'), !n || full)));
+    }
+    body.append(h('div', { class: 'row2' },
+      btn('全部上架', () => { const n = stockShop(S, id); toast(n ? '上架了 ' + n + ' 件' : full ? '店裡放滿了' : '背簍裡沒有這家店收的東西（或都設定要留著）'); g.save(); redraw(); }, !bagFor(S, id) || full),
+      btn('全部取回', () => { toast('取回 ' + unstockShop(S, id) + ' 件'); g.save(); redraw(); }, !stockCount(sh))));
     body.append(h('h3', {}, '定價'), h('div', { class: 'row2' }, ...(Object.keys(SHOP_PRICE) as PriceLine[]).map((p) => btn(SHOP_PRICE[p].name, () => { setPrice(S, id, p); g.save(); redraw(); }, sh.price === p))),
       h('p', { class: 'pr' }, '薄利多銷：客人多、利潤薄。高檔路線：客人少、一件賺很多。現在：' + SHOP_PRICE[sh.price].name + '。'));
     const mgrs = Object.keys(S.npc).filter((k) => canMgr(S, k));
