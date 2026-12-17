@@ -3,7 +3,7 @@ import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
 import { GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
-import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal } from './core/animals';
 import { castLine, netR } from './core/craft';
@@ -42,6 +42,7 @@ import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
 import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
+import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { makeUp, married, walkers } from './core/bonds';
@@ -100,6 +101,7 @@ export class Game implements SideHost {
     addEventListener('pointermove', this.onMove); addEventListener('pointerup', this.onUp); addEventListener('pointercancel', this.onCancel);
     addEventListener('keydown', this.onKey);
     document.addEventListener('visibilitychange', this.onHide);
+    if (unread(this.S)) setTimeout(() => toast('📮 信箱有 ' + unread(this.S) + ' 封新信（選單 → 信箱）', 4000), 1500);
     $('b-seed').onclick = () => this.pickSeed();
     $('b-auto').onclick = () => this.doAuto();
     $('b-bag').onclick = () => P.bag(this);
@@ -427,16 +429,20 @@ export class Game implements SideHost {
   };
 
   /* ---------- 底部按鈕 ---------- */
+  /* 選種子：分「本季能種」「不是這季」（她 12-17：預設本季、要分類）；不是這季的變灰、不能選，寫哪季能種 */
   pickSeed() {
-    const list = seedChoices(this.S);
+    const S = this.S, list = seedChoices(S);
     if (!list.length) { toast('背簍裡沒有種子'); return; }
-    const box = h('div', { class: 'grid' });
-    for (const c of list) {
-      const el = h('div', { class: 'item' + (c === this.S.seed ? ' on' : '') }, P.icon(c), CROPS[c].name + ' ×' + this.S.bag['seed_' + c], h('br'), h('small', {}, CROPS[c].days + ' 天熟'));
-      el.onclick = () => { this.S.seed = c as CropId; closeSheet(); this.updateHud(); };
-      box.appendChild(el);
-    }
-    sheet('選種子', box, [{ text: '關閉', cls: 'ghost' }]);
+    const now = list.filter((c) => canPlantNow(S, c)), later = list.filter((c) => !now.includes(c));
+    const cell = (c: CropId, ok: boolean) => {
+      const el = h('div', { class: 'item' + (c === S.seed && ok ? ' on' : '') + (ok ? '' : ' dim') }, P.icon(c), CROPS[c].name + ' ×' + S.bag['seed_' + c], h('br'),
+        h('small', {}, ok ? CROPS[c].days + ' 天熟' : (CROPS[c].seasons as number[]).map((x) => '春夏秋冬'[x]).join('、') + '天才能種'));
+      if (ok) el.onclick = () => { S.seed = c as CropId; closeSheet(); this.updateHud(); };
+      return el;
+    };
+    const body = h('div', {}, h('h3', {}, '🌱 這季能種'), now.length ? h('div', { class: 'grid' }, ...now.map((c) => cell(c, true))) : h('p', { class: 'pr' }, '背簍裡沒有這季能種的種子，去青禾種子鋪買。'));
+    if (later.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '❄ 不是這季的（先收著，' + later.length + ' 種）'), h('div', { class: 'grid' }, ...later.map((c) => cell(c, false)))));
+    sheet('選種子', body, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 一鍵農事：小人自己一格一格走過去收成、澆水（她 12-15：不要瞬間完成）；再按一次或點地圖就停 */
   job: { done: number; harvested: number; sown: number; watered: number; refills: number } | null = null;
@@ -503,6 +509,7 @@ export class Game implements SideHost {
     const later = (f: () => void) => () => { closeSheet(); setTimeout(f, 0); };
     const tile = (ic: string, name: string, on: () => void, sub = '') => { const b = h('button', { class: 'tile' }, h('span', { class: 'ti' }, ic), ' ' + name, ...(sub ? [h('small', {}, sub)] : [])); b.onclick = on; return b; };
     const main = h('div', { class: 'tiles' },
+      tile('📮', '信箱', later(() => this.mailbox()), unread(this.S) ? '有 ' + unread(this.S) + ' 封新信' : ''),
       tile('📒', '任務簿', later(() => T.questBook(this))),
       tile('💞', '家人與同伴', later(() => familyPanel(this))),
       tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
@@ -525,6 +532,18 @@ export class Game implements SideHost {
     sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
   }
   /* 礦坑：從後山洞口進去；到過第 5 層以上可以搭升降籃直接下去 */
+  mailbox() {
+    const S = this.S, body = h('div'), list = (S.mail || []).slice().reverse();
+    if (!list.length) body.append(h('p', { class: 'pr' }, '信箱是空的。'));
+    for (const m of list) {
+      const g = gift(m), box = h('div', { class: 'mail' + (m.read ? '' : ' new') }, h('b', {}, (m.read ? '✉ ' : '📩 ') + m.title), h('p', {}, m.body));
+      if (g) box.append(h('p', { class: 'pr' }, '附件：' + g + (m.got ? '（已領取）' : '')));
+      if (g && !m.got) { const b = h('button', { class: 'main' }, '領取'); b.onclick = () => { toast(claimMail(S, m.id), 3000); this.updateHud(); this.save(); this.mailbox(); }; box.append(b); }
+      else m.read = true;
+      body.append(box);
+    }
+    sheet('📮 信箱', body, [{ text: '關閉', cls: 'ghost' }]);
+  }
   mineGate() {
     const L = lifts(this.S);
     if (L.length <= 1) { this.mineFloor(1); return; }
@@ -773,10 +792,11 @@ export class Game implements SideHost {
     const N = npc(this.S, id); if (N.aff >= 30 || N.joined || N.married) opts.push('💞 關係');
     const sk = sideReadyOf(this.S, id, this.handNow()); if (sk) opts.unshift('🌸 心願：' + SIDE_Q[sk].name);
     if (canHand(this.S, id)) opts.push(inHand(this.S, id) ? '🤝 放開手' : '🤝 牽手');
+    if (id === 'mayor' && this.S.debt > 0) opts.unshift('💰 還錢（還欠 ' + moneyText(this.S.debt) + '）');   /* 她 12-17：收錢的地方要統一 → 跟程婉說話也能開同一個還錢窗口 */
     if (aiCan(id)) { opts.push('💬 多聊幾句'); if (adultOn()) opts.push('💗 說悄悄話'); }
     if (!opts.length) { play([last]); return; }
     opts.push('再見');
-    ask(last, opts, (i) => { const o = opts[i]; if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); if (o === '💬 多聊幾句' || o === '💗 說悄悄話') { aiChat(this.S, id, this.M.name, o === '💗 說悄悄話', () => this.afterTalk()); return; } this.afterTalk(); });
+    ask(last, opts, (i) => { const o = opts[i]; if (o.startsWith('💰')) P.mayorOffice(this); if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); if (o === '💬 多聊幾句' || o === '💗 說悄悄話') { aiChat(this.S, id, this.M.name, o === '💗 說悄悄話', () => this.afterTalk()); return; } this.afterTalk(); });
   }
   giftTo(id: string) {
     const box = h('div', { class: 'grid' });

@@ -169,3 +169,9 @@ button.q.on { background: #d9573b; color: #fff; }
 .tm-tag.area { background: rgba(255,255,255,.7); color: #7a4b22; }
 .tm-tag.exit { background: #4a7a3a; color: #fff; }
 .tm-tag.me { background: #e0453a; color: #fff; animation: blink 1.2s infinite; z-index: 2; }
+
+/* 信箱 */
+.mail { background: #fff; border: 1px solid #e3cf9f; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.mail.new { border-color: #e07a3f; box-shadow: 0 0 0 2px rgba(224,122,63,.25); }
+.mail p { margin: 4px 0; }
+.mail button { width: 100%; }

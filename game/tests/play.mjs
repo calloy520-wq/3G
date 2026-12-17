@@ -114,7 +114,7 @@ const m1 = await G(() => window.__farm.S.money); ok(m1 === money0 - 100 + 30 * 4
 await page.getByRole('button', { name: '離開' }).click();
 await page.evaluate(() => { window.__farm.S.story.step = 3; window.__farm.openBuilding('mayor'); });   /* 第一章打完、輪到還 3 貫 */
 await page.waitForSelector('#sheet:not([hidden])');
-await page.getByRole('button', { name: '能還多少還多少' }).click();
+await G(() => { window.__farm.S.money = Math.max(window.__farm.S.money, 5000); }); await page.evaluate(() => window.__farm.openBuilding('mayor')); await page.getByRole('button', { name: '還 5 貫' }).click();
 await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 });
 await shot('09-mayor');
 await clickThrough();

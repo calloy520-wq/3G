@@ -1,3 +1,4 @@
+import { NEW_GAME_MAIL, deliverSystemMail } from './mail';
 import type { MineState } from './mine';
 import type { CropId } from '../data/crops';
 import type { LookId } from '../data/looks';
@@ -22,6 +23,7 @@ export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | '
 
 export interface GameState {
   v: number;
+  mail?: import('./mail').Mail[]; mailSent?: string[];   /* 信箱（core/mail.ts） */
   name: string;
   look: LookId;
   day: number;
@@ -92,7 +94,7 @@ export function newGame(name: string, look: LookId, seed = Date.now()): GameStat
     day: 1, minutes: DAY_START, energy: 100, maxEnergy: 100, money: 500,
     map: 'farm', x: START.x, y: START.y, dir: 'down', debt: 10000, npc: {}, story: {},
     bag: { seed_cabbage: 9, seed_radish: 3 }, seed: 'cabbage',
-    plots: {}, debris: {}, stats: {}, tips: {}, diary: [], ...defaults()
+    plots: {}, debris: {}, stats: {}, tips: {}, diary: [], mail: [], mailSent: [...NEW_GAME_MAIL], ...defaults()
   };
   const r = rng(seed >>> 0);
   for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
@@ -144,6 +146,7 @@ export function migrate(raw: unknown): GameState {
     if (p?.crop) S.bag['seed_' + p.crop] = (S.bag['seed_' + p.crop] || 0) + 1;
     S.plots[k] = { till: false, wet: false, grown: 0 }; delete S.debris[k];
   }
+  deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
   return S;
 }
