@@ -78,7 +78,7 @@ node --check Api.js && node tests/run-tests.js
 
 ## 鎮上居民立繪與動物（2026-11-28）
 - 居民立繪：`assets/npc/<id>.webp`（半身、透明、縮到 560×820 內）。負面詞要加 `frame, oval frame, border, flowers, floral background`，不然常畫出相框和花叢。
-- **年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，正面最多寫中性 `adult`、不加身材詞，防幼態用負面詞 `child, loli, childlike`；比這四位更幼的不畫。
+- **年輕感角色的基準（2026-11-29 使用者定案）**：當時定的是蘇青禾、秦牧歌、小桃、錢寶兒四位女版立繪；12-17 前三位已改成男生（蘇青禾、秦牧歌、小松，男版照 `3g/立繪/角色提示詞整理.md`），女生現在剩錢寶兒（`assets/npc/qiandau.webp`）是「年輕感成年女性」的基準：臉圓、眼睛大可以。**不要再建議把她改成熟或重畫。**之後要畫年輕感的女生就照她的程度，正面最多寫中性 `adult`、不加身材詞，防幼態用負面詞 `child, loli, childlike`；比這四位更幼的不畫。
 - 角色設定是成熟女性時，照角色設定寫臉部特徵（例如 `sharp elegant features`），負面詞加 `round face, childish, blunt bangs`；**不加 mature female 或任何身材詞**（2026-12-02 定案：她明說才加）。畫出來偏稚氣就重畫，登場人物一律成年。
 - 動物 Q 版：`--style flat`（預設 sweet 畫風含「精細背景」會畫出花叢），提示詞 `no humans, solo, single animal, chibi, ...`，負面詞擋 `flowers, plants, bush, multiple animals, group`。存 `assets/animal/<id>.webp`。
 
@@ -94,7 +94,7 @@ node --check Api.js && node tests/run-tests.js
 ## 先查 NovelAI 標籤再寫（2026-11-29）
 - 飾品、服裝、髮型先用 NovelAI 自己的標籤自動完成查有沒有現成標籤（有圖片數量的才是真標籤），有就用標籤，查不到才用句子描述：
   `curl -s -G https://image.novelai.net/ai/generate-image/suggest-tags --data-urlencode model=nai-diffusion-4-5-full --data-urlencode "prompt=<關鍵字>" -H "Authorization: Bearer dummy"`（金鑰由代理帶；Danbooru 網站在雲端環境連不上）
-- 例：`tiara` 是西式小皇冠；中式小金冠用 `crown hair ornament, mini crown, gold crown, chinese hairpin`＋負面詞 `tiara`（燕紅綾實測兩個 seed 都穩）；步搖沒有專屬標籤，用 `chinese hairpin, tassel hair ornament`。
+- 例：`tiara` 是西式小皇冠；中式小金冠用 `crown hair ornament, mini crown, gold crown, chinese hairpin`＋負面詞 `tiara`（燕紅綾＝現在的燕長纓女版時實測兩個 seed 都穩）；步搖沒有專屬標籤，用 `chinese hairpin, tassel hair ornament`。
 - 立繪負面詞（使用者 2026-11-29 選定）：遊戲固定的基本負面詞＋`loli, child, aged down, realistic, photorealistic, 3d`，不要再堆一長串。
 
 ## 固定角色「Alsea」（使用者本人的形象，2026-11-29 定案）
