@@ -8,7 +8,7 @@ import { ta } from '../data/cast';
 import { smithOpen } from './craft';
 import { addRep } from './town';
 import { st } from './skills';
-import { married } from './bonds';
+import { joined, married, noWed } from './bonds';
 import type { GameState } from './state';
 
 const nm = (id: string) => castOf(id).name;
@@ -92,14 +92,17 @@ export function coupleScene(S: GameState, id: string): Scene | null {
 }
 
 /* ---------- 香凝閣：送行 → 最後一曲 → 後樓的閣主 → 家宴 ---------- */
-export const madamOpen = (S: GameState) => married(S, 'xiangning') && married(S, 'lengyue') && married(S, 'meier');
+/* 男主角不能娶沈清弦（男男不能成親），清弦當同伴就算數 */
+const xDone = (S: GameState) => married(S, 'xiangning') || (noWed(S, 'xiangning') && joined(S, 'xiangning'));
+const madamHome = (S: GameState) => married(S, 'madam') || (noWed(S, 'madam') && joined(S, 'madam'));
+export const madamOpen = (S: GameState) => xDone(S) && married(S, 'lengyue') && married(S, 'meier');
 export function hallScene(S: GameState): string {
-  const H = S.hall || {}, x = married(S, 'xiangning'), t = married(S, 'lengyue') && married(S, 'meier');
+  const H = S.hall || {}, x = xDone(S), t = married(S, 'lengyue') && married(S, 'meier');
   if (x && t && !H.last) return 'last';
   if (x && !H.x && !H.last) return 'x';
   if (t && !H.t && !H.last) return 't';
   if (x && t && !H.madam) return 'madam';
-  if (married(S, 'madam') && !H.feast) return 'feast';
+  if (madamHome(S) && !H.feast) return 'feast';
   return '';
 }
 export const HALL_NAME: Record<string, string> = { x: '送沈清弦離閣', t: '送雙姝離閣', last: '最後一曲', madam: '後樓的人', feast: '香凝閣家宴' };
@@ -131,7 +134,7 @@ export function hallPlay(S: GameState, k: string, replay = false): Scene | null 
       { who: 'me', t: '睡得很好。清弦還會打呼。' },
       { who: 'madam', t: '（愣了一下，紙扇掩著嘴笑了）……清弦那小子，以前從來不打呼的。' },
       { who: 'madam', t: '茶喝完了。明天再來，我還沒看夠妳。' }],
-    feast: [{ title: '香凝閣家宴', t: '成親後的第一個晚上，四個人把妳拉回了香凝閣。小松早就擺好一桌菜。' },
+    feast: [{ title: '香凝閣家宴', t: (married(S, 'madam') ? '成親後的第一個晚上' : '晚舟答應常來家裡坐坐之後的第一個晚上') + '，四個人把妳拉回了香凝閣。小松早就擺好一桌菜。' },
       { who: 'meier', t: '晚舟哥坐上座！今天你最大嘛～' },
       { who: 'madam', t: '吵死了。……清弦，彈一曲。《歸鄉》，改過結尾的那個。' },
       { who: 'xiangning', t: '（撥了撥弦）好。……以前總覺得這首太冷清，今晚不會了。' },
@@ -147,8 +150,8 @@ export function hallPlay(S: GameState, k: string, replay = false): Scene | null 
 }
 /* 閣裡沒人的時候小松說的話 */
 export function hallLine(S: GameState): string {
-  const a = married(S, 'xiangning'), b = married(S, 'lengyue') && married(S, 'meier');
-  if (married(S, 'madam')) return '（小松撥著算盤）閣主在後樓喝茶。哥哥姊姊們早上來表演過，又回家了。閣裡的帳我管著，姑娘放心。';
+  const a = xDone(S), b = married(S, 'lengyue') && married(S, 'meier');
+  if (madamHome(S)) return '（小松撥著算盤）閣主在後樓喝茶。哥哥姊姊們早上來表演過，又回家了。閣裡的帳我管著，姑娘放心。';
   if (a && b) return S.hall?.madam ? '閣主在後樓，姑娘直接上去吧。' : '';
   if (a) return '首席的名牌收起來了……現在琵琶是小松在彈，姑娘別笑。';
   if (b) return '台子空著，好安靜。後樓有時候會傳來一聲嘆氣，小松也不敢問。';

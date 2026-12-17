@@ -42,6 +42,12 @@ describe('求婚', () => {
     S.rep = 0; const q = ensureQuests(S)[0]; S.bag[q.k] = q.n; const before = S.money; deliverQuest(S, 0);
     expect(S.money - before).toBe(Math.round(q.reward * 1.5)); expect(S.rep).toBe(2);   // 聲望加倍
   });
+  it('男主角不能和男生成親，其他組合都可以', () => {
+    const S = newGame('a', 'male_m1', 1);
+    aff(S, 'mayor', 100); S.rep = 15; S.ring = 1;
+    expect(canWed(S, 'mayor').ok).toBe(false); expect(canWed(S, 'mayor').why).toContain('男主角');
+    aff(S, 'doctor', 100); expect(canWed(S, 'doctor').why).not.toContain('男主角');
+  });
   it('原本一對的要一起娶', () => {
     const S = newGame('a', 'player', 1);
     S.ring = 1; S.houseLv = 2; S.smithQ = 99; S.rep = 10;

@@ -9,6 +9,7 @@ import { addStat, st } from './skills';
 import { smithOpen } from './craft';
 import { isMgr } from './business';
 import type { GameState } from './state';
+import { genderOf } from '../data/looks';
 import { fieldCells, idx } from '../world/farmMap';
 
 const nm = (id: string) => castOf(id).name;
@@ -81,10 +82,14 @@ export function wedNeed(S: GameState, id: string): boolean {
     default: return false;
   }
 }
+/* 婚配規則（她 12-17）：男主角不能和男生成親；男女、女女、女男都可以 */
+export const maleLead = (S: GameState) => genderOf(S.look) === 'm';
+export const noWed = (S: GameState, id: string) => maleLead(S) && !!castOf(id).male;
 /* 一個人能不能娶：好感 100、條件、同心結；原本一對的要等兩人都準備好一起娶 */
 export function canWed(S: GameState, id: string): { ok: boolean; why: string; couple: boolean } {
   const N = npc(S, id), p = partnerOf(id);
   if (!WED[id] || N.married) return { ok: false, why: '', couple: false };
+  if (noWed(S, id)) return { ok: false, why: '男主角不能和男生成親（可以邀請當同伴）', couple: false };
   const couple = !!p && !married(S, p);
   const whos = couple ? [id, p] : [id];
   for (const w of whos) {
