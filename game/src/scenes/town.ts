@@ -402,7 +402,7 @@ export function decorPanel(g: TownHost) {
     const D = DECOR[k], ok = D.place === 'any' || D.place === here;
     body.append(row(D.ic + ' ' + D.name + ' ×' + S.decorBag[k], ok ? '點「擺放」後，在地上點一格放下' : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
   }
-  const btns = here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [];
+  const btns = [...(here === 'in' ? [{ text: '搬家具', onClick: () => { g.startPlacing('__move'); } }] : []), ...(here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [])];
   sheet('🏮 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);
 }
 

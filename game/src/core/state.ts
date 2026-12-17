@@ -61,6 +61,7 @@ export interface GameState {
   shops: Record<string, PlayerShop>;
   deeds: Record<string, number>;
   decor: Placed[]; decorBag: Record<string, number>;
+  furn: { t: string; x: number; y: number }[] | null;   /* 屋裡家具擺哪（null＝預設擺法） */
   recipes: string[]; tech: string[];
   /* 後期放置：出貨箱、給掌櫃賣的標記、農場設施、草料倉、收集箱 */
   ship: Record<string, number>; forSale: Record<string, 1>; builds: Record<string, 1>; silo: number; collect: Record<string, number>;
@@ -120,7 +121,7 @@ function defaults() {
     tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 } as Record<ToolId, number>, toolSend: null, smithQ: 0, water: 30,
     skills: {}, animals: [] as Animal[], nest: 0, hatch: [] as number[], animalsIn: 0, houseLv: 1, upgradeDay: 0,
     hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {},
-    rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, recipes: [] as string[], tech: [] as string[], vigor: 0,
+    rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, furn: null, recipes: [] as string[], tech: [] as string[], vigor: 0,
     ship: {}, forSale: {}, builds: {}, silo: 0, collect: {}
   };
 }

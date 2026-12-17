@@ -5,7 +5,7 @@ import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
 import { isRipe } from '../core/farm';
 import { PASTURE } from '../world/farmMap';
-import { at, type MapData } from '../world/types';
+import { at, type Furn, type MapData } from '../world/types';
 import { img } from './images';
 import { itemEmoji, itemIcon } from '../data/items';
 import { POSES } from '../data/looks';
@@ -179,9 +179,10 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   const x1 = Math.min(M.w - 1, Math.ceil((V.cx + V.w) / TS) + 1), y1 = Math.min(M.h - 1, Math.ceil((V.cy + V.h) / TS) + 3);
   ctx.save(); ctx.translate(-Math.round(V.cx), -Math.round(V.cy));
   const tall: Tall[] = [];
+  for (const f of M.furn || []) tall.push({ y: f.y + f.h - 1.5, draw: () => furnPiece(ctx, f, SC) });
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * M.w + x, t = M.tiles[k];
-    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t]) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
+    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
     else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || (t === 'Z' && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
@@ -287,6 +288,15 @@ function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
   else { ctx.fillStyle = '#b39467'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(201,168,90,0.6)'; ctx.fillRect(px + hash(x, y) * 36, py + 12, 10, 2); ctx.fillRect(px + hash(y, x) * 36, py + 30, 12, 2); }
   if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); }
 }
+/* 屋裡可搬的家具（正面圖）：底部貼齊佔地格，往上長一點 */
+function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
+  const px = f.x * TS, py = f.y * TS, bw = f.w * TS, bh = f.h * TS, im = img('props/' + (f.t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[f.t]) + '.webp');
+  const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : 0.4, pad = f.t === 'T' ? 2 : 6;
+  const ww = bw + pad * 2, hh = bh + TS * up;
+  if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 4, py + 4, bw - 8, bh - 8); return; }
+  const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  ctx.drawImage(im, px - pad + (ww - iw) / 2, py + bh - ih, iw, ih);
+}
 function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Scene) {
   /* 家具常跨好幾格：只在左上角那格畫整塊 */
   if ((at(M, x - 1, y) === t && t !== 'N' && t !== 'Z') || (at(M, x, y - 1) === t && t !== 'N' && t !== 'Z')) return;
@@ -363,7 +373,9 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
 
 function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const t = performance.now(), act = A.show && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
-  const own = act && (act === 'hoe' || act === 'water' || POSES.has(S.look + '/' + act)) ? img('chibi/' + S.look + '/' + act + '.webp') : null;
+  /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
+  const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
+  const own = dirAct && (dirAct === 'hoe' || dirAct === 'water' || POSES.has(S.look + '/' + dirAct)) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
   const im = own || img('chibi/' + S.look + '/walk.webp');
   A.rodDrawn = act === 'fish' && !!own;
   const cx = A.fx * TS + TS / 2, by = A.fy * TS + TS - 2;
