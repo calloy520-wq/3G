@@ -118,7 +118,7 @@ export function run(f: () => Promise<void>) {
 async function go(f: () => Promise<void>) {
   try { await f(); } catch (e) {
     console.warn('tailor', e);
-    sheet('🧵 沒畫成', e instanceof Fail ? e.message : '畫師那邊連不上（可能是電腦沒開，或這個網址沒有畫師），外觀維持原樣。', [{ text: '好' }]);
+    sheet('🎨 沒畫成', e instanceof Fail ? e.message : '畫師那邊連不上（可能是電腦沒開，或這個網址沒有畫師），晚點再試。', [{ text: '好' }]);
   } finally { busy = false; }
 }
 
