@@ -2,8 +2,6 @@ import type { Mood } from './talk/types';
 
 /* 角色的圖：地圖上的 Q 版、對話時的立繪（有表情就用表情） */
 const MOODS: Record<string, { dir: string; moods: Mood[] }> = {
-  hongling: { dir: 'portraits/general01/', moods: ['smile', 'angry', 'shy', 'cry', 'surprised', 'laugh'] },
-  xue: { dir: 'portraits/xue/', moods: ['smile', 'shy', 'laugh'] },
   cuiwei: { dir: 'portraits/cuiwei/', moods: ['smile', 'shy', 'angry'] }
 };
 export function portrait(id: string, mood?: Mood): string {
