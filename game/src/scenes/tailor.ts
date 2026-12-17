@@ -48,7 +48,7 @@ export function tailor(g: Host) {
   if (S.me?.text) ta.value = S.me.text;
   const msg = h('p', { class: 'pr' }, free ? '第一次免費。' : '每畫一次用 1 匹萬能布料（手上 ' + cloth + ' 匹，畫好才扣）。');
   const body = h('div', {}, h('p', {}, '用中文寫妳想要的長相和穿著，畫師會照著畫出妳的立繪和 Q 版（約半分鐘到一分鐘）。'), ta, msg,
-    h('p', { class: 'pr' }, (adultOn() ? '成人模式開著：立繪可以畫成人內容，Q 版一律穿衣服。' : '全年齡模式。') + '不畫未成年、幼態、真人或強迫的內容。畫師是她家的電腦，沒開機時畫不了。'));
+    h('p', { class: 'pr' }, (adultOn() ? '成人模式開著：立繪可以畫成人內容，Q 版一律穿衣服。' : '全年齡模式。') + '不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
     { text: busy ? '畫畫中…' : '請畫師畫', cls: 'main', onClick: () => {
       if (busy) { toast('還在畫上一張'); return false; }

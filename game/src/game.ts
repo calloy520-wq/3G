@@ -48,6 +48,7 @@ import { animalAt, animalSprites, holdAnimal, bugNear, bugs, catchBug, heartAnim
 import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing } from './scenes/fishing';
 import * as P from './scenes/places';
 import * as T from './scenes/town';
+import { tailor } from './scenes/tailor';
 import { DECOR } from './data/nature';
 import { TECH_PROPS } from './data/recipes';
 import { built, COLLECT_AT, SHIP_AT } from './core/idle';
@@ -128,7 +129,7 @@ export class Game implements SideHost {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.S.story.opening) {
       this.S.story.opening = 1;
-      setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); }), 300);
+      setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); if (this.S.tips.design) { delete this.S.tips.design; setTimeout(() => tailor(this), 400); } }), 300);
     } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000), 600); }
     npc(this.S, 'mayor').met = true;   /* 開場就見過鎮長了 */
     backGuard(() => this.save());

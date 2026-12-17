@@ -11,7 +11,8 @@ const NSFW = /\b(nsfw|nude|naked|nipples?|pussy|penis|sex|cum|topless|bottomless
 const NEG = 'lowres, bad quality, worst quality, bad anatomy, bad hands, extra fingers, missing fingers, extra arms, text, watermark, signature, frame, border, child, loli, childlike, multiple views';
 
 async function sign(env, obj) {
-  const body = btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/=+$/, '');
+  /* base64url：工作號碼會放進網址，一般 base64 的「+」在網址裡會變成空白，簽章就對不上 */
+  const body = btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' })[c]);
   return body + '.' + await mac(env, body);
 }
 async function mac(env, s) {
@@ -22,7 +23,7 @@ async function mac(env, s) {
 async function unsign(env, job) {
   const [body, sig] = String(job || '').split('.');
   if (!body || !sig || sig !== await mac(env, body)) return null;
-  try { const o = JSON.parse(decodeURIComponent(escape(atob(body)))); return Date.now() - o.t < 30 * 60e3 ? o : null; } catch { return null; }
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(body.replace(/-/g, '+').replace(/_/g, '/'))))); return Date.now() - o.t < 30 * 60e3 ? o : null; } catch { return null; }
 }
 function gw(env, path, init = {}) {
   return fetch(env.GW_URL + path, { ...init, headers: { ...(init.headers || {}), [env.GW_HEADER]: env.GW_TOKEN, 'content-type': 'application/json' } });

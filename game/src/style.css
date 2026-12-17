@@ -52,6 +52,7 @@ h3 { margin: 12px 0 4px; font-size: 16px; }
 .slot button { padding: 9px 12px; }
 .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .looks .item img { width: 70px; height: 84px; }
+.looks .item .spark { width: 70px; height: 84px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 40px; }
 .heropic { display: block; max-height: 38vh; max-width: 100%; margin: 0 auto 8px; }
 .sexrow { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
 input[type=text], textarea { font: inherit; width: 100%; padding: 10px; border-radius: 10px; border: 2px solid #d8c8a8; background: #fff; }

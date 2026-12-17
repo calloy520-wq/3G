@@ -44,18 +44,23 @@ async function showTitle() {
 }
 
 function newGameForm(slot: Slot) {
-  let look: LookId = 'player', g: Gender = 'f';
+  let look: LookId = 'player', g: Gender = 'f', design = false;
   const name = h('input', { type: 'text', maxlength: '8', placeholder: '名字' }) as HTMLInputElement;
   const grid = h('div', { class: 'looks' });
   /* 先選女主角／男主角（12-17 她加回），再選那個性別的樣子 */
-  const sex = h('div', { class: 'sexrow' });
+  const sex = h('div', { class: 'sexrow' }), intro = h('p', {});
   const fill = () => {
+    intro.textContent = (g === 'm' ? '你' : '妳') + '從遠方來到桃源鎮，接手了鎮外一塊荒廢的田。';
     grid.innerHTML = '';
     for (const L of LOOKS.filter((x) => x.g === g)) {
       const el = h('div', { class: 'item' + (L.id === look ? ' on' : '') }, h('img', { src: './assets/chibi/' + L.id + '/walk.webp', alt: '' }), L.name);
-      el.onclick = () => { look = L.id; grid.querySelectorAll('.item').forEach((n) => n.classList.remove('on')); el.classList.add('on'); };
+      el.onclick = () => { look = L.id; design = false; grid.querySelectorAll('.item').forEach((n) => n.classList.remove('on')); el.classList.add('on'); };
       grid.appendChild(el);
     }
+    /* 自己設計（她 12-17）：開場演完就開裁縫台，第一套免費；她電腦沒開畫不成，就先用這個性別的第一套 */
+    const me = h('div', { class: 'item design' + (design ? ' on' : '') }, h('div', { class: 'spark' }, '✨'), '自己設計');
+    me.onclick = () => { design = true; look = LOOKS.find((x) => x.g === g)!.id; grid.querySelectorAll('.item').forEach((n) => n.classList.remove('on')); me.classList.add('on'); };
+    grid.appendChild(me);
     sex.innerHTML = '';
     for (const [k, t] of [['f', '👧 女主角'], ['m', '👦 男主角']] as [Gender, string][]) {
       const b = h('button', { class: k === g ? 'main' : 'ghost' }, t);
@@ -64,9 +69,10 @@ function newGameForm(slot: Slot) {
     }
   };
   fill();
-  sheet('新遊戲', h('div', {}, h('p', {}, '你從遠方來到桃源鎮，接手了鎮外一塊荒廢的田。'), name, sex, h('p', {}, '選一套樣子：'), grid), [
+  sheet('新遊戲', h('div', {}, intro, name, sex, h('p', {}, '選一套樣子：'), grid), [
     { text: '開始', cls: 'main', onClick: () => {
       const S = newGame(name.value, look);
+      if (design) S.tips.design = 1;
       saveSlot(slot, S).then(() => { askPersist(); play(S, slot); });
     } },
     { text: '取消', cls: 'ghost' }
