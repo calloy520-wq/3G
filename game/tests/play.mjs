@@ -68,6 +68,10 @@ await G(() => { const f = window.__farm, k = 15 * 60 + 11; f.S.water = 0; f.S.ba
 await page.click('#b-auto');
 await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
 ok(await G(() => { const p = window.__farm.S.plots[15 * 60 + 11]; return p.crop === 'radish' && p.wet && window.__farm.S.water > 0; }), '一鍵農事：水壺空了自己去井邊裝水再澆');
+await G(() => { const f = window.__farm; f.S.energy = 100; f.S.water = 30; f.S.seed = 'radish'; f.S.bag.seed_radish = 1; f.S.bag.seed_cabbage = 5; for (const k of [13 * 60 + 12, 13 * 60 + 13]) { delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: undefined, grown: 0 }); } });
+await page.click('#b-auto');
+await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
+ok(await G(() => { const P = window.__farm.S.plots, a = P[13 * 60 + 12], b = P[13 * 60 + 13]; return [a, b].filter((p) => p.crop === 'radish' && p.wet).length === 1 && [a, b].some((p) => !p.crop) && !window.__farm.S.bag.seed_radish; }), '一鍵農事：翻好的空田用選好的種子播種、澆水，種子用完就不種別的');
 
 /* 走進家裡、點床睡覺 */
 await page.evaluate(() => window.__farm.tapTile(3, 4)); await page.waitForFunction(() => window.__farm.S.map === 'house', null, { timeout: 15000 });
