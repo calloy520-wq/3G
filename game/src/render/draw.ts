@@ -123,6 +123,13 @@ function debris(ctx: Ctx, x: number, y: number, k: string) {
   ctx.fillStyle = k === 'weed' ? '#4f7d2f' : k === 'branch' || k === 'stump' ? '#7a5230' : '#8a8a80';
   ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
 }
+function dirtMound(ctx: Ctx, x: number, y: number) {
+  const px = x * TS, py = y * TS;
+  if (prop(ctx, 'props/mine_dirt.webp', px, py, 0.8)) return;
+  ctx.fillStyle = '#5a3d26'; ctx.beginPath(); ctx.ellipse(px + 24, py + 32, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7b5536'; ctx.beginPath(); ctx.ellipse(px + 24, py + 28, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#9a7048'; for (const [dx, dy] of [[-6, -2], [4, -4], [7, 1], [-2, 2]]) ctx.fillRect(px + 24 + dx, py + 28 + dy, 3, 2);
+}
 function sign(ctx: Ctx, x: number, y: number) {
   const px = x * TS, py = y * TS;
   if (prop(ctx, 'props/sign.webp', px, py, 0.9)) return;
@@ -149,6 +156,7 @@ export interface Bug { k: string; x: number; y: number; t: number; }
 export interface Scene {
   debris: Record<number, string>;
   finds?: Record<number, string>;
+  dirt?: number[];                                             /* 礦坑的鬆土堆（用鋤頭挖） */
   spotImg?: (k: number) => { img: string; dim: boolean; scale: number } | null;
   veinLeft?: (k: number) => number;
   herbDone?: (k: number) => boolean;
@@ -193,6 +201,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (t === 's' && S.plots[k]?.crop && !SC.debris[k]) { const p = S.plots[k]; tall.push({ y, draw: () => crop(ctx, x, y, p, now) }); }
     const d = SC.debris[k];
     if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
+    if (SC.dirt?.includes(k)) dirtMound(ctx, x, y);
     const fd = SC.finds?.[k];
     if (fd) prop(ctx, 'props/find_' + fd + '.webp', x * TS, y * TS, 0.7);
     if (t === 'I') tall.push({ y, draw: () => vein(ctx, x, y, SC.veinLeft ? SC.veinLeft(k) : 3, now) });

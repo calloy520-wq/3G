@@ -258,6 +258,9 @@ ok(await G(() => window.__farm.S.mine.floor === 2 && window.__farm.S.map === 'mi
 const ch = await G(() => { const m = window.__farm.S.mine; return { x: m.chest % 18, y: Math.floor(m.chest / 18) }; });
 await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), ch); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 }).catch(() => {});
 ok(await G(() => window.__farm.S.mine.got), '礦坑寶箱打開了'); await closeAll();
+const dk = await G(() => { const m = window.__farm.S.mine; const k = Object.keys(m.dirt || {}).map(Number).find((x) => x !== m.ladder); return k === undefined ? null : { k, x: k % 18, y: Math.floor(k / 18) }; });
+if (dk) { await shot('18f-mine-dirt'); await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), dk); await page.waitForFunction((k) => !window.__farm.S.mine.dirt[k], dk.k, { timeout: 15000 }).catch(() => {}); }
+ok(!dk || await G((k) => !window.__farm.S.mine.dirt[k], dk.k), '礦坑鬆土用鋤頭挖開了');
 await G(() => window.__farm.warp({ to: 'farm', x: 3, y: 5, name: '農場' }));
 /* 市集日：第 7 天廣場中間的商隊 */
 await G(() => { const f = window.__farm; f.S.day = 7; f.S.minutes = 10 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
