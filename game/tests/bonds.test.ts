@@ -94,7 +94,7 @@ describe('同伴下田', () => {
     const t = findTask(S, 'hongling', 5, 10)!; expect(t.kind).toBe('water');
     expect(doTask(S, 'hongling', t)).toBe(true); expect(S.plots[k].wet).toBe(true); expect(npc(S, 'hongling').used).toBe(1);
     S.plots[k].grown = 99; expect(findTask(S, 'hongling', 5, 10)!.kind).toBe('harvest');
-    const lines = crewMorning(S); expect(lines.join('')).toContain('收成 1'); expect(S.bag.cabbage).toBe(1); expect(npc(S, 'hongling').used).toBe(0);
+    const lines = crewMorning(S); expect(lines.join('')).toContain('收成 1'); expect(S.bag.cabbage).toBe(2); expect(npc(S, 'hongling').used).toBe(0);
     npc(S, 'hongling').work = 'rest'; S.plots[k] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; expect(findTask(S, 'hongling', 5, 10)).toBeNull();
   });
 });

@@ -11,10 +11,11 @@ import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
-import { MARKET_RATE, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell } from '../core/daily';
+import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
 import { bagFor, buyLot, canMgr, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
-import { castOf, npc } from '../core/people';
+import { castOf, eventWait, npc } from '../core/people';
+import { CAST } from '../data/cast';
 import { freeMeal } from '../core/wed';
 import { buyRing } from '../core/bonds';
 import { RING_PRICE } from '../data/bonds';
@@ -24,7 +25,7 @@ import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter
 import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
-  GINSENG_PRICE, VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
+  GINSENG_PRICE, ginsengSold, VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
   hagChance, haggleEnd, haggleMax, haggleMove, haggleMoves, haggleOver, haggledToday, loanLeft, loanOpts, refresh, repayLoan, rollDice, rumorOf, startHaggle, stallOpen, townPop, hasTech, type Haggle,
   addRep
 } from '../core/town';
@@ -114,6 +115,8 @@ export function questBook(g: Host) {
   body.append(h('h3', {}, '📜 主線'), h('p', {}, goal || '目前沒有主線任務，好好過日子吧。'));
   body.append(qhead('📋 今日委託', '到鎮長府交付，拿報酬＋聲望（目前聲望 ' + S.rep + '）。❗ 表示背簍裡已經夠了。'));
   for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
+  const waits = CAST.map((c) => [c.name, eventWait(S, c.id)]).filter((w) => w[1]);
+  if (waits.length) { body.append(qhead('💭 有話想說', '好感到了、心事要等對的時候才會說。')); for (const [n, w] of waits) body.append(h('p', { class: 'pr' }, '・' + n + '好像有話想說：' + w)); }
   sideSection(g as SideHost, body);
   if (past.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '走過的路（' + past.length + '）'), ...past.map((t) => h('p', { class: 'pr' }, '✔ ' + t))));
   sheet('📒 任務簿', body, [{ text: '關閉', cls: 'ghost' }]);
@@ -177,7 +180,7 @@ export function clinicShop(g: Host) {
     body.append(row('針灸推拿', '300 文・體力回滿', btn('治療', () => go('acu'))));
     body.append(row('藥膳補湯', '900 文・體力 +80（今天可以超過上限）', btn('喝一碗', () => go('soup'))));
     body.append(row('強身散', moneyText(VIGOR_PRICE) + '・體力上限永久 +10（' + (S.vigor || 0) + '／' + VIGOR_MAX + '）', btn('服用', () => go('vigor'), (S.vigor || 0) >= VIGOR_MAX)));
-    body.append(row('人參', moneyText(GINSENG_PRICE) + '・一根・妳有 ' + (S.bag.ginseng || 0), btn('買', () => go('ginseng'))));
+    body.append(row('人參', moneyText(GINSENG_PRICE) + '・一天一根・妳有 ' + (S.bag.ginseng || 0), btn(ginsengSold(S) ? '明天再來' : '買', () => go('ginseng'), ginsengSold(S))));
     body.append(row('收購草藥', '一株 60 文・妳有 ' + (S.bag.herb || 0), btn('全賣', () => go('herb'), !S.bag.herb)));
     body.append(h('p', { class: 'pr' }, '白芷：「龍蝦、人參、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點。食譜在家裡灶台。」吃過 ' + S.tonic.length + '／4 種。'));
   }, [{ text: '和白芷聊天', onClick: () => { setTimeout(() => g.talkTo('doctor'), 0); } }]);
@@ -232,8 +235,8 @@ export function marketPanel(g: Host) {
     for (const k of can) body.append(row(h('span', {}, icon(k), itemName(k)), '一個 ' + marketPrice(S, k) + ' 文・可賣 ' + Math.max(0, S.bag[k] - (S.keep[k] || 0)),
       btn('全賣', () => { const got = marketSell(S, k); toast('賣了 ' + moneyText(got)); g.updateHud(); g.save(); redraw(); })));
     body.append(h('h3', {}, '今天的稀罕貨'));
-    marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×5' : '')), moneyText(p) + '・有 ' + (S.bag[k] || 0),
-      btn('買', () => { const e = marketBuy(S, i); if (e) toast(e); else { toast('買到' + itemName(k)); g.save(); } g.updateHud(); redraw(); }, S.money < p))));
+    marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×' + MARKET_SEEDS : '')), moneyText(p) + '・有 ' + (S.bag[k] || 0),
+      btn(marketSoldOut(S, k) ? '賣完了' : '買', () => { const e = marketBuy(S, i); if (e) toast(e); else { toast('買到' + itemName(k)); g.save(); } g.updateHud(); redraw(); }, S.money < p || marketSoldOut(S, k)))));
   });
 }
 

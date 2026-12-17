@@ -43,7 +43,7 @@ export const HOME_DISHES: Record<string, Dish> = {
   dumpling: { name: '豬肉水餃', need: { flour: 1, meat_pork: 1, cabbage: 1 }, sell: 420, stam: 60 },
   xlb: { name: '小籠包', need: { flour: 1, meat_pork: 1 }, sell: 340, stam: 50 },
   lobtonic: { name: '龍蝦養生湯', need: { lobster: 1, herb: 2 }, sell: 2200, stam: 100, tonic: 1 },
-  truftonic: { name: '人參雞湯', need: { meat_chicken: 1, ginseng: 1, herb: 1 }, sell: 1900, stam: 100, tonic: 1 },
+  truftonic: { name: '人參雞湯', need: { meat_chicken: 1, ginseng: 1, herb: 1 }, sell: 1200, stam: 100, tonic: 1 },
   coraltonic: { name: '珊瑚養顏膏', need: { coral: 2, honey: 1, herb: 1 }, sell: 1500, stam: 80, tonic: 1 },
   dragontonic: { name: '龍鬚鯉補湯', need: { fish_dragon: 1, herb: 3 }, sell: 6500, stam: 150, tonic: 1 },
   /* 12-16 大整理：讓芋頭、胡瓜、金瓜、海魚這些原本只能賣的材料也能下鍋 */

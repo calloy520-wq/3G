@@ -119,7 +119,7 @@ export const GOODS: Record<string, Good> = {
   h_dumpling: { name: '豬肉水餃', sell: 420, kind: 'dish', stam: 60 },
   h_xlb: { name: '小籠包', sell: 340, kind: 'dish', stam: 50 },
   h_lobtonic: { name: '龍蝦養生湯', sell: 2200, kind: 'dish', stam: 100, tonic: 1 },
-  h_truftonic: { name: '人參雞湯', sell: 1900, kind: 'dish', stam: 100, tonic: 1 },
+  h_truftonic: { name: '人參雞湯', sell: 1200, kind: 'dish', stam: 100, tonic: 1 },
   h_coraltonic: { name: '珊瑚養顏膏', sell: 1500, kind: 'dish', stam: 80, tonic: 1 },
   h_dragontonic: { name: '龍鬚鯉補湯', sell: 6500, kind: 'dish', stam: 150, tonic: 1 },
   m_mooncake: { name: '月餅', sell: 150, kind: 'dish' },

@@ -63,7 +63,7 @@ import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
 import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
-import { handHelp, makeUp, married, walkers } from './core/bonds';
+import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
 import { COUPLES } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
@@ -430,6 +430,7 @@ export class Game implements SideHost {
     if (!slot) return '回家睡了';
     if (spaVisitors(S).includes(id) || (this.inPool() && this.spaWith.includes(id))) return '在妳家溫泉泡湯';
     if (slot === 'evening' && married(S, id)) return '在家裡';
+    if (away(S, id)) return workOf(S, id) === 'fish' ? '去河邊釣魚了（傍晚 5 點回來）' : '上山抓蟲去了（傍晚 5 點回來）';
     if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
     const sp = spotOf(S, id, slot);
     if (!sp) return '不在外面';
@@ -795,7 +796,7 @@ export class Game implements SideHost {
     const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
     const pool = this.inPool() ? this.spaWith.filter((id) => !inHand(S, id)) : [];
     const spa = [...pool, ...spaVisitors(S).filter((id) => !inHand(S, id) && !pool.includes(id))].slice(0, 6);
-    const out: { id: string; x: number; y: number; say?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
+    const out: { id: string; x: number; y: number; say?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !away(S, p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
     if (S.map === 'farm') { const seats = this.poolSeats(spa.length); spa.forEach((id, i) => { const st = seats[i]; if (st) out.push({ id, x: st[0], y: st[1], bath: true }); }); }
     out.push(...crewSprites(S), ...handSprites(S));
     if (S.map === 'house' && slot === 'evening') {

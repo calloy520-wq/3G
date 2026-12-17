@@ -135,6 +135,14 @@ export function eventReady(S: GameState, id: string) {
   const timed = eventAtNight(ev) || MORNING.test(ev.lines[0]?.t || '');
   return N.talkDay !== S.day || timed ? ev : null;
 }
+/* 有心事在等時機（任務簿提示用）：回傳要什麼時候去找；沒有在等就回空字串 */
+export function eventWait(S: GameState, id: string): string {
+  const T = TALK[id], N = npc(S, id); if (!T || !N.met || !isOut(S, id) || eventReady(S, id)) return '';
+  const open = T.events.filter((e) => N.aff >= e.aff && !N.seen.includes(e.id)); if (!open.length) return '';
+  const e = open.find((x) => skyFits(S, x.lines[0]?.t || ''));
+  if (e) return eventFits(S, e) ? '' : eventAtNight(e) ? '傍晚 5 點以後去找' : '一早（11 點前）去找';
+  return RAINY.test(open[0].lines[0]?.t || '') ? '等下雨天去找' : '等夏天去找';
+}
 export function talk(S: GameState, id: string): TalkResult {
   const N = npc(S, id), T = TALK[id], M = MINOR[id];
   if (!N.met) {
