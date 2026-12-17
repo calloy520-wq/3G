@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { cpSync, existsSync, createReadStream, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve, join, normalize } from 'node:path';
-import { allf } from './allf/plugin';
+import { allf } from './allf/plugin.ts';
 
 /* 美術圖放在 repo 根目錄的 assets/（全專案共用一份）：開發時直接提供，打包時複製到 dist/assets/ */
 const ART = resolve(import.meta.dirname, '../assets');

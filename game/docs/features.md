@@ -21,7 +21,7 @@
 | 節慶 | `core/fest.ts`、`data/fest.ts` | `scenes/fest.ts` |
 | 礦坑 | `core/mine.ts` | `game.ts`（`mineGate`、`mineFloor`） |
 | 裁縫台、衣櫃 | `data/looks.ts`、`core/gender.ts` | `scenes/tailor.ts`、`scenes/town.ts`（`wardrobe`）、`scripts/draw.mjs` |
-| 設定、成人模式、玩法說明、小提示 | `data/adult.ts` | `scenes/extra.ts` |
+| 設定、成人模式、全女版、玩法說明、小提示 | `data/adult.ts`、`allf/` | `scenes/extra.ts` |
 | 存檔、匯出匯入 | `core/save.ts`、`core/state.ts`（`migrate`） | `main.ts`（標題畫面） |
 
 角色代號對照（檔名都用代號）：
@@ -571,6 +571,16 @@
   - 測試網址上，白芷聊完多一個「💗 說悄悄話」。
   - 床的睡前時光只勾一位伴侶時，會出現「共度良宵」。這個入口留著，劇情內容目前是空的（`data/adult.ts`），所以按鈕現在不會出現。
 - 檔案：`scenes/extra.ts`（`adultOn`、`settingsPanel`）、`data/adult.ts`、`scenes/side.ts`（`bedPanel`）。
+
+---
+
+## 十一、全女版開關（12-17 她要的）
+
+- 在哪開：選單 →「設定」→ 全女版。切換會先存檔再重新整理，存檔不受影響，可以隨時切回來。只存在這台裝置。
+- 打開後：12-17 改成男生的 10 位（燕紅綾、蘇青禾、司徒雪、程婉、秦牧歌、沈香凝、小桃、溫晚棠、影娘、狄三娘）換回女生版的名字、台詞、立繪、Q 版、泡湯圖、劇情大圖（第五章小動畫也回來），CP 照原本 4 對。AI 聊天和「畫這一幕」也用女版人設。
+- 改成男生後才畫、畫面裡有男版角色的大圖（開場、第七章、第八章）在全女版先不放圖、只顯示文字。
+- 做法：`index.html` 開頭從設定讀出 `globalThis.__FEM`；打包時 `allf/plugin.ts` 把有女生版的字串換成「開著用女版、關著用原句」，女生版字串在 `allf/map.json`（key＝現在程式裡的原句）。女版的圖放 `assets/f/` 同路徑，`data/art.ts` 的 `fa()` 換路徑。
+- **改到這 10 位的台詞要同步改 `allf/map.json`**（原句改了，map 對不到就會顯示男版）；`tests/allf.test.ts` 會抓全女版資料裡還留著男生名字的句子。
 
 ---
 

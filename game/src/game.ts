@@ -15,7 +15,7 @@ import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
 import { spotOf, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
-import { chibi, portrait } from './data/art';
+import { chibi, fa, faVideo, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
 import { buildFarm, fieldCells, isField, reservedLot, springRect } from './world/farmMap';
@@ -30,7 +30,9 @@ import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View 
 import { ASSET_BASE, img } from './render/images';
 
 /* 章節大圖：有小動畫就靜音循環播放（先顯示原圖當封面）；播不了（舊瀏覽器、離線沒快取到）就換回原圖 */
-function cgMedia(still: string, video?: string): HTMLElement {
+function cgMedia(still0: string, video0?: string): HTMLElement {
+  const still = fa(still0), video = faVideo(still0, video0);
+  if (!still) return h('span', {});
   const pic = () => h('img', { src: ASSET_BASE + still, alt: '' });
   if (!video) return pic();
   const v = h('video', { poster: ASSET_BASE + still, muted: '', loop: '', autoplay: '', playsinline: '', preload: 'auto' }) as HTMLVideoElement;
@@ -593,7 +595,7 @@ export class Game implements SideHost {
     const foot = h('div', { class: 'sysrow' },
       sys('存檔', () => { this.save(false); closeSheet(); }),
       sys('❓ 玩法說明', later(() => helpPanel())),
-      sys('⚙ 設定', later(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }))),
+      sys('⚙ 設定', later(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }, () => this.save()))),
       sys('匯出備份', later(() => this.exportBackup())),
       sys('回標題畫面', () => { closeSheet(); this.save().then(() => { this.stop(); this.onQuit(); }); }));
     sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
@@ -872,7 +874,7 @@ export class Game implements SideHost {
       const N = npc(this.S, p.id), T = TALK[p.id];
       const mark = !N.met || (!!T && !!eventReady(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
       const mate = (p as { pairImg?: string }).pairImg?.split('/').pop()!.replace('.webp', '').split('_')[1];
-      return { ...p, img: (p as { bath?: boolean }).bath ? 'chibi/bath/' + p.id + '.webp' : chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
+      return { ...p, img: (p as { bath?: boolean }).bath ? fa('chibi/bath/' + p.id + '.webp') : chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
     });
   }
   /* 工作台（她 12-17：要有個做東西的地方）：合成書、裁縫台都從這裡進 */

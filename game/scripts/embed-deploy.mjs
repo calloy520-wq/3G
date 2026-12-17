@@ -17,7 +17,7 @@ const files = [];
 (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative(join(OUT, 'site'), p)); } })(join(OUT, 'site'));
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', webm: 'video/webm', json: 'application/json', webmanifest: 'application/manifest+json' };
 const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
-if (AI) lines.push('const AI_CHARS = ' + JSON.stringify(buildChars()) + ';', 'const LORE = ' + JSON.stringify(LORE) + ';', readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
+if (AI) lines.push('const AI_CHARS = ' + JSON.stringify(buildChars()) + ';', 'const AI_CHARS_F = ' + JSON.stringify(buildChars('src', true)) + ';', 'const LORE = ' + JSON.stringify(LORE) + ';', readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
 lines.push(readFileSync('scripts/draw.mjs', 'utf8').replace(/^export /m, ''));   /* 裁縫台當場畫（她 12-17：測試和正式都開；機密 GW_URL／GW_HEADER／GW_TOKEN 放在 Cloudflare） */
 lines.push('const F = {' + files.map((f, i) => `${JSON.stringify('/' + f)}: f${i}`).join(',') + '};');
 lines.push('const T = ' + JSON.stringify(TYPES) + ';');

@@ -2,7 +2,7 @@
    20 位角色的人設由 embed-deploy.mjs 在部署時從遊戲資料抽出來，放成全域 AI_CHARS（見 ai-chars.mjs）。
    瀏覽器只送「現在的遊戲狀態＋最近幾句＋回憶筆記」，提示越短越省點數。
    回憶筆記：每位角色在存檔裡留一段 150 字內的筆記，聊滿 10 句叫一次 sum 濃縮進去（她 12-17：記得聊過什麼）。 */
-/* global AI_CHARS, LORE */
+/* global AI_CHARS, AI_CHARS_F, LORE */
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const PRICE = [9091, 27273];   /* 每百萬 token 的 Neuron（輸入、輸出），官方價格頁 2026-12 */
 
@@ -10,10 +10,10 @@ const STAGE = { new: '剛認識，客氣', friend: '朋友', close: '曖昧，�
 const WORLD = '古代小鎮桃源鎮：醫館、鐵匠鋪、木匠鋪、種子鋪、牧歌商行、醉月酒館、金骰坊、香凝閣（樂坊）、黃金樓、黑街、鎮長府、廣場、溫泉、海邊、後山、礦坑、老梨樹。沒有手機電腦等現代東西。';
 
 /* 世界書：看這次的話和最近幾句提到誰、什麼，就帶那幾條（最多 4 條） */
-function lore(c, text) {
+function lore(c, text, fem) {
   const out = [];
-  for (const [id, o] of Object.entries(AI_CHARS)) if (o !== c && text.includes(o.name)) out.push(`${o.name}：${o.male ? '男' : '女'}，${o.role}。${o.who.split(/[。；]/)[0]}。`);
-  for (const e of LORE) if (e.k.some((k) => text.includes(k))) out.push(e.t);
+  for (const [id, o] of Object.entries(fem ? AI_CHARS_F : AI_CHARS)) if (o !== c && text.includes(o.name)) out.push(`${o.name}：${o.male ? '男' : '女'}，${o.role}。${o.who.split(/[。；]/)[0]}。`);
+  for (const e of LORE) if (e.k.some((k) => text.includes(k))) out.push(fem && e.f ? e.f : e.t);
   return out.slice(0, 4).join('\n');
 }
 const PLOT = ['剛到鎮上，鎮長安置主角住在鎮外那塊荒地', '縣令想收回主角的地，主角開始還安家錢、準備開店', '主角開了第一間店', '錢寶兒和錢金鈴開始注意主角的店', '萬利錢莊帶打手夜襲主角的店之後', '縣令收新商稅，主角準備告狀', '縣令倒台、萬利錢莊查封，主角在收購鎮上地契', '主角成了桃源鎮主'];
@@ -44,7 +44,7 @@ export async function aiChat(req, env) {
   if (req.method !== 'POST') return json({ ok: false }, 405);
   let b; try { b = await req.json(); } catch { return json({ ok: false }, 400); }
   if (b.ping) return json({ ok: true, who: Object.keys(AI_CHARS) });
-  const c = AI_CHARS[b.who]; if (!c) return json({ ok: false, err: 'who' }, 400);
+  const fem = b.fem === true, c = (fem ? AI_CHARS_F : AI_CHARS)[b.who]; if (!c) return json({ ok: false, err: 'who' }, 400);
   const s = b.state || {}; s.note = cut(s.note, 200);
   const run = (messages, max) => env.AI.run(MODEL, { messages, max_tokens: max, temperature: 0.7, chat_template_kwargs: { enable_thinking: false } });
   const t0 = Date.now();
@@ -57,7 +57,7 @@ export async function aiChat(req, env) {
     }
     const hist = (Array.isArray(b.history) ? b.history : []).slice(-6);
     s.plot = typeof s.plot === 'number' ? PLOT[s.plot] || '' : cut(s.plot, 60);
-    const msgs = [{ role: 'system', content: system(c, s, lore(c, cut(b.msg, 60) + hist.map((m) => cut(m.t, 100)).join(''))) }];
+    const msgs = [{ role: 'system', content: system(c, s, lore(c, cut(b.msg, 60) + hist.map((m) => cut(m.t, 100)).join(''), fem)) }];
     for (const m of hist) msgs.push({ role: m.me ? 'user' : 'assistant', content: cut(m.t, 100) });
     const msg = cut(b.msg, 60); if (!msg) return json({ ok: false, err: 'empty' }, 400);
     msgs.push({ role: 'user', content: msg });

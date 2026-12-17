@@ -6,29 +6,41 @@ import { h, sheet, sheetOpen, toast } from '../ui/ui';
 import { talking } from '../ui/dialog';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
-export interface Settings { lowq: boolean; tips: boolean; adult: boolean; }
+export interface Settings { lowq: boolean; tips: boolean; adult: boolean; allf?: boolean; }
 const KEY = '3g-farm-settings';
 export function settings(): Settings { try { return { lowq: false, tips: true, adult: false, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { lowq: false, tips: true, adult: false }; } }
 /* 成人模式：要先按「我已滿 18 歲」才會打開；內容之後再接（她 12-16 定：先做開關） */
 export const adultOn = () => settings().adult === true;
 function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無痕模式存不了就算了 */ } }
-export function settingsPanel(onChange: () => void) {
+export function settingsPanel(onChange: () => void, persist: () => Promise<unknown> = async () => {}) {
   const s = settings();
-  const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
+  const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange, persist); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
   sheet('⚙ 設定', h('div', {},
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
-    adultRow(s, onChange)
+    adultRow(s, onChange, persist),
+    allfRow(s, onChange, persist)
   ), [{ text: '好', cls: 'main' }]);
 }
 
-function adultRow(s: Settings, onChange: () => void) {
+/* 全女版（她 12-17）：20 位角色換回原本的女生版（名字、台詞、立繪、Q 版、CP 照舊）。只存在這台裝置；切換會先存檔再重新整理 */
+function allfRow(s: Settings, onChange: () => void, persist: () => Promise<unknown>) {
+  const on = s.allf === true;
+  const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關');
+  b.onclick = () => sheet('全女版', h('div', {}, on ? '換回一般版？' : '20 位角色換成全女版？', h('br'), '會先存檔，再重新整理畫面。存檔不受影響，可以隨時切回來。'), [
+    { text: on ? '換回一般版' : '換成全女版', cls: 'main', onClick: () => { s.allf = !on; saveSettings(s); persist().finally(() => location.reload()); } },
+    { text: '取消', onClick: () => { setTimeout(() => settingsPanel(onChange, persist)); } }
+  ]);
+  return h('div', { class: 'row3' }, h('span', {}, '全女版', h('br'), h('small', {}, '20 位角色都是女生')), h('span', { class: 'row2' }, b));
+}
+
+function adultRow(s: Settings, onChange: () => void, persist: () => Promise<unknown>) {
   const b = h('button', s.adult ? { class: 'main' } : {}, s.adult ? '開' : '關');
   b.onclick = () => {
-    if (s.adult) { s.adult = false; saveSettings(s); onChange(); settingsPanel(onChange); return; }
+    if (s.adult) { s.adult = false; saveSettings(s); onChange(); settingsPanel(onChange, persist); return; }
     sheet('🔞 成人認證', h('div', {}, '成人模式只給滿 18 歲的玩家。', h('br'), '打開後只存在這台裝置，隨時可以在設定關掉。'), [
-      { text: '我已滿 18 歲', cls: 'main', onClick: () => { s.adult = true; saveSettings(s); onChange(); setTimeout(() => settingsPanel(onChange)); } },
-      { text: '取消', onClick: () => { setTimeout(() => settingsPanel(onChange)); } }
+      { text: '我已滿 18 歲', cls: 'main', onClick: () => { s.adult = true; saveSettings(s); onChange(); setTimeout(() => settingsPanel(onChange, persist)); } },
+      { text: '取消', onClick: () => { setTimeout(() => settingsPanel(onChange, persist)); } }
     ]);
   };
   return h('div', { class: 'row3' }, h('span', {}, '成人模式', h('br'), h('small', {}, '需要成人認證；內容陸續加入')), h('span', { class: 'row2' }, b));

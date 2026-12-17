@@ -4,6 +4,7 @@
 import type { GameState } from '../core/state';
 import type { Said } from '../ui/dialog';
 import { castOf } from '../core/people';
+import { FEM } from '../core/allf';
 import { genderOf } from '../data/looks';
 import { SEASONS, seasonOf } from '../core/calendar';
 import { adultOn } from './extra';
@@ -23,7 +24,7 @@ export function snap(g: Host, lines: Said[]) {
     { text: '畫這一幕', cls: 'main', onClick: () => {
       const hr = Math.floor(S.minutes / 60), me = S.me?.on ? S.me.tags : undefined;
       const scene = {
-        lines: lines.map((l) => ({ who: l.id || 'narr', t: l.t })), cast: ids, names: Object.fromEntries(ids.map((id) => [id, castOf(id).name])),
+        lines: lines.map((l) => ({ who: l.id || 'narr', t: l.t })), cast: ids, fem: FEM, names: Object.fromEntries(ids.map((id) => [id, castOf(id).name])),
         place: PLACE[S.map] || S.map, time: (hr < 6 || hr >= 19 ? 'night' : hr < 11 ? 'morning' : hr < 17 ? 'daytime' : 'evening') + ', ' + ['spring', 'summer', 'autumn', 'winter'][seasonOf(S.day)],
         wish: wish.value.trim(), me: { name: S.name, g: genderOf(S.look), lookId: S.look, look: me?.look, outfit: me?.outfit, body: me?.body }
       };

@@ -10,6 +10,7 @@ import type { GameState } from '../core/state';
 import { h, sheet, toast } from '../ui/ui';
 import { adultOn } from './extra';
 import { inHand } from './hand';
+import { FEM } from '../core/allf';
 import { spouses } from '../core/bonds';
 
 let ready: Promise<string[]> | null = null;
@@ -27,7 +28,7 @@ export const aiCan = (id: string) => known.includes(id);
 
 type Msg = AiMsg;
 const SUM_EVERY = 10;   /* 聊滿 10 句濃縮一次回憶筆記 */
-const post = (body: unknown) => fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+const post = (body: object) => fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, fem: FEM }) }).then((r) => r.json());
 
 function state(S: GameState, id: string, place: string, adult: boolean) {
   const N = npc(S, id), f = festToday(S), c = TALK[id]?.call[stageOf(N.aff)];
