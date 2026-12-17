@@ -155,8 +155,8 @@ export function hallLine(S: GameState): string {
 }
 
 /* ---------- 溫泉：農場樹林裡挖，自己的地、自己的石頭，不用花錢 ---------- */
-export const SPRING = { x0: 33, y0: 17, x1: 35, y1: 19 };
-export const inSpring = (x: number, y: number) => x >= SPRING.x0 && x <= SPRING.x1 && y >= SPRING.y0 && y <= SPRING.y1;
+export const SPRING = springRect(0);
+export const inSpring = (x: number, y: number, lv = 0) => { const R = springRect(lv); return x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1; };
 export const SPRING_COST: Record<number, { stone: number; wood: number; pick: number; bag?: Record<string, number> }> = {
   1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } }
 };
@@ -173,7 +173,7 @@ export function buildSpring(S: GameState): string | null {
   if (toolLv(S, 'pick') < c.pick || (S.bag.stone || 0) < c.stone || (S.bag.wood || 0) < c.wood || (c.bag && Object.keys(c.bag).some((k) => (S.bag[k] || 0) < c.bag![k]))) return '材料還不夠';
   addItem(S, 'stone', -c.stone); addItem(S, 'wood', -c.wood); if (c.bag) for (const k of Object.keys(c.bag)) addItem(S, k, -c.bag[k]);
   S.spring = nx; S.minutes += 120;
-  for (let y = SPRING.y0 - 1; y <= SPRING.y1 + 1; y++) for (let x = SPRING.x0 - 1; x <= SPRING.x1 + 1; x++) delete S.debris[idx(x, y)];
+  const R = springRect(nx); for (let y = R.y0 - 1; y <= R.y1 + 1; y++) for (let x = R.x0 - 1; x <= R.x1 + 1; x++) delete S.debris[idx(x, y)];
   return null;
 }
 export const soakMax = (S: GameState) => (married(S, 'xiangning') ? 2 : 1);
@@ -203,7 +203,7 @@ export function bedMorning(S: GameState, passedOut: boolean): string[] {
 
 /* ---------- 新手前兩週：早上有人上門（一天最多一段，晚了隔天補） ---------- */
 import { DEBUT, type DebutScene } from '../data/debut';
-import { fieldCells, idx, isField } from '../world/farmMap';
+import { fieldCells, idx, isField, springRect } from '../world/farmMap';
 export function debutToday(S: GameState): DebutScene | null {
   return DEBUT.find((d) => d.day <= S.day && S.day - d.day <= 2 && !S.story['deb_' + d.key]) || null;
 }

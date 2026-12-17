@@ -67,7 +67,7 @@ export function spaPanel(g: SideHost) {
     }
     if (c) body.append(row(S.spring ? '擴建成' + SPRING_NAME[(S.spring || 0) + 1] : '挖溫泉', springNeed(S) + '・花兩個鐘頭', btn(S.spring ? '擴建' : '挖', () => {
       const err = buildSpring(S); if (err) { toast(err); return; }
-      g.updateHud(); g.save(); closeSheet(); banner(S.spring === 1 ? '♨ 溫泉挖好了！一天能泡一次' : S.spring === 2 ? '🏮 竹籬溫泉落成！泡一次體力 +80' : '♨ 大溫泉落成！泡一次體力 +100');
+      g.rebuild(); g.updateHud(); g.save(); closeSheet(); banner(S.spring === 1 ? '♨ 溫泉挖好了！一天能泡一次' : S.spring === 2 ? '🏮 竹籬溫泉落成！泡一次體力 +80' : '♨ 大溫泉落成！泡一次體力 +100');
     })));
   });
 }
