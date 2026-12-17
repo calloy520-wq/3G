@@ -1,6 +1,8 @@
 import { isMale } from '../core/gender';
-/* 裁縫台・自己設計（她 12-17：跟舊版一樣打字 → AI 轉提示詞 → 她電腦當場畫立繪＋Q 版）。
-   伺服器在 scripts/draw.mjs；電腦沒開就說畫師休息中，外觀維持原樣。第一次免費，之後每次 1 匹萬能布料（畫好才扣）。
+/* 裁縫台・自己設計（她 12-17：跟舊版一樣打字 → AI 轉提示詞 → 她電腦當場畫）。
+   流程（她 12-17 定）：先畫立繪、不滿意可以重畫 → 就這張 → 用同一份提示畫 9 個 Q 版姿勢（分 3 次、每次一張三格）
+   → 哪一格不滿意就單獨重畫那一格 → 換上。模型可以切 Anima／WAI（記在這台裝置）。
+   伺服器在 scripts/draw.mjs；電腦沒開就說畫師休息中，外觀維持原樣。第一次免費，之後換上時用 1 匹萬能布料（重畫不扣）。
    成人模式打開時立繪可以畫成人內容；Q 版一律穿衣服；不畫未成年／幼態、強迫、真人（伺服器擋）。 */
 import type { GameState } from '../core/state';
 import { genderOf } from '../data/looks';
@@ -8,15 +10,25 @@ import { adultOn } from './extra';
 import { closeSheet, h, sheet, toast } from '../ui/ui';
 
 interface Host { S: GameState; save(): Promise<void> | void; }
-let busy = false;
+type Strip = 'A' | 'B' | 'C';
+const STRIPS: Record<Strip, string[]> = { A: ['walk', 'show', 'crouch'], B: ['hoe', 'water', 'net'], C: ['fish', 'fish_up', 'fish_down'] };
+const POSE_ZH: Record<string, string> = { walk: '走路', show: '舉手歡呼', crouch: '蹲下', hoe: '鋤地', water: '澆水', net: '揮網', fish: '釣魚', fish_up: '釣魚（背面）', fish_down: '釣魚（正面）' };
+const OUT_H = 240;   /* 走路圖的高度；其他姿勢照同一個比例縮，拿竿子的就比較高 */
+const MKEY = 'farm_draw_model';
+const model = () => { try { return localStorage.getItem(MKEY) === 'wai' ? 'wai' : 'anima'; } catch { return 'anima'; } };
+const setModel = (m: string) => { try { localStorage.setItem(MKEY, m); } catch { /* 無痕模式存不了就算了 */ } };
 
-/* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白、縮小 */
-function cutWhite(im: HTMLImageElement, outH: number): string {
-  const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d')!; x.drawImage(im, 0, 0);
+let busy = false;
+interface Cell { url: string; ch: number; }
+interface Work { text: string; zh: string; job: string; hero: string; cells: Record<string, Cell>; free: boolean; }
+
+/* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白。回傳去背後的畫布和實際內容的高度 */
+function cutWhite(c: HTMLCanvasElement): { c: HTMLCanvasElement; ch: number } {
+  const W = c.width, H = c.height, x = c.getContext('2d')!;
   const d = x.getImageData(0, 0, W, H), p = d.data, seen = new Uint8Array(W * H), st: number[] = [];
-  /* 背景色看四個角（應該是白底，偶爾畫成灰底也能去） */
-  const cs = [0, W - 1, (H - 1) * W, H * W - 1], bg = [0, 1, 2].map((k) => cs.reduce((t, i) => t + p[i * 4 + k], 0) / 4);
+  /* 背景色取四邊像素的中位數（應該是白底，偶爾畫成灰底也能去；角落剛好壓到線也不會錯） */
+  const edge: number[] = []; for (let i = 0; i < W; i += 4) edge.push(i, (H - 1) * W + i); for (let j = 0; j < H; j += 4) edge.push(j * W, j * W + W - 1);
+  const bg = [0, 1, 2].map((k) => edge.map((i) => p[i * 4 + k]).sort((x, y) => x - y)[edge.length >> 1]);
   const white = (i: number) => Math.abs(p[i * 4] - bg[0]) + Math.abs(p[i * 4 + 1] - bg[1]) + Math.abs(p[i * 4 + 2] - bg[2]) < 60;
   for (let i = 0; i < W; i++) st.push(i, (H - 1) * W + i);
   for (let j = 0; j < H; j++) st.push(j * W, j * W + W - 1);
@@ -29,9 +41,33 @@ function cutWhite(im: HTMLImageElement, outH: number): string {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (p[(j * W + i) * 4 + 3] > 10) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
   x.putImageData(d, 0, 0);
   if (x1 <= x0 || y1 <= y0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
-  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, o = document.createElement('canvas'); o.height = outH; o.width = Math.round(cw * outH / ch);
-  o.getContext('2d')!.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
-  return o.toDataURL('image/webp', 0.85);
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext('2d')!.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return { c: o, ch: o.height };
+}
+/* 一張橫的三格圖切成三格：找出整條都是深色的分隔線，切在線的兩邊；找不到就平均切三等分、各內縮一點 */
+function split3(im: HTMLImageElement): HTMLCanvasElement[] {
+  const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d')!; x.drawImage(im, 0, 0);
+  const p = x.getImageData(0, 0, W, H).data, dark = (i: number) => p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] < 240;
+  const colLine = (i: number) => { let n = 0; for (let j = 0; j < H; j += 2) if (dark(j * W + i)) n++; return n / (H / 2) > 0.85; };
+  const rowLine = (j: number, a: number, b: number) => { let n = 0; for (let i = a; i < b; i += 2) if (dark(j * W + i)) n++; return n / ((b - a) / 2) > 0.6; };
+  /* 分隔線只在 1/3、2/3 附近找（人物身上也可能有一整條深色，不能全圖找） */
+  const cut = (t: number): [number, number] => {
+    let l0 = -1, l1 = -1;
+    for (let i = Math.round(t - W / 8); i <= Math.round(t + W / 8); i++) if (colLine(i)) { if (l0 < 0) l0 = i; l1 = i; }
+    return l0 < 0 ? [Math.round(t) - 10, Math.round(t) + 10] : [l0 - 4, l1 + 5];
+  };
+  let e0 = 0, e1 = W; while (e0 < 40 && colLine(e0)) e0++; while (e1 > W - 40 && colLine(e1 - 1)) e1--;
+  const [a1, b1] = cut(W / 3), [a2, b2] = cut(W * 2 / 3);
+  const cols = [[e0 + (e0 ? 4 : 0), a1], [b1, a2], [b2, e1 - (e1 < W ? 4 : 0)]];
+  return cols.map(([a, b]) => {
+    let t = 0, u = H; while (t < H / 4 && rowLine(t, a, b)) t++; while (u > H * 3 / 4 && rowLine(u - 1, a, b)) u--;
+    if (t > 0) t += 3; if (u < H) u -= 3;
+    const o = document.createElement('canvas'); o.width = b - a; o.height = u - t;
+    const ox = o.getContext('2d')!; ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height); ox.drawImage(c, a, t, o.width, o.height, 0, 0, o.width, o.height);
+    return o;
+  });
 }
 function shrink(im: HTMLImageElement, w: number, hh: number): string {
   const c = document.createElement('canvas'); c.width = w; c.height = hh;
@@ -40,55 +76,130 @@ function shrink(im: HTMLImageElement, w: number, hh: number): string {
   return c.toDataURL('image/webp', 0.82);
 }
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+const on = (b: HTMLElement, f: () => void) => { b.onclick = f; return b; };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+class Fail extends Error {}
+const post = async (b: object) => (await fetch('./api/draw', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
+/* 送出後一直問到畫好，回傳最新的工作號碼 */
+async function until(r: { ok: boolean; state?: string; job?: string; why?: string }, note: (t: string) => void): Promise<string> {
+  if (!r.ok) throw new Fail(r.why || '畫師那邊連不上，等一下再試');
+  if (r.state === 'waking') note('畫師剛起床，等一下喔…');
+  const t0 = Date.now();
+  while (r.state !== 'done') {
+    if (Date.now() - t0 > 6 * 60e3) throw new Fail('畫太久了，畫師可能在忙別的，等一下再試');
+    await wait(3000);
+    r = await (await fetch('./api/draw?job=' + encodeURIComponent(r.job!))).json();
+    if (!r.ok) throw new Fail(r.why || '畫師那邊連不上，等一下再試');
+    if (r.state === 'drawing') note('畫畫中…（' + Math.round((Date.now() - t0) / 1000) + ' 秒）');
+  }
+  return r.job!;
+}
+async function fetchImg(job: string, k: string) {
+  const res = await fetch('./api/draw/img?k=' + k + '&job=' + encodeURIComponent(job));
+  if (!res.ok) throw new Fail('圖拿不回來，再試一次');
+  const u = URL.createObjectURL(await res.blob());
+  try { return await load(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+}
+/* 畫畫中的面板：可以先關掉，畫好會自己跳出來 */
+function waiting(title: string, t: string) {
+  const p = h('p', { class: 'pr' }, t);
+  sheet(title, h('div', {}, h('p', {}, '畫好會自己跳出來，可以先關掉這個視窗去做別的事。'), p), [{ text: '先去忙別的', cls: 'ghost' }]);
+  return (s: string) => { p.textContent = s; };
+}
+/* 按鈕按下去面板會先關掉，所以下一個面板晚一拍再開 */
+function run(f: () => Promise<void>) {
+  busy = true;
+  setTimeout(() => go(f), 0);
+}
+async function go(f: () => Promise<void>) {
+  try { await f(); } catch (e) {
+    console.warn('tailor', e);
+    sheet('🧵 沒畫成', e instanceof Fail ? e.message : '畫師那邊連不上（可能是電腦沒開，或這個網址沒有畫師），外觀維持原樣。', [{ text: '好' }]);
+  } finally { busy = false; }
+}
 
 export function tailor(g: Host) {
   const S = g.S, free = !S.me?.made, cloth = S.bag.cloth || 0;
+  if (busy) { toast('畫師還在畫，畫好會自己跳出來'); return; }
   const ta = h('textarea', { maxlength: '120', rows: '4', placeholder: isMale() ? '例如：黑色短髮束成小馬尾、琥珀色眼睛，穿深藍色俠客勁裝，腰繫紅色腰帶' : '例如：及腰的淡金色長髮、紅色眼睛，穿月白色長裙，繡著藍色蝴蝶' }) as HTMLTextAreaElement;
   if (S.me?.text) ta.value = S.me.text;
-  const msg = h('p', { class: 'pr' }, free ? '第一次免費。' : '每畫一次用 1 匹萬能布料（手上 ' + cloth + ' 匹，畫好才扣）。');
-  const body = h('div', {}, h('p', {}, '用中文寫妳想要的長相和穿著，畫師會照著畫出妳的立繪和 Q 版（約半分鐘到一分鐘）。'), ta, msg,
+  const mb = (m: string, t: string) => { const b = h('button', { class: model() === m ? 'main' : '', 'data-m': m }, t);
+    b.onclick = () => { setModel(m); b.parentElement!.querySelectorAll('button').forEach((x) => { x.className = x.dataset.m === m ? 'main' : ''; }); }; return b; };
+  const body = h('div', {}, h('p', {}, '用中文寫' + (isMale() ? '你' : '妳') + '想要的長相和穿著。先畫立繪，滿意了再畫 9 個 Q 版動作，哪一格不喜歡可以單獨重畫。'), ta,
+    h('div', { class: 'chips' }, h('span', { class: 'pr' }, '畫風：'), mb('anima', 'Anima'), mb('wai', 'WAI')),
+    h('p', { class: 'pr' }, free ? '第一次免費。' : '換上時用 1 匹萬能布料（手上 ' + cloth + ' 匹）；重畫不扣。'),
     h('p', { class: 'pr' }, (adultOn() ? '成人模式開著：立繪可以畫成人內容，Q 版一律穿衣服。' : '全年齡模式。') + '不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
-    { text: busy ? '畫畫中…' : '請畫師畫', cls: 'main', onClick: () => {
-      if (busy) { toast('還在畫上一張'); return false; }
+    { text: '請畫師畫立繪', cls: 'main', onClick: () => {
       const text = ta.value.trim(); if (!text) { toast('先寫一點描述吧'); return false; }
       if (!free && cloth < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
-      draw(g, text, free); return true;
+      run(async () => {
+        const note = waiting('🧵 畫立繪中', '送去給畫師了…');
+        const r = await post({ text, g: genderOf(S.look), adult: adultOn(), model: model() });
+        const w: Work = { text, zh: r.zh || '', job: '', hero: '', cells: {}, free };
+        await heroStep(w, r, note); heroSheet(g, w);
+      });
+      return true;
     } },
     { text: '關閉', cls: 'ghost' }]);
 }
 
-async function draw(g: Host, text: string, free: boolean) {
-  const S = g.S; busy = true; toast('送去給畫師了…');
-  const fail = (t: string) => { busy = false; sheet('🧵 沒畫成', t, [{ text: '好' }]); };
-  try {
-    let r = await (await fetch('./api/draw', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, g: genderOf(S.look), adult: adultOn() }) })).json();
-    if (!r.ok) return fail(r.why || '畫師那邊連不上，等一下再試');
-    if (r.state === 'waking') toast('畫師剛起床，等一下喔…');
-    const t0 = Date.now();
-    while (r.ok && r.state !== 'done') {
-      if (Date.now() - t0 > 5 * 60e3) return fail('畫太久了，畫師可能在忙別的，等一下再試');
-      await wait(3000);
-      r = await (await fetch('./api/draw?job=' + encodeURIComponent(r.job))).json();
-    }
-    if (!r.ok) return fail(r.why || '畫師那邊連不上，等一下再試');
-    const [a, c] = await Promise.all(['hero', 'chibi'].map(async (k) => {
-      const b = await (await fetch('./api/draw/img?k=' + k + '&job=' + encodeURIComponent(r.job))).blob(); const u = URL.createObjectURL(b);
-      try { return await load(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
-    }));
-    const hero = shrink(a, 560, 818), chibi = cutWhite(c, 300);
-    busy = false;
-    const pv = h('div', { class: 'mepv' }, h('img', { src: hero, alt: '', class: 'heropic' }), h('img', { src: chibi, alt: '', class: 'mechibi' }));
-    sheet('🧵 畫好了！', h('div', {}, h('p', {}, '「' + text + '」'), pv), [
-      { text: '換上', cls: 'main', onClick: () => {
-        if (!free) S.bag.cloth = Math.max(0, (S.bag.cloth || 0) - 1);
-        S.me = { text, hero, chibi, on: true, made: (S.me?.made || 0) + 1 }; g.save(); toast('換上新外觀了！');
-      } },
-      { text: '不要這張', cls: 'ghost', onClick: () => { toast('沒有扣布料'); } }]);
-  } catch (e) {
-    console.warn('tailor', e);
-    fail('畫師那邊連不上（可能是電腦沒開，或這個網址沒有畫師），外觀維持原樣。');
-  }
+async function heroStep(w: Work, r: { ok: boolean }, note: (t: string) => void) {
+  w.job = await until(r, note);
+  w.hero = shrink(await fetchImg(w.job, 'hero'), 560, 818);
+}
+function heroSheet(g: Host, w: Work) {
+  sheet('🧵 立繪畫好了', h('div', {}, h('p', {}, '「' + w.text + '」'), h('img', { src: w.hero, alt: '', class: 'heropic' }),
+    h('p', { class: 'pr' }, '滿意就用這張的樣子畫 9 個 Q 版動作（約一兩分鐘）。')), [
+    { text: '就這張，畫 Q 版', cls: 'main', onClick: () => { run(async () => {
+      const note = waiting('🧵 畫 Q 版中', '9 個動作分 3 張畫…');
+      const job = await until(await post({ job: w.job, step: 'set', model: model() }), note);
+      w.job = job;
+      for (const k of ['A', 'B', 'C'] as Strip[]) await stripInto(w, k, job);
+      setSheet(g, w);
+    }); } },
+    { text: '重畫立繪', onClick: () => { run(async () => {
+      const note = waiting('🧵 重畫立繪中', '送去給畫師了…');
+      await heroStep(w, await post({ job: w.job, step: 'hero', model: model() }), note); heroSheet(g, w);
+    }); } },
+    { text: '不要了', cls: 'ghost', onClick: () => { toast('沒有扣布料'); } }]);
+}
+/* 把一張三格圖切好、去背，放進對應的格子；only 有給就只換那一格 */
+async function stripInto(w: Work, k: Strip, job: string, only?: string) {
+  const parts = split3(await fetchImg(job, k)).map(cutWhite);
+  /* 縮到遊戲用的大小：以走路圖的高度為準，其他姿勢照同一個比例（拿竿子的會比較高、蹲下的比較矮） */
+  const base = (k === 'A' && (!only || only === 'walk') ? parts[0].ch : w.cells.walk?.ch) || parts[0].ch;
+  STRIPS[k].forEach((p, i) => {
+    if (only && only !== p) return;
+    const c = parts[i].c, oh = Math.round(OUT_H * Math.min(1.8, Math.max(0.5, c.height / base))), o = document.createElement('canvas');
+    o.height = oh; o.width = Math.max(1, Math.round(c.width * oh / c.height));
+    o.getContext('2d')!.drawImage(c, 0, 0, o.width, o.height);
+    w.cells[p] = { url: o.toDataURL('image/webp', 0.85), ch: c.height };
+  });
+}
+function setSheet(g: Host, w: Work) {
+  const S = g.S, poses = Object.keys(POSE_ZH);
+  const grid = h('div', { class: 'megrid' }, ...poses.map((p) => h('div', { class: 'mecell' },
+    h('img', { src: w.cells[p]?.url || '', alt: POSE_ZH[p] }), h('span', {}, POSE_ZH[p]),
+    on(h('button', { class: 'redo' }, '🔄 重畫'), () => {
+      if (busy) { toast('畫師還在畫上一格'); return; }
+      closeSheet();
+      const k = (Object.keys(STRIPS) as Strip[]).find((s) => STRIPS[s].includes(p))!;
+      run(async () => {
+        const note = waiting('🧵 重畫「' + POSE_ZH[p] + '」', '送去給畫師了…');
+        const job = await until(await post({ job: w.job, step: k, model: model() }), note);
+        w.job = job; await stripInto(w, k, job, p); setSheet(g, w);
+      });
+    }))));
+  sheet('🧵 Q 版畫好了', h('div', {}, h('img', { src: w.hero, alt: '', class: 'heropic mesmall' }), grid,
+    h('p', { class: 'pr' }, '哪一格不喜歡就按那一格的重畫（只換那一格）。' + (w.free ? '這次免費。' : '換上時用 1 匹萬能布料。'))), [
+    { text: '換上', cls: 'main', onClick: () => {
+      if (!w.free && (S.bag.cloth || 0) < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
+      if (!w.free) S.bag.cloth = Math.max(0, (S.bag.cloth || 0) - 1);
+      const ps: Record<string, string> = {}; for (const p of poses) if (w.cells[p]?.url) ps[p] = w.cells[p].url;
+      S.me = { text: w.text, zh: w.zh, hero: w.hero, chibi: ps.walk, poses: ps, on: true, made: (S.me?.made || 0) + 1 }; g.save(); toast('換上新外觀了！');
+      return true;
+    } },
+    { text: '不要了', cls: 'ghost', onClick: () => { toast('沒有扣布料'); } }]);
 }
 export const closeTailor = closeSheet;

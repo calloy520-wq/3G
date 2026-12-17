@@ -393,22 +393,27 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
 const POSE_SCALE: Record<string, number> = { fish: 1.3, fish_up: 1.3, fish_down: 1.45, show: 1.15, net: 1.15, crouch: 0.85 };
 function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const t = performance.now(), act = A.show && t >= A.show.t0 && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
+  /* 自訂外觀（裁縫台畫的 9 個動作）用 S.me.poses，內建外形用 assets；沒畫的動作退回走路圖 */
+  const me = S.me?.on && S.me.chibi ? S.me : null;
+  const has = (p: string) => (me ? !!me.poses?.[p] && p !== 'walk' : POSES.has(S.look + '/' + p));
   /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
-  const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
-  const own = !S.me?.on && dirAct && POSES.has(S.look + '/' + dirAct) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
-  const mine = S.me?.on && S.me.chibi ? img(S.me.chibi) : null;   /* 自訂外觀：所有動作都用這一張 */
+  const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && has('fish_' + S.dir) ? 'fish_' + S.dir : act;
+  const own = dirAct && has(dirAct) ? img(me ? me.poses![dirAct] : 'chibi/' + S.look + '/' + dirAct + '.webp') : null;
+  const mine = me ? img(me.chibi) : null;
   if (A.bath) {
     const bx = A.fx * TS + TS / 2, bby = A.fy * TS + TS - 2;
     if (mine) drawSoakCut(ctx, mine, bx, bby, now); else drawBather(ctx, img('chibi/bath/' + S.look + '.webp'), bx, bby, now);
     return;
   }
-  const im = mine || own || img('chibi/' + S.look + '/walk.webp');
+  const im = own || mine || img('chibi/' + S.look + '/walk.webp');
   A.rodDrawn = act === 'fish' && !!own;
   const cx = A.fx * TS + TS / 2, by = A.fy * TS + TS - 2;
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
   const bob = A.moving ? Math.abs(Math.sin(now * 12)) * 3 : 0;
   if (!im) { ctx.fillStyle = '#7fb6d6'; ctx.fillRect(cx - 12, by - 52 - bob, 24, 50); return; }
-  const h = TS * 1.75 * (own ? POSE_SCALE[dirAct] || 1 : 1), w = h * im.naturalWidth / im.naturalHeight;
+  /* 自訂外觀的動作圖是跟走路圖同比例縮好的，用高度比；內建的用 POSE_SCALE */
+  const k = !own ? 1 : me ? (mine && mine.naturalHeight ? im.naturalHeight / mine.naturalHeight : 1) : POSE_SCALE[dirAct] || 1;
+  const h = TS * 1.75 * k, w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(cx, by - bob);
   if (S.dir === 'left') ctx.scale(-1, 1);
   ctx.drawImage(im, -w / 2, -h, w, h);
