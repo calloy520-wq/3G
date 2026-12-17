@@ -75,7 +75,13 @@ export function buildHouse(lv: number, saved?: Spot[] | null): MapData {
   M.furn = furn;
   return M;
 }
-export const buildCoop = () => interior('coop', '雞舍', ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: COOP.door.x, y: COOP.door.y + 1 });
+/* 雞舍 1～3 級（12-17 她要升級時屋裡也放大）：8×6 → 10×7 → 12×8 */
+const COOP_ROWS: Record<number, string[]> = {
+  1: ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'],
+  2: ['WWMWWWWMWW', 'WNNNFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'],
+  3: ['WWMWWWMWWWMW', 'WNNNNFFFRRRW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFZW', 'WWWWWWOWWWWW']
+};
+export const buildCoop = (lv = 1) => interior('coop', '雞舍', COOP_ROWS[Math.max(1, Math.min(3, lv))], { x: COOP.door.x, y: COOP.door.y + 1 });
 /* 大穀倉（12-17）：上半用籬笆隔成牛欄、羊欄、豬欄（前面開口，人可以走進去，動物只在自己的欄裡走），
    下半是走道：左邊飼料槽、右邊乾草 */
 export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1: number }> = {
