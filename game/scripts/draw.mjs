@@ -8,7 +8,7 @@
    模型：wai（預設，她 12-17 定）或 anima（她電腦的 oneobsession_anima_v5），可以切換。
    底線（她的規則）：不畫未成年或幼態、不畫強迫、不畫真人；沒開成人模式是全年齡；Q 版不論模式一律穿衣服。 */
 const DRAW_MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const TXT_LIMIT = 8, IMG_LIMIT = 60, ALL_LIMIT = 400;   /* 每個 IP 每天：寫描述 8 次、畫 60 張；全部玩家每天 400 張（免得別人一直用她的顯卡） */
+const TXT_LIMIT = 40, IMG_LIMIT = 60, ALL_LIMIT = 400;   /* 每個 IP 每天：AI 轉提示 40 次（裁縫台＋畫這一幕共用；Gemma 一次約 5 點，免費額度夠）、畫 60 張；全部玩家每天 400 張（免得別人一直用她的顯卡） */
 /* 9 個 Q 版姿勢分 3 組，每組畫成一張橫的三格圖（她 12-17 的點子：分 3 次比一次 9 格準） */
 const STRIPS = { A: ['walk', 'show', 'crouch'], B: ['hoe', 'water', 'net'], C: ['fish', 'fish_up', 'fish_down'] };
 const PANEL = {
