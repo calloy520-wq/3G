@@ -56,6 +56,7 @@ export const GOODS: Record<string, Good> = {
   coral: { name: '珊瑚', sell: 420, kind: 'forage' },
   seaweed: { name: '海帶', sell: 30, kind: 'forage' },
   starfish: { name: '海星', sell: 60, kind: 'forage' },
+  coconut: { name: '椰子', sell: 70, kind: 'forage' },
   crab: { name: '螃蟹', sell: 160, kind: 'fish' },
   shrimp: { name: '蝦子', sell: 90, kind: 'fish' },
   fish_croaker: { name: '黃魚', sell: 130, kind: 'fish' },
@@ -103,6 +104,9 @@ export const GOODS: Record<string, Good> = {
   h_saltfish: { name: '鹹魚乾', sell: 200, kind: 'dish', stam: 30 },
   h_crab: { name: '清蒸螃蟹', sell: 260, kind: 'dish', stam: 45 },
   h_kelpsoup: { name: '海帶蛋花湯', sell: 150, kind: 'dish', stam: 35 },
+  h_cocochick: { name: '椰子雞湯', sell: 400, kind: 'dish', stam: 65 },
+  h_cocoshrimp: { name: '椰香蝦', sell: 320, kind: 'dish', stam: 45 },
+  h_cococake: { name: '椰汁糕', sell: 280, kind: 'dish', stam: 40 },
   h_hongshao: { name: '紅燒肉', sell: 420, kind: 'dish', stam: 65 },
   h_dongpo: { name: '東坡肉', sell: 620, kind: 'dish', stam: 85 },
   h_beefnoodle: { name: '牛肉湯麵', sell: 420, kind: 'dish', stam: 70 },
@@ -243,6 +247,7 @@ export const EMOJI: Record<string, string> = {
   coral: '🪸',
   seaweed: '🌿',
   starfish: '⭐',
+  coconut: '🥥',
   crab: '🦀',
   shrimp: '🦐',
   fish_croaker: '🐟',
@@ -255,6 +260,9 @@ export const EMOJI: Record<string, string> = {
   h_saltfish: '🐟',
   h_crab: '🦀',
   h_kelpsoup: '🥣',
+  h_cocochick: '🥥',
+  h_cocoshrimp: '🍤',
+  h_cococake: '🍮',
   k_chime: '🎐',
   k_hairpin: '📍',
   meat_pork: '🥓',
@@ -325,5 +333,6 @@ export const FROM: Record<string, string> = {
   shell: '海邊趕海',
   coral: '海邊趕海',
   seaweed: '海邊趕海',
-  starfish: '海邊趕海'
+  starfish: '海邊趕海',
+  coconut: '海邊椰子樹（春夏秋，每天搖一次）'
 };

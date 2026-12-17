@@ -642,7 +642,7 @@ export class Game implements SideHost {
       SC.spotImg = (k) => {
         const kind = M.spots![k], G = GATHER[kind]; if (!G) return null;
         if (kind === 'pan') { const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
-        return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season), scale: 1.1 };
+        return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: kind !== 'palm' && (gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season)), scale: G.sc || 1.1 };
       };
     }
     if (M.id === 'coop' || M.id === 'barn' || M.id === 'fold' || M.id === 'sty' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => a.fed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }

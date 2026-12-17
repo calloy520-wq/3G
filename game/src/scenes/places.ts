@@ -227,9 +227,9 @@ export function bed(g: Host) {
 /* 灶台：分類分頁（預設「做得出來」），材料不夠的排後面變灰；說明收在問號裡 */
 const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => boolean][] = [
   ['補品', '💪', (k) => !!HOME_DISHES[k].tonic],
-  ['甜品茶飲', '🍯', (k) => ['pearp', 'jam', 'htea', 'roastc', 'shuangpi', 'hcake'].includes(k)],
+  ['甜品茶飲', '🍯', (k) => ['pearp', 'jam', 'htea', 'roastc', 'shuangpi', 'hcake', 'cococake'].includes(k)],
   ['飯麵點心', '🍚', (_k, n) => !!(n.rice || n.flour)],
-  ['魚鮮海味', '🐟', (_k, n) => Object.keys(n).some((x) => x.startsWith('fish_') || ['crab', 'seaweed', 'lobster'].includes(x))],
+  ['魚鮮海味', '🐟', (_k, n) => Object.keys(n).some((x) => x.startsWith('fish_') || ['crab', 'seaweed', 'lobster', 'shrimp'].includes(x))],
   ['肉料理', '🍗', (_k, n) => Object.keys(n).some((x) => x.startsWith('meat_'))],
   ['家常小菜', '🥬', () => true]
 ];
