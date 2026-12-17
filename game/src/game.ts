@@ -837,6 +837,7 @@ export class Game implements SideHost {
         else { A.fx += dx / dist * stepLen; A.fy += dy / dist * stepLen; }
       }
     } else A.moving = false;
+    A.pose = fishing() ? 'fish' : '';
     if (sheetOpen() || talking()) return;
     const sec = dt / 1000;
     stepAnimals(S, this.M, sec);
@@ -844,7 +845,6 @@ export class Game implements SideHost {
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
     const fr = stepFishing(S, sec);
-    A.pose = fishing() ? 'fish' : '';
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
