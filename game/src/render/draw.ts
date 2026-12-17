@@ -4,7 +4,7 @@ import { DAY_END, seasonOf, weatherOf } from '../core/calendar';
 import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
 import { isRipe } from '../core/farm';
-import { PASTURE } from '../world/farmMap';
+import { PASTURE, PASTURE2 } from '../world/farmMap';
 import { at, type Furn, type MapData } from '../world/types';
 import { img } from './images';
 import { itemEmoji, itemIcon } from '../data/items';
@@ -185,15 +185,15 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     const k = y * M.w + x, t = M.tiles[k];
     if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
-    else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || (t === 'Z' && M.id === 'beach')) sand(ctx, x, y);
+    else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || ((t === 'Z' || t === 'n') && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
     else if (t === 'c' && M.id === 'mine') caveWall(ctx, x, y);
     else if (t === 'c') cliff(ctx, M, x, y);
     else if (t === 'w') water(ctx, M, x, y, now);
     else if (t === 'b') bridge(ctx, M, x, y);
-    else if (t === 's') { soil(ctx, x, y, S.plots[k]); }
+    else if (t === 's') { soil(ctx, x, y, S.plots[k] || { till: false, wet: false, grown: 0 }); }
     else if (t === 'q') plaza(ctx, x, y);
-    else grass(ctx, x, y, t === 'G' || (M.id === 'farm' && t === 'f' && x >= PASTURE.x0 && x <= PASTURE.x1 && y >= PASTURE.y0 && y <= PASTURE.y1), season);
+    else grass(ctx, x, y, t === 'G' || (M.id === 'farm' && t === 'f' && [PASTURE, PASTURE2].some((P) => x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1)), season);
     if (t === 'r') tall.push({ y, draw: () => townWall(ctx, x, y) });
     if (t === 'f') fence(ctx, M, x, y);
     if (t === 'L') tall.push({ y, draw: () => { if (!prop(ctx, 'props/well.webp', x * TS, y * TS, 1.1)) { ctx.fillStyle = '#8a8a80'; ctx.fillRect(x * TS + 8, y * TS + 14, 32, 28); } } });
@@ -217,7 +217,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   /* 建築：一張圖蓋住整塊房子格 */
   for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) {
     const o = SC.bld?.(B.id);
-    tall.push({ y: B.y + B.h - 1, draw: () => { bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : undefined); const e = SC.bldEggs?.[B.id]; if (e) eggSign(ctx, (B.x + B.w / 2) * TS, B.y * TS + 10, e, performance.now() / 1000); } });
+    tall.push({ y: B.y + B.h - 1, draw: () => { bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : M.id === 'farm' && B.id !== 'home' ? B.label : undefined); const e = SC.bldEggs?.[B.id]; if (e) eggSign(ctx, (B.x + B.w / 2) * TS, B.y * TS + 10, e, performance.now() / 1000); } });
   }
   for (const D of SC.props || []) {
     const draw = () => {

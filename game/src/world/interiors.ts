@@ -1,5 +1,5 @@
 import type { Furn, MapData, Warp } from './types';
-import { BARN, COOP, houseRect } from './farmMap';
+import { BARN, COOP, FOLD, SILKROOM, STY, houseRect } from './farmMap';
 
 /* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 儲物箱、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
 const HOUSE_ROWS: Record<number, string[]> = {
@@ -77,3 +77,9 @@ export function buildHouse(lv: number, saved?: Spot[] | null): MapData {
 }
 export const buildCoop = () => interior('coop', '雞舍', ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: COOP.door.x, y: COOP.door.y + 1 });
 export const buildBarn = () => interior('barn', '牛棚', ['WWMWWWWMWW', 'WZZFFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'], { x: BARN.door.x, y: BARN.door.y + 1 });
+/* 東牧區三棟（12-17 擴建）：羊圈、豬圈、蠶房 */
+export function buildPen(id: 'fold' | 'sty' | 'silkroom') {
+  if (id === 'silkroom') return interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });
+  const B = id === 'fold' ? FOLD : STY;
+  return interior(id, id === 'fold' ? '羊圈' : '豬圈', ['WWMWWMWW', 'WZZFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: B.door.x, y: B.door.y + 1 });
+}

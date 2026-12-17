@@ -1,11 +1,11 @@
 import { CROPS, type CropId } from './data/crops';
 import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
-import { GATHER } from './data/nature';
+import { ANIMALS, GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal } from './core/animals';
+import { fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, netR } from './core/craft';
 import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -16,11 +16,11 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { FIELD, buildFarm, isField, inHomeLot } from './world/farmMap';
+import { buildFarm, fieldCells, isField, reservedLot } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
-import { buildBarn, buildCoop, buildHouse, moveFurn } from './world/interiors';
+import { buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
 const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
@@ -90,7 +90,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
+    return { farm: buildFarm(this.S.houseLv, this.S.builds), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), fold: buildPen('fold'), sty: buildPen('sty'), silkroom: buildPen('silkroom'), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -266,7 +266,7 @@ export class Game implements SideHost {
     if (t === 'V') return this.goTo(adj(() => toast('🌸 桃花樹：花瓣一直往下飄')));
     if (t === 'U') return P.plaque(this);   /* 牆上的匾額、窗戶：點了直接看，不用走過去 */
     if (t === 'N') return this.goTo(adj(() => P.nest(this)));
-    if (t === 'R') return this.goTo(adj(() => { if (built(S, 'feeder')) { P.troughPanel(this, M.id === 'barn' ? 'barn' : 'coop'); return; } toast(feedHome(S, M.id === 'barn' ? 'barn' : 'coop')); this.anim('water'); this.updateHud(); }));
+    if (t === 'R') return this.goTo(adj(() => { const hm = M.id as PenId; if (built(S, 'feeder')) { P.troughPanel(this, hm); return; } toast(feedHome(S, hm)); this.anim('water'); this.updateHud(); }));
     if (t === 'C') return this.goTo(adj(() => T.wardrobe(this)));
     if (t === 'T') return this.goTo(adj(() => toast('桌上有一壺熱茶')));
     if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : '窗外是牧場');
@@ -376,7 +376,7 @@ export class Game implements SideHost {
     }
   }
   openBuilding(id: string) {
-    if (id === 'home' || id === 'coop' || id === 'barn') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
+    if (id === 'home' || id === 'coop' || id === 'barn' || id === 'fold' || id === 'sty' || id === 'silkroom') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
     const owner = OWNER[id];
     if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
     if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
@@ -475,17 +475,17 @@ export class Game implements SideHost {
   autoTodo(): [number, number][] {
     const out: [number, number][] = [], S = this.S;
     if (S.map !== 'farm') return out;
-    for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+    for (const [x, y] of fieldCells(!!S.builds.field2)) {
       const k = y * this.M.w + x, p = S.plots[k];
       if (S.debris[k]) continue;
-      if (p.crop && (isRipe(p) || (!p.wet && S.water > 0))) out.push([x, y]);   /* 她 12-15：一鍵農事只收成、澆水，不自動播種 */
+      if (p?.crop && (isRipe(p) || (!p.wet && S.water > 0))) out.push([x, y]);   /* 她 12-15：一鍵農事只收成、澆水，不自動播種 */
     }
     return out;
   }
   /* 水壺空了、但還有作物沒澆：一鍵農事會自己走去井邊裝水再回來（一次工作最多跑 8 趟） */
   needRefill(): boolean {
     const S = this.S; if (S.map !== 'farm' || S.water > 0 || (this.job && this.job.refills >= 8)) return false;
-    for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) { const k = y * this.M.w + x, p = S.plots[k]; if (p?.crop && !p.wet && !S.debris[k]) return true; }
+    for (const [x, y] of fieldCells(!!S.builds.field2)) { const k = y * this.M.w + x, p = S.plots[k]; if (p?.crop && !p.wet && !S.debris[k]) return true; }
     return false;
   }
   doAuto() {
@@ -667,7 +667,7 @@ export class Game implements SideHost {
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season), scale: 1.1 };
       };
     }
-    if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
+    if (M.id === 'coop' || M.id === 'barn' || M.id === 'fold' || M.id === 'sty' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => a.fed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
@@ -725,7 +725,7 @@ export class Game implements SideHost {
     if (k === '__move') { this.moveFurnAt(x, y); return; }
     if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
     const t = M.tiles[y * M.w + x];
-    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !inHomeLot(x, y) && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
+    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !reservedLot(x, y) && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
     if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡、路上和蓋房子的空地）'); this.placing = null; return; }
     toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
     this.save();

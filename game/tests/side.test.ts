@@ -74,9 +74,9 @@ describe('戀人劇情、香凝閣', () => {
 
 describe('溫泉、睡前時光', () => {
   it('挖溫泉、泡一次', () => {
-    const S = newGame('a', 'player', 1); S.debris[SPRING.y0 * 40 + SPRING.x0] = 'weed';
+    const S = newGame('a', 'player', 1); S.debris[SPRING.y0 * 60 + SPRING.x0] = 'weed';
     expect(buildSpring(S)).toBe('材料還不夠'); S.bag.stone = 15; S.bag.wood = 10; S.tools.pick = 1;
-    expect(buildSpring(S)).toBeNull(); expect(S.spring).toBe(1); expect(S.debris[SPRING.y0 * 40 + SPRING.x0]).toBeUndefined();
+    expect(buildSpring(S)).toBeNull(); expect(S.spring).toBe(1); expect(S.debris[SPRING.y0 * 60 + SPRING.x0]).toBeUndefined();
     S.energy = 10; expect(soak(S, [])).toBeNull(); expect(S.energy).toBe(70); expect(soaksLeft(S)).toBe(0); expect(soak(S, [])).toBe('今天泡過了');
   });
   it('一起睡：好感 +3、早上體力 +20', () => {
@@ -96,7 +96,7 @@ describe('新手上門', () => {
   });
   it('第一天自己種好的格子不算：紅綾另外翻 6 塊新田，青禾給 6 包青菜種子', () => {
     const S = newGame('a', 'player', 1);
-    for (let y = 9; y <= 11; y++) for (let x = 3; x <= 5; x++) Object.assign(S.plots[y * 40 + x], { till: true, crop: 'cabbage', wet: true });
+    for (let y = 9; y <= 11; y++) for (let x = 3; x <= 5; x++) Object.assign(S.plots[y * 60 + x], { till: true, crop: 'cabbage', wet: true });
     const before = Object.values(S.plots).filter((p) => p.till).length, seeds = S.bag.seed_cabbage || 0;
     S.day = 2; debutDone(S, debutToday(S)!);
     expect(Object.values(S.plots).filter((p) => p.till).length).toBe(before + 6);

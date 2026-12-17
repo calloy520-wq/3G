@@ -4,7 +4,8 @@ import type { CropId } from '../data/crops';
 import type { LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
-import { FIELD, START, idx, isField, inHomeLot } from '../world/farmMap';
+import { openField2 } from './idle';
+import { FIELD, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
 export const SAVE_VERSION = 4;
@@ -19,7 +20,7 @@ export interface WildDay { day: number; gat: Record<number, number>; mine: Recor
 export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
 export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; }
 export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; }
-export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'mine';
+export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'fold' | 'sty' | 'silkroom' | 'mine';
 
 export interface GameState {
   v: number;
@@ -48,6 +49,7 @@ export interface GameState {
   water: number;
   skills: Record<string, number>;
   animals: Animal[];
+  farmW?: number;   /* 農場地圖寬度（12-17 擴建 40→60）；舊存檔沒有＝40，migrate 換算格子編號 */
   nest: number; duckNest?: number; hatch: number[]; animalsIn: number;
   houseLv: number; upgradeDay: number;   /* upgradeDay：哪天早上蓋好（0＝沒在蓋） */
   hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
@@ -95,7 +97,7 @@ export function newGame(name: string, look: LookId, seed = Date.now()): GameStat
     day: 1, minutes: DAY_START, energy: 100, maxEnergy: 100, money: 500,
     map: 'farm', x: START.x, y: START.y, dir: 'down', debt: 10000, npc: {}, story: {},
     bag: { seed_cabbage: 9, seed_radish: 3 }, seed: 'cabbage',
-    plots: {}, debris: {}, stats: {}, tips: {}, diary: [], mail: [], mailSent: [...NEW_GAME_MAIL], ...defaults()
+    plots: {}, debris: {}, farmW: FW, stats: {}, tips: {}, diary: [], mail: [], mailSent: [...NEW_GAME_MAIL], ...defaults()
   };
   const r = rng(seed >>> 0);
   for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
@@ -140,6 +142,18 @@ export function migrate(raw: unknown): GameState {
     if (S.day >= 3) { S.tools.axe ||= 1; S.tools.pick ||= 1; }
     if (S.day >= 4) { S.tools.rod ||= 1; S.tools.net ||= 1; }
   }
+  /* 農場擴建（12-17）：舊存檔 40 寬的格子編號換成 60 寬；先養的羊、豬、蠶直接送一棟新圈 */
+  if (S.farmW !== FW) {
+    const re = <T>(o: Record<number, T>) => { const n: Record<number, T> = {}; for (const k of Object.keys(o)) n[remapOld(Number(k))] = o[Number(k)]; return n; };
+    S.plots = re(S.plots); S.debris = re(S.debris); S.farmW = FW;
+    S.builds ||= {};
+    if (S.animals.some((a) => a.kind === 'sheep')) S.builds.fold = 1;
+    if (S.animals.some((a) => a.kind === 'pig')) S.builds.sty = 1;
+    if (S.animals.some((a) => a.kind === 'silkworm')) S.builds.silkroom = 1;
+    if (S.map === 'farm' && reservedLot(S.x, S.y) && !inHomeLot(S.x, S.y)) { S.x = START.x; S.y = START.y; }
+  }
+  if (S.builds?.field2) openField2(S);   /* 南田的格子補齊（已經有的不動） */
+  for (const k of Object.keys(S.debris)) { const n = Number(k), x = n % FW, y = Math.floor(n / FW); if (reservedLot(x, y) && !inFieldRect(x, y)) delete S.debris[n]; }
   /* 田改成 3×3 一塊：走道上的作物退回種子、雜物清掉 */
   for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
     if (isField(x, y)) continue;
@@ -149,7 +163,7 @@ export function migrate(raw: unknown): GameState {
   }
   /* 房子預留地（12-17）：院子擺設在那塊的收回背包，免得擋住升級後的房子 */
   S.decor = (S.decor || []).filter((d) => {
-    if (d.m !== 'farm' || !inHomeLot(d.x, d.y)) return true;
+    if (d.m !== 'farm' || !reservedLot(d.x, d.y)) return true;
     S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
   });
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */

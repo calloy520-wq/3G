@@ -46,11 +46,11 @@ const tapTile = async (x, y) => {
 const clickThrough = async () => { for (let i = 0; i < 30 && await page.locator('#talk').isVisible(); i++) { if (await page.locator('#talk .opts button').count()) { await page.locator('#talk .opts button').last().click(); } else await page.locator('#talk').click(); await page.waitForTimeout(60); } };
 const clickThrough0 = async () => { for (let i = 0; i < 12; i++) { await page.waitForTimeout(150); if (!(await page.locator('#talk').isVisible())) continue; if (await page.locator('#talk .opts button').count()) { await page.locator('#talk .opts button').last().click(); } else await page.locator('#talk').click(); } };
 const waitIdle = () => page.waitForFunction(() => !window.__farm.route.length && !window.__farm.goal, null, { timeout: 15000 });
-const target = await G(() => { const f = window.__farm; for (let y = 9; y <= 12; y++) for (let x = 3; x <= 7; x++) { const k = y * 40 + x; if (f.S.debris[k] === 'weed') return { x, y }; } f.S.debris[10 * 40 + 4] = 'weed'; return { x: 4, y: 10 }; });
+const target = await G(() => { const f = window.__farm; for (let y = 9; y <= 12; y++) for (let x = 3; x <= 7; x++) { const k = y * 60 + x; if (f.S.debris[k] === 'weed') return { x, y }; } f.S.debris[10 * 60 + 4] = 'weed'; return { x: 4, y: 10 }; });
 ok(!!target, '田上找得到雜草');
 await page.evaluate(() => { document.getElementById('sheet').hidden = true; });
 for (let i = 0; i < 4; i++) { await tapTile(target.x, target.y); await waitIdle(); await page.waitForTimeout(150); }
-const p = await page.evaluate(({ x, y }) => { const f = window.__farm; return { d: f.S.debris[y * 40 + x], ...f.S.plots[y * 40 + x] }; }, target);
+const p = await page.evaluate(({ x, y }) => { const f = window.__farm; return { d: f.S.debris[y * 60 + x], ...f.S.plots[y * 60 + x] }; }, target);
 ok(!p.d && p.till && p.crop === 'cabbage' && p.wet, '點同一格 4 下：清雜草 → 翻土 → 播種 → 澆水（' + JSON.stringify(p) + '）');
 ok(await G(() => window.__farm.S.energy < 100), '做事有扣體力');
 await shot('04-planted');
@@ -59,15 +59,15 @@ await shot('04-planted');
 await page.click('#b-bag'); ok(await page.locator('#sheet .item').count() > 0, '背簍打開有東西'); await page.click('#sheet .btns button');
 await page.click('#b-seed'); await page.locator('#sheet .item').nth(1).click();
 ok(await G(() => window.__farm.S.seed === 'radish'), '選種子換成蘿蔔');
-await G(() => { const f = window.__farm; f.S.energy = 100; f.S.water = 30; for (const x of [9, 13, 16]) { const k = 15 * 40 + x; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: 'cabbage', grown: 0 }); } });
+await G(() => { const f = window.__farm; f.S.energy = 100; f.S.water = 30; for (const x of [9, 13, 16]) { const k = 15 * 60 + x; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: 'cabbage', grown: 0 }); } });
 await page.click('#b-auto');
-ok(await G(() => [9, 13, 16].some((x) => !window.__farm.S.plots[15 * 40 + x].wet) && !!window.__farm.job), '一鍵農事不是瞬間完成：小人要走過去');
+ok(await G(() => [9, 13, 16].some((x) => !window.__farm.S.plots[15 * 60 + x].wet) && !!window.__farm.job), '一鍵農事不是瞬間完成：小人要走過去');
 await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
-ok(await G(() => [9, 13, 16].every((x) => window.__farm.S.plots[15 * 40 + x].wet)), '一鍵農事：小人一格一格走過去澆完了');
-await G(() => { const f = window.__farm, k = 15 * 40 + 11; f.S.water = 0; f.S.bag.seed_radish = 2; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: 'radish', grown: 0 }); });
+ok(await G(() => [9, 13, 16].every((x) => window.__farm.S.plots[15 * 60 + x].wet)), '一鍵農事：小人一格一格走過去澆完了');
+await G(() => { const f = window.__farm, k = 15 * 60 + 11; f.S.water = 0; f.S.bag.seed_radish = 2; delete f.S.debris[k]; Object.assign(f.S.plots[k], { till: true, wet: false, crop: 'radish', grown: 0 }); });
 await page.click('#b-auto');
 await page.waitForFunction(() => !window.__farm.job, null, { timeout: 30000 });
-ok(await G(() => { const p = window.__farm.S.plots[15 * 40 + 11]; return p.crop === 'radish' && p.wet && window.__farm.S.water > 0; }), '一鍵農事：水壺空了自己去井邊裝水再澆');
+ok(await G(() => { const p = window.__farm.S.plots[15 * 60 + 11]; return p.crop === 'radish' && p.wet && window.__farm.S.water > 0; }), '一鍵農事：水壺空了自己去井邊裝水再澆');
 
 /* 走進家裡、點床睡覺 */
 await page.evaluate(() => window.__farm.tapTile(3, 4)); await page.waitForFunction(() => window.__farm.S.map === 'house', null, { timeout: 15000 });
@@ -127,8 +127,8 @@ for (let i = 0; i < 3; i++) { await page.locator('#sheet button', { hasText: '�
 ok(await G(() => window.__farm.S.smithQ === 3 && window.__farm.S.tools.pick >= 1), '鐵匠三個委託做完，爐子重新開了');
 await shot('10-smith');
 await page.getByRole('button', { name: '離開' }).click();
-await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 37, y: 21, name: '農場' }); });
-await page.evaluate(() => window.__farm.tapTile(39, 21)); await page.waitForFunction(() => window.__farm.S.map === 'hill', null, { timeout: 15000 });
+await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 57, y: 21, name: '農場' }); });
+await page.evaluate(() => window.__farm.tapTile(59, 21)); await page.waitForFunction(() => window.__farm.S.map === 'hill', null, { timeout: 15000 });
 ok(true, '從農場東邊走到後山');
 await page.waitForTimeout(400); await shot('11-hill');
 const ore0 = await G(() => Object.keys(window.__farm.S.bag).filter((k) => /ore_|coal|stone/.test(k)).reduce((a, k) => a + window.__farm.S.bag[k], 0));
@@ -309,9 +309,9 @@ await closeAll(); await G(() => { window.__farm.S.npc.hongling.married = false; 
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 同伴：燕紅綾加入後白天在農場自己走去澆水；選單看得到家人與同伴 */
-await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 50, joined: true, work: 'field', used: 0 }; S.minutes = 9 * 60; S.plots[11 * 40 + 9] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[11 * 40 + 9]; f.warp({ to: 'farm', x: 3, y: 5, name: '農場' }); });
-await page.waitForFunction(() => window.__farm.S.plots[11 * 40 + 9].wet, null, { timeout: 15000 }).catch(() => {});
-ok(await G(() => window.__farm.S.plots[11 * 40 + 9].wet && window.__farm.people().some((p) => p.id === 'hongling')), '同伴燕紅綾走到田裡把菜澆了');
+await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 50, joined: true, work: 'field', used: 0 }; S.minutes = 9 * 60; S.plots[11 * 60 + 9] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[11 * 60 + 9]; f.warp({ to: 'farm', x: 3, y: 5, name: '農場' }); });
+await page.waitForFunction(() => window.__farm.S.plots[11 * 60 + 9].wet, null, { timeout: 15000 }).catch(() => {});
+ok(await G(() => window.__farm.S.plots[11 * 60 + 9].wet && window.__farm.people().some((p) => p.id === 'hongling')), '同伴燕紅綾走到田裡把菜澆了');
 await shot('19-crew');
 await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: '💞 家人與同伴' }).click();
 await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('家人與同伴'));
@@ -371,7 +371,7 @@ await page.waitForSelector('#title .slot');
 ok((await page.locator('#title .slot').first().textContent()).includes('小禾'), '標題畫面看得到存檔');
 await page.locator('#title .slot').first().getByText('繼續').click();
 await page.waitForFunction(() => window.__farm && window.__farm.running);
-const back = await page.evaluate(({ x, y }) => { const f = window.__farm; return { day: f.S.day, crop: f.S.plots[y * 40 + x].crop, met: f.S.npc.seed?.met, map: f.S.map }; }, target);
+const back = await page.evaluate(({ x, y }) => { const f = window.__farm; return { day: f.S.day, crop: f.S.plots[y * 60 + x].crop, met: f.S.npc.seed?.met, map: f.S.map }; }, target);
 ok(back.day === 3 && back.crop === 'cabbage' && back.met && back.map === 'house', '讀檔：日子、田、認識的人、所在地圖都還在 ' + JSON.stringify(back));
 
 /* 匯出備份 */
