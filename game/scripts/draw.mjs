@@ -66,7 +66,7 @@ function prompts(j) {
   const one = j.g === 'm' ? '1boy, male focus' : '1girl';
   const hero = `masterpiece, best quality, amazing quality, ${one}, solo, adult, cowboy shot, looking at viewer, ${j.look}, ${j.outfit}, (simple white background:1.2), ancient chinese setting`;
   const clothes = j.outfit.split(',').filter((t) => !NSFW.test(t)).join(',') || 'chinese clothes, hanfu';
-  const chibi = `masterpiece, best quality, chibi, super deformed, ${one}, solo, full body, standing, walking, ${j.look}, ${clothes}, fully clothed, cute, smile, (simple white background:1.3), white outline`;
+  const chibi = `masterpiece, best quality, chibi, super deformed, ${one}, solo, full body, standing, walking, ${j.look}, (${clothes}:1.25), fully clothed, cute, smile, (simple white background:1.3), white outline`;
   const wf = (pos, neg, w, h, seed) => ({
     4: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'wai.safetensors' } },
     5: { class_type: 'EmptyLatentImage', inputs: { width: w, height: h, batch_size: 1 } },
