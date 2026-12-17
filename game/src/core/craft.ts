@@ -47,7 +47,7 @@ function toolMorning(S: GameState): string[] {
 /* ---------- 房子擴建：找公輸妍，交木料石料（後面還要礦石）＋錢，隔天早上蓋好 ---------- */
 export function houseCost(S: GameState) { const H = HOUSES[S.houseLv + 1]; return H ? { wood: H.wood || 0, stone: H.stone || 0, money: off(S, 'carpenter', Math.round((H.money || 0) * houseMult(S))), ore: H.ore, oreN: H.oreN || 0 } : null; }
 export function orderHouse(S: GameState): string | null {
-  const c = houseCost(S); if (!c) return '已經是最大的府邸了';
+  const c = houseCost(S); if (!c) return '已經是最大的房子了';
   if (S.upgradeDay) return '工匠已經在蓋了，明天早上就好';
   if ((S.bag.wood || 0) < c.wood || (S.bag.stone || 0) < c.stone || S.money < c.money || (c.ore && (S.bag[c.ore] || 0) < c.oreN)) return '材料還不夠';
   addItem(S, 'wood', -c.wood); addItem(S, 'stone', -c.stone); S.money -= c.money; if (c.ore) addItem(S, c.ore, -c.oreN);

@@ -93,11 +93,11 @@ export const ORE_ODDS: Record<string, [string, number][]> = { rock: [ [ 'ore_cop
 export const SMITH_Q: { mat?: string; ore?: string; n: number; ask: string; done: string }[] = [ { mat: 'stone', n: 10, ask: '爐子冷了好幾年，裂了好幾道縫……能幫我找 10 塊石料補爐子嗎？', done: '好石頭！爐子補好了！' }, { mat: 'wood', n: 15, ask: '爐子補好了，可是沒柴燒呀。15 塊木料，拜託啦！', done: '柴火夠了！今晚就生火！' }, { ore: 'ore_copper', n: 3, ask: '最後一步！給我 3 塊銅礦，我試打一把，看看手藝生疏了沒。', done: '' } ];
 export interface HouseDef { name: string; w: number; h: number; door: number; wood?: number; stone?: number; money?: number; ore?: string; oreN?: number; desc: string; }
 export const HOUSES: Record<number, HouseDef> = {
-  '1': { name: '茅草屋', w: 3, h: 3, door: 3, desc: '遮風避雨的小茅屋。' },
-  '2': { name: '瓦房', w: 4, h: 3, door: 4, wood: 30, stone: 20, money: 800, desc: '青瓦白牆，屋內變大，多一個儲物箱。' },
-  '3': { name: '三合院', w: 5, h: 3, door: 4, wood: 60, stone: 50, money: 8000, desc: '三面屋舍圍著小院子，屋內寬敞很多。體力上限 +10。' },
-  '4': { name: '四合院', w: 6, h: 4, door: 5, wood: 100, stone: 80, money: 30000, ore: 'ore_iron', oreN: 5, desc: '氣派的四合院，佔地更大。體力上限再 +10、聲望 +5。' },
-  '5': { name: '府邸', w: 7, h: 4, door: 5, wood: 160, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '桃源鎮最氣派的府邸，石獅鎮門。體力上限再 +10、聲望 +10、人口 +50。' }
+  '1': { name: '小木屋', w: 3, h: 3, door: 3, desc: '遮風避雨的單間小屋。' },
+  '2': { name: '加蓋小屋', w: 4, h: 3, door: 4, wood: 30, stone: 20, money: 800, desc: '右邊加蓋一間、門口多了小門廊，屋內變大，多一個儲物箱。' },
+  '3': { name: '雙翼小屋', w: 5, h: 3, door: 4, wood: 60, stone: 50, money: 8000, desc: '左右各加蓋一間，還開了閣樓窗，屋內寬敞很多。體力上限 +10。' },
+  '4': { name: '兩層小樓', w: 6, h: 4, door: 5, wood: 100, stone: 80, money: 30000, ore: 'ore_iron', oreN: 5, desc: '中間蓋上二樓、多了小陽台，佔地更大。體力上限再 +10、聲望 +5。' },
+  '5': { name: '花園小宅', w: 7, h: 4, door: 5, wood: 160, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '加了小圓塔和玻璃花房，桃源鎮最漂亮的房子。體力上限再 +10、聲望 +10、人口 +50。' }
 };
 export const SPRING_COST: Record<number, { stone: number; wood: number; pick: number; bag?: Record<string, number> }> = { '1': { stone: 15, wood: 10, pick: 1 }, '2': { stone: 30, wood: 40, pick: 1 }, '3': { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } } };
 export interface DecorDef { name: string; price: number; ic: string; where: string; place: 'in' | 'out' | 'any'; elegance: number; flat?: boolean; }
