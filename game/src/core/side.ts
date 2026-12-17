@@ -180,15 +180,21 @@ export function buildSpring(S: GameState): string | null {
   const R = springRect(nx); for (let y = R.y0 - 1; y <= R.y1 + 1; y++) for (let x = R.x0 - 1; x <= R.x1 + 1; x++) delete S.debris[idx(x, y)];
   return null;
 }
-/* 泡湯（她 12-17）：走進池子就泡，泡著每 10 分鐘體力 +2（娶了沈清弦 +3），不超過上限 */
-export const soakStep = (S: GameState) => (married(S, 'xiangning') ? 3 : 2);
-export function soakTick(S: GameState): boolean {
-  if (!S.spring || S.energy >= S.maxEnergy) return false;
-  S.energy = Math.min(S.maxEnergy, S.energy + soakStep(S)); return true;
+/* 泡湯（她 12-17）：走進池子就回 60 點體力，一天一次，不超過上限；體力滿的時候進去不算次數 */
+export const SOAK_GAIN = 60;
+const spaToday = (S: GameState) => { if (S.spaDay !== S.day) { S.spaDay = S.day; S.spaPals = []; S.spaN = 0; } };
+export const soakedToday = (S: GameState) => S.spaDay === S.day && (S.spaN || 0) > 0;
+/* 回傳：回了多少體力；-1＝今天泡過了；0＝沒溫泉或體力已滿 */
+export function soakOnce(S: GameState): number {
+  if (!S.spring) return 0;
+  spaToday(S); if (S.spaN) return -1;
+  if (S.energy >= S.maxEnergy) return 0;
+  const e0 = S.energy; S.energy = Math.min(S.maxEnergy, S.energy + SOAK_GAIN); S.spaN = 1;
+  return S.energy - e0;
 }
 /* 找家人一起泡（最多 3 位）：每人每天第一次好感 +4；回傳這次有加好感的人 */
 export function soakWith(S: GameState, ids: string[]): string[] {
-  if (S.spaDay !== S.day) { S.spaDay = S.day; S.spaPals = []; }
+  spaToday(S);
   const pals = (S.spaPals ||= []), got: string[] = [];
   for (const id of ids.slice(0, 3)) if (!pals.includes(id)) { pals.push(id); addAff(S, id, 4); got.push(id); }
   return got;

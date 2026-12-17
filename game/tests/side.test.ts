@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { npc, isOut } from '../src/core/people';
-import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soakTick, soakWith, SPRING } from '../src/core/side';
+import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soakOnce, soakWith, SPRING } from '../src/core/side';
 import { SIDE_Q, COUPLE_HEART, COUPLE_SIDE } from '../src/data/side';
 import { GOODS } from '../src/data/goods';
 import { CAST } from '../src/data/cast';
@@ -73,12 +73,14 @@ describe('戀人劇情、香凝閣', () => {
 });
 
 describe('溫泉、睡前時光', () => {
-  it('挖溫泉、泡著慢慢回體力', () => {
+  it('挖溫泉、泡一次回 60 體力（一天一次）', () => {
     const S = newGame('a', 'player', 1); S.debris[SPRING.y0 * 60 + SPRING.x0] = 'weed';
     expect(buildSpring(S)).toBe('材料還不夠'); S.bag.stone = 15; S.bag.wood = 10; S.tools.pick = 1;
     expect(buildSpring(S)).toBeNull(); expect(S.spring).toBe(1); expect(S.debris[SPRING.y0 * 60 + SPRING.x0]).toBeUndefined();
-    S.energy = 10; expect(soakTick(S)).toBe(true); expect(S.energy).toBe(12);
-    S.energy = S.maxEnergy; expect(soakTick(S)).toBe(false);
+    S.energy = S.maxEnergy; expect(soakOnce(S)).toBe(0);
+    S.energy = 10; expect(soakOnce(S)).toBe(60); expect(S.energy).toBe(70);
+    S.energy = 10; expect(soakOnce(S)).toBe(-1); expect(S.energy).toBe(10);
+    S.day++; S.energy = S.maxEnergy - 5; expect(soakOnce(S)).toBe(5); expect(S.energy).toBe(S.maxEnergy);
     const a0 = npc(S, 'xue').aff; expect(soakWith(S, ['xue'])).toEqual(['xue']); expect(soakWith(S, ['xue'])).toEqual([]); expect(npc(S, 'xue').aff).toBe(a0 + 4);
   });
   it('一起睡：好感 +3、早上體力 +20', () => {
