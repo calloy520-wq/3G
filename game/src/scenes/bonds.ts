@@ -3,7 +3,7 @@ import { JOIN, JOIN_AFF, RING_PRICE, SHOPKEEPERS, SKILL_NAME, WED, WED_AFF, WORK
 import { canJoin, canWed, crewPts, heartText, isCrew, isHeartWed, join, partnerOf, propose, setWork, spouses, workOf } from '../core/bonds';
 import { isMgr } from '../core/business';
 import { castOf, npc } from '../core/people';
-import { CAST } from '../data/cast';
+import { CAST, ta } from '../data/cast';
 import { STAGE_NAME } from '../data/talk/types';
 import { stageOf } from '../core/people';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
@@ -26,7 +26,7 @@ export function bondPanel(g: TownHost, id: string) {
         if (!mgr) body.append(h('div', { class: 'modes' }, ...(Object.keys(WORK_NAME) as WorkMode[]).map((m) => { const b = btn((workOf(S, id) === m ? '✓ ' : '') + WORK_NAME[m], () => { setWork(S, id, m); toast(nm(id) + '：' + WORK_NAME[m]); g.save(); redraw(); }); if (workOf(S, id) === m) b.className = 'main'; return b; })));
       } else {
         const c = canJoin(S, id);
-        body.append(row('邀請她當同伴', '好感 ' + JOIN_AFF + '＋' + J.text + '・' + (c.ok ? '可以邀請了' : c.why), btn('邀請', () => {
+        body.append(row('邀請' + ta(id) + '當同伴', '好感 ' + JOIN_AFF + '＋' + J.text + '・' + (c.ok ? '可以邀請了' : c.why), btn('邀請', () => {
           const say = join(S, id); if (!say) return;
           g.save(); closeSheet(); setTimeout(() => g.playScene([{ who: id, t: say }], () => { banner('🧑‍🌾 ' + nm(id) + '成了同伴！'); }), 0);
         }, !c.ok)));
@@ -37,8 +37,8 @@ export function bondPanel(g: TownHost, id: string) {
       if (N.married) body.append(h('p', { class: 'pr' }, '婚後加成：' + W.bonus));
       else {
         const p = partnerOf(id), c = canWed(S, id);
-        body.append(h('p', { class: 'pr' }, '條件：好感 ' + WED_AFF + '、' + W.text + '。\n婚後加成：' + W.bonus + (isHeartWed(id) ? '\n真心：' + heartText(S, id) : '') + (c.couple ? '\n她和' + nm(p) + '原本就是一對，要兩個一起娶（' + nm(p) + '：好感 ' + npc(S, p).aff + '、' + WED[p].text + '）。' : '')));
-        body.append(row('拿出同心結求婚', '手上同心結 ' + (S.ring || 0) + ' 個・' + (c.ok ? '她一定會答應' : c.why), btn(c.couple ? '向她們倆求婚' : '求婚', () => {
+        body.append(h('p', { class: 'pr' }, '條件：好感 ' + WED_AFF + '、' + W.text + '。\n婚後加成：' + W.bonus + (isHeartWed(id) ? '\n真心：' + heartText(S, id) : '') + (c.couple ? '\n' + ta(id) + '和' + nm(p) + '原本就是一對，要兩個一起娶（' + nm(p) + '：好感 ' + npc(S, p).aff + '、' + WED[p].text + '）。' : '')));
+        body.append(row('拿出同心結求婚', '手上同心結 ' + (S.ring || 0) + ' 個・' + (c.ok ? ta(id) + '一定會答應' : c.why), btn(c.couple ? '向兩人求婚' : '求婚', () => {
           const r = propose(S, id); if (!r) return;
           g.save(); closeSheet();
           setTimeout(() => g.playScene(r.lines, () => sheet('🎉 成親了！', r.text, [{ text: '好', cls: 'main' }])), 0);
@@ -53,7 +53,7 @@ export function familyPanel(g: TownHost) {
   const S = g.S;
   const sp = spouses(S), crew = Object.keys(S.npc).filter((id) => (S.npc[id].joined || S.npc[id].married) && JOIN[id]);
   const body = h('div');
-  body.append(qhead('同伴與成親', '好感 ' + JOIN_AFF + ' 以上可以邀請當同伴（有空來農場幫忙）；好感 ' + WED_AFF + '、各自的條件、一個同心結（香凝閣 ' + RING_PRICE + ' 文）就能求婚。和她聊天時點「💞 關係」看條件。'));
+  body.append(qhead('同伴與成親', '好感 ' + JOIN_AFF + ' 以上可以邀請當同伴（有空來農場幫忙）；好感 ' + WED_AFF + '、各自的條件、一個同心結（香凝閣 ' + RING_PRICE + ' 文）就能求婚。和對方聊天時點「💞 關係」看條件。'));
   if (sp.length) body.append(h('h3', {}, '💍 伴侶'), h('p', {}, sp.map((id) => nm(id) + '：' + WED[id].bonus).join('\n')));
   if (crew.length) {
     body.append(h('h3', {}, '🧑‍🌾 同伴的工作'));

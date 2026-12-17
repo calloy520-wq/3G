@@ -47,10 +47,10 @@ export function tipTick(S: GameState, mapId: string, outdoor: boolean, now: numb
     ['ship', mapId === 'farm' && S.day >= 3, '📦 農場往鎮上的路口旁有個出貨箱：東西放進去，隔天早上自動換成錢，不用跑去鎮上賣。'],
     ['saleTag', Object.values(S.shops).some((sh) => sh.mgr), '🏷 店裡有掌櫃了！在背簍把東西標成「給掌櫃賣」，掌櫃每天早上會自己搬去上架。'],
     ['tired', S.energy < 20, '😮‍💨 體力快沒了：背簍裡點吃的，或回家睡一覺。'],
-    ['bond', Object.values(S.npc).some((n) => n.aff >= 30), '💞 好感 30 以上，聊完可以點「關係」看怎麼邀她當同伴、怎麼成親；也可以牽手帶她散步。'],
+    ['bond', Object.values(S.npc).some((n) => n.aff >= 30), '💞 好感 30 以上，聊完可以點「關係」看怎麼邀對方當同伴、怎麼成親；也可以牽手一起散步。'],
     ['wish', !!S.side && Object.keys(S.side).length > 0, '🌸 有人說了心願！選單「任務簿」看得到要做什麼。'],
     ['memo', S.day >= 4, '📔 選單「回憶錄」有每天的日記、看過的劇情、拿過東西的圖鑑。'],
-    ['spouse', spouses(S).length > 0, '🕯 成親了！晚上點床可以找她一起度過睡前時光；樹林裡的石縫還能挖溫泉。'],
+    ['spouse', spouses(S).length > 0, '🕯 成親了！晚上點床可以找伴侶一起度過睡前時光；樹林裡的石縫還能挖溫泉。'],
     ['night2', outdoor && S.minutes >= 23 * 60, '🌙 快半夜了，回家睡覺吧；熬到 2 點會在外面睡著，體力只回一半。']
   ];
   for (const [k, ok, t] of list) if (!T[k] && ok) { T[k] = 1; tipAt = now; toast(t, 6500); return; }

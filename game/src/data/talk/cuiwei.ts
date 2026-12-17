@@ -13,7 +13,7 @@ export const cuiwei: CharTalk = {
   ],
   daily: [
     { t: '走走走！好東西要趁天亮看！……啊，妳還有田要顧喔？那下次！', slot: ['morning'] },
-    { t: '我今天吃了三碗飯！秦姊說我吃垮商行了，嘿嘿。', stage: ['new', 'friend'], mood: 'laugh' },
+    { t: '我今天吃了三碗飯！秦大哥說我吃垮商行了，嘿嘿。', stage: ['new', 'friend'], mood: 'laugh' },
     { t: '妳喜歡雞還是鴨？我喜歡雞，毛茸茸的，會跟在後面跑！', stage: ['new'] },
     { t: '後山的蜻蜓今天好多！夏天就是要追蜻蜓啊！', season: [1] },
     { t: '下雨了，山路會滑，阿芷不准我上山。……悶死了啦。', weather: ['rain'], mood: 'angry' },

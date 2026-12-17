@@ -15,14 +15,14 @@ interface Chap { key: string; title: string; need: (S: GameState) => Need; goal:
 export const CHAPS: Chap[] = [
   { key: 'fair', title: '第七章　天下物產會', wait: 3, goal: '州府物產會：交給鎮長府玉石 2、金瓜 3、補品 1',
     need: () => ({ items: [['ore_jade', 2], ['melon', 3], ['tonic', 1]] }),
-    reward: (S) => { S.money += 10000; addRep(S, 15); addAff(S, 'mayor', 10); return '物產會頭名：賞金 ' + moneyText(10000) + '・聲望 +15・程婉好感 +10'; } },
+    reward: (S) => { S.money += 10000; addRep(S, 15); addAff(S, 'mayor', 10); return '物產會頭名：賞金 ' + moneyText(10000) + '・聲望 +15・程硯之好感 +10'; } },
   { key: 'road', title: '第八章　商路上的山賊', wait: 4, goal: '商路被山賊截了：交給鎮長府鐵礦 10、煤炭 5，讓鐵英姊打兵器',
     need: () => ({ items: [['ore_iron', 10], ['coal', 5]] }),
-    reward: (S) => { S.money += 8000; addRep(S, 15); addAff(S, 'smith', 10); addAff(S, 'scar', 10); return '商路通了：商隊謝禮 ' + moneyText(8000) + '・聲望 +15・鐵英、三娘好感 +10'; } },
+    reward: (S) => { S.money += 8000; addRep(S, 15); addAff(S, 'smith', 10); addAff(S, 'scar', 10); return '商路通了：商隊謝禮 ' + moneyText(8000) + '・聲望 +15・鐵英、三郎好感 +10'; } },
   { key: 'drought', title: '第九章　大旱', wait: 4, goal: '大旱：下到礦坑第 15 層找地下水脈，再出 20 貫修水渠',
     need: () => ({ items: [], money: 20000, mine: 15 }),
     reward: (S) => { addRep(S, 20); addAff(S, 'seed', 10); addAff(S, 'doctor', 10); S.story.canal = 1; return '水渠通了：聲望 +20・青禾、白芷好感 +10・以後田裡每天早上都有人幫忙澆一半'; } },
-  { key: 'county', title: '終章　桃源縣', wait: 5, goal: '州府要升格桃源鎮：聲望再加 30、程婉好感 80',
+  { key: 'county', title: '終章　桃源縣', wait: 5, goal: '州府要升格桃源鎮：聲望再加 30、程硯之好感 80',
     need: (S) => ({ items: [], rep: (S.story.p2rep || 0) + 30, aff: ['mayor', 80] }),
     reward: (S) => { S.money += 30000; addRep(S, 30); S.story.county = 1; return '桃源縣成立！妳成了「桃源縣主」・賞金 ' + moneyText(30000) + '・聲望 +30'; } }
 ];

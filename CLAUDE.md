@@ -4,7 +4,7 @@
 
 ## 底線規則
 1. **她的決定就是規格**：說了就照做，不自己收緊、不偷降級；好不好看以她為準。少問多做，只有改玩法、花錢、上線才問。
-2. **遊戲是全年齡、純文字互動、內建圖片**（2026-12-02 她定為終點）：遊戲程式不生圖、沒有成人內容，調情只到牽手、摸頭、抱抱、親臉頰。全員成年。12-16 她加了「成人模式」開關（設定裡、要按我已滿 18 歲，`adultOn()`），成人劇情入口留在 `game/src/data/adult.ts`（床→只選一位妻子→「💗 共度良宵」），目前留空：她 12-16 說不要我們寫。我們自己（各 thread）內部出圖另有底線，**只限內部、絕不寫進遊戲程式**（內容在專案設定，不寫進 md）。內部生圖提示詞與 LoRA 標籤**不自己加身材詞**（mature female、adult woman、胸部大小、細腰等，她明說才加），身材照角色設定；防幼態只用負面詞（child, loli, childlike）＋最多中性 adult。
+2. **遊戲是全年齡、純文字互動、內建圖片**（2026-12-02 她定為終點）：遊戲劇情不生圖、沒有成人內容（例外：12-17 她定裁縫台「自訂外觀」打字→Workers AI 轉提示→她電腦 ComfyUI 當場畫立繪＋Q版，測試和正式都開，程式 `game/scripts/draw.mjs`；成人模式時立繪不限、Q 版一律穿衣），調情只到牽手、摸頭、抱抱、親臉頰。全員成年。12-16 她加了「成人模式」開關（設定裡、要按我已滿 18 歲，`adultOn()`），成人劇情入口留在 `game/src/data/adult.ts`（床→只選一位妻子→「💗 共度良宵」），目前留空：她 12-16 說不要我們寫。我們自己（各 thread）內部出圖另有底線，**只限內部、絕不寫進遊戲程式**（內容在專案設定，不寫進 md）。內部生圖提示詞與 LoRA 標籤**不自己加身材詞**（mature female、adult woman、胸部大小、細腰等，她明說才加），身材照角色設定；防幼態只用負面詞（child, loli, childlike）＋最多中性 adult。
 3. **固定美術**：新圖由我們畫好放 `assets/`，圖不能和劇情明確矛盾；髮色特徵大致對就好。
 4. **NovelAI 絕不花錢**（2026-11-29 事故：一萬 Anlas 被扣光，原因是多 thread 同時生圖＋免費額度用完自動改扣點）：
    - 整個專案**同一時間只送一個請求**，一次一張，由大總管排隊放行；不准平行。
@@ -25,7 +25,7 @@
 - 文件：`docs/handoff.md`（交接、工具、提示詞範本）、`docs/cast.md`（角色資料正本在哪）、`docs/farm-roadmap.md`、`docs/local-pc.md`（她電腦與本機作業入門）；技能在 `.claude/skills/`。舊的完整規格與歷史紀錄已刪除，要查請看 git 歷史。
 
 ## 正式版：單機版 `game/`（2026-12-15 上線）
-- 完全單機、沒有伺服器、只有女主角（12-16 起測試網址試做白芷 AI 聊天：「💬 多聊幾句」全年齡、成人模式才有「💗 說悄悄話」可露骨，Workers AI 免費額度，程式在 `game/scripts/ai-chat.mjs`，只有 embed-deploy 測試網址會接；正式網址不接 AI）；TS＋Vite 靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。計畫與玩法盤點：https://claude.ai/artifact/HdZWAb4ahwgYv2jfD3qiHQ
+- 完全單機、沒有伺服器、可選男女主角（10 位角色 12-17 永久改男生，`core/gender.ts` 的 gx 換稱呼；12-16 起測試網址試做白芷 AI 聊天：「💬 多聊幾句」全年齡、成人模式才有「💗 說悄悄話」可露骨，Workers AI 免費額度，程式在 `game/scripts/ai-chat.mjs`，只有 embed-deploy 測試網址會接；正式網址不接 AI）；TS＋Vite 靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。計畫與玩法盤點：https://claude.ai/artifact/HdZWAb4ahwgYv2jfD3qiHQ
 - 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。
 - 部署（雲端代理擋 Wrangler 靜態上傳，不用她的金鑰）：`node scripts/embed-deploy.mjs`＝測試網址（worker `3g-farm-test`），`node scripts/embed-deploy.mjs 3g-farm`＝正式網址；正式版只在她說「上線」時部署。進度對照表 `docs/migration.md`。
 - 舊 GAS 版已退役：`doGet` 只回 `Moved.html`（搬家了），`Farm.html` 等留著備查；下面 GAS 規則只在動舊版時適用。

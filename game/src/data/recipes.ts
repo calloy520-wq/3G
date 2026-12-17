@@ -114,7 +114,7 @@ export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
   hotpot: [ { who: 'smith', t: '生的菜、生的魚端上桌，叫客人自己煮？那還要廚子做什麼！' }, { who: 'narr', t: '紅湯滾了起來。她涮了一片魚，辣得直吸氣，筷子卻沒停。' }, { who: 'smith', t: '（滿頭大汗）痛快！比打一天鐵還痛快。下次我帶酒來。' } ],
   soap: [ { who: 'doctor', t: '用這一小塊洗手，比皂角乾淨？我不信。' }, { who: 'narr', t: '她洗了一遍，把手湊到鼻子前聞了聞，又洗了一遍。' }, { who: 'doctor', t: '……醫館每個月要二十塊。摸過病人的手，洗這個我才放心。' } ],
   sweater: [ { who: 'casino', t: '兩根竹針、一團羊毛？織布是要織機的。我賭妳織不出來。' }, { who: 'narr', t: '三天後，妳把毛衣套在她身上。' }, { who: 'casino', t: '（摸著袖子）暖的……好，算我輸。這件我穿走，再訂兩件。' } ],
-  sushi: [ { who: 'black', t: '……生魚，放在冷飯上。這種東西妳敢賣？' }, { who: 'narr', t: '她盯著那一塊看了很久，放進嘴裡。' }, { who: 'black', t: '（沉默了一會兒）……每天留一盤給我。價錢妳說。' } ]
+  sushi: [ { who: 'black', t: '……生魚，放在冷飯上。這種東西妳敢賣？' }, { who: 'narr', t: '他盯著那一塊看了很久，放進嘴裡。' }, { who: 'black', t: '（沉默了一會兒）……每天留一盤給我。價錢妳說。' } ]
 };
 export const TECH_PROPS: Record<string, { map: string; x: number; y: number; w: number; sc: number; dy: number; k: string; ic: string; say: string }> = {
   waterwheel: { map: 'farm', x: 10, y: 26, w: 2, sc: 2.6, dy: 0.8, k: 'r_waterwheel', ic: '🎡', say: '🎡 水車轉個不停，每天早上把田裡的作物澆好' },

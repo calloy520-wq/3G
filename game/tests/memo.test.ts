@@ -26,8 +26,8 @@ import { memoNote as mn, diaryWrite as dw } from '../src/core/memo';
 import { newGame as ng3 } from '../src/core/state';
 describe('日記記劇情', () => {
   it('有劇情那天不寫平平靜靜', () => {
-    const S = ng3('a', 'player', 2); mn(S, '燕紅綾來找我'); dw(S, false);
-    expect(S.diary[S.diary.length - 1].text).toContain('燕紅綾來找我'); expect(S.diary[S.diary.length - 1].text).not.toContain('平平靜靜');
+    const S = ng3('a', 'player', 2); mn(S, '燕長纓來找我'); dw(S, false);
+    expect(S.diary[S.diary.length - 1].text).toContain('燕長纓來找我'); expect(S.diary[S.diary.length - 1].text).not.toContain('平平靜靜');
     dw(S, false); expect(S.diary[S.diary.length - 1].text).toContain('平平靜靜');
   });
 });

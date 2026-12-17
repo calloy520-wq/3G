@@ -15,7 +15,7 @@ export const TS = 48;
 type Ctx = CanvasRenderingContext2D;
 
 export interface View { cx: number; cy: number; w: number; h: number; }
-export interface Actor { fx: number; fy: number; moving: boolean; act: string; actUntil: number; pose?: string; rodDrawn?: boolean; show?: { k: string; t0: number; until: number } }
+export interface Actor { fx: number; fy: number; moving: boolean; act: string; actUntil: number; pose?: string; rodDrawn?: boolean; bath?: boolean; show?: { k: string; t0: number; until: number } }
 
 /* 圖：底部對齊格子、寬度 = 格寬 × scale */
 function prop(ctx: Ctx, path: string, px: number, py: number, scale: number, alpha = 1): boolean {
@@ -152,7 +152,7 @@ function postBoard(ctx: Ctx, x: number, y: number, lines: string[]) {
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
-export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; }
+export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; bath?: boolean; }
 export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; }
 export interface Bug { k: string; x: number; y: number; t: number; }
 /* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
@@ -371,6 +371,7 @@ function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Act
 function drawPerson(ctx: Ctx, P: Person, now: number) {
   /* 情侶牽手：用兩人牽手的那張圖，畫在兩格中間；走動時一蹦一跳 */
   const pim = P.pairImg ? img(P.pairImg) : null;
+  if (P.bath) { drawBather(ctx, img(P.img), P.x * TS + TS / 2, P.y * TS + TS - 2, now + P.x); return; }
   const cx = P.x * TS + TS / 2 + (pim ? TS / 2 : 0), by = P.y * TS + TS - 2, im = pim || img(P.img);
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, pim ? 28 : 14, 5, 0, 0, Math.PI * 2); ctx.fill();
   const bob = P.hop ? -Math.abs(Math.sin(now * 7 + P.x)) * 9 : Math.sin(now * 2 + P.x) * 1.2;
@@ -390,8 +391,14 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const t = performance.now(), act = A.show && t >= A.show.t0 && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
   /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
   const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
-  const own = dirAct && POSES.has(S.look + '/' + dirAct) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
-  const im = own || img('chibi/' + S.look + '/walk.webp');
+  const own = !S.me?.on && dirAct && POSES.has(S.look + '/' + dirAct) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
+  const mine = S.me?.on && S.me.chibi ? img(S.me.chibi) : null;   /* 自訂外觀：所有動作都用這一張 */
+  if (A.bath) {
+    const bx = A.fx * TS + TS / 2, bby = A.fy * TS + TS - 2;
+    if (mine) drawSoakCut(ctx, mine, bx, bby, now); else drawBather(ctx, img('chibi/bath/' + S.look + '.webp'), bx, bby, now);
+    return;
+  }
+  const im = mine || own || img('chibi/' + S.look + '/walk.webp');
   A.rodDrawn = act === 'fish' && !!own;
   const cx = A.fx * TS + TS / 2, by = A.fy * TS + TS - 2;
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
@@ -404,6 +411,20 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   if (act === 'net' && !own) drawNet(ctx, 1 - (A.actUntil - t) / 300, h);
   ctx.restore();
   drawShow(ctx, A, cx, by - h - bob);
+}
+/* 泡在溫泉裡的人：泡湯圖（頭、肩膀、水波）貼著格子下緣，輕輕上下浮 */
+function drawBather(ctx: Ctx, im: HTMLImageElement | null, cx: number, by: number, now: number) {
+  if (!im) return;
+  const h = TS * 1.2, w = h * im.naturalWidth / im.naturalHeight, bob = Math.sin(now * 1.6) * 1.5;
+  ctx.drawImage(im, cx - w / 2, by - h + bob + 4, w, h);
+}
+/* 自訂外觀沒有泡湯圖：只畫 Q 版的上半身，下面蓋一圈水波 */
+function drawSoakCut(ctx: Ctx, im: HTMLImageElement, cx: number, by: number, now: number) {
+  const h = TS * 1.75, w = h * im.naturalWidth / im.naturalHeight, show = 0.42, bob = Math.sin(now * 1.6) * 1.5;
+  const top = by - h * show + bob - 2;
+  ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * show, cx - w / 2, top, w, h * show);
+  ctx.fillStyle = 'rgba(190,225,235,0.85)'; ctx.beginPath(); ctx.ellipse(cx, by - 4 + bob, w * 0.5, 7, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, by - 4 + bob, w * 0.5, 7, 0, 0, 7); ctx.stroke();
 }
 /* 還沒畫揮網姿勢時：在手邊畫一支捕蟲網，從頭上往前揮下去（p：0→1） */
 function drawNet(ctx: Ctx, p: number, h: number) {

@@ -24,7 +24,7 @@ export const qiandau: CharTalk = {
     { t: '秋天蟋蟀叫個不停，吵得本小姐睡不著。才、才不是怕！', season: [2], mood: 'angry' },
     { t: '{稱}，這個給妳。點心剛好多做了一份，丟掉可惜而已，別想太多！', stage: ['friend'], mood: 'shy' },
     { t: '金鈴姐今天又念我把廚房弄亂。哼，等她吃了我的新點心，看她還念不念。', stage: ['friend', 'close', 'lover'] },
-    { t: '三娘說我做的點心「能吃」。什麼叫能吃！是好吃！', stage: ['friend', 'close', 'lover'], mood: 'angry' },
+    { t: '三郎說我做的點心「能吃」。什麼叫能吃！是好吃！', stage: ['friend', 'close', 'lover'], mood: 'angry' },
     { t: '本小姐以前還以為妳是來搶金鈴姐的。……現、現在也沒有完全放心喔！', stage: ['friend', 'close'], mood: 'shy' },
     { t: '……謝謝。', stage: ['close'], mood: 'shy' },
     { t: '{稱}，妳、妳明天也會來吧？本小姐只是要算點心做幾份！', stage: ['close', 'lover'], mood: 'shy' },

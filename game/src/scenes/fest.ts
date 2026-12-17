@@ -82,7 +82,7 @@ export function openFestival(g: FestHost) {
     } else if (f.key === 'qixi') invite();
     else if (f.key === 'moon') { body.append(h('p', { class: 'pr' }, '鎮上送每戶月餅 3 個。')); invite(); }
     else if (f.key === 'laba') body.append(wrap(mainBtn('去醫館喝臘八粥', () => act(laba(S))), btn('幫白芷分粥（花 1 小時）', () => act(laba(S, true)))), h('p', { class: 'pr' }, '幫忙分粥：聲望 +2，白芷好感多 +3。'));
-    else if (f.key === 'eve') body.append(wrap(mainBtn('回家吃年夜飯', () => act(eveDinner(S)))), h('p', { class: 'pr' }, '家裡的妻子和同伴都會一起，大家好感 +5。'));
+    else if (f.key === 'eve') body.append(wrap(mainBtn('回家吃年夜飯', () => act(eveDinner(S)))), h('p', { class: 'pr' }, '家裡的伴侶和同伴都會一起，大家好感 +5。'));
 
     if (f.key === 'newyear') {
       const gv = datable(S), cost = giveHongbaoCost(S);

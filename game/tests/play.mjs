@@ -85,7 +85,7 @@ ok(await G(() => window.__farm.S.energy === 100 && window.__farm.S.minutes === 3
 await shot('05-morning');
 await page.click('#sheet .btns button');
 await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await shot('05-debut'); await clickThrough();
-ok(await G(() => !!window.__farm.S.story.deb_seed && window.__farm.S.npc.hongling.met), '第 2 天早上燕紅綾、蘇青禾上門');
+ok(await G(() => !!window.__farm.S.story.deb_seed && window.__farm.S.npc.hongling.met), '第 2 天早上燕長纓、蘇青禾上門');
 
 /* 時間流逝：快轉到半夜 2 點會倒下 */
 await G(() => { window.__farm.S.minutes = 26 * 60 - 1; });
@@ -304,30 +304,30 @@ ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#she
 await closeAll();
 /* 成人模式：床邊只選一位妻子時才有「共度良宵」；關掉成人模式就沒有 */
 await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 100, married: true }; localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: true })); f.goHomeBed(); });
-await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕紅綾/ }).first().click();
+await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
 ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人劇情目前留空：不會出現空的「共度良宵」');
 await G(() => localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: false })));
-await closeAll(); await G(() => window.__farm.goHomeBed()); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕紅綾/ }).first().click();
+await closeAll(); await G(() => window.__farm.goHomeBed()); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
 ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人模式關掉就沒有');
 await closeAll(); await G(() => { window.__farm.S.npc.hongling.married = false; window.__farm.S.npc.hongling.aff = 50; });
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
-/* 同伴：燕紅綾加入後白天在農場自己走去澆水；選單看得到家人與同伴 */
+/* 同伴：燕長纓加入後白天在農場自己走去澆水；選單看得到家人與同伴 */
 await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 50, joined: true, work: 'field', used: 0 }; S.minutes = 9 * 60; S.plots[11 * 60 + 9] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[11 * 60 + 9]; f.warp({ to: 'farm', x: 3, y: 5, name: '農場' }); });
 await page.waitForFunction(() => window.__farm.S.plots[11 * 60 + 9].wet, null, { timeout: 15000 }).catch(() => {});
-ok(await G(() => window.__farm.S.plots[11 * 60 + 9].wet && window.__farm.people().some((p) => p.id === 'hongling')), '同伴燕紅綾走到田裡把菜澆了');
+ok(await G(() => window.__farm.S.plots[11 * 60 + 9].wet && window.__farm.people().some((p) => p.id === 'hongling')), '同伴燕長纓走到田裡把菜澆了');
 await shot('19-crew');
 await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: '💞 家人與同伴' }).click();
 await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('家人與同伴'));
 ok((await page.locator('#sheet .body').textContent()).includes('大家現在在哪'), '家人與同伴列出大家現在在哪'); await shot('20a-where');
 await page.getByRole('button', { name: '安排' }).first().click(); await page.waitForTimeout(200);
-ok((await page.locator('#sheet h2').textContent()).includes('燕紅綾'), '家人與同伴 → 安排工作打開關係面板');
+ok((await page.locator('#sheet h2').textContent()).includes('燕長纓'), '家人與同伴 → 安排工作打開關係面板');
 await shot('20-bond');
-/* 牽手心願：晚上牽著燕紅綾到田邊，上方條會亮，點了看心願 */
+/* 牽手心願：晚上牽著燕長纓到田邊，上方條會亮，點了看心願 */
 await closeAll();
 await G(() => { const f = window.__farm, S = f.S; S.day = 5; S.minutes = 20 * 60; f.afterTalk(); f.toggleHand('hongling'); S.x = 10; S.y = 12; f.A.fx = 10; f.A.fy = 12; f.hudCache = ''; });
 await page.waitForTimeout(400); await closeAll();
-ok((await page.locator('#goal').textContent()).includes('有話想說'), '牽著燕紅綾到田邊：上方條提示有心願');
+ok((await page.locator('#goal').textContent()).includes('有話想說'), '牽著燕長纓到田邊：上方條提示有心願');
 await page.click('#goal'); await page.getByRole('button', { name: /心願：我的地盤/ }).click();
 await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await clickThrough(); await page.waitForTimeout(200);
 ok((await page.locator('#sheet h2').textContent()).includes('我的地盤') && await G(() => !!window.__farm.S.side.hongling.done), '心願演完、記成完成');
@@ -340,7 +340,9 @@ ok(await G(() => window.__farm.S.spring === 1), '挖好溫泉');
 await page.waitForTimeout(600); await shot('21-spring');
 await G(() => { const f = window.__farm, S = f.S; S.minutes = 19 * 60; for (const id of ['seed', 'cuiwei']) S.npc[id] = { ...(S.npc[id] || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 45 }; });
 await page.waitForTimeout(500);
-ok(await G(() => window.__farm.people().filter((p) => p.y > 19 && p.x >= 33).length >= 1), '傍晚有人來溫泉泡湯'); await shot('21b-spa-evening');
+ok(await G(() => window.__farm.people().filter((p) => p.bath && p.img.startsWith('chibi/bath/')).length >= 1), '傍晚有人來溫泉泡湯（用泡湯圖坐在池子裡）');
+await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForFunction(() => window.__farm.inPool(), null, { timeout: 8000 });
+ok(await G(() => window.__farm.A.bath === true), '走進溫泉就換泡湯樣子'); await shot('21b-spa-evening');
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 回憶錄：日記、圖鑑 */

@@ -88,7 +88,7 @@ export function newYearHongbao(S: GameState): FestResult | null {
   const hb = hongbaoAmount(S); S.money += hb;
   for (const id of known(S)) addAff(S, id, 3);
   const up = festMark(S, 'newyear'); festRec(S, '領了鎮長的紅包，四處拜年');
-  return res('程婉笑著遞來紅包：「新年快樂！今年也要好好過喔。」', up, '🧧 新年快樂！鎮長的紅包 ' + moneyText(hb) + '・大家好感 +3');
+  return res('程硯之笑著遞來紅包：「新年快樂！今年也要好好過喔。」', up, '🧧 新年快樂！鎮長的紅包 ' + moneyText(hb) + '・大家好感 +3');
 }
 /* 領過紅包之後，今天才第一次見面的人也互相拜年（好感 +3）。認識新角色的那一刻呼叫；不是新春或還沒領紅包回傳空字串 */
 export function newYearGreet(S: GameState, id: string): string {
@@ -168,9 +168,9 @@ export function eveDinner(S: GameState): (FestResult & { fam: string[] }) | null
   const eiv = festInv(S), fam = uniq(family(S).concat(eiv ? [eiv.id] : []));
   if (eiv) addAff(S, eiv.id, 4);
   for (const id of fam) addAff(S, id, 5);
-  const up = festMark(S, 'eve'); festRec(S, fam.length ? '和' + fam.map(name).join('、') + '吃年夜飯' : '程婉送來餃子，陪妳吃年夜飯');
+  const up = festMark(S, 'eve'); festRec(S, fam.length ? '和' + fam.map(name).join('、') + '吃年夜飯' : '程硯之送來餃子，陪妳吃年夜飯');
   S.energy = Math.max(S.energy, maxEnergy(S));
-  if (!fam.length) return { ...res('一個人吃年夜飯……鎮長程婉敲門送來一盤餃子：「一個人過年太冷清了，來，一起吃吧。」', up), fam };
+  if (!fam.length) return { ...res('一個人吃年夜飯……鎮長程硯之敲門送來一盤餃子：「一個人過年太冷清了，來，一起吃吧。」', up), fam };
   const wish = fam.slice(0, 4).map((id) => name(id) + '：「' + (EVE_WISH[id] || '新的一年，也要一起過喔。') + '」').join('\n');
   const msg = fam.map(name).join('、') + '圍著桌子，舉杯說：「新年快樂！」\n' + wish + (eiv ? '\n' + name(eiv.id) + '坐在妳旁邊，悄悄替妳夾了一塊最大的魚：「……年年有餘。」' : '')
     + '\n\n（大家好感 +5' + (eiv ? '，' + name(eiv.id) + '再 +4' : '') + '，體力回滿。）';

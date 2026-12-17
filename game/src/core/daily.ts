@@ -54,7 +54,7 @@ export const DAILY: DailyEv[] = [
     id: 'lostkid', title: '迷路的孩子', when: (S) => isOut(S, 'mayor'),
     lines: [{ who: 'narr', t: '田埂邊蹲著一個小男孩，哭得滿臉鼻涕：「我找不到回家的路……」' }],
     opts: [
-      { t: '牽他回鎮上（花半個時辰）', go: (S) => { S.minutes += 30; S.rep = (S.rep || 0) + 3; addAff(S, 'mayor', 2); addItem(S, 'egg', 3); return '妳牽著他走到鎮上，他娘衝出來抱住他，硬塞給妳一籃雞蛋。程婉也聽說了：「謝謝妳。」（聲望 +3・雞蛋 ×3・程婉好感 +2）'; } },
+      { t: '牽他回鎮上（花半個時辰）', go: (S) => { S.minutes += 30; S.rep = (S.rep || 0) + 3; addAff(S, 'mayor', 2); addItem(S, 'egg', 3); return '妳牽著他走到鎮上，他娘衝出來抱住他，硬塞給妳一籃雞蛋。程硯之也聽說了：「謝謝妳。」（聲望 +3・雞蛋 ×3・程硯之好感 +2）'; } },
       { t: '指給他方向', go: () => '妳指了指鎮上的方向。他抽抽噎噎地點點頭，一步一回頭地走了。' }
     ]
   },

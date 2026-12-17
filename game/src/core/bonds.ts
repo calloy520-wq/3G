@@ -1,7 +1,7 @@
 /* 同伴與成親：邀請、求婚（一對的要一起娶）、農場幫手做事、成親後的每天早上 */
 import { COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, JOIN, JOIN_AFF, LOVE_DAILY, LOVE_MISS, LOVE_PAIR, RING_PRICE, SHOPKEEPERS, WED, WED_AFF, type WorkMode } from '../data/bonds';
 import { GOODS } from '../data/goods';
-import { CAST } from '../data/cast';
+import { CAST, ta } from '../data/cast';
 import { DEBRIS, addItem, isRipe } from './farm';
 import { memoNote } from './memo';
 import { castOf, npc, TALK } from './people';
@@ -109,7 +109,7 @@ export function propose(S: GameState, id: string): { lines: { who: string; t: st
     };
   }
   const N = npc(S, id); N.married = true; N.wedDay = S.day; memoNote(S, '和' + castOf(id).name + '成親');
-  const live = SHOPKEEPERS.includes(id) ? nm(id) + '白天照常顧店，晚上回家。' : id === 'madam' ? '香凝閣的帳交給小桃管，溫晚棠白天照常在後樓，晚上回家。' : nm(id) + '搬進妳家了。';
+  const live = SHOPKEEPERS.includes(id) ? nm(id) + '白天照常顧店，晚上回家。' : id === 'madam' ? '香凝閣的帳交給小松管，溫晚舟白天照常在後樓，晚上回家。' : nm(id) + '搬進妳家了。';
   const pre = id === 'madam' ? MADAM_WED : [];
   const feast = [
     { who: 'narr', title: '成親', t: '挑了個好日子，院子裡掛滿紅綢。鎮上的人擠得水洩不通，起鬨著要新人喝交杯酒。' },
@@ -182,12 +182,12 @@ function waterSome(S: GameState, n: number): number {
 export function wedMorning(S: GameState, passedOut: boolean, rand: () => number = Math.random): string[] {
   const out: string[] = [], W = spouses(S); if (!W.length) return out;
   if (married(S, 'seed')) { const n = waterSome(S, 6); if (n) out.push('🌱 蘇青禾一早幫妳澆了 ' + n + ' 株。'); }
-  if (married(S, 'xiaotao')) { const n = waterSome(S, 6); addItem(S, 'grass', 3); if (!passedOut) S.energy = Math.max(S.energy, 120); out.push('🍵 小桃天沒亮就起來：澆了 ' + n + ' 株、割了 3 份草料，還做了早餐（體力至少 120）。'); }
+  if (married(S, 'xiaotao')) { const n = waterSome(S, 6); addItem(S, 'grass', 3); if (!passedOut) S.energy = Math.max(S.energy, 120); out.push('🍵 小松天沒亮就起來：澆了 ' + n + ' 株、割了 3 份草料，還做了早餐（體力至少 120）。'); }
   if (married(S, 'ranch')) { addItem(S, 'grass', 5); out.push('🐮 秦牧歌從商行帶回 5 份草料。'); }
   if (married(S, 'cuiwei')) { addItem(S, 'grass', 6); out.push('🏹 林翠微從後山割回 6 份草料。'); }
   if (married(S, 'carpenter')) { addItem(S, 'wood', 3); addItem(S, 'stone', 2); out.push('🪚 公輸妍送來木料 3、石料 2。'); }
-  if (married(S, 'xiangning') && !passedOut) { S.energy = Math.max(S.energy, 150); out.push('🎵 沈香凝昨晚彈了一夜琴，妳睡得很沉（體力至少 150）。'); }
-  if (married(S, 'madam')) { S.energy += 30; out.push('🪭 香凝、媚兒、冷月一早回閣裡表演，溫晚棠看完才放她們回家（體力 +30）。'); }
+  if (married(S, 'xiangning') && !passedOut) { S.energy = Math.max(S.energy, 150); out.push('🎵 沈清弦昨晚彈了一夜琴，妳睡得很沉（體力至少 150）。'); }
+  if (married(S, 'madam')) { S.energy += 30; out.push('🪭 清弦、媚兒、冷月一早回閣裡表演，溫晚舟看完才放他們回家（體力 +30）。'); }
   for (const c of COUPLES) {
     if (!married(S, c[0]) || !married(S, c[1])) continue;
     const k = c.join('+'), two = nm(c[0]) + '和' + nm(c[1]);
@@ -207,7 +207,7 @@ export function loveDaily(S: GameState, rand: () => number = Math.random): strin
   const yesterday = W.filter((id) => lastTalk(id) === S.day - 1);
   if (W.length > 1 && yesterday.length && S.day - (L.jealDay || -99) >= 4 && rand() < 0.6) {
     const rival = yesterday[0], cand = W.filter((x) => x !== rival && lastTalk(x) < S.day - 1 && !family(x, rival));
-    if (cand.length) { const j = pick(cand); L.jeal = j; L.jealDay = S.day; L.made = 0; out.push(LOVE_DAILY[j].jeal.split('{n}').join(nm(rival)) + '（今天去找她說說話吧）'); }
+    if (cand.length) { const j = pick(cand); L.jeal = j; L.jealDay = S.day; L.made = 0; out.push(LOVE_DAILY[j].jeal.split('{n}').join(nm(rival)) + '（今天去找' + ta(rival) + '說說話吧）'); }
   }
   if (out.length || rand() < 0.75) {
     const cd = (L.gift ||= {}), kinds = ['bf'];

@@ -4,7 +4,7 @@ export const ASSET_BASE = './assets/';
 
 export function img(path: string): HTMLImageElement | null {
   let im = cache.get(path);
-  if (!im) { im = new Image(); im.decoding = 'async'; im.src = ASSET_BASE + path; cache.set(path, im); }
+  if (!im) { im = new Image(); im.decoding = 'async'; im.src = path.startsWith('data:') ? path : ASSET_BASE + path; cache.set(path, im); }
   return im.complete && im.naturalWidth ? im : null;
 }
 export function preload(paths: string[]): Promise<void> {
