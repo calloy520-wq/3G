@@ -5,7 +5,7 @@
      POST /api/draw {text, g, adult, model} → AI 轉標籤（擋掉不行的）→ 畫立繪 → 回 job（簽名，瀏覽器改不了內容）
      POST /api/draw {job, step:'hero'|'set'|'A'|'B'|'C', model} → 用 job 裡的標籤重畫立繪／畫整套 Q 版／重畫其中一組
      GET /api/draw?job=… → 還在畫／畫好了；GET /api/draw/img?job=…&k=hero|A|B|C → 圖（A、B、C 各是一張橫的三格圖）。
-   模型：anima（她電腦的 oneobsession_anima_v5，預設）或 wai，可以切換。
+   模型：wai（預設，她 12-17 定）或 anima（她電腦的 oneobsession_anima_v5），可以切換。
    底線（她的規則）：不畫未成年或幼態、不畫強迫、不畫真人；沒開成人模式是全年齡；Q 版不論模式一律穿衣服。 */
 const DRAW_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const TXT_LIMIT = 8, IMG_LIMIT = 60, ALL_LIMIT = 400;   /* 每個 IP 每天：寫描述 8 次、畫 60 張；全部玩家每天 400 張（免得別人一直用她的顯卡） */
@@ -136,7 +136,7 @@ export async function aiDraw(req, env) {
     if (req.method === 'POST') {
       let b; try { b = await req.json(); } catch { return json({ ok: false, err: 'bad' }, 400); }
       if (b.ping) return json({ ok: true, up: await comfyUp(env) });
-      const model = b.model === 'wai' ? 'wai' : 'anima';
+      const model = b.model === 'anima' ? 'anima' : 'wai';   /* 預設 WAI（她 12-17 定） */
       let j;
       if (b.job) {   /* 用上一次的標籤再畫：重畫立繪、畫整套 Q 版、重畫某一組 */
         const o = await unsign(env, b.job); if (!o) return json({ ok: false, err: 'job', why: '這次的畫已經過期了，從頭再畫一次吧' }, 400);
