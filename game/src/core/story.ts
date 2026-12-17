@@ -66,7 +66,7 @@ export function c1Feed(S: GameState): StoryEv | null {
   if (!c1FeedOk(S)) return null;
   take(S, (k) => GOODS[k]?.kind === 'fish', 3); take(S, (k) => k === 'cabbage', 2);
   return { key: 'c1feed', lines: STORY.c1feed, banner: '📜 第一章完成：鎮上聲望 +10・燕紅綾好感 +20',
-    done: () => { go(S, 'c2_debt'); addRep(S, 10); addAff(S, 'hongling', 20); addAff(S, 'seed', 10); npc(S, 'scar').met = true; log(S, '第一章　不速之客：縣令想收走妳的地，刀疤三娘和燕紅綾並肩打退差役；錢夫人只託妳顧好梨樹'); },
+    done: () => { go(S, 'c2_debt'); addRep(S, 10); addAff(S, 'hongling', 20); addAff(S, 'seed', 10); npc(S, 'scar').met = true; log(S, '第一章　不速之客：縣令想收走妳的地，狄三娘和燕紅綾並肩打退差役；錢夫人只託妳顧好梨樹'); },
     cg: { img: 'cg/ch1.webp', title: '紅衣俠女', text: '鎮上都在傳，那個種田的姑娘請得動那位紅衣俠女。\n\n下一步：到鎮長府先還 3 貫安家錢。' } };
 }
 /* 第二章：第一間店可以跟鎮長府賒鋪面（只限 20 貫以內、錢不夠才賒） */
@@ -99,7 +99,7 @@ export function c4Fight(S: GameState, pick: string): StoryEv | null {
   const L = STORY.c4fight.slice();
   L.splice(2, 0, { who: pal, mood: 'angry', t: sty[0] }, { who: 'narr', t: sty[1] });
   return { key: 'c4fight', lines: L, banner: '📜 第四章完成：聲望 +10・' + nm + '好感 +15',
-    done: () => { go(S, 'c5_wait'); S.story.at = S.day + 3; S.story.guards = 1; addRep(S, 10); addAff(S, pal, 15); const N = npc(S, 'scar'); N.met = true; if (N.aff < 25) N.aff = 25; log(S, '第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，刀疤三娘成了自己人'); },
+    done: () => { go(S, 'c5_wait'); S.story.at = S.day + 3; S.story.guards = 1; addRep(S, 10); addAff(S, pal, 15); const N = npc(S, 'scar'); N.met = true; if (N.aff < 25) N.aff = 25; log(S, '第四章　夜襲：帶' + nm + '守店擊退錢莊的打手，狄三娘成了自己人'); },
     cg: { img: 'cg/ch4.webp', title: '月下一戰', text: nm + '收起兵器，回頭對妳笑了笑：「沒受傷吧？」三娘扛著木棍站在門邊，假裝在看月亮。' } };
 }
 /* 第五章：繳保證金、鎮長寫信給州府 */
