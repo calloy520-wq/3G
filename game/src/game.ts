@@ -3,7 +3,7 @@ import { heroOf, POSES } from './data/looks';
 import { CROPS, type CropId } from './data/crops';
 import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
-import { ANIMALS, GATHER } from './data/nature';
+import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
@@ -22,7 +22,7 @@ import { buildFarm, fieldCells, isField, reservedLot, springRect } from './world
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
-import { buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
+import { BARN_PENS, buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
 const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
@@ -109,7 +109,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv, this.S.builds, this.S.spring || 0), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), fold: buildPen('fold'), sty: buildPen('sty'), silkroom: buildPen('silkroom'), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
+    return { farm: buildFarm(this.S.houseLv, this.S.builds, this.S.spring || 0), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), silkroom: buildPen('silkroom'), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -405,7 +405,7 @@ export class Game implements SideHost {
     }
   }
   openBuilding(id: string) {
-    if (id === 'home' || id === 'coop' || id === 'barn' || id === 'fold' || id === 'sty' || id === 'silkroom') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
+    if (id === 'home' || id === 'coop' || id === 'barn' || id === 'silkroom') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
     const owner = OWNER[id];
     if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
     if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
@@ -711,7 +711,8 @@ export class Game implements SideHost {
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: kind !== 'palm' && (gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season)), scale: G.sc || 1.1 };
       };
     }
-    if (M.id === 'coop' || M.id === 'barn' || M.id === 'fold' || M.id === 'sty' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => a.fed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
+    if (M.id === 'barn') SC.pens = BARN_KINDS.map((k) => ({ ...BARN_PENS[k], label: PEN_NAME[k] + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '（還沒蓋）' : ''), off: !!KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] }));
+    if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => a.fed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];

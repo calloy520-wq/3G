@@ -28,12 +28,12 @@ describe('農場擴建（12-17）', () => {
     for (const E of EAST_BLD) expect(M.warps[idx(E.B.door.x, E.B.door.y)]).toBeUndefined();
     expect(M.tiles.slice(idx(0, FIELD2.y0)).includes('s')).toBe(false);
   });
-  it('羊豬蠶要先蓋圈；蓋好才買得到、餵得到', () => {
+  it('羊豬要先蓋欄、蠶要先蓋蠶房；蓋好才買得到、餵得到', () => {
     const S = newGame('a', 'player', 3); S.money = 99999; S.bag.wood = 500; S.bag.stone = 500;
-    expect(buyAnimal(S, 'sheep')).toContain('羊圈'); expect(buyAnimal(S, 'pig')).toContain('豬圈'); expect(buyAnimal(S, 'silkworm')).toContain('蠶房');
+    expect(buyAnimal(S, 'sheep')).toContain('羊欄'); expect(buyAnimal(S, 'pig')).toContain('豬欄'); expect(buyAnimal(S, 'silkworm')).toContain('蠶房');
     expect(buyAnimal(S, 'cow')).toBeNull();
     expect(buildFacility(S, 'fold')).toBeNull(); expect(buyAnimal(S, 'sheep')).toBeNull();
-    S.bag.grass = 9; expect(feedHome(S, 'fold')).toContain('大家都吃到了'); expect(feedHome(S, 'barn')).toContain('大家都吃到了');
+    S.bag.grass = 9; expect(feedHome(S, 'barn')).toContain('大家都吃到了'); expect(feedHome(S, 'barn')).toBe('今天都餵過了');
   });
   it('開墾南田：多 12 塊田，可以翻土', () => {
     const S = newGame('a', 'player', 3); S.money = 99999; S.bag.wood = 500; S.bag.stone = 500;
@@ -131,5 +131,83 @@ describe('全面測試後的平衡修正', () => {
   });
   it('心願和心事件不同名', () => {
     for (const k of Object.keys(SIDE_Q)) { const id = k.split('_')[0]; expect(TALK[id].events.map((e) => e.title), k).not.toContain(SIDE_Q[k].name); }
+  });
+});
+
+/* 12-17 牛棚＋羊圈＋豬圈合成大穀倉、蠶改吃桑葉 */
+import { barnLv, kindCap, touchAnimal } from '../src/core/animals';
+import { feederNight, leafPut, siloPut } from '../src/core/idle';
+import { buildBarn, BARN_PENS } from '../src/world/interiors';
+import { BARN, PASTURE, PASTURE2 } from '../src/world/farmMap';
+import { stepAnimals } from '../src/scenes/critters';
+import { animalSprites } from '../src/scenes/critters';
+import { doGather } from '../src/core/wild';
+describe('大穀倉與桑葉（12-17）', () => {
+  const mkA = (id: string, kind: string, extra: Record<string, unknown> = {}) => ({ id, kind, name: id, love: 10, fed: false, petted: false, ready: false, days: 0, baby: 0, ...extra });
+  it('舊存檔（第 4 版，有羊圈豬圈蠶房、人在羊圈裡）：動物原樣、羊欄豬欄直接開好、桑葉補上', () => {
+    const S = newGame('a', 'player', 20) as unknown as Record<string, unknown>;
+    const animals = [mkA('c1', 'cow', { love: 77, days: 0, ready: true }), mkA('s1', 'sheep', { love: 55, days: 2, name: '小白' }), mkA('p1', 'pig', { love: 40, fed: true }), mkA('w1', 'silkworm', { days: 1 }), mkA('w2', 'silkworm'), mkA('h1', 'chicken')];
+    Object.assign(S, { v: 4, animals, builds: { fold: 1, sty: 1, silkroom: 1, feeder: 1 }, silo: 37, map: 'fold', x: 3, y: 3, bag: { grass: 12 } });
+    delete S.leafSilo;
+    const before = JSON.parse(JSON.stringify(animals));
+    const M = migrate(JSON.parse(JSON.stringify(S)));
+    expect(M.v).toBe(SAVE_VERSION);
+    expect(M.animals).toEqual(before);                  /* 名字、好感、產出進度、吃了沒，全部原樣 */
+    expect(M.builds.fold).toBe(1); expect(M.builds.sty).toBe(1); expect(M.builds.silkroom).toBe(1); expect(M.builds.feeder).toBe(1);
+    expect(M.silo).toBe(37); expect(M.bag.grass).toBe(12);   /* 草料倉、背簍草料不動 */
+    expect(M.leafSilo).toBe(14);                         /* 2 隻蠶 × 7 天，放進自動飼料槽的桑葉格 */
+    expect(M.map).toBe('farm'); expect([M.x, M.y]).toEqual([BARN.door.x, BARN.door.y + 1]);
+    expect(barnLv(M)).toBe(1); expect(kindCap(M, 'sheep')).toBe(4);
+    const again = migrate(JSON.parse(JSON.stringify(M))); expect(again.leafSilo).toBe(14);   /* 不會送第二次 */
+  });
+  it('沒有自動飼料槽的舊存檔：桑葉放背簍', () => {
+    const S = newGame('a', 'player', 20) as unknown as Record<string, unknown>;
+    Object.assign(S, { v: 4, animals: [mkA('w1', 'silkworm')], builds: { silkroom: 1 } });
+    const M = migrate(JSON.parse(JSON.stringify(S)));
+    expect(M.bag.mulberry_leaf).toBe(7); expect(M.leafSilo || 0).toBe(0);
+  });
+  it('每一欄分開算，擴建 4→6→8；再擴建要先擴建過、要鐵礦', () => {
+    const S = newGame('a', 'player', 3); S.money = 1e7; S.bag.wood = 999; S.bag.stone = 999;
+    for (let i = 0; i < 4; i++) expect(buyAnimal(S, 'cow')).toBeNull();
+    expect(buyAnimal(S, 'cow')).toContain('牛欄最多 4');
+    buildFacility(S, 'fold'); expect(buyAnimal(S, 'sheep')).toBeNull();   /* 牛欄滿了不影響羊欄 */
+    expect(buildFacility(S, 'barn3')).toContain('先蓋好');
+    expect(buildFacility(S, 'barn2')).toBeNull(); expect(kindCap(S, 'cow')).toBe(6);
+    expect(buildFacility(S, 'barn3')).toContain('鐵礦'); S.bag.ore_iron = 5;
+    expect(buildFacility(S, 'barn3')).toBeNull(); expect(kindCap(S, 'pig')).toBe(8); expect(S.bag.ore_iron || 0).toBe(0);
+  });
+  it('蠶吃桑葉：手餵要桑葉，草料餵不了；自動飼料槽分開扣', () => {
+    const S = newGame('a', 'player', 3); S.money = 1e7; S.bag.wood = 999; S.bag.stone = 999;
+    buildFacility(S, 'silkroom'); buyAnimal(S, 'silkworm'); buyAnimal(S, 'cow');
+    S.bag.grass = 10; S.bag.mulberry_leaf = 0;
+    expect(feedHome(S, 'silkroom')).toContain('桑葉不夠');
+    S.bag.mulberry_leaf = 3; expect(feedHome(S, 'silkroom')).toContain('桑葉'); expect(S.bag.mulberry_leaf).toBe(2); expect(S.bag.grass).toBe(10);
+    const w = S.animals.find((a) => a.kind === 'silkworm')!; w.fed = false;
+    expect(touchAnimal(S, w)).not.toContain('草料');
+    buildFacility(S, 'feeder'); siloPut(S, 5); leafPut(S, 2);
+    feederNight(S);
+    expect(S.animals.every((a) => a.fed)).toBe(true); expect(S.silo).toBe(4); expect(S.leafSilo).toBe(1);
+  });
+  it('後山桑樹採到桑葉', () => {
+    const S = newGame('a', 'player', 3); const H = buildHill();
+    const k = Number(Object.keys(H.spots || {}).find((k) => H.spots![Number(k)] === 'mulberry'));
+    const r = doGather(S, H, k); expect(r.ok).toBe(true); expect(S.bag.mulberry_leaf).toBeGreaterThanOrEqual(3);
+  });
+  it('大穀倉裡牛羊豬只在自己的欄裡走；門口和三欄都走得到', () => {
+    const S = newGame('a', 'player', 3); S.minutes = 20 * 60;
+    S.animals = [mkA('c1', 'cow'), mkA('s1', 'sheep'), mkA('p1', 'pig')] as never;
+    const B = buildBarn(), ok = walk(B);
+    for (let t = 0; t < 400; t++) {
+      stepAnimals(S, B, 0.25);
+      for (const sp of animalSprites(S, B)) { const P = BARN_PENS[sp.kind]; expect(sp.x >= P.x0 - 0.01 && sp.x <= P.x1 + 0.01 && sp.y >= P.y0 - 0.01 && sp.y <= P.y1 + 0.01, sp.kind + ' ' + sp.x + ',' + sp.y).toBe(true); }
+    }
+    for (const P of Object.values(BARN_PENS)) expect(findPath(B.w, B.h, ok, B.entry!.x, B.entry!.y, goal(P.x0, P.y0))).not.toBeNull();
+    const F = buildFarm(1, ALL), fok = walk(F);
+    expect(F.warps[idx(BARN.door.x, BARN.door.y)]?.to).toBe('barn');
+    expect(findPath(F.w, F.h, fok, START.x, START.y, goal(BARN.door.x, BARN.door.y + 1))).not.toBeNull();
+  });
+  it('牧場拿掉籬笆', () => {
+    const F = buildFarm(1, ALL);
+    for (const P of [PASTURE, PASTURE2]) for (let y = P.y0; y <= P.y1; y++) for (let x = P.x0; x <= P.x1; x++) expect(F.tiles[idx(x, y)], x + ',' + y).not.toBe('f');
   });
 });

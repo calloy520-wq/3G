@@ -2,9 +2,9 @@ import { rng } from '../core/rng';
 
 /* 自家農場 60×42（12-17 她選大擴建；以前是 40×30，舊存檔在 migrate 換算格子編號）：
    北邊是家和往鎮上的路，中間是田，東北是牧場，東南是樹林和溫泉，河在 y27-28；
-   東邊新牧區（羊圈、豬圈、蠶房，到木匠鋪蓋），過橋往南是第二塊田（南田，到木匠鋪開墾）。
+   東邊新牧區（蠶房，到木匠鋪蓋；羊豬白天在這吃草，晚上回大穀倉），過橋往南是第二塊田（南田，到木匠鋪開墾）。
    格子代號：g 草地、p 路、s 田、f 籬笆、G 牧草、t 松樹、y 柳樹、P 老梨樹、w 水、b 橋、
-   H 房子、K 雞舍牛棚、D 門、E 出口、n 告示牌、L 水井 */
+   H 房子、K 雞舍大穀倉、D 門、E 出口、n 告示牌、L 水井 */
 export const FW = 60, FH = 42, OLD_FW = 40;
 export const FIELD = { x0: 3, y0: 9, x1: 18, y1: 20 };
 export const FIELD2 = { x0: 3, y0: 30, x1: 18, y1: 40 };   /* 南田：3 排 × 4 塊，開墾後才有 */
@@ -17,6 +17,7 @@ export const SPRING_LOT = { x0: 31, y0: 15, x1: 39, y1: 20 };
 export function reservedLot(x: number, y: number): boolean {
   if (inHomeLot(x, y) || inSpringLot(x, y)) return true;
   if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
+  if (x >= BARN.x && x < BARN.x + BARN.w && y >= BARN.y && y <= BARN.y + BARN.h) return true;   /* 大穀倉和門口 */
   return EAST_BLD.some(({ B }) => x >= B.x && x < B.x + B.w && y >= B.y && y <= B.y + B.h);
 }
 /* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣 */
@@ -37,14 +38,11 @@ export function houseRect(lv: number) {
   return { x: 2, y, w: H.w, h: 5 - y, door: { x: H.door, y: 4 } };
 }
 export const COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
-export const BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
-/* 東牧區的三棟（木匠鋪蓋了才出現） */
-export const FOLD = { x: 43, y: 3, w: 4, h: 3, door: { x: 44, y: 5 } };
-export const STY = { x: 49, y: 3, w: 4, h: 3, door: { x: 50, y: 5 } };
+/* 大穀倉（12-17 牛棚、羊圈、豬圈合成一間，比以前的牛棚寬 2 格） */
+export const BARN = { x: 32, y: 2, w: 6, h: 3, door: { x: 34, y: 4 } };
+/* 東牧區的蠶房（木匠鋪蓋了才出現；以前的羊圈、豬圈已併進大穀倉，那兩塊地空出來） */
 export const SILKROOM = { x: 55, y: 3, w: 3, h: 3, door: { x: 56, y: 5 } };
 export const EAST_BLD = [
-  { id: 'fold', B: FOLD, label: '羊圈', img: 'bld/fold.webp' },
-  { id: 'sty', B: STY, label: '豬圈', img: 'bld/sty.webp' },
   { id: 'silkroom', B: SILKROOM, label: '蠶房', img: 'bld/silkroom.webp' }
 ] as const;
 /* 舊存檔（40 寬）的格子編號換成新的 */
@@ -83,8 +81,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) set(x, y, isField(x, y) ? 's' : 'p');
   set(5, 7, 'L');
   for (y = PASTURE.y0; y <= PASTURE.y1; y++) for (x = PASTURE.x0; x <= PASTURE.x1; x++) {
-    const edge = x === PASTURE.x0 || x === PASTURE.x1 || y === PASTURE.y0 || y === PASTURE.y1;
-    set(x, y, edge ? 'f' : 'G');
+    set(x, y, 'G');   /* 12-17 她說牧場不用籬笆（動物只在牧草上走，不會亂跑） */
   }
   set(PASTURE.x0, 6, 'p'); set(PASTURE.x0, 7, 'p'); set(23, 7, 'p');
   for (const B of [COOP, BARN]) {
@@ -92,7 +89,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     set(B.door.x, B.door.y, 'D');
   }
   warps[idx(COOP.door.x, COOP.door.y)] = { to: 'coop', x: 0, y: 0, name: '雞舍' };
-  warps[idx(BARN.door.x, BARN.door.y)] = { to: 'barn', x: 0, y: 0, name: '牛棚' };
+  warps[idx(BARN.door.x, BARN.door.y)] = { to: 'barn', x: 0, y: 0, name: '大穀倉' };
   set(7, 7, 'n'); signs[idx(7, 7)] = '田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。';
   set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮';
   set(20, 25, 'n'); signs[idx(20, 25)] = '河邊';
@@ -116,8 +113,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   for (x = PASTURE.x1 + 1; x <= EAST.x1; x++) set(x, 6, 'p');
   for (y = 6; y <= 20; y++) set(EAST.x0 - 1, y, 'p');   /* 東牧區西側小路，連到往後山的路 */
   for (y = PASTURE2.y0; y <= PASTURE2.y1; y++) for (x = PASTURE2.x0; x <= PASTURE2.x1; x++) {
-    const edge = x === PASTURE2.x0 || x === PASTURE2.x1 || y === PASTURE2.y0 || y === PASTURE2.y1;
-    set(x, y, edge ? 'f' : 'G');
+    set(x, y, 'G');
   }
   set(PASTURE2.x0, 12, 'p'); set(PASTURE2.x0, 13, 'p');
   for (const E of EAST_BLD) {
@@ -144,7 +140,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   const buildings = [
     { id: 'home', ...HO, label: '家', img: 'bld/home' + Math.max(1, Math.min(5, houseLv)) + '.webp', front: { x: HO.door.x, y: HO.door.y + 1 } },
     { id: 'coop', ...COOP, label: '雞舍', img: 'bld/coop.webp', front: { x: COOP.door.x, y: COOP.door.y + 1 } },
-    { id: 'barn', ...BARN, label: '牛棚', img: 'bld/barn.webp', front: { x: BARN.door.x, y: BARN.door.y + 1 } },
+    { id: 'barn', ...BARN, label: '大穀倉', img: 'bld/barn.webp', front: { x: BARN.door.x, y: BARN.door.y + 1 } },
     ...EAST_BLD.filter((E) => builds[E.id]).map((E) => ({ id: E.id, ...E.B, label: E.label, img: E.img, front: { x: E.B.door.x, y: E.B.door.y + 1 } }))
   ].map(({ door: _d, ...b }) => b);
   return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps, buildings, homes: [], bldAt: {}, outdoor: true });

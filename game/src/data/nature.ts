@@ -18,20 +18,28 @@ export const FISH: FishDef[] = [
 export const SEA_FISH: FishDef[] = [ { k: 'fish_croaker', seasons: [ 0, 1, 2, 3 ], w: 40, diff: 0.75 }, { k: 'fish_hairtail', seasons: [ 2, 3 ], w: 25, diff: 1 }, { k: 'fish_bream', seasons: [ 0, 1 ], w: 14, diff: 1.3 }, { k: 'squid', seasons: [ 1, 2 ], w: 14, diff: 1.2 }, { k: 'shrimp', seasons: [ 0, 1, 2, 3 ], w: 18, diff: 0.6 }, { k: 'lobster', seasons: [ 0, 1, 2, 3 ], w: 1.2, diff: 2, lv: 5 } ];
 export const BUGS_BY_SEASON: Record<number, string[]> = { '0': [ 'bug_butterfly' ], '1': [ 'bug_butterfly', 'bug_dragonfly' ], '2': [ 'bug_cricket', 'bug_dragonfly' ], '3': [] };
 export type AnimalKind = 'chicken' | 'cow' | 'sheep' | 'duck' | 'pig' | 'silkworm' | 'bee';
-export interface AnimalDef { name: string; price: number; home: 'coop' | 'barn' | 'fold' | 'sty' | 'silk' | 'hive'; product: string; every: number; size: number; still?: string; nofeed?: boolean; seasons?: number[]; }
+export interface AnimalDef { name: string; price: number; home: 'coop' | 'barn' | 'silk' | 'hive'; product: string; every: number; size: number; still?: string; nofeed?: boolean; seasons?: number[]; }
 export const ANIMALS: Record<AnimalKind, AnimalDef> = {
   chicken: { name: '雞', price: 600, home: 'coop', product: 'egg', every: 1, size: 42 },
   cow: { name: '牛', price: 1500, home: 'barn', product: 'milk', every: 1, size: 72 },
-  sheep: { name: '羊', price: 1100, home: 'fold', product: 'wool', every: 3, size: 62 },
+  sheep: { name: '羊', price: 1100, home: 'barn', product: 'wool', every: 3, size: 62 },
   duck: { name: '鴨', price: 800, home: 'coop', product: 'duck_egg', every: 1, size: 40 },
-  pig: { name: '豬', price: 1200, home: 'sty', product: 'mushroom', every: 1, size: 58 },
+  pig: { name: '豬', price: 1200, home: 'barn', product: 'mushroom', every: 1, size: 58 },
   silkworm: { name: '蠶', price: 1200, home: 'silk', product: 'silk', every: 2, size: 40, still: 'silkroom' },
   bee: { name: '蜂箱', price: 1000, home: 'hive', product: 'honey', every: 2, size: 46, still: 'farm', nofeed: true, seasons: [ 0, 1, 2 ] }
 };
-export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, fold: 4, sty: 4, silk: 3, hive: 3 };
-/* 要先到木匠鋪蓋的住處（12-17 擴建：牛羊豬分開養、蠶有自己的蠶房） */
-export const HOME_BUILD: Record<string, string> = { fold: 'fold', sty: 'sty', silk: 'silkroom' };
-export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '牛棚', fold: '羊圈', sty: '豬圈', silk: '蠶房', hive: '牧場邊的蜂箱位' };
+export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hive: 3 };
+/* 大穀倉（12-17 她定：牛棚、羊圈、豬圈合成一間，裡面分牛欄、羊欄、豬欄）：
+   牛欄本來就有；羊欄、豬欄到木匠鋪蓋（設施代號沿用舊的 fold、sty，舊存檔蓋好的直接算開好）；
+   大穀倉升級 barn2、barn3：每一欄 4→6→8 隻 */
+export const BARN_KINDS = ['cow', 'sheep', 'pig'] as const;
+export const PEN_NAME: Record<string, string> = { cow: '牛欄', sheep: '羊欄', pig: '豬欄' };
+export const BARN_CAP = [0, 4, 6, 8];
+/* 要先到木匠鋪蓋才能養的：羊欄、豬欄、蠶房 */
+export const KIND_BUILD: Record<string, string> = { sheep: 'fold', pig: 'sty', silkworm: 'silkroom' };
+export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '大穀倉', silk: '蠶房', hive: '牧場邊的蜂箱位' };
+/* 吃什麼：蠶吃桑葉（12-17 她說蠶吃草料很怪），其他吃草料 */
+export const FOOD_OF = (kind: string) => (kind === 'silkworm' ? 'mulberry_leaf' : 'grass');
 export const ANIMAL_SELL: Record<string, number> = { chicken: 380, chick: 200, cow: 900, sheep: 650, duck: 450, pig: 700, silkworm: 700, bee: 600 };
 export const PRODUCT_EMOJI: Record<string, string> = { egg: '🥚', milk: '🥛', wool: '🧶', duck_egg: '🥚', mushroom: '🍄', silk: '🪡', honey: '🍯' };
 export const NEST_MAX = 12, HATCH_SLOTS = 2, HATCH_DAYS = 3, CHICK_DAYS = 5, CAN_MAX = 30;
@@ -63,12 +71,12 @@ export const SKILL_PERKS: Record<SkillId, Record<number, string>> = {
   trade: { '2': '賣價 +3%', '4': '賣價 +9%', '6': '賣價 +15%', '8': '賣價 +21%', '10': '富甲一方：賣價 +27%' },
   craft: { '2': '巧手：做東西更熟練', '5': '做東西更快更省材料', '10': '天工開物' }
 };
-export interface GatherDef { name: string; ic: string; tool?: ToolId; toolName?: string; times: number; cost: number; seasons: number[]; give: string; alt?: string; n: [number, number]; img?: string; sc?: number; }
+export interface GatherDef { name: string; ic: string; tool?: ToolId; toolName?: string; times: number; cost: number; seasons: number[]; give: string; alt?: string; n: [number, number]; img?: string; sc?: number; bonus?: [string, number]; }
 export const GATHER: Record<string, GatherDef> = {
   bamboo: { name: '竹叢', ic: '🎋', tool: 'axe', toolName: '斧頭', times: 1, cost: 3, seasons: [ 0, 1, 2, 3 ], give: 'bamboo', n: [ 2, 3 ] },
   clay: { name: '陶土坑', ic: '🟫', tool: 'pick', toolName: '十字鎬', times: 3, cost: 3, seasons: [ 0, 1, 2, 3 ], give: 'clay', n: [ 1, 2 ] },
   hive: { name: '蜂巢', ic: '🐝', tool: 'net', toolName: '捕蟲網', times: 1, cost: 2, seasons: [ 0, 1, 2 ], give: 'honey', n: [ 1, 2 ] },
-  mulberry: { name: '桑樹（野蠶繭）', ic: '🌳', times: 1, cost: 2, seasons: [ 0, 1, 2 ], give: 'silk', n: [ 1, 1 ] },
+  mulberry: { name: '桑樹', ic: '🌳', times: 1, cost: 2, seasons: [ 0, 1, 2 ], give: 'mulberry_leaf', n: [ 3, 5 ], bonus: [ 'silk', 0.25 ] },
   berry: { name: '野莓叢', ic: '🫐', times: 1, cost: 1, seasons: [ 1, 2 ], give: 'berry', n: [ 2, 4 ] },
   chestnut: { name: '栗子樹', ic: '🌰', times: 1, cost: 2, seasons: [ 2 ], give: 'chestnut', n: [ 2, 3 ] },
   reed: { name: '蘆葦叢', ic: '🌾', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'reed', n: [ 2, 3 ] },

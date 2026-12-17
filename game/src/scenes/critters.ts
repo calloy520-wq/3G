@@ -5,12 +5,15 @@ import type { Animal, GameState } from '../core/state';
 import type { AnimalSprite, Bug } from '../render/draw';
 import { at, type MapData } from '../world/types';
 import { EAST } from '../world/farmMap';
+import { BARN_PENS } from '../world/interiors';
 const EAST_X = EAST.x0;
 
 /* 動物在牧場／屋裡慢慢晃；位置不存檔 */
 interface Pos { map: string; x: number; y: number; tx: number; ty: number; wait: number; heart: number; freeze: number; flip: boolean; }
 const POS: Record<string, Pos> = {};
 const floorOf = (M: MapData, t: string) => (M.outdoor ? t === 'G' : t === 'F');
+/* 大穀倉裡每種動物只在自己的欄裡走（12-17 她要分開種類） */
+const inPen = (M: MapData, a: Animal, x: number, y: number) => { const P = M.id === 'barn' ? BARN_PENS[a.kind] : null; return !P || (x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1); };
 function floorTiles(M: MapData): [number, number][] { const out: [number, number][] = []; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (floorOf(M, at(M, x, y))) out.push([x, y]); return out; }
 function stillTile(S: GameState, a: Animal, M: MapData, floor: [number, number][]): [number, number] {
   const same = S.animals.filter((x) => x.kind === a.kind), i = Math.max(0, same.indexOf(a));
@@ -25,7 +28,7 @@ export function stepAnimals(S: GameState, M: MapData, dt: number) {
       floor ||= floorTiles(M); if (!floor.length) return;
       /* 農場上：羊、豬在東牧區吃草，其他在原本的牧場（12-17 擴建） */
       const east = M.id === 'farm' && (a.kind === 'sheep' || a.kind === 'pig');
-      const zone = M.id === 'farm' ? floor.filter(([fx]) => (fx >= EAST_X) === east) : floor, pool = zone.length ? zone : floor;
+      const zone = M.id === 'farm' ? floor.filter(([fx]) => (fx >= EAST_X) === east) : floor.filter(([fx, fy]) => inPen(M, a, fx, fy)), pool = zone.length ? zone : floor;
       const f = ANIMALS[a.kind].still ? stillTile(S, a, M, pool) : pool[Math.floor(Math.random() * pool.length)];
       q = POS[a.id] = { map: M.id, x: f[0], y: f[1], tx: f[0], ty: f[1], wait: Math.random() * 3, heart: 0, freeze: 0, flip: false };
     }
@@ -37,7 +40,7 @@ export function stepAnimals(S: GameState, M: MapData, dt: number) {
     q.x = q.tx; q.y = q.ty; q.wait -= dt;
     if (q.wait <= 0) {
       q.wait = 1.5 + Math.random() * 3;
-      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([ox, oy]) => [Math.round(q!.x) + ox, Math.round(q!.y) + oy]).filter(([x, y]) => floorOf(M, at(M, x, y)));
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([ox, oy]) => [Math.round(q!.x) + ox, Math.round(q!.y) + oy]).filter(([x, y]) => floorOf(M, at(M, x, y)) && inPen(M, a, x, y));
       if (opts.length) { const o = opts[Math.floor(Math.random() * opts.length)]; q.tx = o[0]; q.ty = o[1]; }
     }
   }

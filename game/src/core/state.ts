@@ -5,10 +5,10 @@ import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { openField2 } from './idle';
-import { FIELD, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
+import { BARN, FIELD, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
 /* AI 聊天的記憶（scenes/aichat.ts）：最近幾句＋還沒濃縮的句子＋回憶筆記 */
@@ -23,7 +23,7 @@ export interface WildDay { day: number; gat: Record<number, number>; mine: Recor
 export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
 export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; }
 export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; }
-export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'fold' | 'sty' | 'silkroom' | 'mine';
+export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'silkroom' | 'mine';
 
 export interface GameState {
   v: number;
@@ -69,7 +69,7 @@ export interface GameState {
   furn: { t: string; x: number; y: number }[] | null;   /* 屋裡家具擺哪（null＝預設擺法） */
   recipes: string[]; tech: string[];
   /* 後期放置：出貨箱、給掌櫃賣的標記、農場設施、草料倉、收集箱 */
-  ship: Record<string, number>; forSale: Record<string, 1>; builds: Record<string, 1>; silo: number; collect: Record<string, number>;
+  ship: Record<string, number>; forSale: Record<string, 1>; builds: Record<string, 1>; silo: number; leafSilo: number; collect: Record<string, number>;
   vigor: number;
   tips: Record<string, 1>;
   diary: { day: number; text: string }[];
@@ -129,7 +129,7 @@ function defaults() {
     skills: {}, animals: [] as Animal[], nest: 0, hatch: [] as number[], animalsIn: 0, houseLv: 1, upgradeDay: 0,
     hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {},
     rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, furn: null, recipes: [] as string[], tech: [] as string[], vigor: 0,
-    ship: {}, forSale: {}, builds: {}, silo: 0, collect: {}
+    ship: {}, forSale: {}, builds: {}, silo: 0, leafSilo: 0, collect: {}
   };
 }
 
@@ -172,6 +172,13 @@ export function migrate(raw: unknown): GameState {
     S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
   });
   if (!isLook(S.look)) S.look = 'player';
+  if (S.v < 5) {
+    /* 12-17 大穀倉：羊圈、豬圈併進大穀倉（羊欄、豬欄，設施代號不變，動物資料原樣）；人站在舊羊圈豬圈裡就移到大穀倉門口 */
+    if ((S.map as string) === 'fold' || (S.map as string) === 'sty') { S.map = 'farm'; S.x = BARN.door.x; S.y = BARN.door.y + 1; }
+    /* 蠶改吃桑葉：已經在養的，每隻先送 7 天份（有自動飼料槽就直接放進桑葉格，晚上照常自動餵）；草料照舊留給其他動物 */
+    const worms = S.animals.filter((a) => a.kind === 'silkworm').length;
+    if (worms) { if (S.builds?.feeder) S.leafSilo = (S.leafSilo || 0) + worms * 7; else S.bag.mulberry_leaf = (S.bag.mulberry_leaf || 0) + worms * 7; }
+  }
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
   return S;

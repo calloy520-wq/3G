@@ -3,7 +3,7 @@
    hand＝牽著她的手走到那個地方（night＝晚上 7 點以後；with＝還要同時牽著誰）；give＝背簍帶著這些東西；stat＝心願出現後那個統計再多 n。
    gate：smith＝鐵匠鋪重新開張、qianFell＝錢家支線後、heart:角色＝看過她好感 60 的心事 */
 export type HandSpot = 'spa' | 'bed' | 'hill' | 'river' | 'peach' | 'beach' | 'tavern' | 'courtesan' | 'doctor' | 'smith' | 'field' | 'forest' | 'barn' | 'town' | 'pear' | 'farm';
-export const HAND_SPOTS: Record<HandSpot, [string, string]> = { spa: ['♨', '溫泉'], bed: ['🛏', '臥房'], hill: ['🌲', '後山'], river: ['🌊', '河邊'], peach: ['🌸', '桃樹下'], beach: ['🏖', '海邊'], tavern: ['🍶', '醉月酒館'], courtesan: ['🏮', '香凝閣'], doctor: ['🌿', '白芷醫館'], smith: ['🔥', '鐵匠鋪'], field: ['🌾', '田邊'], forest: ['🌳', '樹林'], barn: ['🐄', '牛棚'], town: ['🏮', '鎮上街頭'], pear: ['🍐', '老梨樹下'], farm: ['🌾', '農場'] };
+export const HAND_SPOTS: Record<HandSpot, [string, string]> = { spa: ['♨', '溫泉'], bed: ['🛏', '臥房'], hill: ['🌲', '後山'], river: ['🌊', '河邊'], peach: ['🌸', '桃樹下'], beach: ['🏖', '海邊'], tavern: ['🍶', '醉月酒館'], courtesan: ['🏮', '香凝閣'], doctor: ['🌿', '白芷醫館'], smith: ['🔥', '鐵匠鋪'], field: ['🌾', '田邊'], forest: ['🌳', '樹林'], barn: ['🐄', '大穀倉'], town: ['🏮', '鎮上街頭'], pear: ['🍐', '老梨樹下'], farm: ['🌾', '農場'] };
 export interface SideQ { name: string; ask: string; hint: string; lines: [string, string][]; hand?: HandSpot; night?: number; with?: string; give?: Record<string, number>; gift?: [string, number]; rep?: number; money?: number; stat?: [string, number]; statName?: string; gate?: string; gateText?: string; }
 export const SIDE_AFF = 40, SIDE_AFF2 = 70;
 export const SIDE_Q: Record<string, SideQ> = {

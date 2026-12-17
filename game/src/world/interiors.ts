@@ -1,5 +1,5 @@
 import type { Furn, MapData, Warp } from './types';
-import { BARN, COOP, FOLD, SILKROOM, STY, houseRect } from './farmMap';
+import { BARN, COOP, SILKROOM, houseRect } from './farmMap';
 
 /* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 衣櫃（點了換外形；12-17 茅草屋也有）、J 工作台（合成、裁縫台）、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
 const HOUSE_ROWS: Record<number, string[]> = {
@@ -76,10 +76,13 @@ export function buildHouse(lv: number, saved?: Spot[] | null): MapData {
   return M;
 }
 export const buildCoop = () => interior('coop', '雞舍', ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: COOP.door.x, y: COOP.door.y + 1 });
-export const buildBarn = () => interior('barn', '牛棚', ['WWMWWWWMWW', 'WZZFFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'], { x: BARN.door.x, y: BARN.door.y + 1 });
-/* 東牧區三棟（12-17 擴建）：羊圈、豬圈、蠶房 */
-export function buildPen(id: 'fold' | 'sty' | 'silkroom') {
-  if (id === 'silkroom') return interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });
-  const B = id === 'fold' ? FOLD : STY;
-  return interior(id, id === 'fold' ? '羊圈' : '豬圈', ['WWMWWMWW', 'WZZFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: B.door.x, y: B.door.y + 1 });
-}
+/* 大穀倉（12-17）：上半用籬笆隔成牛欄、羊欄、豬欄（前面開口，人可以走進去，動物只在自己的欄裡走），
+   下半是走道：左邊飼料槽、右邊乾草 */
+export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1: number }> = {
+  cow: { x0: 1, x1: 4, y0: 1, y1: 4 },
+  sheep: { x0: 6, x1: 8, y0: 1, y1: 4 },
+  pig: { x0: 10, x1: 12, y0: 1, y1: 4 }
+};
+export const buildBarn = () => interior('barn', '大穀倉', ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'], { x: BARN.door.x, y: BARN.door.y + 1 });
+/* 東牧區的蠶房 */
+export const buildPen = (_id: 'silkroom' = 'silkroom') => interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });

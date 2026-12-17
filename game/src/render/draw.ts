@@ -204,6 +204,7 @@ export interface Scene {
   bobber?: { x: number; y: number; bite: boolean } | null;
   bldEggs?: Record<string, number>;                            /* 農場上雞舍頂冒「🥚N」 */
   trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
+  pens?: { x0: number; x1: number; label: string; off?: boolean }[];  /* 大穀倉牆上的「牛欄／羊欄／豬欄」牌子 */
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;           /* 節慶攤上方跳動的大燈籠＋字 */
@@ -220,7 +221,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   for (const f of M.furn || []) tall.push({ y: f.y + f.h - 1.5, draw: () => furnPiece(ctx, f, SC) });
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * M.w + x, t = M.tiles[k];
-    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
+    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (t === 'f') tall.push({ y, draw: () => fence(ctx, M, x, y) }); if (y === 0 && SC.pens) for (const pn of SC.pens) if (pn.x0 === x) tall.push({ y: 0.2, draw: () => penSign(ctx, pn) }); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
     else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || ((t === 'Z' || t === 'n') && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
@@ -314,6 +315,13 @@ function vein(ctx: Ctx, x: number, y: number, left: number, now: number) {
 }
 /* 屋內 */
 const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', J: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
+function penSign(ctx: Ctx, p: { x0: number; x1: number; label: string; off?: boolean }) {
+  const cx = (p.x0 + p.x1 + 1) / 2 * TS, cy = TS * 0.55;
+  ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+  const w = ctx.measureText(p.label).width + 18;
+  ctx.fillStyle = p.off ? 'rgba(110,90,70,0.75)' : '#8a5a32'; ctx.fillRect(cx - w / 2, cy - 13, w, 24);
+  ctx.fillStyle = p.off ? '#d8ccb8' : '#fbecc8'; ctx.fillText(p.label, cx, cy + 5); ctx.textAlign = 'left';
+}
 function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
   const t = at(M, x, y), px = x * TS, py = y * TS;
   if (t === 'W' || t === 'U' || t === 'M') {

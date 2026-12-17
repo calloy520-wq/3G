@@ -1,13 +1,13 @@
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_BUILD, HOME_CAP, HOME_NAME, NEST_MAX, type AnimalKind } from '../data/nature';
-export type PenId = 'coop' | 'barn' | 'fold' | 'sty' | 'silkroom';
+import { ANIMALS, ANIMAL_SELL, BARN_CAP, CHICK_DAYS, FOOD_OF, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, HOME_NAME, KIND_BUILD, NEST_MAX, PEN_NAME, type AnimalKind } from '../data/nature';
+export type PenId = 'coop' | 'barn' | 'silkroom';
 import { seasonOf } from './calendar';
 import { addItem } from './farm';
 import { addStat } from './skills';
 import type { Animal, GameState } from './state';
 
-/* 白天 7～18 點動物都跑到牧場散步，晚上回雞舍牛棚；「叫回家」當天就待在屋裡 */
+/* 白天 7～18 點動物都跑到牧場散步，晚上回雞舍、大穀倉；「叫回家」當天就待在屋裡 */
 export const animalsOutside = (S: GameState) => S.minutes >= 420 && S.minutes < 1080 && S.animalsIn !== S.day;
 export const isChick = (a: Animal) => a.kind === 'chicken' && a.baby > 0;
 export function homeCount(S: GameState, home: string): number {
@@ -22,6 +22,14 @@ export function animalsOn(S: GameState, map: string): Animal[] {
     return map === 'farm' ? out : !out && d.home === map;
   });
 }
+/* 大穀倉等級（木匠鋪升級 barn2、barn3），每一欄住得下幾隻 */
+export const barnLv = (S: GameState) => (S.builds?.barn3 ? 3 : S.builds?.barn2 ? 2 : 1);
+export const isBarnKind = (k: string) => k === 'cow' || k === 'sheep' || k === 'pig';
+/* 這種動物最多養幾隻、現在養幾隻：大穀倉每一欄分開算，其他看整間 */
+export const kindCap = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? BARN_CAP[barnLv(S)] : HOME_CAP[ANIMALS[k].home]);
+export const kindCount = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? S.animals.filter((a) => a.kind === k).length : homeCount(S, ANIMALS[k].home));
+/* 住哪：大穀倉的寫到哪一欄 */
+export const kindHome = (k: AnimalKind) => (isBarnKind(k) ? HOME_NAME.barn + '的' + PEN_NAME[k] : HOME_NAME[ANIMALS[k].home]);
 let seq = 0;
 function newAnimal(kind: AnimalKind, name: string, baby = 0): Animal {
   return { id: 'a' + Date.now().toString(36) + (seq++), kind, name, love: 10, fed: false, petted: false, ready: false, days: 0, baby };
@@ -31,9 +39,9 @@ export function nextName(S: GameState, kind: AnimalKind): string {
 }
 export function buyAnimal(S: GameState, kind: AnimalKind): string | null {
   const d = ANIMALS[kind];
-  const need = HOME_BUILD[d.home];
-  if (need && !S.builds?.[need]) return '要先到桃源鎮公輸木匠鋪蓋' + HOME_NAME[d.home];
-  if (homeCount(S, d.home) >= HOME_CAP[d.home]) return '住不下了（最多 ' + HOME_CAP[d.home] + '）';
+  const need = KIND_BUILD[kind];
+  if (need && !S.builds?.[need]) return '要先到桃源鎮公輸木匠鋪蓋' + (PEN_NAME[kind] || HOME_NAME[d.home]);
+  if (kindCount(S, kind) >= kindCap(S, kind)) return '住不下了（' + (PEN_NAME[kind] || HOME_NAME[d.home]) + '最多 ' + kindCap(S, kind) + (isBarnKind(kind) && barnLv(S) < 3 ? '，可以到公輸木匠鋪擴建大穀倉' : '') + '）';
   const price = off(S, 'ranch', d.price);
   if (S.money < price) return '錢不夠';
   S.money -= price; S.animals.push(newAnimal(kind, nextName(S, kind)));
@@ -77,19 +85,21 @@ export function touchAnimal(S: GameState, a: Animal): string {
   }
   if (a.kind === 'bee') { a.petted = true; return d.seasons && !d.seasons.includes(seasonOf(S.day)) ? '🐝 冬天蜜蜂縮在箱子裡休息，春天再釀蜜' : '🐝 蜜蜂嗡嗡進出，正在釀蜜'; }
   if (!a.petted) { a.petted = true; return (a.kind === 'silkworm' ? '輕輕看看' + a.name + '，牠們沙沙地吃著葉子' : '摸摸' + a.name + '，牠很開心') + '（好感 ' + a.love + '）'; }
-  return a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '肚子餓了，在飼料槽放草料吧');
+  return a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '肚子餓了，在飼料槽放' + GOODS[FOOD_OF(a.kind)].name + '吧');
 }
-/* 飼料槽放草料：雞舍（含蠶架）或牛棚 */
+/* 飼料槽：雞舍（雞鴨）、大穀倉（牛羊豬）吃草料，蠶房吃桑葉；一次餵飽整間 */
+const FOOD_WHERE: Record<string, string> = { grass: '拔雜草、收稻子，或到牧歌商行買', mulberry_leaf: '後山桑樹採（春夏秋），或到牧歌商行買' };
 export function feedHome(S: GameState, home: PenId): string {
   const all = S.animals.filter((a) => { const d = ANIMALS[a.kind]; return (d.home === home || d.still === home) && !d.nofeed; });
-  if (!all.length) return ({ coop: '雞舍還沒有雞', barn: '牛棚還沒有牛', fold: '羊圈還沒有羊', sty: '豬圈還沒有豬', silkroom: '蠶房還沒有蠶' })[home] + '，到鎮上牧歌商行買';
+  if (!all.length) return ({ coop: '雞舍還沒有雞', barn: '大穀倉還沒有動物', silkroom: '蠶房還沒有蠶' })[home] + '，到鎮上牧歌商行買';
   const hungry = all.filter((a) => !a.fed);
   if (!hungry.length) return '今天都餵過了';
-  const n = Math.min(hungry.length, S.bag.grass || 0);
-  if (!n) return '草料不夠：拔雜草、收稻子，或到牧歌商行買';
+  const food = FOOD_OF(hungry[0].kind), nm = GOODS[food].name;
+  const n = Math.min(hungry.length, S.bag[food] || 0);
+  if (!n) return nm + '不夠：' + FOOD_WHERE[food];
   for (let i = 0; i < n; i++) hungry[i].fed = true;
-  addItem(S, 'grass', -n);
-  return '放了 ' + n + ' 份草料' + (n < hungry.length ? '，還有 ' + (hungry.length - n) + ' 隻沒吃到' : '，大家都吃到了');
+  addItem(S, food, -n);
+  return '放了 ' + n + ' 份' + nm + (n < hungry.length ? '，還有 ' + (hungry.length - n) + ' 隻沒吃到' : '，大家都吃到了');
 }
 /* 雞窩：收蛋，或留幾顆孵小雞 */
 export function nestText(S: GameState): string {
@@ -111,8 +121,10 @@ export function hatchEgg(S: GameState): string | null {
   if (homeCount(S, 'coop') >= HOME_CAP.coop) return '雞舍住滿了（' + HOME_CAP.coop + ' 隻）';
   addItem(S, 'egg', -1); S.hatch.push(HATCH_DAYS); return null;
 }
-/* 牧歌商行賣草料 */
+/* 牧歌商行賣草料、桑葉 */
 export function buyGrass(S: GameState, n: number): boolean { const c = off(S, 'ranch', 8 * n); if (S.money < c) return false; S.money -= c; addItem(S, 'grass', n); return true; }
+export const LEAF_PRICE = 12;
+export function buyLeaf(S: GameState, n: number): boolean { const c = off(S, 'ranch', LEAF_PRICE * n); if (S.money < c) return false; S.money -= c; addItem(S, 'mulberry_leaf', n); return true; }
 
 /* 換日：吃飽的動物長大、出產物；雞下蛋到雞窩；孵蛋 */
 export function animalsMorning(S: GameState): string[] {

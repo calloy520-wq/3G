@@ -159,13 +159,15 @@ export const GOODS: Record<string, Good> = {
   h_chilichick: { name: '辣子雞', sell: 400, kind: 'dish', stam: 60 },
   wood: { name: '木料', sell: 5, kind: 'mat' },
   stone: { name: '石料', sell: 5, kind: 'mat' },
-  grass: { name: '草料', sell: 3, kind: 'mat' }
+  grass: { name: '草料', sell: 3, kind: 'mat' },
+  mulberry_leaf: { name: '桑葉', sell: 4, kind: 'mat' }
 };
 /* 沒有圖示時用的表情符號 */
 export const EMOJI: Record<string, string> = {
   wood: '🪵',
   stone: '🪨',
   grass: '🌿',
+  mulberry_leaf: '🍃',
   cabbage: '🥬',
   radish: '🥕',
   cucumber: '🥒',
@@ -325,6 +327,7 @@ export const FROM: Record<string, string> = {
   wood: '撿樹枝、砍樹樁（斧頭）',
   stone: '撿小石頭、敲大石（十字鎬）',
   grass: '拔雜草、收稻子的稻草，也能在牧歌商行買',
+  mulberry_leaf: '後山桑樹（春夏秋，偶爾順手撿到野蠶繭），或在牧歌商行買；蠶吃這個',
   coal: '後山大石、小石頭（十字鎬）',
   resin: '砍樹樁偶爾掉',
   pear: '老梨樹（秋天）',
@@ -337,7 +340,7 @@ export const FROM: Record<string, string> = {
   chili: '夏天種（種子鋪有賣種子）',
   flour: '🧰 合成書：小麥 2 磨成麵粉',
   cloth: '🧰 合成書：棉花 3 或羊毛 3',
-  silk: '後山桑樹（野蠶繭），或自己養蠶（牧歌商行買蠶架）',
+  silk: '後山採桑葉時偶爾撿到野蠶繭，或自己養蠶（牧歌商行買，住蠶房、吃桑葉）',
   honey: '後山蜂巢（捕蟲網），或自己養蜂箱（牧歌商行買）',
   shell: '海邊趕海',
   coral: '海邊趕海',
