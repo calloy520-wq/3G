@@ -10,5 +10,5 @@
     "types": ["vite/client", "node"],
     "skipLibCheck": true
   },
-  "include": ["src", "tests/**/*.ts", "vite.config.ts"]
+  "include": ["src", "tests/**/*.ts", "vite.config.ts", "allf/*.ts"]
 }
