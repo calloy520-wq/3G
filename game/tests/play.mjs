@@ -149,7 +149,11 @@ await G(() => { const f = window.__farm; f.S.bag.egg = 2; f.warp({ to: 'house', 
 await page.evaluate(() => window.__farm.tapTile(5, 1)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
 await page.locator('#sheet .item', { hasText: '荷包蛋' }).click(); await page.getByRole('button', { name: '最多' }).click();
 ok((await page.locator('#sheet .btns button').first().textContent()) === '做 2 份', '點了菜才選數量（最多 2 份）'); await shot('14-kitchen-qty');
-await page.locator('#sheet .btns button').first().click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('灶台'));
+await page.locator('#sheet .btns button').first().click(); await page.waitForTimeout(700);
+ok(await G(() => !!document.querySelector('#sheet .mk-pot') && document.querySelector('#sheet .btns button').textContent === '略過'), '做菜會跑製作畫面（可以略過）'); await shot('14-kitchen-cooking');
+await page.waitForSelector('#sheet .mk-done', { timeout: 5000 });
+ok((await page.locator('#sheet .mk-done').textContent()).includes('2 份荷包蛋'), '製作畫面跑完出鍋，寫做了幾份'); await shot('14-kitchen-done');
+await page.getByRole('button', { name: '好' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('灶台'));
 ok(await G(() => window.__farm.S.bag.h_fegg === 2), '灶台做了 2 份荷包蛋');
 await shot('14-kitchen');
 await page.getByRole('button', { name: '離開' }).click();

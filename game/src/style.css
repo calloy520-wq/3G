@@ -129,3 +129,31 @@ button.q.on { background: #d9573b; color: #fff; }
 #talk .opts:has(> :nth-child(3)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 #talk .opts { max-height: 40dvh; overflow-y: auto; }
 #talk { height: 100dvh; bottom: auto; }
+
+/* 製作畫面：材料下鍋、冒煙、出鍋 */
+.mk { text-align: center; }
+.mk-pot { position: relative; height: 150px; margin: 6px auto 0; width: 200px; }
+.mk-base { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); font-size: 64px; line-height: 1; }
+.mk-pot.cook .mk-base { animation: mkShake .25s 520ms infinite alternate; }
+.mk-pot.craft .mk-base { animation: mkBonk .35s 520ms infinite; }
+.mk-fire { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-size: 26px; animation: mkFlick .3s infinite alternate; }
+.mk-pot.craft .mk-fire { left: 70%; bottom: 70px; animation: mkHammer .35s 520ms infinite; transform-origin: 80% 80%; }
+.mk-in { position: absolute; left: 50%; top: 0; transform: translateX(-50%); opacity: 0; animation: mkDrop .5s ease-in both; }
+.mk-in img, .mk-in .ic { width: 34px; height: 34px; font-size: 28px; }
+.mk-steam { position: absolute; left: 50%; bottom: 80px; opacity: 0; font-size: 22px; animation: mkSteam 1.1s ease-out infinite; }
+.mk-steam:nth-of-type(odd) { left: 35%; } .mk-steam:nth-of-type(3n) { left: 62%; }
+.mk-say { font-size: 18px; font-weight: bold; margin: 6px 0; }
+.mk-bar { height: 8px; border-radius: 4px; background: #ead9b5; overflow: hidden; margin: 0 20px; }
+.mk-bar i { display: block; height: 100%; width: 0; background: #e07a3f; animation: mkFill 2080ms linear forwards; }
+.mk-done { text-align: center; animation: mkPop .4s ease-out; }
+.mk-done img, .mk-done .ic { width: 72px; height: 72px; font-size: 60px; }
+.mk-done p { font-size: 18px; font-weight: bold; }
+@keyframes mkDrop { 0% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; transform: translate(-50%, 70px) scale(.8); } 100% { opacity: 0; transform: translate(-50%, 80px) scale(.5); } }
+@keyframes mkShake { from { transform: translateX(-50%) rotate(-4deg); } to { transform: translateX(-50%) rotate(4deg); } }
+@keyframes mkBonk { 50% { transform: translateX(-50%) scale(1.06, .94); } }
+@keyframes mkHammer { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-40deg); } }
+@keyframes mkFlick { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.15, .9); } }
+@keyframes mkSteam { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-50px); } }
+@keyframes mkFill { to { width: 100%; } }
+@keyframes mkPop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mk * { animation-duration: .01ms !important; } }
