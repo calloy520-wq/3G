@@ -162,7 +162,6 @@ export const SPRING_COST: Record<number, { stone: number; wood: number; pick: nu
   1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } }
 };
 export const SPRING_NAME = ['冒著熱氣的石縫', '露天溫泉', '竹籬溫泉', '大溫泉'];
-export const springGain = (S: GameState) => [0, 60, 80, 100][S.spring || 0];
 export function springNeed(S: GameState): string {
   const c = SPRING_COST[(S.spring || 0) + 1]; if (!c) return '';
   const parts = ['石料 ' + (S.bag.stone || 0) + '／' + c.stone, '木料 ' + (S.bag.wood || 0) + '／' + c.wood, '十字鎬 ' + (c.pick > 1 ? c.pick + ' 級' : '')];
@@ -177,18 +176,18 @@ export function buildSpring(S: GameState): string | null {
   const R = springRect(nx); for (let y = R.y0 - 1; y <= R.y1 + 1; y++) for (let x = R.x0 - 1; x <= R.x1 + 1; x++) delete S.debris[idx(x, y)];
   return null;
 }
-export const soakMax = (S: GameState) => (married(S, 'xiangning') ? 2 : 1);
-export const soaksLeft = (S: GameState) => (S.spaDay === S.day ? soakMax(S) - (S.spaN || 0) : soakMax(S));
-/* 泡湯：一個人或帶家人（最多 3 位）；體力回復、一起泡的人好感 +4 */
-export function soak(S: GameState, ids: string[]): string | null {
-  if (!S.spring) return '還沒有溫泉';
-  if (soaksLeft(S) <= 0) return '今天泡過了';
-  if (S.spaDay !== S.day) { S.spaDay = S.day; S.spaN = 0; }
-  S.spaN = (S.spaN || 0) + 1; S.minutes += 60;
-  const g = springGain(S);
-  S.energy = Math.min(S.maxEnergy + (ids.length ? 20 : 0), S.energy + g);
-  for (const id of ids.slice(0, 3)) addAff(S, id, 4);
-  return null;
+/* 泡湯（她 12-17）：走進池子就泡，泡著每 10 分鐘體力 +2（娶了沈清弦 +3），不超過上限 */
+export const soakStep = (S: GameState) => (married(S, 'xiangning') ? 3 : 2);
+export function soakTick(S: GameState): boolean {
+  if (!S.spring || S.energy >= S.maxEnergy) return false;
+  S.energy = Math.min(S.maxEnergy, S.energy + soakStep(S)); return true;
+}
+/* 找家人一起泡（最多 3 位）：每人每天第一次好感 +4；回傳這次有加好感的人 */
+export function soakWith(S: GameState, ids: string[]): string[] {
+  if (S.spaDay !== S.day) { S.spaDay = S.day; S.spaPals = []; }
+  const pals = (S.spaPals ||= []), got: string[] = [];
+  for (const id of ids.slice(0, 3)) if (!pals.includes(id)) { pals.push(id); addAff(S, id, 4); got.push(id); }
+  return got;
 }
 export const spaMates = (S: GameState) => ['hongling', 'xue', 'cuiwei', 'seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'doctor', 'scar', 'qianmom', 'qiandau', 'smith', 'xiaotao', 'madam'].filter((id) => married(S, id) || npc(S, id).joined);
 

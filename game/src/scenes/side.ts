@@ -2,7 +2,7 @@
 import { HAND_SPOTS, SIDE_Q } from '../data/side';
 import { castOf, npc } from '../core/people';
 import { spouses } from '../core/bonds';
-import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, soak, soaksLeft, spaMates, springGain, springNeed, type HandNow } from '../core/side';
+import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, soakStep, soakWith, spaMates, springNeed, type HandNow } from '../core/side';
 import { ta } from '../data/cast';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { btn, live, row } from './places';
@@ -10,7 +10,7 @@ import type { TownHost } from './town';
 import { adultFor } from '../data/adult';
 import { adultOn } from './extra';
 
-export interface SideHost extends TownHost { handNow(): HandNow; toggleHand(id: string): void; }
+export interface SideHost extends TownHost { handNow(): HandNow; toggleHand(id: string): void; inPool(): boolean; spaWith: string[]; }
 const nm = (id: string) => castOf(id).name;
 
 /* 播一段心願：演完跳獎勵 */
@@ -54,21 +54,22 @@ export function spaPanel(g: SideHost) {
     const c = SPRING_COST[(S.spring || 0) + 1];
     if (!S.spring) body.append(h('p', {}, '樹林裡有道石縫一直冒著熱氣。挖開來，就是自家的溫泉。'));
     else {
-      body.append(h('p', {}, '泡一次體力 +' + springGain(S) + '、花一個鐘頭。今天還能泡 ' + Math.max(0, soaksLeft(S)) + ' 次。'));
+      body.append(h('p', {}, '直接走進池子就會泡：泡著每 10 分鐘體力 +' + soakStep(S) + '，走出來就起來了。'));
       const mates = spaMates(S);
-      if (mates.length) {
-        body.append(h('p', { class: 'pr' }, '找家人一起泡（最多 3 位，每人好感 +4）：'));
+      if (mates.length && g.inPool()) {
+        if (!pick.length) pick.push(...g.spaWith);
+        body.append(h('p', { class: 'pr' }, '找家人一起泡（最多 3 位，每人每天第一次好感 +4）：'));
         body.append(h('div', { class: 'modes' }, ...mates.map((id) => { const b = btn((pick.includes(id) ? '☑ ' : '☐ ') + nm(id), () => { const i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < 3) pick.push(id); redraw(); }); if (pick.includes(id)) b.className = 'main'; return b; })));
-      }
-      body.append(btn(pick.length ? '和' + pick.map(nm).join('、') + '一起泡' : '一個人泡', () => {
-        const err = soak(S, pick); if (err) { toast(err); return; }
-        g.updateHud(); g.save(); closeSheet();
-        toast(pick.length ? '熱氣氤氳，' + pick.map(nm).join('、') + '泡得臉紅紅的。體力恢復了，好感各 +4' : '泡了一小時溫泉，全身暖呼呼，體力恢復了！', 4000);
-      }, soaksLeft(S) <= 0));
+        body.append(btn(pick.length ? '叫' + pick.map(nm).join('、') + '下來一起泡' : '自己泡就好', () => {
+          g.spaWith = pick.slice(0, 3); const got = soakWith(S, g.spaWith);
+          g.save(); closeSheet();
+          if (g.spaWith.length) toast('熱氣氤氳，' + g.spaWith.map(nm).join('、') + '泡得臉紅紅的' + (got.length ? '（好感 +4）' : ''), 4000);
+        }));
+      } else if (mates.length) body.append(h('p', { class: 'pr' }, '泡進池子以後再點一下池子，可以叫家人一起來泡。'));
     }
     if (c) body.append(row(S.spring ? '擴建成' + SPRING_NAME[(S.spring || 0) + 1] : '挖溫泉', springNeed(S) + '・花兩個鐘頭', btn(S.spring ? '擴建' : '挖', () => {
       const err = buildSpring(S); if (err) { toast(err); return; }
-      g.rebuild(); g.updateHud(); g.save(); closeSheet(); banner(S.spring === 1 ? '♨ 溫泉挖好了！一天能泡一次' : S.spring === 2 ? '🏮 竹籬溫泉落成！泡一次體力 +80' : '♨ 大溫泉落成！泡一次體力 +100');
+      g.rebuild(); g.updateHud(); g.save(); closeSheet(); banner(S.spring === 1 ? '♨ 溫泉挖好了！走進池子就能泡' : S.spring === 2 ? '🏮 竹籬溫泉落成！池子變大了' : '♨ 大溫泉落成！池子又更大了');
     })));
   });
 }

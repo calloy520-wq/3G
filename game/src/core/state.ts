@@ -82,7 +82,7 @@ export interface GameState {
   side?: Record<string, { on: number; b?: number; done?: number }>;
   coupleH?: Record<string, { 60?: number; 80?: number; side?: number }>;
   hall?: Record<string, number>;
-  spring?: number; spaDay?: number; spaN?: number;
+  spring?: number; spaDay?: number; spaN?: number; spaPals?: string[];
   bedWith?: string[];
   diarySnap?: Record<string, number>;   /* 日記：今天開始時的統計 */
   today?: string[];                       /* 日記：今天發生的劇情（睡覺時寫進日記） */

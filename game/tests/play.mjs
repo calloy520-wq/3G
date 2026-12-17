@@ -336,7 +336,9 @@ ok(await G(() => window.__farm.S.spring === 1), '挖好溫泉');
 await page.waitForTimeout(600); await shot('21-spring');
 await G(() => { const f = window.__farm, S = f.S; S.minutes = 19 * 60; for (const id of ['seed', 'cuiwei']) S.npc[id] = { ...(S.npc[id] || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 45 }; });
 await page.waitForTimeout(500);
-ok(await G(() => window.__farm.people().filter((p) => p.y > 19 && p.x >= 33).length >= 1), '傍晚有人來溫泉泡湯'); await shot('21b-spa-evening');
+ok(await G(() => window.__farm.people().filter((p) => p.bath && p.img.startsWith('chibi/bath/')).length >= 1), '傍晚有人來溫泉泡湯（用泡湯圖坐在池子裡）');
+await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForFunction(() => window.__farm.inPool(), null, { timeout: 8000 });
+ok(await G(() => window.__farm.A.bath === true), '走進溫泉就換泡湯樣子'); await shot('21b-spa-evening');
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 回憶錄：日記、圖鑑 */

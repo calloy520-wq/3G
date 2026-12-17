@@ -11,4 +11,4 @@ export function portrait(id: string, mood?: Mood): string {
   if (m) return m.dir + (mood && m.moods.includes(mood) ? mood : 'smile') + '.webp';
   return 'npc/' + id + '.webp';
 }
-export function chibi(id: string): string { return id === 'hongling' ? 'chibi/general01/walk.webp' : 'chibi/cast/' + id + '.webp'; }
+export function chibi(id: string): string { return 'chibi/cast/' + id + '.webp'; }
