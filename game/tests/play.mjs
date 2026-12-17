@@ -149,6 +149,14 @@ const went = await page.waitForFunction((to) => window.__farm.S.map === to, ex.t
 ok(went, '方向鍵走上出口就換到「' + ex.to + '」');
 await clickThrough0();
 await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 20, y: 26, name: '農場' }); });
+/* 海邊點很遠的水：自動走到岸邊、往那格拋竿 */
+const far = await G(() => { const f = window.__farm; f.S.minutes = 10 * 60; f.warp({ to: 'beach', x: 5, y: 8, name: '海邊' }); const M = f.M; return { x: 8, y: M.h - 2, w: M.tiles[(M.h - 2) * M.w + 8] }; });
+await clickThrough0();
+await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), far);
+const cast = await page.waitForFunction(() => !!window.__farm.fishing?.() || document.getElementById('toasts').textContent.includes('拋竿'), null, { timeout: 15000 }).then(() => true, () => false);
+ok(far.w === 'w' && cast, '海邊點遠處水面會走到岸邊拋竿（' + JSON.stringify(far) + '）');
+await page.waitForTimeout(4500);
+await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 20, y: 26, name: '農場' }); });
 await G(() => { const f = window.__farm; f.S.animals.push({ id: 't1', kind: 'chicken', name: '測試雞', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); f.S.bag.grass = 3; f.S.minutes = 20 * 60; f.warp({ to: 'coop', x: 0, y: 0, name: '雞舍' }); });
 await page.waitForTimeout(300);
 await page.evaluate(() => window.__farm.tapTile(5, 1)); await waitIdle(); await page.waitForTimeout(200);
