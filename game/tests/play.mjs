@@ -140,6 +140,15 @@ ok(await G(() => !!window.__farm.S && document.getElementById('toasts').textCont
 await page.waitForFunction(() => (window.__farm.S.stats.fish || 0) > 0 || document.getElementById('toasts').textContent.includes('跑掉'), null, { timeout: 12000 });
 ok(true, '釣魚有結果（釣到或跑掉）');
 await shot('12-fish');
+/* 用方向鍵走上出口格就換地圖（不用點） */
+await page.waitForFunction(() => !window.__farm.route.length);
+const ex = await G(() => { const f = window.__farm, M = f.M; for (const k of Object.keys(M.warps).map(Number)) { const x = k % M.w, y = Math.floor(k / M.w); if (!f.isExit(x, y) || !f.maps[M.warps[k].to]) continue; for (const [dx, dy, key] of [[0, 1, 'ArrowUp'], [0, -1, 'ArrowDown'], [1, 0, 'ArrowLeft'], [-1, 0, 'ArrowRight']]) if (f.walkable(x + dx, y + dy) && !f.isExit(x + dx, y + dy)) { f.jumpTo(M.id, x + dx, y + dy); return { key, to: M.warps[k].to }; } } return null; });
+ok(!!ex, '農場找得到出口格');
+await page.keyboard.press(ex.key);
+const went = await page.waitForFunction((to) => window.__farm.S.map === to, ex.to, { timeout: 5000 }).then(() => true, () => false);
+ok(went, '方向鍵走上出口就換到「' + ex.to + '」');
+await clickThrough0();
+await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 20, y: 26, name: '農場' }); });
 await G(() => { const f = window.__farm; f.S.animals.push({ id: 't1', kind: 'chicken', name: '測試雞', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); f.S.bag.grass = 3; f.S.minutes = 20 * 60; f.warp({ to: 'coop', x: 0, y: 0, name: '雞舍' }); });
 await page.waitForTimeout(300);
 await page.evaluate(() => window.__farm.tapTile(5, 1)); await waitIdle(); await page.waitForTimeout(200);
