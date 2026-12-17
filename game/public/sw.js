@@ -25,6 +25,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   const req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   const path = new URL(req.url).pathname;
+  if (path.endsWith('.webm')) return;   /* 小動畫交給瀏覽器自己分段下載；離線播不了遊戲會改顯示原圖 */
   if (path.includes('/assets/') || path.includes('/app/')) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok && !(res.headers.get('content-type') || '').includes('text/html')) {   /* 部署換版那幾秒可能回首頁，別把它當成程式存起來 */ const cp = res.clone(); caches.open(VER).then((c) => c.put(req, cp)); } return res; })));
   } else {

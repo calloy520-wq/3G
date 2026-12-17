@@ -13,7 +13,7 @@ rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
 cpSync('dist', join(OUT, 'site'), { recursive: true });
 const files = [];
 (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative(join(OUT, 'site'), p)); } })(join(OUT, 'site'));
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', json: 'application/json', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', webm: 'video/webm', json: 'application/json', webmanifest: 'application/manifest+json' };
 const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
 if (AI) lines.push(readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
 lines.push('const F = {' + files.map((f, i) => `${JSON.stringify('/' + f)}: f${i}`).join(',') + '};');
@@ -27,7 +27,7 @@ lines.push(`export default { fetch(req, env) {
 writeFileSync(join(OUT, 'worker.js'), lines.join('\n'));
 writeFileSync(join(OUT, 'wrangler.json'), JSON.stringify({
   name, main: 'worker.js', compatibility_date: '2026-12-01', workers_dev: true, preview_urls: false, no_bundle: true, ...(AI ? { ai: { binding: 'AI' } } : {}),
-  rules: [{ type: 'Data', globs: ['site/**/*.webp', 'site/**/*.png', 'site/**/*.json', 'site/**/*.webmanifest'], fallthrough: false }, { type: 'Text', globs: ['site/**/*.html', 'site/**/*.css', 'site/**/*.js'], fallthrough: false }]
+  rules: [{ type: 'Data', globs: ['site/**/*.webp', 'site/**/*.png', 'site/**/*.webm', 'site/**/*.json', 'site/**/*.webmanifest'], fallthrough: false }, { type: 'Text', globs: ['site/**/*.html', 'site/**/*.css', 'site/**/*.js'], fallthrough: false }]
 }, null, 1));
 console.log(files.length + ' 個檔案');
 execFileSync('npx', ['wrangler', 'deploy', '-c', join(OUT, 'wrangler.json')], { stdio: 'inherit' });

@@ -28,6 +28,20 @@ import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
 import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View } from './render/draw';
 import { ASSET_BASE, img } from './render/images';
+
+/* 章節大圖：有小動畫就靜音循環播放（先顯示原圖當封面）；播不了（舊瀏覽器、離線沒快取到）就換回原圖 */
+function cgMedia(still: string, video?: string): HTMLElement {
+  const pic = () => h('img', { src: ASSET_BASE + still, alt: '' });
+  if (!video) return pic();
+  const v = h('video', { poster: ASSET_BASE + still, muted: '', loop: '', autoplay: '', playsinline: '', preload: 'auto' }) as HTMLVideoElement;
+  v.muted = true;
+  const fallback = () => { if (v.parentNode) v.replaceWith(pic()); };
+  if (!v.canPlayType('video/webm')) return pic();
+  v.addEventListener('error', fallback);
+  v.src = ASSET_BASE + video;
+  v.play()?.catch(() => { /* 自動播放被擋就停在封面原圖 */ });
+  return v;
+}
 import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, talking, type Said } from './ui/dialog';
 import { animalAt, animalSprites, holdAnimal, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
@@ -880,7 +894,7 @@ export class Game implements SideHost {
       e.done(); this.save(); this.updateHud();
       if (e.banner) banner(e.banner);
       const next = () => { if (e.next === 'c4choose') T.c4Choose(this); else after?.(); };
-      if (e.cg) { const body = h('div', { class: 'cg' }, h('img', { src: ASSET_BASE + e.cg.img, alt: '' }), h('p', {}, e.cg.text)); sheet(e.cg.title, body, [{ text: '好', cls: 'main' }], next); }
+      if (e.cg) { const body = h('div', { class: 'cg' }, cgMedia(e.cg.img, e.cg.video), h('p', {}, e.cg.text)); sheet(e.cg.title, body, [{ text: '好', cls: 'main' }], next); }
       else next();
     };
     if (e.lines.length) this.playScene(e.lines, fin); else fin();

@@ -6,7 +6,7 @@ import { resolve, join, normalize } from 'node:path';
 
 /* 美術圖放在 repo 根目錄的 assets/（全專案共用一份）：開發時直接提供，打包時複製到 dist/assets/ */
 const ART = resolve(import.meta.dirname, '../assets');
-const TYPES: Record<string, string> = { '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json' };
+const TYPES: Record<string, string> = { '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.webm': 'video/webm' };
 
 function sharedArt(): Plugin {
   return {
