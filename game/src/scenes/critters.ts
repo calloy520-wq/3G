@@ -59,7 +59,7 @@ export function heartAnimal(a: Animal) { const q = POS[a.id]; if (q) { q.heart =
 export function animalSprites(S: GameState, M: MapData): AnimalSprite[] {
   return animalsOn(S, M.id).filter((a) => POS[a.id]?.map === M.id).map((a) => {
     const q = POS[a.id], d = ANIMALS[a.kind];
-    return { x: q.x, y: q.y, kind: a.kind, flip: q.flip, size: isChick(a) ? Math.round(d.size * 0.55) : d.size, bubble: a.ready ? PRODUCT_EMOJI[d.product] || '✨' : q.heart > 0 ? '❤️' : '', moving: Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) > 0.02 };
+    return { x: q.x, y: q.y, kind: isChick(a) ? 'chick' : a.kind, flip: q.flip, size: isChick(a) ? Math.round(d.size * 0.7) : d.size, bubble: a.ready ? PRODUCT_EMOJI[d.product] || '✨' : q.heart > 0 ? '❤️' : '', moving: Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) > 0.02 };
   });
 }
 
