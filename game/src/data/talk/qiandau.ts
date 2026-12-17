@@ -15,7 +15,7 @@ export const qiandau: CharTalk = {
   ],
   daily: [
     { t: '這麼早就來？本小姐才剛起……才沒有賴床！', slot: ['morning'], mood: 'angry' },
-    { t: '喂，妳的鞋上都是泥，別踩髒我家的門檻。', stage: ['new'] },
+    { t: '喂，妳的鞋上都是泥，別踩髒本小姐剛擦好的地板。', stage: ['new'] },
     { t: '哼，種田有什麼了不起。……那個，蛋是妳家雞生的嗎？只是問問。', stage: ['new', 'friend'] },
     { t: '本小姐才沒有在偷看妳！是妳剛好站在本小姐看的方向！', stage: ['new', 'friend'], mood: 'shy' },
     { t: '下雨了，頭髮都塌了，討厭死了！……妳怎麼也沒帶傘，笨蛋。', weather: ['rain'], mood: 'angry' },
@@ -62,7 +62,7 @@ export const qiandau: CharTalk = {
     {
       id: 'burnt', aff: 30, title: '剛好多一份',
       lines: [
-        { who: 'narr', t: '黃金樓的後門邊，寶兒蹲在那裡，面前一盤烤焦的蛋塔。她的袖口沾著麵粉，眼眶紅紅的。' },
+        { who: 'narr', t: '廚房的後門邊，寶兒蹲在那裡，面前一盤烤焦的蛋塔。她的袖口沾著麵粉，眼眶紅紅的。' },
         { t: '看、看什麼！這不是本小姐做的！', mood: 'angry' },
         { who: 'narr', t: '妳拿起一個，吃掉了。邊緣焦了，中間還是甜的。' },
         { who: 'me', t: '中間很好吃。火小一點就成功了。' },

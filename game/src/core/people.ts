@@ -106,7 +106,7 @@ export type TalkResult =
 /* 心事件的時間：寫著傍晚、夜裡、月光、打烊、散場的，只在下午五點以後演（試玩 12-15：早上七點演「天要黑了」很怪）；
    開頭寫「一早、天還沒亮」的只在上午十一點前；開頭寫下雨的只在雨天；寫大熱天的只在夏天 */
 const NIGHT = /傍晚|黃昏|入夜|晚上|夜裡|夜色|深夜|夜深|半夜|夜晚|今晚|天黑|月光|月下|天要黑|打烊|散場/;
-const MORNING = /^(一早|一大早|早上|清晨|天剛亮|天還沒亮|妳醒來)/;
+const MORNING = /^.{0,3}(一早|一大早|清晨|天剛亮|天還沒亮)|^(早上|妳醒來)/;
 const RAINY = /下起.{0,2}雨|雨下|淋著雨/;
 export function eventAtNight(e: { lines: Line[]; title?: string }) { return NIGHT.test(e.title || '') || e.lines.slice(0, 2).some((l) => NIGHT.test(l.t)); }
 /* 雨天、夏天才有的事件等不到就先跳過、輪到後面的；早晚的事件當天就等得到，照順序等 */
