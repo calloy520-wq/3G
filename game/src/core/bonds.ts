@@ -9,7 +9,7 @@ import { addStat, st } from './skills';
 import { smithOpen } from './craft';
 import { isMgr } from './business';
 import type { GameState } from './state';
-import { FIELD, idx } from '../world/farmMap';
+import { fieldCells, idx } from '../world/farmMap';
 
 const nm = (id: string) => castOf(id).name;
 export const married = (S: GameState, id: string) => !!S.npc[id]?.married;
@@ -137,7 +137,7 @@ export function findTask(S: GameState, id: string, fx: number, fy: number, taken
   if (!want.length) return null;
   const skill = JOIN[id]?.skill || [];
   let best: Task | null = null, bd = 1e9;
-  for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
+  for (const [x, y] of fieldCells(!!S.builds.field2)) {
     const k = fk(x, y); if (taken.has(k)) continue;
     const p = S.plots[k], d = S.debris[k]; let kind: TaskKind | null = null;
     if (d) { if (want.includes('clear') && (!DEBRIS[d].tool || skill.includes('clear'))) kind = 'clear'; }
@@ -176,7 +176,7 @@ export function crewMorning(S: GameState): string[] {
 /* ---------- 成親後的每天早上（在體力算好之後呼叫） ---------- */
 function waterSome(S: GameState, n: number): number {
   let done = 0;
-  for (let y = FIELD.y0; y <= FIELD.y1 && done < n; y++) for (let x = FIELD.x0; x <= FIELD.x1 && done < n; x++) { const p = S.plots[fk(x, y)]; if (p && p.crop && !p.wet && !isRipe(p)) { p.wet = true; done++; } }
+  for (const [x, y] of fieldCells(!!S.builds.field2)) { if (!(done < n)) break; const p = S.plots[fk(x, y)]; if (p && p.crop && !p.wet && !isRipe(p)) { p.wet = true; done++; } }
   return done;
 }
 export function wedMorning(S: GameState, passedOut: boolean, rand: () => number = Math.random): string[] {

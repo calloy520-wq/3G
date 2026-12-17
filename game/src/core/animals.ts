@@ -1,6 +1,7 @@
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, NEST_MAX, type AnimalKind } from '../data/nature';
+import { ANIMALS, ANIMAL_SELL, CHICK_DAYS, HATCH_DAYS, HATCH_SLOTS, HOME_BUILD, HOME_CAP, HOME_NAME, NEST_MAX, type AnimalKind } from '../data/nature';
+export type PenId = 'coop' | 'barn' | 'fold' | 'sty' | 'silkroom';
 import { seasonOf } from './calendar';
 import { addItem } from './farm';
 import { addStat } from './skills';
@@ -30,6 +31,8 @@ export function nextName(S: GameState, kind: AnimalKind): string {
 }
 export function buyAnimal(S: GameState, kind: AnimalKind): string | null {
   const d = ANIMALS[kind];
+  const need = HOME_BUILD[d.home];
+  if (need && !S.builds?.[need]) return '要先到桃源鎮公輸木匠鋪蓋' + HOME_NAME[d.home];
   if (homeCount(S, d.home) >= HOME_CAP[d.home]) return '住不下了（最多 ' + HOME_CAP[d.home] + '）';
   const price = off(S, 'ranch', d.price);
   if (S.money < price) return '錢不夠';
@@ -77,9 +80,9 @@ export function touchAnimal(S: GameState, a: Animal): string {
   return a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '肚子餓了，在飼料槽放草料吧');
 }
 /* 飼料槽放草料：雞舍（含蠶架）或牛棚 */
-export function feedHome(S: GameState, home: 'coop' | 'barn'): string {
+export function feedHome(S: GameState, home: PenId): string {
   const all = S.animals.filter((a) => { const d = ANIMALS[a.kind]; return (d.home === home || d.still === home) && !d.nofeed; });
-  if (!all.length) return home === 'coop' ? '雞舍還沒有雞，到鎮上牧歌商行買' : '牛棚還沒有動物，到鎮上牧歌商行買';
+  if (!all.length) return ({ coop: '雞舍還沒有雞', barn: '牛棚還沒有牛', fold: '羊圈還沒有羊', sty: '豬圈還沒有豬', silkroom: '蠶房還沒有蠶' })[home] + '，到鎮上牧歌商行買';
   const hungry = all.filter((a) => !a.fed);
   if (!hungry.length) return '今天都餵過了';
   const n = Math.min(hungry.length, S.bag.grass || 0);

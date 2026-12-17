@@ -1,10 +1,25 @@
 import { rng } from '../core/rng';
 
-/* 自家農場 40×30：北邊是家和往鎮上的路，中間是田，東北是牧場，東南是樹林，南邊是河。
+/* 自家農場 60×42（12-17 她選大擴建；以前是 40×30，舊存檔在 migrate 換算格子編號）：
+   北邊是家和往鎮上的路，中間是田，東北是牧場，東南是樹林和溫泉，河在 y27-28；
+   東邊新牧區（羊圈、豬圈、蠶房，到木匠鋪蓋），過橋往南是第二塊田（南田，到木匠鋪開墾）。
    格子代號：g 草地、p 路、s 田、f 籬笆、G 牧草、t 松樹、y 柳樹、P 老梨樹、w 水、b 橋、
    H 房子、K 雞舍牛棚、D 門、E 出口、n 告示牌、L 水井 */
-export const FW = 40, FH = 30;
+export const FW = 60, FH = 42, OLD_FW = 40;
 export const FIELD = { x0: 3, y0: 9, x1: 18, y1: 20 };
+export const FIELD2 = { x0: 3, y0: 30, x1: 18, y1: 40 };   /* 南田：3 排 × 4 塊，開墾後才有 */
+export const FIELDS = [FIELD, FIELD2];
+export const EAST = { x0: 41, y0: 1, x1: 58, y1: 26 };     /* 東牧區 */
+export const PASTURE2 = { x0: 42, y0: 9, x1: 57, y1: 19 };
+/* 溫泉預留地 9×6（場景小圖串 12-17 要溫泉每升一階變大）：不長樹、不放擺設 */
+export const SPRING_LOT = { x0: 31, y0: 15, x1: 39, y1: 20 };
+/* 院子不能放擺設、不長雜物的預留地：房子、溫泉、南田（含籬笆）、東牧區三棟和門口 */
+export function reservedLot(x: number, y: number): boolean {
+  if (inHomeLot(x, y) || inSpringLot(x, y)) return true;
+  if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
+  return EAST_BLD.some(({ B }) => x >= B.x && x < B.x + B.w && y >= B.y && y <= B.y + B.h);
+}
+export const inSpringLot = (x: number, y: number) => x >= SPRING_LOT.x0 && x <= SPRING_LOT.x1 && y >= SPRING_LOT.y0 && y <= SPRING_LOT.y1;
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
 export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
 export const HOUSE = { x: 2, y: 2, w: 3, h: 3, door: { x: 3, y: 4 } };
@@ -18,6 +33,17 @@ export function houseRect(lv: number) {
 }
 export const COOP = { x: 27, y: 2, w: 3, h: 3, door: { x: 28, y: 4 } };
 export const BARN = { x: 32, y: 2, w: 4, h: 3, door: { x: 33, y: 4 } };
+/* 東牧區的三棟（木匠鋪蓋了才出現） */
+export const FOLD = { x: 43, y: 3, w: 4, h: 3, door: { x: 44, y: 5 } };
+export const STY = { x: 49, y: 3, w: 4, h: 3, door: { x: 50, y: 5 } };
+export const SILKROOM = { x: 55, y: 3, w: 3, h: 3, door: { x: 56, y: 5 } };
+export const EAST_BLD = [
+  { id: 'fold', B: FOLD, label: '羊圈', img: 'bld/barn.webp' },
+  { id: 'sty', B: STY, label: '豬圈', img: 'bld/barn.webp' },
+  { id: 'silkroom', B: SILKROOM, label: '蠶房', img: 'bld/coop.webp' }
+] as const;
+/* 舊存檔（40 寬）的格子編號換成新的 */
+export const remapOld = (k: number) => Math.floor(k / OLD_FW) * FW + (k % OLD_FW);
 export const START = { x: 3, y: 5 };
 
 import { withBldAt, type MapData, type Warp } from './types';
@@ -25,16 +51,16 @@ import { HOUSES } from '../data/nature';
 export { SOLID } from './types';
 export const idx = (x: number, y: number) => y * FW + x;
 
-export function buildFarm(houseLv = 1): MapData {
+export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}): MapData {
   const HO = houseRect(houseLv);
   const t: string[] = new Array(FW * FH).fill('g');
   const signs: Record<number, string> = {}, warps: Record<number, Warp> = {};
   const set = (x: number, y: number, v: string) => { t[idx(x, y)] = v; };
   const get = (x: number, y: number) => t[idx(x, y)];
   let x: number, y: number;
-  for (x = 0; x < FW; x++) { set(x, 0, 't'); set(x, FH - 1, 't'); set(x, FH - 3, 'w'); set(x, FH - 2, 'w'); }
-  for (y = 0; y < FH - 3; y++) { set(0, y, 't'); set(FW - 1, y, 't'); }
-  set(21, FH - 3, 'b'); set(22, FH - 3, 'b'); set(21, FH - 2, 'b'); set(22, FH - 2, 'b');
+  for (x = 0; x < FW; x++) { set(x, 0, 't'); set(x, FH - 1, 't'); set(x, 27, 'w'); set(x, 28, 'w'); }
+  for (y = 0; y < FH; y++) { set(0, y, 't'); set(FW - 1, y, 't'); }
+  set(21, 27, 'b'); set(22, 27, 'b'); set(21, 28, 'b'); set(22, 28, 'b');
   for (y = HO.y; y < HO.y + HO.h; y++) for (x = HO.x; x < HO.x + HO.w; x++) set(x, y, 'H');
   set(HO.door.x, HO.door.y, 'D'); warps[idx(HO.door.x, HO.door.y)] = { to: 'house', x: 0, y: 0, name: '家' };
   const pearX = HOME_LOT.x1 + 2; set(pearX, 3, 'P');
@@ -44,7 +70,8 @@ export function buildFarm(houseLv = 1): MapData {
   set(14, 0, 'E'); set(15, 0, 'E');
   warps[idx(14, 0)] = { to: 'village', x: 28, y: 28, name: '桃源鎮' }; warps[idx(15, 0)] = { to: 'village', x: 29, y: 28, name: '桃源鎮' };
   for (y = 7; y <= 8; y++) { set(8, y, 'p'); set(9, y, 'p'); }
-  for (y = 7; y <= FH - 4; y++) set(21, y, 'p');
+  for (y = 7; y <= 26; y++) set(21, y, 'p');
+  for (y = 29; y <= FH - 2; y++) set(21, y, 'p');   /* 過橋往南田 */
   for (x = 2; x <= 19; x++) { set(x, 8, 'f'); set(x, 21, 'f'); }
   for (y = 8; y <= 21; y++) { set(2, y, 'f'); set(19, y, 'f'); }
   set(8, 8, 'p'); set(9, 8, 'p');
@@ -66,25 +93,66 @@ export function buildFarm(houseLv = 1): MapData {
   set(20, 25, 'n'); signs[idx(20, 25)] = '河邊';
   set(23, 14, 'n'); signs[idx(23, 14)] = '樹林：撿樹枝、敲石頭';
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
-  set(37, 20, 'n'); signs[idx(37, 20)] = '往後山：礦脈、藥草、山中小潭';
+  set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭';
   for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !inHomeLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
   for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
   const r = rng(77);
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
   for (y = 15; y <= 21; y++) for (x = 31; x <= 37; x++) if (get(x, y) === 't') set(x, y, 'g');
+  for (y = SPRING_LOT.y0; y <= SPRING_LOT.y1; y++) for (x = SPRING_LOT.x0; x <= SPRING_LOT.x1; x++) if (get(x, y) === 't') set(x, y, 'g');
   for (y = 17; y <= 19; y++) for (x = 33; x <= 35; x++) set(x, y, 'A');   /* 溫泉（還沒挖是冒熱氣的石縫） */
-  for (x = 36; x <= 38; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
-  set(39, 21, 'E'); set(39, 22, 'E');
-  warps[idx(39, 21)] = { to: 'hill', x: 1, y: 12, name: '後山' }; warps[idx(39, 22)] = { to: 'hill', x: 1, y: 13, name: '後山' };
+  for (x = 36; x <= FW - 2; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
+  set(FW - 1, 21, 'E'); set(FW - 1, 22, 'E');
+  warps[idx(FW - 1, 21)] = { to: 'hill', x: 1, y: 12, name: '後山' }; warps[idx(FW - 1, 22)] = { to: 'hill', x: 1, y: 13, name: '後山' };
+  /* 舊東邊界 x39 打開：牧場北邊的路一路往東通到東牧區 */
+  set(PASTURE.x1, 6, 'p');   /* 牧場東邊開個口，往東牧區 */
+  for (x = 24; x <= EAST.x0 + 1; x++) if (get(x, 6) === 'g' || get(x, 6) === 't') set(x, 6, 'p');
+  for (x = 39; x <= 40; x++) for (y = 1; y <= 26; y++) if (get(x, y) === 't') set(x, y, 'g');
+  for (x = PASTURE.x1 + 1; x <= EAST.x1; x++) set(x, 6, 'p');
+  for (y = 6; y <= 20; y++) set(EAST.x0 - 1, y, 'p');   /* 東牧區西側小路，連到往後山的路 */
+  for (y = PASTURE2.y0; y <= PASTURE2.y1; y++) for (x = PASTURE2.x0; x <= PASTURE2.x1; x++) {
+    const edge = x === PASTURE2.x0 || x === PASTURE2.x1 || y === PASTURE2.y0 || y === PASTURE2.y1;
+    set(x, y, edge ? 'f' : 'G');
+  }
+  set(PASTURE2.x0, 12, 'p'); set(PASTURE2.x0, 13, 'p');
+  for (const E of EAST_BLD) {
+    const B = E.B;
+    if (!builds[E.id]) { set(B.door.x, B.door.y, 'n'); signs[idx(B.door.x, B.door.y)] = E.label + '預定地：到桃源鎮公輸木匠鋪請她蓋'; continue; }
+    for (y = B.y; y < B.y + B.h; y++) for (x = B.x; x < B.x + B.w; x++) set(x, y, 'K');
+    set(B.door.x, B.door.y, 'D'); set(B.door.x, B.door.y + 1, 'p');
+    warps[idx(B.door.x, B.door.y)] = { to: E.id, x: 0, y: 0, name: E.label };
+  }
+  for (const [px, py] of [[44, 22], [48, 24], [53, 23], [57, 20], [42, 25], [56, 10], [44, 20], [52, 21], [58, 24]]) if (get(px, py) === 'g') set(px, py, 't');
+  /* 南田：開墾前是長滿雜樹的荒地 */
+  const r2 = rng(91);
+  for (y = 29; y <= FH - 2; y++) for (x = 1; x <= 19; x++) {
+    if (builds.field2) {
+      const edge = x === 2 || x === 19 || y === 29;
+      if (edge && x >= 2) set(x, y, 'f');
+      if (x >= FIELD2.x0 && x <= FIELD2.x1 && y >= FIELD2.y0 && y <= FIELD2.y1) set(x, y, isField(x, y) ? 's' : 'p');
+    } else if (r2() < 0.18) set(x, y, 't');
+  }
+  if (builds.field2) { set(19, 34, 'p'); set(19, 35, 'p'); set(20, 34, 'p'); set(20, 35, 'p'); }
+  else { set(20, 31, 'n'); signs[idx(20, 31)] = '南邊荒地：到桃源鎮公輸木匠鋪「開墾南田」，就多 12 塊田'; }
+  for (const px of [26, 31, 36, 41, 47, 53, 57]) if (get(px, 30) === 'g') set(px, 30, 'y');
+  for (y = 29; y <= FH - 2; y++) for (x = 23; x <= FW - 2; x++) if (get(x, y) === 'g' && r2() < 0.08) set(x, y, 't');
   const buildings = [
     { id: 'home', ...HO, label: '家', img: 'bld/home' + Math.max(1, Math.min(5, houseLv)) + '.webp', front: { x: HO.door.x, y: HO.door.y + 1 } },
     { id: 'coop', ...COOP, label: '雞舍', img: 'bld/coop.webp', front: { x: COOP.door.x, y: COOP.door.y + 1 } },
-    { id: 'barn', ...BARN, label: '牛棚', img: 'bld/barn.webp', front: { x: BARN.door.x, y: BARN.door.y + 1 } }
+    { id: 'barn', ...BARN, label: '牛棚', img: 'bld/barn.webp', front: { x: BARN.door.x, y: BARN.door.y + 1 } },
+    ...EAST_BLD.filter((E) => builds[E.id]).map((E) => ({ id: E.id, ...E.B, label: E.label, img: E.img, front: { x: E.B.door.x, y: E.B.door.y + 1 } }))
   ].map(({ door: _d, ...b }) => b);
   return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps, buildings, homes: [], bldAt: {}, outdoor: true });
 }
 
 /* 田分成 12 塊固定的 3×3（她 12-15），塊和塊中間是走道，不能翻土 */
-export const inFieldRect = (x: number, y: number) => x >= FIELD.x0 && x <= FIELD.x1 && y >= FIELD.y0 && y <= FIELD.y1;
-export const isFieldPath = (x: number, y: number) => inFieldRect(x, y) && ((x - FIELD.x0) % 4 === 3 || (y - FIELD.y0) % 4 === 3);
+const rectOf = (x: number, y: number) => FIELDS.find((F) => x >= F.x0 && x <= F.x1 && y >= F.y0 && y <= F.y1);
+export const inFieldRect = (x: number, y: number) => !!rectOf(x, y);
+export const isFieldPath = (x: number, y: number) => { const F = rectOf(x, y); return !!F && ((x - F.x0) % 4 === 3 || (y - F.y0) % 4 === 3); };
+/* 田的所有格子（走道也算），南田開墾了才算進去 */
+export function fieldCells(south: boolean): [number, number][] {
+  const out: [number, number][] = [];
+  for (const F of south ? FIELDS : [FIELD]) for (let y = F.y0; y <= F.y1; y++) for (let x = F.x0; x <= F.x1; x++) out.push([x, y]);
+  return out;
+}
 export const isField = (x: number, y: number) => inFieldRect(x, y) && !isFieldPath(x, y);

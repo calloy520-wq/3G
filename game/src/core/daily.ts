@@ -10,6 +10,7 @@ import { addAff, isOut } from './people';
 import { rng } from './rng';
 import { sellPrice } from './shop';
 import type { GameState } from './state';
+import { FH, FW } from '../world/farmMap';
 
 export interface DailyOpt { t: string; ok?: (S: GameState) => string; go: (S: GameState) => string; }
 export interface DailyEv { id: string; title: string; who?: string; lines: { who?: string; t: string }[]; opts: DailyOpt[]; when?: (S: GameState) => boolean; }
@@ -110,7 +111,7 @@ export function dailyMorning(S: GameState): string[] {
   if (S.story.storm && S.story.storm === S.day - 1) {
     const g = growing(S), r = rng(S.day * 13); let n = 0;
     for (let i = 0; i < 3 && g.length; i++) { const k = g.splice(Math.floor(r() * g.length), 1)[0]; S.plots[k].grown = Math.max(0, S.plots[k].grown - 1); n++; }
-    for (let i = 0; i < 6; i++) { const k = Math.floor(r() * 40 * 30); if (!S.plots[k]?.crop && !S.debris[k] && S.plots[k]) S.debris[k] = 'branch'; }
+    for (let i = 0; i < 6; i++) { const k = Math.floor(r() * FW * FH); if (!S.plots[k]?.crop && !S.debris[k] && S.plots[k]) S.debris[k] = 'branch'; }
     out.push('🌀 昨晚颱風過境！' + n + ' 株苗被吹得東倒西歪（長慢一天），田裡也多了些斷枝。');
     delete S.story.storm;
   }
