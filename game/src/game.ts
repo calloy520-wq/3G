@@ -72,7 +72,7 @@ import { adultOn, backGuard, helpPanel, settings, settingsPanel, tipTick } from 
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
-import { coupleScene, debutDone, debutToday, inSpring, soakStep, soakTick, spaMates, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { coupleScene, debutDone, debutToday, inSpring, soakStep, soakTick, soakWith, spaMates, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
 import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
 
@@ -243,7 +243,7 @@ export class Game implements SideHost {
     const an = animalAt(S, M, x, y);
     if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
-    const hw = handSprites(S).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
+    const hw = (this.inPool() ? this.people().filter((p) => inHand(S, p.id)) : handSprites(S)).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (hw) return handPanel(this, hw.id);
     const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
@@ -428,7 +428,7 @@ export class Game implements SideHost {
     if (inHand(S, id)) return '跟妳牽著手';
     if (!isOut(S, id)) return '還沒出現在鎮上';
     if (!slot) return '回家睡了';
-    if (spaVisitors(S).includes(id) || (this.inPool() && this.spaWith.includes(id))) return '在妳家溫泉泡湯';
+    if (spaVisitors(S).includes(id) || (this.inPool() && (this.spaWith.includes(id) || inHand(S, id)))) return '在妳家溫泉泡湯';
     if (slot === 'evening' && married(S, id)) return '在家裡';
     if (away(S, id)) return workOf(S, id) === 'fish' ? '在海邊釣魚（傍晚 5 點回來）' : '在後山抓蟲（傍晚 5 點回來）';
     if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
@@ -794,11 +794,13 @@ export class Game implements SideHost {
   /* 鎮上排程 → 扣掉在農場幫忙的同伴（白天）和回家的伴侶（傍晚），再加上農場上的同伴、家裡的伴侶 */
   peopleAll(): { id: string; x: number; y: number; say?: string }[] {
     const S = this.S, slot = slotOf(S.minutes), walk = slot === 'morning' || slot === 'day' ? walkers(S) : [];
-    const pool = this.inPool() ? this.spaWith.filter((id) => !inHand(S, id)) : [];
+    /* 牽著手的人跟妳一起泡進池子（她 12-17：牽手時要一起泡） */
+    const held = this.inPool() ? handIds(S) : [];
+    const pool = this.inPool() ? [...held, ...this.spaWith.filter((id) => !held.includes(id))] : [];
     const spa = [...pool, ...spaVisitors(S).filter((id) => !inHand(S, id) && !pool.includes(id))].slice(0, 6);
     const out: { id: string; x: number; y: number; say?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !away(S, p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
     if (S.map === 'farm') { const seats = this.poolSeats(spa.length); spa.forEach((id, i) => { const st = seats[i]; if (st) out.push({ id, x: st[0], y: st[1], bath: true }); }); }
-    out.push(...crewSprites(S), ...handSprites(S));
+    out.push(...crewSprites(S), ...handSprites(S).filter((p) => !held.includes(p.id)));
     /* 派去釣魚的白天站在海邊水邊、抓蟲的在後山草地（她 12-17：去那裡找得到人，照樣能聊天送禮） */
     if (S.map === 'beach' || S.map === 'hill') {
       const M = this.M, want = S.map === 'beach' ? 'fish' : 'bug', who = CAST.map((c) => c.id).filter((id) => away(S, id) && workOf(S, id) === want && !inHand(S, id));
@@ -997,7 +999,7 @@ export class Game implements SideHost {
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
-    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) toast('♨ 泡進溫泉了，每 10 分鐘體力 +' + soakStep(S) + (spaMates(S).length ? '。點池子可以叫家人一起泡' : ''), 3500); else this.spaWith = []; } }
+    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const hd = handIds(S), got = soakWith(S, hd); if (got.length) this.save(); toast('♨ 泡進溫泉了，每 10 分鐘體力 +' + soakStep(S) + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaMates(S).length ? '。點池子可以叫家人一起泡' : ''), 3500); } else this.spaWith = []; } }
     this.minAcc += dt; this.saveAcc += dt;
     while (this.minAcc >= MS_PER_MIN) {
       this.minAcc -= MS_PER_MIN; S.minutes++;
