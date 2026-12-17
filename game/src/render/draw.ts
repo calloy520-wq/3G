@@ -344,7 +344,7 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
 }
 
 function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
-  const t = performance.now(), act = A.show && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
+  const t = performance.now(), act = A.show && t >= A.show.t0 && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
   /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
   const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
   const own = dirAct && (dirAct === 'hoe' || dirAct === 'water' || POSES.has(S.look + '/' + dirAct)) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
@@ -373,7 +373,7 @@ function drawNet(ctx: Ctx, p: number, h: number) {
 }
 /* 釣到東西：把它舉在頭上展示一下（先跳起來、再上下晃，周圍閃光） */
 function drawShow(ctx: Ctx, A: Actor, cx: number, top: number) {
-  const s = A.show, t = performance.now(); if (!s || t > s.until) return;
+  const s = A.show, t = performance.now(); if (!s || t > s.until || t < s.t0) return;
   const age = (t - s.t0) / 1000, left = (s.until - t) / 1000;
   const pop = Math.min(1, age / 0.25), y = top - 6 - 22 * pop + Math.sin(age * 5) * 2, sz = 34 * (0.6 + 0.4 * pop);
   ctx.save(); ctx.globalAlpha = Math.min(1, left / 0.3);
