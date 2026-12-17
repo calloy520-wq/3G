@@ -37,7 +37,7 @@
 
 ## 3. 本機跑圖（ComfyUI）
 - 本機 ComfyUI 放在 `E:\ComfyUI`（portable 版），顯卡 16GB，WAI 一張 832×1216、28 步約 12～14 秒。
-- **她說開機不要自動開生圖**。閘道開著，要用時遠端叫它開 ComfyUI，等它回應正常再送圖，**用完一定關**。開關的實際網址、指令與金鑰不寫進檔案，要用就問她或看專案記憶。
+- **她說開機不要自動開生圖**。閘道開著，要用時遠端叫它開 ComfyUI（`POST /_ctl/start/comfy`，`GET /_ctl/status` 看 comfy: true），等它回應正常再送圖，**用完一定關**。開關的實際網址、指令與金鑰不寫進檔案，要用就問她或看專案記憶。
 - 雲端串可以透過 Tailscale Funnel（把她電腦上的服務開一個對外 HTTPS 入口）呼叫本機 ComfyUI；金鑰由雲端代理自動帶，不用也不要找。Funnel 原理見 [Tailscale Funnel 官方說明](https://tailscale.com/docs/features/tailscale-funnel)。網址本身不寫進檔案。
 - ComfyUI 官方 portable 版與更新方式以 [官方文件](https://docs.comfy.org/installation/comfyui_portable_windows) 和 [GitHub](https://github.com/Comfy-Org/ComfyUI) 為準。RTX 50 系列（Blackwell）需要新版 PyTorch／CUDA，**不要憑記憶裝 torch 版本**（三樓那邊猜錯失敗過 3 次）。
 - 她說過：**介面版工作流她說想要才裝**，不要主動在她的 ComfyUI 存東西；動她電腦（下載模型、改設定、開對外網址）前先問。
@@ -45,11 +45,11 @@
 ### 3G 用本機跑圖時還是照 3G 的規則
 - 遊戲是全年齡；本機生圖一樣**不加身材詞**，防幼態只用負面 `child, loli, childlike`＋最多一個中性 `adult`。
 - 圖不能和劇情明確矛盾；新圖照舊放 `assets/`。
-- NovelAI 規則（一次一張、不平行、不碰付費功能）不受影響；本機 ComfyUI 不花錢，但顯卡一次也只跑一件事。
+- 本機 ComfyUI 不花錢，直接畫、不用湊批；但顯卡一次只跑一件事（她在練 LoRA 時閘道會回 busy，不要硬開）。NovelAI 已不用。
 
 ## 4. 省錢原則
 - **本機能做的先用本機**（不花錢）：她電腦開著＋ComfyUI 能開時，測試圖優先本機。
-- 雲端花錢的（RunPod、NovelAI 點數、任何 API）：不平行、開機器或建服務前先問她。NovelAI 細則見 `CLAUDE.md` 第 4 條。
+- 雲端花錢的（RunPod、任何付費 API）：不平行、開機器或建服務前先問她。
 - 本機也有「成本」：顯卡同一時間只能做一件事。生圖和看圖模型（`E:\LocalVLM`，要約 13.8GB 顯存）**輪流用**：先確認 ComfyUI 沒在跑，看完圖記得把模型關掉。
 - Claude 額度有限：一次專心跑一兩個串，別開一堆平行工作。
 

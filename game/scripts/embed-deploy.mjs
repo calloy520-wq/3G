@@ -1,7 +1,7 @@
-/* 從雲端環境部署測試網址用：雲端代理會擋 Wrangler 的「靜態檔上傳」（它用另一把臨時金鑰），
-   所以這裡把 dist/ 整包當成 Worker 程式裡的資料模組一起上傳，Worker 自己回檔案。
-   正式上線走 GitHub Actions 的 wrangler deploy（wrangler.jsonc 的 assets），不用這支。
-   用法：npm run build && node scripts/embed-deploy.mjs [worker 名稱] */
+/* 測試網址和正式網址都用這支部署（從雲端環境；不走 GitHub Actions）。
+   雲端代理會擋 Wrangler 的「靜態檔上傳」（它用另一把臨時金鑰），所以這裡把 dist/ 整包當成 Worker 程式裡的資料模組一起上傳，Worker 自己回檔案。
+   用法：npx vite build && CLOUDFLARE_API_TOKEN=dummy CLOUDFLARE_ACCOUNT_ID=<現查> node scripts/embed-deploy.mjs [worker 名稱]
+   （dummy 由代理換成真金鑰；帳號 ID 用 api.cloudflare.com/client/v4/accounts 現查，不寫進檔案。測試 3g-farm-test、正式 3g-farm，兩次之間隔 90 秒。） */
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';

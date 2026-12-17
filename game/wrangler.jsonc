@@ -1,5 +1,6 @@
 {
-  // 單機版只有靜態網頁：沒有 Worker 程式、沒有資料庫、沒有金鑰
+  // 備用設定：實際部署用 scripts/embed-deploy.mjs（它另外產生設定，Worker 會帶 AI 聊天與畫圖閘道）。
+  // 畫圖閘道的機密（GW_URL／GW_HEADER／GW_TOKEN）放在 Cloudflare 的 Worker secrets，絕不寫進任何檔案。
   "name": "3g-farm",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
