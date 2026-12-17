@@ -20,7 +20,7 @@ const setModel = (m: string) => { try { localStorage.setItem(MKEY, m); } catch {
 
 let busy = false;
 interface Cell { url: string; ch: number; }
-interface Work { text: string; zh: string; job: string; hero: string; cells: Record<string, Cell>; free: boolean; }
+interface Work { text: string; fields: Record<string, string>; zh: string; job: string; hero: string; cells: Record<string, Cell>; free: boolean; }
 
 /* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白。回傳去背後的畫布和實際內容的高度 */
 function cutWhite(c: HTMLCanvasElement): { c: HTMLCanvasElement; ch: number } {
@@ -125,22 +125,42 @@ async function go(f: () => Promise<void>) {
 export function tailor(g: Host) {
   const S = g.S, free = !S.me?.made, cloth = S.bag.cloth || 0;
   if (busy) { toast('畫師還在畫，畫好會自己跳出來'); return; }
-  const ta = h('textarea', { maxlength: '120', rows: '4', placeholder: isMale() ? '例如：黑色短髮束成小馬尾、琥珀色眼睛，穿深藍色俠客勁裝，腰繫紅色腰帶' : '例如：及腰的淡金色長髮、紅色眼睛，穿月白色長裙，繡著藍色蝴蝶' }) as HTMLTextAreaElement;
-  if (S.me?.text) ta.value = S.me.text;
+  /* 分格輸入（她 12-17：照內建人設表的分法比較準；手機要好按）：每格一行輸入＋常用選項，點選項會加進那一格；空著的格子 AI 自己補 */
+  const m = isMale(), old = S.me?.fields || {};
+  const FIELDS: [string, string, string[]][] = [
+    ['外觀', '髮色、髮型、眼睛', m ? ['黑短髮', '黑長髮束髮', '銀白長髮', '棕色短髮', '紅髮馬尾', '琥珀色眼睛', '黑眼睛', '藍眼睛'] : ['黑長髮', '銀白長髮', '粉色長髮', '棕色馬尾', '雙丸子頭', '紅眼睛', '紫眼睛', '琥珀色眼睛']],
+    ['身材', '可以空著', m ? ['壯碩', '清瘦', '高挑修長', '結實'] : ['勻稱', '豐滿', '高挑修長', '纖細']],
+    ['衣服', '顏色、款式', m ? ['深藍勁裝', '白色書生袍', '黑色俠客服', '紅色錦袍', '粗布短打'] : ['月白長裙', '黑色漢服', '紅色旗袍', '粉色襦裙', '淺綠短打']],
+    ['配件', '髮飾、腰帶、首飾', m ? ['紅色腰帶', '玉佩', '髮冠', '斗笠', '摺扇'] : ['金色髮簪', '花朵髮飾', '紅色腰帶', '珍珠耳環', '絲帶']],
+    ['表情', '可以空著', ['微笑', '溫柔', '自信', '冷淡', '害羞', '開朗大笑']],
+    ['補充', '其他想加的', []]];
+  const ins: Record<string, HTMLInputElement> = {};
+  const rows = FIELDS.map(([k, ph, opts]) => {
+    const inp = h('input', { type: 'text', maxlength: '50', placeholder: ph, class: 'mein' }) as HTMLInputElement; inp.value = old[k] || ''; ins[k] = inp;
+    /* 點一下加進去、再點一下拿掉；選到的選項會變色 */
+    const parts = () => inp.value.split(/[、，,\s]+/).filter(Boolean);
+    const chips = opts.map((o) => { const c = h('button', { class: 'mechip' }, o); c.onclick = () => { const v = parts(); inp.value = (v.includes(o) ? v.filter((x) => x !== o) : [...v, o]).join('、'); mark(); }; return c; });
+    const mark = () => { const v = parts(); chips.forEach((c, i) => c.classList.toggle('on', v.includes(opts[i]))); };
+    inp.oninput = mark; mark();
+    return h('div', { class: 'merow' }, h('label', {}, k), inp, ...(chips.length ? [h('div', { class: 'mechips' }, ...chips)] : []));
+  });
+  if (!S.me?.fields && S.me?.text) ins['補充'].value = S.me.text.slice(0, 50);
   const mb = (m: string, t: string) => { const b = h('button', { class: model() === m ? 'main' : '', 'data-m': m }, t);
     b.onclick = () => { setModel(m); b.parentElement!.querySelectorAll('button').forEach((x) => { x.className = x.dataset.m === m ? 'main' : ''; }); }; return b; };
-  const body = h('div', {}, h('p', {}, '用中文寫' + (isMale() ? '你' : '妳') + '想要的長相和穿著。先畫立繪，滿意了再畫 9 個 Q 版動作，哪一格不喜歡可以單獨重畫。'), ta,
+  const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...rows,
     h('div', { class: 'chips' }, h('span', { class: 'pr' }, '立繪畫風：'), mb('wai', 'WAI'), mb('anima', 'Anima')),
     h('p', { class: 'pr' }, free ? '第一次免費。' : '換上時用 1 匹萬能布料（手上 ' + cloth + ' 匹）；重畫不扣。'),
     h('p', { class: 'pr' }, (adultOn() ? '成人模式開著：立繪可以畫成人內容，Q 版一律穿衣服。' : '全年齡模式。') + '不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
     { text: '請畫師畫立繪', cls: 'main', onClick: () => {
-      const text = ta.value.trim(); if (!text) { toast('先寫一點描述吧'); return false; }
+      const fields: Record<string, string> = {}; for (const [k] of FIELDS) { const v = ins[k].value.trim(); if (v) fields[k] = v; }
+      if (!Object.keys(fields).length) { toast('至少寫一格，或點一個選項'); return false; }
+      const text = FIELDS.map(([k]) => k + '：' + (fields[k] || '')).join('；');
       if (!free && cloth < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
       run(async () => {
         const note = waiting('🧵 畫立繪中', '送去給畫師了…');
         const r = await post({ text, g: genderOf(S.look), adult: adultOn(), model: model() });
-        const w: Work = { text, zh: r.zh || '', job: '', hero: '', cells: {}, free };
+        const w: Work = { text, fields, zh: r.zh || '', job: '', hero: '', cells: {}, free };
         await heroStep(w, r, note); heroSheet(g, w);
       });
       return true;
@@ -153,7 +173,7 @@ async function heroStep(w: Work, r: { ok: boolean }, note: (t: string) => void) 
   w.hero = shrink(await fetchImg(w.job, 'hero'), 560, 818);
 }
 function heroSheet(g: Host, w: Work) {
-  sheet('🧵 立繪畫好了', h('div', {}, h('p', {}, '「' + w.text + '」'), h('img', { src: w.hero, alt: '', class: 'heropic' }),
+  sheet('🧵 立繪畫好了', h('div', {}, h('p', {}, w.zh || Object.values(w.fields).join('、')), h('img', { src: w.hero, alt: '', class: 'heropic' }),
     h('p', { class: 'pr' }, '滿意就用這張的樣子畫 9 個 Q 版動作（約一兩分鐘）。')), [
     { text: '就這張，畫 Q 版', cls: 'main', onClick: () => { run(async () => {
       const note = waiting('🧵 畫 Q 版中', '9 個動作分 3 張畫…');
@@ -201,7 +221,7 @@ function setSheet(g: Host, w: Work) {
       if (!w.free && (S.bag.cloth || 0) < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
       if (!w.free) S.bag.cloth = Math.max(0, (S.bag.cloth || 0) - 1);
       const ps: Record<string, string> = {}; for (const p of poses) if (w.cells[p]?.url) ps[p] = w.cells[p].url;
-      S.me = { text: w.text, zh: w.zh, hero: w.hero, chibi: ps.walk, poses: ps, on: true, made: (S.me?.made || 0) + 1 }; g.save(); toast('換上新外觀了！');
+      S.me = { text: w.text, fields: w.fields, zh: w.zh, hero: w.hero, chibi: ps.walk, poses: ps, on: true, made: (S.me?.made || 0) + 1 }; g.save(); toast('換上新外觀了！');
       return true;
     } },
     { text: '不要了', cls: 'ghost', onClick: () => { toast('沒有扣布料'); } }]);

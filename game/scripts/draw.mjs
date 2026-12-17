@@ -56,12 +56,13 @@ async function over(req, kind, n = 1) {
 async function toTags(env, text, g, adult) {
   const who = g === 'm' ? 'an adult man (20+)' : 'an adult woman (20+)';
   const sys = `You turn a player's Chinese description of their own game avatar into English Danbooru-style tags for an anime image model.
-The avatar is ${who} living in an ancient Chinese farm town. Output ONLY JSON: {"ok":true,"look":"hair, eyes, face, build tags","outfit":"clothing and accessory tags","zh":"short Traditional Chinese summary"} or {"ok":false,"why":"reason in Traditional Chinese"}.
+The avatar is ${who} living in an ancient Chinese farm town. Output ONLY JSON: {"ok":true,"look":"hair and eye tags","body":"build/figure tags (only if the player wrote any)","outfit":"clothing and accessory tags","face":"expression tags","zh":"short Traditional Chinese summary"} or {"ok":false,"why":"reason in Traditional Chinese"}.
+The description may come in labeled fields: 外觀 (hair, eyes) → look; 身材 → body; 衣服 and 配件 → outfit; 表情 → face; 補充 → put each detail where it fits. A field may be empty.
 Rules:
 - Only describe what the player wrote; do not invent body-size words they did not write. Keep it under 30 tags total.
 - Refuse (ok:false) anything about children, minors, childlike or very young looks, school uniforms, real people or celebrities, non-consent or violence.
 - ${adult ? 'Adult mode is on (player confirmed 18+): nudity and adult content between adults are allowed if the player asked for it; put such tags in "outfit".' : 'All-ages mode: refuse nudity, underwear-only or sexual content (ok:false).'}
-- If the description is short or vague (e.g. "黑色美女", "帥氣書生"), do NOT refuse: fill in fitting hair, eye color and an ancient Chinese outfit that match its spirit (colors, mood), but still no body-size words.
+- Empty fields or a short/vague description (e.g. "黑色美女", "帥氣書生"), do NOT refuse: fill in fitting hair, eye color and an ancient Chinese outfit that match its spirit (colors, mood), but still no body-size words.
 - Only return ok:false for "not about appearance" when it has nothing to do with how a person looks.`;
   const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 300, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
   const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
@@ -69,10 +70,10 @@ Rules:
   let o; try { o = JSON.parse(m[0]); } catch { return { ok: false, why: '看不懂描述，換個說法試試' }; }
   if (!o.ok) return { ok: false, why: String(o.why || '這個沒辦法畫').slice(0, 60) };
   const clean = (s) => String(s || '').replace(/[^a-zA-Z0-9 ,:()._'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
-  const look = clean(o.look), outfit = clean(o.outfit);
-  if (BAN.test(look + ' ' + outfit)) return { ok: false, why: '這個描述沒辦法畫（不畫未成年、幼態、真人或強迫的內容）' };
-  if (!adult && NSFW.test(look + ' ' + outfit)) return { ok: false, why: '全年齡模式不能畫這個；要的話到設定打開成人模式' };
-  return { ok: true, look, outfit, zh: String(o.zh || '').slice(0, 40) };
+  const look = clean(o.look), outfit = clean(o.outfit), body = clean(o.body).slice(0, 120), face = clean(o.face).slice(0, 80);
+  if (BAN.test(look + ' ' + outfit + ' ' + body + ' ' + face)) return { ok: false, why: '這個描述沒辦法畫（不畫未成年、幼態、真人或強迫的內容）' };
+  if (!adult && NSFW.test(look + ' ' + outfit + ' ' + body + ' ' + face)) return { ok: false, why: '全年齡模式不能畫這個；要的話到設定打開成人模式' };
+  return { ok: true, look, outfit, body, face, zh: String(o.zh || '').slice(0, 40) };
 }
 function wai(pos, neg, w, h, seed) {
   return {
@@ -102,7 +103,7 @@ function anima(pos, neg, w, h, seed) {
 function prompt(j, k, seed) {
   const one = j.g === 'm' ? '1boy, male focus' : '1girl', wf = j.model === 'wai' ? wai : anima;
   if (k === 'hero') {
-    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, adult, cowboy shot, looking at viewer, ${j.look}, ${j.outfit}, (simple white background:1.2), ancient chinese setting`;
+    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, adult, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}, ${j.face || 'smile'}, (simple white background:1.2), ancient chinese setting`;
     const neg = NEG + (j.adult ? '' : ', nsfw, nude, nipples, underwear, cleavage, bare legs, thighs, revealing clothes') + (j.g === 'm' ? ', 1girl, female' : '');
     return wf(pos, neg, 832, 1216, seed);
   }
@@ -144,13 +145,13 @@ export async function aiDraw(req, env) {
         const want = b.step === 'set' ? ['A', 'B', 'C'] : ['hero', 'A', 'B', 'C'].includes(b.step) ? [b.step] : null;
         if (!want) return json({ ok: false, err: 'bad' }, 400);
         if (await over(req, 'img', want.length)) return json({ ok: false, err: 'limit', why: '今天畫太多次了，明天再來吧' });
-        j = { g: o.g, adult: o.adult, look: o.look, outfit: o.outfit, zh: o.zh, model, want, t: Date.now() };
+        j = { g: o.g, adult: o.adult, look: o.look, outfit: o.outfit, body: o.body, face: o.face, zh: o.zh, model, want, t: Date.now() };
       } else {
-        const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!text) return json({ ok: false, why: '先寫一點描述吧' });
+        const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!text) return json({ ok: false, why: '先寫一點描述吧' });
         const g = b.g === 'm' ? 'm' : 'f', adult = b.adult === true;
         if ((await over(req, 'txt')) || (await over(req, 'img'))) return json({ ok: false, err: 'limit', why: '今天畫太多次了，明天再來吧' });
         const t = await toTags(env, text, g, adult); if (!t.ok) return json(t);
-        j = { g, adult, look: t.look, outfit: t.outfit, zh: t.zh, model, want: ['hero'], t: Date.now() };
+        j = { g, adult, look: t.look, outfit: t.outfit, body: t.body, face: t.face, zh: t.zh, model, want: ['hero'], t: Date.now() };
       }
       const up = await comfyUp(env);
       if (up === null) return json({ ok: false, err: 'pc', why: '畫師休息中（電腦沒開），外觀先維持原樣' });
