@@ -44,13 +44,49 @@ function path(ctx: Ctx, x: number, y: number) {
 }
 function water(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
   const px = x * TS, py = y * TS, g = ctx.createLinearGradient(px, py, px, py + TS);
-  g.addColorStop(0, '#6ea6b8'); g.addColorStop(1, '#5a93a8'); ctx.fillStyle = g; ctx.fillRect(px, py, TS, TS);
+  g.addColorStop(0, '#6ea6b8'); g.addColorStop(1, '#5a93a8'); ctx.fillStyle = g;
+  if (M.id === 'hill') { pondTile(ctx, M, x, y, now); return; }
+  ctx.fillRect(px, py, TS, TS);
   ctx.strokeStyle = 'rgba(240,250,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
   const o = Math.sin(now * 1.6 + x * 0.9 + y) * 3;
   ctx.moveTo(px + 4, py + 18 + o); ctx.quadraticCurveTo(px + 14, py + 13 + o, px + 24, py + 18 + o);
   ctx.moveTo(px + 22, py + 34 - o); ctx.quadraticCurveTo(px + 32, py + 29 - o, px + 44, py + 34 - o); ctx.stroke();
   const up = at(M, x, y - 1);
   if (up !== 'w' && up !== 'b') { ctx.fillStyle = '#7d8f60'; ctx.fillRect(px, py, TS, 4); }
+}
+/* 後山瀑布潭：外角磨圓、岸邊一圈小石頭，瀑布底下水比較淺亮 */
+function pondTile(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
+  const px = x * TS, py = y * TS, w = (dx: number, dy: number) => at(M, x + dx, y + dy) === 'w';
+  const U = w(0, -1), D = w(0, 1), L = w(-1, 0), R = w(1, 0), r = 20;
+  if (!U || !D || !L || !R) grass(ctx, x, y, false, 0);
+  const g = ctx.createLinearGradient(px, py, px, py + TS); g.addColorStop(0, '#79b6c6'); g.addColorStop(1, '#5f9bb0'); ctx.fillStyle = g;
+  ctx.beginPath(); ctx.roundRect(px, py, TS, TS, [!U && !L ? r : 0, !U && !R ? r : 0, !D && !R ? r : 0, !D && !L ? r : 0]); ctx.fill();
+  ctx.strokeStyle = 'rgba(240,250,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  const o = Math.sin(now * 1.6 + x * 0.9 + y) * 3;
+  ctx.moveTo(px + 8, py + 20 + o); ctx.quadraticCurveTo(px + 16, py + 16 + o, px + 24, py + 20 + o);
+  ctx.moveTo(px + 24, py + 34 - o); ctx.quadraticCurveTo(px + 32, py + 30 - o, px + 40, py + 34 - o); ctx.stroke();
+  /* 岸邊石頭：每條沒接水的邊放 3 顆 */
+  const stone = (sx: number, sy: number, k: number) => { const s = 5 + hash(sx, sy + k) * 3; ctx.fillStyle = '#9aa39a'; ctx.beginPath(); ctx.ellipse(sx, sy, s + 1, s * 0.75, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#b9c2b6'; ctx.beginPath(); ctx.ellipse(sx - 1, sy - 1.5, s * 0.6, s * 0.4, 0, 0, 7); ctx.fill(); };
+  for (let i = 0; i < 3; i++) {
+    const t = 8 + i * 16 + hash(x + i, y) * 4;
+    if (!U && !(i === 0 && !L) && !(i === 2 && !R)) stone(px + t, py + 3, i);
+    if (!D && !(i === 0 && !L) && !(i === 2 && !R)) stone(px + t, py + TS - 3, i + 3);
+    if (!L && !(i === 0 && !U) && !(i === 2 && !D)) stone(px + 3, py + t, i + 6);
+    if (!R && !(i === 0 && !U) && !(i === 2 && !D)) stone(px + TS - 3, py + t, i + 9);
+  }
+  if ((!U && !L) || (!U && !R) || (!D && !L) || (!D && !R)) { const cx = px + (L ? TS - 9 : 9), cy = py + (U ? TS - 9 : 9); stone(cx, cy, 12); }
+}
+/* 後山瀑布：一張大圖（h_fall＝舊瀑布潭圖裁掉小水池）蓋在潭北邊岩壁 x22-28,y11-13，水落進大潭，飄水霧 */
+function waterfall(ctx: Ctx, now: number) {
+  const w = TS * 6.4, h = w * 325 / 480, cx = 25.3 * TS, base = 14 * TS + 22, fx = cx + w * 0.19;   /* fx：水柱落點 */
+  const im = img('props/h_fall.webp');
+  if (im) ctx.drawImage(im, cx - w / 2, base - h, w, h);
+  else { ctx.fillStyle = '#8a8f86'; ctx.fillRect(22 * TS, 11 * TS, 7 * TS, 3 * TS); ctx.fillStyle = '#9fd3ea'; ctx.fillRect(fx - 12, 11 * TS, 24, 3 * TS); }
+  for (let i = 0; i < 8; i++) {   /* 水霧 */
+    const t = (now * 0.5 + i / 8) % 1, a = Math.sin(t * Math.PI) * 0.6;
+    ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; ctx.beginPath();
+    ctx.arc(fx + Math.sin(i * 2.3) * 22 + t * Math.cos(i * 1.7) * 14, base - 14 - t * 22, 2.5 + t * 5, 0, 7); ctx.fill();
+  }
 }
 function bridge(ctx: Ctx, M: MapData, x: number, y: number) {
   const px = x * TS, py = y * TS;
@@ -192,6 +228,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     const o = SC.bld?.(B.id);
     tall.push({ y: B.y + B.h - 1, draw: () => bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : undefined) });
   }
+  if (M.id === 'hill' && x1 >= 21 && x0 <= 29 && y1 >= 9 && y0 <= 15) tall.push({ y: 13.5, draw: () => waterfall(ctx, now) });
   for (const D of SC.props || []) {
     const draw = () => {
       const px = (D.x + ((D.w || 1) - 1) / 2) * TS, py = D.y * TS;
@@ -218,7 +255,8 @@ function sand(ctx: Ctx, x: number, y: number) {
 }
 function cliff(ctx: Ctx, M: MapData, x: number, y: number) {
   const px = x * TS, py = y * TS;
-  if (img(M.id === 'hill' && y === 13 ? 'props/h_pond.webp' : 'props/h_cliff.webp')) { grass(ctx, x, y, false, 0); prop(ctx, M.id === 'hill' && y === 13 ? 'props/h_pond.webp' : 'props/h_cliff.webp', px, py, 1.1); return; }
+  if (M.id === 'hill' && y >= 11) { grass(ctx, x, y, false, 0); return; }   /* 瀑布岩壁：圖由 waterfall() 一次畫 */
+  if (img('props/h_cliff.webp')) { grass(ctx, x, y, false, 0); prop(ctx, 'props/h_cliff.webp', px, py, 1.1); return; }
   ctx.fillStyle = '#8a7f6e'; ctx.fillRect(px, py, TS, TS);
   ctx.fillStyle = '#9c917e'; ctx.fillRect(px + 3 + (x % 3) * 4, py + 6, 18, 12); ctx.fillRect(px + 20 - (x % 2) * 6, py + 24, 22, 13);
   ctx.fillStyle = '#6b6152'; ctx.fillRect(px, py + TS - 6, TS, 6);
