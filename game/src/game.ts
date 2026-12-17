@@ -837,7 +837,7 @@ export class Game implements SideHost {
       const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b), img = PAIR_IMG.has(a + '_' + b);
       if (!A || !B || married(S, a) || married(S, b) || (img && slot !== 'evening')) continue;
       B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕';
-      if (img) { A.pairImg = 'chibi/pair/' + a + '_' + b + '.webp'; B.hide = true; } else B.say = '💕';
+      if (img) { A.pairImg = fa('chibi/pair/' + a + '_' + b + '.webp'); B.hide = true; } else B.say = '💕';
     }
     const base0: Record<string, { x: number; y: number }> = {}; for (const p of out) base0[p.id] = { x: p.x, y: p.y };
     for (const p of out) {

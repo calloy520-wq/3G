@@ -43,18 +43,27 @@ describe('全女版', () => {
       const bad = out.filter((s) => MALE.test(s));
       expect(bad).toEqual([]);
     });
-    it('圖換成女版路徑', async () => {
+    it('20 位的圖都在 assets/f/ 各有一份，而且檔案存在', async () => {
       const { portrait, chibi, fa } = await import('../src/data/art');
-      expect(portrait('hongling')).toBe('portraits/general01/smile.webp');
-      expect(portrait('scar')).toBe('f/npc/scar.webp');
-      expect(chibi('hongling')).toBe('chibi/general01/walk.webp');
-      expect(fa('cg/ch1.webp')).toBe('f/cg/ch1.webp');
+      const { CAST } = await import('../src/data/cast');
+      const { existsSync } = await import('node:fs');
+      const A = (p: string) => join(import.meta.dirname, '../../assets', p);
+      expect(portrait('hongling')).toBe('f/portraits/general01/smile.webp');
+      expect(chibi('hongling')).toBe('f/chibi/general01/walk.webp');
       expect(fa('cg/opening.webp')).toBe('');
+      expect(fa('chibi/bath/look_b.webp')).toBe('chibi/bath/look_b.webp');   // 主角的圖不分
+      for (const c of CAST) for (const p of [portrait(c.id), portrait(c.id, 'shy'), chibi(c.id), fa('chibi/bath/' + c.id + '.webp')]) {
+        expect(p.startsWith('f/'), p).toBe(true); expect(existsSync(A(p)), p).toBe(true);
+      }
+      for (const k of ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch5seal', 'ch9', 'county', 'ending', 'feast', 'qian', 'fest_moon']) expect(existsSync(A(fa('cg/' + k + '.webp'))), k).toBe(true);
+      for (const k of ['smith_carpenter', 'lengyue_meier', 'tavern_casino', 'doctor_cuiwei']) expect(existsSync(A(fa('chibi/pair/' + k + '.webp'))), k).toBe(true);
     });
   });
   it('關著（預設）維持男生版', async () => {
     const { CAST } = await import('../src/data/cast');
     expect(CAST.find((c) => c.id === 'hongling')!.name).toBe('燕長纓');
     expect(CAST.filter((c) => c.male).length).toBe(10);
+    const { portrait, chibi } = await import('../src/data/art');
+    expect(portrait('cuiwei')).toBe('portraits/cuiwei/smile.webp'); expect(chibi('smith')).toBe('chibi/cast/smith.webp'); expect(portrait('hongling')).toBe('portraits/hongling_m/smile.webp');
   });
 });
