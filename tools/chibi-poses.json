@@ -1,6 +1,13 @@
 {
  "_說明": "女主角 6 套 Q 版的新姿勢（12-17 她要：釣魚、舉起、揮網、蹲下）。她電腦 ComfyUI＋WAI 畫，白底 → tools/cutout-white.py 去背 → 高 512 webp 放 assets/chibi/<樣子>/<姿勢>.webp，再把 '<樣子>/<姿勢>' 加進 game/src/data/looks.ts 的 POSES。",
- "model": "wai.safetensors", "w": 832, "h": 1216, "steps": 28, "cfg": 5.5, "sampler": "euler_ancestral", "scheduler": "normal", "seed": 20261217,
+ "model": "wai.safetensors",
+ "w": 832,
+ "h": 1216,
+ "steps": 28,
+ "cfg": 5.5,
+ "sampler": "euler_ancestral",
+ "scheduler": "normal",
+ "seed": 20261217,
  "pos": "masterpiece, best quality, chibi, super deformed, 1girl, solo, full body, {look}, {pose}, cute, smile, simple white background, white outline, ancient chinese farm girl",
  "neg": "lowres, bad anatomy, bad hands, extra fingers, missing fingers, extra arms, text, watermark, signature, multiple views, background scenery, ground, grass, water, shadow, nsfw, child, loli",
  "looks": {
@@ -12,9 +19,9 @@
   "look_f": "black hair, long hair, hair bun, hair ornament, purple eyes, lavender hanfu, purple sash"
  },
  "poses": {
-  "fish": "holding a bamboo fishing rod with both hands, fishing line, standing, side view",
-  "show": "arms up, both hands raised above head, open hands, excited, jumping slightly",
-  "net": "swinging a bug net, holding butterfly net with both hands, dynamic pose",
-  "crouch": "squatting, crouching, reaching down with one hand, looking down"
+  "fish": "(holding a long bamboo fishing rod with both hands:1.3), fishing line hanging from rod tip, fishing, standing, three-quarter view",
+  "show": "(both arms raised high above head:1.4), hands open above head palms up as if lifting something overhead, triumphant, open mouth smile",
+  "net": "(swinging a butterfly net:1.3), long pole bug net held with both hands, net raised high, dynamic action pose, leaning forward",
+  "crouch": "(squatting:1.3), crouching down, reaching to the ground with both hands, picking up, looking down"
  }
 }
