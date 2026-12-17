@@ -5,7 +5,7 @@ import { GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { feedHome, releaseDuck, touchAnimal } from './core/animals';
+import { fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal } from './core/animals';
 import { castLine, netR } from './core/craft';
 import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -326,7 +326,8 @@ export class Game implements SideHost {
     const S = this.S, day = S.minutes >= 420 && S.minutes < 1080, inNow = S.animalsIn === S.day;
     const btns = [];
     if (S.animals.length && day) btns.push(inNow ? { text: '🌤 放大家出去', cls: 'main', onClick: () => { S.animalsIn = 0; toast('動物們跑出來曬太陽了'); } } : { text: '🔔 叫大家回家', cls: 'main', onClick: () => { S.animalsIn = S.day; toast('動物們回屋裡了（明天照常出門）'); } });
-    if ((S.bag.duck_fat || 0) > 0) btns.push({ text: '🦆 把胖鴨放進雞舍養', onClick: () => { toast(releaseDuck(S) || '胖鴨住進雞舍了！'); } });
+    if ((S.bag.duck_fat || 0) > 0) btns.push({ text: '🦆 把胖鴨放進雞舍養（背簍 ' + S.bag.duck_fat + ' 隻）', onClick: () => { toast(releaseDuck(S), 3500); this.updateHud(); this.save(); } });
+    if (fatDucks(S).length) btns.push({ text: '🎒 把胖鴨收回背簍（放養 ' + fatDucks(S).length + ' 隻）', onClick: () => { toast(takeDucks(S), 3500); this.updateHud(); this.save(); } });
     btns.push({ text: '關閉', cls: 'ghost' });
     sheet('🐔 牧場', '動物 ' + S.animals.length + ' 隻。白天 7～18 點在牧場散步，晚上回屋裡。\n現在：' + (!S.animals.length ? '還沒有動物' : !day ? '天黑了，大家都在屋裡睡覺' : inNow ? '今天叫回家了，都待在屋裡' : '都在牧場散步'), btns);
   }

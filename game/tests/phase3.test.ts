@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { SAVE_VERSION, newGame, migrate } from '../src/core/state';
 import { nextDay } from '../src/core/day';
-import { buyAnimal, feedHome, hatchEgg, takeEggs, touchAnimal, homeCount } from '../src/core/animals';
+import { buyAnimal, feedHome, hatchEgg, takeEggs, touchAnimal, homeCount, releaseDuck, takeDucks } from '../src/core/animals';
 import { cook, eat, orderHouse, orderTool, pickFish, smithOpen, smithTurnIn, landFish } from '../src/core/craft';
 import { clearDebris, maxEnergy } from '../src/core/farm';
 import { doGather, mineVein, pickHerb, saltPan, wildDay } from '../src/core/wild';
@@ -155,5 +155,19 @@ describe('第三段：野外、釣魚、灶台、賣東西', () => {
     for (const k of ['tools', 'animals', 'skills', 'houseLv', 'keep', 'tonic', 'water']) delete S[k];
     S.v = 2; S.day = 5;
     const m = migrate(S); expect(m.tools.axe).toBe(1); expect(m.tools.rod).toBe(1); expect(m.houseLv).toBe(1); expect(m.v).toBe(SAVE_VERSION); expect(m.rep).toBe(0); expect(m.shops).toEqual({});
+  });
+});
+
+describe('胖鴨', () => {
+  it('放進雞舍：背簍裡的一次全放，放不下的留在背簍', () => {
+    const S = G(); S.bag.duck_fat = 3;
+    const before = homeCount(S, 'coop');
+    expect(releaseDuck(S)).toContain('3 隻胖鴨');
+    expect(S.bag.duck_fat).toBeUndefined(); expect(homeCount(S, 'coop')).toBe(before + 3);
+    S.bag.duck_fat = 10; const r = releaseDuck(S);
+    expect(r).toContain('背簍還剩'); expect(homeCount(S, 'coop')).toBe(8); expect(S.bag.duck_fat).toBe(10 - (8 - before - 3));
+    expect(releaseDuck(S)).toContain('雞舍滿了');
+    const left = S.bag.duck_fat; expect(takeDucks(S)).toContain('收回背簍'); expect(S.bag.duck_fat).toBe(13);
+    expect(S.animals.some((a) => a.name.startsWith('胖鴨'))).toBe(false); expect(left).toBeGreaterThan(0);
   });
 });
