@@ -146,7 +146,7 @@ export interface Scene {
   animals?: AnimalSprite[];
   bugs?: Bug[];
   bobber?: { x: number; y: number; bite: boolean } | null;
-  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean;
+  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;           /* 節慶攤上方跳動的大燈籠＋字 */
@@ -272,7 +272,7 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
   if ((at(M, x - 1, y) === t && t !== 'N' && t !== 'Z') || (at(M, x, y - 1) === t && t !== 'N' && t !== 'Z')) return;
   let w = 1, h = 1;
   if (t !== 'N' && t !== 'Z') { while (at(M, x + w, y) === t) w++; while (at(M, x, y + h) === t) h++; }
-  const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + FURN[t] + '.webp');
+  const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + (t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[t]) + '.webp');
   const fit = (dx: number, dy: number, ww: number, hh: number) => { if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(dx + 4, dy + 4, ww - 8, hh - 8); return; } const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s; ctx.drawImage(im, dx + (ww - iw) / 2, dy + hh - ih, iw, ih); };
   if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
   else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);

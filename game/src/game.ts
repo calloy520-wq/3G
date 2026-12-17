@@ -621,7 +621,7 @@ export class Game implements SideHost {
       };
     }
     if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest; SC.hatching = S.hatch.length > 0; } }
-    if (M.id === 'house') SC.plaster = S.houseLv >= 2;
+    if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {
       const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
@@ -861,6 +861,6 @@ export class Game implements SideHost {
 export function warmImages(look: string) {
   for (const p of ['bld/home1.webp', 'bld/coop.webp', 'bld/barn.webp', 'props/pine.webp', 'props/willow.webp', 'props/pear.webp', 'props/well.webp', 'props/sign.webp',
     'props/weed.webp', 'props/stone.webp', 'props/rock.webp', 'props/stump.webp', 'props/branch2.webp', 'props/c_sprout.webp', 'props/c_young.webp',
-    'props/i_bed.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
+    'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
     'chibi/' + look + '/walk.webp', 'chibi/' + look + '/hoe.webp', 'chibi/' + look + '/water.webp']) img(p);
 }
