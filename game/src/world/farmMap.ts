@@ -43,9 +43,9 @@ export const FOLD = { x: 43, y: 3, w: 4, h: 3, door: { x: 44, y: 5 } };
 export const STY = { x: 49, y: 3, w: 4, h: 3, door: { x: 50, y: 5 } };
 export const SILKROOM = { x: 55, y: 3, w: 3, h: 3, door: { x: 56, y: 5 } };
 export const EAST_BLD = [
-  { id: 'fold', B: FOLD, label: '羊圈', img: 'bld/barn.webp' },
-  { id: 'sty', B: STY, label: '豬圈', img: 'bld/barn.webp' },
-  { id: 'silkroom', B: SILKROOM, label: '蠶房', img: 'bld/coop.webp' }
+  { id: 'fold', B: FOLD, label: '羊圈', img: 'bld/fold.webp' },
+  { id: 'sty', B: STY, label: '豬圈', img: 'bld/sty.webp' },
+  { id: 'silkroom', B: SILKROOM, label: '蠶房', img: 'bld/silkroom.webp' }
 ] as const;
 /* 舊存檔（40 寬）的格子編號換成新的 */
 export const remapOld = (k: number) => Math.floor(k / OLD_FW) * FW + (k % OLD_FW);
