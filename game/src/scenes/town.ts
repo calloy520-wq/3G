@@ -56,7 +56,7 @@ function haggle(g: Host, H: Haggle, back: () => void) {
   const body = h('div');
   body.append(h('p', {}, H.round ? '「還要再便宜呀？」' : '「嗯？想講價？」'),
     h('p', { class: 'pr' }, '已經砍下 ' + Math.round(H.rate * 100) + '%（最多 ' + Math.round(max * 100) + '%）・第 ' + Math.min(3, H.round + 1) + '／3 回合・老闆耐心 ' + '♥'.repeat(Math.max(0, H.patience))),
-    ...H.log.slice(-4).map((t) => h('p', { class: 'pr' }, t)));
+    ...H.log.slice(-4).map((t, i, a) => h('p', i >= a.length - 2 ? { style: 'font-weight:bold' } : { class: 'pr' }, t)));
   if (haggleOver(H)) {
     const angry = H.patience <= 0, rate = haggleEnd(S, H);
     body.append(h('p', {}, who + '：「' + (angry ? (rate ? '哼，夠了夠了！剛才講好的給妳一半，今天別再跟我講價！' : '哼，不講了不講了！今天別再跟我講價！') : rate ? '好啦好啦，今天就給妳這個價。' : '……就這樣吧。') + '」'));
@@ -66,8 +66,9 @@ function haggle(g: Host, H: Haggle, back: () => void) {
     return;
   }
   body.append(h('p', { class: 'pr' }, '選一招：前面是成功率，後面是成功能砍多少。失敗扣 1 ♥，扣光老闆就生氣，已砍的只留一半。折扣今天整天有效。'));
-  const moves = haggleMoves(S).map((m) => ({ text: m.name + ' ' + Math.round(hagChance(S, m, H.id) * 100) + '%・-' + Math.round(m.gain * 100) + '%', onClick: () => { haggleMove(S, H, m.k, who); setTimeout(() => haggle(g, H, back), 0); } }));
-  if (H.rate > 0) moves.push({ text: '✋ 見好就收（' + Math.round(Math.min(max, H.rate) * 100) + '%）', onClick: () => { H.stop = true; setTimeout(() => haggle(g, H, back), 0); } });
+  /* 原地換內容、不關掉再開（試玩 12-17：會閃一下、按鈕位置跳動，像沒點到）；「見好就收」一直在，按鈕不會移位 */
+  const moves = haggleMoves(S).map((m) => ({ text: m.name + ' ' + Math.round(hagChance(S, m, H.id) * 100) + '%・-' + Math.round(m.gain * 100) + '%', onClick: () => { haggleMove(S, H, m.k, who); haggle(g, H, back); return false; } }));
+  moves.push({ text: '✋ 見好就收（' + Math.round(Math.min(max, H.rate) * 100) + '%）', onClick: () => { if (!H.rate) { toast('還沒砍到價，先試一招吧'); return false; } H.stop = true; haggle(g, H, back); return false; } });
   sheet('跟' + who + '講價', body, moves);
 }
 
