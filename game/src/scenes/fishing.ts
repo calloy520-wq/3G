@@ -1,5 +1,13 @@
 import type { FishDef } from '../data/nature';
-import { autoCatch, landFish, pickFish } from '../core/craft';
+import { autoCatch, handFish, landFish, pickFish } from '../core/craft';
+import { handIds } from './hand';
+import { CAST } from '../data/cast';
+const handNames = (S: GameState) => handIds(S).map((id) => CAST.find((c) => c.id === id)?.name || '');
+/* 釣到了：牽著手的人可能也釣到一條，接在訊息後面 */
+function landed(S: GameState, fish: FishDef, auto: boolean, sea: boolean) {
+  const r = landFish(S, fish, auto), extra = handFish(S, handNames(S), sea);
+  return { done: true as const, k: fish.k, duck: !!fish.duck, ...r, msg: r.msg + (extra ? '　🤝 ' + extra + '！' : '') };
+}
 import { skillLv } from '../core/skills';
 import { toolLv } from '../core/farm';
 import type { GameState } from '../core/state';
@@ -38,9 +46,13 @@ export function stepFishing(S: GameState, dt: number): { done: true; k: string; 
   if (F.phase === 'bite') {
     F.t -= dt; if (F.t > 0) return null;
     if (F.auto) {
-      const fish = F.fish!, ok = autoCatch(S, fish); F = null;
-      if (!ok) return { done: true, lost: '魚跑掉了……（等級越高越不容易跑）' };
-      return { done: true, k: fish.k, duck: !!fish.duck, ...landFish(S, fish, true) };
+      const fish = F.fish!, sea = F.sea, ok = autoCatch(S, fish); F = null;
+      if (!ok) {   /* 牽著手的人 30% 幫妳一把拉住 */
+        const nm = handNames(S)[0];
+        if (nm && Math.random() < 0.3) { const r = landed(S, fish, true, sea); return { ...r, msg: '🤝 ' + nm + '一把幫妳拉住了！' + r.msg }; }
+        return { done: true, lost: '魚跑掉了……（等級越高越不容易跑）' };
+      }
+      return landed(S, fish, true, sea);
     }
     F.phase = 'reel'; wire(); $('reel').hidden = false;
   }
@@ -56,7 +68,7 @@ export function stepFishing(S: GameState, dt: number): { done: true; k: string; 
   (r.querySelector('.fish') as HTMLElement).style.left = F.pos * 100 + '%';
   const p = r.querySelector('.prog i') as HTMLElement; p.style.width = Math.max(0, Math.min(1, F.prog)) * 100 + '%';
   p.style.background = F.prog > 0.66 ? '#4f9a3e' : F.prog > 0.33 ? '#c9973b' : '#a8342a';
-  if (F.prog >= 1) { const fish = F.fish!; cancelFishing(); return { done: true, k: fish.k, duck: !!fish.duck, ...landFish(S, fish, false) }; }
+  if (F.prog >= 1) { const fish = F.fish!, sea = F.sea; cancelFishing(); return landed(S, fish, false, sea); }
   if (F.prog <= 0) { cancelFishing(); return { done: true, lost: '魚跑掉了……' }; }
   return null;
 }

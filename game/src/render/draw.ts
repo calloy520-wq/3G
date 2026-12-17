@@ -275,7 +275,7 @@ function vein(ctx: Ctx, x: number, y: number, left: number, now: number) {
   for (let i = 0; i < left; i++) { ctx.fillStyle = 'rgba(255,230,140,' + (0.55 + Math.sin(now * 2 + i * 2.1 + x) * 0.35) + ')'; ctx.beginPath(); ctx.arc(px + 14 + i * 10, py + 22 + (i % 2) * 6, 2.5, 0, 7); ctx.fill(); }
 }
 /* 屋內 */
-const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
+const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', J: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
 function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
   const t = at(M, x, y), px = x * TS, py = y * TS;
   if (t === 'W' || t === 'U' || t === 'M') {
@@ -298,6 +298,8 @@ function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
   if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 4, py + 4, bw - 8, bh - 8); return; }
   const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
   ctx.drawImage(im, px - pad + (ww - iw) / 2, py + bh - ih, iw, ih);
+  if (f.t === 'C') bubble(ctx, px + bw / 2, py + bh - ih + 6, '🪞');   /* 衣櫃、工作台：一看就知道能點（她 12-17 找不到） */
+  if (f.t === 'J') bubble(ctx, px + bw / 2, py + bh - ih + 6, '🔨');
 }
 function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Scene) {
   /* 家具常跨好幾格：只在左上角那格畫整塊 */
@@ -309,6 +311,8 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
   if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
   else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);
   else fit(px + 2, py + 2, bw - 4, bh - 4);
+  if (t === 'C' && M.id === 'house' && at(M, x - 1, y) !== 'C') bubble(ctx, px + TS / 2, py + 4, '🪞');
+  if (t === 'J') bubble(ctx, px + TS / 2, py + 4, '🔨');   /* 衣櫃：一看就知道點這裡換外形 */
   if (t === 'R' && SC.trough) { ctx.fillStyle = '#d6b36b'; ctx.fillRect(px + 8, py + 18, bw - 16, 8); }
   if (t === 'N' && SC.nest) {
     const c = Math.min(4, SC.nest);

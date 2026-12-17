@@ -53,3 +53,25 @@ describe('農場擴建（12-17）', () => {
     expect(again.plots[idx(4, 10)]?.crop).toBe('cabbage');   /* 不會換算第二次 */
   });
 });
+import { handHelp } from '../src/core/bonds';
+describe('牽手幫忙（12-17）', () => {
+  it('妳做一格，牽著的人把旁邊 2 格內的一件事做掉；太遠的不做', () => {
+    const S = newGame('a', 'player', 3);
+    for (const k of Object.keys(S.debris)) delete S.debris[Number(k)];
+    const a = idx(4, 10), b = idx(5, 10), far = idx(16, 18);
+    for (const k of [a, b, far]) Object.assign(S.plots[k], { till: true, wet: false, crop: 'cabbage', grown: 0 });
+    const r = handHelp(S, ['hongling'], 4, 10);
+    expect(r.length).toBe(1); expect(S.plots[b].wet).toBe(true); expect(S.plots[a].wet).toBe(false);
+    S.plots[b].wet = true; expect(handHelp(S, ['hongling'], 4, 10).length).toBe(0); expect(S.plots[far].wet).toBe(false);
+  });
+});
+import { handFish } from '../src/core/craft';
+describe('牽手一起釣（12-17）', () => {
+  it('骰到才多一條，而且不是傳說魚或胖鴨', () => {
+    const S = newGame('a', 'player', 3), before = Object.keys(S.bag).filter((k) => k.startsWith('fish_') || k === 'duck_fat').length;
+    expect(handFish(S, ['紅綾'], false, () => 0.9)).toBe('');
+    const m = handFish(S, ['紅綾', '青禾'], false, () => 0.1);
+    expect(m).toContain('紅綾也釣到'); expect(m).toContain('青禾也釣到');
+    expect(S.bag.fish_dragon || 0).toBe(0); expect(S.bag.duck_fat || 0).toBe(0); expect(before).toBe(0);
+  });
+});
