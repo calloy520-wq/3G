@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { MINE_MAX, buildMine, canDescend, enterFloor, lifts, mineRock, openChest } from '../src/core/mine';
+import { MINE_MAX, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from '../src/core/mine';
 import { newGame } from '../src/core/state';
 
 const G = () => { const S = newGame('a', 'player', 1); S.day = 10; S.energy = 999; S.tools.pick = 1; return S; };
 describe('後山礦坑', () => {
   it('每層有石頭、梯子藏在某顆石頭下、有寶箱；同一天同一層長一樣', () => {
     const S = G(), M = buildMine(3, 10); enterFloor(S, 3, M);
-    const m = S.mine!; expect(Object.keys(m.deb).length).toBeGreaterThan(10); expect(m.deb[m.ladder]).toBeTruthy(); expect(m.chest).toBeGreaterThan(0);
+    const m = S.mine!; expect(Object.keys(m.deb).length).toBeGreaterThan(10); expect(m.deb[m.ladder] || m.dirt?.[m.ladder]).toBeTruthy(); expect(m.chest).toBeGreaterThan(0);
     const T = G(); enterFloor(T, 3, buildMine(3, 10)); expect(T.mine!.ladder).toBe(m.ladder);
   });
   it('敲到梯子那顆才能往下；敲石頭扣體力、拿到東西', () => {
     const S = G(); enterFloor(S, 1, buildMine(1, 10)); const m = S.mine!;
     expect(canDescend(S)).toContain('梯子');
-    const e0 = S.energy; const r = mineRock(S, m.ladder); expect(r.ok).toBe(true); expect(r.msg).toContain('梯子'); expect(S.energy).toBeLessThan(e0);
+    const e0 = S.energy; if (m.dirt?.[m.ladder]) { delete m.dirt[m.ladder]; m.deb[m.ladder] = 'stone'; } const r = mineRock(S, m.ladder); expect(r.ok).toBe(true); expect(r.msg).toContain('梯子'); expect(S.energy).toBeLessThan(e0);
     expect(canDescend(S)).toBe('');
   });
   it('大石頭要十字鎬', () => {
@@ -25,5 +25,15 @@ describe('後山礦坑', () => {
     expect(openChest(S)).toContain('寶箱'); expect(S.money).toBeGreaterThan(m0); expect(openChest(S)).toBe('');
     expect(lifts(S)).toEqual([1, 5, 10]);
     enterFloor(S, MINE_MAX, buildMine(MINE_MAX, 10)); S.mine!.open = true; expect(canDescend(S)).toContain('最深');
+  });
+  it('鬆土用鋤頭挖：拿到東西；梯子可能埋在土裡；銅鋤以上有機會挖穿', () => {
+    const S = G(); enterFloor(S, 4, buildMine(4, 10)); const m = S.mine!;
+    const ks = Object.keys(m.dirt || {}).map(Number); expect(ks.length).toBeGreaterThan(0);
+    const k = ks.find((x) => x !== m.ladder)!; const e0 = S.energy, m0 = S.money;
+    const r = digDirt(S, k, 0.2, 0.99); expect(r.ok).toBe(true); expect(S.energy).toBe(e0 - 2); expect(S.money).toBeGreaterThan(m0); expect(m.dirt![k]).toBeUndefined();
+    m.dirt![m.ladder] = 1; m.open = false; delete m.deb[m.ladder]; expect(digDirt(S, m.ladder, 0.9, 0.99).msg).toContain('梯子'); expect(m.open).toBe(true);
+    const T = G(); T.tools.hoe = 3; enterFloor(T, 4, buildMine(4, 10)); const n = T.mine!; n.open = false;
+    const k2 = Object.keys(n.dirt!).map(Number).find((x) => x !== n.ladder)!; const e1 = T.energy;
+    const r2 = digDirt(T, k2, 0.9, 0); expect(r2.fell).toBe(true); expect(n.open).toBe(true); expect(n.ladder).toBe(k2); expect(T.energy).toBe(e1 - 1);
   });
 });

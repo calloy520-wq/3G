@@ -52,7 +52,7 @@ describe('心願流程', () => {
 describe('地點判斷', () => {
   it('田邊、梨樹、溫泉、桃樹、酒館門口', () => {
     const F = buildFarm(1), V = buildVillage();
-    expect(handSpot(F, 10, 12)).toBe('field'); expect(handSpot(F, 34, 16)).toBe('spa'); expect(handSpot(F, 7, 4)).toBe('pear');
+    expect(handSpot(F, 10, 12)).toBe('field'); expect(handSpot(F, 34, 16)).toBe('spa'); expect(handSpot(F, 10, 4)).toBe('pear');
     expect(handSpot(V, 27, 8)).toBe('peach'); expect(handSpot(V, 4, 21)).toBe('tavern');
   });
 });

@@ -69,10 +69,10 @@ export const SMITH_Q: { mat?: string; ore?: string; n: number; ask: string; done
 export interface HouseDef { name: string; w: number; h: number; door: number; wood?: number; stone?: number; money?: number; ore?: string; oreN?: number; desc: string; }
 export const HOUSES: Record<number, HouseDef> = {
   '1': { name: '茅草屋', w: 3, h: 3, door: 3, desc: '遮風避雨的小茅屋。' },
-  '2': { name: '瓦房', w: 4, h: 3, door: 3, wood: 30, stone: 20, money: 800, desc: '青瓦白牆，屋內變大，多一個儲物箱。' },
-  '3': { name: '三合院', w: 6, h: 3, door: 4, wood: 60, stone: 50, money: 8000, desc: '三面屋舍圍著小院子，屋內寬敞很多。體力上限 +10。' },
-  '4': { name: '四合院', w: 8, h: 4, door: 5, wood: 100, stone: 80, money: 30000, ore: 'ore_iron', oreN: 5, desc: '氣派的四合院，佔地更大。體力上限再 +10、聲望 +5。' },
-  '5': { name: '府邸', w: 10, h: 4, door: 6, wood: 160, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '桃源鎮最氣派的府邸，石獅鎮門。體力上限再 +10、聲望 +10、人口 +50。' }
+  '2': { name: '瓦房', w: 4, h: 3, door: 4, wood: 30, stone: 20, money: 800, desc: '青瓦白牆，屋內變大，多一個儲物箱。' },
+  '3': { name: '三合院', w: 5, h: 3, door: 4, wood: 60, stone: 50, money: 8000, desc: '三面屋舍圍著小院子，屋內寬敞很多。體力上限 +10。' },
+  '4': { name: '四合院', w: 6, h: 4, door: 5, wood: 100, stone: 80, money: 30000, ore: 'ore_iron', oreN: 5, desc: '氣派的四合院，佔地更大。體力上限再 +10、聲望 +5。' },
+  '5': { name: '府邸', w: 7, h: 4, door: 5, wood: 160, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '桃源鎮最氣派的府邸，石獅鎮門。體力上限再 +10、聲望 +10、人口 +50。' }
 };
 export const SPRING_COST: Record<number, { stone: number; wood: number; pick: number; bag?: Record<string, number> }> = { '1': { stone: 15, wood: 10, pick: 1 }, '2': { stone: 30, wood: 40, pick: 1 }, '3': { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } } };
 export interface DecorDef { name: string; price: number; ic: string; where: string; place: 'in' | 'out' | 'any'; elegance: number; flat?: boolean; }

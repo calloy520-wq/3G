@@ -46,13 +46,23 @@ export function sellAnimal(S: GameState, id: string): number {
 }
 /* 秦牧歌送的見面禮「小花」：不能賣（試玩 12-15）。12-16 她定：動物不做成肉，肉一律去肉攤買 */
 export const isGift = (a: { id: string }) => a.id === 'a_hen1';
-/* 釣到的胖鴨放進雞舍養 */
-export function releaseDuck(S: GameState): string | null {
-  if (!(S.bag.duck_fat > 0)) return '背簍裡沒有胖鴨';
-  if (homeCount(S, 'coop') >= HOME_CAP.coop) return '雞舍滿了（' + HOME_CAP.coop + ' 隻）';
-  addItem(S, 'duck_fat', -1);
-  S.animals.push(newAnimal('duck', '胖鴨' + (S.animals.filter((a) => a.kind === 'duck').length + 1)));
-  return null;
+/* 釣到的胖鴨放進雞舍養：背簍裡的一次全放（雞舍放得下的話），回傳要顯示的話（試玩 12-17：一次只放一隻，背簍還有鴨，像沒放進去） */
+export function releaseDuck(S: GameState): string {
+  const have = S.bag.duck_fat || 0; if (!have) return '背簍裡沒有胖鴨';
+  const room = HOME_CAP.coop - homeCount(S, 'coop');
+  if (room <= 0) return '雞舍滿了（' + HOME_CAP.coop + ' 隻），胖鴨還在背簍裡';
+  const n = Math.min(have, room);
+  addItem(S, 'duck_fat', -n);
+  for (let i = 0; i < n; i++) S.animals.push(newAnimal('duck', '胖鴨' + (S.animals.filter((a) => a.kind === 'duck').length + 1)));
+  return n + ' 隻胖鴨住進雞舍了！' + (have > n ? '雞舍滿了，背簍還剩 ' + (have - n) + ' 隻' : '');
+}
+/* 放養的胖鴨收回背簍（她 12-17：放到農場就不在背簍，收回背簍才能拿去賣或送人）；釣來的鴨名字都叫「胖鴨N」 */
+export const fatDucks = (S: GameState) => S.animals.filter((a) => a.kind === 'duck' && a.name.startsWith('胖鴨'));
+export function takeDucks(S: GameState): string {
+  const list = fatDucks(S); if (!list.length) return '農場上沒有放養的胖鴨';
+  S.animals = S.animals.filter((a) => !list.includes(a));
+  addItem(S, 'duck_fat', list.length);
+  return list.length + ' 隻胖鴨收回背簍了：可以拿去賣、送人，或再放回雞舍';
 }
 /* 摸摸、收產物：回傳要顯示的話 */
 export function touchAnimal(S: GameState, a: Animal): string {

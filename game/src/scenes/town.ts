@@ -261,7 +261,7 @@ export function lot(g: Host, id: string) {
     const cred = lotCredit(S, id);
     if (cred) body.append(h('p', { class: 'pr' }, '鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。'));
     sheet(L.name, body, [
-      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner('🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
+      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner(cred ? '🏮 賒下' + L.name + '！鋪面錢 ' + moneyText(L.price) + ' 記在鎮長府帳上（現在共欠 ' + moneyText(S.debt) + '）' : '🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
       { text: '離開', cls: 'ghost' }
     ]);
     return;
@@ -402,20 +402,33 @@ export function decorPanel(g: TownHost) {
     const D = DECOR[k], ok = D.place === 'any' || D.place === here;
     body.append(row(D.ic + ' ' + D.name + ' ×' + S.decorBag[k], ok ? '點「擺放」後，在地上點一格放下' : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
   }
-  const btns = here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [];
+  const btns = [...(here === 'in' ? [{ text: '搬家具', onClick: () => { g.startPlacing('__move'); } }] : []), ...(here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [])];
   sheet('🏮 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);
 }
 
-/* ---------- 鎮上地圖：直接走到店門口 ---------- */
-export function townMap(g: TownHost, buildings: { id: string; label: string; front: { x: number; y: number } }[]) {
-  const S = g.S, body = h('div', { class: 'grid' });
-  body.append(h('p', { class: 'pr' }, '鎮上人口 ' + townPop(S) + '・聲望 ' + S.rep));
-  for (const b of buildings) {
-    const own = S.shops[b.id], label = own ? '我的' + SHOP_TYPES[own.type].name : b.label;
-    const el = h('div', { class: 'item' }, label); el.onclick = () => { closeSheet(); g.jumpTo('village', b.front.x, b.front.y); };
-    body.appendChild(el);
+/* ---------- 鎮上地圖：俯瞰小地圖（她 12-17：新手進鎮不知道哪裡是哪裡）；點店直接到門口 ---------- */
+const MAP_IC: Record<string, string> = { seed: '🌱', ranch: '🐄', mayor: '🏛', smith: '⚒', carpenter: '🪚', tavern: '🍶', doctor: '💊', casino: '🎲', courtesan: '🎼', black: '🌑' };
+const MAP_COL: Record<string, string> = { g: '#9ccc78', p: '#e8dcc0', q: '#f1e6c8', b: '#b07a44', w: '#6fb3d8', t: '#5f9a4c', y: '#7fb35f', V: '#f0a8c8', o: '#c9b9a0', r: '#d8d2c8', E: '#e8dcc0' };
+export function townMap(g: TownHost, M: { w: number; h: number; tiles: string[]; buildings: { id: string; label: string; x: number; y: number; w: number; h: number; front: { x: number; y: number } }[]; homes: { x: number; y: number; w: number; h: number }[] }) {
+  const S = g.S, z = 12, W = M.w * z, H = M.h * z;
+  const cv = h('canvas', { width: String(W), height: String(H) }) as HTMLCanvasElement, c = cv.getContext('2d')!;
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { c.fillStyle = MAP_COL[M.tiles[y * M.w + x]] || '#9ccc78'; c.fillRect(x * z, y * z, z, z); }
+  c.fillStyle = '#a89a86'; for (const o of M.homes) c.fillRect(o.x * z + 1, o.y * z + 1, o.w * z - 2, o.h * z - 2);
+  const wrap = h('div', { class: 'tmap', style: 'width:' + W + 'px;height:' + H + 'px' }, cv);
+  const tag = (x: number, y: number, text: string, cls: string) => { const e = h('span', { class: 'tm-tag ' + cls, style: 'left:' + x + 'px;top:' + y + 'px' }, text); wrap.append(e); return e; };
+  for (const b of M.buildings) {
+    const own = S.shops[b.id], lot = b.id.startsWith('lot');
+    const label = own ? '我的' + SHOP_TYPES[own.type].name : lot ? '待售' : b.label;
+    const blk = h('button', { class: 'tm-bld' + (lot && !own ? ' lot' : own ? ' mine' : ''), style: 'left:' + b.x * z + 'px;top:' + b.y * z + 'px;width:' + b.w * z + 'px;height:' + b.h * z + 'px' }, (own ? '🏮' : MAP_IC[b.id] || '🏷') + ' ' + label);
+    blk.onclick = () => { closeSheet(); g.jumpTo('village', b.front.x, b.front.y); };
+    wrap.append(blk);
   }
+  tag(28 * z, 11 * z, '廣場', 'area'); tag(28.5 * z, (M.h - 1.6) * z, '↓ 回農場', 'exit'); tag((M.w - 4) * z, 10.6 * z, '海邊 →', 'exit');
+  const me = tag(S.x * z, S.y * z, '📍妳在這裡', 'me');
+  const box = h('div', { class: 'tmap-box' }, wrap);
+  const body = h('div', {}, h('p', { class: 'pr' }, '左右滑動看整個鎮，點一家店就直接到門口。灰色是民家，🏷 待售是可以買下來開店的空鋪面。鎮上人口 ' + townPop(S) + '・聲望 ' + S.rep), box);
   sheet('🗺 桃源鎮', body, [{ text: '關閉', cls: 'ghost' }]);
+  requestAnimationFrame(() => { box.scrollLeft = Math.max(0, S.x * z - box.clientWidth / 2); me.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
 }
 
 /* ---------- 換外形（家裡的衣櫃） ---------- */

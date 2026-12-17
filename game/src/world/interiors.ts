@@ -1,14 +1,62 @@
-import type { MapData, Warp } from './types';
+import type { Furn, MapData, Warp } from './types';
 import { BARN, COOP, houseRect } from './farmMap';
 
 /* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 儲物箱、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
 const HOUSE_ROWS: Record<number, string[]> = {
-  1: ['WWUWMWW', 'WBBFFkW', 'WBBFTFW', 'WFFFFFW', 'WFFFFFW', 'WWWOWWW'],
-  2: ['WWUWMWMWWW', 'WBBFFFCFkW', 'WBBFFFFFFW', 'WFFFTTFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'],
-  3: ['WWWUWWMWWMWW', 'WBBFFFFFCFkW', 'WBBFFFFFFFFW', 'WFFFFTTFFFFW', 'WFFFFTTFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WWWWWOWWWWWW'],
-  4: ['WWWMWWUWWWMWWW', 'WBBFFFFFFFCCkW', 'WBBFFFFFFFFFFW', 'WFFFFFTTFFFFFW', 'WFFFFFTTFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'],
-  5: ['WWWMWWWUWWWWMWWW', 'WBBFFFFFFFFFCCkW', 'WBBFFFFFFFFFFFFW', 'WFFFFFFTTTFFFFFW', 'WFFFFFFTTTFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WWWWWWWOWWWWWWWW']
+  1: ['WWUWMWWW', 'WBBFkkFW', 'WBBFTTFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWOWWWW'],
+  2: ['WWUWMWMWWW', 'WBBFFCFkkW', 'WBBFFFFFFW', 'WFFFTTFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'],
+  3: ['WWWUWWMWWMWW', 'WBBBFFFFCkkW', 'WBBBFFFFFFFW', 'WFFFFTTFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WWWWWOWWWWWW'],
+  4: ['WWWMWWUWWWMWWW', 'WBBBFFFFFCCkkW', 'WBBBFFFFFFFFFW', 'WFFFFFTTFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'],
+  5: ['WWWMWWWUWWWWMWWW', 'WBBBFFFFFFFCCkkW', 'WBBBFFFFFFFFFFFW', 'WFFFFFFTTFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WFFFFFFFFFFFFFFW', 'WWWWWWWOWWWWWWWW']
 };
+/* 屋裡家具都能搬（她 12-17：有人就喜歡一進門就是床或灶）。佔地：床 2×2（三合院起 3×2）、灶和桌 2×1、箱子 1×1 */
+const MOVABLE = 'BkCT';
+export const furnSize = (t: string, lv: number) => t === 'B' ? { w: lv >= 3 ? 3 : 2, h: 2 } : t === 'k' || t === 'T' ? { w: 2, h: 1 } : { w: 1, h: 1 };
+type Spot = { t: string; x: number; y: number };
+function bare(lv: number) {
+  const rows = HOUSE_ROWS[Math.max(1, Math.min(5, lv))], h = rows.length, w = rows[0].length;
+  const tiles: string[] = [], items: Spot[] = [], used = new Set<number>();
+  let door = { x: 0, y: 0 };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = rows[y][x]; tiles[y * w + x] = MOVABLE.includes(c) ? 'F' : c;
+    if (c === 'O') door = { x, y };
+    if (MOVABLE.includes(c) && !used.has(y * w + x)) {
+      const z = furnSize(c, lv); items.push({ t: c, x, y });
+      for (let j = 0; j < z.h; j++) for (let i = 0; i < z.w; i++) used.add((y + j) * w + x + i);
+    }
+  }
+  return { tiles, items, w, h, entry: { x: door.x, y: door.y - 1 } };
+}
+/* 擺得下嗎：整塊都是地板、不擋進門那格、不跟別的家具重疊 */
+function fits(B: ReturnType<typeof bare>, occ: Set<number>, x: number, y: number, w: number, h: number) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const cx = x + i, cy = y + j, k = cy * B.w + cx;
+    if (cx < 0 || cy < 0 || cx >= B.w || cy >= B.h || B.tiles[k] !== 'F' || occ.has(k) || (cx === B.entry.x && cy === B.entry.y)) return false;
+  }
+  return true;
+}
+/* 照存檔的擺法排，擺不下的（升級後床變大之類）放回預設位置，再不行就找第一塊空地 */
+export function houseLayout(lv: number, saved?: Spot[] | null): Furn[] {
+  const B = bare(lv), occ = new Set<number>(), pool = [...(saved || [])], out: Furn[] = [];
+  for (const d of B.items) {
+    const z = furnSize(d.t, lv), pi = pool.findIndex((p) => p.t === d.t), want = pi >= 0 ? pool.splice(pi, 1)[0] : null;
+    const tries = [...(want ? [want] : []), d];
+    let spot = tries.find((p) => fits(B, occ, p.x, p.y, z.w, z.h));
+    for (let y = 1; !spot && y < B.h; y++) for (let x = 1; !spot && x < B.w; x++) if (fits(B, occ, x, y, z.w, z.h)) spot = { t: d.t, x, y };
+    if (!spot) continue;
+    out.push({ t: d.t, x: spot.x, y: spot.y, w: z.w, h: z.h });
+    for (let j = 0; j < z.h; j++) for (let i = 0; i < z.w; i++) occ.add((spot.y + j) * B.w + spot.x + i);
+  }
+  return out;
+}
+/* 把第 idx 件搬到 (x,y)（左上角）：擺得下就回傳新擺法 */
+export function moveFurn(lv: number, layout: Furn[], idx: number, x: number, y: number, blocked: (x: number, y: number) => boolean): Furn[] | null {
+  const B = bare(lv), occ = new Set<number>(), f = layout[idx];
+  layout.forEach((o, i) => { if (i !== idx) for (let j = 0; j < o.h; j++) for (let k = 0; k < o.w; k++) occ.add((o.y + j) * B.w + o.x + k); });
+  if (!fits(B, occ, x, y, f.w, f.h)) return null;
+  for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) if (blocked(x + i, y + j)) return null;
+  return layout.map((o, i) => i === idx ? { ...o, x, y } : o);
+}
 function interior(id: string, name: string, rows: string[], exitTo: { x: number; y: number }): MapData {
   const h = rows.length, w = rows[0].length, t: string[] = [], warps: Record<number, Warp> = {};
   let entry = { x: 1, y: 1 };
@@ -18,9 +66,14 @@ function interior(id: string, name: string, rows: string[], exitTo: { x: number;
   }
   return { id, name, w, h, tiles: t, signs: {}, warps, buildings: [], homes: [], bldAt: {}, outdoor: false, entry };
 }
-export function buildHouse(lv: number): MapData {
-  const H = houseRect(lv), names = ['', '茅草屋', '瓦房', '三合院', '四合院', '府邸'];
-  return interior('house', names[Math.max(1, Math.min(5, lv))], HOUSE_ROWS[Math.max(1, Math.min(5, lv))], { x: H.door.x, y: H.door.y + 1 });
+export function buildHouse(lv: number, saved?: Spot[] | null): MapData {
+  const H = houseRect(lv), names = ['', '茅草屋', '瓦房', '三合院', '四合院', '府邸'], B = bare(lv), furn = houseLayout(lv, saved);
+  const rows: string[] = [];
+  for (let y = 0; y < B.h; y++) rows.push(B.tiles.slice(y * B.w, (y + 1) * B.w).join(''));
+  const M = interior('house', names[Math.max(1, Math.min(5, lv))], rows, { x: H.door.x, y: H.door.y + 1 });
+  for (const f of furn) for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) M.tiles[(f.y + j) * M.w + f.x + i] = f.t;
+  M.furn = furn;
+  return M;
 }
 export const buildCoop = () => interior('coop', '雞舍', ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: COOP.door.x, y: COOP.door.y + 1 });
 export const buildBarn = () => interior('barn', '牛棚', ['WWMWWWWMWW', 'WZZFFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'], { x: BARN.door.x, y: BARN.door.y + 1 });

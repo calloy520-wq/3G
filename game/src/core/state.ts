@@ -1,9 +1,10 @@
+import { NEW_GAME_MAIL, deliverSystemMail } from './mail';
 import type { MineState } from './mine';
 import type { CropId } from '../data/crops';
 import type { LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
-import { FIELD, START, idx, isField } from '../world/farmMap';
+import { FIELD, START, idx, isField, inHomeLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
 export const SAVE_VERSION = 4;
@@ -22,6 +23,7 @@ export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | '
 
 export interface GameState {
   v: number;
+  mail?: import('./mail').Mail[]; mailSent?: string[];   /* 信箱（core/mail.ts） */
   name: string;
   look: LookId;
   day: number;
@@ -59,6 +61,7 @@ export interface GameState {
   shops: Record<string, PlayerShop>;
   deeds: Record<string, number>;
   decor: Placed[]; decorBag: Record<string, number>;
+  furn: { t: string; x: number; y: number }[] | null;   /* 屋裡家具擺哪（null＝預設擺法） */
   recipes: string[]; tech: string[];
   /* 後期放置：出貨箱、給掌櫃賣的標記、農場設施、草料倉、收集箱 */
   ship: Record<string, number>; forSale: Record<string, 1>; builds: Record<string, 1>; silo: number; collect: Record<string, number>;
@@ -92,7 +95,7 @@ export function newGame(name: string, look: LookId, seed = Date.now()): GameStat
     day: 1, minutes: DAY_START, energy: 100, maxEnergy: 100, money: 500,
     map: 'farm', x: START.x, y: START.y, dir: 'down', debt: 10000, npc: {}, story: {},
     bag: { seed_cabbage: 9, seed_radish: 3 }, seed: 'cabbage',
-    plots: {}, debris: {}, stats: {}, tips: {}, diary: [], ...defaults()
+    plots: {}, debris: {}, stats: {}, tips: {}, diary: [], mail: [], mailSent: [...NEW_GAME_MAIL], ...defaults()
   };
   const r = rng(seed >>> 0);
   for (let y = FIELD.y0; y <= FIELD.y1; y++) for (let x = FIELD.x0; x <= FIELD.x1; x++) {
@@ -118,7 +121,7 @@ function defaults() {
     tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 } as Record<ToolId, number>, toolSend: null, smithQ: 0, water: 30,
     skills: {}, animals: [] as Animal[], nest: 0, hatch: [] as number[], animalsIn: 0, houseLv: 1, upgradeDay: 0,
     hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {},
-    rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, recipes: [] as string[], tech: [] as string[], vigor: 0,
+    rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, furn: null, recipes: [] as string[], tech: [] as string[], vigor: 0,
     ship: {}, forSale: {}, builds: {}, silo: 0, collect: {}
   };
 }
@@ -144,6 +147,12 @@ export function migrate(raw: unknown): GameState {
     if (p?.crop) S.bag['seed_' + p.crop] = (S.bag['seed_' + p.crop] || 0) + 1;
     S.plots[k] = { till: false, wet: false, grown: 0 }; delete S.debris[k];
   }
+  /* 房子預留地（12-17）：院子擺設在那塊的收回背包，免得擋住升級後的房子 */
+  S.decor = (S.decor || []).filter((d) => {
+    if (d.m !== 'farm' || !inHomeLot(d.x, d.y)) return true;
+    S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
+  });
+  deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
   return S;
 }

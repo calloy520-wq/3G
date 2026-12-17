@@ -14,7 +14,7 @@ export const smithOpen = (S: GameState) => S.smithQ >= SMITH_Q.length;
 export function toolCost(S: GameState, k: ToolId) { const u = TOOL_UP[Math.max(1, toolLv(S, k)) + 1]; return u ? { ore: u.ore, n: Math.max(1, u.n - toolOreLess(S)), money: off(S, toolBy(k), Math.round(u.money * toolMult(S))) } : null; }
 export function toolEffect(k: ToolId, lv: number): string {
   if (!lv) return '';
-  if (k === 'hoe') return '一次翻 ' + [1, 1, 3, 6, 9][lv] + ' 格土';
+  if (k === 'hoe') return '一次翻 ' + [1, 1, 3, 6, 9][lv] + ' 格土；礦坑挖鬆土' + (lv >= 3 ? '只要 1 體力' : '') + (lv >= 2 ? '、有機會直接挖穿到下一層' : '');
   if (k === 'can') return '一次澆 ' + [1, 1, 3, 6, 9][lv] + ' 格、裝 ' + (30 + 15 * (lv - 1)) + ' 次水';
   if (k === 'axe' || k === 'pick') return '清雜物少花 ' + (lv - 1) + ' 體力' + (lv >= 3 ? '、採集偶爾多拿' : '');
   if (k === 'rod') return lv >= 4 ? '比較容易釣到大魚，還能釣傳說之魚' : '比較容易釣到大魚';

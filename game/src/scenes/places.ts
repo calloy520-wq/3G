@@ -207,9 +207,11 @@ export function carpenterShop(g: Host) {
 export function mayorOffice(g: Host) {
   const S = g.S;
   live('鎮長府', (body, redraw) => {
-    body.append(h('p', {}, S.debt > 0 ? '還欠鎮長安家錢 ' + moneyText(S.debt) + '。手上有 ' + moneyText(S.money) + '。不收利息、不限期限。' : '安家錢已經還清了。'));
-    const repay = (n: number) => { const p = payDebt(S, n); if (!p) { toast('手上的錢不夠'); return; } toast('還了 ' + moneyText(p)); g.updateHud(); g.afterRepay(); redraw(); };
-    if (S.debt > 0) body.append(h('div', { class: 'row2' }, btn('還 1 貫', () => repay(1000)), btn('能還多少還多少', () => repay(S.debt))));
+    body.append(h('p', {}, S.debt > 0 ? '還欠鎮長府 ' + moneyText(S.debt) + (S.story.credit ? '（安家錢 1 萬，加上開第一家店時賒的鋪面錢 ' + moneyText(S.story.credit) + '，扣掉已經還的）' : '（安家錢）') + '。手上有 ' + moneyText(S.money) + '。不收利息、不限期限。' : '鎮長府的帳已經還清了。'));
+    /* 她 12-17：「能還多少還多少」一按把身上的錢全吸光很坑 → 改成只還按鈕上寫的數目，還清要錢夠才出現 */
+    const repay = (n: number) => { if (S.money < n) { toast('手上的錢不夠 ' + moneyText(n)); return; } const p = payDebt(S, n); toast('還了 ' + moneyText(p) + (S.debt > 0 ? '，還欠 ' + moneyText(S.debt) : '，全部還清了！')); g.updateHud(); g.afterRepay(); redraw(); };
+    if (S.debt > 0) body.append(h('div', { class: 'row2' }, btn('還 1 貫', () => repay(Math.min(1000, S.debt)), S.money < Math.min(1000, S.debt)), btn('還 5 貫', () => repay(Math.min(5000, S.debt)), S.money < Math.min(5000, S.debt)),
+      ...(S.money >= S.debt ? [btn('一次還清 ' + moneyText(S.debt), () => repay(S.debt))] : [])));
     mayorBoard(g, body, redraw);
   }, [{ text: '和鎮長說話', onClick: () => { setTimeout(() => g.talkTo('mayor'), 0); } }]);
 }

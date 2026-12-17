@@ -68,9 +68,16 @@ export function buildVillage(): MapData {
   set(W - 2, 11, 'n'); signs[11 * W + W - 2] = '往東：海邊';
   for (const x of [3, 9, 15, 20, 38, 42, 49, 55]) set(x, 15, x % 3 ? 'y' : 't');
   for (const x of [3, 8, 14, 19, 33, 38, 43, 51, 55]) set(x, 22, 'y');
+  /* 路標（一直顯示）：鎮口過橋、南街路口、廣場、往海邊 */
+  const posts: Record<number, string[]> = {};
+  const post = (x: number, y: number, lines: string[], text?: string) => { set(x, y, 'n'); posts[y * W + x] = lines; if (text || !signs[y * W + x]) signs[y * W + x] = text || lines.join('\n'); };
+  post(P.x0, 15, ['← 西街：種子鋪・牧歌商行', '↑ 鎮長府（每天有委託）', '→ 東街：鐵匠・木匠・海邊']);
+  post(W - 2, 11, ['→ 海邊']);
+  post(AX + 2, 20, ['← 南街：酒館・醫館・金骰坊', '→ 南街：香凝閣・黑街', '↑ 廣場・北街']);
+  post(AX - 1, 26, ['↑ 過橋就是桃源鎮', '選單「鎮上地圖」看全鎮']);
   const r = rng(31);
   set(26, 7, 'V'); set(31, 7, 'V');   /* 鎮長府前兩棵桃花樹 */
   for (const [x, y] of [[23, 16], [34, 16], [26, 19], [31, 19], [1, 26], [9, 26], [20, 26], [25, 27], [33, 27], [44, 26], [55, 26]]) if (t[y * W + x] === 'g') set(x, y, y >= 25 && x % 2 ? 't' : 'y');
   for (let y = 25; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (t[y * W + x] === 'g' && r() < 0.08) set(x, y, 't');
-  return withBldAt({ id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs, warps, buildings, homes, bldAt: {}, outdoor: true });
+  return withBldAt({ id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs, posts, warps, buildings, homes, bldAt: {}, outdoor: true });
 }

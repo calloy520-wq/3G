@@ -1,6 +1,8 @@
 /* 後山礦坑（她 12-16 大更新 C）：從後山北邊石壁的洞口進去，一層層往下挖。
    每層一張小地圖：敲石頭（小石 2 體力、大石要十字鎬 4 體力）掉礦，越深越好；其中一顆石頭底下藏著往下的梯子，每層一個寶箱。
-   每 5 層有升降籃，下次可以直接下到那層。地圖用 floor＋天數當亂數種子，同一天同一層長一樣。 */
+   每 5 層有升降籃，下次可以直接下到那層。地圖用 floor＋天數當亂數種子，同一天同一層長一樣。
+   鬆土（她 12-17：鋤頭沒用→要「往下挖的挑戰」）：每層幾堆鬆土，用鋤頭挖：挖出黏土、古錢、山貨，越深越好；梯子也可能埋在土裡；
+   鋤頭越好越省力、挖到好東西機會越高，銅鋤以上還可能直接「挖穿」到下一層。 */
 import { itemName } from '../data/items';
 import { moneyText } from './calendar';
 import { addItem, spend, toolLv } from './farm';
@@ -9,7 +11,7 @@ import { addStat } from './skills';
 import type { DebrisKind, GameState } from './state';
 import type { MapData } from '../world/types';
 
-export interface MineState { floor: number; best: number; day: number; deb: Record<number, DebrisKind>; ladder: number; open: boolean; chest: number; got: boolean; }
+export interface MineState { floor: number; best: number; day: number; deb: Record<number, DebrisKind>; ladder: number; open: boolean; chest: number; got: boolean; dirt?: Record<number, 1>; }
 export const MW = 18, MH = 14, MINE_MAX = 30;
 export const MINE_ENTRY = { x: 1, y: 2 };
 
@@ -30,12 +32,14 @@ export function enterFloor(S: GameState, floor: number, M: MapData) {
   const r = rng(floor * 131 + S.day * 7 + 3), deb: Record<number, DebrisKind> = {}, free: number[] = [];
   for (let y = 2; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) { const k = y * MW + x; if (M.tiles[k] === 'm' && Math.abs(x - MINE_ENTRY.x) + Math.abs(y - MINE_ENTRY.y) > 1) free.push(k); }
   for (const k of free) if (r() < 0.32) deb[k] = r() < 0.25 + Math.min(0.35, floor * 0.02) ? 'rock' : 'stone';
-  const rocks = Object.keys(deb).map(Number);
-  const ladder = rocks.length ? rocks[Math.floor(r() * rocks.length)] : free[free.length - 1];
-  const empty = free.filter((k) => !deb[k]);
+  const dirt: Record<number, 1> = {};
+  for (const k of free) if (!deb[k] && r() < 0.1) dirt[k] = 1;
+  const hide = Object.keys(deb).map(Number).concat(Object.keys(dirt).map(Number));
+  const ladder = hide.length ? hide[Math.floor(r() * hide.length)] : free[free.length - 1];
+  const empty = free.filter((k) => !deb[k] && !dirt[k]);
   const chest = empty.length ? empty[Math.floor(r() * empty.length)] : -1;
   const best = Math.max(S.mine?.best || 0, floor);
-  S.mine = { floor, best, day: S.day, deb, ladder, open: !deb[ladder], chest, got: false };
+  S.mine = { floor, best, day: S.day, deb, ladder, open: !deb[ladder] && !dirt[ladder], chest, got: false, dirt };
 }
 export const lifts = (S: GameState) => { const out = [1]; for (let f = 5; f <= Math.min(MINE_MAX, S.mine?.best || 0); f += 5) out.push(f); return out; };
 
@@ -61,6 +65,31 @@ export function mineRock(S: GameState, k: number): { ok: boolean; msg: string } 
   if (k === m.ladder) { m.open = true; msg += '　🪜 石頭底下有往下的梯子！'; }
   return { ok: true, msg };
 }
+/* 鬆土：用鋤頭挖 */
+function dirtLoot(floor: number, hoe: number, roll: number): [string, number] | ['cash', number] {
+  const r = roll - (hoe - 1) * 0.06 - Math.min(1, floor / MINE_MAX) * 0.15;
+  if (floor >= 10 && r < 0.04) return ['ginseng', 1];
+  if (floor >= 6 && r < 0.1) return ['truffle', 1];
+  if (r < 0.3) return ['cash', 20 + floor * 12];
+  if (r < 0.5) return ['ore_copper', 1];
+  if (r < 0.62) return ['coal', 1];
+  return ['clay', 1 + (roll < 0.8 ? 0 : 1)];
+}
+export const dirtCost = (S: GameState) => (toolLv(S, 'hoe') >= 3 ? 1 : 2);
+export function digDirt(S: GameState, k: number, roll = Math.random(), through = Math.random()): { ok: boolean; msg: string; fell?: boolean } {
+  const m = S.mine; if (!m?.dirt?.[k]) return { ok: false, msg: '' };
+  if (!spend(S, dirtCost(S))) return { ok: false, msg: '累壞了，回家睡一覺吧' };
+  delete m.dirt[k];
+  const hoe = Math.max(1, toolLv(S, 'hoe'));
+  const got = dirtLoot(m.floor, hoe, roll);
+  let msg: string;
+  if (got[0] === 'cash') { S.money += got[1]; msg = '🪙 挖出一串古錢，換了 ' + moneyText(got[1]); }
+  else { addItem(S, got[0], got[1]); msg = '挖出' + itemName(got[0]) + ' ×' + got[1]; }
+  addStat(S, 'forage');
+  if (k === m.ladder) { m.open = true; msg += '　🪜 土底下埋著往下的梯子！'; }
+  else if (!m.open && m.floor < MINE_MAX && hoe >= 2 && through < 0.05 + (hoe - 2) * 0.04) { m.ladder = k; m.open = true; msg += '　🕳 一鋤頭下去，挖穿了！底下就是下一層'; return { ok: true, msg, fell: true }; }
+  return { ok: true, msg };
+}
 export function openChest(S: GameState): string {
   const m = S.mine; if (!m || m.got) return '';
   m.got = true;
@@ -72,7 +101,7 @@ export function openChest(S: GameState): string {
 }
 export function canDescend(S: GameState): string {
   const m = S.mine; if (!m) return '';
-  if (!m.open) return '梯子還埋在某顆石頭底下';
+  if (!m.open) return '梯子還埋在某顆石頭或某堆鬆土底下';
   if (m.floor >= MINE_MAX) return '再往下是地下河，過不去了。這裡就是礦坑最深處！';
   return '';
 }

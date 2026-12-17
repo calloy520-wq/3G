@@ -3,9 +3,9 @@ import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
 import { GATHER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
-import { actOn, canMax, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { feedHome, releaseDuck, touchAnimal } from './core/animals';
+import { fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal } from './core/animals';
 import { castLine, netR } from './core/craft';
 import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -16,11 +16,12 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { FIELD, buildFarm, isField } from './world/farmMap';
+import { FIELD, buildFarm, isField, inHomeLot } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
-import { buildBarn, buildCoop, buildHouse } from './world/interiors';
+import { buildBarn, buildCoop, buildHouse, moveFurn } from './world/interiors';
+const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
 import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View } from './render/draw';
@@ -42,7 +43,8 @@ import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
 import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
-import { MINE_ENTRY, buildMine, canDescend, enterFloor, lifts, mineRock, openChest } from './core/mine';
+import { claimMail, gift, unread } from './core/mail';
+import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { makeUp, married, walkers } from './core/bonds';
 import { COUPLES } from './data/bonds';
@@ -88,7 +90,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv), coop: buildCoop(), barn: buildBarn(), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
+    return { farm: buildFarm(this.S.houseLv), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(), barn: buildBarn(), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -100,6 +102,7 @@ export class Game implements SideHost {
     addEventListener('pointermove', this.onMove); addEventListener('pointerup', this.onUp); addEventListener('pointercancel', this.onCancel);
     addEventListener('keydown', this.onKey);
     document.addEventListener('visibilitychange', this.onHide);
+    if (unread(this.S)) setTimeout(() => toast('📮 信箱有 ' + unread(this.S) + ' 封新信（選單 → 信箱）', 4000), 1500);
     $('b-seed').onclick = () => this.pickSeed();
     $('b-auto').onclick = () => this.doAuto();
     $('b-bag').onclick = () => P.bag(this);
@@ -238,6 +241,7 @@ export class Game implements SideHost {
       if (k === S.mine.ladder && S.mine.open && !S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const e = canDescend(S); if (e) { toast(e); return; } this.mineFloor(S.mine!.floor + 1); } });
       if (k === S.mine.chest && !S.mine.got) return this.goTo({ x, y, mode: 'near', run: () => { const m = openChest(S); if (m) sheet('寶箱', m); this.updateHud(); this.save(); } });
       if (S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = mineRock(S, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); } });
+      if (S.mine.dirt?.[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = digDirt(S, k); if (r.ok) this.anim('hoe'); toast(r.msg, r.fell ? 3500 : 2200); this.updateHud(); } });
     }
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
@@ -307,10 +311,10 @@ export class Game implements SideHost {
   waterAt(x: number, y: number) {
     if (toolLv(this.S, 'rod')) {
       if (!castLine(this.S)) { toast('累壞了，回家睡一覺吧'); return; }
-      this.fillCan();
       startFishing(this.S, x, y, this.S.map === 'beach'); this.updateHud(); return;
     }
-    this.fillCan();
+    /* 她 12-17：水只有水井能裝；河、池塘是釣魚的地方 */
+    toast('這裡可以釣魚（要有釣竿）。澆水壺請到水井裝水');
   }
   swingNet(x: number, y: number) {
     if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }
@@ -329,7 +333,8 @@ export class Game implements SideHost {
     const S = this.S, day = S.minutes >= 420 && S.minutes < 1080, inNow = S.animalsIn === S.day;
     const btns = [];
     if (S.animals.length && day) btns.push(inNow ? { text: '🌤 放大家出去', cls: 'main', onClick: () => { S.animalsIn = 0; toast('動物們跑出來曬太陽了'); } } : { text: '🔔 叫大家回家', cls: 'main', onClick: () => { S.animalsIn = S.day; toast('動物們回屋裡了（明天照常出門）'); } });
-    if ((S.bag.duck_fat || 0) > 0) btns.push({ text: '🦆 把胖鴨放進雞舍養', onClick: () => { toast(releaseDuck(S) || '胖鴨住進雞舍了！'); } });
+    if ((S.bag.duck_fat || 0) > 0) btns.push({ text: '🦆 把胖鴨放進雞舍養（背簍 ' + S.bag.duck_fat + ' 隻）', onClick: () => { toast(releaseDuck(S), 3500); this.updateHud(); this.save(); } });
+    if (fatDucks(S).length) btns.push({ text: '🎒 把胖鴨收回背簍（放養 ' + fatDucks(S).length + ' 隻）', onClick: () => { toast(takeDucks(S), 3500); this.updateHud(); this.save(); } });
     btns.push({ text: '關閉', cls: 'ghost' });
     sheet('🐔 牧場', '動物 ' + S.animals.length + ' 隻。白天 7～18 點在牧場散步，晚上回屋裡。\n現在：' + (!S.animals.length ? '還沒有動物' : !day ? '天黑了，大家都在屋裡睡覺' : inNow ? '今天叫回家了，都待在屋裡' : '都在牧場散步'), btns);
   }
@@ -428,16 +433,20 @@ export class Game implements SideHost {
   };
 
   /* ---------- 底部按鈕 ---------- */
+  /* 選種子：分「本季能種」「不是這季」（她 12-17：預設本季、要分類）；不是這季的變灰、不能選，寫哪季能種 */
   pickSeed() {
-    const list = seedChoices(this.S);
+    const S = this.S, list = seedChoices(S);
     if (!list.length) { toast('背簍裡沒有種子'); return; }
-    const box = h('div', { class: 'grid' });
-    for (const c of list) {
-      const el = h('div', { class: 'item' + (c === this.S.seed ? ' on' : '') }, P.icon(c), CROPS[c].name + ' ×' + this.S.bag['seed_' + c], h('br'), h('small', {}, CROPS[c].days + ' 天熟'));
-      el.onclick = () => { this.S.seed = c as CropId; closeSheet(); this.updateHud(); };
-      box.appendChild(el);
-    }
-    sheet('選種子', box, [{ text: '關閉', cls: 'ghost' }]);
+    const now = list.filter((c) => canPlantNow(S, c)), later = list.filter((c) => !now.includes(c));
+    const cell = (c: CropId, ok: boolean) => {
+      const el = h('div', { class: 'item' + (c === S.seed && ok ? ' on' : '') + (ok ? '' : ' dim') }, P.icon(c), CROPS[c].name + ' ×' + S.bag['seed_' + c], h('br'),
+        h('small', {}, ok ? CROPS[c].days + ' 天熟' : (CROPS[c].seasons as number[]).map((x) => '春夏秋冬'[x]).join('、') + '天才能種'));
+      if (ok) el.onclick = () => { S.seed = c as CropId; closeSheet(); this.updateHud(); };
+      return el;
+    };
+    const body = h('div', {}, h('h3', {}, '🌱 這季能種'), now.length ? h('div', { class: 'grid' }, ...now.map((c) => cell(c, true))) : h('p', { class: 'pr' }, '背簍裡沒有這季能種的種子，去青禾種子鋪買。'));
+    if (later.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '❄ 不是這季的（先收著，' + later.length + ' 種）'), h('div', { class: 'grid' }, ...later.map((c) => cell(c, false)))));
+    sheet('選種子', body, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 一鍵農事：小人自己一格一格走過去收成、澆水（她 12-15：不要瞬間完成）；再按一次或點地圖就停 */
   job: { done: number; harvested: number; sown: number; watered: number; refills: number } | null = null;
@@ -504,6 +513,7 @@ export class Game implements SideHost {
     const later = (f: () => void) => () => { closeSheet(); setTimeout(f, 0); };
     const tile = (ic: string, name: string, on: () => void, sub = '') => { const b = h('button', { class: 'tile' }, h('span', { class: 'ti' }, ic), ' ' + name, ...(sub ? [h('small', {}, sub)] : [])); b.onclick = on; return b; };
     const main = h('div', { class: 'tiles' },
+      tile('📮', '信箱', later(() => this.mailbox()), unread(this.S) ? '有 ' + unread(this.S) + ' 封新信' : ''),
       tile('📒', '任務簿', later(() => T.questBook(this))),
       tile('💞', '家人與同伴', later(() => familyPanel(this))),
       tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
@@ -513,7 +523,7 @@ export class Game implements SideHost {
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
       ...(this.S.map !== 'house' && this.S.minutes >= 18 * 60 ? [tile('🏠', '回家睡覺', later(() => this.goHomeBed()), '天黑了，直接回床邊')] : []),
-      ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M.buildings)))] : []),
+      ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M)))] : []),
       ...(this.S.loan || npc(this.S, 'qianmom').met ? [tile('💰', '錢家借錢', later(() => T.loanPanel(this)))] : []),
       tile('🎣', '釣魚：' + (autoFish() ? '自動' : '手動'), () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); closeSheet(); }, '點一下切換'));
     const sys = (name: string, on: () => void) => { const b = h('button', { class: 'ghost' }, name); b.onclick = on; return b; };
@@ -526,6 +536,18 @@ export class Game implements SideHost {
     sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
   }
   /* 礦坑：從後山洞口進去；到過第 5 層以上可以搭升降籃直接下去 */
+  mailbox() {
+    const S = this.S, body = h('div'), list = (S.mail || []).slice().reverse();
+    if (!list.length) body.append(h('p', { class: 'pr' }, '信箱是空的。'));
+    for (const m of list) {
+      const g = gift(m), box = h('div', { class: 'mail' + (m.read ? '' : ' new') }, h('b', {}, (m.read ? '✉ ' : '📩 ') + m.title), h('p', {}, m.body));
+      if (g) box.append(h('p', { class: 'pr' }, '附件：' + g + (m.got ? '（已領取）' : '')));
+      if (g && !m.got) { const b = h('button', { class: 'main' }, '領取'); b.onclick = () => { toast(claimMail(S, m.id), 3000); this.updateHud(); this.save(); this.mailbox(); }; box.append(b); }
+      else m.read = true;
+      body.append(box);
+    }
+    sheet('📮 信箱', body, [{ text: '關閉', cls: 'ghost' }]);
+  }
   mineGate() {
     const L = lifts(this.S);
     if (L.length <= 1) { this.mineFloor(1); return; }
@@ -624,7 +646,7 @@ export class Game implements SideHost {
       };
     }
     if (M.id === 'coop' || M.id === 'barn') { SC.trough = S.animals.some((a) => a.fed); if (M.id === 'coop') { SC.nest = S.nest; SC.hatching = S.hatch.length > 0; } }
-    if (M.id === 'house') SC.plaster = S.houseLv >= 2;
+    if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {
       const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
@@ -635,7 +657,8 @@ export class Game implements SideHost {
     }
     if (M.id === 'mine' && S.mine) {
       const W = this.M.w;
-      if (S.mine.open && !S.mine.deb[S.mine.ladder]) props.push({ img: 'props/mine_ladder.webp', x: S.mine.ladder % W, y: Math.floor(S.mine.ladder / W), sc: 1, ic: '🪜', flat: true });
+      SC.dirt = Object.keys(S.mine.dirt || {}).map(Number);
+      if (S.mine.open && !S.mine.deb[S.mine.ladder] && !S.mine.dirt?.[S.mine.ladder]) props.push({ img: 'props/mine_ladder.webp', x: S.mine.ladder % W, y: Math.floor(S.mine.ladder / W), sc: 1, ic: '🪜', flat: true });
       if (S.mine.chest >= 0 && !S.mine.got) props.push({ img: 'props/i_chest.webp', x: S.mine.chest % W, y: Math.floor(S.mine.chest / W), sc: 1, ic: '📦' });
     }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
@@ -655,15 +678,32 @@ export class Game implements SideHost {
   placing: string | null = null;
   startPlacing(k: string) {
     this.placing = k;
-    toast(k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+    this.moving = null;
+    toast(k === '__move' ? '點要搬的家具（床、灶、箱子、桌子）' : k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+  }
+  /* 搬家具：先點家具拿起，再點新位置（左上角那格）放下 */
+  moving: number | null = null;
+  moveFurnAt(x: number, y: number) {
+    const S = this.S, M = this.M, L = M.furn || [];
+    if (M.id !== 'house') { this.placing = null; return; }
+    if (this.moving === null) {
+      const i = L.findIndex((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+      if (i < 0) { this.placing = null; toast('那裡沒有家具，結束搬動'); return; }
+      this.moving = i; toast('拿起' + FURN_NAME[L[i].t] + '，點新位置放下（家具的左上角會對齊那格）', 3500); return;
+    }
+    const i = this.moving; this.moving = null; this.placing = null;
+    const next = moveFurn(S.houseLv, L, i, x, y, (cx, cy) => (cx === S.x && cy === S.y) || !!decorAt(S, 'house', cx, cy));
+    if (!next) { toast('放不下（要整塊空地板，不能壓到擺設、人或擋住門口）'); return; }
+    S.furn = next.map(({ t, x, y }) => ({ t, x, y })); this.rebuild(); this.save(); toast('搬好了！');
   }
   placeAt(x: number, y: number) {
     const S = this.S, M = this.M, k = this.placing!, m = M.id as 'house' | 'farm';
     if (M.id !== 'house' && M.id !== 'farm') { this.placing = null; return; }
+    if (k === '__move') { this.moveFurnAt(x, y); return; }
     if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
     const t = M.tiles[y * M.w + x];
-    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
-    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡和路上）'); this.placing = null; return; }
+    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !inHomeLot(x, y) && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
+    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡、路上和蓋房子的空地）'); this.placing = null; return; }
     toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
     this.save();
   }
@@ -773,10 +813,11 @@ export class Game implements SideHost {
     const N = npc(this.S, id); if (N.aff >= 30 || N.joined || N.married) opts.push('💞 關係');
     const sk = sideReadyOf(this.S, id, this.handNow()); if (sk) opts.unshift('🌸 心願：' + SIDE_Q[sk].name);
     if (canHand(this.S, id)) opts.push(inHand(this.S, id) ? '🤝 放開手' : '🤝 牽手');
+    if (id === 'mayor' && this.S.debt > 0) opts.unshift('💰 還錢（還欠 ' + moneyText(this.S.debt) + '）');   /* 她 12-17：收錢的地方要統一 → 跟程婉說話也能開同一個還錢窗口 */
     if (aiCan(id)) { opts.push('💬 多聊幾句'); if (adultOn()) opts.push('💗 說悄悄話'); }
     if (!opts.length) { play([last]); return; }
     opts.push('再見');
-    ask(last, opts, (i) => { const o = opts[i]; if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); if (o === '💬 多聊幾句' || o === '💗 說悄悄話') { aiChat(this.S, id, this.M.name, o === '💗 說悄悄話', () => this.afterTalk()); return; } this.afterTalk(); });
+    ask(last, opts, (i) => { const o = opts[i]; if (o.startsWith('💰')) P.mayorOffice(this); if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); if (o === '💬 多聊幾句' || o === '💗 說悄悄話') { aiChat(this.S, id, this.M.name, o === '💗 說悄悄話', () => this.afterTalk()); return; } this.afterTalk(); });
   }
   giftTo(id: string) {
     const box = h('div', { class: 'grid' });
@@ -865,6 +906,6 @@ export class Game implements SideHost {
 export function warmImages(look: string) {
   for (const p of ['bld/home1.webp', 'bld/coop.webp', 'bld/barn.webp', 'props/pine.webp', 'props/willow.webp', 'props/pear.webp', 'props/well.webp', 'props/sign.webp',
     'props/weed.webp', 'props/stone.webp', 'props/rock.webp', 'props/stump.webp', 'props/branch2.webp', 'props/c_sprout.webp', 'props/c_young.webp',
-    'props/i_bed.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
+    'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
     'chibi/' + look + '/walk.webp', 'chibi/' + look + '/hoe.webp', 'chibi/' + look + '/water.webp']) img(p);
 }

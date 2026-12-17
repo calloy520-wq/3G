@@ -5,7 +5,7 @@ import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
 import { isRipe } from '../core/farm';
 import { PASTURE } from '../world/farmMap';
-import { at, type MapData } from '../world/types';
+import { at, type Furn, type MapData } from '../world/types';
 import { img } from './images';
 import { itemEmoji, itemIcon } from '../data/items';
 import { POSES } from '../data/looks';
@@ -92,9 +92,9 @@ function bldImage(ctx: Ctx, tx: number, ty: number, tw: number, th: number, pic:
     ctx.drawImage(im, x + w / 2 - sw / 2, y + h - sh + 4, sw, sh);
   }
   if (label) {
-    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(label).width + 14;
-    ctx.fillStyle = 'rgba(60,35,20,.78)'; ctx.fillRect(x + w / 2 - lw / 2, y + h - 2, lw, 19);
-    ctx.fillStyle = '#ffe9b8'; ctx.fillText(label, x + w / 2, y + h + 12); ctx.textAlign = 'left';
+    ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(label).width + 16;
+    ctx.fillStyle = 'rgba(60,35,20,.85)'; ctx.fillRect(x + w / 2 - lw / 2, y + h - 3, lw, 23);
+    ctx.fillStyle = '#ffe9b8'; ctx.fillText(label, x + w / 2, y + h + 14); ctx.textAlign = 'left';
   }
 }
 function soil(ctx: Ctx, x: number, y: number, p: Plot) {
@@ -125,6 +125,13 @@ function debris(ctx: Ctx, x: number, y: number, k: string) {
   ctx.fillStyle = k === 'weed' ? '#4f7d2f' : k === 'branch' || k === 'stump' ? '#7a5230' : '#8a8a80';
   ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
 }
+function dirtMound(ctx: Ctx, x: number, y: number) {
+  const px = x * TS, py = y * TS;
+  if (prop(ctx, 'props/mine_dirt.webp', px, py, 0.8)) return;
+  ctx.fillStyle = '#5a3d26'; ctx.beginPath(); ctx.ellipse(px + 24, py + 32, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7b5536'; ctx.beginPath(); ctx.ellipse(px + 24, py + 28, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#9a7048'; for (const [dx, dy] of [[-6, -2], [4, -4], [7, 1], [-2, 2]]) ctx.fillRect(px + 24 + dx, py + 28 + dy, 3, 2);
+}
 function sign(ctx: Ctx, x: number, y: number) {
   const px = x * TS, py = y * TS;
   if (prop(ctx, 'props/sign.webp', px, py, 0.9)) return;
@@ -132,6 +139,15 @@ function sign(ctx: Ctx, x: number, y: number) {
   ctx.fillStyle = '#c9a46a'; ctx.fillRect(px + 8, py + 8, 32, 18);
 }
 
+/* 路標牌：牌子上方一直顯示方向和店名 */
+function postBoard(ctx: Ctx, x: number, y: number, lines: string[]) {
+  ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 17 + 8, cx = x * TS + TS / 2, top = y * TS - h + 6;
+  ctx.fillStyle = 'rgba(92,58,30,.92)'; ctx.fillRect(cx - w / 2, top, w, h);
+  ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 2; ctx.strokeRect(cx - w / 2 + 1, top + 1, w - 2, h - 2);
+  ctx.fillStyle = '#fff3cf'; lines.forEach((l, i) => ctx.fillText(l, cx, top + 18 + i * 17));
+  ctx.textAlign = 'left';
+}
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
@@ -142,13 +158,14 @@ export interface Bug { k: string; x: number; y: number; t: number; }
 export interface Scene {
   debris: Record<number, string>;
   finds?: Record<number, string>;
+  dirt?: number[];                                             /* 礦坑的鬆土堆（用鋤頭挖） */
   spotImg?: (k: number) => { img: string; dim: boolean; scale: number } | null;
   veinLeft?: (k: number) => number;
   herbDone?: (k: number) => boolean;
   animals?: AnimalSprite[];
   bugs?: Bug[];
   bobber?: { x: number; y: number; bite: boolean } | null;
-  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean;
+  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;           /* 節慶攤上方跳動的大燈籠＋字 */
@@ -162,9 +179,10 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   const x1 = Math.min(M.w - 1, Math.ceil((V.cx + V.w) / TS) + 1), y1 = Math.min(M.h - 1, Math.ceil((V.cy + V.h) / TS) + 3);
   ctx.save(); ctx.translate(-Math.round(V.cx), -Math.round(V.cy));
   const tall: Tall[] = [];
+  for (const f of M.furn || []) tall.push({ y: f.y + f.h - 1.5, draw: () => furnPiece(ctx, f, SC) });
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * M.w + x, t = M.tiles[k];
-    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t]) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
+    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
     else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || (t === 'Z' && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
@@ -182,10 +200,11 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (t === 'y') tall.push({ y, draw: () => { if (!prop(ctx, 'props/willow.webp', x * TS, y * TS, 1.35)) { ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 16, 18, 14, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'V') tall.push({ y, draw: () => { if (!prop(ctx, 'decor/peach.webp', x * TS, y * TS, 1.7)) { ctx.fillStyle = '#f2b8c6'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 12, 20, 16, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'P') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pear.webp', x * TS, y * TS, 2.2)) { ctx.fillStyle = '#f4f2ea'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 6, 30, 22, 0, 0, Math.PI * 2); ctx.fill(); } } });
-    if (t === 'n') tall.push({ y, draw: () => sign(ctx, x, y) });
+    if (t === 'n') { const ps = M.posts?.[k]; tall.push({ y, draw: () => { sign(ctx, x, y); if (ps) postBoard(ctx, x, y, ps); } }); }
     if (t === 's' && S.plots[k]?.crop && !SC.debris[k]) { const p = S.plots[k]; tall.push({ y, draw: () => crop(ctx, x, y, p, now) }); }
     const d = SC.debris[k];
     if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
+    if (SC.dirt?.includes(k)) dirtMound(ctx, x, y);
     const fd = SC.finds?.[k];
     if (fd) prop(ctx, 'props/find_' + fd + '.webp', x * TS, y * TS, 0.7);
     if (t === 'I') tall.push({ y, draw: () => vein(ctx, x, y, SC.veinLeft ? SC.veinLeft(k) : 3, now) });
@@ -269,12 +288,21 @@ function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
   else { ctx.fillStyle = '#b39467'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(201,168,90,0.6)'; ctx.fillRect(px + hash(x, y) * 36, py + 12, 10, 2); ctx.fillRect(px + hash(y, x) * 36, py + 30, 12, 2); }
   if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); }
 }
+/* 屋裡可搬的家具（正面圖）：底部貼齊佔地格，往上長一點 */
+function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
+  const px = f.x * TS, py = f.y * TS, bw = f.w * TS, bh = f.h * TS, im = img('props/' + (f.t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[f.t]) + '.webp');
+  const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : 0.4, pad = f.t === 'T' ? 2 : 6;
+  const ww = bw + pad * 2, hh = bh + TS * up;
+  if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 4, py + 4, bw - 8, bh - 8); return; }
+  const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+  ctx.drawImage(im, px - pad + (ww - iw) / 2, py + bh - ih, iw, ih);
+}
 function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Scene) {
   /* 家具常跨好幾格：只在左上角那格畫整塊 */
   if ((at(M, x - 1, y) === t && t !== 'N' && t !== 'Z') || (at(M, x, y - 1) === t && t !== 'N' && t !== 'Z')) return;
   let w = 1, h = 1;
   if (t !== 'N' && t !== 'Z') { while (at(M, x + w, y) === t) w++; while (at(M, x, y + h) === t) h++; }
-  const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + FURN[t] + '.webp');
+  const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + (t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[t]) + '.webp');
   const fit = (dx: number, dy: number, ww: number, hh: number) => { if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(dx + 4, dy + 4, ww - 8, hh - 8); return; } const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s; ctx.drawImage(im, dx + (ww - iw) / 2, dy + hh - ih, iw, ih); };
   if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
   else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);
