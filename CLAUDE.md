@@ -25,7 +25,7 @@
 - 文件：`docs/handoff.md`（交接、工具、提示詞範本）、`docs/cast.md`（角色資料正本在哪）、`docs/farm-roadmap.md`、`docs/local-pc.md`（她電腦與本機作業入門）；技能在 `.claude/skills/`。舊的完整規格與歷史紀錄已刪除，要查請看 git 歷史。
 
 ## 正式版：單機版 `game/`（2026-12-15 上線）
-- 完全單機、沒有伺服器、可選男女主角（10 位角色 12-17 永久改男生，`core/gender.ts` 的 gx 換稱呼；12-17 起 20 位角色都有 AI 聊天：「💬 多聊幾句」全年齡、成人模式才有「💗 說悄悄話」可露骨，Workers AI 免費額度，見功能目錄）；TS＋Vite 靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。計畫與玩法盤點：https://claude.ai/artifact/HdZWAb4ahwgYv2jfD3qiHQ
+- 完全單機、沒有伺服器、可選男女主角（10 位角色 12-17 改男生，`core/gender.ts` 的 gx 換稱呼；設定裡的「全女版」開關換回 20 位女生，做法見 `game/allf/`；情侶一般版 3 對、全女版原本 4 對；12-17 起 20 位角色都有 AI 聊天：「💬 多聊幾句」全年齡、成人模式才有「💗 說悄悄話」可露骨，Workers AI 免費額度，見功能目錄）；TS＋Vite 靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。計畫與玩法盤點：https://claude.ai/artifact/HdZWAb4ahwgYv2jfD3qiHQ
 - 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。
 - **有人在玩（12-17）**：每次部署前再跑 `node scripts/save-compat.mjs <線上正式版 commit>`（用正式版做中期存檔→新版讀、換日），產生的存檔留在 `tests/saves/` 一起 commit。
 - 部署（雲端代理擋 Wrangler 靜態上傳，不用她的金鑰）：`node scripts/embed-deploy.mjs`＝測試網址（worker `3g-farm-test`），`node scripts/embed-deploy.mjs 3g-farm`＝正式網址；正式版只在她說「上線」時部署。進度對照表 `docs/migration.md`；**功能目錄 `game/docs/features.md`**（每個功能在哪開、規則數值、對應檔案，找東西先查這份，改功能順手更新）。
