@@ -46,7 +46,9 @@ export function openFestival(g: FestHost) {
     if (scene) {
       const im = h('img', { src: ASSET_BASE + portrait(scene.who), alt: '', style: 'display:block;max-height:180px;margin:0 auto 6px' }) as HTMLImageElement;
       im.onerror = () => im.remove();
-      body.append(h('h3', {}, scene.title), im);
+      body.append(h('h3', {}, scene.title));
+      if (scene.bg) { const bg = h('img', { src: ASSET_BASE + scene.bg, alt: '' }) as HTMLImageElement; bg.onerror = () => bg.remove(); body.append(h('div', { class: 'cg' }, bg)); }
+      body.append(im);
     }
     if (msg) body.append(text(msg));
     body.append(h('p', {}, f.desc));

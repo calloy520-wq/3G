@@ -8,7 +8,7 @@ export const STAGE_NAME: Record<Stage, string> = { new: '初識', friend: '朋�
 export type Slot = 'morning' | 'day' | 'evening';
 export type Mood = 'smile' | 'laugh' | 'shy' | 'angry' | 'surprised' | 'cry';
 
-export interface Line { t: string; who?: string; mood?: Mood; }
+export interface Line { t: string; who?: string; mood?: Mood; cg?: string; cgTitle?: string; }
 export interface DailyLine extends Line { stage?: Stage[]; season?: number[]; weather?: Weather[]; slot?: Slot[]; }
 export interface ChoiceOpt { t: string; aff: number; reply: Line[]; }
 export interface Choice { id: string; minStage?: Stage; q: Line[]; opts: ChoiceOpt[]; }

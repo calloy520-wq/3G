@@ -12,7 +12,7 @@ import { joined, married, noWed } from './bonds';
 import type { GameState } from './state';
 
 const nm = (id: string) => castOf(id).name;
-type L = { who?: string; t: string; title?: string };
+type L = { who?: string; t: string; title?: string; cg?: string; cgTitle?: string };
 const toLines = (a: [string, string][]): L[] => a.map(([who, t]) => ({ who, t }));
 
 /* ---------- 心願 ---------- */
@@ -144,7 +144,8 @@ export function hallPlay(S: GameState, k: string, replay = false): Scene | null 
       { who: 'lengyue', t: '……湯要涼了。（默默把最大塊的肉夾進小松碗裡）' },
       { who: 'xiaotao', t: '（眼眶紅紅的）……謝謝月兒姊。' },
       { who: 'xiangning', t: '（看著滿桌的人，輕輕笑了）這樣真好。' },
-      { who: 'madam', t: '（紙扇擋著臉）他說的是我們家。' }]
+      { who: 'madam', t: '（紙扇擋著臉）他說的是我們家。' },
+      { who: 'narr', t: '那天晚上，香凝閣的燈一直亮到很晚。', cg: 'cg/feast.webp', cgTitle: '香凝閣家宴' }]
   };
   return { title: HALL_NAME[k], lines: L[k], done: () => { (S.hall ||= {})[k] = S.day; if (k === 'madam') { npc(S, 'madam').met = true; (S.storyLog ||= []).push('香凝閣的閣主溫晚舟登場'); } } };
 }

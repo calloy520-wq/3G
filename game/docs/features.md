@@ -359,6 +359,12 @@
 
 檔案：`core/story.ts`（進度 `STEPS`、`storyGoal`、`storyCheck`）、`data/story.ts`（台詞）、`game.ts`（`runStory`，含章節大圖）、`scenes/town.ts`（`mayorBoard`、`c4Choose`）。
 
+**劇情大圖**（`assets/cg/`，1216×832 webp，圖裡不畫主角、不畫角色配件）：
+- 章節結尾大圖：`StoryEv.cg`（ch1～ch5、qian、ending），`runStory` 播完台詞後跳出。
+- 劇情中間的大圖：台詞加 `cg`（＋`cgTitle`），`playScene` 播到那句就改成大圖＋那句話，按「好」再接著播。目前有：開場 opening（程硯之批公文）、第五章 ch5seal（黃金樓查封）、第七章 ch7（錦旗回鎮）、第八章 ch8（三郎與冷月）、第九章 ch9（翠微聽水聲）、第二部終章 county（桃源縣點燈）、香凝閣家宴 feast。
+- 節慶約會（元宵、七夕、中秋）結果面板上方放 `cg/fest_<節慶>.webp` 夜景（沒畫人，約誰都能用）。
+- 出圖腳本與每張提示、種子：專案檔 `3g/劇情大圖/新增/`。
+
 ### 第二部：桃源縣
 成為鎮主 3 天後開始，都到鎮長府交差。
 

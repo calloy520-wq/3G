@@ -1,5 +1,5 @@
 /* 主線劇情台詞（2026-12-15 從舊版 Farm.html 原樣搬過來；男主角的寫法拿掉了）。who：角色代號、me 玩家、narr 旁白、crowd 街坊、yamen 差役 */
-export interface SL { who?: string; t: string; mood?: string; title?: string; }
+export interface SL { who?: string; t: string; mood?: string; title?: string; cg?: string; cgTitle?: string; }
 export const STORY: Record<string, SL[]> = {
   c1: [
     { title: '第一章　不速之客', t: '一個扛著木棍的高個子漢子找到了妳。' },
@@ -101,6 +101,7 @@ export const STORY: Record<string, SL[]> = {
     { who: 'qianmom', t: '（金扇子掉在地上，她卻笑了）也罷。拿一棟樓換縣令下台，不虧。' },
     { who: 'qiandau', t: '金鈴姐……我們的家……（緊緊揪著她的衣袖）' },
     { who: 'qianmom', t: '傻丫頭，樓沒了，姐不是還在嗎。' },
+    { who: 'narr', t: '金扇子還躺在地上。金鈴沒去撿，只是摸了摸寶兒的頭。', cg: 'cg/ch5seal.webp', cgTitle: '黃金樓查封' },
     { who: 'mayor', t: '州府還批了一件事：准妳收購鎮上的地契。' },
   ],
   qian: [

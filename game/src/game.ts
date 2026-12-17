@@ -129,7 +129,7 @@ export class Game implements SideHost {
     this.raf = requestAnimationFrame(this.frame);
     if (!this.S.story.opening) {
       this.S.story.opening = 1;
-      setTimeout(() => play(OPENING.map((l) => this.said('mayor', l)), () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); if (this.S.tips.design) { delete this.S.tips.design; setTimeout(() => tailor(this), 400); } }), 300);
+      setTimeout(() => this.playScene(OPENING, () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); if (this.S.tips.design) { delete this.S.tips.design; setTimeout(() => tailor(this), 400); } }), 300);
     } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000), 600); }
     npc(this.S, 'mayor').met = true;   /* 開場就見過鎮長了 */
     backGuard(() => this.save());
@@ -771,7 +771,15 @@ export class Game implements SideHost {
     toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
     this.save();
   }
-  playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void) {
+  playScene(lines: { who?: string; t: string; mood?: string; title?: string; cg?: string; cgTitle?: string }[], done: () => void) {
+    /* 劇情中間的大圖（12-17）：帶 cg 的那句改成大圖＋這句話，看完再接著播 */
+    const k = lines.findIndex((l) => l.cg);
+    if (k >= 0) {
+      const c = lines[k], rest = lines.slice(k + 1);
+      const show = () => sheet(c.cgTitle || '', h('div', { class: 'cg' }, cgMedia(c.cg!), h('p', {}, fill(this.S, 'mayor', c.t))), [{ text: '好', cls: 'main' }], () => rest.length ? this.playScene(rest, done) : done());
+      if (k) this.playScene(lines.slice(0, k), show); else show();
+      return;
+    }
     const fix = (w: string) => w === 'courtesan' ? 'xiaotao' : w;
     play(lines.map((l) => l.who === 'crowd' ? { name: '街坊們', img: null, t: fill(this.S, 'mayor', l.t) } : l.title ? { name: '', img: null, t: '✦ ' + l.title + ' ✦\n' + l.t } : l.who === 'yamen' ? { name: '差役', img: null, t: l.t } : l.who === 'rival' ? { name: RIVAL_NAME[rivalPhase(this.S.story.step || 0)], img: null, t: l.t } : this.said('narr', { who: l.who ? fix(l.who) : 'narr', t: l.t, mood: l.mood } as Line)), done);
   }
