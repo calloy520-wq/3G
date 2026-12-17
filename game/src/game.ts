@@ -735,14 +735,14 @@ export class Game implements SideHost {
   }
   /* 鎮民會走動（她 12-16 大更新 E）：在自己的位置附近來回散步，停一停再走；下雨下雪就站著不動。
      傍晚情侶（COUPLES）兩人都在同一張地圖時，會牽著一起散步。對話或打開面板時大家停下來。 */
-  strolling(list: { id: string; x: number; y: number }[], slot: string | null): { id: string; x: number; y: number; say?: string }[] {
+  strolling(list: { id: string; x: number; y: number }[], slot: string | null): { id: string; x: number; y: number; say?: string; pairImg?: string; hide?: boolean; hop?: boolean }[] {
     const S = this.S, M = this.M; if (!M.outdoor || M.id === 'mine') return list;
     const still = weatherOf(S.day) !== 'sun' || sheetOpen() || talking();
     const now = still ? (this.strollT ||= performance.now()) : (this.strollT = 0, performance.now());
-    const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string }));
+    const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string; pairImg?: string; hide?: boolean; hop?: boolean }));
     if (slot === 'evening') for (const [a, b] of COUPLES) {
       const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b);
-      if (A && B && !married(S, a) && !married(S, b)) { B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕'; }
+      if (A && B && !married(S, a) && !married(S, b)) { B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕'; A.pairImg = 'chibi/pair/' + a + '_' + b + '.webp'; B.hide = true; }
     }
     const base0: Record<string, { x: number; y: number }> = {}; for (const p of out) base0[p.id] = { x: p.x, y: p.y };
     for (const p of out) {
@@ -752,6 +752,7 @@ export class Game implements SideHost {
       const seed = [...(lead || p.id)].reduce((a, c) => a + c.charCodeAt(0), 0), ph = ((now / 1000 + seed * 3.7) / 18) % 1;
       const f = ph < 0.35 ? 0 : ph < 0.5 ? (ph - 0.35) / 0.15 : ph < 0.85 ? 1 : 1 - (ph - 0.85) / 0.15;
       if (lead) { p.x = base.x + 1 + off[0] * f; p.y = base.y + off[1] * f; } else { p.x = base.x + off[0] * f; p.y = base.y + off[1] * f; }
+      p.hop = f > 0 && f < 1;   /* 走動中：牽手的情侶一蹦一跳 */
     }
     return out;
   }
@@ -770,7 +771,8 @@ export class Game implements SideHost {
     return this.peopleAll().map((p) => {
       const N = npc(this.S, p.id), T = TALK[p.id];
       const mark = !N.met || (!!T && N.talkDay !== this.S.day && !!nextEvent(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
-      return { ...p, img: chibi(p.id), name: castOf(p.id).name, mark };
+      const mate = (p as { pairImg?: string }).pairImg?.split('/').pop()!.replace('.webp', '').split('_')[1];
+      return { ...p, img: chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
     });
   }
   said(defaultWho: string, l: Line): Said {
