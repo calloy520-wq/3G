@@ -151,7 +151,7 @@ function postBoard(ctx: Ctx, x: number, y: number, lines: string[]) {
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
-export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; }
+export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; }
 export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; }
 export interface Bug { k: string; x: number; y: number; t: number; }
 /* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
@@ -228,7 +228,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (D.flat) draw(); else tall.push({ y: D.y, draw });
   }
   for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
-  for (const P of people) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
+  for (const P of people) if (!P.hide) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
   for (const a of SC.animals || []) tall.push({ y: a.y, draw: () => drawAnimal(ctx, a, now) });
   for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
@@ -368,9 +368,11 @@ function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Act
 }
 
 function drawPerson(ctx: Ctx, P: Person, now: number) {
-  const cx = P.x * TS + TS / 2, by = P.y * TS + TS - 2, im = img(P.img);
-  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-  const bob = Math.sin(now * 2 + P.x) * 1.2;
+  /* 情侶牽手：用兩人牽手的那張圖，畫在兩格中間；走動時一蹦一跳 */
+  const pim = P.pairImg ? img(P.pairImg) : null;
+  const cx = P.x * TS + TS / 2 + (pim ? TS / 2 : 0), by = P.y * TS + TS - 2, im = pim || img(P.img);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, pim ? 28 : 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+  const bob = P.hop ? -Math.abs(Math.sin(now * 7 + P.x)) * 9 : Math.sin(now * 2 + P.x) * 1.2;
   if (im) { const h = TS * 1.7, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, cx - w / 2, by - h + bob, w, h); }
   else { ctx.fillStyle = '#d9a0a0'; ctx.fillRect(cx - 10, by - 48, 20, 46); }
   ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(P.name).width + 10;
