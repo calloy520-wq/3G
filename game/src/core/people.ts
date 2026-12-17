@@ -1,3 +1,4 @@
+import { gCall } from './gender';
 import { CAST } from '../data/cast';
 import { FESTS, FEST_KEYS } from '../data/fest';
 import { GOODS } from '../data/goods';
@@ -94,7 +95,7 @@ export function isOut(S: GameState, id: string): boolean {
 /* 把 {名}、{稱} 換掉 */
 export function fill(S: GameState, id: string, text: string): string {
   const T = TALK[id];
-  const call = T ? T.call[stageOf(npc(S, id).aff)].replace('{名}', S.name) : S.name;
+  const call = T ? gCall(T.call[stageOf(npc(S, id).aff)]).replace('{名}', S.name) : S.name;
   return text.replace(/\{稱\}/g, call).replace(/\{名\}/g, S.name);
 }
 

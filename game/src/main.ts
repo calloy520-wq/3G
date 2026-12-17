@@ -1,4 +1,5 @@
-import { LOOKS, type LookId } from './data/looks';
+import { LOOKS, genderOf, type Gender, type LookId } from './data/looks';
+import { setGender } from './core/gender';
 import { dateText, moneyText } from './core/calendar';
 import { askPersist, deleteSlot, importText, listSlots, loadSlot, saveSlot, type Slot, SLOTS } from './core/save';
 import { newGame, type GameState } from './core/state';
@@ -10,6 +11,7 @@ let game: Game | null = null;
 
 function play(S: GameState, slot: Slot) {
   title.hidden = true;
+  setGender(genderOf(S.look));
   warmImages(S.look);
   game = new Game(S, slot, showTitle);
   game.start();
@@ -42,15 +44,27 @@ async function showTitle() {
 }
 
 function newGameForm(slot: Slot) {
-  let look: LookId = 'player';
-  const name = h('input', { type: 'text', maxlength: '8', placeholder: '妳的名字' }) as HTMLInputElement;
+  let look: LookId = 'player', g: Gender = 'f';
+  const name = h('input', { type: 'text', maxlength: '8', placeholder: '名字' }) as HTMLInputElement;
   const grid = h('div', { class: 'looks' });
-  for (const L of LOOKS) {
-    const el = h('div', { class: 'item' + (L.id === look ? ' on' : '') }, h('img', { src: './assets/chibi/' + L.id + '/walk.webp', alt: '' }), L.name);
-    el.onclick = () => { look = L.id; grid.querySelectorAll('.item').forEach((n) => n.classList.remove('on')); el.classList.add('on'); };
-    grid.appendChild(el);
-  }
-  sheet('新遊戲', h('div', {}, h('p', {}, '妳從遠方來到桃源鎮，接手了鎮外一塊荒廢的田。'), name, h('p', {}, '選一套樣子：'), grid), [
+  /* 先選女主角／男主角（12-17 她加回），再選那個性別的樣子 */
+  const sex = h('div', { class: 'sexrow' });
+  const fill = () => {
+    grid.innerHTML = '';
+    for (const L of LOOKS.filter((x) => x.g === g)) {
+      const el = h('div', { class: 'item' + (L.id === look ? ' on' : '') }, h('img', { src: './assets/chibi/' + L.id + '/walk.webp', alt: '' }), L.name);
+      el.onclick = () => { look = L.id; grid.querySelectorAll('.item').forEach((n) => n.classList.remove('on')); el.classList.add('on'); };
+      grid.appendChild(el);
+    }
+    sex.innerHTML = '';
+    for (const [k, t] of [['f', '👧 女主角'], ['m', '👦 男主角']] as [Gender, string][]) {
+      const b = h('button', { class: k === g ? 'main' : 'ghost' }, t);
+      b.onclick = () => { if (g === k) return; g = k; look = LOOKS.find((x) => x.g === k)!.id; fill(); };
+      sex.appendChild(b);
+    }
+  };
+  fill();
+  sheet('新遊戲', h('div', {}, h('p', {}, '你從遠方來到桃源鎮，接手了鎮外一塊荒廢的田。'), name, sex, h('p', {}, '選一套樣子：'), grid), [
     { text: '開始', cls: 'main', onClick: () => {
       const S = newGame(name.value, look);
       saveSlot(slot, S).then(() => { askPersist(); play(S, slot); });

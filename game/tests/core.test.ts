@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { CROPS, CROP_IDS } from '../src/data/crops';
 import { CAST } from '../src/data/cast';
-import { LOOKS } from '../src/data/looks';
+import { LOOKS, POSES, heroOf } from '../src/data/looks';
+import { gCall, gx, setGender } from '../src/core/gender';
 import { existsSync } from 'node:fs';
 import { DAY_START, dateText, moneyText, seasonOf, weatherOf } from '../src/core/calendar';
 import { actOn, autoFarm } from '../src/core/farm';
@@ -108,7 +109,23 @@ describe('存檔', () => {
 
 describe('資料', () => {
   it('作物都有圖', () => { for (const c of CROP_IDS) { expect(existsSync('../assets/props/c_' + c + '.webp')).toBe(true); expect(existsSync('../assets/icons/i_' + c + '.webp')).toBe(true); } });
-  it('女主角每套樣子都有走路、鋤地、澆水圖', () => { for (const L of LOOKS) for (const a of ['walk', 'hoe', 'water']) expect(existsSync('../assets/chibi/' + L.id + '/' + a + '.webp')).toBe(true); });
+  it('每套樣子都有走路圖和立繪，登記的姿勢圖都在', () => {
+    for (const L of LOOKS) { expect(existsSync('../assets/chibi/' + L.id + '/walk.webp')).toBe(true); expect(existsSync('../assets/' + heroOf(L.id))).toBe(true); }
+    for (const k of POSES) expect(existsSync('../assets/chibi/' + k + '.webp')).toBe(true);
+    for (const L of LOOKS.filter((x) => x.g === 'f')) for (const a of ['hoe', 'water']) expect(POSES.has(L.id + '/' + a)).toBe(true);
+  });
+  it('男主角稱呼：妳→你、叫主角的姑娘→公子，鎮上其他姑娘不動', () => {
+    setGender('m');
+    expect(gx('姑娘，妳的衣角沾到泥了')).toBe('公子，你的衣角沾到泥了');
+    expect(gx('一位白衣姑娘正在翻藥')).toBe('一位白衣姑娘正在翻藥');
+    expect(gx('香凝閣的姑娘們')).toBe('香凝閣的姑娘們');
+    expect(gx('謝謝蘇姑娘！')).toBe('謝謝蘇姑娘！');
+    expect(gx('妹子！早啊！')).toBe('小兄弟！早啊！');
+    expect(gx('妳就是鎮長安置在鎮南那塊地的姑娘？')).toBe('你就是鎮長安置在鎮南那塊地的公子？');
+    expect(gCall('{名}姑娘')).toBe('{名}公子');
+    setGender('f');
+    expect(gx('姑娘，妳好')).toBe('姑娘，妳好');
+  });
   it('首批主要角色 5 位、不重複', () => {
     expect(CAST.filter((c) => c.tier === 'main').length).toBe(5);
     expect(new Set(CAST.map((c) => c.id)).size).toBe(CAST.length);

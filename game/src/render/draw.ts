@@ -1,3 +1,4 @@
+import { gx } from '../core/gender';
 import { CROPS } from '../data/crops';
 import { EMOJI } from '../data/goods';
 import { DAY_END, seasonOf, weatherOf } from '../core/calendar';
@@ -378,7 +379,7 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
   ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(P.name).width + 10;
   ctx.fillStyle = 'rgba(255,248,232,.88)'; ctx.fillRect(cx - lw / 2, by - TS * 1.7 - 14, lw, 16);
   ctx.fillStyle = '#5a3a22'; ctx.fillText(P.name, cx, by - TS * 1.7 - 2);
-  if (P.say) { ctx.font = '13px sans-serif'; const sw = ctx.measureText(P.say).width + 14; ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(cx - sw / 2, by - TS * 1.7 - 38, sw, 20); ctx.fillStyle = '#5a3a22'; ctx.fillText(P.say, cx, by - TS * 1.7 - 23); }
+  if (P.say) { const say = gx(P.say); ctx.font = '13px sans-serif'; const sw = ctx.measureText(say).width + 14; ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(cx - sw / 2, by - TS * 1.7 - 38, sw, 20); ctx.fillStyle = '#5a3a22'; ctx.fillText(say, cx, by - TS * 1.7 - 23); }
   if (P.mark) { ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#e0a020'; ctx.fillText('！', cx + lw / 2 + 6, by - TS * 1.7 + 2 + Math.sin(now * 5) * 2); }
   ctx.textAlign = 'left';
 }
@@ -389,7 +390,7 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const t = performance.now(), act = A.show && t >= A.show.t0 && t < A.show.until ? 'show' : A.act && t < A.actUntil ? A.act : A.pose || '';
   /* 釣魚分方向：往上用背面 fish_up、往下用正面 fish_down，沒畫的退回側面 fish */
   const dirAct = act === 'fish' && (S.dir === 'up' || S.dir === 'down') && POSES.has(S.look + '/fish_' + S.dir) ? 'fish_' + S.dir : act;
-  const own = dirAct && (dirAct === 'hoe' || dirAct === 'water' || POSES.has(S.look + '/' + dirAct)) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
+  const own = dirAct && POSES.has(S.look + '/' + dirAct) ? img('chibi/' + S.look + '/' + dirAct + '.webp') : null;
   const im = own || img('chibi/' + S.look + '/walk.webp');
   A.rodDrawn = act === 'fish' && !!own;
   const cx = A.fx * TS + TS / 2, by = A.fy * TS + TS - 2;

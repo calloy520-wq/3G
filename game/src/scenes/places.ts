@@ -1,3 +1,4 @@
+import { gx } from '../core/gender';
 import { timesCan } from '../core/workshop';
 import { built, buildFacility, canShip, collectTake, FACILITIES, shipPut, shipTake, shipValue, siloPut, SILO_MAX } from '../core/idle';
 import { CROPS } from '../data/crops';
@@ -80,7 +81,7 @@ export function makeShow(title: string, show: MakeShow, msg: string, back: () =>
     const got = h('div', { class: 'mk-done' }, icon(show.out), h('p', {}, msg || '做好了！'));
     sheet(title, got, [{ text: '好', cls: 'main', onClick: () => { setTimeout(back, 0); } }]);
   };
-  steps.forEach((t, i) => { if (i) timers.push(window.setTimeout(() => { if (!done) say.textContent = t; }, i * T)); });
+  steps.forEach((t, i) => { if (i) timers.push(window.setTimeout(() => { if (!done) say.textContent = gx(t); }, i * T)); });
   timers.push(window.setTimeout(finish, steps.length * T));
   sheet(title, body, [{ text: '略過', cls: 'ghost', onClick: () => { finish(); return false; } }]);
 }

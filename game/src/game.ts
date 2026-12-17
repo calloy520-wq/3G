@@ -1,3 +1,5 @@
+import { gx } from './core/gender';
+import { heroOf, POSES } from './data/looks';
 import { CROPS, type CropId } from './data/crops';
 import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
@@ -637,7 +639,7 @@ export class Game implements SideHost {
     $('money').textContent = moneyText(S.money);
     $('water').textContent = '💧' + S.water;
     $('b-seed').textContent = '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
-    const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = goal; $('goal').classList.toggle('fest', goal.startsWith('🏮'));
+    const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = gx(goal); $('goal').classList.toggle('fest', goal.startsWith('🏮'));
   }
   /* 節慶當天還沒去過攤子：上方條一直提醒（她 12-15：節慶要明顯） */
   festPending() { const f = festToday(this.S); return f && (this.S.festGo || {})[f.key] !== yearOf(this.S.day) ? f : null; }
@@ -800,7 +802,7 @@ export class Game implements SideHost {
   said(defaultWho: string, l: Line): Said {
     const who = l.who || defaultWho;
     if (who === 'narr') return { name: '', img: null, t: fill(this.S, defaultWho, l.t) };
-    if (who === 'me') return { name: this.S.name, img: ASSET_BASE + 'chibi/' + this.S.look + '/walk.webp', t: fill(this.S, defaultWho, l.t) };
+    if (who === 'me') return { name: this.S.name, img: ASSET_BASE + heroOf(this.S.look), t: fill(this.S, defaultWho, l.t) };   /* 主角說話用立繪（12-17 她要立繪回來） */
     return { name: castOf(who).name, img: ASSET_BASE + portrait(who, l.mood), t: fill(this.S, who, l.t) };
   }
   gainToast(id: string, gain: number, before: number) {
@@ -932,5 +934,5 @@ export function warmImages(look: string) {
   for (const p of ['bld/home1.webp', 'bld/coop.webp', 'bld/barn.webp', 'props/pine.webp', 'props/willow.webp', 'props/pear.webp', 'props/well.webp', 'props/sign.webp',
     'props/weed.webp', 'props/stone.webp', 'props/rock.webp', 'props/stump.webp', 'props/branch2.webp', 'props/c_sprout.webp', 'props/c_young.webp',
     'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
-    'chibi/' + look + '/walk.webp', 'chibi/' + look + '/hoe.webp', 'chibi/' + look + '/water.webp']) img(p);
+    'chibi/' + look + '/walk.webp', heroOf(look), ...['hoe', 'water'].filter((a) => POSES.has(look + '/' + a)).map((a) => 'chibi/' + look + '/' + a + '.webp')]) img(p);
 }

@@ -2,7 +2,7 @@
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
-import { LOOKS, type LookId } from '../data/looks';
+import { LOOKS, genderOf, heroOf, type LookId } from '../data/looks';
 import { DECOR } from '../data/nature';
 import { HANDCRAFTS, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA, dramaLines } from '../data/drama';
@@ -434,10 +434,12 @@ export function townMap(g: TownHost, M: { w: number; h: number; tiles: string[];
 /* ---------- 換外形（家裡的衣櫃） ---------- */
 export function wardrobe(g: Host) {
   const S = g.S, body = h('div', { class: 'looks' });
-  for (const L of LOOKS) {
+  const sx = genderOf(S.look);
+  const top = h('img', { src: ASSET_BASE + heroOf(S.look), alt: '', class: 'heropic' });   /* 立繪（12-17 她要回來） */
+  for (const L of LOOKS.filter((x) => x.g === sx)) {
     const el = h('div', { class: 'item' + (S.look === L.id ? ' on' : '') }, h('img', { src: ASSET_BASE + 'chibi/' + L.id + '/walk.webp', alt: '', class: 'look' }), L.name);
     el.onclick = () => { S.look = L.id as LookId; closeSheet(); toast('換好了！'); g.save(); };
     body.appendChild(el);
   }
-  sheet('🪞 衣櫃・換外形', body, [{ text: '關閉', cls: 'ghost' }]);
+  sheet('🪞 衣櫃・換外形', h('div', {}, top, body), [{ text: '關閉', cls: 'ghost' }]);
 }

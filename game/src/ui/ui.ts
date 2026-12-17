@@ -1,9 +1,10 @@
-/* 小工具：提示泡泡、底部彈出面板 */
+/* 小工具：提示泡泡、底部彈出面板（文字一律經過 gx：男主角時換稱呼） */
+import { gx } from '../core/gender';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function toast(text: string, ms = 2200) {
   const box = $('toasts'), el = document.createElement('div');
-  el.className = 'toast'; el.textContent = text; box.appendChild(el);
+  el.className = 'toast'; el.textContent = gx(text); box.appendChild(el);
   while (box.children.length > 3) box.firstChild!.remove();
   setTimeout(() => el.remove(), ms);
 }
@@ -18,12 +19,12 @@ export function sheet(title: string, body: string | HTMLElement, btns: SheetBtn[
   const s = $('sheet'), card = s.querySelector('.card') as HTMLElement;
   const shown = !s.hidden || s.classList.contains('hold');
   const keep = shown && title === lastTitle ? card.scrollTop : 0;
-  s.querySelector('h2')!.textContent = title;
+  s.querySelector('h2')!.textContent = gx(title);
   const b = s.querySelector('.body') as HTMLElement;
-  b.innerHTML = ''; if (typeof body === 'string') b.textContent = body; else b.appendChild(body);
+  b.innerHTML = ''; if (typeof body === 'string') b.textContent = gx(body); else b.appendChild(body);
   const bb = s.querySelector('.btns') as HTMLElement; bb.innerHTML = '';
   for (const x of btns) {
-    const el = document.createElement('button'); el.textContent = x.text; if (x.cls) el.className = x.cls;
+    const el = document.createElement('button'); el.textContent = gx(x.text); if (x.cls) el.className = x.cls;
     el.onclick = () => { if (x.onClick && x.onClick() === false) return; closeSheet(); };
     bb.appendChild(el);
   }
@@ -42,15 +43,15 @@ export const sheetOpen = () => !$('sheet').hidden;
 
 export function h(tag: string, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElement {
   const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') el.className = v; else el.setAttribute(k, v); }
-  for (const k of kids) el.append(k);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') el.className = v; else el.setAttribute(k, k === 'placeholder' || k === 'title' ? gx(v) : v); }
+  for (const k of kids) el.append(typeof k === 'string' ? gx(k) : k);
   return el;
 }
 
 /* 升級、大魚之類的好消息：金色、停久一點 */
 export function banner(text: string) {
   const box = $('toasts'), el = document.createElement('div');
-  el.className = 'toast gold'; el.textContent = text; box.appendChild(el);
+  el.className = 'toast gold'; el.textContent = gx(text); box.appendChild(el);
   while (box.children.length > 3) box.firstChild!.remove();
   setTimeout(() => el.remove(), 4200);
 }

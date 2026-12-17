@@ -1,5 +1,6 @@
 /* 對話框：立繪＋名字＋一句話，點一下換下一句；選擇題用按鈕。 */
 export interface Said { name: string; img: string | null; t: string; }
+import { gx } from '../core/gender';
 const $ = (id: string) => document.getElementById(id)!;
 let busy = false;
 export const talking = () => busy;
@@ -10,7 +11,7 @@ function show(s: Said) {
   if (s.img) { por.src = s.img; por.hidden = false; } else por.hidden = true;
   (box.querySelector('.nm') as HTMLElement).textContent = s.name;
   (box.querySelector('.nm') as HTMLElement).hidden = !s.name;
-  (box.querySelector('.tx') as HTMLElement).textContent = s.t;
+  (box.querySelector('.tx') as HTMLElement).textContent = gx(s.t);
   (box.querySelector('.opts') as HTMLElement).innerHTML = '';
 }
 function hide() { $('talk').hidden = true; busy = false; }
@@ -33,7 +34,7 @@ export function ask(prompt: Said, opts: string[], pick: (i: number) => void) {
   const box = $('talk'), o = box.querySelector('.opts') as HTMLElement;
   box.onclick = null;
   opts.forEach((t, i) => {
-    const b = document.createElement('button'); b.textContent = t;
+    const b = document.createElement('button'); b.textContent = gx(t);
     b.onclick = (e) => { e.stopPropagation(); hide(); pick(i); };
     o.appendChild(b);
   });
