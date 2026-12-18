@@ -117,19 +117,26 @@ export function pickFish(S: GameState, water: Water, manual: boolean): FishDef {
   for (const f of pool) { r -= wt(f); if (r <= 0) return f; }
   return pool[0];
 }
-export const autoCatch = (S: GameState, f: FishDef) => !f.boss && Math.random() < Math.max(0.35, Math.min(0.97, 0.78 + skillLv(S, 'fish') * 0.025 + (Math.max(1, toolLv(S, 'rod')) - 1) * 0.04 - (f.diff - 1) * 0.3));
+/* 釣竿越好越不會跑（她 12-18：玉釣竿跑走太多）。玉竿：大魚也頂多跑 1 成 */
+const ROD_HOLD = [0, 0, 0.06, 0.12, 0.3], ROD_FLOOR = [0.35, 0.35, 0.45, 0.6, 0.9];
+export const autoCatchOdds = (S: GameState, f: FishDef) => { const rl = Math.max(1, toolLv(S, 'rod')); return Math.max(ROD_FLOOR[rl], Math.min(0.98, 0.78 + skillLv(S, 'fish') * 0.025 + ROD_HOLD[rl] - (f.diff - 1) * 0.3)); };
+export const autoCatch = (S: GameState, f: FishDef) => !f.boss && Math.random() < autoCatchOdds(S, f);
+/* 一竿兩條（她 12-18）：玉釣竿 35% 一次釣起兩條同樣的魚（傳說、神獸、胖鴨不算） */
+export const DOUBLE_ODDS = 0.35;
+export const canDouble = (S: GameState, f: FishDef) => toolLv(S, 'rod') >= 4 && !f.boss && !f.legend && !f.duck;
 export const castCost = (S: GameState) => (skillLv(S, 'fish') >= 5 ? 1 : 2);
 export function castLine(S: GameState): boolean { return spend(S, castCost(S)); }
-export function landFish(S: GameState, f: FishDef, auto: boolean): { msg: string; big: boolean; banner: string | null; legend?: { k: string; name: string; drop: string; got: string } } {
+export function landFish(S: GameState, f: FishDef, auto: boolean, rand: () => number = Math.random): { msg: string; big: boolean; banner: string | null; legend?: { k: string; name: string; drop: string; got: string } } {
   if (f.boss) {   /* 神獸不帶走，留下寶物 */
     addItem(S, f.boss.drop, 1); addStat(S, 'fish'); legendGot(S, f.k);
     return { msg: f.boss.got + '（得到' + GOODS[f.boss.drop].name + '，' + GOODS[f.boss.drop].sell + ' 文）', big: true, banner: gainXp(S, 'fish', 40), legend: { k: f.k, name: f.boss.name, drop: f.boss.drop, got: f.boss.got } };
   }
-  addItem(S, f.k, 1); addStat(S, 'fish');
+  const two = canDouble(S, f) && rand() < DOUBLE_ODDS;
+  addItem(S, f.k, two ? 2 : 1); addStat(S, 'fish', two ? 2 : 1);
   const d = Math.pow(f.diff, 1.3), banner = gainXp(S, 'fish', Math.max(1, Math.round((3 + Math.round(d * 4)) * (auto ? 0.5 : 1))));
   const g = GOODS[f.k];
   if (f.legend) addStat(S, 'legend');
-  return { msg: f.legend ? '🐉 傳說之魚！釣到了龍鬚鯉！' : f.duck ? '🦆 釣到一隻胖鴨？！' : (g.sell >= 300 ? '✨ 大魚上鉤！' : '釣到 ') + g.name + '（' + g.sell + ' 文）', big: g.sell >= 300 || !!f.legend, banner };
+  return { msg: f.legend ? '🐉 傳說之魚！釣到了龍鬚鯉！' : f.duck ? '🦆 釣到一隻胖鴨？！' : (two ? '🎣🎣 一竿兩條！' : '') + (g.sell >= 300 ? '✨ 大魚上鉤！' : '釣到 ') + g.name + (two ? ' ×2' : '') + '（' + g.sell + ' 文' + (two ? '／條' : '') + '）', big: g.sell >= 300 || !!f.legend, banner };
 }
 /* 牽手一起釣（她 12-17）：牽著的每個人有 25% 也釣到一條普通的魚（不會是傳說魚、胖鴨），給一點小加成不搶風頭 */
 export function handFish(S: GameState, names: string[], water: Water, rand: () => number = Math.random): string {

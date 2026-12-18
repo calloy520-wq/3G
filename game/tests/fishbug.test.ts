@@ -91,3 +91,20 @@ describe('釣魚告示牌（12-18）', () => {
     for (const b of BUGS) if (b.legend) expect(b.legend.rumor.length).toBeGreaterThan(20);
   });
 });
+
+describe('玉釣竿（她 12-18：跑走太多、要能一次兩條）', () => {
+  it('玉竿自動釣：難魚也至少九成；鐵竿以下照舊', async () => {
+    const { autoCatchOdds } = await import('../src/core/craft');
+    const S = newGame('a', 'player', 1); const hard = { k: 'lobster', seasons: [0], w: 1, diff: 2.2 };
+    S.tools.rod = 4; expect(autoCatchOdds(S, hard)).toBeGreaterThanOrEqual(0.9);
+    S.tools.rod = 1; expect(autoCatchOdds(S, hard)).toBeLessThan(0.6);
+  });
+  it('玉竿一竿兩條：普通魚 ×2，傳說不會', async () => {
+    const S = newGame('a', 'player', 1); S.tools.rod = 4;
+    const f = { k: 'fish_crucian', seasons: [0], w: 1, diff: 0.55 };
+    const r = landFish(S, f, true, () => 0); expect(S.bag.fish_crucian).toBe(2); expect(r.msg).toContain('一竿兩條');
+    landFish(S, f, true, () => 0.9); expect(S.bag.fish_crucian).toBe(3);
+    landFish(S, { k: 'fish_dragon', seasons: [0], w: 1, diff: 2.2, legend: true }, true, () => 0); expect(S.bag.fish_dragon).toBe(1);
+    S.tools.rod = 3; landFish(S, f, true, () => 0); expect(S.bag.fish_crucian).toBe(4);
+  });
+});
