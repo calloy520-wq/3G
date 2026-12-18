@@ -5,11 +5,11 @@ import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
 import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME, TOOL_TIER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
-import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { animalSound, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, netR } from './core/craft';
-import { addStat } from './core/skills';
+import { addStat, takeUps } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
@@ -581,9 +581,9 @@ export class Game implements SideHost {
       if (!this.job) return;
       const k = y * this.M.w + x, p = this.S.plots[k], ripe = isRipe(p), empty = !p.crop;
       if (empty && !this.autoSeed()) { setTimeout(() => this.nextJob(), 0); return; }
-      const r = actOn(this.S, x, y);
+      const w0 = this.S.water, r = actOn(this.S, x, y);
       if (!r.ok) { this.stopJob(r.msg || '做不下去了'); this.updateHud(); return; }
-      if (ripe) this.job.harvested++; else if (empty) this.job.sown++; else { this.job.watered++; this.anim('water', 300); }
+      if (ripe) this.job.harvested++; else if (empty) this.job.sown++; else { this.job.watered += Math.max(1, w0 - this.S.water); this.anim('water', 300); }   /* 升級水壺一次澆好幾格，照實際用掉的水算 */
       this.helpHand(x, y);
       if (r.banner) banner(r.banner);
       this.updateHud();
@@ -690,6 +690,7 @@ export class Game implements SideHost {
   updateHud(fromFrame = false) {
     if (!fromFrame) this.saveSoon();
     const S = this.S, w = weatherOf(S.day);
+    const ups = takeUps(); if (ups.length) { for (const u of ups) banner(u); S.maxEnergy = Math.max(S.maxEnergy, maxEnergy(S)); }   /* 技能升級橫幅（經商、巧藝等也會跳）；農耕 5、10 級體力上限當場跟上 */
     const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];

@@ -169,7 +169,7 @@ export const SPRING_COST: Record<number, { stone: number; wood: number; pick: nu
 export const SPRING_NAME = ['冒著熱氣的石縫', '露天溫泉', '竹籬溫泉', '大溫泉', '溫泉庭院', '溫泉山莊'];
 export function springNeed(S: GameState): string {
   const c = SPRING_COST[(S.spring || 0) + 1]; if (!c) return '';
-  const parts = ['石料 ' + (S.bag.stone || 0) + '／' + c.stone, '木料 ' + (S.bag.wood || 0) + '／' + c.wood, '十字鎬 ' + (c.pick > 1 ? c.pick + ' 級' : '')];
+  const parts = ['石料 ' + (S.bag.stone || 0) + '／' + c.stone, '木料 ' + (S.bag.wood || 0) + '／' + c.wood, toolLv(S, 'pick') >= c.pick ? '十字鎬 ✓' : '十字鎬要' + (c.pick > 1 ? '升到 ' + c.pick + ' 級' : '先拿到')];
   if (c.bag) for (const k of Object.keys(c.bag)) parts.push(GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k]);
   if (c.money) parts.push(c.money + ' 文');
   return parts.join('、');

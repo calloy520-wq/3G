@@ -92,7 +92,8 @@ export const animalSound = (a: Animal) => pick(ANIMAL_SOUND[talkKind(a)][LOVE_TI
 /* 有沒有東西吃：今天餵過，或蓋了自動飼料槽而且草料倉／桑葉格有存糧（晚上會自己吃）。
    她 12-18 回報：飼料槽放了料，點動物還說牠盯著空飼料槽（自動飼料槽要到晚上才餵，白天 fed 還是 false） */
 export const feederStock = (S: GameState, kind: AnimalKind) => (S.builds?.feeder ? (FOOD_OF(kind) === 'grass' ? S.silo || 0 : S.leafSilo || 0) : 0);
-export const hasFeed = (S: GameState, a: Animal) => a.fed || !!ANIMALS[a.kind].nofeed || feederStock(S, a.kind) > 0;
+/* 存糧不夠全部吃時，照晚上自動餵的順序（feederNight）算：排得到的才不算餓 */
+export const hasFeed = (S: GameState, a: Animal) => a.fed || !!ANIMALS[a.kind].nofeed || S.animals.filter((x) => !x.fed && !ANIMALS[x.kind].nofeed && FOOD_OF(x.kind) === FOOD_OF(a.kind)).indexOf(a) < feederStock(S, a.kind);
 /* 摸摸、收產物：回傳要顯示的話（她 12-18：各種動物各自的反應，擠奶、剪毛、拱香菇…，親的會撒嬌、生疏的會躲） */
 export function touchAnimal(S: GameState, a: Animal): string {
   const d = ANIMALS[a.kind], tier = LOVE_TIER(a.love);

@@ -73,7 +73,7 @@ function spreadTool(S: GameState, tool: 'hoe' | 'can', x: number, y: number) {
     if (!isField(qx, qy)) continue;
     const k = idx(qx, qy), p = S.plots[k]; if (!p || S.debris[k]) continue;
     if (tool === 'hoe' && !p.till) p.till = true;
-    if (tool === 'can' && p.till && p.crop && !p.wet && S.water > 0) { p.wet = true; S.water--; }
+    if (tool === 'can' && p.till && p.crop && !p.wet && !isRipe(p) && S.water > 0) { p.wet = true; S.water--; }
   }
 }
 export function growText(p: Plot): string {

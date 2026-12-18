@@ -49,7 +49,10 @@ export function h(tag: string, attrs: Record<string, string> = {}, ...kids: (Nod
 }
 
 /* 升級、大魚之類的好消息：金色、停久一點 */
+/* 同一句 6 秒內只跳一次（技能升級：動作那邊自己跳、畫面排隊那邊也會跳） */
+const recent = new Map<string, number>();
 export function banner(text: string) {
+  const now = Date.now(); if ((recent.get(text) || 0) > now - 6000) return; recent.set(text, now);
   const box = $('toasts'), el = document.createElement('div');
   el.className = 'toast gold'; el.textContent = gx(text); box.appendChild(el);
   while (box.children.length > 3) box.firstChild!.remove();

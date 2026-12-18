@@ -8,6 +8,7 @@ import { addAff, npc } from './people';
 import type { GameState } from './state';
 import type { StoryEv } from './story';
 import { addRep } from './town';
+import { isRipe } from './farm';
 
 interface Need { items: [string, number][]; money?: number; mine?: number; rep?: number; aff?: [string, number]; }
 interface Chap { key: string; title: string; need: (S: GameState) => Need; goal: string; reward: (S: GameState) => string; wait: number; }
@@ -90,7 +91,7 @@ function log(S: GameState, t: string) { S.storyLog = (S.storyLog || []).concat([
 /* 第九章修好水渠：每天早上田裡一半的格子自動澆好 */
 export function canalMorning(S: GameState): string[] {
   if (!S.story.canal) return [];
-  const ks = Object.keys(S.plots).map(Number).filter((k) => S.plots[k].crop && !S.plots[k].wet);
+  const ks = Object.keys(S.plots).map(Number).filter((k) => S.plots[k].crop && !S.plots[k].wet && !isRipe(S.plots[k]));   /* 熟了的不用澆（12-18：原本一半水澆到能收的田上） */
   ks.slice(0, Math.ceil(ks.length / 2)).forEach((k) => { S.plots[k].wet = true; });
   return ks.length ? ['💧 水渠的水流進田裡，澆好了 ' + Math.ceil(ks.length / 2) + ' 格。'] : [];
 }
