@@ -36,4 +36,24 @@ describe('後山礦坑', () => {
     const k2 = Object.keys(n.dirt!).map(Number).find((x) => x !== n.ladder)!; const e1 = T.energy;
     const r2 = digDirt(T, k2, 0.9, 0); expect(r2.fell).toBe(true); expect(n.open).toBe(true); expect(n.ladder).toBe(k2); expect(T.energy).toBe(e1 - 1);
   });
+  it('挖到過的梯子永久保留：隔天再來梯子在同一格、直接露出來；石頭寶箱照舊重生', () => {
+    const S = G(); enterFloor(S, 6, buildMine(6, 10)); const m = S.mine!, k = m.ladder;
+    expect(m.open).toBe(false);
+    if (m.dirt?.[k]) { delete m.dirt[k]; m.deb[k] = 'stone'; }
+    mineRock(S, k); expect(S.mine!.stairs![6]).toBe(k);
+    for (const d of [11, 12, 40]) {
+      S.day = d; const M = buildMine(6, d); enterFloor(S, 6, M); const n = S.mine!;
+      expect(n.ladder).toBe(k); expect(n.open).toBe(true); expect(canDescend(S)).toBe('');
+      expect(n.deb[k]).toBeUndefined(); expect(n.dirt?.[k]).toBeUndefined(); expect(M.tiles[k]).toBe('m'); expect(n.chest).not.toBe(k);
+      expect(Object.keys(n.deb).length).toBeGreaterThan(5);
+    }
+    enterFloor(S, 7, buildMine(7, 40)); expect(S.mine!.open).toBe(false); expect(S.mine!.stairs![6]).toBe(k);
+  });
+  it('挖穿的洞也算；舊存檔（沒有 stairs）照常能玩，當下已開的梯子會記起來', () => {
+    const T = G(); T.tools.hoe = 3; enterFloor(T, 4, buildMine(4, 10)); const n = T.mine!; n.open = false;
+    const k2 = Object.keys(n.dirt!).map(Number).find((x) => x !== n.ladder)!;
+    digDirt(T, k2, 0.9, 0); expect(T.mine!.stairs![4]).toBe(k2);
+    const O = G(); enterFloor(O, 2, buildMine(2, 10)); const o = O.mine!; delete o.stairs; o.open = true;
+    enterFloor(O, 3, buildMine(3, 10)); expect(O.mine!.stairs![2]).toBe(o.ladder);
+  });
 });
