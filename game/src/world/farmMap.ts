@@ -16,6 +16,7 @@ export const SPRING_LOT = { x0: 31, y0: 15, x1: 39, y1: 20 };
 /* 院子不能放擺設、不長雜物的預留地：房子、溫泉、南田（含籬笆）、東牧區三棟和門口 */
 export function reservedLot(x: number, y: number): boolean {
   if (inHomeLot(x, y) || inSpringLot(x, y)) return true;
+  { const R = springRect(SPRING_MAX); if (x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1) return true; }   /* 溫泉 4、5 級往西長（12-18 她問擴充預留都要禁止放） */
   if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
   if (inLot(COOP_LOT, x, y) || inLot(BARN_LOT, x, y)) return true;   /* 雞舍、大穀倉升到最大的那塊地和門口 */
   return EAST_BLD.some(({ B }) => x >= B.x && x < B.x + B.w && y >= B.y && y <= B.y + B.h);

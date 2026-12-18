@@ -42,3 +42,12 @@ describe('蠶房搬到家和雞舍中間', () => {
     expect(M.animals[0].kind).toBe('silkworm'); expect(M.builds.silkroom).toBe(1);
   });
 });
+
+describe('所有擴建的最大範圍都不能放擺設（12-18 她問）', () => {
+  it('房子 5 級、雞舍 3 級、大穀倉 3 級、溫泉 5 級、蠶房：整塊加門口那排都是預留地', async () => {
+    const { springRect, SPRING_MAX } = await import('../src/world/farmMap');
+    const rects = [houseRect(5), coopRect(3), barnRect(3), SILKROOM].map((B) => ({ x0: B.x, y0: B.y, x1: B.x + B.w - 1, y1: B.y + B.h }));
+    for (let lv = 0; lv <= SPRING_MAX; lv++) rects.push(springRect(lv));
+    for (const R of rects) for (let y = R.y0; y <= R.y1; y++) for (let x = R.x0; x <= R.x1; x++) expect(reservedLot(x, y), x + ',' + y).toBe(true);
+  });
+});
