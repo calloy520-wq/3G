@@ -236,7 +236,8 @@ export interface Scene {
   pens?: { x0: number; x1: number; label: string; off?: boolean }[];  /* 大穀倉牆上的「牛欄／羊欄／豬欄」牌子 */
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
-  flag?: { x: number; y: number; t: string } | null;           /* 節慶攤上方跳動的大燈籠＋字 */
+  flag?: { x: number; y: number; t: string } | null;
+  treeTags?: { x: number; y: number; t: string; c: string }[];  /* 果樹腳下的小牌：當季／兩天一顆／靠什麼每天結（她 12-18 問果樹旁有沒有提示） */           /* 節慶攤上方跳動的大燈籠＋字 */
   dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
   ghost?: { x: number; y: number; w: number; h: number; ok: boolean; img?: string; sc?: number; ic?: string; furn?: Furn } | null;  /* 擺東西前的半透明預覽（綠能放、紅不能放） */
 }
@@ -310,6 +311,11 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   }
   boards.forEach((f) => f());
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
+  if (SC.treeTags) { ctx.textAlign = 'center'; ctx.font = 'bold 11px sans-serif';
+    for (const g of SC.treeTags) { const cx = g.x * TS + TS / 2, cy = g.y * TS + TS + 2, w = ctx.measureText(g.t).width + 10;
+      ctx.fillStyle = 'rgba(255,250,236,.92)'; ctx.strokeStyle = g.c; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy, w, 16, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = g.c; ctx.fillText(g.t, cx, cy + 12); }
+    ctx.textAlign = 'left'; ctx.lineWidth = 1; }
   if (SC.flag) {
     const fx = SC.flag.x * TS, fy = SC.flag.y * TS - TS * 2.6 + Math.sin(now * 4) * 5;
     ctx.textAlign = 'center'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('🏮', fx, fy);

@@ -54,7 +54,7 @@ import { signText, wildSign } from './scenes/wildsign';
 import { legendFx } from './scenes/legendfx';
 import * as T from './scenes/town';
 import * as OR from './scenes/orchard';
-import { harvestTree, treeAt, westHere } from './core/orchard';
+import { harvestTree, treeAt, treeTag, westHere } from './core/orchard';
 import { orchardProp } from './render/orchardArt';
 import { TREE_SPOTS, WEST_AT } from './data/orchard';
 import { tailor } from './scenes/tailor';
@@ -864,7 +864,10 @@ export class Game implements SideHost {
       if (S.mine.open && S.mine.ladder >= 0 && !S.mine.deb[S.mine.ladder] && !S.mine.dirt?.[S.mine.ladder]) props.push({ img: 'props/mine_ladder.webp', x: S.mine.ladder % W, y: Math.floor(S.mine.ladder / W), sc: 1, ic: '🪜', flat: true });
       if (S.mine.chest >= 0 && !S.mine.got) props.push({ img: 'props/i_chest.webp', x: S.mine.chest % W, y: Math.floor(S.mine.chest / W), sc: 1, ic: '📦' });
     }
-    if (M.id === 'farm' && S.builds.orchard) for (const [x, y] of TREE_SPOTS) { const tr = treeAt(S, y * M.w + x); if (tr) props.push(orchardProp(tr, S.day, x, y)); }
+    SC.treeTags = undefined;
+    if (M.id === 'farm' && S.builds.orchard) { const tags: { x: number; y: number; t: string; c: string }[] = [];
+      for (const [x, y] of TREE_SPOTS) { const tr = treeAt(S, y * M.w + x); if (!tr) continue; props.push(orchardProp(tr, S.day, x, y)); const g = treeTag(S, tr, y * M.w + x); if (g) tags.push({ x, y, ...g }); }
+      SC.treeTags = tags; }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }

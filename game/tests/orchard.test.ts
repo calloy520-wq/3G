@@ -3,7 +3,7 @@ import { migrate, newGame } from '../src/core/state';
 import { buildFacility } from '../src/core/idle';
 import { nextDay } from '../src/core/day';
 import { cook, eat } from '../src/core/craft';
-import { brew, digTree, fertAll, fertTree, harvestTree, kegCap, offBoost, orch, plantTree, seedSaplings, takeWine, treeAt, westBuy, westPrice, westSell } from '../src/core/orchard';
+import { brew, digTree, fertAll, fertTree, harvestTree, kegCap, offBoost, orch, treeTag, plantTree, seedSaplings, takeWine, treeAt, westBuy, westPrice, westSell } from '../src/core/orchard';
 import { CELLAR, FRUITS, GREENHOUSE, ORCHARD_BRIDGES, TREE_SPOTS, WINES, westDay, WEST_AT, WEST_GOODS } from '../src/data/orchard';
 import { GOODS } from '../src/data/goods';
 import { HOME_DISHES, MAT_CRAFTS } from '../src/data/recipes';
@@ -77,6 +77,9 @@ describe('果園', () => {
     const M = buildFarm(S.houseLv, S.builds); expect(M.buildings.some((b) => b.id === 'greenhouse')).toBe(true);
     expect(M.bldAt[GREENHOUSE.front.y * M.w + GREENHOUSE.front.x]).toBeFalsy();
     const S0 = rich(); expect(buildFacility(S0, 'greenhouse')).toBeTruthy();
+    /* 樹腳下的小牌 */
+    expect(treeTag(S, t, k)!.t).toBe('🏡溫室・每天'); S.builds.greenhouse = 0; t.fed = undefined; expect(treeTag(S, t, k)!.t).toBe('不當季・兩天一顆');
+    t.fruit = 1; expect(treeTag(S, t, k)).toBeNull();
   });
   it('新橋從田區直通果園；種子鋪五種樹苗都賣', () => {
     const S = rich(); expect(seedSaplings(S)).toEqual([]); buildFacility(S, 'orchard');
