@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { newGame, migrate } from '../src/core/state';
 import { GUIDES, guideDone, guideToday } from '../src/core/guide';
 import { buildFacility } from '../src/core/idle';
-import { buildFarm, idx } from '../src/world/farmMap';
+import { buildFarm, FARM_POSTS, idx, reservedLot } from '../src/world/farmMap';
 import { buildVillage, PLAZA_SIGN } from '../src/world/villageMap';
 import { ORCHARD_SIGN, westDay } from '../src/data/orchard';
 import { orchardBusy } from '../src/core/orchard';
+import { buildBeach, buildHill } from '../src/world/wildMaps';
 
 /* 12-18 她：新功能用劇情帶，角色上門講兩句，詳細的放立牌 */
 const meet = (S: ReturnType<typeof newGame>, ...ids: string[]) => { for (const id of ids) { S.npc[id] = S.npc[id] || ({ aff: 0 } as never); S.npc[id].met = true; } };
@@ -41,5 +42,17 @@ describe('新功能引導', () => {
     expect(orchardBusy(ORCHARD_SIGN.x, ORCHARD_SIGN.y)).toBe(true);
     const S = newGame('a', 'player', 3); S.builds.orchard = 1; S.decor.push({ k: 'bench', m: 'farm', x: ORCHARD_SIGN.x, y: ORCHARD_SIGN.y } as never);
     const T = migrate(JSON.parse(JSON.stringify(S))); expect(T.decor.some((d) => d.x === ORCHARD_SIGN.x && d.y === ORCHARD_SIGN.y && d.m === 'farm')).toBe(false);
+  });
+  it('後山、海邊入口的說明牌：分類面板、牌子一直顯示字', () => {
+    const H = buildHill(), B = buildBeach();
+    expect(H.signs[11 * H.w + 3]).toBe('@hill'); expect(H.posts?.[11 * H.w + 3]?.[0]).toContain('後山說明');
+    expect(B.signs[10 * B.w + 3]).toBe('@beach'); expect(B.posts?.[10 * B.w + 3]?.[0]).toContain('海邊說明');
+  });
+  it('農場指路牌：家門口路旁、往後山岔路口都有，一直顯示字；擺設雜物不壓在上面；路還走得通', () => {
+    const F = buildFarm(1, {});
+    for (const P of Object.values(FARM_POSTS)) { const k = idx(P.x, P.y); expect(F.tiles[k]).toBe('n'); expect(F.posts?.[k]?.join('')).toContain('後山'); expect(reservedLot(P.x, P.y)).toBe(true); }
+    const S = newGame('a', 'player', 3); const k = idx(FARM_POSTS.home.x, FARM_POSTS.home.y); S.debris[k] = 'branch'; S.decor.push({ k: 'bench', m: 'farm', x: FARM_POSTS.east.x, y: FARM_POSTS.east.y } as never);
+    const T = migrate(JSON.parse(JSON.stringify(S))); expect(T.debris[k]).toBeUndefined(); expect(T.decor.some((d) => d.m === 'farm' && d.x === FARM_POSTS.east.x && d.y === FARM_POSTS.east.y)).toBe(false);
+    expect(buildFarm(1, { orchard: 1 }).posts?.[k]?.join('')).toContain('果園');
   });
 });

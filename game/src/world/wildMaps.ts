@@ -10,7 +10,7 @@ import type { MapData, Warp } from './types';
 export const LAKE_SIGN = { x: 25, y: 12 }, SEA_SIGN = { x: 15, y: 16 };
 export const FALL = { x0: 20, x1: 32, y0: 1, y1: 5 };   /* 瀑布岩壁 */
 export function buildHill(): MapData {
-  const W = 34, H = 24, t: string[] = [], signs: Record<number, string> = {}, warps: Record<number, Warp> = {}, r = rng(4242);
+  const W = 34, H = 24, t: string[] = [], signs: Record<number, string> = {}, posts: Record<number, string[]> = {}, warps: Record<number, Warp> = {}, r = rng(4242);
   const set = (x: number, y: number, v: string) => { t[y * W + x] = v; }, get = (x: number, y: number) => t[y * W + x];
   let x: number, y: number;
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) set(x, y, (x === 0 || y === 0 || x === W - 1 || y === H - 1) ? 't' : 'g');
@@ -27,18 +27,18 @@ export function buildHill(): MapData {
   warps[12 * W] = { to: 'farm', x: 58, y: 21, name: '自家農場' }; warps[13 * W] = { to: 'farm', x: 58, y: 22, name: '自家農場' };
   for (const [px, py] of [[4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2], [17, 2]]) set(px, py, 'I');
   for (const [px, py] of [[4, 8], [9, 7], [12, 16], [5, 18], [9, 20], [14, 10], [27, 16], [31, 12], [14, 21], [24, 21]]) set(px, py, 'Y');
-  set(3, 11, 'n'); signs[11 * W + 3] = '後山：西北角石壁上有礦坑洞口（一層層往下挖，越深礦越好；鬆土用鋤頭挖）；北邊石壁有礦脈（十字鎬）、陶土坑；林子裡有藥草、竹叢（斧頭）、蜂巢（捕蟲網）、桑樹、野莓、栗子樹、野花；東北角大瀑布：潭邊有蘆葦、可以釣魚（瀑布潭才有的香魚），左岸山泉石盆每天接山泉水（偶爾撿到水晶），右岸濕岩上夏秋長石耳。樹枝石頭每天會重新長。\n大石：銅礦 34%、煤炭 25%、鐵礦 20%、玉石 6%；小石頭：銅礦 20%、煤炭 15%、鐵礦 5%';
-  set(LAKE_SIGN.x, LAKE_SIGN.y, 'n'); signs[LAKE_SIGN.y * W + LAKE_SIGN.x] = '@lake';   /* 12-18 潭邊告示牌 */
+  set(3, 11, 'n'); signs[11 * W + 3] = '@hill'; posts[11 * W + 3] = ['📋 後山說明（點我）'];   /* 12-18 她：說明不夠明白→分類面板（scenes/guidesign.ts），牌子一直顯示字 */
+  set(LAKE_SIGN.x, LAKE_SIGN.y, 'n'); signs[LAKE_SIGN.y * W + LAKE_SIGN.x] = '@lake'; posts[LAKE_SIGN.y * W + LAKE_SIGN.x] = ['🎣 這裡釣什麼（點我）'];   /* 12-18 潭邊告示牌 */
   const spots: Record<number, string> = {};
   for (const [k, sx, sy] of HILL_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (get(x, y) === 'g' && r() < 0.17 && !(x < 4 && y > 9 && y < 16) && !(x >= 17 && y <= 14)) set(x, y, r() < 0.2 ? 'y' : 't');
   set(2, 2, 'g'); set(2, 3, 'g'); set(2, 1, 'E'); warps[1 * W + 2] = { to: 'mine', x: 0, y: 0, name: '礦坑' };   /* 西北角石壁的礦坑洞口（12-16），洞口前清空 */
-  return { id: 'hill', name: '後山', w: W, h: H, tiles: t, signs, warps, buildings: [], homes: [], bldAt: {}, spots, outdoor: true, entry: { x: 1, y: 12 } };
+  return { id: 'hill', name: '後山', w: W, h: H, tiles: t, signs, posts, warps, buildings: [], homes: [], bldAt: {}, spots, outdoor: true, entry: { x: 1, y: 12 } };
 }
 
 /* 海邊 36×24（從鎮上東邊出去）：上面草地、中間沙灘 a、下面大海 w；曬鹽池、潮池是採集點 Z */
 export function buildBeach(): MapData {
-  const W = 36, H = 24, t: string[] = [], signs: Record<number, string> = {}, warps: Record<number, Warp> = {}, r = rng(5151);
+  const W = 36, H = 24, t: string[] = [], signs: Record<number, string> = {}, posts: Record<number, string[]> = {}, warps: Record<number, Warp> = {}, r = rng(5151);
   const set = (x: number, y: number, v: string) => { t[y * W + x] = v; };
   let x: number, y: number;
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) set(x, y, y <= 6 ? 'g' : y <= 16 ? 'a' : 'w');
@@ -47,11 +47,11 @@ export function buildBeach(): MapData {
   for (x = 1; x <= 8; x++) set(x, 11, 'p');
   set(0, 11, 'E'); warps[11 * W] = { to: 'village', x: 56, y: 12, name: '桃源鎮' };
   for (x = 2; x < W - 1; x++) if (r() < 0.12) set(x, 1 + Math.floor(r() * 3), 't');
-  set(3, 10, 'n'); signs[10 * W + 3] = '海邊：曬鹽池倒海水、隔天收鹽；沙灘每天會沖上貝殼、海帶、海星，偶爾有珊瑚；潮池用捕蟲網撈螃蟹蝦子；有釣竿就能海釣';
-  set(SEA_SIGN.x, SEA_SIGN.y, 'n'); signs[SEA_SIGN.y * W + SEA_SIGN.x] = '@sea';   /* 12-18 海邊釣魚告示牌 */
+  set(3, 10, 'n'); signs[10 * W + 3] = '@beach'; posts[10 * W + 3] = ['📋 海邊說明（點我）'];
+  set(SEA_SIGN.x, SEA_SIGN.y, 'n'); signs[SEA_SIGN.y * W + SEA_SIGN.x] = '@sea'; posts[SEA_SIGN.y * W + SEA_SIGN.x] = ['🎣 這裡釣什麼（點我）'];   /* 12-18 海邊釣魚告示牌 */
   const spots: Record<number, string> = {};
   for (const [k, sx, sy] of BEACH_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   const deco: Record<number, number> = {}, decoList = BEACH_DECO.slice();
   decoList.forEach((d, i) => { deco[d.y * W + d.x] = i; set(d.x, d.y, 'o'); });
-  return { id: 'beach', name: '海邊', w: W, h: H, tiles: t, signs, warps, buildings: [], homes: [], bldAt: {}, spots, deco, decoList, outdoor: true, entry: { x: 1, y: 11 } };
+  return { id: 'beach', name: '海邊', w: W, h: H, tiles: t, signs, posts, warps, buildings: [], homes: [], bldAt: {}, spots, deco, decoList, outdoor: true, entry: { x: 1, y: 11 } };
 }

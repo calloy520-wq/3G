@@ -5,6 +5,8 @@ import type { GameState } from '../core/state';
 import { FRUITS, FRUIT_IDS, KEGS, KEGS2, TREE_DAYS, WINES, westDay } from '../data/orchard';
 import { GOODS } from '../data/goods';
 import { h, sheet } from '../ui/ui';
+import { GATHER, ORE_ODDS } from '../data/nature';
+import { seasonOf } from '../core/calendar';
 
 const ul = (items: string[]) => h('ul', { style: 'padding-left:18px;margin:4px 0' }, ...items.map((t) => h('li', {}, t)));
 
@@ -34,9 +36,37 @@ function orchard(S: GameState) {
   ), [{ text: '好', cls: 'ghost' }]);
 }
 
+
+/* 後山、海邊入口的說明牌（她 12-18：後山海邊的訊息不夠明白）：分類寫，採集點標這季有沒有 */
+function spot(S: GameState, k: string): string {
+  const g = GATHER[k], now = g.seasons.includes(seasonOf(S.day));
+  return g.ic + ' ' + g.name + '→' + (GOODS[g.give]?.name || g.give) + (g.toolName ? '（' + g.toolName + '）' : '') + (g.seasons.length === 4 ? '' : now ? '・這季有' : '・' + g.seasons.map((x) => SEASONS[x]).join('') + '天才有');
+}
+const odds = (k: string) => ORE_ODDS[k].map(([o, p]) => (GOODS[o]?.name || o) + ' ' + p + '%').join('、');
+function hill(S: GameState) {
+  sheet('📋 後山說明', h('div', {},
+    h('h3', {}, '⛏ 礦坑'), ul(['西北角石壁上的洞口（往左上走）。共 5 層，越深礦越好。', '鬆土用鋤頭挖，偶爾挖到古物；第 5 層有地下暗河能釣魚。']),
+    h('h3', {}, '🪨 礦石、石料（十字鎬）'), ul(['北邊石壁的礦脈直接敲出礦石。', '大石頭：' + odds('rock') + '。', '小石頭：' + odds('stone') + '。', spot(S, 'clay')]),
+    h('h3', {}, '🪓 木料'), ul(['樹枝撿起來、樹樁用斧頭砍。', spot(S, 'bamboo'), '樹枝石頭每天會重新長。']),
+    h('h3', {}, '🌿 採集'), ul(['mulberry', 'berry', 'chestnut', 'wildflower', 'reed', 'hive'].map((k) => spot(S, k)).concat(['藥草（地上的小草藥，直接採）'])),
+    h('h3', {}, '🌊 東北角瀑布'), ul(['潭邊釣魚（有瀑布潭才有的香魚），潭邊另一塊牌子寫這季釣得到什麼。', spot(S, 'spring') + '，偶爾撿到水晶。', spot(S, 'stoneear')]),
+    h('h3', {}, '🦋 抓蟲'), ul(['草地上看到蟲，用捕蟲網撲。'])
+  ), [{ text: '好', cls: 'ghost' }]);
+}
+function beach(S: GameState) {
+  sheet('📋 海邊說明', h('div', {},
+    h('h3', {}, '🧂 曬鹽'), ul(['曬鹽池點一下倒海水，隔天來收鹽。']),
+    h('h3', {}, '🐚 沙灘撿東西'), ul(['每天會沖上貝殼、海帶、海星，偶爾有珊瑚，點一下就撿。']),
+    h('h3', {}, '🌴 採集'), ul([spot(S, 'palm'), spot(S, 'pool') + '，也會撈到蝦子']),
+    h('h3', {}, '🎣 海釣'), ul(['有釣竿就能在海邊釣，海裡的魚跟河裡不一樣。', '沙灘上另一塊牌子寫這季釣得到什麼、抓得到什麼。'])
+  ), [{ text: '好', cls: 'ghost' }]);
+}
+
 /* 是功能立牌就開面板、回 true；不是就回 false 讓原本的告示牌處理 */
 export function guideSign(S: GameState, sign: string): boolean {
   if (sign === '@plaza') { plaza(S); return true; }
   if (sign === '@orchard') { orchard(S); return true; }
+  if (sign === '@hill') { hill(S); return true; }
+  if (sign === '@beach') { beach(S); return true; }
   return false;
 }

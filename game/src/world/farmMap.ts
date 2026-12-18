@@ -14,8 +14,11 @@ export const PASTURE2 = { x0: 42, y0: 9, x1: 57, y1: 19 };
 /* 溫泉預留地 9×6（場景小圖串 12-17 要溫泉每升一階變大）：不長樹、不放擺設 */
 export const SPRING_LOT = { x0: 31, y0: 15, x1: 39, y1: 20 };
 /* 院子不能放擺設、不長雜物的預留地：房子、溫泉、南田（含籬笆）、東牧區三棟和門口 */
+/* 12-18 她：去鎮上的路上要有指路牌，知道後山在哪（手機小也看得到）。這幾格不放擺設 */
+export const FARM_POSTS = { home: { x: 7, y: 7 }, east: { x: 41, y: 7 } };   /* home＝家門口原本的田地告示牌，出門就看得到 */
 export function reservedLot(x: number, y: number): boolean {
   if (inHomeLot(x, y) || inSpringLot(x, y)) return true;
+  if (Object.values(FARM_POSTS).some((p) => p.x === x && p.y === y)) return true;
   { const R = springRect(SPRING_MAX); if (x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1) return true; }   /* 溫泉 4、5 級往西長（12-18 她問擴充預留都要禁止放） */
   if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
   if (inLot(COOP_LOT, x, y) || inLot(BARN_LOT, x, y)) return true;   /* 雞舍、大穀倉升到最大的那塊地和門口 */
@@ -113,12 +116,13 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   }
   warps[idx(CO.door.x, CO.door.y)] = { to: 'coop', x: 0, y: 0, name: '雞舍' };
   warps[idx(BA.door.x, BA.door.y)] = { to: 'barn', x: 0, y: 0, name: '大穀倉' };
-  set(7, 7, 'n'); signs[idx(7, 7)] = '田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。';
-  set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮';
-  set(20, 25, 'n'); signs[idx(20, 25)] = '@river';   /* 12-18 河邊告示牌：這季釣得到什麼（scenes/wildsign.ts） */
+  set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮'; posts[idx(13, 1)] = ['↑ 桃源鎮'];
+  { const P = FARM_POSTS.home; set(P.x, P.y, 'n'); posts[idx(P.x, P.y)] = ['↗ 桃源鎮（往右上）', '→ 往東再往南：後山・礦坑', ...(builds.orchard ? ['↘ 過河往東南：果園'] : []), '選單「🧭 前往」一鍵到']; signs[idx(P.x, P.y)] = posts[idx(P.x, P.y)].join('\n') + '\n\n田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。'; }
+  { const P = FARM_POSTS.east; set(P.x, P.y, 'n'); posts[idx(P.x, P.y)] = ['↓ 後山・礦坑（走到底往東）', '← 家・往桃源鎮']; signs[idx(P.x, P.y)] = posts[idx(P.x, P.y)].join('\n'); }
+  set(20, 25, 'n'); signs[idx(20, 25)] = '@river'; posts[idx(20, 25)] = ['🎣 這裡釣什麼（點我）'];   /* 12-18 河邊告示牌：這季釣得到什麼（scenes/wildsign.ts） */
   set(22, 14, 'n'); signs[idx(22, 14)] = '樹林：撿樹枝、敲石頭';   /* 12-18 溫泉山莊擴到 x23，告示牌往西挪一格 */
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
-  set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭';
+  set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭'; posts[idx(37, 23)] = ['→ 後山（礦坑・藥草・瀑布）'];
   for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !reservedLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
   for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
   const r = rng(77);
