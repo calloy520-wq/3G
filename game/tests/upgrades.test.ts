@@ -58,9 +58,9 @@ describe('自動飼料槽、收集箱', () => {
 });
 
 describe('房子、工具升級', () => {
-  it('房子 1→5 級：隔天蓋好、體力上限和聲望跟上', () => {
+  it('房子 1→5 級：當場蓋好、體力上限和聲望跟上', () => {
     const S = fresh();
-    for (let lv = 2; lv <= 5; lv++) { expect(orderHouse(S)).toBeNull(); expect(orderHouse(S)).toMatch(/在蓋/); const r = nextDay(S, false); expect(r.houseChanged).toBe(true); expect(S.houseLv).toBe(lv); }
+    for (let lv = 2; lv <= 5; lv++) { expect(orderHouse(S)).toBeNull(); expect(S.houseLv).toBe(lv); expect(S.upgradeDay).toBe(0); }
     expect(S.maxEnergy).toBe(maxEnergy(S)); expect(S.maxEnergy).toBe(130); expect(S.rep).toBeGreaterThanOrEqual(15);
     expect(orderHouse(S)).toMatch(/最大/);
   });
