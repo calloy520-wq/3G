@@ -847,7 +847,7 @@ export class Game implements SideHost {
     if (M.id === 'mine' && S.mine) {
       const W = this.M.w;
       SC.dirt = Object.keys(S.mine.dirt || {}).map(Number);
-      if (S.mine.open && !S.mine.deb[S.mine.ladder] && !S.mine.dirt?.[S.mine.ladder]) props.push({ img: 'props/mine_ladder.webp', x: S.mine.ladder % W, y: Math.floor(S.mine.ladder / W), sc: 1, ic: '🪜', flat: true });
+      if (S.mine.open && S.mine.ladder >= 0 && !S.mine.deb[S.mine.ladder] && !S.mine.dirt?.[S.mine.ladder]) props.push({ img: 'props/mine_ladder.webp', x: S.mine.ladder % W, y: Math.floor(S.mine.ladder / W), sc: 1, ic: '🪜', flat: true });
       if (S.mine.chest >= 0 && !S.mine.got) props.push({ img: 'props/i_chest.webp', x: S.mine.chest % W, y: Math.floor(S.mine.chest / W), sc: 1, ic: '📦' });
     }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });

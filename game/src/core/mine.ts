@@ -43,11 +43,12 @@ export function enterFloor(S: GameState, floor: number, M: MapData) {
   const dirt: Record<number, 1> = {};
   for (const k of free) if (!deb[k] && r() < 0.1) dirt[k] = 1;
   if (S.mine?.open && S.mine.stairs?.[S.mine.floor] == null) keepStairs(S.mine);   /* 舊存檔：當時那層已經挖開的梯子也記起來 */
-  const kept = S.mine?.stairs?.[floor];
+  const bottom = floor >= MINE_MAX;   /* 12-18 她說：第 5 層已經是底，不再藏往下的梯子 */
+  const kept = bottom ? undefined : S.mine?.stairs?.[floor];
   if (kept != null) { if (M.tiles[kept] === 'c') M.tiles[kept] = 'm'; delete deb[kept]; delete dirt[kept]; }
   const hide = Object.keys(deb).map(Number).concat(Object.keys(dirt).map(Number));
   const roll = hide.length ? hide[Math.floor(r() * hide.length)] : free[free.length - 1];
-  const ladder = kept ?? roll;
+  const ladder = bottom ? -1 : kept ?? roll;
   const empty = free.filter((k) => !deb[k] && !dirt[k] && k !== ladder);
   const chest = empty.length ? empty[Math.floor(r() * empty.length)] : -1;
   const best = Math.max(S.mine?.best || 0, floor);
@@ -55,7 +56,8 @@ export function enterFloor(S: GameState, floor: number, M: MapData) {
   const opened = S.mine?.opened?.day === S.day ? S.mine.opened : { day: S.day, floors: [] };
   if (S.mine?.got && S.mine.day === S.day && !opened.floors.includes(S.mine.floor)) opened.floors.push(S.mine.floor);
   const stairs = { ...(S.mine?.stairs || {}) };
-  S.mine = { floor, best, day: S.day, deb, ladder, open: !deb[ladder] && !dirt[ladder], chest, got: opened.floors.includes(floor), dirt, opened, stairs };
+  if (bottom) delete stairs[floor];
+  S.mine = { floor, best, day: S.day, deb, ladder, open: !bottom && !deb[ladder] && !dirt[ladder], chest, got: opened.floors.includes(floor), dirt, opened, stairs };
   if (S.mine.open) keepStairs(S.mine);
 }
 /* 記住這層的梯子在哪（之後每天都在） */

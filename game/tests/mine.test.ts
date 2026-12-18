@@ -64,4 +64,15 @@ describe('後山礦坑', () => {
     expect(R.mine!.best).toBe(5); expect(R.mine!.floor).toBe(5); expect(R.map).toBe('hill'); expect(R.mine!.open).toBe(false); expect(Object.keys(R.mine!.deb)).toEqual([]);
     enterFloor(R, 5, buildMine(5, 10)); expect(R.mine!.stairs?.[5]).toBeUndefined();
   });
+  it('第 5 層是底：不藏往下的梯子，挖光也挖不穿；舊存檔第 5 層的梯子拿掉', () => {
+    const S = G(); S.tools.hoe = 5; enterFloor(S, MINE_MAX, buildMine(MINE_MAX, 10)); const m = S.mine!;
+    expect(m.ladder).toBe(-1); expect(m.open).toBe(false);
+    for (const k of Object.keys(m.deb).map(Number)) mineRock(S, k);
+    for (const k of Object.keys(m.dirt || {}).map(Number)) expect(digDirt(S, k, 0.9, 0).fell).toBeFalsy();
+    expect(m.open).toBe(false); expect(m.stairs?.[MINE_MAX]).toBeUndefined(); expect(canDescend(S)).not.toBe('');
+    const O = G(); enterFloor(O, MINE_MAX, buildMine(MINE_MAX, 10)); O.mine!.ladder = 30; O.mine!.open = true; O.mine!.stairs = { 4: 40, 5: 30 }; O.map = 'mine';
+    const R = migrate(JSON.parse(JSON.stringify(O)));
+    expect(R.mine!.ladder).toBe(-1); expect(R.mine!.open).toBe(false); expect(R.mine!.stairs).toEqual({ 4: 40 });
+    enterFloor(R, MINE_MAX, buildMine(MINE_MAX, 11)); expect(R.mine!.ladder).toBe(-1);
+  });
 });

@@ -200,11 +200,13 @@ export function migrate(raw: unknown): GameState {
     S.mine.deb = {}; S.mine.dirt = {}; S.mine.open = false; S.mine.got = false; S.mine.chest = -1;   /* 那層的石頭位置是舊地圖的，清掉；下次進來重新長 */
   }
   /* 第 5 層地下暗河（12-18）：水上的石頭、鬆土、寶箱拿掉；人站在水上就送回這層洞口 */
+  if (S.mine?.stairs) delete S.mine.stairs[MINE_MAX];
   if (S.mine?.floor === MINE_MAX) {
     const wet = (k: number) => (Math.floor(k / MW) >= RIVER_Y && Math.floor(k / MW) < MH - 1) || k === CAVE_SIGN.y * MW + CAVE_SIGN.x;
     for (const k of Object.keys(S.mine.deb || {})) if (wet(+k)) delete S.mine.deb[+k];
     for (const k of Object.keys(S.mine.dirt || {})) if (wet(+k)) delete S.mine.dirt![+k];
     if (wet(S.mine.chest)) S.mine.chest = -1;
+    S.mine.ladder = -1; S.mine.open = false;   /* 第 5 層是底：舊存檔挖出來的往下梯子拿掉 */
     if (S.map === 'mine' && (S.y >= RIVER_Y || (S.x === CAVE_SIGN.x && S.y === CAVE_SIGN.y))) { S.x = 1; S.y = 2; }
   }
   /* 12-18 潭邊、海邊多了釣魚告示牌：當天剛好落在那格的雜物、撿拾物拿掉 */
