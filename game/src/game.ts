@@ -630,8 +630,8 @@ export class Game implements SideHost {
       tile('🏮', '節慶', later(() => openFestival(this))),
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
-      ...(this.S.map === 'house' ? [] : this.S.minutes >= 18 * 60 ? [tile('🏠', '回家睡覺', later(() => this.goHomeBed()), '天黑了，直接回床邊')] : [tile('🏠', '回家', later(() => this.goHome()), '直接回到家門口')]),
-      ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M)))] : []),
+      ...(this.S.map === 'house' ? [] : [tile('🏠', '回家', later(() => this.goHome()), this.S.minutes >= 18 * 60 ? '回到屋裡床邊' : '直接回到家門口')]),
+      tile('🧭', '前往', later(() => this.travelMenu()), '鎮上・地圖・後山・海邊・礦坑'),
       ...(this.S.loan || npc(this.S, 'qianmom').met ? [tile('💰', '錢家借錢', later(() => T.loanPanel(this)))] : []),
       tile('🎣', '釣魚：' + (autoFish() ? '自動' : '手動'), () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); closeSheet(); }, '點一下切換'));
     const sys = (name: string, on: () => void) => { const b = h('button', { class: 'ghost' }, name); b.onclick = on; return b; };
@@ -682,21 +682,31 @@ export class Game implements SideHost {
     });
     this.playScene([{ title: ev.title, t: lines.length ? lines[0].t : '' }, ...lines.slice(1)], pick);
   }
-  /* 白天選單「回家」：隨時傳送到自家門口（12-18 她要回家隨時都能用） */
+  /* 選單「回家」（12-18 她要隨時都能用、不要直接睡覺）：白天傳到自家門口；晚上 6 點後傳進屋裡床邊，睡不睡自己點床 */
   goHome() {
-    const F = this.maps.farm, f = F?.buildings.find((b) => b.id === 'home')?.front; if (!f) return;
     this.stopJob('');
-    this.warp({ to: 'farm', x: f.x, y: f.y, name: '自家農場' });
-  }
-  /* 天黑後選單「回家睡覺」：直接回到床邊、打開床（省得半夜從鎮上走回家） */
-  goHomeBed() {
+    if (this.S.minutes < 18 * 60) {
+      const f = this.maps.farm?.buildings.find((b) => b.id === 'home')?.front; if (!f) return;
+      this.warp({ to: 'farm', x: f.x, y: f.y, name: '自家農場' }); return;
+    }
     const H = this.maps.house; if (!H) return;
     const i = H.tiles.indexOf('B'), bx = i % H.w, by = Math.floor(i / H.w);
     const near = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]].map(([dx, dy]) => ({ x: bx + dx, y: by + dy }))
       .find((p) => p.x >= 0 && p.y >= 0 && p.x < H.w && p.y < H.h && !SOLID.has(H.tiles[p.y * H.w + p.x]) && H.tiles[p.y * H.w + p.x] !== 'B');
-    this.stopJob('');
     this.warp({ to: 'house', x: near ? near.x : 0, y: near ? near.y : 0, name: H.name });
-    setTimeout(() => bedPanel(this), 300);
+  }
+  /* 選單「前往」（12-18 她要方便、不要太亂）：一鍵到鎮口、鎮上地圖（哪裡都能開，點店直接到門口）、後山、海邊、礦坑入口 */
+  travelMenu() {
+    const S = this.S, go = (w: { to: string; x: number; y: number; name: string }) => () => { this.stopJob(''); setTimeout(() => this.warp(w), 0); };
+    const opts = [
+      ...(S.map !== 'village' ? [{ text: '🏘 去鎮上（鎮口）', onClick: go({ to: 'village', x: 28, y: 28, name: '桃源鎮' }) }] : []),
+      ...(this.maps.village ? [{ text: '🗺 鎮上地圖（點店直接到門口）', onClick: () => { setTimeout(() => T.townMap(this, this.maps.village), 0); } }] : []),
+      ...(S.map !== 'hill' ? [{ text: '⛰ 去後山', onClick: go({ to: 'hill', x: 1, y: 12, name: '後山' }) }] : []),
+      ...(S.map !== 'beach' ? [{ text: '🌊 去海邊', onClick: go({ to: 'beach', x: 1, y: 11, name: '海邊' }) }] : []),
+      ...(this.maps.hill ? [{ text: '⛏ 礦坑入口', onClick: () => { this.stopJob(''); setTimeout(() => this.mineGate(), 0); } }] : []),
+      { text: '不去了', cls: 'ghost' }
+    ];
+    sheet('🧭 前往', '想去哪裡？一按就到。', opts);
   }
   exportBackup() {
     const text = exportText(this.S);

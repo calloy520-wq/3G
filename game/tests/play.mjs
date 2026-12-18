@@ -295,19 +295,22 @@ await clickThrough0();
 await shot('18d-daily');
 ok(await G(() => window.__farm.S.story.dv === 11), '早上的小事件演完、選了選項');
 await closeAll();
-/* 天黑後選單「回家睡覺」：直接回床邊打開床 */
+/* 選單「回家」（12-18）：天黑後傳進屋裡床邊，但不自動打開床（她說不要直接睡覺） */
 await G(() => { const f = window.__farm; f.S.minutes = 19 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
 await page.waitForTimeout(300); await closeAll();
-await page.click('#b-menu'); await page.getByRole('button', { name: /回家睡覺/ }).click();
-await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '床', null, { timeout: 5000 }).catch(() => {});
-ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#sheet h2').textContent === '床'), '天黑後選單「回家睡覺」回到床邊');
+await page.click('#b-menu'); await page.locator('#sheet .tile', { hasText: '回家' }).click();
+await page.waitForTimeout(500);
+ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#sheet').hidden && window.__farm.S.minutes >= 19 * 60), '天黑後選單「回家」回到屋裡、沒有自動睡');
+const bedOpen = async () => { await G(() => window.__farm.goHome()); const b = await G(() => { const H = window.__farm.maps.house, i = H.tiles.indexOf('B'); return { x: i % H.w, y: Math.floor(i / H.w) }; }); await tapTile(b.x, b.y); };
+await bedOpen(); await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '床', null, { timeout: 5000 }).catch(() => {});
+ok(await G(() => document.querySelector('#sheet h2')?.textContent === '床'), '回家後自己點床才打開床');
 await closeAll();
 /* 成人模式：床邊只選一位妻子時才有「共度良宵」；關掉成人模式就沒有 */
-await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 100, married: true }; localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: true })); f.goHomeBed(); });
-await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
+await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 100, married: true }; localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: true })); });
+await bedOpen(); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
 ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人劇情目前留空：不會出現空的「共度良宵」');
 await G(() => localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: false })));
-await closeAll(); await G(() => window.__farm.goHomeBed()); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
+await closeAll(); await bedOpen(); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
 ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人模式關掉就沒有');
 await closeAll(); await G(() => { window.__farm.S.npc.hongling.married = false; window.__farm.S.npc.hongling.aff = 50; });
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });

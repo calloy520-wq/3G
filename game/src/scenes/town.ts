@@ -40,6 +40,7 @@ export interface TownHost extends Host {
   runStory(e: StoryEv, after?: () => void): void;
   startPlacing(k: string): void;
   jumpTo(map: string, x: number, y: number): void;
+  warp?(w: { to: string; x: number; y: number; name: string }): void;
   whereNow?(id: string): string;
 }
 const nm = (id: string) => castOf(id).name;
@@ -441,15 +442,15 @@ export function townMap(g: TownHost, M: { w: number; h: number; tiles: string[];
     const own = S.shops[b.id], lot = b.id.startsWith('lot');
     const label = own ? '我的' + SHOP_TYPES[own.type].name : lot ? '待售' : b.label;
     const blk = h('button', { class: 'tm-bld' + (lot && !own ? ' lot' : own ? ' mine' : ''), style: 'left:' + b.x * z + 'px;top:' + b.y * z + 'px;width:' + b.w * z + 'px;height:' + b.h * z + 'px' }, (own ? '🏮' : MAP_IC[b.id] || '🏷') + ' ' + label);
-    blk.onclick = () => { closeSheet(); g.jumpTo('village', b.front.x, b.front.y); };
+    blk.onclick = () => { closeSheet(); if (S.map === 'village') g.jumpTo('village', b.front.x, b.front.y); else g.warp?.({ to: 'village', x: b.front.x, y: b.front.y, name: '桃源鎮' }); };
     wrap.append(blk);
   }
   tag(28 * z, 11 * z, '廣場', 'area'); tag(28.5 * z, (M.h - 1.6) * z, '↓ 回農場', 'exit'); tag((M.w - 4) * z, 10.6 * z, '海邊 →', 'exit');
-  const me = tag(S.x * z, S.y * z, '📍妳在這裡', 'me');
+  const me = S.map === 'village' ? tag(S.x * z, S.y * z, '📍妳在這裡', 'me') : null;
   const box = h('div', { class: 'tmap-box' }, wrap);
   const body = h('div', {}, h('p', { class: 'pr' }, '左右滑動看整個鎮，點一家店就直接到門口。灰色是民家，🏷 待售是可以買下來開店的空鋪面。鎮上人口 ' + townPop(S) + '・聲望 ' + S.rep), box);
   sheet('🗺 桃源鎮', body, [{ text: '關閉', cls: 'ghost' }]);
-  requestAnimationFrame(() => { box.scrollLeft = Math.max(0, S.x * z - box.clientWidth / 2); me.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
+  requestAnimationFrame(() => { box.scrollLeft = Math.max(0, (me ? S.x : 28) * z - box.clientWidth / 2); me?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
 }
 
 /* ---------- 換外形（家裡的衣櫃） ---------- */
