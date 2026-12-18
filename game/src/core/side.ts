@@ -198,6 +198,18 @@ export function soakOnce(S: GameState): number {
   const e0 = S.energy; S.energy = Math.min(S.maxEnergy, S.energy + SOAK_GAIN); S.spaN = 1;
   return S.energy - e0;
 }
+/* 泡著慢慢回（她 12-18）：人在池子裡，每過遊戲 10 分鐘體力 +10，不限次數（一樣不超過體力上限）；進池 +60 照舊。
+   since＝上次結算到的時間（day*1440+minutes），回傳 [這次回多少, 新的 since] */
+export const SOAK_TICK = 10, SOAK_TICK_MIN = 10;
+export const soakClock = (S: GameState) => S.day * 1440 + S.minutes;
+export function soakTrickle(S: GameState, since: number): [number, number] {
+  const now = soakClock(S);
+  if (!S.spring || now < since) return [0, now];
+  const n = Math.floor((now - since) / SOAK_TICK_MIN);
+  if (!n) return [0, since];
+  const e0 = S.energy; S.energy = Math.min(S.maxEnergy, S.energy + n * SOAK_TICK);
+  return [S.energy - e0, since + n * SOAK_TICK_MIN];
+}
 /* 池子能坐幾位角色（不含玩家，12-18 她要越大越多、大溫泉全員）：露天 6、竹籬 10、大溫泉 14、溫泉庭院 17、溫泉山莊 20 位全部（原本一律 6，只增不減） */
 export const SPA_CAP = [0, 6, 10, 14, 17, 20];
 export const spaCap = (S: GameState) => SPA_CAP[Math.max(0, Math.min(SPA_CAP.length - 1, S.spring || 0))];

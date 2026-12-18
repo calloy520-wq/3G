@@ -77,7 +77,7 @@ import { adultOn, backGuard, helpPanel, settings, settingsPanel, tipTick } from 
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
-import { coupleScene, debutDone, debutToday, inSpring, soakOnce, soakWith, spaCap, spaInvitable, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { coupleScene, debutDone, debutToday, inSpring, soakClock, soakOnce, soakTrickle, soakWith, spaCap, spaInvitable, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
 import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
 
@@ -932,7 +932,7 @@ export class Game implements SideHost {
   strollT = 0;
   strollCache: Record<string, [number, number] | null> = {};
   /* 溫泉：玩家站在池子裡就是在泡；spaWith 是叫下來一起泡的家人，走出池子就散 */
-  spaWith: string[] = []; wasPool = false;
+  spaWith: string[] = []; wasPool = false; soakAt = 0;
   inPool() { const S = this.S, W = springWater(S.spring || 0); return S.map === 'farm' && !!S.spring && S.x >= W.x0 && S.x <= W.x1 && S.y >= W.y0 && S.y <= W.y1; }
   /* 池子裡給人坐的位置：避開玩家那格，從中間往外排 */
   poolSeats(n: number, crowd = n): [number, number][] {
@@ -1089,7 +1089,7 @@ export class Game implements SideHost {
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
-    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const gain = soakOnce(S), hd = handIds(S), got = soakWith(S, hd); if (gain > 0 || got.length) { this.save(); this.updateHud(); } toast('♨ 泡進溫泉了，' + (gain > 0 ? '體力 +' + gain : gain < 0 ? '今天已經泡過，體力明天再回' : '體力是滿的，今天的次數先留著') + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaInvitable(S).length ? '。點池子可以叫家人朋友一起泡' : ''), 3500); } else this.spaWith = []; } }
+    { const pool = this.inPool(); A.bath = pool; if (pool && this.wasPool) { const [g, at] = soakTrickle(S, this.soakAt); this.soakAt = at; if (g > 0) { this.updateHud(); this.save(); } } if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { this.soakAt = soakClock(S); const gain = soakOnce(S), hd = handIds(S), got = soakWith(S, hd); if (gain > 0 || got.length) { this.save(); this.updateHud(); } toast('♨ 泡進溫泉了，' + (gain > 0 ? '體力 +' + gain : gain < 0 ? '今天已經泡過，體力明天再回' : '體力是滿的，今天的次數先留著') + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaInvitable(S).length ? '。點池子可以叫家人朋友一起泡' : ''), 3500); } else this.spaWith = []; } }
     this.minAcc += dt; this.saveAcc += dt;
     while (this.minAcc >= MS_PER_MIN) {
       this.minAcc -= MS_PER_MIN; S.minutes++;

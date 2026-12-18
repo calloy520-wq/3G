@@ -2,7 +2,7 @@
 import { HAND_SPOTS, SIDE_Q } from '../data/side';
 import { castOf, npc } from '../core/people';
 import { spouses } from '../core/bonds';
-import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, SOAK_GAIN, soakWith, soakedToday, spaCap, spaInvitable, springNeed, type HandNow } from '../core/side';
+import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, SOAK_GAIN, SOAK_TICK, soakWith, soakedToday, spaCap, spaInvitable, springNeed, type HandNow } from '../core/side';
 import { ta } from '../data/cast';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { btn, live, row } from './places';
@@ -54,7 +54,7 @@ export function spaPanel(g: SideHost) {
     const c = SPRING_COST[(S.spring || 0) + 1];
     if (!S.spring) body.append(h('p', {}, '樹林裡有道石縫一直冒著熱氣。挖開來，就是自家的溫泉。'));
     else {
-      body.append(h('p', {}, '直接走進池子就會泡：體力 +' + SOAK_GAIN + '，一天一次（' + (soakedToday(S) ? '今天泡過了' : '今天還沒泡') + '）。'));
+      body.append(h('p', {}, '直接走進池子就會泡：體力 +' + SOAK_GAIN + '，一天一次（' + (soakedToday(S) ? '今天泡過了' : '今天還沒泡') + '）；泡著每過 10 分鐘再 +' + SOAK_TICK + '，泡多久回多久。'));
       const mates = spaInvitable(S), cap = spaCap(S);
       if (mates.length && g.inPool()) {
         if (!pick.length) pick.push(...g.spaWith);

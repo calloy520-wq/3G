@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { npc, isOut } from '../src/core/people';
-import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soakOnce, soakWith, spaCap, spaInvitable, SPRING } from '../src/core/side';
+import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soakClock, soakOnce, soakTrickle, soakWith, spaCap, spaInvitable, SPRING } from '../src/core/side';
 import { springRect, springWater } from '../src/world/farmMap';
 import { SIDE_Q, COUPLE_HEART, COUPLE_SIDE } from '../src/data/side';
 import { GOODS } from '../src/data/goods';
@@ -82,6 +82,9 @@ describe('溫泉、睡前時光', () => {
     S.energy = 10; expect(soakOnce(S)).toBe(60); expect(S.energy).toBe(70);
     S.energy = 10; expect(soakOnce(S)).toBe(-1); expect(S.energy).toBe(10);
     S.day++; S.energy = S.maxEnergy - 5; expect(soakOnce(S)).toBe(5); expect(S.energy).toBe(S.maxEnergy);
+    { S.energy = 0; const t0 = soakClock(S); S.minutes += 9; let [g, at] = soakTrickle(S, t0); expect(g).toBe(0); expect(at).toBe(t0);
+      S.minutes += 26; [g, at] = soakTrickle(S, at); expect(g).toBe(30); expect(at).toBe(t0 + 30);
+      for (let i = 0; i < 20; i++) { S.minutes += 10; [g, at] = soakTrickle(S, at); } expect(S.energy).toBe(S.maxEnergy); }
     const a0 = npc(S, 'xue').aff; expect(soakWith(S, ['xue'])).toEqual(['xue']); expect(soakWith(S, ['xue'])).toEqual([]); expect(npc(S, 'xue').aff).toBe(a0 + 4);
   });
   it('溫泉 5 級：人數 6/10/14/17/20、池子坐得下、第 5 級全員；朋友好感 40 也能叫', () => {
