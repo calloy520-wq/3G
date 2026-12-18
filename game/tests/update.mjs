@@ -76,6 +76,24 @@ const a2 = await G(() => window.__farm && { day: window.__farm.S.day, mark: wind
 ok(!!a2 && !a2.mark && a2.day === before.day + 1, '睡醒按「好」後重載、存檔接上（' + JSON.stringify(a2) + '）');
 await page.waitForTimeout(800);
 
+/* 5. 全女版：設定存在這台裝置，換版重載後還是全女版、用的是女生版的圖 */
+await page.waitForTimeout(500); await clear();
+await G(() => { const s = JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'); s.allf = true; localStorage.setItem('3g-farm-settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('#title .slot'); await page.locator('#title .slot').first().getByText('繼續').click();
+await page.waitForFunction(() => window.__farm && window.__farm.running); await page.waitForTimeout(800); await clear();
+ok(await G(() => globalThis.__FEM === true), '全女版打開了');
+await fakeNew(true);
+await G(() => { const n = Date.now.bind(Date); Date.now = () => n() + 120000; window.__mark = 1; });
+const femImgs = [];
+page.on('request', (r) => { if (r.url().includes('/assets/f/')) femImgs.push(r.url()); });
+await G(() => window.__farm.warp({ to: 'village', x: 30, y: 20, name: '桃源鎮' }));
+await page.waitForEvent('load', { timeout: 8000 }).catch(() => {});
+await fakeNew(false);
+await page.waitForFunction(() => window.__farm && window.__farm.running, null, { timeout: 8000 }).catch(() => {});
+await page.waitForTimeout(1500);
+ok(await G(() => !window.__mark && globalThis.__FEM === true && window.__farm.S.map === 'village'), '全女版：換版重載後還是全女版、在原地');
+ok(femImgs.length > 0, '全女版：重載後載入女生版的圖（' + femImgs.length + ' 張，例 ' + (femImgs[0] || '').split('/assets/')[1] + '）');
+
 ok(!errors.length, '沒有 JS 錯誤' + (errors.length ? '：' + errors.join(' | ') : ''));
 await browser.close(); server.httpServer.close();
 console.log(fails ? fails + ' 項失敗' : '全部通過'); process.exit(fails ? 1 : 0);
