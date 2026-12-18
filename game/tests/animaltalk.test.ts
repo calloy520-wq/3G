@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
-import { animalSound, bonusChance, buyAnimal, loveBonus, touchAnimal } from '../src/core/animals';
+import { animalSound, bonusChance, canTouch, buyAnimal, loveBonus, touchAnimal } from '../src/core/animals';
 import { collectMorning } from '../src/core/idle';
 
 const G = () => { const S = newGame('a', 'player', 7); S.money = 99999; S.builds = { ...(S.builds || {}), fold: 1 } as never; return S; };
@@ -34,5 +34,17 @@ describe('動物互動與好感多收（12-18）', () => {
     (S.builds as Record<string, number>).feeder = 1; S.silo = 5; cow.petted = true;
     const t = touchAnimal(S, cow); expect(t).not.toContain('空'); expect(t).toContain('晚上會吃');
     S.silo = 0; expect(touchAnimal(S, cow)).toContain('飼料槽放');
+  });
+});
+
+describe('頭上愛心＝點了有東西或加好感（她 12-18）', () => {
+  it('沒摸過且好感未滿、或有產物才有愛心', () => {
+    const S = G(); buyAnimal(S, 'cow'); const cow = S.animals.find((a) => a.kind === 'cow')!;
+    cow.love = 10; cow.petted = false; cow.ready = false;
+    expect(canTouch(cow)).toBe(true);
+    touchAnimal(S, cow); expect(canTouch(cow)).toBe(false);
+    cow.ready = true; expect(canTouch(cow)).toBe(true);
+    touchAnimal(S, cow); expect(canTouch(cow)).toBe(false);
+    cow.love = 100; cow.petted = false; expect(canTouch(cow)).toBe(false);
   });
 });
