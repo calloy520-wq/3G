@@ -216,7 +216,7 @@ function postBoard(ctx: Ctx, x: number, y: number, lines: string[], V: View, A: 
 type Tall = { y: number; draw: () => void };
 
 export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; line?: string; lineSide?: number; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; bath?: boolean; }
-export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; }
+export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; say?: string; }
 export interface Bug { k: string; x: number; y: number; t: number; }
 /* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
 export interface Scene {
@@ -422,6 +422,12 @@ function drawAnimal(ctx: Ctx, a: AnimalSprite, now: number) {
   else { ctx.fillStyle = '#f6eedb'; ctx.beginPath(); ctx.ellipse(0, -sz / 2, sz / 2, sz / 2.4, 0, 0, 7); ctx.fill(); }
   ctx.restore();
   if (a.bubble) bubble(ctx, bx, by - sz - 4, a.bubble);
+  else if (a.say) {   /* 點動物冒的叫聲泡泡（她 12-18） */
+    ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; const sw = ctx.measureText(a.say).width + 14, y0 = by - sz - 26;
+    ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(bx - sw / 2, y0, sw, 20);
+    ctx.beginPath(); ctx.moveTo(bx - 4, y0 + 20); ctx.lineTo(bx + 4, y0 + 20); ctx.lineTo(bx, y0 + 26); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5a3a22'; ctx.fillText(a.say, bx, y0 + 15); ctx.textAlign = 'left';
+  }
 }
 function drawBug(ctx: Ctx, b: Bug) {
   const x = b.x * TS, y = b.y * TS - 14, f = Math.sin(b.t * 18);

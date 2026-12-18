@@ -7,7 +7,7 @@ import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME } from './data/nature
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { coopLv, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
+import { animalSound, coopLv, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, netR } from './core/craft';
 import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -246,7 +246,7 @@ export class Game implements SideHost {
     if (this.placing) { this.placeAt(x, y); return; }
     /* 1 動物 2 蟲 3 人 */
     const an = animalAt(S, M, x, y);
-    if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
+    if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an, animalSound(an)); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
     const hw = (this.inPool() ? this.people().filter((p) => inHand(S, p.id)) : handSprites(S)).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (hw) return handPanel(this, hw.id);
@@ -735,7 +735,7 @@ export class Game implements SideHost {
     }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
-    if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6, 13.8, 15.9][lv], ic: '♨', flat: lv > 0 }); }
+    if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
     if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
@@ -825,7 +825,7 @@ export class Game implements SideHost {
         else { const [who, text] = L[(r * 2 + u.step) % L.length]; said[who] = text; }
       }
       /* 情侶先挑左右相鄰的兩個位子，其他人照原本由中間往外坐 */
-      const all = this.poolSeats(200), used = new Set<string>(), at: Record<string, [number, number]> = {}, k = (p: [number, number]) => p[0] + ',' + p[1];
+      const all = this.poolSeats(200, order.length), used = new Set<string>(), at: Record<string, [number, number]> = {}, k = (p: [number, number]) => p[0] + ',' + p[1];
       for (const [a, b] of Object.entries(pairOf)) {
         const L = all.find((p) => !used.has(k(p)) && all.some((q) => q[0] === p[0] + 1 && q[1] === p[1] && !used.has(k(q))));
         if (L) { const R: [number, number] = [L[0] + 1, L[1]]; at[a] = L; at[b] = R; used.add(k(L)); used.add(k(R)); }
@@ -892,10 +892,12 @@ export class Game implements SideHost {
   spaWith: string[] = []; wasPool = false;
   inPool() { const S = this.S, W = springWater(S.spring || 0); return S.map === 'farm' && !!S.spring && S.x >= W.x0 && S.x <= W.x1 && S.y >= W.y0 && S.y <= W.y1; }
   /* 池子裡給人坐的位置：避開玩家那格，從中間往外排 */
-  poolSeats(n: number): [number, number][] {
+  poolSeats(n: number, crowd = n): [number, number][] {
     const R = springWater(this.S.spring || 0), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, all: [number, number][] = [];
     for (let y = R.y0; y <= R.y1; y++) for (let x = R.x0; x <= R.x1; x++) if (!(x === this.S.x && y === this.S.y)) all.push([x, y]);
-    all.sort((a, b) => Math.hypot(a[0] - cx, (a[1] - cy) * 1.6) - Math.hypot(b[0] - cx, (b[1] - cy) * 1.6) || a[0] - b[0]);
+    /* 隔一格坐（棋盤格先坐滿才坐中間的空位），人多也不會擠成一團 */
+    const gap = (p: [number, number]) => ((p[0] + p[1]) & 1) && R.w * R.h > 2 * crowd + 1 ? 1 : 0;
+    all.sort((a, b) => gap(a) - gap(b) || Math.hypot(a[0] - cx, (a[1] - cy) * 1.6) - Math.hypot(b[0] - cx, (b[1] - cy) * 1.6) || a[0] - b[0]);
     return all.slice(0, n);
   }
   /* 往哪個方向散步：照名字固定選一個方向，路上 3 格都走得過去才走（走不過去就減到 2 格，再不行就不走） */
