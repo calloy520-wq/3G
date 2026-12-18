@@ -11,7 +11,7 @@ import { sell, sellAll, buyerGoods } from '../src/core/shop';
 import { skillLv, gainXp } from '../src/core/skills';
 import { GOODS } from '../src/data/goods';
 import { itemIcon } from '../src/data/items';
-import { GATHER, HILL_SPOTS } from '../src/data/nature';
+import { GATHER, HILL_SPOTS, SEA_FISH } from '../src/data/nature';
 import { buildFarm } from '../src/world/farmMap';
 import { buildVillage } from '../src/world/villageMap';
 import { buildBeach, buildHill } from '../src/world/wildMaps';
@@ -138,7 +138,7 @@ describe('第三段：野外、釣魚、灶台、賣東西', () => {
   it('釣魚：冬天河裡沒有草魚、海裡釣得到海魚、釣到加經驗', () => {
     const S = G(); S.day = 100;
     for (let i = 0; i < 50; i++) expect(pickFish(S, 'river', false).k).not.toBe('fish_grass');
-    const sea = pickFish(S, 'sea', false); expect(['fish_croaker', 'fish_hairtail', 'shrimp']).toContain(sea.k);
+    const sea = pickFish(S, 'sea', false); expect(SEA_FISH.filter((f) => f.seasons.includes(3)).map((f) => f.k)).toContain(sea.k);   /* 12-18 海魚變多：改成「冬天的海魚」都算 */
     landFish(S, sea, true); expect(S.bag[sea.k]).toBe(1); expect(S.skills.fish).toBeGreaterThan(0);
   });
   it('灶台做菜、吃東西回體力、補品第一次吃加上限', () => {
