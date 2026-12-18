@@ -12,7 +12,7 @@ import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOTS,
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
-import { bagFor, buyLot, lotRate, canMgr, canStock, fits, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
+import { bagFor, buyLot, lotRate, canMgr, canStock, fits, shelfPrice, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
 import { castOf, eventWait, npc } from '../core/people';
 import { CAST } from '../data/cast';
@@ -33,7 +33,7 @@ import type { GameState } from '../core/state';
 import { buyDecor, decorHave, makeHive, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
-import { btn, buyBlock, icon, live, qhead, qrow, qtyPick, row, type Host } from './places';
+import { btn, buyBlock, icon, live, priceNote, qhead, qrow, qtyPick, row, type Host } from './places';
 
 export interface TownHost extends Host {
   playScene(lines: { who?: string; t: string; mood?: string; title?: string }[], done: () => void): void;
@@ -154,7 +154,7 @@ export function blackStreet(g: Host) {
     body.append(h('h3', {}, '高價收購（賣價的 1.8 倍）'));
     const list = blackGoods(S);
     if (!list.length) body.append(h('p', { class: 'pr' }, '沒帶蟲子或魚來？'));
-    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), '一隻 ' + blackPrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : ''), btn('全賣', () => { const got = blackSell(S, k); toast(got ? '……成交。' + got + ' 文。' : '都設定要留著'); g.updateHud(); g.save(); redraw(); })));
+    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), priceNote(S, k, blackPrice(S, k)), btn('全賣', () => { const got = blackSell(S, k); toast(got ? '……成交。' + got + ' 文。' : '都設定要留著'); g.updateHud(); g.save(); redraw(); })));
     const c = CROPS.melon;
     body.append(h('h3', {}, '稀有貨'), row(h('span', {}, icon('melon'), '金瓜種子'), seedPrice(S, 'melon', 'black') + ' 文・' + c.days + ' 天熟・春夏秋・賣 ' + c.sell + '・有 ' + (S.bag.seed_melon || 0),
       btn('買 1', () => { if (!buySeed(S, 'melon', 1, 'black')) toast('錢不夠'); g.updateHud(); redraw(); })));
@@ -184,7 +184,7 @@ export function clinicShop(g: Host) {
     body.append(row('藥膳補湯', '900 文・體力 +80（今天可以超過上限）', btn('喝一碗', () => go('soup'))));
     body.append(row('強身散', moneyText(VIGOR_PRICE) + '・體力上限永久 +10（' + (S.vigor || 0) + '／' + VIGOR_MAX + '）', btn('服用', () => go('vigor'), (S.vigor || 0) >= VIGOR_MAX)));
     body.append(row('人參', moneyText(GINSENG_PRICE) + '・一天一根・妳有 ' + (S.bag.ginseng || 0), btn(ginsengSold(S) ? '明天再來' : '買', () => go('ginseng'), ginsengSold(S))));
-    body.append(row('收購草藥', '一株 60 文・妳有 ' + (S.bag.herb || 0), btn('全賣', () => go('herb'), !S.bag.herb)));
+    body.append(row('收購草藥', '一株 60 文・妳有 ' + (S.bag.herb || 0) + (S.bag.herb > 1 ? '・全賣 ' + moneyText(60 * S.bag.herb) : ''), btn('全賣', () => go('herb'), !S.bag.herb)));
     body.append(h('p', { class: 'pr' }, '白芷：「龍蝦、人參、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點。食譜在家裡灶台。」吃過 ' + S.tonic.length + '／4 種。'));
   }, [{ text: '和白芷聊天', onClick: () => { setTimeout(() => g.talkTo('doctor'), 0); } }]);
 }
@@ -237,7 +237,7 @@ function antiqueStall(g: Host) {
       h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。這裡照收購價 ×1.2 當場收；擺在自己開的珍寶閣能賣到更高（約 2 倍以上），但要等識貨的客人，一天賣不到一件。背簍裡設定「留著」的不會賣。'));
     const list = antiqueGoods(S);
     if (!list.length) body.append(h('p', { class: 'pr' }, '老掌櫃：「今天沒帶貨？後山礦坑挖鬆土、敲石頭，偶爾會挖到老東西，越深越值錢。」'));
-    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), '一件 ' + antiquePrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : ''),
+    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), priceNote(S, k, antiquePrice(S, k)),
       btn('賣 1', () => { const got = antiqueSell(S, k, 1); toast(got ? '「' + ANTIQUE_SAY[Math.floor(Math.random() * ANTIQUE_SAY.length)] + '」+' + got + ' 文' : '都設定要留著'); g.updateHud(); g.save(); redraw(); }),
       btn('全賣', () => { const got = antiqueSell(S, k); toast(got ? '成交！+' + got + ' 文' : '都設定要留著'); g.updateHud(); g.save(); redraw(); })));
   });
@@ -251,7 +251,7 @@ export function marketPanel(g: Host) {
     body.append(h('h3', {}, '高價收購（當季作物 ×' + MARKET_RATE + '）'));
     const can = marketBuyable(S);
     if (!can.length) body.append(h('p', { class: 'pr' }, '背簍裡沒有當季作物。'));
-    for (const k of can) body.append(row(h('span', {}, icon(k), itemName(k)), '一個 ' + marketPrice(S, k) + ' 文・可賣 ' + Math.max(0, S.bag[k] - (S.keep[k] || 0)),
+    for (const k of can) body.append(row(h('span', {}, icon(k), itemName(k)), priceNote(S, k, marketPrice(S, k)),
       btn('全賣', () => { const got = marketSell(S, k); toast('賣了 ' + moneyText(got)); g.updateHud(); g.save(); redraw(); })));
     body.append(h('h3', {}, '今天的稀罕貨'));
     marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×' + MARKET_SEEDS : '')), moneyText(p) + '・有 ' + (S.bag[k] || 0),
@@ -299,14 +299,14 @@ export function lot(g: Host, id: string) {
     body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id)));
     const inShop = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0);
     if (!inShop.length) body.append(h('p', { class: 'pr' }, '架上空空的，從下面挑背簍裡的東西放上來。'));
-    for (const k of inShop) body.append(row(h('span', {}, icon(k), itemName(k)), '架上 ' + sh.stock[k] + ' 個',
+    for (const k of inShop) body.append(row(h('span', {}, icon(k), itemName(k)), '架上 ' + sh.stock[k] + ' 個・一個約 ' + shelfPrice(S, sh, k) + ' 文',
       btn('取 1', () => done(unstockItem(S, id, k, 1), '取回')), btn('全取', () => done(unstockItem(S, id, k, sh.stock[k]), '取回'))));
     body.append(h('h3', {}, '背簍裡可以上架的'));
     const can = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && fits(sh, k));
     if (!can.length) body.append(h('p', { class: 'pr' }, '背簍裡沒有這家店收的東西。'));
     for (const k of can) {
       const n = canStock(S, id, k), kp = S.keep[k] || 0;
-      body.append(row(h('span', {}, icon(k), itemName(k)), '有 ' + S.bag[k] + (kp ? '・留著 ' + Math.min(kp, S.bag[k]) : '') + '・可上 ' + n,
+      body.append(row(h('span', {}, icon(k), itemName(k)), '有 ' + S.bag[k] + (kp ? '・留著 ' + Math.min(kp, S.bag[k]) : '') + '・可上 ' + n + '・一個約 ' + shelfPrice(S, sh, k) + ' 文',
         btn('上 1', () => done(stockItem(S, id, k, 1), '上架了'), !n || full), btn('上 10', () => done(stockItem(S, id, k, 10), '上架了'), n < 2 || full), btn('全上', () => done(stockItem(S, id, k, n), '上架了'), !n || full)));
     }
     body.append(h('div', { class: 'row2' },

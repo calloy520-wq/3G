@@ -98,6 +98,11 @@ export function unstockShop(S: GameState, id: string): number {
   for (const k of Object.keys(sh.stock)) { S.bag[k] = (S.bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; }
   sh.stock = {}; return n;
 }
+/* 架上一件大約賣多少（12-18 她要賣東西看得到售價）：跟早上結算同一套算法 */
+export function shelfPrice(S: GameState, sh: PlayerShop, k: string): number {
+  const P = SHOP_PRICE[sh.price] || SHOP_PRICE.fair, ab = hasTech(S, 'abacus') ? 1.1 : 1;
+  return Math.round((GOODS[k]?.sell || 0) * (isRelic(k) ? RELIC_RATE : freshRate(S, k)) * P.m * ab * shopMult(S));
+}
 /* 早上結算：客人數 = 店種基本客人 × 鋪面大小 × 定價 × 聲望 × 經商等級 × 掌櫃 × 新奇貨 × 招牌 × 當天手氣 × 鎮上人口 */
 export function shopsMorning(S: GameState, rand: () => number = Math.random): string[] {
   const notes: string[] = []; let total = 0;

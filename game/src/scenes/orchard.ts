@@ -4,7 +4,7 @@ import { brew, digTree, fertAll, fertTree, needFert, emptyKegs, harvestTree, keg
 import { FRUITS, FRUIT_IDS, WEST_GOODS, WEST_SAY, WINES, type FruitId } from '../data/orchard';
 import { itemName } from '../data/items';
 import { closeSheet, h, sheet, toast } from '../ui/ui';
-import { btn, icon, live, qhead, row, type Host } from './places';
+import { btn, icon, live, priceNote, qhead, row, type Host } from './places';
 
 /* 點果樹位：有果子就收；空位就挑樹苗種；有樹就看狀態（可以挖起來換位置） */
 export function treeTap(g: Host, k: number, act?: (a: string) => void) {
@@ -67,7 +67,7 @@ export function westStall(g: Host) {
     body.append(h('h3', {}, '他收酒（收購價 ×1.5）'));
     const list = westGoods(S);
     if (!list.length) body.append(h('p', { class: 'pr' }, '「沒帶酒？果園的酒窖能釀，葡萄、蘋果、稻米、蜂蜜都行。」'));
-    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), '一瓶 ' + westPrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : ''),
+    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), priceNote(S, k, westPrice(S, k)),
       btn('賣 1', () => { const got = westSell(S, k, 1); toast(got ? '「' + WEST_SAY[Math.floor(Math.random() * WEST_SAY.length)] + '」+' + got + ' 文' : '都設定要留著'); g.updateHud(); g.save(); redraw(); }),
       btn('全賣', () => { const got = westSell(S, k); toast(got ? '成交！+' + got + ' 文' : '都設定要留著'); g.updateHud(); g.save(); redraw(); })));
   });

@@ -113,15 +113,22 @@ export function shopTabs(key: string, list: [string, string][], body: HTMLElemen
   return cur;
 }
 
+/* 售價說明（12-18 她要賣東西看得到售價）：一個多少、扣掉「留 N」全賣共多少 */
+export function priceNote(S: GameState, k: string, unit: number, box?: number): string {
+  const keep = box === undefined ? S.keep[k] || 0 : 0, n = Math.max(0, (box ?? S.bag[k] ?? 0) - keep);
+  return '一個 ' + unit + ' 文' + (n > 1 ? '・' + (box === undefined ? '全賣 ' : '共 ') + moneyText(unit * n) : '') + (keep ? '・留 ' + keep : '');
+}
+
 /* ---------- 收購區塊：每家店收的種類 ---------- */
 export function buyBlock(g: Host, shop: string, body: HTMLElement, redraw: () => void) {
   const S = g.S, list = buyerGoods(S, shop);
   body.append(h('h3', {}, '收購'), h('p', { class: 'pr' }, '收' + BUYERS[shop].map((k) => KIND_NAME[k]).join('、') + '，當場付錢。'));
   if (!list.length) { body.append(h('p', { class: 'pr' }, '背簍裡沒有這家收的東西。')); return; }
-  body.append(btn('全部賣掉', () => { const r = sellAll(S, shop); toast(r.n ? '賣了 ' + r.n + ' 件，' + moneyText(r.got) : '都設定要留著'); g.updateHud(); redraw(); }));
+  const total = list.reduce((t, k) => t + sellPrice(S, k) * Math.max(0, S.bag[k] - (S.keep[k] || 0)), 0);
+  body.append(btn('全部賣掉（共 ' + moneyText(total) + '）', () => { const r = sellAll(S, shop); toast(r.n ? '賣了 ' + r.n + ' 件，' + moneyText(r.got) : '都設定要留著'); g.updateHud(); redraw(); }));
   const grid = h('div', { class: 'grid' });
   for (const k of list) {
-    const el = h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.bag[k], h('br'), h('small', {}, sellPrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : '')));
+    const el = h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.bag[k], h('br'), h('small', {}, priceNote(S, k, sellPrice(S, k))));
     el.append(h('div', { class: 'row2' },
       btn('賣 1', () => { toast('+' + sell(S, k, 1) + ' 文'); g.updateHud(); redraw(); }),
       btn(S.keep[k] ? '不留' : '留 5', () => { if (S.keep[k]) delete S.keep[k]; else S.keep[k] = 5; redraw(); })));
@@ -338,7 +345,7 @@ export function bag(g: Host) {
     const grid = h('div', { class: 'grid' });
     for (const k of keys.filter((k) => tab === 'all' || (tab === 'sale' ? !!S.forSale[k] : bagGroup(k) === tab))) {
       const canEat = !!GOODS[k]?.stam, canTag = mgrOn && Object.values(S.shops).some((sh) => sh.mgr && fits(sh, k));
-      const el = h('div', { class: 'item' + (canEat || canTag ? ' tap' : '') }, icon(k), (S.forSale[k] && mgrOn ? '🏷 ' : '') + itemName(k) + ' ×' + S.bag[k], ...(canEat ? [h('br'), h('small', {}, '體力 +' + GOODS[k].stam)] : []));
+      const el = h('div', { class: 'item' + (canEat || canTag ? ' tap' : '') }, icon(k), (S.forSale[k] && mgrOn ? '🏷 ' : '') + itemName(k) + ' ×' + S.bag[k], ...(canEat || GOODS[k]?.sell ? [h('br'), h('small', {}, [canEat ? '體力 +' + GOODS[k].stam : '', GOODS[k]?.sell ? '賣 ' + sellPrice(S, k) + ' 文' : ''].filter(Boolean).join('・'))] : []));
       /* 點了才出選項：吃、給不給掌櫃賣 */
       if (canEat || canTag) el.onclick = () => {
         const btns = [
@@ -376,14 +383,14 @@ export function shipPanel(g: Host) {
   live('📦 出貨箱', (body, redraw) => {
     body.append(qhead('箱子裡（明早可得約 ' + shipValue(S) + ' 文）', '放進來的東西，隔天早上商隊照收購價收走、錢直接入帳。放錯了可以取回。背簍裡設了「留 N」的會先留著。'));
     const inBox = Object.keys(S.ship);
-    if (inBox.length) body.append(h('div', { class: 'grid' }, ...inBox.map((k) => h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.ship[k], h('br'), h('small', {}, sellPrice(S, k) + ' 文'), btn('取回', () => { shipTake(S, k); g.save(); redraw(); })))));
+    if (inBox.length) body.append(h('div', { class: 'grid' }, ...inBox.map((k) => h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.ship[k], h('br'), h('small', {}, priceNote(S, k, sellPrice(S, k), S.ship[k])), btn('取回', () => { shipTake(S, k); g.save(); redraw(); })))));
     else body.append(h('p', { class: 'pr' }, '還是空的。'));
     const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && canShip(k));
     body.append(h('h3', {}, '從背簍放進去'));
     if (!keys.length) { body.append(h('p', { class: 'pr' }, '背簍裡沒有能賣的東西。')); return; }
     const spare = (k: string) => Math.max(0, (S.bag[k] || 0) - (S.keep[k] || 0));
     body.append(btn('全部放進去（留著的除外）', () => { let n = 0; for (const k of keys) n += shipPut(S, k, spare(k)); toast(n ? '放了 ' + n + ' 件' : '都設定要留著'); g.save(); redraw(); }));
-    body.append(h('div', { class: 'grid' }, ...keys.map((k) => h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.bag[k], h('br'), h('small', {}, sellPrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : '')),
+    body.append(h('div', { class: 'grid' }, ...keys.map((k) => h('div', { class: 'item' }, icon(k), itemName(k) + ' ×' + S.bag[k], h('br'), h('small', {}, priceNote(S, k, sellPrice(S, k))),
       h('div', { class: 'row2' }, btn('放 1', () => { shipPut(S, k, 1); g.save(); redraw(); }), btn('全放', () => { shipPut(S, k, spare(k)); g.save(); redraw(); }, !spare(k)))))));
   });
 }
