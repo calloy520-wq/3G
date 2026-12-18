@@ -67,7 +67,7 @@ import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
-import { COUPLES, PAIR_IMG } from './data/bonds';
+import { COUPLES, PAIR_EVENING_ONLY, PAIR_IMG } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
@@ -835,7 +835,7 @@ export class Game implements SideHost {
     /* 情侶（12-17 她要）：兩人在同一張地圖就一起散步、頭上跳愛心；有牽手圖的用牽手圖（原本 4 對只在傍晚），沒有的兩人並排走 */
     for (const [a, b] of COUPLES) {
       const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b), img = PAIR_IMG.has(a + '_' + b);
-      if (!A || !B || married(S, a) || married(S, b) || (img && slot !== 'evening')) continue;
+      if (!A || !B || married(S, a) || married(S, b) || (PAIR_EVENING_ONLY.has(a + '_' + b) && slot !== 'evening')) continue;
       B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕';
       if (img) { A.pairImg = fa('chibi/pair/' + a + '_' + b + '.webp'); B.hide = true; } else B.say = '💕';
     }

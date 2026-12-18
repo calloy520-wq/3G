@@ -72,8 +72,10 @@ export const OLD_COUPLES: [string, string][] = [['smith', 'carpenter'], ['lengyu
 export const NEW_COUPLES: [string, string][] = [['smith', 'scar'], ['casino', 'ranch'], ['black', 'xiaotao']];
 export const COUPLES: [string, string][] = FEM ? OLD_COUPLES : NEW_COUPLES;
 export const ALL_COUPLES: [string, string][] = [...OLD_COUPLES, ...NEW_COUPLES];
-/* 有兩人牽手圖的（chibi/pair/）；沒有的就兩人並排走 */
-export const PAIR_IMG = new Set(OLD_COUPLES.map((c) => c.join('_')));
+/* 有兩人牽手圖的（chibi/pair/<a>_<b>.webp，一張圖兩個人）；沒有的就兩人並排走。
+   一般版 3 對的牽手圖 12-18 補畫（她選整張不拆）；原本 4 對只在傍晚牽，新 3 對照 12-17 她說的同一張地圖就一起走 */
+export const PAIR_IMG = new Set([...OLD_COUPLES, ...NEW_COUPLES].map((c) => c.join('_')));
+export const PAIR_EVENING_ONLY = new Set(OLD_COUPLES.map((c) => c.join('_')));
 export const COUPLE_INFO: Record<string, { name: string; bonus: string }> = {
   'smith+scar': { name: '鐵與鏢', bonus: '每天早上一起送妳鐵礦 1、煤炭 2' },
   'casino+ranch': { name: '骰子與牧場', bonus: '每天早上送妳雞蛋 2、牛奶 1，外加骰坊分紅 500 文' },
