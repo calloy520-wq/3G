@@ -7,7 +7,7 @@ import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME, TOOL_TIER } from './
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { animalSound, coopLv, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
+import { animalSound, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, netR } from './core/craft';
 import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -732,7 +732,7 @@ export class Game implements SideHost {
       };
     }
     if (M.id === 'barn') SC.pens = BARN_KINDS.map((k) => ({ ...BARN_PENS[k], label: PEN_NAME[k] + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '（還沒蓋）' : ''), off: !!KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] }));
-    if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => a.fed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
+    if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => hasFeed(S, a) && !ANIMALS[a.kind].nofeed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];

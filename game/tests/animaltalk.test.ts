@@ -29,4 +29,10 @@ describe('動物互動與好感多收（12-18）', () => {
     cow.ready = true; cow.love = 100; (S.builds as Record<string, number>).collector = 1;
     collectMorning(S); expect(S.collect.milk).toBe(2);
   });
+  it('蓋了自動飼料槽、草料倉有料：白天點動物不會說在看空飼料槽（她 12-18 回報）', () => {
+    const S = G(); buyAnimal(S, 'cow'); const cow = S.animals.find((a) => a.kind === 'cow')!;
+    (S.builds as Record<string, number>).feeder = 1; S.silo = 5; cow.petted = true;
+    const t = touchAnimal(S, cow); expect(t).not.toContain('空'); expect(t).toContain('晚上會吃');
+    S.silo = 0; expect(touchAnimal(S, cow)).toContain('飼料槽放');
+  });
 });

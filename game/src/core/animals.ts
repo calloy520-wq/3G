@@ -89,6 +89,10 @@ export const loveBonus = (a: Animal, roll = Math.random()) => (a.love >= 50 && r
 /* 點動物頭上冒的叫聲（依好感） */
 export const talkKind = (a: Animal) => (isChick(a) ? 'chick' : a.kind);
 export const animalSound = (a: Animal) => pick(ANIMAL_SOUND[talkKind(a)][LOVE_TIER(a.love)]);
+/* 有沒有東西吃：今天餵過，或蓋了自動飼料槽而且草料倉／桑葉格有存糧（晚上會自己吃）。
+   她 12-18 回報：飼料槽放了料，點動物還說牠盯著空飼料槽（自動飼料槽要到晚上才餵，白天 fed 還是 false） */
+export const feederStock = (S: GameState, kind: AnimalKind) => (S.builds?.feeder ? (FOOD_OF(kind) === 'grass' ? S.silo || 0 : S.leafSilo || 0) : 0);
+export const hasFeed = (S: GameState, a: Animal) => a.fed || !!ANIMALS[a.kind].nofeed || feederStock(S, a.kind) > 0;
 /* 摸摸、收產物：回傳要顯示的話（她 12-18：各種動物各自的反應，擠奶、剪毛、拱香菇…，親的會撒嬌、生疏的會躲） */
 export function touchAnimal(S: GameState, a: Animal): string {
   const d = ANIMALS[a.kind], tier = LOVE_TIER(a.love);
@@ -101,7 +105,8 @@ export function touchAnimal(S: GameState, a: Animal): string {
   const pet = !a.petted; a.petted = true;
   if (a.kind === 'bee') return d.seasons && !d.seasons.includes(seasonOf(S.day)) ? '🐝 冬天蜜蜂縮在箱子裡休息，春天再釀蜜' : fill(pick(ANIMAL_PET.bee[tier]), a.name);
   if (pet) return fill(pick(ANIMAL_PET[talkKind(a)][tier]), a.name) + '（好感 ' + a.love + '，' + TIER_NAME[tier] + '）';
-  if (!a.fed) return fill(ANIMAL_HUNGRY[talkKind(a)], a.name) + '，在飼料槽放' + GOODS[FOOD_OF(a.kind)].name + '吧';
+  if (!hasFeed(S, a)) return fill(ANIMAL_HUNGRY[talkKind(a)], a.name) + '，在飼料槽放' + GOODS[FOOD_OF(a.kind)].name + '吧';
+  if (!a.fed) return a.name + '看著飼料槽裡的' + GOODS[FOOD_OF(a.kind)].name + '，晚上會吃飽飽，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了，' + fill(pick(ANIMAL_SOUND[talkKind(a)][tier]), a.name);
   return a.name + '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了，' + fill(pick(ANIMAL_SOUND[talkKind(a)][tier]), a.name);
 }
 /* 飼料槽：雞舍（雞鴨）、大穀倉（牛羊豬）吃草料，蠶房吃桑葉；一次餵飽整間 */
