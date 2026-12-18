@@ -21,7 +21,7 @@
 | 節慶 | `core/fest.ts`、`data/fest.ts` | `scenes/fest.ts` |
 | 礦坑 | `core/mine.ts` | `game.ts`（`mineGate`、`mineFloor`） |
 | 裁縫台、衣櫃 | `data/looks.ts`、`core/gender.ts` | `scenes/tailor.ts`、`scenes/town.ts`（`wardrobe`）、`scripts/draw.mjs` |
-| 設定、成人模式、全女版、玩法說明、小提示 | `data/adult.ts`、`allf/` | `scenes/extra.ts` |
+| 設定、全女版、玩法說明、小提示 | `allf/` | `scenes/extra.ts` |
 | 果園、酒窖、西域旅商 | `core/orchard.ts`、`data/orchard.ts` | `scenes/orchard.ts` |
 | 存檔、匯出匯入 | `core/save.ts`、`core/state.ts`（`migrate`） | `main.ts`（標題畫面） |
 
@@ -621,19 +621,14 @@
 - 流程：分格寫（外觀、身材、衣服、配件、表情、補充，每格有常用選項，點一下加、再點拿掉；空格畫師自己搭）→ 畫立繪，不滿意可重畫 → 確定後畫 9 個 Q 版動作（分 3 張、每張三格）→ 每格可以單獨重畫 → 換上。
 - 立繪畫風預設 WAI，可改 Anima（記在裝置）；Q 版三格一律用 Anima（WAI 畫不出三格）。Q 版只用外觀＋衣服＋配件。第一次免費，之後換上時用 1 匹萬能布料，重畫不扣。
 - 圖是她電腦的 ComfyUI 當場畫的，電腦沒開會顯示畫師休息中；電腦在練 LoRA（閘道 /_ctl/status 回 busy）時顯示畫師在忙，不會去開 ComfyUI。
-- 成人模式開著時立繪可以畫成人內容，Q 版一律穿衣服。不畫未成年、幼態、真人、強迫。
+- 尺度（她 12-18 定）：立繪可以性感，但不露點；要裸就用頭髮、布料、蒸氣、棉被自然遮住，不畫乳頭、性器、性行為（`draw.mjs` 的 `EXPLICIT` 會刪掉這類標籤、負面詞也擋）。Q 版一律穿衣服。不畫未成年、幼態、真人、強迫。「📷 畫這一幕」同一套尺度。
 - 檔案：`scenes/tailor.ts`（面板、去背、切格）、`scripts/draw.mjs`（伺服器端，部署時貼進 worker）、存檔欄位 `S.me`。
 
 ---
 
-## 十、成人模式
+## 十、成人模式（12-18 已拿掉）
 
-- 在哪開：選單 →「設定」→ 成人模式，要先按「我已滿 18 歲」。只存在這台裝置，和存檔分開。
-- 目前有作用的地方：
-  - 裁縫台的立繪可以畫成人內容。
-  - 測試網址上，白芷聊完多一個「💗 說悄悄話」。
-  - 床的睡前時光只勾一位伴侶時，會出現「共度良宵」。這個入口留著，劇情內容目前是空的（`data/adult.ts`），所以按鈕現在不會出現。
-- 檔案：`scenes/extra.ts`（`adultOn`、`settingsPanel`）、`data/adult.ts`、`scenes/side.ts`（`bedPanel`）。
+- 她說沒什麼用就拿掉：設定裡的開關、「💗 說悄悄話」、空的「共度良宵」入口都刪了。裝置上舊的 `adult` 設定讀進來就丟掉；舊存檔的 `npc[id].aix`（悄悄話記憶）留著不讀。
 
 ---
 
@@ -674,7 +669,7 @@
 - 檔案：`game.ts`（`tapTile`、`goTo`、`dragStep`、`warp`）、`world/path.ts`（找路）、`scenes/extra.ts`（`backGuard`）。
 
 ### 設定、小提示、玩法說明
-- 設定三項：低畫質、新手小提示、成人模式。
+- 設定三項：低畫質、新手小提示、全女版。
 - 小提示每句一輩子只出一次，彼此隔 9 秒。
 - 檔案：`scenes/extra.ts`（`settingsPanel`、`tipTick`、`helpPanel`）。
 
@@ -683,12 +678,12 @@
 - 對話框（立繪、名字、選項）：`ui/dialog.ts`。提示泡泡、底部面板、金色橫幅：`ui/ui.ts`。
 - 地圖：農場 `world/farmMap.ts`（60×42）、桃源鎮 `world/villageMap.ts`（58×30）、後山與海邊 `world/wildMaps.ts`、屋內 `world/interiors.ts`。
 
-### AI 聊天：多聊幾句／說悄悄話（20 位角色）
-- 任何角色聊完寫好的台詞，最後一句下面多「💬 多聊幾句」（全年齡，往色色帶會害羞岔開）；成人模式開著再多「💗 說悄悄話」（可露骨，底線不寫未成年、幼態、強迫）。離線或伺服器沒回應時按鈕不出現。
+### AI 聊天：多聊幾句（20 位角色）
+- 任何角色聊完寫好的台詞，最後一句下面多「💬 多聊幾句」（全年齡，往色色帶會害羞岔開）。「💗 說悄悄話」12-18 拿掉了。離線或伺服器沒回應時按鈕不出現。
 - 模型 Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`（一定要 `enable_thinking:false`），免費額度每天 1 萬 Neuron 全部玩家共用，台灣早上 8 點歸零，用完顯示「今天的聊天額度用完了」。實測一句約 1 秒、6～10 點，一天約 1,000 句。每句下面小字顯示秒數和點數。
 - 人設：部署時 `scripts/ai-chars.mjs` 從 `data/cast.ts`（名字、身分、男女）和各 talk 檔開頭註解＋日常台詞抽出來，改台詞就跟著變。玩家男女、角色怎麼叫玩家（call 表）、好感、同伴、牽手、成親與配偶、季節天氣節慶地點、主線進度都帶進提示；男主角時回話經 `gx` 換稱呼。
 - 世界書 `scripts/ai-lore.mjs`：聊天提到關鍵字（縣令、錢莊、錢家、黃金樓、地契、穿越、溫泉、香凝閣、情侶…）或其他角色名字才帶入，最多 4 條。改劇情時要對一下。
-- 記憶存在存檔 `npc[id].ai`（全年齡）／`npc[id].aix`（悄悄話），各留最近 6 句＋回憶筆記（150 字內）；每聊 10 句背景濃縮一次。兩邊分開，全年齡看不到悄悄話。
+- 記憶存在存檔 `npc[id].ai`，留最近 6 句＋回憶筆記（150 字內）；每聊 10 句背景濃縮一次。舊存檔的 `aix`（以前的悄悄話）留著不讀。
 - 檔案：`scenes/aichat.ts`、`scripts/ai-chat.mjs`、`scripts/ai-chars.mjs`、`scripts/ai-lore.mjs`；`embed-deploy.mjs` 把三者貼進 worker（測試、正式都接）。
 
 ### 測試與部署

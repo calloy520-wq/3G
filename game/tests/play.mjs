@@ -308,13 +308,10 @@ const bedOpen = async () => { await G(() => window.__farm.goHome()); const b = a
 await bedOpen(); await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '床', null, { timeout: 5000 }).catch(() => {});
 ok(await G(() => document.querySelector('#sheet h2')?.textContent === '床'), '回家後自己點床才打開床');
 await closeAll();
-/* 成人模式：床邊只選一位妻子時才有「共度良宵」；關掉成人模式就沒有 */
+/* 成人模式 12-18 拿掉：舊裝置留著 adult:true 也不會有「共度良宵」 */
 await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 100, married: true }; localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: true })); });
 await bedOpen(); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
-ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人劇情目前留空：不會出現空的「共度良宵」');
-await G(() => localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: false })));
-await closeAll(); await bedOpen(); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
-ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人模式關掉就沒有');
+ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人模式拿掉：不會出現「共度良宵」');
 await closeAll(); await G(() => { window.__farm.S.npc.hongling.married = false; window.__farm.S.npc.hongling.aff = 50; });
 await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
@@ -370,15 +367,8 @@ ok((await page.locator('#sheet .body').textContent()).includes('種田'), '玩�
 await page.click('#b-menu'); await page.getByRole('button', { name: /設定/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('設定'));
 await page.locator('#sheet .body button').first().click(); await page.waitForTimeout(200);
 ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').lowq === true), '設定可以開低畫質');
-await page.locator('#sheet .body button').first().click(); await page.waitForTimeout(200); await page.locator('#sheet .body button').nth(2).click(); await page.waitForTimeout(200);
-ok((await page.locator('#sheet h2').textContent()).includes('成人認證'), '成人模式要先認證');
-await page.getByRole('button', { name: '取消' }).click(); await page.waitForTimeout(200);
-ok(await G(() => !JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').adult), '取消認證不會打開成人模式');
-await page.locator('#sheet .body button').nth(2).click(); await page.waitForTimeout(200);
-await page.getByRole('button', { name: '我已滿 18 歲' }).click(); await page.waitForTimeout(200);
-ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').adult === true), '認證後成人模式打開');
-await page.locator('#sheet .body button').nth(2).click(); await page.waitForTimeout(200);
-ok(await G(() => JSON.parse(localStorage.getItem('3g-farm-settings') || '{}').adult === false), '成人模式可以直接關掉'); await closeAll();
+await page.locator('#sheet .body button').first().click(); await page.waitForTimeout(200);
+ok(!(await page.locator('#sheet .body').textContent()).includes('成人模式'), '設定裡沒有成人模式了'); await closeAll();
 await page.goBack(); await page.waitForTimeout(300);
 ok((await page.locator('#sheet').textContent()).includes('要離開'), '手機返回鍵會先問要不要離開');
 await page.getByRole('button', { name: '留下來繼續玩' }).click(); await closeAll();

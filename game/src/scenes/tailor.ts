@@ -6,7 +6,6 @@ import { isMale } from '../core/gender';
    成人模式打開時立繪可以畫成人內容；Q 版一律穿衣服；不畫未成年／幼態、強迫、真人（伺服器擋）。 */
 import type { GameState } from '../core/state';
 import { genderOf } from '../data/looks';
-import { adultOn } from './extra';
 import { closeSheet, h, sheet, toast } from '../ui/ui';
 
 interface Host { S: GameState; save(): Promise<void> | void; }
@@ -155,7 +154,7 @@ export function tailor(g: Host) {
   const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...rows,
     h('div', { class: 'chips' }, h('span', { class: 'pr' }, '立繪畫風：'), mb('wai', 'WAI'), mb('anima', 'Anima')),
     h('p', { class: 'pr' }, free ? '第一次免費。' : '換上時用 1 匹萬能布料（手上 ' + cloth + ' 匹）；重畫不扣。'),
-    h('p', { class: 'pr' }, (adultOn() ? '成人模式開著：立繪可以畫成人內容，Q 版一律穿衣服。' : '全年齡模式。') + '不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
+    h('p', { class: 'pr' }, '立繪可以畫得性感，但不露點，會用頭髮、布料、蒸氣之類自然遮住；Q 版一律穿衣服。不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
     { text: '請畫師畫立繪', cls: 'main', onClick: () => {
       const fields: Record<string, string> = {}; for (const [k] of FIELDS) { const v = ins[k].value.trim(); if (v) fields[k] = v; }
@@ -164,7 +163,7 @@ export function tailor(g: Host) {
       if (!free && cloth < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
       run(async () => {
         const note = waiting('🧵 畫立繪中', '送去給畫師了…');
-        const r = await post({ text, g: genderOf(S.look), adult: adultOn(), model: model() });
+        const r = await post({ text, g: genderOf(S.look), model: model() });
         const w: Work = { text, fields, zh: r.zh || '', job: '', hero: '', cells: {}, free };
         await heroStep(w, r, note); heroSheet(g, w);
       });

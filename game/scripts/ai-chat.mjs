@@ -1,4 +1,4 @@
-/* 角色「💬 多聊幾句」／成人模式「💗 說悄悄話」：Cloudflare Workers AI（免費額度每天 1 萬 Neuron，全部玩家共用）。
+/* 角色「💬 多聊幾句」：Cloudflare Workers AI（免費額度每天 1 萬 Neuron，全部玩家共用）。
    20 位角色的人設由 embed-deploy.mjs 在部署時從遊戲資料抽出來，放成全域 AI_CHARS（見 ai-chars.mjs）。
    瀏覽器只送「現在的遊戲狀態＋最近幾句＋回憶筆記」，提示越短越省點數。
    回憶筆記：每位角色在存檔裡留一段 150 字內的筆記，聊滿 10 句叫一次 sum 濃縮進去（她 12-17：記得聊過什麼）。 */
@@ -21,14 +21,12 @@ function system(c, s, book) {
   const you = s.male ? '你' : '妳';
   const st = `現在：${s.season || ''}季第${s.date || '?'}天，${s.time || ''}，天氣${s.weather || '晴'}${s.fest ? '，今天是' + s.fest : '，今天沒有節慶'}，地點：${s.place || '鎮上'}。`
     + `玩家「${s.name || '主角'}」是${s.male ? '男生' : '女生'}，來鎮上種田；平常叫對方「${s.call || s.name || ''}」，稱對方「${you}」。和玩家的關係：${STAGE[s.stage] || '朋友'}（好感 ${s.aff ?? '?'}/100）${s.married ? '，已和玩家成親、是夫妻' : ''}${s.joined && !s.married ? '，是住在一起的同伴' : ''}${s.hand ? '，現在正牽著手' : ''}${s.spouse ? `。玩家已經和${s.spouse}成親（${s.married ? '妳也是玩家的妻子之一' : '妳知道這件事'}）` : ''}。講話的親密程度跟著這個關係走。`;
-  const rule = s.adult
-    ? '玩家開了成人模式（已確認滿 18 歲），兩人都是 20 歲以上、兩情相悅的成年人。可以大方曖昧、調情、親密接觸，也可以寫露骨的性愛話題和描寫，不用迴避或轉移話題；照角色個性回應（害羞的會害羞但不拒絕）。底線：不寫未成年、幼態、強迫。'
-    : '這是全年齡聊天：不談性、不寫露骨或色情的內容，親密最多到牽手、摸頭、抱抱、親臉頰；對方往那邊帶，就照角色個性害羞地岔開。';
+  const rule = '這是全年齡聊天：不談性、不寫露骨或色情的內容，親密最多到牽手、摸頭、抱抱、親臉頰；對方往那邊帶，就照角色個性害羞地岔開。';
   return `扮演「${c.name}」（${c.male ? '男性' : '女性'}，${c.role}，成年人），在古風農場遊戲裡和玩家聊天。
 人設：${c.who}
 世界：${WORLD}
 ${st}
-${s.plot ? '主線進度：' + s.plot + '\n' : ''}${book ? '相關資料：\n' + book + '\n' : ''}${s.note ? '之前和玩家聊過、要記得的事：' + s.note + '\n' : ''}規則：只用繁體中文、台灣口語；每次 1～3 句、${s.adult ? '80' : '50'} 字內；只說${c.name}自己的話，不要旁白、列點，不說自己是 AI。只提上面有的地方和事；不確定的事（活動、別人行程、遊戲玩法）就說不清楚，不要編。${rule}
+${s.plot ? '主線進度：' + s.plot + '\n' : ''}${book ? '相關資料：\n' + book + '\n' : ''}${s.note ? '之前和玩家聊過、要記得的事：' + s.note + '\n' : ''}規則：只用繁體中文、台灣口語；每次 1～3 句、50 字內；只說${c.name}自己的話，不要旁白、列點，不說自己是 AI。只提上面有的地方和事；不確定的事（活動、別人行程、遊戲玩法）就說不清楚，不要編。${rule}
 說話範例（照這個口吻）：${c.sample}`;
 }
 
@@ -61,7 +59,7 @@ export async function aiChat(req, env) {
     for (const m of hist) msgs.push({ role: m.me ? 'user' : 'assistant', content: cut(m.t, 100) });
     const msg = cut(b.msg, 60); if (!msg) return json({ ok: false, err: 'empty' }, 400);
     msgs.push({ role: 'user', content: msg });
-    const r = await run(msgs, s.adult ? 180 : 120);
+    const r = await run(msgs, 120);
     const u = r?.usage || {};
     return json({ ok: true, t: clean(r).replace(/^「|」$/g, '') || '……', ms: Date.now() - t0, tin: u.prompt_tokens || 0, tout: u.completion_tokens || 0, n: price(u) });
   } catch (e) {

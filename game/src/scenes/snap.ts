@@ -7,7 +7,6 @@ import { castOf } from '../core/people';
 import { FEM } from '../core/allf';
 import { genderOf } from '../data/looks';
 import { SEASONS, seasonOf } from '../core/calendar';
-import { adultOn } from './extra';
 import { fetchImg, post, run, until, waiting } from './tailor';
 import { h, sheet, toast } from '../ui/ui';
 
@@ -17,10 +16,10 @@ const model = () => { try { return localStorage.getItem('farm_draw_model') === '
 
 export function snap(g: Host, lines: Said[]) {
   const S = g.S, ids = [...new Set(lines.map((l) => l.id).filter((x): x is string => !!x && x !== 'me'))];
-  const wish = h('input', { type: 'text', maxlength: '60', placeholder: adultOn() ? '可以空著，例如：兩人在床上相擁' : '可以空著，例如：一起看夕陽', class: 'mein' }) as HTMLInputElement;
+  const wish = h('input', { type: 'text', maxlength: '60', placeholder: '可以空著，例如：一起看夕陽', class: 'mein' }) as HTMLInputElement;
   const shown = lines.slice(-4).map((l) => h('p', { class: 'pr' }, (l.name ? l.name + '：' : '') + l.t.slice(0, 40)));
   sheet('📷 畫這一幕', h('div', {}, ...shown, h('p', {}, '想畫成什麼樣子（可以空著，畫師會照對話畫）'), wish,
-    h('p', { class: 'pr' }, (adultOn() ? '成人模式開著，' : '全年齡模式，') + '畫師是' + (S.name ? '' : '') + '用電腦當場畫的，約 15 秒到 1 分鐘；電腦沒開就畫不了。')), [
+    h('p', { class: 'pr' }, '可以畫得性感，但不露點。畫師是用電腦當場畫的，約 15 秒到 1 分鐘；電腦沒開就畫不了。')), [
     { text: '畫這一幕', cls: 'main', onClick: () => {
       const hr = Math.floor(S.minutes / 60), me = S.me?.on ? S.me.tags : undefined;
       const scene = {
@@ -30,7 +29,7 @@ export function snap(g: Host, lines: Said[]) {
       };
       run(async () => {
         const note = waiting('📷 畫這一幕', '送去給畫師了…');
-        const r = await post({ scene, adult: adultOn(), model: model() });
+        const r = await post({ scene, model: model() });
         await show(r, note, SEASONS[seasonOf(S.day)]);
       });
       return true;
