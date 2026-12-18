@@ -20,7 +20,12 @@ export const isMgr = (S: GameState, id: string) => Object.values(S.shops).some((
 export function mgrBonus(sh: PlayerShop): number { return !sh.mgr ? 1 : (SHOP_FAN[sh.mgr] || []).includes(sh.type) ? 1.6 : 1.3; }
 /* 當季鮮貨：自己種的這季作物放店裡賣 1.5 倍 */
 export function freshRate(S: GameState, k: string): number { return isCrop(k) && (CROPS[k].seasons as number[]).includes(seasonOf(S.day)) ? FRESH_RATE : 1; }
-export const fits = (sh: PlayerShop, k: string) => !!GOODS[k] && SHOP_TYPES[sh.type].kinds.includes(GOODS[k].kind);
+export function shopTakes(type: ShopType, k: string): boolean {
+  const T = SHOP_TYPES[type], g = GOODS[k];
+  if (!g || T.not?.includes(k)) return false;
+  return T.kinds.includes(g.kind) || !!T.items?.includes(k);
+}
+export const fits = (sh: PlayerShop, k: string) => shopTakes(sh.type, k);
 
 /* 還欠鎮長安家錢時牙人不賣鋪面（主線第二章會改成鎮長府賒帳） */
 export function lotLocked(S: GameState, id = ''): string {

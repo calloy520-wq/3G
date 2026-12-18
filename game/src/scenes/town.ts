@@ -22,7 +22,7 @@ import { RING_PRICE } from '../data/bonds';
 import { hallButton, sideSection, type SideHost } from './side';
 import { hallLine } from '../core/side';
 import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter';
-import { KIND_NAME, buySeed, seedPrice } from '../core/shop';
+import { buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
   GINSENG_PRICE, ginsengSold, VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
@@ -276,7 +276,7 @@ export function lot(g: Host, id: string) {
   live(SHOP_TYPES[S.shops[id].type].ic + ' 我的' + SHOP_TYPES[S.shops[id].type].name + '（' + L.name + '）', (body, redraw) => {
     const sh = S.shops[id], T = SHOP_TYPES[sh.type];
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
-      h('p', { class: 'pr' }, '這家店收：' + T.kinds.map((k) => KIND_NAME[k]).join('、') + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
+      h('p', { class: 'pr' }, '這家店收：' + T.desc + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
     const full = stockCount(sh) >= shopCap(id), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
     /* 她 12-17：上架要可以挑，一樣一樣選要放幾個 */
     body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id)));
@@ -310,7 +310,7 @@ function pickType(g: Host, id: string, first = false) {
   for (const t of Object.keys(SHOP_TYPES) as ShopType[]) {
     const T = SHOP_TYPES[t];
     const good = LOTS[id].fit.includes(t);
-    body.append(row((good ? '👍 ' : '') + T.ic + ' ' + T.name, '收' + T.kinds.map((k) => KIND_NAME[k]).join('、') + '・每天約 ' + Math.round(T.base * lotRate(id, t)) + ' 位客人起跳' + (good ? '・這個地段合適' : ''),
+    body.append(row((good ? '👍 ' : '') + T.ic + ' ' + T.name, '收' + T.desc + '・每天約 ' + Math.round(T.base * lotRate(id, t)) + ' 位客人起跳' + (good ? '・這個地段合適' : ''),
       btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = first ? shopOpened(S) : null; setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
   }
   sheet('要開什麼店？', body, [{ text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);

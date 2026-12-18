@@ -11,12 +11,16 @@ export const LOTS: Record<string, LotDef> = {
   lotD: { name: '南街大鋪', price: 50000, size: 1.8, spot: 1.25, where: '南街，金骰坊、香凝閣旁，靠著小河', fit: ['fish', 'snack'] }
 };
 export type ShopType = 'snack' | 'tea' | 'fish' | 'cloth' | 'curio';
-export const SHOP_TYPES: Record<ShopType, { name: string; ic: string; kinds: Kind[]; base: number }> = {
-  snack: { name: '小吃攤', ic: '🥟', kinds: ['dish'], base: 10 },
-  tea: { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], base: 8 },
-  fish: { name: '魚鋪', ic: '🐟', kinds: ['fish'], base: 9 },
-  cloth: { name: '布莊', ic: '🧵', kinds: ['animal', 'craft'], base: 6 },
-  curio: { name: '珍寶閣', ic: '💎', kinds: ['ore', 'bug', 'craft', 'herb'], base: 5 }
+/* 店種收什麼（她 12-18：布莊怎麼都可以賣？→ 照店名分清楚）。
+   kinds＝整類都收；items＝另外點名收的單品；not＝那類裡不收的。手工品分兩邊：布料衣物去布莊，其他去珍寶閣。 */
+export const CLOTH_GOODS = ['wool', 'cotton', 'silk', 'cloth', 'm_sweater', 'k_hanky', 'k_quilt', 'k_sachet', 'k_sandal'];
+export interface ShopTypeDef { name: string; ic: string; kinds: Kind[]; items?: string[]; not?: string[]; desc: string; base: number; }
+export const SHOP_TYPES: Record<ShopType, ShopTypeDef> = {
+  snack: { name: '小吃攤', ic: '🥟', kinds: ['dish'], desc: '料理', base: 10 },
+  tea: { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], items: ['honey', 'flour'], desc: '飲品、作物、蛋奶肉、蜂蜜、麵粉', base: 8 },
+  fish: { name: '魚鋪', ic: '🐟', kinds: ['fish'], desc: '魚蝦蟹', base: 9 },
+  cloth: { name: '布莊', ic: '🧵', kinds: [], items: CLOTH_GOODS, desc: '布料衣物（羊毛、棉花、蠶絲、布料、毛衣、絲帕、蠶絲被、香包、草鞋）', base: 6 },
+  curio: { name: '珍寶閣', ic: '💎', kinds: ['ore', 'bug', 'herb', 'craft'], items: ['coral', 'shell', 'starfish'], not: [...CLOTH_GOODS, 'flour'], desc: '礦石、蟲、草藥、珊瑚貝殼、布料以外的手工品', base: 5 }
 };
 export type PriceLine = 'cheap' | 'fair' | 'high';
 export const SHOP_PRICE: Record<PriceLine, { name: string; m: number; c: number }> = {
