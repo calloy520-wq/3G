@@ -24,6 +24,7 @@
 | 設定、全女版、玩法說明、小提示 | `allf/` | `scenes/extra.ts` |
 | 果園、酒窖、西域旅商 | `core/orchard.ts`、`data/orchard.ts` | `scenes/orchard.ts` |
 | 存檔、匯出匯入 | `core/save.ts`、`core/state.ts`（`migrate`） | `main.ts`（標題畫面） |
+| 無感更新（12-18）：換地圖（一分鐘最多看一次）、睡醒按掉早上那張時看線上有沒有新版；有就存檔重載、直接回原地接著玩（牽著的手、早上劇情接上），忙著（對話、面板、釣魚、一鍵農事、布置、走路）就等下次 | `update.ts` | `game.ts`（`checkUpdate`、`morning`）、`main.ts`；測試 `tests/update.mjs` |
 
 角色代號對照（檔名都用代號）：
 

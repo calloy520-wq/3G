@@ -82,11 +82,12 @@ import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
 import { backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
-import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
+import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, restoreHand, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
 import { coupleScene, debutDone, debutToday, inSpring, soakClock, soakOnce, soakTrickle, soakWith, spaCap, spaInvitable, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
 import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
+import { markResume, newVersion, updateReady } from './update';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SPEED = 5.5;             /* 每秒走幾格 */
@@ -170,6 +171,19 @@ export class Game implements SideHost {
   save(quiet = true): Promise<void> {
     return saveSlot(this.slot, this.S).then(() => { if (!quiet) toast('存好了'); }).catch(() => toast('存檔失敗：手機空間可能不夠'));
   }
+  /* 換地圖時無感更新（update.ts）：忙著就等下次換地圖 */
+  busy() { return !this.running || sheetOpen() || talking() || fishing() || !!this.job || !!this.placing || this.route.length > 0; }
+  checkUpdate() {
+    newVersion().then((yes) => {
+      if (!yes || this.busy()) return;
+      saveSlot(this.slot, this.S).then(() => {
+        if (this.busy()) return;
+        markResume({ slot: this.slot, hand: handIds(this.S) });
+        location.reload();
+      }).catch(() => {});
+    });
+  }
+  keepHand(ids: string[]) { restoreHand(this.S, ids, this.S.x, this.S.y); }
   onHide = () => { if (document.visibilityState === 'hidden') this.save(); };
   anim(act: string, ms = 360) { this.A.act = act; this.A.actUntil = performance.now() + ms; }
   feedback(r: { msg?: string; banner?: string | null }) { if (r.msg) toast(r.msg); if (r.banner) banner(r.banner); this.updateHud(); }
@@ -454,6 +468,7 @@ export class Game implements SideHost {
     this.S.map = w.to as MapId; this.S.x = at.x; this.S.y = at.y;
     this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null; handArrive(at.x, at.y);
     toast(T.name);
+    this.checkUpdate();
     if (w.to === 'village') {
       const e = storyCheck(this.S, 'village');
       if (e) setTimeout(() => this.runStory(e), 200);
@@ -555,17 +570,23 @@ export class Game implements SideHost {
     if (!lines.length) mbody.append('新的一天開始了。');
     for (const l of lines) mbody.append(omens.includes(l) ? h('div', { class: 'omen' }, '🌟 ' + l) : h('div', {}, l));
     mbody.append(h('div', {}, '\n（已自動存檔）'));
+    newVersion(true);   /* 早上這張看完時若有新版就換（update.ts） */
     sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], mbody, [{ text: '好' }], () => {
-      const e = storyCheck(this.S, 'morning');
-      const d = debutToday(this.S);
-      if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
-      const gd = guideToday(this.S);   /* 新功能引導：相關角色上門講兩句（core/guide.ts） */
-      if (gd) { guideDone(this.S, gd.g.key); setTimeout(() => this.playScene(gd.g.lines(gd.who).map(([who, t]) => ({ who, t })), () => { this.save(); if (e) setTimeout(() => this.runStory(e), 0); else if (this.festPending()) setTimeout(() => this.festHint(), 0); }), 0); return; }
-      if (e) setTimeout(() => this.runStory(e), 0);
-      else if (this.festPending()) setTimeout(() => this.festHint(), 0);
-      else { const dv = dailyToday(this.S); if (dv) setTimeout(() => this.runDaily(dv), 0); }
+      if (updateReady()) { saveSlot(this.slot, this.S).then(() => { markResume({ slot: this.slot, hand: [], morning: true }); location.reload(); }).catch(() => this.morning()); return; }
+      this.morning();
     });
     this.updateHud();
+  }
+  /* 早上那張看完：角色上門、引導、劇情、節慶、日常小事 */
+  morning() {
+    const e = storyCheck(this.S, 'morning');
+    const d = debutToday(this.S);
+    if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
+    const gd = guideToday(this.S);   /* 新功能引導：相關角色上門講兩句（core/guide.ts） */
+    if (gd) { guideDone(this.S, gd.g.key); setTimeout(() => this.playScene(gd.g.lines(gd.who).map(([who, t]) => ({ who, t })), () => { this.save(); if (e) setTimeout(() => this.runStory(e), 0); else if (this.festPending()) setTimeout(() => this.festHint(), 0); }), 0); return; }
+    if (e) setTimeout(() => this.runStory(e), 0);
+    else if (this.festPending()) setTimeout(() => this.festHint(), 0);
+    else { const dv = dailyToday(this.S); if (dv) setTimeout(() => this.runDaily(dv), 0); }
   }
 
   onKey = (e: KeyboardEvent) => {

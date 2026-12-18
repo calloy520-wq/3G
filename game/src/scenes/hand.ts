@@ -20,6 +20,8 @@ export function toggleHand(S: GameState, id: string, from: { x: number; y: numbe
   return '牽起了手，' + ta(id) + '會跟著妳走';
 }
 export function releaseAll() { H.ids = []; H.pos = {}; }
+/* 無感更新重載後接回牽著的手 */
+export function restoreHand(S: GameState, ids: string[], x: number, y: number) { H.day = S.day; H.ids = ids.filter((id) => canHand(S, id)).slice(0, HAND_MAX); handArrive(x, y); }
 /* 換地圖：大家站到妳身上，一走就排開 */
 export function handArrive(x: number, y: number) { H.trail = [{ x, y }]; for (const id of H.ids) H.pos[id] = { x, y }; }
 export function stepHand(S: GameState, px: number, py: number, tx: number, ty: number, dt: number) {

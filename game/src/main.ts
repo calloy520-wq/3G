@@ -5,6 +5,7 @@ import { askPersist, deleteSlot, importText, listSlots, loadSlot, saveSlot, type
 import { newGame, type GameState } from './core/state';
 import { Game, warmImages } from './game';
 import { h, sheet, toast } from './ui/ui';
+import { takeResume } from './update';
 
 const title = document.getElementById('title')!;
 let game: Game | null = null;
@@ -94,4 +95,7 @@ function importForm(slots: Awaited<ReturnType<typeof listSlots>>) {
 }
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {});
-showTitle();
+/* 換地圖時自動更新到新版後，直接接著玩剛才那一格（update.ts） */
+const resume = takeResume();
+if (resume) loadSlot(resume.slot).then((S) => { if (!S) return showTitle(); play(S, resume.slot); if (resume.hand.length) game?.keepHand(resume.hand); if (resume.morning) setTimeout(() => game?.morning(), 300); }).catch(() => showTitle());
+else showTitle();
