@@ -12,7 +12,21 @@ const restSpot = (i: number) => ({ x: 6 + (i % 5), y: 6 + Math.floor(i / 5) });
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 /* 每一幀：走、做事；onDone 讓畫面更新（撒花、HUD） */
+/* 妳不在農場時（她 12-18 問：換地圖他們還會繼續做嗎）：同伴照樣在做，畫面上看不到，就照在農場時的速度每 1.5 秒各做掉一件 */
+const OFF_EVERY = 1.5;
+let offT = 0;
+function stepAway(S: GameState, dt: number) {
+  offT += dt; if (offT < OFF_EVERY) return;
+  offT = 0;
+  const taken = new Set<number>();
+  for (const id of walkers(S).filter((w) => !inHand(S, w))) {
+    if (!canWork(S, id)) continue;
+    const t = findTask(S, id, 20, 14, taken); if (!t) continue;
+    taken.add(idx(t.x, t.y)); doTask(S, id, t);
+  }
+}
 export function stepCrew(S: GameState, dt: number, onDone: (t: Task, id: string) => void) {
+  if (S.map !== 'farm' && crewTime(S)) stepAway(S, dt);
   const ids = S.map === 'farm' && crewTime(S) ? walkers(S).filter((id) => !inHand(S, id)) : [];
   for (const id of Object.keys(CREW)) if (!ids.includes(id)) delete CREW[id];
   const taken = new Set<number>();
