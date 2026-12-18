@@ -1,8 +1,9 @@
 /* 後山礦坑（她 12-16 大更新 C）：從後山北邊石壁的洞口進去，一層層往下挖。
    每層一張小地圖：敲石頭（小石 2 體力、大石要十字鎬 4 體力）掉礦，越深越好；其中一顆石頭底下藏著往下的梯子，每層一個寶箱。
-   每 5 層有升降籃，下次可以直接下到那層。地圖用 floor＋天數當亂數種子，同一天同一層長一樣。
+   第 5 層（最深處）有升降籃，下次可以直接下到那層。地圖用 floor＋天數當亂數種子，同一天同一層長一樣。
    鬆土（她 12-17：鋤頭沒用→要「往下挖的挑戰」）：每層幾堆鬆土，用鋤頭挖：挖出黏土、古錢、山貨，越深越好；梯子也可能埋在土裡；
    鋤頭越好越省力、挖到好東西機會越高，銅鋤以上還可能直接「挖穿」到下一層。
+   5 層（她 12-18）：原本 30 層壓成 5 層，掉落、寶箱照「原本相當於第幾層」（deep）換算，最深處一樣有原本第 30 層的好東西。
    樓梯保留（她 12-18）：每層挖到過的梯子（或挖穿的洞）記在 stairs，之後每天再來梯子都在同一格、直接露出來；石頭、鬆土、寶箱照舊每天重生。 */
 import { itemName } from '../data/items';
 import { moneyText } from './calendar';
@@ -13,13 +14,15 @@ import type { DebrisKind, GameState } from './state';
 import type { MapData } from '../world/types';
 
 export interface MineState { floor: number; best: number; day: number; deb: Record<number, DebrisKind>; ladder: number; open: boolean; chest: number; got: boolean; dirt?: Record<number, 1>; opened?: { day: number; floors: number[] }; stairs?: Record<number, number>; }
-export const MW = 18, MH = 14, MINE_MAX = 30;
+export const MW = 18, MH = 14, MINE_MAX = 5;
+/* 這層相當於原本 30 層礦坑的第幾層：第 1 層＝1、第 5 層＝30 */
+export const deep = (floor: number) => 1 + (Math.min(floor, MINE_MAX) - 1) * 29 / (MINE_MAX - 1);
 export const MINE_ENTRY = { x: 1, y: 2 };
 
 export function buildMine(floor: number, day: number): MapData {
   const t: string[] = [], r = rng(floor * 977 + day * 31 + 5);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) t[y * MW + x] = x === 0 || y === 0 || x === MW - 1 || y === MH - 1 || y === 1 ? 'c' : 'm';
-  for (let i = 0; i < 6 + Math.min(10, floor); i++) {   /* 石柱 */
+  for (let i = 0; i < 6 + Math.min(10, Math.round(deep(floor))); i++) {   /* 石柱 */
     const x = 2 + Math.floor(r() * (MW - 4)), y = 3 + Math.floor(r() * (MH - 5));
     if (Math.abs(x - MINE_ENTRY.x) + Math.abs(y - MINE_ENTRY.y) > 3) t[y * MW + x] = 'c';
   }
@@ -32,7 +35,7 @@ export function buildMine(floor: number, day: number): MapData {
 export function enterFloor(S: GameState, floor: number, M: MapData) {
   const r = rng(floor * 131 + S.day * 7 + 3), deb: Record<number, DebrisKind> = {}, free: number[] = [];
   for (let y = 2; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) { const k = y * MW + x; if (M.tiles[k] === 'm' && Math.abs(x - MINE_ENTRY.x) + Math.abs(y - MINE_ENTRY.y) > 1) free.push(k); }
-  for (const k of free) if (r() < 0.32) deb[k] = r() < 0.25 + Math.min(0.35, floor * 0.02) ? 'rock' : 'stone';
+  for (const k of free) if (r() < 0.32) deb[k] = r() < 0.25 + Math.min(0.35, deep(floor) * 0.02) ? 'rock' : 'stone';
   const dirt: Record<number, 1> = {};
   for (const k of free) if (!deb[k] && r() < 0.1) dirt[k] = 1;
   if (S.mine?.open && S.mine.stairs?.[S.mine.floor] == null) keepStairs(S.mine);   /* 舊存檔：當時那層已經挖開的梯子也記起來 */
@@ -57,10 +60,10 @@ export const lifts = (S: GameState) => { const out = [1]; for (let f = 5; f <= M
 
 /* 一顆石頭掉什麼：越深越好 */
 function loot(floor: number, big: boolean, roll: number): [string, number] {
-  const d = Math.min(1, floor / MINE_MAX), r = roll - (big ? 0.15 : 0) - d * 0.2;
+  const D = deep(floor), d = D / 30, r = roll - (big ? 0.15 : 0) - d * 0.2;
   /* 玉石另外算機率（舊寫法深層大石頭會到四成），最深處大石頭最多 8% */
-  if (floor >= 8 && roll < 0.02 + d * 0.04 + (big ? 0.02 : 0)) return ['ore_jade', 1];
-  if (r < 0.22) return ['ore_iron', floor >= 5 ? 2 : 1];
+  if (D >= 8 && roll < 0.02 + d * 0.04 + (big ? 0.02 : 0)) return ['ore_jade', 1];
+  if (r < 0.22) return ['ore_iron', D >= 5 ? 2 : 1];
   if (r < 0.45) return ['ore_copper', big ? 2 : 1];
   if (r < 0.62) return ['coal', 1];
   return ['stone', big ? 3 : 1];
@@ -80,12 +83,12 @@ export function mineRock(S: GameState, k: number): { ok: boolean; msg: string } 
 }
 /* 鬆土：用鋤頭挖 */
 function dirtLoot(floor: number, hoe: number, roll: number): [string, number] | ['cash', number] {
-  const r = roll - (hoe - 1) * 0.06 - Math.min(1, floor / MINE_MAX) * 0.15;
+  const D = deep(floor), r = roll - (hoe - 1) * 0.06 - D / 30 * 0.15;
   /* 人參、松露另外算機率（舊寫法鋤頭滿級深層會到四成）：人參最多約 5%、松露最多約 9% */
-  const d = Math.min(1, floor / MINE_MAX), gin = floor >= 10 ? 0.015 + d * 0.02 + (hoe - 1) * 0.005 : 0;
+  const d = D / 30, gin = D >= 10 ? 0.015 + d * 0.02 + (hoe - 1) * 0.005 : 0;
   if (roll < gin) return ['ginseng', 1];
-  if (floor >= 6 && roll < gin + 0.03 + d * 0.03 + (hoe - 1) * 0.005) return ['truffle', 1];
-  if (r < 0.3) return ['cash', 20 + floor * 12];
+  if (D >= 6 && roll < gin + 0.03 + d * 0.03 + (hoe - 1) * 0.005) return ['truffle', 1];
+  if (r < 0.3) return ['cash', 20 + Math.round(D) * 12];
   if (r < 0.5) return ['ore_copper', 1];
   if (r < 0.62) return ['coal', 1];
   return ['clay', 1 + (roll < 0.8 ? 0 : 1)];
@@ -109,11 +112,11 @@ export function openChest(S: GameState): string {
   const m = S.mine; if (!m || m.got) return '';
   m.got = true;
   if (m.opened?.day === S.day) m.opened.floors.push(m.floor); else m.opened = { day: S.day, floors: [m.floor] };
-  const r = rng(m.floor * 53 + S.day), cash = 60 * m.floor + Math.floor(r() * 100);
-  const pool = m.floor >= 20 ? ['ore_jade', 'coral', 'ginseng', 'k_jade'] : m.floor >= 10 ? ['ore_jade', 'ginseng', 'truffle', 'silk'] : ['ore_iron', 'honey', 'herb', 'resin'];
+  const r = rng(m.floor * 53 + S.day), D = deep(m.floor), cash = Math.round(60 * D) + Math.floor(r() * 100);
+  const pool = D >= 20 ? ['ore_jade', 'coral', 'ginseng', 'k_jade'] : D >= 10 ? ['ore_jade', 'ginseng', 'truffle', 'silk'] : ['ore_iron', 'honey', 'herb', 'resin'];
   const it = pool[Math.floor(r() * pool.length)];
   S.money += cash; addItem(S, it, 1);
-  return '📦 打開寶箱：' + moneyText(cash) + '＋' + itemName(it) + (m.floor % 10 === 0 ? '\n箱底壓著一張發黃的紙條：「第 ' + m.floor + ' 層，前人到此一遊。」' : '');
+  return '📦 打開寶箱：' + moneyText(cash) + '＋' + itemName(it) + (m.floor === MINE_MAX ? '\n箱底壓著一張發黃的紙條：「礦坑最深處，前人到此一遊。」' : '');
 }
 export function canDescend(S: GameState): string {
   const m = S.mine; if (!m) return '';

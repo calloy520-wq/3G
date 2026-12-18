@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MINE_MAX, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from '../src/core/mine';
-import { newGame } from '../src/core/state';
+import { MINE_MAX, buildMine, deep, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from '../src/core/mine';
+import { migrate, newGame } from '../src/core/state';
 
 const G = () => { const S = newGame('a', 'player', 1); S.day = 10; S.energy = 999; S.tools.pick = 1; return S; };
 describe('後山礦坑', () => {
@@ -16,14 +16,14 @@ describe('後山礦坑', () => {
     expect(canDescend(S)).toBe('');
   });
   it('大石頭要十字鎬', () => {
-    const S = G(); S.tools.pick = 0; enterFloor(S, 20, buildMine(20, 10));
+    const S = G(); S.tools.pick = 0; enterFloor(S, MINE_MAX, buildMine(MINE_MAX, 10));
     const k = Object.keys(S.mine!.deb).map(Number).find((k) => S.mine!.deb[k] === 'rock')!;
     expect(mineRock(S, k).msg).toContain('十字鎬');
   });
-  it('寶箱只能開一次；升降籃每 5 層；最深 30 層', () => {
-    const S = G(); enterFloor(S, 10, buildMine(10, 10)); const m0 = S.money;
+  it('寶箱只能開一次；升降籃在第 5 層；最深 5 層', () => {
+    const S = G(); enterFloor(S, 5, buildMine(5, 10)); const m0 = S.money;
     expect(openChest(S)).toContain('寶箱'); expect(S.money).toBeGreaterThan(m0); expect(openChest(S)).toBe('');
-    expect(lifts(S)).toEqual([1, 5, 10]);
+    expect(MINE_MAX).toBe(5); expect(lifts(S)).toEqual([1, 5]);
     enterFloor(S, MINE_MAX, buildMine(MINE_MAX, 10)); S.mine!.open = true; expect(canDescend(S)).toContain('最深');
   });
   it('鬆土用鋤頭挖：拿到東西；梯子可能埋在土裡；銅鋤以上有機會挖穿', () => {
@@ -37,17 +37,17 @@ describe('後山礦坑', () => {
     const r2 = digDirt(T, k2, 0.9, 0); expect(r2.fell).toBe(true); expect(n.open).toBe(true); expect(n.ladder).toBe(k2); expect(T.energy).toBe(e1 - 1);
   });
   it('挖到過的梯子永久保留：隔天再來梯子在同一格、直接露出來；石頭寶箱照舊重生', () => {
-    const S = G(); enterFloor(S, 6, buildMine(6, 10)); const m = S.mine!, k = m.ladder;
+    const S = G(); enterFloor(S, 3, buildMine(3, 10)); const m = S.mine!, k = m.ladder;
     expect(m.open).toBe(false);
     if (m.dirt?.[k]) { delete m.dirt[k]; m.deb[k] = 'stone'; }
-    mineRock(S, k); expect(S.mine!.stairs![6]).toBe(k);
+    mineRock(S, k); expect(S.mine!.stairs![3]).toBe(k);
     for (const d of [11, 12, 40]) {
-      S.day = d; const M = buildMine(6, d); enterFloor(S, 6, M); const n = S.mine!;
+      S.day = d; const M = buildMine(3, d); enterFloor(S, 3, M); const n = S.mine!;
       expect(n.ladder).toBe(k); expect(n.open).toBe(true); expect(canDescend(S)).toBe('');
       expect(n.deb[k]).toBeUndefined(); expect(n.dirt?.[k]).toBeUndefined(); expect(M.tiles[k]).toBe('m'); expect(n.chest).not.toBe(k);
       expect(Object.keys(n.deb).length).toBeGreaterThan(5);
     }
-    enterFloor(S, 7, buildMine(7, 40)); expect(S.mine!.open).toBe(false); expect(S.mine!.stairs![6]).toBe(k);
+    enterFloor(S, 4, buildMine(4, 40)); expect(S.mine!.open).toBe(false); expect(S.mine!.stairs![3]).toBe(k);
   });
   it('挖穿的洞也算；舊存檔（沒有 stairs）照常能玩，當下已開的梯子會記起來', () => {
     const T = G(); T.tools.hoe = 3; enterFloor(T, 4, buildMine(4, 10)); const n = T.mine!; n.open = false;
@@ -55,5 +55,13 @@ describe('後山礦坑', () => {
     digDirt(T, k2, 0.9, 0); expect(T.mine!.stairs![4]).toBe(k2);
     const O = G(); enterFloor(O, 2, buildMine(2, 10)); const o = O.mine!; delete o.stairs; o.open = true;
     enterFloor(O, 3, buildMine(3, 10)); expect(O.mine!.stairs![2]).toBe(o.ladder);
+  });
+  it('5 層：最深處掉落和寶箱有原本深層的好東西；舊存檔到過 15 層算到底、人在深層送回洞口', () => {
+    expect(deep(1)).toBe(1); expect(deep(MINE_MAX)).toBe(30);
+    const S = G(); enterFloor(S, MINE_MAX, buildMine(MINE_MAX, 10)); const m0 = S.money; openChest(S); expect(S.money - m0).toBeGreaterThanOrEqual(1800);
+    const O = G(); O.mine = { floor: 12, best: 15, day: 10, deb: { 50: 'rock' }, ladder: 50, open: true, chest: 60, got: true }; O.map = 'mine';
+    const R = migrate(JSON.parse(JSON.stringify(O)));
+    expect(R.mine!.best).toBe(5); expect(R.mine!.floor).toBe(5); expect(R.map).toBe('hill'); expect(R.mine!.open).toBe(false); expect(Object.keys(R.mine!.deb)).toEqual([]);
+    enterFloor(R, 5, buildMine(5, 10)); expect(R.mine!.stairs?.[5]).toBeUndefined();
   });
 });

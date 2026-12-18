@@ -1,5 +1,5 @@
 import { NEW_GAME_MAIL, deliverSystemMail } from './mail';
-import type { MineState } from './mine';
+import { MINE_MAX, type MineState } from './mine';
 import type { CropId } from '../data/crops';
 import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
@@ -178,6 +178,12 @@ export function migrate(raw: unknown): GameState {
     /* 蠶改吃桑葉：已經在養的，每隻先送 7 天份（有自動飼料槽就直接放進桑葉格，晚上照常自動餵）；草料照舊留給其他動物 */
     const worms = S.animals.filter((a) => a.kind === 'silkworm').length;
     if (worms) { if (S.builds?.feeder) S.leafSilo = (S.leafSilo || 0) + worms * 7; else S.bag.mulberry_leaf = (S.bag.mulberry_leaf || 0) + worms * 7; }
+  }
+  /* 礦坑改成 5 層（12-18）：到過更深的算到底；人在第 6 層以下就送回後山洞口 */
+  if (S.mine && (S.mine.best > MINE_MAX || S.mine.floor > MINE_MAX)) {
+    if (S.map === 'mine' && S.mine.floor > MINE_MAX) { S.map = 'hill'; S.x = 2; S.y = 2; }
+    S.mine.best = Math.min(S.mine.best, MINE_MAX); S.mine.floor = Math.min(S.mine.floor, MINE_MAX);
+    S.mine.deb = {}; S.mine.dirt = {}; S.mine.open = false; S.mine.got = false; S.mine.chest = -1;   /* 那層的石頭位置是舊地圖的，清掉；下次進來重新長 */
   }
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;

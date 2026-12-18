@@ -21,7 +21,7 @@ describe('第二部：桃源縣', () => {
     S.day += 4; run(storyCheck(S, 'morning')); expect(p2(S)).toBe(3);
     S.bag.ore_iron = 10; S.bag.coal = 5; run(p2Deliver(S)); expect(p2(S)).toBe(4);
     S.day += 4; run(storyCheck(S, 'morning'));
-    S.money = 30000; S.mine = { floor: 15, best: 15, day: 1, deb: {}, ladder: 0, open: true, chest: -1, got: true }; run(p2Deliver(S)); expect(S.story.canal).toBe(1);
+    S.money = 30000; S.mine = { floor: 5, best: 5, day: 1, deb: {}, ladder: 0, open: true, chest: -1, got: true }; run(p2Deliver(S)); expect(S.story.canal).toBe(1);
     S.day += 5; run(storyCheck(S, 'morning')); expect(p2(S)).toBe(7);
     expect(p2Ok(S)).toBe(false); S.rep = (S.story.p2rep || 0) + 30; npc(S, 'mayor').aff = 80; run(p2Deliver(S));
     expect(S.story.county).toBe(1); expect(p2(S)).toBe(8); expect(storyGoal(S)).toBe(''); S.day += 30; expect(storyCheck(S, 'morning')).toBeNull();
