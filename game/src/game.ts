@@ -630,7 +630,7 @@ export class Game implements SideHost {
       tile('🏮', '節慶', later(() => openFestival(this))),
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
-      ...(this.S.map !== 'house' && this.S.minutes >= 18 * 60 ? [tile('🏠', '回家睡覺', later(() => this.goHomeBed()), '天黑了，直接回床邊')] : []),
+      ...(this.S.map === 'house' ? [] : this.S.minutes >= 18 * 60 ? [tile('🏠', '回家睡覺', later(() => this.goHomeBed()), '天黑了，直接回床邊')] : [tile('🏠', '回家', later(() => this.goHome()), '直接回到家門口')]),
       ...(this.S.map === 'village' ? [tile('🗺', '鎮上地圖', later(() => T.townMap(this, this.M)))] : []),
       ...(this.S.loan || npc(this.S, 'qianmom').met ? [tile('💰', '錢家借錢', later(() => T.loanPanel(this)))] : []),
       tile('🎣', '釣魚：' + (autoFish() ? '自動' : '手動'), () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); closeSheet(); }, '點一下切換'));
@@ -681,6 +681,12 @@ export class Game implements SideHost {
       if (msg) sheet('🌾 ' + ev.title, msg);
     });
     this.playScene([{ title: ev.title, t: lines.length ? lines[0].t : '' }, ...lines.slice(1)], pick);
+  }
+  /* 白天選單「回家」：隨時傳送到自家門口（12-18 她要回家隨時都能用） */
+  goHome() {
+    const F = this.maps.farm, f = F?.buildings.find((b) => b.id === 'home')?.front; if (!f) return;
+    this.stopJob('');
+    this.warp({ to: 'farm', x: f.x, y: f.y, name: '自家農場' });
   }
   /* 天黑後選單「回家睡覺」：直接回到床邊、打開床（省得半夜從鎮上走回家） */
   goHomeBed() {
