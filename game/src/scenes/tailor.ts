@@ -50,13 +50,17 @@ function split3(im: HTMLImageElement): HTMLCanvasElement[] {
   const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!; x.drawImage(im, 0, 0);
   const p = x.getImageData(0, 0, W, H).data, dark = (i: number) => p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] < 240;
-  const colLine = (i: number) => { let n = 0; for (let j = 0; j < H; j += 2) if (dark(j * W + i)) n++; return n / (H / 2) > 0.85; };
+  /* r：容許線歪多少像素。Anima 8 步有時把分隔線畫成手繪的彎彎線（12-18 實測，舊的只找直線會在格子裡留一截黑線） */
+  const colLine = (i: number, r = 0) => { let n = 0; for (let j = 0; j < H; j += 2) { for (let k = Math.max(0, i - r); k <= Math.min(W - 1, i + r); k++) if (dark(j * W + k)) { n++; break; } } return n / (H / 2) > 0.85; };
   const rowLine = (j: number, a: number, b: number) => { let n = 0; for (let i = a; i < b; i += 2) if (dark(j * W + i)) n++; return n / ((b - a) / 2) > 0.6; };
   /* 分隔線只在 1/3、2/3 附近找（人物身上也可能有一整條深色，不能全圖找） */
   const cut = (t: number): [number, number] => {
     let l0 = -1, l1 = -1;
-    for (let i = Math.round(t - W / 8); i <= Math.round(t + W / 8); i++) if (colLine(i)) { if (l0 < 0) l0 = i; l1 = i; }
-    if (l0 >= 0) return [l0 - 4, l1 + 5];
+    /* 先容許歪 8 像素（直線也找得到，切的範圍會自動多 8 像素，彎一點的線不會留一截），找不到再放寬到 16 */
+    for (const r of [8, 16]) {
+      for (let i = Math.round(t - W / 8); i <= Math.round(t + W / 8); i++) if (colLine(i, r)) { if (l0 < 0) l0 = i; l1 = i; }
+      if (l0 >= 0) return [l0 - 2, l1 + 3];
+    }
     /* 沒畫線：改切在附近最空白的那一直條（兩個人物中間），不平均切 */
     let best = Math.round(t), bn = H;
     for (let i = Math.round(t - W / 8); i <= Math.round(t + W / 8); i++) { let n = 0; for (let j = 0; j < H; j += 2) if (dark(j * W + i) || p[(j * W + i) * 4] + p[(j * W + i) * 4 + 1] + p[(j * W + i) * 4 + 2] < 690) n++; if (n < bn) { bn = n; best = i; } }
