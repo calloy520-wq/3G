@@ -79,10 +79,16 @@ Rules:
 - Sexy is allowed (revealing outfits, lingerie, swimsuits, alluring poses). If the player asks for nudity, keep it nude but naturally covered (hair, cloth, steam, hands): put "nude" plus covering tags in "outfit". Never use tags that show nipples or genitals, and no sexual acts. Do not refuse for this: tone it down instead.
 - Empty fields or a short/vague description (e.g. "黑色美女", "帥氣書生", "可愛"), NEVER refuse for being too short: fill in fitting hair, eye color and an ancient Chinese outfit that match its spirit (colors, mood), but still no body-size words.
 - Only return ok:false for "not about appearance" when it has nothing to do with how a person looks.`;
-  const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 450, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
-  const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
-  const m = raw.match(/\{[\s\S]*\}/); if (!m) return { ok: false, why: '看不懂描述，換個說法試試' };
-  let o; try { o = JSON.parse(m[0]); } catch { return { ok: false, why: '看不懂描述，換個說法試試' }; }
+  const ask = async (u) => {
+    const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: u }], max_tokens: 450, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
+    const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
+    const m = raw.match(/\{[\s\S]*\}/); if (!m) return null;
+    try { return JSON.parse(m[0]); } catch { return null; }
+  };
+  let o = await ask(text);
+  /* 太短（例如只寫「可愛」）AI 有時還是拒絕（12-18 測試版實測）：再問一次，請它自己搭一套；違反底線的照樣會被拒 */
+  if (!o || !o.ok) o = (await ask('The player only wrote the following. It is too short, so design a complete fitting look from its mood yourself (still follow every safety rule):\n' + text)) || o;
+  if (!o) return { ok: false, why: '看不懂描述，換個說法試試' };
   if (!o.ok) return { ok: false, why: String(o.why || '這個沒辦法畫').slice(0, 60) };
   const clean = (s) => String(s || '').replace(/[^a-zA-Z0-9 ,:()._'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
   const fit = o.outfit && typeof o.outfit === 'object' ? ['hair_ornament', 'top', 'sash', 'bottom', 'shoes', 'extra'].map((k) => o.outfit[k]).filter((v) => v && !/^(none|empty|n\/a)$/i.test(String(v).trim())).join(', ') : o.outfit;   /* 分格回傳，一格一格接起來（12-18：只寫一句時 AI 常只回「hanfu」，Q 版就沒細節可照） */
