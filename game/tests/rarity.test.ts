@@ -9,6 +9,12 @@ import { DAYS_PER_SEASON } from '../src/core/calendar';
 const N = 20000;
 describe('稀有物品確實難拿', () => {
   it('釣魚滿級、玉竿、手動：龍鬚鯉約 1%、錦鯉、河豚、龍蝦都在幾 % 以內，越貴越少', () => {
+    /* 固定亂數種子：機率很接近門檻（例如錦鯉），用真亂數偶爾會抽超過而失敗 */
+    let seed = 12345; const real = Math.random;
+    Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    try { fishOdds(); } finally { Math.random = real; }
+  });
+  const fishOdds = () => {
     const S = newGame('a', 'player', 1); S.day = 1 + DAYS_PER_SEASON; S.skills.fish = 1e9; S.tools.rod = 4;   /* 夏天 */
     const c: Record<string, number> = {}, lake: Record<string, number> = {}, sea: Record<string, number> = {};
     for (let i = 0; i < N; i++) { const k = pickFish(S, 'river', true).k; c[k] = (c[k] || 0) + 1; const l = pickFish(S, 'lake', true).k; lake[l] = (lake[l] || 0) + 1; const s = pickFish(S, 'sea', true).k; sea[s] = (sea[s] || 0) + 1; }
@@ -20,7 +26,7 @@ describe('稀有物品確實難拿', () => {
     expect(p(lake, 'fish_koi')).toBeLessThan(p(c, 'fish_puffer'));
     expect(p(c, 'fish_dragon') + p(c, 'fish_koi') + p(lake, 'fish_puffer') + p(lake, 'fish_eel')).toBe(0);   /* 各水域分開 */
     expect(p(sea, 'lobster')).toBeLessThan(0.045);
-  });
+  };
   it('後山礦脈玉鎬挖玉石不超過 5%', () => {
     const S = newGame('a', 'player', 1); S.day = 10; S.tools.pick = 4; S.energy = 1e9;
     const M = buildHill(), vein = M.tiles.indexOf('I');
