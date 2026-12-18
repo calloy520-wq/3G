@@ -1,6 +1,7 @@
 import { gx } from '../core/gender';
 import { CROPS } from '../data/crops';
 import { EMOJI } from '../data/goods';
+import { BUGS as BUG_DEFS } from '../data/nature';
 import { DAY_END, seasonOf, weatherOf } from '../core/calendar';
 import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
@@ -50,13 +51,14 @@ function water(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
   const px = x * TS, py = y * TS, g = ctx.createLinearGradient(px, py, px, py + TS);
   g.addColorStop(0, '#6ea6b8'); g.addColorStop(1, '#5a93a8'); ctx.fillStyle = g;
   if (M.id === 'hill') { pondTile(ctx, M, x, y, now); return; }
+  if (M.id === 'mine') { const d = ctx.createLinearGradient(px, py, px, py + TS); d.addColorStop(0, '#1f3a4a'); d.addColorStop(1, '#16303e'); ctx.fillStyle = d; }   /* 地下暗河：暗一點 */
   ctx.fillRect(px, py, TS, TS);
   ctx.strokeStyle = 'rgba(240,250,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
   const o = Math.sin(now * 1.6 + x * 0.9 + y) * 3;
   ctx.moveTo(px + 4, py + 18 + o); ctx.quadraticCurveTo(px + 14, py + 13 + o, px + 24, py + 18 + o);
   ctx.moveTo(px + 22, py + 34 - o); ctx.quadraticCurveTo(px + 32, py + 29 - o, px + 44, py + 34 - o); ctx.stroke();
   const up = at(M, x, y - 1);
-  if (up !== 'w' && up !== 'b') { ctx.fillStyle = '#7d8f60'; ctx.fillRect(px, py, TS, 4); }
+  if (up !== 'w' && up !== 'b') { ctx.fillStyle = M.id === 'mine' ? '#4a443c' : '#7d8f60'; ctx.fillRect(px, py, TS, 4); }
 }
 /* 後山瀑布潭：外角磨圓、岸邊一圈小石頭，瀑布底下水比較淺亮 */
 function pondTile(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
@@ -440,12 +442,31 @@ function drawBug(ctx: Ctx, b: Bug) {
   } else if (b.k === 'bug_cricket') {
     const hop = Math.abs(Math.sin(b.t * 5)) * 6;
     ctx.fillStyle = '#6b4a2e'; ctx.beginPath(); ctx.ellipse(x, y + 10 - hop, 6, 3.5, 0, 0, 7); ctx.fill();
+  } else if (b.k !== 'bug_firefly') { drawBugIcon(ctx, b, x, y, f); return;
   } else {
     const a = 0.5 + 0.5 * Math.sin(b.t * 4), g = ctx.createRadialGradient(x, y, 0, x, y, 14);
     g.addColorStop(0, 'rgba(255,245,150,' + a * 0.7 + ')'); g.addColorStop(1, 'rgba(255,245,150,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,240,120,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
   }
+}
+/* 12-18 新蟲：用圖鑑小圖畫（載好前用表情符號），會發光的晚上有光暈，傳說的金光；梁祝雙蝶畫一對 */
+function drawBugIcon(ctx: Ctx, b: Bug, x: number, y: number, f: number) {
+  const d = BUG_DEFS.find((q) => q.k === b.k), crawl = ['bug_snail', 'bug_hermit', 'bug_fiddler', 'bug_ladybug'].includes(b.k), sz = d?.legend ? 30 : 24;
+  const yy = crawl ? y + 12 : y + Math.sin(b.t * 3) * 2;
+  if (d?.glow || d?.legend) {
+    const a = 0.55 + 0.45 * Math.sin(b.t * 4), g = ctx.createRadialGradient(x, yy, 0, x, yy, sz);
+    const c = d.legend ? '255,215,90' : b.k === 'bug_seafirefly' ? '120,220,255' : b.k === 'bug_icesilk' ? '200,235,255' : '255,245,150';
+    g.addColorStop(0, 'rgba(' + c + ',' + a * 0.75 + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, yy, sz, 0, 7); ctx.fill();
+  }
+  const one = (cx: number, cy: number) => {
+    const im = img('icons/i_' + b.k + '.webp'), w = sz * (crawl ? 1 : 0.8 + 0.2 * Math.abs(f));
+    if (im) ctx.drawImage(im, cx - w / 2, cy - sz / 2, w, sz);
+    else { ctx.font = Math.round(sz * 0.8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(EMOJI[b.k] || '🐛', cx, cy + sz * 0.3); ctx.textAlign = 'left'; }
+  };
+  if (b.k === 'bug_lovers') { one(x - 9 + Math.sin(b.t * 2) * 4, yy - 4); one(x + 9 - Math.sin(b.t * 2) * 4, yy + 4); }
+  else one(x, yy);
 }
 function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Actor, now: number) {
   const x = B.x * TS + TS / 2, y = B.y * TS + TS / 2 + Math.sin(now * 4) * 2;

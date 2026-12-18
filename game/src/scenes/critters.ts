@@ -1,6 +1,6 @@
-import { ANIMALS, BUGS_BY_SEASON, PRODUCT_EMOJI } from '../data/nature';
+import { ANIMALS, BUGS as BUG_DEFS, PRODUCT_EMOJI, type BugAt, type BugDef } from '../data/nature';
+import { inWindow, legendDone } from '../core/craft';
 import { animalsOn, isChick } from '../core/animals';
-import { seasonOf } from '../core/calendar';
 import type { Animal, GameState } from '../core/state';
 import type { AnimalSprite, Bug } from '../render/draw';
 import { at, type MapData } from '../world/types';
@@ -67,29 +67,34 @@ export function animalSprites(S: GameState, M: MapData): AnimalSprite[] {
   });
 }
 
-/* 蟲：白天依季節飛來飛去，夏夜有螢火蟲 */
+/* 蟲（12-18 擴充）：每種蟲有自己的地圖、季節、時段、天氣（data/nature.ts 的 BUGS）；照權重抽，傳說今年拿過就不再出現、同時最多一隻 */
 let BUGS: Bug[] = [], bugMap = '', bugTimer = 1;
 interface BugX extends Bug { hx: number; hy: number; vx: number; vy: number; }
-function bugKinds(S: GameState): string[] {
-  const s = seasonOf(S.day), m = S.minutes;
-  if (m > 1140 || m < 330) return s === 1 ? ['bug_firefly'] : [];
-  return (BUGS_BY_SEASON[s] || []).slice();
+export const bugDef = (k: string) => BUG_DEFS.find((b) => b.k === k);
+function bugKinds(S: GameState, M: MapData): BugDef[] {
+  const at = M.id as BugAt;
+  return BUG_DEFS.filter((b) => b.at.includes(at) && inWindow(S, b) && !(b.legend && legendDone(S, b.k)));
 }
 export function stepBugs(S: GameState, M: MapData, dt: number, px: number, py: number, moving: boolean) {
   if (bugMap !== M.id) { BUGS = []; bugMap = M.id; }
   if (!M.outdoor || M.id === 'village' || M.id === 'mine') return;
   bugTimer -= dt;
-  const kinds = bugKinds(S);
+  const defs = bugKinds(S, M), kinds = defs.map((d) => d.k);
   if (bugTimer <= 0) {
     bugTimer = 5;
-    if (kinds.length && BUGS.length < (M.id === 'farm' ? 6 : 3)) for (let i = 0; i < 20; i++) {
+    const pool = defs.filter((d) => !(d.legend && BUGS.some((b) => b.k === d.k))), total = pool.reduce((a, d) => a + d.w, 0);
+    if (pool.length && BUGS.length < (M.id === 'farm' ? 6 : M.id === 'hill' ? 5 : 3)) for (let i = 0; i < 20; i++) {
       const x = 1 + Math.floor(Math.random() * (M.w - 2)), y = 1 + Math.floor(Math.random() * (M.h - 2)), t = at(M, x, y);
-      if (t === 'g' || t === 'G') { BUGS.push({ k: kinds[Math.floor(Math.random() * kinds.length)], x: x + 0.5, y: y + 0.5, hx: x + 0.5, hy: y + 0.5, vx: 0, vy: 0, t: Math.random() * 10 } as BugX); break; }
+      if (t === 'g' || t === 'G' || (M.id === 'beach' && t === 'a')) {
+        let r = Math.random() * total, k = pool[0].k;
+        for (const d of pool) { r -= d.w; if (r <= 0) { k = d.k; break; } }
+        BUGS.push({ k, x: x + 0.5, y: y + 0.5, hx: x + 0.5, hy: y + 0.5, vx: 0, vy: 0, t: Math.random() * 10 } as BugX); break;
+      }
     }
   }
   for (const b of BUGS as BugX[]) {
     b.t += dt;
-    if (Math.random() < dt * 0.9) { b.vx = (Math.random() - 0.5) * (b.k === 'bug_cricket' ? 2 : 1.2); b.vy = (Math.random() - 0.5); }
+    if (Math.random() < dt * 0.9) { b.vx = (Math.random() - 0.5) * (['bug_cricket', 'bug_grasshopper', 'bug_hermit', 'bug_fiddler'].includes(b.k) ? 2 : ['bug_snail'].includes(b.k) ? 0.15 : 1.2); b.vy = (Math.random() - 0.5); }
     const hx = b.hx - b.x, hy = b.hy - b.y; if (hx * hx + hy * hy > 4) { b.vx += hx * dt; b.vy += hy * dt; }
     const dx = px + 0.5 - b.x, dy = py + 0.5 - b.y;
     if (dx * dx + dy * dy < 1.2 && moving && Math.random() < dt * 2) { b.vx = -dx * 2; b.vy = -dy * 2; }
@@ -103,7 +108,9 @@ export function bugNear(x: number, y: number, r: number): Bug | null {
   for (const b of BUGS) { const d = (b.x - x) ** 2 + (b.y - y) ** 2; if (d < bd) { bd = d; best = b; } }
   return best;
 }
-export function catchBug(b: Bug): boolean {
-  if (Math.random() < 0.85) { BUGS = BUGS.filter((x) => x !== b); return true; }
+/* 一網抓不抓得到：每種蟲自己的機率（越稀有越會逃），網子每升一級 +4% */
+export function catchBug(b: Bug, netLv: number): boolean {
+  const d = bugDef(b.k), odds = Math.min(0.95, (d?.odds ?? 0.85) + (Math.max(1, netLv) - 1) * 0.04);
+  if (Math.random() < odds) { BUGS = BUGS.filter((x) => x !== b); return true; }
   const x = b as BugX; x.vx = (Math.random() - 0.5) * 4; x.vy = -2; return false;
 }

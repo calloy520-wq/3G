@@ -5,6 +5,7 @@ import { pickFish } from '../src/core/craft';
 import { mineVein } from '../src/core/wild';
 import { buildHill } from '../src/world/wildMaps';
 import { DAYS_PER_SEASON } from '../src/core/calendar';
+import { SEA_FISH } from '../src/data/nature';
 
 const N = 20000;
 describe('稀有物品確實難拿', () => {
@@ -42,7 +43,7 @@ describe('三個水域各有各的魚（她 12-17）', () => {
     const r = got('river'), l = got('lake'), s = got('sea');
     expect(r.has('fish_eel')).toBe(true); expect(r.has('fish_koi') || r.has('fish_gold') || r.has('fish_mandarin')).toBe(false);
     expect(l.has('fish_gold')).toBe(true); expect(l.has('fish_eel') || l.has('fish_puffer') || l.has('duck_fat')).toBe(false);
-    expect([...s].every((k) => ['fish_croaker', 'fish_hairtail', 'fish_bream', 'squid', 'shrimp', 'lobster'].includes(k))).toBe(true);
+    expect([...s].every((k) => SEA_FISH.some((f) => f.k === k))).toBe(true);
   });
   it('鰻魚要釣魚 2 級', () => {
     const S = newGame('a', 'player', 1); S.day = 1 + DAYS_PER_SEASON;

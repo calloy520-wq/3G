@@ -21,8 +21,8 @@ export const autoFish = () => { try { return localStorage.getItem('farm_autofish
 export function setAutoFish(on: boolean) { try { localStorage.setItem('farm_autofish', on ? '1' : '0'); } catch { /* 無痕模式存不了就算了 */ } }
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
-const WATER_NAME: Record<Water, string> = { river: '河裡', lake: '後山潭裡', sea: '海裡' };
-export const waterOfMap = (map: string): Water => (map === 'beach' ? 'sea' : map === 'hill' ? 'lake' : 'river');
+const WATER_NAME: Record<Water, string> = { river: '河裡', lake: '後山潭裡', sea: '海裡', cave: '地下暗河裡' };
+export const waterOfMap = (map: string): Water => (map === 'beach' ? 'sea' : map === 'hill' ? 'lake' : map === 'mine' ? 'cave' : 'river');
 export function startFishing(S: GameState, x: number, y: number, water: Water) {
   const auto = autoFish();
   F = { phase: 'wait', auto, t: auto ? Math.max(1.5, 3.5 - skillLv(S, 'fish') * 0.2) : 1.2 + Math.random() * 2.3, x, y, water, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, prog: 0.4 };
@@ -44,9 +44,10 @@ function wire() {
 /* 每幀推進；釣到或跑掉時回傳結果 */
 export function stepFishing(S: GameState, dt: number): { done: true; k: string; msg: string; big: boolean; banner: string | null; duck: boolean } | { done: true; lost: string } | null {
   if (!F) return null;
-  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.water, !F.auto); toast('魚上鉤了！'); } return null; }
+  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.water, !F.auto); toast(F.fish.boss ? '‼ 竿子差點被扯斷——有個大傢伙上鉤了！' : '魚上鉤了！'); } return null; }
   if (F.phase === 'bite') {
     F.t -= dt; if (F.t > 0) return null;
+    if (F.auto && F.fish?.boss) { F.auto = false; toast('🎣 自動拉不動！換妳親手拉——按住綠框往右、放開往左', 4000); }   /* 她 12-18：神獸上鉤自動切手動 */
     if (F.auto) {
       const fish = F.fish!, water = F.water, ok = autoCatch(S, fish); F = null;
       if (!ok) {   /* 牽著手的人 30% 幫妳一把拉住 */

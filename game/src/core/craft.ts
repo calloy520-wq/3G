@@ -1,9 +1,9 @@
 import { houseMult, toolMult, toolOreLess } from './wed';
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { FISH, HOUSES, SEA_FISH, SMITH_Q, TOOL_TIER, TOOL_UP, TOOLS, type FishDef, type ToolId, type Water } from '../data/nature';
+import { BUGS, FISH, HOUSES, SEA_FISH, SMITH_Q, TOOL_TIER, TOOL_UP, TOOLS, type FishDef, type ToolId, type Water } from '../data/nature';
 import { HOME_DISHES } from '../data/recipes';
-import { seasonOf } from './calendar';
+import { seasonOf, weatherOf, yearOf } from './calendar';
 import { addItem, maxEnergy, spend, toolLv } from './farm';
 import { addStat, gainXp, skillLv } from './skills';
 import type { GameState } from './state';
@@ -85,20 +85,39 @@ export function eat(S: GameState, k: string): string | null {
 /* ---------- 釣魚：挑魚＋自動判斷有沒有釣到（手動拉竿在畫面那邊） ---------- */
 /* 這片水裡有哪些魚（不看季節等級）：海邊、農場的河、後山的潭各一份 */
 export const fishOf = (w: Water) => (w === 'sea' ? SEA_FISH : FISH.filter((f) => !f.at || f.at.includes(w)));
+/* 這一刻（季節、天氣、時段）這條魚／蟲出不出現 */
+export function inWindow(S: GameState, d: { seasons: number[]; wx?: string; hours?: [number, number] }): boolean {
+  const h = S.minutes / 60;
+  return d.seasons.includes(seasonOf(S.day)) && (!d.wx || weatherOf(S.day) === d.wx) && (!d.hours || (h >= d.hours[0] && h < d.hours[1]));
+}
+/* 傳說（神獸、傳說蟲）每年最多一次 */
+export const legendDone = (S: GameState, k: string) => S.legendYear?.[k] === yearOf(S.day);
+export function legendGot(S: GameState, k: string) { (S.legendYear ||= {})[k] = yearOf(S.day); addStat(S, 'legend'); }
+/* 這片水今天此刻能不能遇到神獸（等級、竿子、前置都要到） */
+export function bossHere(S: GameState, water: Water): FishDef | null {
+  const lv = skillLv(S, 'fish'), rl = Math.max(1, toolLv(S, 'rod'));
+  return fishOf(water).find((f) => f.boss && inWindow(S, f) && !legendDone(S, f.k) && lv >= (f.lv || 0) && rl >= f.boss.rod && (!f.boss.need || !!S.dex?.[f.boss.need])) || null;
+}
 export function pickFish(S: GameState, water: Water, manual: boolean): FishDef {
-  const s = seasonOf(S.day), lv = skillLv(S, 'fish'), rl = Math.max(1, toolLv(S, 'rod')), all = fishOf(water);
-  let pool = all.filter((f) => f.seasons.includes(s) && (!f.lv || lv >= f.lv));
+  const lv = skillLv(S, 'fish'), rl = Math.max(1, toolLv(S, 'rod')), all = fishOf(water);
+  const boss = bossHere(S, water);
+  if (boss && Math.random() < boss.boss!.bite) return boss;
+  let pool = all.filter((f) => !f.boss && inWindow(S, f) && (!f.lv || lv >= f.lv) && (!f.rod || rl >= f.rod));
   if (rl >= 4 && lv >= 7 && lv < 10) pool = pool.concat(all.filter((f) => f.legend && !pool.includes(f)));
-  const sell = (f: FishDef) => GOODS[f.k].sell;
-  const wt = (f: FishDef) => (manual && (sell(f) >= 300 || f.lv) ? 1.3 : 1) * f.w * (f.k === 'fish_crucian' ? Math.max(0.4, 1 - lv * 0.06 - (rl - 1) * 0.08) : 1 + (f.lv ? lv * 0.05 : 0) + (sell(f) > 200 || f.lv ? (rl - 1) * 0.15 : 0));
+  const sell = (f: FishDef) => GOODS[f.k].sell, rain = weatherOf(S.day) === 'rain';
+  const wt = (f: FishDef) => (rain && f.rain ? f.rain : 1) * (manual && (sell(f) >= 300 || f.lv) ? 1.3 : 1) * f.w * (f.k === 'fish_crucian' ? Math.max(0.4, 1 - lv * 0.06 - (rl - 1) * 0.08) : 1 + (f.lv ? lv * 0.05 : 0) + (sell(f) > 200 || f.lv ? (rl - 1) * 0.15 : 0));
   let r = Math.random() * pool.reduce((a, f) => a + wt(f), 0);
   for (const f of pool) { r -= wt(f); if (r <= 0) return f; }
   return pool[0];
 }
-export const autoCatch = (S: GameState, f: FishDef) => Math.random() < Math.max(0.35, Math.min(0.97, 0.78 + skillLv(S, 'fish') * 0.025 + (Math.max(1, toolLv(S, 'rod')) - 1) * 0.04 - (f.diff - 1) * 0.3));
+export const autoCatch = (S: GameState, f: FishDef) => !f.boss && Math.random() < Math.max(0.35, Math.min(0.97, 0.78 + skillLv(S, 'fish') * 0.025 + (Math.max(1, toolLv(S, 'rod')) - 1) * 0.04 - (f.diff - 1) * 0.3));
 export const castCost = (S: GameState) => (skillLv(S, 'fish') >= 5 ? 1 : 2);
 export function castLine(S: GameState): boolean { return spend(S, castCost(S)); }
 export function landFish(S: GameState, f: FishDef, auto: boolean): { msg: string; big: boolean; banner: string | null } {
+  if (f.boss) {   /* 神獸不帶走，留下寶物 */
+    addItem(S, f.boss.drop, 1); addStat(S, 'fish'); legendGot(S, f.k);
+    return { msg: f.boss.got + '（得到' + GOODS[f.boss.drop].name + '，' + GOODS[f.boss.drop].sell + ' 文）', big: true, banner: gainXp(S, 'fish', 40) };
+  }
   addItem(S, f.k, 1); addStat(S, 'fish');
   const d = Math.pow(f.diff, 1.3), banner = gainXp(S, 'fish', Math.max(1, Math.round((3 + Math.round(d * 4)) * (auto ? 0.5 : 1))));
   const g = GOODS[f.k];
@@ -111,8 +130,8 @@ export function handFish(S: GameState, names: string[], water: Water, rand: () =
   for (const nm of names) {
     if (rand() >= 0.25) continue;
     let f = pickFish(S, water, false);
-    if (f.legend || f.duck) f = fishOf(water).find((x) => !x.legend && !x.duck && x.seasons.includes(seasonOf(S.day))) || f;
-    if (f.legend || f.duck) continue;
+    if (f.legend || f.duck || f.boss) f = fishOf(water).find((x) => !x.legend && !x.duck && !x.boss && inWindow(S, x)) || f;
+    if (f.legend || f.duck || f.boss) continue;
     addItem(S, f.k, 1); addStat(S, 'fish'); got.push(nm + '也釣到' + GOODS[f.k].name);
   }
   return got.join('、');
@@ -120,4 +139,12 @@ export function handFish(S: GameState, names: string[], water: Water, rand: () =
 /* 捕蟲：網子範圍 */
 export const netR = (S: GameState) => 1.3 + 0.3 * (Math.max(1, toolLv(S, 'net')) - 1);
 
-export function craftMorning(S: GameState): string[] { return toolMorning(S).concat(houseMorning(S)); }
+/* 傳說的預兆：今天季節天氣對了、今年還沒拿過、去過那個地方，早上提一句（一天最多一句） */
+export function legendOmen(S: GameState): string[] {
+  const day = { ...S, minutes: 12 * 60 } as GameState, w = weatherOf(S.day), s = seasonOf(S.day);
+  const fits = (d: { seasons: number[]; wx?: string }) => d.seasons.includes(s) && (!d.wx || d.wx === w);
+  for (const f of [...FISH, ...SEA_FISH]) if (f.boss && fits(f) && !legendDone(day, f.k) && (f.at?.includes('lake') ? S.hill : f.at ? true : S.beach)) return [f.boss.omen];
+  for (const b of BUGS) if (b.legend && fits(b) && !legendDone(day, b.k) && S.hill) return [b.legend.omen];
+  return [];
+}
+export function craftMorning(S: GameState): string[] { return toolMorning(S).concat(houseMorning(S), legendOmen(S)); }

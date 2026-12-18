@@ -1,6 +1,6 @@
 /* 📔 回憶錄：日記、劇情回看、圖鑑 */
 import { CAST } from '../data/cast';
-import { GOODS } from '../data/goods';
+import { FROM, GOODS } from '../data/goods';
 import { DUO } from '../data/duo';
 import { SIDE_Q, COUPLE_HEART, COUPLE_SIDE } from '../data/side';
 import { COUPLE_INFO } from '../data/bonds';
@@ -8,7 +8,7 @@ import { TALK } from '../core/people';
 import { DEX_KINDS, dexHas, dexOf, dexScan } from '../core/memo';
 import { HALL_NAME, hallPlay } from '../core/side';
 import { dateText } from '../core/calendar';
-import { closeSheet, h, sheet } from '../ui/ui';
+import { closeSheet, h, sheet, toast } from '../ui/ui';
 import { btn, icon } from './places';
 import type { TownHost } from './town';
 
@@ -54,9 +54,9 @@ export function memoPanel(g: TownHost) {
       const ks = dexOf(kind); if (!ks.length) continue;
       const have = ks.filter((k) => dexHas(S, k)); got += have.length; all += ks.length;
       body.append(h('h3', {}, name + '（' + have.length + '／' + ks.length + '）'));
-      body.append(h('div', { class: 'dex' }, ...ks.map((k) => dexHas(S, k) ? h('span', { title: GOODS[k].name }, icon(k), h('small', {}, GOODS[k].name)) : h('span', {}, h('b', {}, '❓'), h('small', {}, '？？？')))));
+      body.append(h('div', { class: 'dex' }, ...ks.map((k) => { const lg: Record<string, string> = FROM[k]?.startsWith('傳說') ? { class: 'legend' } : {}; const el = dexHas(S, k) ? h('span', { title: GOODS[k].name, ...lg }, icon(k), h('small', {}, GOODS[k].name)) : h('span', lg, h('b', {}, lg.class ? '🌟' : '❓'), h('small', {}, lg.class ? '傳說' : '？？？')); if (lg.class) el.addEventListener('click', () => toast('🌟 ' + FROM[k], 5000)); return el; })));
     }
-    body.prepend(h('p', { class: 'pr' }, '拿過的東西都會記在這裡：' + got + '／' + all + '。'));
+    body.prepend(h('p', { class: 'pr' }, '拿過的東西都會記在這裡：' + got + '／' + all + '。金框是傳說，每年只會出現一次，點一下看提示。'));
     body.prepend(tabs);
   }
   sheet('📔 回憶錄', body, [{ text: '關閉', cls: 'ghost' }]);

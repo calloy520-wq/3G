@@ -64,7 +64,11 @@ export const HOME_DISHES: Record<string, Dish> = {
   /* 12-18 後山大瀑布特產料理 */
   springtea: { name: '山泉清茶', need: { tea: 1, spring_water: 2 }, sell: 200, stam: 40 },
   earchick: { name: '石耳燉雞', need: { meat_chicken: 1, stone_ear: 1, spring_water: 1 }, sell: 560, stam: 85 },
-  ayusalt: { name: '鹽烤香魚', need: { fish_ayu: 1, salt: 1 }, sell: 380, stam: 50 }
+  ayusalt: { name: '鹽烤香魚', need: { fish_ayu: 1, salt: 1 }, sell: 380, stam: 50 },
+  /* 12-18 魚蟲擴充（她點名要炸溪哥） */
+  zaccofry: { name: '酥炸溪哥', need: { fish_zacco: 3, flour: 1, salt: 1 }, sell: 300, stam: 45 },
+  crabsteam: { name: '清蒸大閘蟹', need: { fish_hairycrab: 1, salt: 1 }, sell: 820, stam: 60 },
+  takoyaki: { name: '章魚燒', need: { octopus: 1, flour: 1, egg: 1 }, sell: 480, stam: 50 }
 };
 /* 手工：成品代號 k_<key> */
 export const HANDCRAFTS: Record<string, { name: string; need: Record<string, number>; sell: number }> = {
