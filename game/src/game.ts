@@ -473,7 +473,7 @@ export class Game implements SideHost {
     if (!slot) return '回家睡了';
     if (spaVisitors(S).includes(id) || (this.inPool() && (this.spaWith.includes(id) || inHand(S, id)))) return '在妳家溫泉泡湯';
     if (slot === 'evening' && married(S, id)) return '在家裡';
-    if (away(S, id)) return workOf(S, id) === 'fish' ? '在海邊釣魚（傍晚 5 點回來）' : '在後山抓蟲（傍晚 5 點回來）';
+    if (away(S, id)) return ({ fish: '在海邊釣魚', bug: '在後山抓蟲', wood: '在後山樹林砍柴', stone: '在後山石壁採石' } as Record<string, string>)[workOf(S, id)] + '（傍晚 5 點回來）';
     if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
     const sp = spotOf(S, id, slot);
     if (!sp) return '不在外面';
@@ -877,16 +877,25 @@ export class Game implements SideHost {
       order.forEach((id) => { const st = at[id]; if (st) out.push({ id, x: st[0], y: st[1], bath: true, line: said[id] }); });
     }
     out.push(...crewSprites(S), ...handSprites(S).filter((p) => !held.includes(p.id)));
-    /* 派去釣魚的白天站在海邊水邊、抓蟲的在後山草地（她 12-17：去那裡找得到人，照樣能聊天送禮） */
+    /* 派去釣魚的白天站在海邊水邊、抓蟲的在後山草地（她 12-17：去那裡找得到人，照樣能聊天送禮）；
+       砍柴的站在後山南邊樹林的樹旁、採石的站在北邊石壁下（12-18） */
     if (S.map === 'beach' || S.map === 'hill') {
-      const M = this.M, want = S.map === 'beach' ? 'fish' : 'bug', who = CAST.map((c) => c.id).filter((id) => away(S, id) && workOf(S, id) === want && !inHand(S, id));
-      if (who.length) {
+      const M = this.M, T = (x: number, y: number) => M.tiles[y * M.w + x];
+      const spotOk: Record<string, (x: number, y: number) => boolean> = S.map === 'beach' ? { fish: (x, y) => T(x, y) === 'a' && T(x, y + 1) === 'w' && x % 4 === 2 } : {
+        bug: (x, y) => T(x, y) === 'g' && (x * 7 + y * 13) % 29 === 0 && y > 4,
+        wood: (x, y) => T(x, y) === 'g' && y >= 14 && (T(x + 1, y) === 't' || T(x - 1, y) === 't') && x % 2 === 1,
+        stone: (x, y) => T(x, y) === 'g' && y === 2 && T(x, 1) === 'c' && x % 3 === 0 && x < 18
+      };
+      for (const want of Object.keys(spotOk)) {
+        const who = CAST.map((c) => c.id).filter((id) => away(S, id) && workOf(S, id) === want && !inHand(S, id));
+        if (!who.length) continue;
         const free: [number, number][] = [];
         for (let y = 1; y < M.h - 1; y++) for (let x = 3; x < M.w - 2; x++) {
-          const k = y * M.w + x, t = M.tiles[k]; if (M.spots?.[k] || M.warps[k]) continue;
-          if (S.map === 'beach' ? t === 'a' && M.tiles[k + M.w] === 'w' && x % 4 === 2 : t === 'g' && (x * 7 + y * 13) % 29 === 0 && y > 4) free.push([x, y]);
+          const k = y * M.w + x; if (M.spots?.[k] || M.warps[k]) continue;
+          if (spotOk[want](x, y)) free.push([x, y]);
         }
-        who.forEach((id, i) => { const f = free[(i * 3 + 1) % Math.max(1, free.length)]; if (f && !out.some((o) => o.x === f[0] && o.y === f[1])) out.push({ id, x: f[0], y: f[1] }); });
+        const taken = (p: [number, number]) => out.some((o) => o.x === p[0] && o.y === p[1]);
+        who.forEach((id, i) => { for (let j = 0; j < free.length; j++) { const f = free[(i * 3 + 1 + j) % free.length]; if (!taken(f)) { out.push({ id, x: f[0], y: f[1] }); break; } } });
       }
     }
     if (S.map === 'house' && slot === 'evening') {

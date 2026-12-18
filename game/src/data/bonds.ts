@@ -5,8 +5,8 @@ import { FEM } from '../core/allf';
 
 export type Skill = 'harvest' | 'water' | 'clear';
 export const SKILL_NAME: Record<Skill, string> = { harvest: '收成', water: '澆水', clear: '開墾' };
-export type WorkMode = 'auto' | 'field' | 'clear' | 'fish' | 'bug' | 'rest';
-export const WORK_NAME: Record<WorkMode, string> = { auto: '看著辦', field: '只顧田', clear: '只開墾', fish: '去釣魚', bug: '去抓蟲', rest: '休息' };
+export type WorkMode = 'auto' | 'field' | 'clear' | 'fish' | 'bug' | 'wood' | 'stone' | 'rest';
+export const WORK_NAME: Record<WorkMode, string> = { auto: '看著辦', field: '只顧田', clear: '只開墾', fish: '去釣魚', bug: '去抓蟲', wood: '去砍柴', stone: '去採石', rest: '休息' };
 
 export const RING_PRICE = 3000;
 export const JOIN_AFF = 40;

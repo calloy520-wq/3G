@@ -116,11 +116,20 @@ async function session(male, design) {
   const at = await G(() => { const f = window.__farm, S = f.S, m0 = S.map, out = {}; for (const m of ['beach', 'hill', 'village']) { S.map = m; out[m] = f.peopleAll().filter((p) => ['hongling', 'cuiwei'].includes(p.id)).map((p) => p.id + '@' + p.x + ',' + p.y + ':' + f.M.tiles[p.y * f.M.w + p.x]).join(' '); } S.map = m0; return out; });
   ok(at.beach.startsWith('hongling@') && at.beach.endsWith(':a') && at.hill.startsWith('cuiwei@') && at.hill.endsWith(':g') && !at.village, '釣魚的白天站在海邊、抓蟲的在後山、鎮上沒有：' + JSON.stringify(at));
   ok(await G(() => window.__farm.whereNow('hongling').includes('海邊') && window.__farm.whereNow('cuiwei').includes('後山')), '「大家現在在哪」寫海邊、後山');
+  /* 12-18 砍柴、採石：冷月去砍柴（後山南邊樹旁）、媚兒去採石（北邊石壁下） */
+  await G(() => { const S = window.__farm.S; for (const [id, w] of [['lengyue', 'wood'], ['meier', 'stone']]) { const N = (S.npc[id] ||= { aff: 0, met: false, talkDay: 0, giftDay: 0, seen: [] }); N.met = true; N.aff = 60; N.joined = true; N.work = w; } });
+  const mat = await G(() => { const f = window.__farm, S = f.S, m0 = S.map; S.map = 'hill'; const r = f.peopleAll().filter((p) => ['lengyue', 'meier'].includes(p.id)).map((p) => [p.id, p.x, p.y, f.M.tiles[p.y * f.M.w + p.x], f.M.tiles[(p.y - 1) * f.M.w + p.x], f.M.tiles[p.y * f.M.w + p.x + 1] + f.M.tiles[p.y * f.M.w + p.x - 1]]); S.map = m0; return r; });
+  const L = mat.find((r) => r[0] === 'lengyue'), Mi = mat.find((r) => r[0] === 'meier');
+  ok(L && L[3] === 'g' && L[2] >= 14 && L[5].includes('t') && Mi && Mi[3] === 'g' && Mi[4] === 'c', '砍柴的站在後山樹旁、採石的站在石壁下：' + JSON.stringify(mat));
+  ok(await G(() => window.__farm.whereNow('lengyue').includes('砍柴') && window.__farm.whereNow('meier').includes('採石')), '「大家現在在哪」寫砍柴、採石');
+  await G(() => window.__farm.warp({ to: 'hill', x: 8, y: 4, name: '後山' })); await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/tour-f-hill-mat.png' });
   const before = await G(() => JSON.stringify(window.__farm.S.bag));
   await G(() => window.__farm.sleep(false)); await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/tour-f-morning.png' });
   const rep = (await page.locator('#sheet').innerText().catch(() => '')) + (await page.locator('#talk').innerText().catch(() => ''));
   ok(/釣魚，早上提著魚簍回來/.test(rep), '早上有釣魚回來的文字'); ok(/抓蟲，早上捧著小竹籠回來/.test(rep), '早上有抓蟲回來的文字');
+  ok(/砍了一天柴/.test(rep) && /敲了一天石頭/.test(rep), '早上有砍柴、採石回來的文字');
   console.log('  早報：' + rep.replace(/\n+/g, ' / ').slice(0, 600));
   const walkers = await G(() => window.__farm.S.npc.hongling.work);
   await page.close();
