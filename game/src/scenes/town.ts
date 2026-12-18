@@ -63,6 +63,7 @@ function haggle(g: Host, H: Haggle, back: () => void) {
     const angry = H.patience <= 0, rate = haggleEnd(S, H);
     body.append(h('p', {}, who + '：「' + (angry ? (rate ? '哼，夠了夠了！剛才講好的給妳一半，今天別再跟我講價！' : '哼，不講了不講了！今天別再跟我講價！') : rate ? '好啦好啦，今天就給妳這個價。' : '……就這樣吧。') + '」'));
     if (rate >= 0.25) banner('💰 殺價大成功！' + who + '今天讓 ' + Math.round(rate * 100) + '%');
+    if (H.up) banner(H.up);
     g.save();
     sheet('殺價', body, [{ text: '回到店裡', cls: 'main', onClick: () => { setTimeout(back, 0); } }]);
     return;

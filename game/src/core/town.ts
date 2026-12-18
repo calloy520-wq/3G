@@ -59,7 +59,7 @@ export function deliverQuest(S: GameState, i: number): string | null {
 }
 
 /* ---------- 殺價：三回合、老闆耐心 2 顆心（失敗兩次就氣走，已砍的只留一半）；隨時可以見好就收；結果當天整天有效（買東西打折、黑街賣更貴） ---------- */
-export interface Haggle { id: string; round: number; rate: number; patience: number; log: string[]; stop?: boolean; }
+export interface Haggle { id: string; round: number; rate: number; patience: number; log: string[]; stop?: boolean; up?: string | null; }
 export const dealRate = (S: GameState, id: string) => { const d = S.deals[id]; return d && d.day === S.day ? d.rate : 0; };
 export const haggledToday = (S: GameState, id: string) => S.deals[id]?.day === S.day;
 export const haggleMax = (S: GameState) => skillLv(S, 'talk') >= 7 ? 0.4 : 0.3;
@@ -86,7 +86,7 @@ export function haggleMove(S: GameState, H: Haggle, k: string, who: string, rand
 export function haggleEnd(S: GameState, H: Haggle): number {
   const angry = H.patience <= 0, rate = Math.min(haggleMax(S), angry ? Math.floor(H.rate * 50) / 100 : H.rate);
   S.deals[H.id] = { day: S.day, rate };
-  gainXp(S, 'talk', angry ? 2 : 4 + Math.round(rate * 30));
+  H.up = gainXp(S, 'talk', angry ? 2 : 4 + Math.round(rate * 30));
   return rate;
 }
 export const off = (S: GameState, id: string, price: number) => Math.round(price * (1 - dealRate(S, id)));
