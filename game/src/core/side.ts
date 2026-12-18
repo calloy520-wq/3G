@@ -163,8 +163,8 @@ export function hallLine(S: GameState): string {
 export const SPRING = springRect(0);
 export const inSpring = (x: number, y: number, lv = 0) => { const R = springRect(lv); return x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1; };
 export const SPRING_COST: Record<number, { stone: number; wood: number; pick: number; bag?: Record<string, number>; money?: number }> = {
-  1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } },
-  4: { stone: 150, wood: 120, pick: 3, bag: { clay: 40, bamboo: 40 }, money: 10000 }, 5: { stone: 250, wood: 200, pick: 3, bag: { clay: 60, bamboo: 60 }, money: 30000 }
+  1: { stone: 15, wood: 5, pick: 1 }, 2: { stone: 30, wood: 20, pick: 1 }, 3: { stone: 80, wood: 40, pick: 2, bag: { clay: 20, bamboo: 20 } },
+  4: { stone: 150, wood: 60, pick: 3, bag: { clay: 40, bamboo: 40 }, money: 10000 }, 5: { stone: 250, wood: 100, pick: 3, bag: { clay: 60, bamboo: 60 }, money: 30000 }
 };
 export const SPRING_NAME = ['冒著熱氣的石縫', '露天溫泉', '竹籬溫泉', '大溫泉', '溫泉庭院', '溫泉山莊'];
 export function springNeed(S: GameState): string {

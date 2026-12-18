@@ -92,16 +92,16 @@ describe('夥伴去釣魚、抓蟲（12-17）', () => {
     expect(outingHaul(S, 'hongling')?.kind).toBe('bug');
     S.day = 1 + 30 * 3; expect(outingHaul(S, 'hongling')).toBeNull();
   });
-  it('派去砍柴、採石（12-18）：力氣×0.8 份、擅長開墾多 25%、冬天照去、白天不在農場', () => {
-    const S = mk(); S.npc.hongling.work = 'wood';   /* 紅綾力氣 14、擅長開墾：14×0.8×1.25＝14 */
+  it('派去砍柴、採石（12-18）：砍柴力氣×1.6、採石×0.8 份、擅長開墾多 25%、冬天照去、白天不在農場', () => {
+    const S = mk(); S.npc.hongling.work = 'wood';   /* 紅綾力氣 14、擅長開墾：14×1.6×1.25＝28 */
     const lines = crewMorning(S);
-    expect(lines.join()).toContain('砍'); expect(S.bag.wood).toBe(14); expect(S.npc.hongling.used).toBe(0);
+    expect(lines.join()).toContain('砍'); expect(S.bag.wood).toBe(28); expect(S.npc.hongling.used).toBe(0);
     S.minutes = 10 * 60; expect(away(S, 'hongling')).toBe(true);
     S.npc.hongling.work = 'stone'; S.day = 1 + 30 * 3;
     const r = outingHaul(S, 'hongling', () => 0.1)!;   /* 0.1 < 0.2：順手敲出 1 塊銅礦 */
     expect(r.kind).toBe('stone'); expect(r.got.stone).toBe(14); expect(r.got.ore_copper).toBe(1);
-    S.npc.doctor = { ...(S.npc.doctor || {}), met: true, aff: 60, joined: true, work: 'wood', seen: [], talkDay: 0, giftDay: 0 } as never;   /* 力氣 7、不擅長：6 份 */
-    expect(outingHaul(S, 'doctor', () => 0.9)!.got).toEqual({ wood: 6 });
+    S.npc.doctor = { ...(S.npc.doctor || {}), met: true, aff: 60, joined: true, work: 'wood', seen: [], talkDay: 0, giftDay: 0 } as never;   /* 力氣 7、不擅長：7×1.6＝11 份 */
+    expect(outingHaul(S, 'doctor', () => 0.9)!.got).toEqual({ wood: 11 });
   });
 });
 
