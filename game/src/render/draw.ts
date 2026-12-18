@@ -159,14 +159,14 @@ function bldImage(ctx: Ctx, tx: number, ty: number, tw: number, th: number, pic:
 }
 function soil(ctx: Ctx, x: number, y: number, p: Plot) {
   const px = x * TS, py = y * TS;
-  ctx.fillStyle = p.till ? (p.wet ? '#3f2a1a' : '#7a5433') : '#a78558'; ctx.fillRect(px, py, TS, TS);
+  ctx.fillStyle = p.till ? (p.wet ? '#3f2a1a' : '#7a5433') : p.wet ? '#7a5a3a' : '#a78558'; ctx.fillRect(px, py, TS, TS);
   ctx.strokeStyle = 'rgba(70,46,26,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1);
   if (p.till) {
     ctx.fillStyle = p.wet ? '#30200f' : '#553820';
     for (let i = 0; i < 3; i++) ctx.fillRect(px + 6, py + 10 + i * 13, TS - 12, 3);
     if (p.wet) { ctx.fillStyle = 'rgba(150,200,230,0.55)'; ctx.fillRect(px + 9, py + 7, 8, 2); ctx.fillRect(px + 28, py + 20, 10, 2); }
   } else {
-    ctx.fillStyle = '#957449'; for (let q = 0; q < 3; q++) ctx.fillRect(px + 6 + hash(x, y + q) * 34, py + 6 + hash(y, x + q) * 34, 4, 3);
+    ctx.fillStyle = p.wet ? '#634629' : '#957449'; for (let q = 0; q < 3; q++) ctx.fillRect(px + 6 + hash(x, y + q) * 34, py + 6 + hash(y, x + q) * 34, 4, 3);
   }
 }
 function crop(ctx: Ctx, x: number, y: number, p: Plot, now: number) {
