@@ -22,9 +22,9 @@ describe('海邊椰子', () => {
 
 import { buildFarm, springRect } from '../src/world/farmMap';
 describe('溫泉每階變大', () => {
-  it('3×3→5×4→7×5→9×6，都在預留地裡', () => {
+  it('3×3→9×6→13×8→16×8（12-18 換水面大的新圖放大），都在預留地裡', () => {
     const sz = [0, 1, 2, 3].map((l) => { const R = springRect(l); return R.w + 'x' + R.h; });
-    expect(sz).toEqual(['3x3', '5x4', '7x5', '9x6']);
+    expect(sz).toEqual(['3x3', '9x6', '13x8', '16x8']);
     for (let l = 0; l <= 3; l++) { const M = buildFarm(1, {}, l); expect(M.tiles.filter((t) => t === 'A').length).toBe(springRect(l).w * springRect(l).h); }
   });
 });

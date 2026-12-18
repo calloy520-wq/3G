@@ -23,7 +23,14 @@ export function reservedLot(x: number, y: number): boolean {
 }
 /* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣；
    12-18 她要 5 級、要大：第 4、5 級往西邊樹林長（15×7、17×8，水面佔大半），右下角對齊預留地右下角。舊存檔等級原樣、位置不動 */
-const SPRING_BIG: Record<number, { w: number; h: number }> = { 4: { w: 15, h: 7 }, 5: { w: 17, h: 8 } };
+const SPRING_BIG: Record<number, { w: number; h: number }> = { 1: { w: 9, h: 6 }, 2: { w: 13, h: 8 }, 3: { w: 16, h: 8 }, 4: { w: 15, h: 7 }, 5: { w: 17, h: 8 } };
+/* 12-18 她要溫泉再大、10 人泡著也能游來游去：1～3 級換成俯視、水面佔大半的新圖（Gemini 透明圖），池子跟著放大。
+   ART＝圖的高寬比、水面在圖裡的左右上下比例（量新圖的藍綠色範圍），用來算人能坐的水面格子 */
+export const SPRING_ART: Record<number, { a: number; x0: number; x1: number; y0: number; y1: number }> = {
+  1: { a: 504 / 746, x0: 0.135, x1: 0.854, y0: 0.246, y1: 0.804 },
+  2: { a: 496 / 784, x0: 0.18, x1: 0.835, y0: 0.28, y1: 0.81 },
+  3: { a: 399 / 784, x0: 0.15, x1: 0.87, y0: 0.28, y1: 0.807 }
+};
 export const SPRING_MAX = 5;
 export function springRect(lv = 0) {
   const l = Math.max(0, Math.min(SPRING_MAX, lv || 0)), big = SPRING_BIG[l];
@@ -32,7 +39,12 @@ export function springRect(lv = 0) {
 }
 /* 池子裡真正有水的那塊（人坐的位置、算不算在泡）：1～3 級整塊都是水；4、5 級的圖四周是石邊、木平台、竹籬，水在中間大半（13×4、15×5） */
 const SPRING_WATER: Record<number, { x0: number; y0: number; x1: number; y1: number }> = { 4: { x0: 26, y0: 15, x1: 38, y1: 18 }, 5: { x0: 24, y0: 14, x1: 38, y1: 18 } };
-export function springWater(lv = 0) { const W = SPRING_WATER[Math.max(0, Math.min(SPRING_MAX, lv || 0))]; return W ? { ...W, w: W.x1 - W.x0 + 1, h: W.y1 - W.y0 + 1 } : springRect(lv); }
+/* 1～3 級：圖寬＝池子寬、貼著池子下緣畫，格子落在水面裡的才算水 */
+function artWater(lv: number) {
+  const R = springRect(lv), A = SPRING_ART[lv], top = R.y1 + 1 - R.w * A.a;
+  return { x0: Math.ceil(R.x0 + A.x0 * R.w - 0.5), x1: Math.floor(R.x0 + A.x1 * R.w - 0.5), y0: Math.ceil(top + A.y0 * R.w * A.a - 0.4), y1: Math.floor(top + A.y1 * R.w * A.a - 0.85) };   /* 人畫在格子下緣：腳要在水裡 */
+}
+export function springWater(lv = 0) { const l = Math.max(0, Math.min(SPRING_MAX, lv || 0)), W = SPRING_WATER[l] || (SPRING_ART[l] ? artWater(l) : null); return W ? { ...W, w: W.x1 - W.x0 + 1, h: W.y1 - W.y0 + 1 } : springRect(lv); }
 export const inSpringLot = (x: number, y: number) => x >= SPRING_LOT.x0 && x <= SPRING_LOT.x1 && y >= SPRING_LOT.y0 && y <= SPRING_LOT.y1;
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
 export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };

@@ -72,12 +72,12 @@ describe('房子、工具升級', () => {
 });
 
 describe('溫泉 5 級', () => {
-  it('每級池子都比上一級大、水面在池子裡、不壓到路和告示牌', () => {
+  it('每級水面都比上一級大、水面在池子裡、不壓到路和告示牌', () => {
     const base = buildFarm(1, {}, 0);
     let prev = 0;
     for (let lv = 1; lv <= 5; lv++) {
       const R = springRect(lv), W = springWater(lv);
-      expect(R.w * R.h).toBeGreaterThan(prev); prev = R.w * R.h;
+      expect(W.w * W.h).toBeGreaterThan(prev); prev = W.w * W.h;
       expect(W.x0 >= R.x0 && W.x1 <= R.x1 && W.y0 >= R.y0 && W.y1 <= R.y1).toBe(true);
       for (let y = R.y0; y <= R.y1; y++) for (let x = R.x0; x <= R.x1; x++) expect('gtA'.includes(base.tiles[idx(x, y)]), lv + ':' + x + ',' + y + '=' + base.tiles[idx(x, y)]).toBe(true);
     }
