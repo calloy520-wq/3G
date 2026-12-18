@@ -91,7 +91,7 @@ export const HANDCRAFTS: Record<string, { name: string; need: Record<string, num
 };
 /* 合成材料：做出來的是材料本身（麵粉、布料），給別的配方用 */
 /* 自己做蜂箱（12-18 她問「不能自己做？」）：做好收進布置，跟商行買的一樣，沒有上限 */
-export const HIVE_CRAFT: Record<string, number> = { wood: 10, bamboo: 4, flower: 2 };
+export const HIVE_CRAFT: Record<string, number> = { wood: 5, bamboo: 4, flower: 2 };
 export const MAT_CRAFTS: Record<string, { name: string; out: string; need: Record<string, number> }> = {
   flour: { name: '麵粉', out: 'flour', need: { wheat: 2 } },
   cloth_cotton: { name: '萬能布料（棉）', out: 'cloth', need: { cotton: 3 } },
@@ -113,7 +113,7 @@ export interface Tech { name: string; by: string; aff: number; cost: number; mat
 export const TECHS: Record<string, Tech> = {
   compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
   abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
-  waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 30, stone: 20 }, desc: '每天早上自動澆好田裡所有作物' },
+  waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上自動澆好田裡所有作物' },
   ad: { name: '招牌與傳單', by: 'tavern', aff: 40, cost: 10000, desc: '所有店鋪客人 +25%' }
 };
 export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {

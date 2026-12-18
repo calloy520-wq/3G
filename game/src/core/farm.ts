@@ -12,9 +12,9 @@ export interface ActResult { ok: boolean; msg?: string; tool?: Tool; cost?: numb
 
 export const DEBRIS: Record<DebrisKind, { tool: ToolId | null; cost: number; drop: [string, number]; name: string }> = {
   weed: { tool: null, cost: 1, drop: ['grass', 1], name: '雜草' },
-  branch: { tool: 'axe', cost: 1, drop: ['wood', 1], name: '樹枝' },
+  branch: { tool: 'axe', cost: 1, drop: ['wood', 3], name: '樹枝' },
   stone: { tool: 'pick', cost: 2, drop: ['stone', 1], name: '石頭' },
-  stump: { tool: 'axe', cost: 3, drop: ['wood', 4], name: '樹樁' },
+  stump: { tool: 'axe', cost: 3, drop: ['wood', 10], name: '樹樁' },
   rock: { tool: 'pick', cost: 3, drop: ['stone', 4], name: '大石' }
 };
 

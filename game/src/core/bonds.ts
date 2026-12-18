@@ -185,11 +185,11 @@ export function handHelp(S: GameState, ids: string[], x: number, y: number): { i
    份數看力氣：約 力氣÷4（12～14 力氣＝3 份，成親 1.5 倍＝4～5 份）。照魚、蟲本身的權重抽，傳說魚和胖鴨不會有；
    值錢的（賣價 ≥ 150 的魚、螢火蟲）一天最多 1 份 */
 export type OutKind = 'fish' | 'bug' | 'wood' | 'stone';
-/* 砍柴、採石（她 12-18）：在後山樹林砍柴、北邊石壁採石。份數約「力氣×0.8」（力氣 7＝6 份、14＝11 份），擅長開墾的再多 25%，成親力氣 1.5 倍；
+/* 砍柴、採石（她 12-18）：在後山樹林砍柴、北邊石壁採石。份數約「力氣×0.8」（力氣 7＝6 份、14＝11 份；砍柴 12-18 加倍成×1.6），擅長開墾的再多 25%，成親力氣 1.5 倍；
    砍柴 25% 順手帶回松脂 1、採石 20% 敲出 1 塊礦（銅 6 成、煤 3 成、鐵 1 成） */
 function matHaul(S: GameState, id: string, kind: 'wood' | 'stone', rand: () => number): Record<string, number> {
   const good = ((JOIN[id]?.skill as string[]) || []).includes('clear');
-  const n = Math.max(1, Math.round(crewPts(S, id) * 0.8 * (good ? 1.25 : 1))), got: Record<string, number> = { [kind]: n };
+  const n = Math.max(1, Math.round(crewPts(S, id) * (kind === 'wood' ? 1.6 : 0.8) * (good ? 1.25 : 1))), got: Record<string, number> = { [kind]: n };
   if (kind === 'wood' && rand() < 0.25) got.resin = 1;
   if (kind === 'stone' && rand() < 0.2) { const r = rand(); got[r < 0.6 ? 'ore_copper' : r < 0.9 ? 'coal' : 'ore_iron'] = 1; }
   for (const k of Object.keys(got)) addItem(S, k, got[k]);
@@ -254,13 +254,13 @@ export function wedMorning(S: GameState, passedOut: boolean, rand: () => number 
   if (married(S, 'xiaotao')) { const n = waterSome(S, 6); addItem(S, 'grass', 3); if (!passedOut) S.energy = Math.max(S.energy, 120); out.push('🍵 小松天沒亮就起來：澆了 ' + n + ' 株、割了 3 份草料，還做了早餐（體力至少 120）。'); }
   if (married(S, 'ranch')) { addItem(S, 'grass', 5); out.push('🐮 秦牧歌從商行帶回 5 份草料。'); }
   if (married(S, 'cuiwei')) { addItem(S, 'grass', 6); out.push('🏹 林翠微從後山割回 6 份草料。'); }
-  if (married(S, 'carpenter')) { addItem(S, 'wood', 3); addItem(S, 'stone', 2); out.push('🪚 公輸妍送來木料 3、石料 2。'); }
+  if (married(S, 'carpenter')) { addItem(S, 'wood', 6); addItem(S, 'stone', 2); out.push('🪚 公輸妍送來木料 6、石料 2。'); }
   if (married(S, 'xiangning') && !passedOut) { S.energy = Math.max(S.energy, 150); out.push('🎵 沈清弦昨晚彈了一夜琴，妳睡得很沉（體力至少 150）。'); }
   if (married(S, 'madam')) { S.energy += 30; out.push('🪭 清弦、媚兒、冷月一早回閣裡表演，溫晚舟看完才放他們回家（體力 +30）。'); }
   for (const c of ALL_COUPLES) {   /* 舊存檔已經雙人成親的（一般版拿掉的那 4 對）加成照給 */
     if (!married(S, c[0]) || !married(S, c[1])) continue;
     const k = c.join('+'), two = nm(c[0]) + '和' + nm(c[1]);
-    if (k === 'smith+carpenter') { addItem(S, 'ore_copper', 1); addItem(S, 'wood', 2); addItem(S, 'stone', 2); out.push(two + '一早送來銅礦 1、木料 2、石料 2。'); }
+    if (k === 'smith+carpenter') { addItem(S, 'ore_copper', 1); addItem(S, 'wood', 4); addItem(S, 'stone', 2); out.push(two + '一早送來銅礦 1、木料 4、石料 2。'); }
     if (k === 'lengyue+meier') { S.energy += 20; out.push(two + '在院子裡為妳跳了一支舞（體力 +20）。'); }
     if (k === 'tavern+casino') { S.money += 1000; out.push(two + '把兩間鋪子的分紅交給妳：1 貫。'); }
     if (k === 'smith+scar') { addItem(S, 'ore_iron', 1); addItem(S, 'coal', 2); out.push(two + '一早送來鐵礦 1、煤炭 2。'); }

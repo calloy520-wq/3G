@@ -67,7 +67,7 @@ export const DAILY: DailyEv[] = [
     id: 'storm', title: '颱風要來了', when: (S) => (seasonOf(S.day) === 1 || seasonOf(S.day) === 2) && growing(S).length >= 1,
     lines: [{ who: 'narr', t: '天邊的雲走得飛快，風裡帶著鹹味。路過的漁夫喊：「今晚颱風要來，田裡的東西綁一綁啊！」' }],
     opts: [
-      { t: '用木料把田圍好（木料 ×5）', ok: (S) => (S.bag.wood || 0) >= 5 ? '' : '木料不夠 5 個', go: (S) => { addItem(S, 'wood', -5); S.story.stormSafe = S.day; return '妳把木樁一根根打進田邊、拉上草繩。這下颱風來也不怕了。'; } },
+      { t: '用木料把田圍好（木料 ×3）', ok: (S) => (S.bag.wood || 0) >= 3 ? '' : '木料不夠 3 個', go: (S) => { addItem(S, 'wood', -3); S.story.stormSafe = S.day; return '妳把木樁一根根打進田邊、拉上草繩。這下颱風來也不怕了。'; } },
       { t: '應該沒那麼嚴重吧', go: (S) => { S.story.storm = S.day; return '妳看了看天，決定賭一把。'; } }
     ]
   },
