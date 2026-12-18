@@ -66,7 +66,7 @@ import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
 import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
 import { makeWish, starMinute, WISHES } from './core/surprise';
-import { claimMail, gift, unread } from './core/mail';
+import { canDelete, claimMail, deleteDoneMail, deleteMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
@@ -697,9 +697,11 @@ export class Game implements SideHost {
       if (g) box.append(h('p', { class: 'pr' }, '附件：' + g + (m.got ? '（已領取）' : '')));
       if (g && !m.got) { const b = h('button', { class: 'main' }, '領取'); b.onclick = () => { toast(claimMail(S, m.id), 3000); this.updateHud(); this.save(); this.mailbox(); }; box.append(b); }
       else m.read = true;
+      if (canDelete(m)) { const d = h('button', { class: 'ghost del' }, '🗑 刪除'); d.onclick = () => { deleteMail(S, m.id); this.updateHud(); this.save(); this.mailbox(); }; box.append(d); }
       body.append(box);
     }
-    sheet('📮 信箱', body, [{ text: '關閉', cls: 'ghost' }]);
+    const done = list.filter(canDelete).length;
+    sheet('📮 信箱', body, [...(done > 1 ? [{ text: '刪除已領的信（' + done + '）', cls: 'ghost', onClick: () => { toast('刪掉 ' + deleteDoneMail(S) + ' 封信', 2000); this.updateHud(); this.save(); setTimeout(() => this.mailbox(), 0); } }] : []), { text: '關閉', cls: 'ghost' }]);
   }
   mineGate() {
     const L = lifts(this.S);

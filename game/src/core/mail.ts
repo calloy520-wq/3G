@@ -1,4 +1,4 @@
-/* 信箱（她 12-17）：系統來信，可以附錢或東西，領一次。舊存檔的補償信在 migrate 裡補發一次（mailSent 記發過的代號，新遊戲一開始就標成發過）。 */
+/* 信箱（她 12-17）：系統來信，可以附錢或東西，領一次；領完（或沒附件）的信可以刪（12-18）。舊存檔的補償信在 migrate 裡補發一次（mailSent 記發過的代號，新遊戲一開始就標成發過）。 */
 import { moneyText } from './calendar';
 import { addItem } from './farm';
 import { itemName } from '../data/items';
@@ -26,4 +26,16 @@ export function claimMail(S: GameState, id: string): string {
   if (m.money) S.money += m.money;
   for (const [k, n] of Object.entries(m.items || {})) addItem(S, k, n);
   return '領到了：' + gift(m);
+}
+/* 刪信：附件還沒領的不准刪（避免誤刪拿不到東西）；系統信靠 mailSent 記著，刪了也不會再寄一次 */
+export const canDelete = (m: Mail) => !!m.got || (!m.money && !m.items);
+export function deleteMail(S: GameState, id: string): boolean {
+  const i = (S.mail || []).findIndex((x) => x.id === id);
+  if (i < 0 || !canDelete(S.mail![i])) return false;
+  S.mail!.splice(i, 1); return true;
+}
+export function deleteDoneMail(S: GameState): number {
+  const before = (S.mail || []).length;
+  S.mail = (S.mail || []).filter((m) => !canDelete(m));
+  return before - S.mail.length;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { migrate, newGame } from '../src/core/state';
-import { claimMail, unread } from '../src/core/mail';
+import { claimMail, deleteDoneMail, deleteMail, unread } from '../src/core/mail';
 
 describe('信箱', () => {
   it('舊存檔讀進來補發一次補償信，領一次；新遊戲不會收到補償信', () => {
@@ -18,5 +18,15 @@ describe('信箱', () => {
     const again = migrate(JSON.parse(JSON.stringify(N))); expect(again.mail!.filter((m) => m.id === 'gift1218').length).toBe(1); expect((again.mail![0] as { all?: boolean }).all).toBeUndefined();
     const mid = JSON.parse(JSON.stringify(newGame('c', 'player', 3))); mid.mail = []; mid.mailSent = ['comp1217'];   /* 已領過賠禮的舊存檔 */
     expect(migrate(mid).mail!.map((m) => m.id)).toEqual(['gift1218']);
+  });
+  it('12-18 領完的信可以刪；沒領的不能刪；刪了系統信不會再寄', () => {
+    const old = JSON.parse(JSON.stringify(newGame('a', 'player', 1))); delete old.mail; delete old.mailSent;
+    const S = migrate(old);
+    expect(deleteMail(S, 'comp1217')).toBe(false); expect(S.mail!.length).toBe(2);   /* 還沒領 */
+    claimMail(S, 'comp1217'); expect(deleteMail(S, 'comp1217')).toBe(true); expect(S.mail!.map((m) => m.id)).toEqual(['gift1218']);
+    S.mail!.push({ id: 'x', day: 1, title: '沒附件', body: '' });
+    expect(deleteDoneMail(S)).toBe(1); expect(S.mail!.map((m) => m.id)).toEqual(['gift1218']);
+    claimMail(S, 'gift1218'); expect(deleteDoneMail(S)).toBe(1); expect(S.mail!.length).toBe(0);
+    expect(migrate(JSON.parse(JSON.stringify(S))).mail!.length).toBe(0);
   });
 });
