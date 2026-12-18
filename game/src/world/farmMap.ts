@@ -73,7 +73,7 @@ export const START = { x: 3, y: 5 };
 
 import { withBldAt, type MapData, type Warp } from './types';
 import { HOUSES } from '../data/nature';
-import { BRIDGE_Y0, GREENHOUSE, CELLAR, ORCHARD, ORCHARD_BRIDGES, ORCHARD_PATH_Y, TREE_SPOTS } from '../data/orchard';
+import { BRIDGE_Y0, GREENHOUSE, CELLAR, ORCHARD, ORCHARD_SIGN, ORCHARD_BRIDGES, ORCHARD_PATH_Y, TREE_SPOTS } from '../data/orchard';
 export { SOLID } from './types';
 export const idx = (x: number, y: number) => y * FW + x;
 
@@ -167,6 +167,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     for (const [tx, ty] of TREE_SPOTS) set(tx, ty, 'X');
     for (const bx of ORCHARD_BRIDGES) for (const xx of [bx, bx + 1]) for (y = BRIDGE_Y0; y <= ORCHARD_PATH_Y; y++) set(xx, y, y === 27 || y === 28 ? 'b' : 'p');
     for (y = CELLAR.y; y < CELLAR.y + CELLAR.h; y++) for (x = CELLAR.x; x < CELLAR.x + CELLAR.w; x++) set(x, y, 'K');
+    set(ORCHARD_SIGN.x, ORCHARD_SIGN.y, 'n'); signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = '@orchard';   /* 12-18 果園立牌（scenes/guidesign.ts） */
     if (builds.greenhouse) for (y = GREENHOUSE.y; y < GREENHOUSE.y + GREENHOUSE.h; y++) for (x = GREENHOUSE.x; x < GREENHOUSE.x + GREENHOUSE.w; x++) set(x, y, 'K');
   } else { set(23, 30, 'n'); signs[idx(23, 30)] = '東南邊的雜樹林：到桃源鎮公輸木匠鋪「開墾果園」，就能種葡萄、蘋果這些果樹，還附一間釀酒的酒窖'; }
   const buildings = [

@@ -51,6 +51,8 @@ import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, h
 import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
+import { guideSign } from './scenes/guidesign';
+import { guideDone, guideToday } from './core/guide';
 import { legendFx } from './scenes/legendfx';
 import * as T from './scenes/town';
 import * as OR from './scenes/orchard';
@@ -292,7 +294,7 @@ export class Game implements SideHost {
     }
     if (t === 'E' || t === 'O') return this.goTo({ x, y, mode: 'on', run: () => this.warp(this.M.warps[k]) });
     /* 東西 */
-    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : (signText(M.signs[k] || '') ? wildSign(this.S, signText(M.signs[k])!) : sheet('告示牌', M.signs[k] || '')))));
+    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : (guideSign(this.S, M.signs[k] || '') ? 0 : signText(M.signs[k] || '') ? wildSign(this.S, signText(M.signs[k])!) : sheet('告示牌', M.signs[k] || '')))));
     if (t === 'w') return this.fishTo(x, y);
     if (t === 'L') return this.goTo(adj(() => this.fillCan()));
     if (t === 'Z' && M.spots?.[k]) return this.goTo(adj(() => { const r = doGather(S, this.M, k); if (r.tool) this.anim(r.tool); toast(r.msg); this.updateHud(); }));
@@ -441,7 +443,7 @@ export class Game implements SideHost {
     if ((S.bag.duck_fat || 0) > 0) btns.push({ text: '🦆 把胖鴨放進雞舍養（背簍 ' + S.bag.duck_fat + ' 隻）', onClick: () => { toast(releaseDuck(S), 3500); this.updateHud(); this.save(); } });
     if (fatDucks(S).length) btns.push({ text: '🎒 把胖鴨收回背簍（放養 ' + fatDucks(S).length + ' 隻）', onClick: () => { toast(takeDucks(S), 3500); this.updateHud(); this.save(); } });
     btns.push({ text: '關閉', cls: 'ghost' });
-    sheet('🐔 牧場', '動物 ' + S.animals.length + ' 隻。白天 7～18 點在牧場散步，晚上回屋裡。\n現在：' + (!S.animals.length ? '還沒有動物' : !day ? '天黑了，大家都在屋裡睡覺' : inNow ? '今天叫回家了，都待在屋裡' : '都在牧場散步'), btns);
+    sheet('🐔 牧場', '動物 ' + S.animals.length + ' 隻。白天 7～18 點在牧場散步，晚上回屋裡。\n現在：' + (!S.animals.length ? '還沒有動物' : !day ? '天黑了，大家都在屋裡睡覺' : inNow ? '今天叫回家了，都待在屋裡' : '都在牧場散步') + '\n\n🐝 蜂箱：牧歌商行買，或合成書自己做。選單「布置」擺在農場草地上就釀蜜（冬天休息），擺幾箱都行；擺在果樹 4 格內，果樹不當季也每天結。', btns);
   }
   warp(w?: { to: string; x: number; y: number; name: string }) {
     if (w?.to === 'mine' && !w.x) { this.mineGate(); return; }
@@ -557,6 +559,8 @@ export class Game implements SideHost {
       const e = storyCheck(this.S, 'morning');
       const d = debutToday(this.S);
       if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
+      const gd = guideToday(this.S);   /* 新功能引導：相關角色上門講兩句（core/guide.ts） */
+      if (gd) { guideDone(this.S, gd.g.key); setTimeout(() => this.playScene(gd.g.lines(gd.who).map(([who, t]) => ({ who, t })), () => { this.save(); if (e) setTimeout(() => this.runStory(e), 0); else if (this.festPending()) setTimeout(() => this.festHint(), 0); }), 0); return; }
       if (e) setTimeout(() => this.runStory(e), 0);
       else if (this.festPending()) setTimeout(() => this.festHint(), 0);
       else { const dv = dailyToday(this.S); if (dv) setTimeout(() => this.runDaily(dv), 0); }

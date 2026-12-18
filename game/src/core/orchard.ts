@@ -6,7 +6,7 @@ import { addStat, gainXp, skillLv } from './skills';
 import { sellPrice } from './shop';
 import { stowDecor, type GameState } from './state';
 import { GOODS } from '../data/goods';
-import { GREENHOUSE, CELLAR, FRUITS, FRUIT_MAX, KEGS, KEGS2, ORCHARD_PATH_Y, TREE_DAYS, TREE_SPOTS, WEST_GOODS, WEST_RATE, WINES, inOrchard, westDay, ORCHARD_BRIDGES, BRIDGE_Y0, type FruitId } from '../data/orchard';
+import { GREENHOUSE, CELLAR, FRUITS, FRUIT_MAX, KEGS, KEGS2, ORCHARD_PATH_Y, TREE_DAYS, TREE_SPOTS, WEST_GOODS, WEST_RATE, WINES, inOrchard, westDay, ORCHARD_BRIDGES, BRIDGE_Y0, ORCHARD_SIGN, type FruitId } from '../data/orchard';
 import { FW, idx } from '../world/farmMap';
 
 export interface Tree { k: FruitId; age: number; fruit: number; fed?: number; }   /* fed：施果樹肥的那一季（季序號），那一季不當季也每天結 */
@@ -61,7 +61,7 @@ export function openOrchard(S: GameState) {
 export function orchardBusy(x: number, y: number): boolean {
   if (ORCHARD_BRIDGES.some((bx) => (x === bx || x === bx + 1) && y >= BRIDGE_Y0 && y <= ORCHARD_PATH_Y)) return true;
   if (!inOrchard(x, y)) return false;
-  return y === ORCHARD_PATH_Y || TREE_SPOTS.some(([a, b]) => a === x && b === y) || (x >= CELLAR.x && x < CELLAR.x + CELLAR.w && y >= CELLAR.y && y <= CELLAR.y + CELLAR.h) || (x >= GREENHOUSE.x && x < GREENHOUSE.x + GREENHOUSE.w && y >= GREENHOUSE.y && y <= GREENHOUSE.y + GREENHOUSE.h);
+  return y === ORCHARD_PATH_Y || (x === ORCHARD_SIGN.x && y === ORCHARD_SIGN.y) || TREE_SPOTS.some(([a, b]) => a === x && b === y) || (x >= CELLAR.x && x < CELLAR.x + CELLAR.w && y >= CELLAR.y && y <= CELLAR.y + CELLAR.h) || (x >= GREENHOUSE.x && x < GREENHOUSE.x + GREENHOUSE.w && y >= GREENHOUSE.y && y <= GREENHOUSE.y + GREENHOUSE.h);
 }
 
 /* 種樹：背簍要有那種樹苗 */
