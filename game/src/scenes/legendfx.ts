@@ -3,8 +3,8 @@
 import { itemIcon } from '../data/items';
 import { ASSET_BASE } from '../render/images';
 
-const ICON: Record<string, string> = { leg_dragon: '🐉', leg_whale: '🐋', leg_turtle: '🐢', bug_goldcicada: '✨', bug_lovers: '🦋' };
-const TINT: Record<string, string> = { leg_dragon: '#4fd1a5', leg_whale: '#5aa9e6', leg_turtle: '#9fbf6a', bug_goldcicada: '#ffd34d', bug_lovers: '#f39ac7' };
+const ICON: Record<string, string> = { leg_dragon: '🐉', leg_whale: '🐋', leg_turtle: '🐢', bug_goldcicada: '✨', bug_lovers: '🦋', leg_carp: '🐟', bug_general: '🦗', bug_frost: '🦋' };
+const TINT: Record<string, string> = { leg_dragon: '#4fd1a5', leg_whale: '#5aa9e6', leg_turtle: '#9fbf6a', bug_goldcicada: '#ffd34d', bug_lovers: '#f39ac7', leg_carp: '#ffb43a', bug_general: '#e0a040', bug_frost: '#9fe0ff' };
 export function shake() {
   const c = document.getElementById('cv') || document.body;
   c.classList.remove('lshake'); void c.offsetWidth; c.classList.add('lshake');
