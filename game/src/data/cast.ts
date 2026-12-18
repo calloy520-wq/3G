@@ -8,6 +8,8 @@ export interface CastEntry { id: string; name: string; role: string; tier: CastT
 /* male：12-17 她定把這 10 位永久改成男生（情侶 8 位、錢家 2 位不動） */
 /* 全女版（設定開關）時 20 位都是女生 */
 const M = !FEM;
+/* 一般版是男生的 10 位（不管全女版開關）：給「舊規則」這類要跟著存檔、不能因切換開關而變的判斷用 */
+export const MALE_IN_M = new Set(['hongling', 'seed', 'xue', 'mayor', 'ranch', 'xiangning', 'xiaotao', 'madam', 'black', 'scar']);
 export const ta = (id: string) => (CAST.find((c) => c.id === id)?.male ? '他' : '她');   /* 他／她 */
 export const CAST: CastEntry[] = [
   { id: 'hongling', name: '燕長纓', role: '剛下山的少俠，幫妳開墾田地', tier: 'main', debut: 2, male: M },

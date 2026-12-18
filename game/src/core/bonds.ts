@@ -1,7 +1,7 @@
 /* 同伴與成親：邀請、求婚（一對的要一起娶）、農場幫手做事、成親後的每天早上 */
 import { ALL_COUPLES, COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, JOIN, JOIN_AFF, LOVE_DAILY, LOVE_MISS, LOVE_PAIR, RING_PRICE, SHOPKEEPERS, WED, WED_AFF, type WorkMode } from '../data/bonds';
 import { GOODS } from '../data/goods';
-import { CAST, ta } from '../data/cast';
+import { CAST, MALE_IN_M, ta } from '../data/cast';
 import { DEBRIS, addItem, autoWet, cropYield, isRipe } from './farm';
 import { memoNote } from './memo';
 import { castOf, npc, TALK } from './people';
@@ -88,7 +88,7 @@ export function wedNeed(S: GameState, id: string): boolean {
 /* 婚配規則：12-17 她改成男女主角都能跟任何人成親（原本男主角不能和男生成親）。
    oldNoWed＝舊規則，只留給香凝閣劇情：舊存檔裡男主角把清弦、晚舟邀成同伴就算數的進度不能斷 */
 export const maleLead = (S: GameState) => genderOf(S.look) === 'm';
-export const oldNoWed = (S: GameState, id: string) => maleLead(S) && !!castOf(id).male;
+export const oldNoWed = (S: GameState, id: string) => maleLead(S) && MALE_IN_M.has(id);   /* 用固定名單：切全女版也不會讓香凝閣進度卡住 */
 /* 一個人能不能娶：好感 100、條件、同心結；原本一對的要等兩人都準備好一起娶 */
 export function canWed(S: GameState, id: string): { ok: boolean; why: string; couple: boolean } {
   const N = npc(S, id), p = partnerOf(id);
