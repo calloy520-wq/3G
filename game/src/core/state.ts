@@ -99,6 +99,7 @@ export interface GameState {
   barter?: { day: number; n: number[] };   /* 廣場以物易物：今天每張單換了幾次 */
   me?: { text: string; fields?: Record<string, string>; tags?: { look: string; outfit: string; body: string }; zh?: string; hero: string; chibi: string; poses?: Record<string, string>; on: boolean; made: number };   /* 自訂外觀（裁縫台當場畫的立繪＋Q 版，dataURL；12-17） */
   dex?: Record<string, 1>;
+  orchard?: import('./orchard').OrchardState;   /* 12-18 果園的樹、酒窖的酒桶（開墾果園才有） */
   legendYear?: Record<string, number>;   /* 12-18 傳說神獸／傳說蟲：哪一年拿過（每年最多一次） */              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };
 }

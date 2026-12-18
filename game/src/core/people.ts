@@ -202,7 +202,7 @@ export function answer(S: GameState, id: string, ch: Choice, i: number): { lines
 
 /* 送禮：一人一天一次 */
 export function canGift(S: GameState, id: string) { return !!TALK[id] && npc(S, id).met && npc(S, id).giftDay !== S.day; }
-export function giftables(S: GameState): string[] { return Object.keys(S.bag).filter((k) => S.bag[k] > 0 && !k.startsWith('seed_')); }
+export function giftables(S: GameState): string[] { return Object.keys(S.bag).filter((k) => S.bag[k] > 0 && !k.startsWith('seed_') && !k.startsWith('sap_')); }
 export function give(S: GameState, id: string, item: string): { line: string; gain: number; up: string | null } {
   const T = TALK[id], N = npc(S, id);
   S.bag[item]--; if (!S.bag[item]) delete S.bag[item];

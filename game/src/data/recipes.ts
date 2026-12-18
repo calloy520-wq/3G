@@ -68,7 +68,16 @@ export const HOME_DISHES: Record<string, Dish> = {
   /* 12-18 魚蟲擴充（她點名要炸溪哥） */
   zaccofry: { name: '酥炸溪哥', need: { fish_zacco: 3, flour: 1, salt: 1 }, sell: 300, stam: 45 },
   crabsteam: { name: '清蒸大閘蟹', need: { fish_hairycrab: 1, salt: 1 }, sell: 820, stam: 60 },
-  takoyaki: { name: '章魚燒', need: { octopus: 1, flour: 1, egg: 1 }, sell: 480, stam: 50 }
+  takoyaki: { name: '章魚燒', need: { octopus: 1, flour: 1, egg: 1 }, sell: 480, stam: 50 },
+  /* 12-18 果園、酒窖、西域旅商的新菜（她點名紅酒燉牛肉） */
+  redbeef: { name: '紅酒燉牛肉', need: { wine_red: 1, meat_beef: 1, radish: 1 }, sell: 1500, stam: 95 },
+  mulled: { name: '熱紅酒', need: { wine_red: 1, orange: 1, honey: 1 }, sell: 1100, stam: 50 },
+  pepsteak: { name: '黑胡椒牛排', need: { meat_beef: 1, pepper: 1, salt: 1 }, sell: 560, stam: 75 },
+  applepie: { name: '蘋果派', need: { apple: 2, flour: 1, egg: 1 }, sell: 450, stam: 55 },
+  cherrycake: { name: '櫻桃乳酪蛋糕', need: { cherry: 2, cheese: 1, flour: 1, egg: 1 }, sell: 700, stam: 60 },
+  peachsoup: { name: '蜜桃甜湯', need: { peach: 2, honey: 1 }, sell: 380, stam: 40 },
+  orangeduck: { name: '橙香烤鴨', need: { meat_duck: 1, orange: 2 }, sell: 620, stam: 75 },
+  fruitplate: { name: '鮮果拼盤', need: { grape: 2, apple: 1, peach: 1 }, sell: 420, stam: 45 }
 };
 /* 手工：成品代號 k_<key> */
 export const HANDCRAFTS: Record<string, { name: string; need: Record<string, number>; sell: number }> = {
