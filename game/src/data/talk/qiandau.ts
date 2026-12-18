@@ -14,8 +14,8 @@ export const qiandau: CharTalk = {
     { t: '……哼。看起來也沒什麼特別的嘛。' }
   ],
   daily: [
-    { t: '這麼早就來？本小姐才剛起……才沒有賴床！', slot: ['morning'], mood: 'angry' },
-    { t: '喂，妳的鞋上都是泥，別踩髒本小姐剛擦好的地板。', stage: ['new'] },
+    { t: '這麼早就來？本小姐才剛起……才沒有賴床！', home: true, slot: ['morning'], mood: 'angry' },
+    { t: '喂，妳的鞋上都是泥，別踩髒本小姐剛擦好的地板。', home: true, stage: ['new'] },
     { t: '哼，種田有什麼了不起。……那個，蛋是妳家雞生的嗎？只是問問。', stage: ['new', 'friend'] },
     { t: '本小姐才沒有在偷看妳！是妳剛好站在本小姐看的方向！', stage: ['new', 'friend'], mood: 'shy' },
     { t: '下雨了，頭髮都塌了，討厭死了！……妳怎麼也沒帶傘，笨蛋。', weather: ['rain'], mood: 'angry' },
@@ -32,6 +32,7 @@ export const qiandau: CharTalk = {
     { t: '能跟妳一起住……還、還算開心啦。本小姐只說這一次！', stage: ['lover'], mood: 'shy' }
   ],
   again: ['哼，還有事？', '幹嘛一直看本小姐。', '……說啊，本小姐在聽。', '才、才沒有等妳開口！'],
+  hand: ['本、本小姐只是怕妳走丟！才不是想牽！', '……走慢一點啦。本小姐的鞋子不好走。'],
   choices: [
     {
       id: 'taste', q: [{ t: '喂，這個妳吃吃看。本小姐做的……不是，是廚房多出來的。', mood: 'shy' }, { t: '怎樣？' }],

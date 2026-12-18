@@ -12,9 +12,9 @@ export const xiaotao: CharTalk = {
     { t: '姑娘請裡面坐，小松馬上替您倒茶！……啊，茶灑了一半，小松再去換一壺！', mood: 'shy' }
   ],
   daily: [
-    { t: '姑娘早！小松已經把戲台擦過兩遍了，您請坐！', slot: ['morning'], mood: 'smile' },
-    { t: '歡、歡迎光臨！姑娘要喝什麼茶？小松馬上去泡！', stage: ['new'] },
-    { t: '啊，這裡有灰塵，小松擦一下。……對不起，您說到哪裡了？', stage: ['new', 'friend'], mood: 'shy' },
+    { t: '姑娘早！小松已經把戲台擦過兩遍了，您請坐！', home: true, slot: ['morning'], mood: 'smile' },
+    { t: '歡、歡迎光臨！姑娘要喝什麼茶？小松馬上去泡！', home: true, stage: ['new'] },
+    { t: '啊，這裡有灰塵，小松擦一下。……對不起，您說到哪裡了？', home: true, stage: ['new', 'friend'], mood: 'shy' },
     { t: '是、是的！小松可以的！……大概。', stage: ['new', 'friend'] },
     { t: '下雨了，小松得去收衣服！啊，還有清弦公子的譜晾在窗邊！', weather: ['rain'], mood: 'surprised' },
     { t: '下雪了，小松替三位台柱都灌了湯婆子。姑娘的手冷嗎？小松也替您灌一個！', weather: ['snow'] },
@@ -23,13 +23,15 @@ export const xiaotao: CharTalk = {
     { t: '姑娘，您是從很遠的地方來的對不對？外面……是什麼樣子的呢？', stage: ['friend'] },
     { t: '有客人說，海是鹹的、藍的，很吵，像一個很大的澡盆。小松都記在小冊子裡了。', stage: ['friend', 'close'], mood: 'smile' },
     { t: '媚兒姑娘今天又把冷月姑娘的劍穗換成粉紅色的了。小松什麼都沒看到，真的。', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
-    { t: '姑娘來了！小松替妳留了——啊，是「您」，替您留了靠窗的位子。', stage: ['close'], mood: 'shy' },
+    { t: '姑娘來了！小松替妳留了——啊，是「您」，替您留了靠窗的位子。', home: true, stage: ['close'], mood: 'shy' },
     { t: '小松今天做事老是出錯，倒茶倒到杯子外面。……因為在想姑娘什麼時候會來。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '姑娘，妳的衣角沾到泥了，小松幫妳拍一拍。……好了。', stage: ['lover'], mood: 'smile' },
     { t: '小松把妳家的窗子都擦亮了！灶台也刷過了！還有……咦，妳為什麼在笑？', stage: ['lover'], mood: 'surprised' },
     { t: '能跟姑娘在一起，小松每天都覺得是「最好的一天」。', stage: ['lover'], mood: 'shy' }
   ],
-  again: ['是、是的！', '姑娘還要添茶嗎？', '小松在！', '啊，小松手上還有活，邊做邊聽您說！'],
+  again: ['是、是的！', '小松在！', '啊，小松手上還有活，邊做邊聽您說！'],
+  againHome: ['姑娘還要添茶嗎？'],
+  hand: ['小、小松可以牽著姑娘的手嗎……已經牽了！對、對不起！', '小松會跟緊的！姑娘去哪，小松就去哪！'],
   choices: [
     {
       id: 'sea', q: [{ t: '姑娘……您看過海嗎？海是什麼樣子的？' }],

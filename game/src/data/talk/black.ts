@@ -12,9 +12,9 @@ export const black: CharTalk = {
     { t: '……別問來路。問我今天吃了沒，可以。' }
   ],
   daily: [
-    { t: '……早。貨還沒到。', slot: ['morning'] },
-    { t: '買，還是賣？', stage: ['new'] },
-    { t: '……巷子深，晚上別一個人來。', stage: ['new'], slot: ['evening'] },
+    { t: '……早。貨還沒到。', home: true, slot: ['morning'] },
+    { t: '買，還是賣？', home: true, stage: ['new'] },
+    { t: '……巷子深，晚上別一個人來。', home: true, stage: ['new'], slot: ['evening'] },
     { t: '……話說多了。忘掉。', stage: ['new', 'friend'], mood: 'shy' },
     { t: '我收貨，只看貨，不問哪來的。', stage: ['new', 'friend'] },
     { t: '……雨天路爛。貨會晚。', weather: ['rain'] },
@@ -32,6 +32,7 @@ export const black: CharTalk = {
     { t: '……屋簷漏的那塊，補好了。別問什麼時候。', stage: ['lover'] }
   ],
   again: ['……', '嗯。', '……還有？', '說。'],
+  hand: ['……走。', '……人多。抓緊。'],
   choices: [
     {
       id: 'ask', q: [{ t: '……妳想問我什麼。問吧。答不答，看我。' }],

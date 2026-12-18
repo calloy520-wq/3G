@@ -12,7 +12,7 @@ export const xiangning: CharTalk = {
     { t: '姑娘聽得很認真。這樣的客人不多，往後常來，清弦替妳留個靠前的位子。', mood: 'smile' }
   ],
   daily: [
-    { t: '早。清弦剛調好弦，姑娘來得正好。', slot: ['morning'], stage: ['new', 'friend'] },
+    { t: '早。清弦剛調好弦，姑娘來得正好。', home: true, slot: ['morning'], stage: ['new', 'friend'] },
     { t: '今晚想聽哪一曲？快的、慢的，清弦都會一點。', stage: ['new'] },
     { t: '田裡的事辛苦嗎？清弦只會彈琴，鋤頭大概拿不穩。', stage: ['new', 'friend'] },
     { t: '這把琵琶跟了我很多年了。琴背上的字？……是琴行的字號。', stage: ['new', 'friend'], mood: 'shy' },
@@ -22,7 +22,7 @@ export const xiangning: CharTalk = {
     { t: '夏天的晚上有螢火蟲飛進閣裡。清弦每次都彈錯，因為在看牠們。', season: [1], slot: ['evening'], mood: 'laugh' },
     { t: '秋天的月亮最亮。散場以後，清弦常在後院多坐一會兒。', season: [2] },
     { t: '司徒公子今天又迷路了，繞了一大圈才到閣裡。他坐下來的時候，曲子已經彈了一半。', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
-    { t: '今天這首是清弦自己喜歡的，不是客人點的。姑娘聽聽看。', stage: ['friend'], mood: 'smile' },
+    { t: '今天這首是清弦自己喜歡的，不是客人點的。姑娘聽聽看。', home: true, stage: ['friend'], mood: 'smile' },
     { t: '小松說我半夜房裡還亮著燈。……只是在看譜，不是在寫什麼。', stage: ['friend', 'close'], mood: 'shy' },
     { t: '{稱}，散場後別急著走。後院安靜，我想彈一首只給妳聽的。', stage: ['close'], slot: ['evening'], mood: 'shy' },
     { t: '妳在台下的時候，我比較不會彈錯。……也可能彈錯更多。', stage: ['close', 'lover'], mood: 'shy' },
@@ -30,7 +30,9 @@ export const xiangning: CharTalk = {
     { t: '{稱}，妳家的屋簷下比戲台好。風是軟的，還聽得到雞叫。', stage: ['lover'], mood: 'smile' },
     { t: '新譜的曲子還沒取名字。妳先聽，名字我們一起想。', stage: ['lover'], mood: 'smile' }
   ],
-  again: ['還想聽一曲嗎？', '清弦在聽。', '茶還熱著，慢慢喝。', '……弦剛調好，不急。'],
+  again: ['清弦在聽。'],
+  againHome: ['還想聽一曲嗎？', '茶還熱著，慢慢喝。', '……弦剛調好，不急。'],
+  hand: ['妳的步子有拍子。清弦跟著走，就不會亂。', '手指冷的時候彈不好琴。……現在不冷了。'],
   choices: [
     {
       id: 'oldsong', q: [{ t: '剛才那首，姑娘覺得怎麼樣？是……很老的古曲了。', mood: 'shy' }],
