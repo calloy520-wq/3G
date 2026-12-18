@@ -69,22 +69,24 @@ async function over(req, kind, n = 1) {
 async function toTags(env, text, g) {
   const who = g === 'm' ? 'an adult man (20+)' : 'an adult woman (20+)';
   const sys = `You turn a player's Chinese description of their own game avatar into English Danbooru-style tags for an anime image model.
-The avatar is ${who} living in an ancient Chinese farm town. Output ONLY JSON: {"ok":true,"look":"hair and eye tags","body":"build/figure tags (only if the player wrote any)","outfit":"clothing and accessory tags","face":"expression tags","zh":"short Traditional Chinese summary"} or {"ok":false,"why":"reason in Traditional Chinese"}.
+The avatar is ${who} living in an ancient Chinese farm town. Output ONLY JSON: {"ok":true,"look":"hair and eye tags","body":"build/figure tags (only if the player wrote any)","outfit":{"hair_ornament":"tags or empty","top":"color + garment tags","sash":"color + sash/belt tags","bottom":"color + skirt/trousers tags","shoes":"color + footwear tags","extra":"other accessories the player wrote, or empty"},"face":"expression tags","zh":"short Traditional Chinese summary"} or {"ok":false,"why":"reason in Traditional Chinese"}.
 The description may come in labeled fields: 外觀 (hair, eyes) → look; 身材 → body; 衣服 and 配件 → outfit; 表情 → face; 補充 → put each detail where it fits. A field may be empty.
 Rules:
 - Follow the player's words as closely as possible: keep every item, color and detail they wrote, never drop or change them. Do not invent body-size words they did not write. Keep it under 35 tags total.
-- "outfit" is shared by the portrait and the full-body chibi sprites, so make it a complete, concrete list in this order: hair ornament (if any), top with color, sash or belt with color, bottom with color, footwear with color, then other accessories the player wrote. Fill a missing piece only with a plain, fitting choice in the player's colors; do not add frills, extra layers, armor or jewelry they did not ask for.
+- "outfit" is shared by the portrait and the full-body chibi sprites. Fill top, sash, bottom and shoes every time, each with a color (a one-piece dress goes in "top" and "bottom" says "long skirt of the same dress"). Use what the player wrote; when a piece is missing, pick a plain fitting one in the player's colors. Do not add frills, extra layers, armor or jewelry they did not ask for.
+- "look" always has hair color, hair style and eye color. If the player did not write one, pick a fitting one; never write "unknown".
 - Refuse (ok:false) anything about children, minors, childlike or very young looks, school uniforms, real people or celebrities, non-consent or violence.
 - Sexy is allowed (revealing outfits, lingerie, swimsuits, alluring poses). If the player asks for nudity, keep it nude but naturally covered (hair, cloth, steam, hands): put "nude" plus covering tags in "outfit". Never use tags that show nipples or genitals, and no sexual acts. Do not refuse for this: tone it down instead.
 - Empty fields or a short/vague description (e.g. "黑色美女", "帥氣書生"), do NOT refuse: fill in fitting hair, eye color and an ancient Chinese outfit that match its spirit (colors, mood), but still no body-size words.
 - Only return ok:false for "not about appearance" when it has nothing to do with how a person looks.`;
-  const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 300, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
+  const r = await env.AI.run(DRAW_MODEL, { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 450, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
   const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '');
   const m = raw.match(/\{[\s\S]*\}/); if (!m) return { ok: false, why: '看不懂描述，換個說法試試' };
   let o; try { o = JSON.parse(m[0]); } catch { return { ok: false, why: '看不懂描述，換個說法試試' }; }
   if (!o.ok) return { ok: false, why: String(o.why || '這個沒辦法畫').slice(0, 60) };
   const clean = (s) => String(s || '').replace(/[^a-zA-Z0-9 ,:()._'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
-  const look = clean(o.look), outfit = clean(o.outfit).replace(/\bgauze\b/gi, 'sheer fabric'),   /* gauze 在繪圖模型裡是「紗布繃帶」，會畫成貼繃帶 */
+  const fit = o.outfit && typeof o.outfit === 'object' ? ['hair_ornament', 'top', 'sash', 'bottom', 'shoes', 'extra'].map((k) => o.outfit[k]).filter((v) => v && !/^(none|empty|n\/a)$/i.test(String(v).trim())).join(', ') : o.outfit;   /* 分格回傳，一格一格接起來（12-18：只寫一句時 AI 常只回「hanfu」，Q 版就沒細節可照） */
+  const look = clean(o.look).replace(/,?\s*[a-z ]*unknown/gi, ''), outfit = clean(fit).replace(/\bgauze\b/gi, 'sheer fabric'),   /* gauze 在繪圖模型裡是「紗布繃帶」，會畫成貼繃帶 */
     body = clean(o.body).slice(0, 120), face = clean(o.face).slice(0, 80);
   if (BAN.test(look + ' ' + outfit + ' ' + body + ' ' + face)) return { ok: false, why: '這個描述沒辦法畫（不畫未成年、幼態、真人或強迫的內容）' };
   return { ok: true, look: noExplicit(look), outfit: noExplicit(outfit), body: noExplicit(body), face: noExplicit(face), zh: String(o.zh || '').slice(0, 40) };
