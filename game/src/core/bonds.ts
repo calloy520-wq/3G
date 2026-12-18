@@ -2,7 +2,7 @@
 import { ALL_COUPLES, COUPLES, COUPLE_INFO, COUPLE_VOWS, FAMILY_PAIRS, MADAM_WED, HEART_WED, JOIN, JOIN_AFF, LOVE_DAILY, LOVE_MISS, LOVE_PAIR, RING_PRICE, SHOPKEEPERS, WED, WED_AFF, type WorkMode } from '../data/bonds';
 import { GOODS } from '../data/goods';
 import { CAST, ta } from '../data/cast';
-import { DEBRIS, addItem, cropYield, isRipe } from './farm';
+import { DEBRIS, addItem, autoWet, cropYield, isRipe } from './farm';
 import { memoNote } from './memo';
 import { castOf, npc, TALK } from './people';
 import { addStat, st } from './skills';
@@ -164,7 +164,7 @@ export function findTask(S: GameState, id: string, fx: number, fy: number, taken
 export function doTask(S: GameState, id: string, t: Task): boolean {
   const k = fk(t.x, t.y), p = S.plots[k]; let ok = false;
   if (t.kind === 'water' && p && p.crop && !p.wet && !isRipe(p) && !S.debris[k]) { p.wet = true; ok = true; }
-  if (t.kind === 'harvest' && p && p.crop && isRipe(p)) { addItem(S, p.crop, cropYield(p.crop)); addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = false; ok = true; }
+  if (t.kind === 'harvest' && p && p.crop && isRipe(p)) { addItem(S, p.crop, cropYield(p.crop)); addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = autoWet(S); ok = true; }
   if (t.kind === 'clear' && S.debris[k]) { const D = DEBRIS[S.debris[k]]; addItem(S, D.drop[0], D.drop[1]); delete S.debris[k]; addStat(S, 'cleared'); ok = true; }
   if (!ok) return false;
   const N = npc(S, id); N.used = (N.used || 0) + ((JOIN[id]?.skill as string[] || []).includes(t.kind) ? 0.5 : 1);
