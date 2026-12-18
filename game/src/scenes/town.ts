@@ -336,11 +336,11 @@ export function loanPanel(g: Host) {
 export function craftBook(g: Host) {
   const S = g.S;
   live('🧰 合成書', (body, redraw) => {
-    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣；現代料理要先在家裡灶台旁的研究台（穿越者筆記）學會。');
+    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣；現代料理、現代手工要先在家裡灶台旁的研究台（穿越者筆記）學會。');
     const tile = (key: string, name: string, r: Record<string, number>, out: number, make: (all: boolean) => number) => {
       const n = timesCan(S, r), el = h('div', { class: 'item' + (n ? '' : ' dim') }, icon(key), name + (out > 1 ? ' ×' + out : ''), h('br'), h('small', {}, need(S, r)));
       if (n) { el.classList.add('tap'); el.onclick = () => qtyPick('🧰 ' + name, h('div', {}, icon(key), h('p', { class: 'pr' }, '一次要：' + need(S, r) + (out > 1 ? '\n一次做出 ' + out + ' 份' : ''))), n,
-        (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: key.startsWith('m_') ? 'cook' : 'craft' }); }
+        (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: isFood(key) ? 'cook' : 'craft' }); }
       return { el, n };
     };
     const all = [...Object.keys(MAT_CRAFTS).map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
@@ -359,16 +359,17 @@ function winBet(S: GameState, k: string): string {
   return '\n🏆 ' + b.text + '：+' + moneyText(b.money) + '、聲望 +' + b.rep;
 }
 /* ---------- 研究台：穿越者筆記（灶台旁） ----------
-   分「料理／發明」兩頁；每頁分成：可以研究、還差一點（列出缺什麼）、還沒認識的人（摺起來）、已完成（摺起來） */
-let researchTab: 'dish' | 'tech' = 'dish';
+   分「料理／手工／發明」三頁（香皂、毛衣這類不能吃的現代東西放手工，12-18 她說香皂不是料理）；每頁分成：可以研究、還差一點（列出缺什麼）、還沒認識的人（摺起來）、已完成（摺起來） */
+let researchTab: 'dish' | 'hand' | 'tech' = 'dish';
+const isFood = (key: string) => GOODS[key]?.kind === 'dish' || GOODS[key]?.kind === 'drink';
 export function research(g: TownHost) {
   const S = g.S;
   live('📒 穿越者筆記', (body, redraw) => {
-    const tabs = h('div', { class: 'modes two' }, ...([['dish', '🍳 現代料理'], ['tech', '⚙️ 發明']] as const).map(([k, t]) => { const b = btn(t, () => { researchTab = k; redraw(); }); if (researchTab === k) b.className = 'main'; return b; }));
+    const tabs = h('div', { class: 'modes three' }, ...([['dish', '🍳 現代料理'], ['hand', '🧶 現代手工'], ['tech', '⚙️ 發明']] as const).map(([k, t]) => { const b = btn(t, () => { researchTab = k; redraw(); }); if (researchTab === k) b.className = 'main'; return b; }));
     body.append(tabs);
-    const info = ('現代的記憶，光靠妳一個人做不出來，要找懂行的熟人一起試。條件三個：認識對方、跟對方夠熟（好感）、付研究費' + (researchTab === 'tech' ? '，有些還要材料' : '') + '。做成了她也會更喜歡妳。' + (researchTab === 'dish' ? '學會的料理到「選單 → 合成書」做。' : '發明做成就一直有效。'));
+    const info = ('現代的記憶，光靠妳一個人做不出來，要找懂行的熟人一起試。條件三個：認識對方、跟對方夠熟（好感）、付研究費' + (researchTab === 'tech' ? '，有些還要材料' : '') + '。做成了她也會更喜歡妳。' + (researchTab === 'tech' ? '發明做成就一直有效。' : '學會的' + (researchTab === 'dish' ? '料理' : '手工') + '到「選單 → 合成書」做。'));
     type Ent = { name: string; ic: HTMLElement | string; by: string; ok: boolean; met: boolean; done: boolean; checks: [boolean, string][]; info: string; go: () => void; doneSub: string };
-    const ents: Ent[] = researchTab === 'dish' ? Object.keys(RECIPES).map((k) => {
+    const ents: Ent[] = researchTab !== 'tech' ? Object.keys(RECIPES).filter((k) => isFood('m_' + k) === (researchTab === 'dish')).map((k) => {
       const r = RECIPES[k], st = npc(S, r.by);
       return { name: r.name, ic: icon('m_' + k), by: r.by, met: st.met, done: S.recipes.includes(k), ok: researchOk(S, r) && S.money >= r.cost,
         checks: [[st.aff >= r.aff, '好感 ' + st.aff + '／' + r.aff], [S.money >= r.cost, moneyText(r.cost)]],
@@ -390,13 +391,13 @@ export function research(g: TownHost) {
         } };
     });
     const label = (e: Ent) => h('span', {}, typeof e.ic === 'string' ? e.ic + ' ' : e.ic, e.name);
-    const card = (e: Ent) => qrow(label(e), (researchTab === 'tech' ? e.info + '\n' : '') + '跟' + nm(e.by) + '一起・' + e.checks.map(([ok, t]) => (ok ? '✓' : '✗') + t).join('　'), researchTab === 'tech' ? '✓ 是已經達到的條件，✗ 是還差的；做成後效果一直有效。' : e.info, btn(researchTab === 'dish' ? '研究' : '發明', e.go, !e.ok));
+    const card = (e: Ent) => qrow(label(e), (researchTab === 'tech' ? e.info + '\n' : '') + '跟' + nm(e.by) + '一起・' + e.checks.map(([ok, t]) => (ok ? '✓' : '✗') + t).join('　'), researchTab === 'tech' ? '✓ 是已經達到的條件，✗ 是還差的；做成後效果一直有效。' : e.info, btn(researchTab === 'tech' ? '發明' : '研究', e.go, !e.ok));
     const ready = ents.filter((e) => !e.done && e.met && e.ok), near = ents.filter((e) => !e.done && e.met && !e.ok), unmet = ents.filter((e) => !e.done && !e.met), done = ents.filter((e) => e.done);
     body.append(qhead('✨ 現在就能做（' + ready.length + '）', info));
     if (ready.length) ready.forEach((e) => body.append(card(e))); else body.append(h('p', { class: 'pr' }, near.length ? '還沒有。看下面差什麼（✗ 的那項）。' : '還沒有。先多認識鎮上的人。'));
     if (near.length) { body.append(h('h3', {}, '⏳ 還差一點（' + near.length + '）')); near.forEach((e) => body.append(card(e))); }
     if (unmet.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '❔ 還沒認識懂行的人（' + unmet.length + '）'), ...unmet.map((e) => row(label(e), '多到鎮上走走、認識新朋友就會出現'))));
-    if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經' + (researchTab === 'dish' ? '學會' : '發明') + '（' + done.length + '）'), ...done.map((e) => row(label(e), e.doneSub))));
+    if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經' + (researchTab === 'tech' ? '發明' : '學會') + '（' + done.length + '）'), ...done.map((e) => row(label(e), e.doneSub))));
   });
 }
 

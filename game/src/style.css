@@ -106,6 +106,7 @@ details.fold[open] > summary::before { content: '▾ '; }
 .bar i { display: block; height: 100%; background: #6fa04f; }
 details.fold > summary small { display: block; font-weight: normal; }
 .modes.two { grid-template-columns: repeat(2, 1fr); }
+.modes.three { grid-template-columns: repeat(3, 1fr); }
 button.q { flex: none; width: 22px; height: 22px; min-width: 0; padding: 0; margin-left: 4px; border-radius: 50%; font-size: 13px; line-height: 20px; background: #f1e2c4; color: #8a6a3a; box-shadow: none; vertical-align: middle; }
 button.q.on { background: #d9573b; color: #fff; }
 .qinfo { display: block; background: #fbf1dc; border-radius: 8px; padding: 6px 8px; margin-top: 4px; color: #6d5536; white-space: normal; }
