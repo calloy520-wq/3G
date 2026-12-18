@@ -45,11 +45,14 @@ export function setType(S: GameState, id: string, t: ShopType): number {
   return n;
 }
 export function setPrice(S: GameState, id: string, p: PriceLine) { if (S.shops[id]) S.shops[id].price = p; }
+/* 換掌櫃：在別間顧店的人直接調過來（原本那間變沒人顧） */
 export function setMgr(S: GameState, id: string, who: string): boolean {
   const sh = S.shops[id]; if (!sh) return false;
-  if (who && (!canMgr(S, who) || isMgr(S, who))) return false;
+  if (who && !canMgr(S, who)) return false;
+  if (who) for (const o of Object.values(S.shops)) if (o.mgr === who) o.mgr = '';
   sh.mgr = who; return true;
 }
+export const mgrShop = (S: GameState, who: string) => Object.keys(S.shops).find((k) => S.shops[k].mgr === who) || '';
 export const bagFor = (S: GameState, id: string) => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && fits(S.shops[id], k)).reduce((a, k) => a + S.bag[k], 0);
 /* 上架：背簍裡這家店收的全放上去（會留下「每樣留幾個」） */
 export function stockShop(S: GameState, id: string): number {

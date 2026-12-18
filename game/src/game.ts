@@ -629,7 +629,7 @@ export class Game implements SideHost {
     const main = h('div', { class: 'tiles' },
       tile('📮', '信箱', later(() => this.mailbox()), unread(this.S) ? '有 ' + unread(this.S) + ' 封新信' : ''),
       tile('📒', '任務簿', later(() => T.questBook(this))),
-      tile('💞', '家人與同伴', later(() => familyPanel(this))),
+      tile('💞', '家人與同伴', later(() => familyPanel(this, () => this.showMenu()))),
       tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
       tile('📈', '技能・工具', later(() => P.skills(this))),
       tile('🧰', '合成書', later(() => T.craftBook(this))),
