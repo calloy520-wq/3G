@@ -6,7 +6,7 @@ import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { openField2 } from './idle';
-import { BARN, FIELD, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
+import { BARN, FIELD, barnLvOf, barnRect, coopLvOf, coopRect, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
 export const SAVE_VERSION = 5;
@@ -173,6 +173,10 @@ export function migrate(raw: unknown): GameState {
     if (d.m !== 'farm' || !reservedLot(d.x, d.y)) return true;
     S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
   });
+  /* 12-18 雞舍、大穀倉照等級變大：人剛好站在變大的房子底下，就移到門口 */
+  if (S.map === 'farm') for (const B of [coopRect(coopLvOf(S.builds)), barnRect(barnLvOf(S.builds))]) {
+    if (S.x >= B.x && S.x < B.x + B.w && S.y >= B.y && S.y < B.y + B.h && !(S.x === B.door.x && S.y === B.door.y)) { S.x = B.door.x; S.y = B.door.y + 1; }
+  }
   if (!isLook(S.look)) S.look = 'player';
   if (S.v < 5) {
     /* 12-17 大穀倉：羊圈、豬圈併進大穀倉（羊欄、豬欄，設施代號不變，動物資料原樣）；人站在舊羊圈豬圈裡就移到大穀倉門口 */
