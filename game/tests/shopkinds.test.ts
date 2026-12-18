@@ -14,6 +14,11 @@ describe('自己開的店只收對應的貨', () => {
     for (const k of ['k_jade', 'k_hairpin', 'k_teapot', 'coral', 'ore_copper', 'k_chime']) expect(shopTakes('curio', k), k).toBe(true);
     for (const k of ['wool', 'cloth', 'k_quilt', 'flour', 'egg', 'cabbage']) expect(shopTakes('curio', k), k).toBe(false);
   });
+  it('茶鋪收吃的，不收羊毛棉花；採集吃食都有店收', () => {
+    for (const k of ['egg', 'meat_pork', 'cabbage', 'honey', 'flour', 'truffle', 'chestnut', 'm_milktea']) expect(shopTakes('tea', k), k).toBe(true);
+    for (const k of ['wool', 'cotton', 'k_jade', 'bamboo', 'wood']) expect(shopTakes('tea', k), k).toBe(false);
+    expect(shopTakes('curio', 'dragon_scale')).toBe(true);
+  });
   it('每樣手工品都至少有一家自己的店收，蠶絲有地方放', () => {
     const types = Object.keys(SHOP_TYPES) as ShopType[];
     for (const k of Object.keys(GOODS)) if (GOODS[k].kind === 'craft') expect(types.some((t) => shopTakes(t, k)), k).toBe(true);
