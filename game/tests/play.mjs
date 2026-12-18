@@ -238,7 +238,10 @@ await G(() => { const f = window.__farm; f.S.decorBag.bonsai = 1; f.warp({ to: '
 await page.waitForTimeout(300); await page.click('#b-menu'); await page.getByRole('button', { name: /布置/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('布置'));
 await page.locator('#sheet .row3', { hasText: '松樹盆栽' }).getByRole('button', { name: '擺放' }).click();
 await page.evaluate(() => window.__farm.tapTile(2, 4)); await page.waitForTimeout(200);
-ok(await G(() => window.__farm.S.decor.length === 1), '家裡擺好盆栽');
+ok(await G(() => window.__farm.S.decor.length === 0 && !document.querySelector('#placebar').hidden && document.querySelector('#placebar').textContent.includes('可以放')), '點一下先出預覽（綠色可以放），還沒放下');
+await shot('16-decor-preview');
+await page.evaluate(() => window.__farm.tapTile(2, 4)); await page.waitForTimeout(200);
+ok(await G(() => window.__farm.S.decor.length === 1 && getComputedStyle(document.querySelector('#placebar')).display === 'none'), '再點一次同一格才擺好盆栽，預覽條收起來');
 await shot('16-decor');
 
 /* 第 5 段：第 6 天進鎮，第一章劇情 */

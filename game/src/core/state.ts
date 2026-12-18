@@ -6,7 +6,7 @@ import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { openField2 } from './idle';
-import { BARN, FIELD, barnLvOf, barnRect, coopLvOf, coopRect, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
+import { BARN, FIELD, SILKROOM, barnLvOf, barnRect, coopLvOf, coopRect, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
 export const SAVE_VERSION = 5;
@@ -174,7 +174,7 @@ export function migrate(raw: unknown): GameState {
     S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
   });
   /* 12-18 雞舍、大穀倉照等級變大：人剛好站在變大的房子底下，就移到門口 */
-  if (S.map === 'farm') for (const B of [coopRect(coopLvOf(S.builds)), barnRect(barnLvOf(S.builds))]) {
+  if (S.map === 'farm') for (const B of [coopRect(coopLvOf(S.builds)), barnRect(barnLvOf(S.builds)), ...(S.builds.silkroom ? [SILKROOM] : [])]) {
     if (S.x >= B.x && S.x < B.x + B.w && S.y >= B.y && S.y < B.y + B.h && !(S.x === B.door.x && S.y === B.door.y)) { S.x = B.door.x; S.y = B.door.y + 1; }
   }
   if (!isLook(S.look)) S.look = 'player';

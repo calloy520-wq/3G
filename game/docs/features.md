@@ -173,7 +173,7 @@
 | 雞舍再擴建 | 80 | 60 | 10 貫＋鐵礦 3 | 12 → 16 隻，屋裡 12×8，要先擴建過（coop3） |
 
 雞舍、大穀倉擴建後農場上的外觀也變大（12-18）：雞舍 3×3 → 4×3 → 5×4（bld/coop、coop2、coop3），大穀倉 6×3 → 7×4 → 9×4（bld/barn、barn2、barn3），同一棟逐級增建。最大那塊地（雞舍 x25-29、大穀倉 x31-39，y1-5）一開始就留空；位置與門在 `world/farmMap.ts` 的 coopRect／barnRect。舊存檔照等級換外觀，人站在房子底下移到門口，動物卡在牆裡會重新找草地。
-| 蠶房 | 40 | 20 | 3 貫 500 文 | 蓋好才能買蠶 |
+| 蠶房 | 40 | 20 | 3 貫 500 文 | 蓋好才能買蠶；位置在家和雞舍中間（x18-20、y2-4，12-18 從東牧區搬過來，`SILKROOM`） |
 | 開墾南田 | 60 | 60 | 8 貫 | 過橋往南多 12 塊田 |
 
 檔案：`core/idle.ts`（`FACILITIES`、`buildFacility`）、`scenes/places.ts`（`facilityRows`、`collectPanel`、`troughPanel`）。
@@ -277,6 +277,7 @@
 ### 布置與雅致
 - 擺設 13 樣，家具在木匠鋪買、花木在種子鋪買，分屋內、院子、都可以三類。
 - 在哪開：人在屋裡或農場時，選單的「布置」。
+- 放之前有預覽（12-18）：點一格先出半透明的擺設／家具，底下綠框＝能放、紅框＝不能放；下方小條寫原因，再點同一格或按「放這裡」才放下，按「結束」離開。電腦用滑鼠移過去就會預覽。判斷在 `game.ts` 的 `placeWhy`／`furnWhy`，畫在 `render/draw.ts` 的 `ghostPiece`。
 - 雅致每滿 10 點，每天早上體力多 5，最多多 30。
 - 檔案：`data/nature.ts`（`DECOR`）、`core/workshop.ts`（`placeDecor`、`eleganceBonus`）、`scenes/town.ts`（`decorPanel`、`decorRows`）。
 

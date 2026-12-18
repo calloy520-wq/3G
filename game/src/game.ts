@@ -23,7 +23,7 @@ import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
 import { BARN_PENS, buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
-const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子' };
+const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
 import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View } from './render/draw';
@@ -59,7 +59,7 @@ import { TECH_PROPS } from './data/recipes';
 import { built, COLLECT_AT, SHIP_AT } from './core/idle';
 import { LOTS, SHOP_TYPES, STALLS } from './data/town';
 import { PLAZA, isLot } from './world/villageMap';
-import { pickDecor, placeDecor, decorAt } from './core/workshop';
+import { canPlaceKind, pickDecor, placeDecor, decorAt } from './core/workshop';
 import { stallOpen } from './core/town';
 import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
@@ -132,6 +132,8 @@ export class Game implements SideHost {
     $('b-auto').onclick = () => { if (this.S.map === 'house' && !this.job) T.wardrobe(this); else this.doAuto(); };
     $('b-bag').onclick = () => P.bag(this);
     $('b-menu').onclick = () => this.showMenu();
+    $('pb-ok').onclick = () => this.confirmPlace();
+    $('pb-end').onclick = () => this.endPlacing('不擺了');
     $('goal').onclick = () => { if (this.festPending() && !sheetOpen() && !talking()) { this.festHint(); return; } const ids = handIds(this.S); if (ids.length && !sheetOpen() && !talking()) handPanel(this, ids[0]); };
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
@@ -149,7 +151,7 @@ export class Game implements SideHost {
     this.cv.removeEventListener('pointerdown', this.onPointer);
     removeEventListener('pointermove', this.onMove); removeEventListener('pointerup', this.onUp); removeEventListener('pointercancel', this.onCancel); this.endDrag();
     document.removeEventListener('visibilitychange', this.onHide);
-    $('hud').hidden = true; $('bar').hidden = true;
+    $('hud').hidden = true; $('bar').hidden = true; $('placebar').hidden = true;
   }
 
   resize = () => {
@@ -211,6 +213,10 @@ export class Game implements SideHost {
     this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, drag: false };
   };
   onMove = (e: PointerEvent) => {
+    if (!this.press && this.placing && e.pointerType === 'mouse' && e.target === this.cv && (this.M.id === 'house' || this.M.id === 'farm')) {
+      const V = this.view(), x = Math.floor((e.clientX + V.cx) / TS), y = Math.floor((e.clientY + V.cy) / TS);
+      if (x >= 0 && y >= 0 && x < this.M.w && y < this.M.h && (!this.ghost || this.ghost.x !== x || this.ghost.y !== y || this.ghost.m !== this.M.id)) this.ghost = { m: this.M.id, x, y };
+    }
     const p = this.press; if (!p || p.id !== e.pointerId) return;
     p.dx = e.clientX - p.x; p.dy = e.clientY - p.y;
     if (!p.drag && Math.hypot(p.dx, p.dy) > 18) {
@@ -246,7 +252,7 @@ export class Game implements SideHost {
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return;
     const k = y * M.w + x, t = M.tiles[k];
     const adj = (run: () => void): Goal => ({ x, y, mode: 'BkNRTCUZM'.includes(t) && !M.outdoor ? 'block' : 'adj', run });
-    if (this.placing) { this.placeAt(x, y); return; }
+    if (this.placing) { if (M.id === 'house' || M.id === 'farm') { this.placeAt(x, y); return; } this.endPlacing(); }
     /* 1 動物 2 蟲 3 人 */
     const an = animalAt(S, M, x, y);
     if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an, animalSound(an)); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
@@ -798,6 +804,12 @@ export class Game implements SideHost {
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
     if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
+    const gh = this.ghost, pk = this.placing;
+    if (pk && gh && gh.m === M.id && (M.id === 'house' || M.id === 'farm')) {
+      if (pk === '__move') { const f = this.moving !== null ? (M.furn || [])[this.moving] : null; if (f) SC.ghost = { x: gh.x, y: gh.y, w: f.w, h: f.h, ok: !this.furnWhy(gh.x, gh.y), furn: { ...f, x: gh.x, y: gh.y } }; }
+      else if (pk !== '__pick' && DECOR[pk]) SC.ghost = { x: gh.x, y: gh.y, w: 1, h: 1, ok: !this.placeWhy(pk, gh.x, gh.y), img: 'decor/' + pk + '.webp', sc: DECOR[pk].flat ? 1.05 : 1.3, ic: DECOR[pk].ic };
+    }
+    this.syncPlaceBar();
     return SC;
   }
   /* ---------- 第 4 段：攤子、布置、劇情短戲、鎮上地圖 ---------- */
@@ -807,35 +819,88 @@ export class Game implements SideHost {
   }
   festAt(x: number, y: number) { return y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && (!!festToday(this.S) || (isMarket(this.S.day) && stallOpen(this.S))); }
   placing: string | null = null;
+  /* 12-18 她要放之前先看得到：點一格先出半透明預覽（綠＝能放、紅＝不能放），再點同一格或按「放這裡」才放下；滑鼠移過去就預覽 */
+  ghost: { m: string; x: number; y: number } | null = null;
   startPlacing(k: string) {
     this.placing = k;
-    this.moving = null;
-    toast(k === '__move' ? '點要搬的家具（床、灶台、衣櫃、工作台、桌子），再點新位置放下' : k === '__pick' ? '點已經擺好的東西收回（點空地結束）' : '在地上點一格放下' + DECOR[k].name + (this.S.map === 'house' ? '（要空地板）' : '（要草地，不能放田裡和路上）'), 3500);
+    this.moving = null; this.ghost = null;
+    toast(k === '__move' ? '點要搬的家具（床、灶台、衣櫃、工作台、桌子），再點新位置放下' : k === '__pick' ? '點已經擺好的東西收回' : '點一格先看預覽：綠色能放、紅色不能放，再點一次放下', 3500);
+    this.syncPlaceBar();
+  }
+  endPlacing(msg?: string) { this.placing = null; this.moving = null; this.ghost = null; this.syncPlaceBar(); if (msg) toast(msg); }
+  /* 這格能不能放擺設：能放回傳空字串，不能放回傳原因 */
+  placeWhy(k: string, x: number, y: number): string {
+    const S = this.S, M = this.M, m = M.id as 'house' | 'farm';
+    if (x < 0 || y < 0 || x >= M.w || y >= M.h) return '超出地圖了';
+    if (!DECOR[k]) return '沒有這個擺設';
+    if (!canPlaceKind(k, m)) return DECOR[k].name + (m === 'house' ? '只能擺在院子' : '只能擺在屋裡');
+    const t = M.tiles[y * M.w + x];
+    if (x === S.x && y === S.y) return '妳正站在這格';
+    if (decorAt(S, m, x, y)) return '這格已經擺了東西';
+    if (M.id === 'house') return t === 'F' ? '' : '要放在空的地板上';
+    if (this.farmBox(x, y)) return '這格是箱子';
+    if (reservedLot(x, y)) return '這塊是房子、雞舍穀倉、溫泉或南田的預留地';
+    if (t !== 'g') return '要放在草地上（不能放路上、牧草地、水邊、樹和田裡）';
+    if (isField(x - 1, y) || isField(x + 1, y) || isField(x, y - 1) || isField(x, y + 1)) return '貼著田，要留一格走道';
+    return '';
+  }
+  /* 搬家具：拿起來的那件能不能放在 (x,y)（左上角對齊） */
+  furnWhy(x: number, y: number): string {
+    const S = this.S, L = this.M.furn || [], i = this.moving;
+    if (i === null || !L[i]) return '還沒拿起家具';
+    return moveFurn(S.houseLv, L, i, x, y, (cx, cy) => (cx === S.x && cy === S.y) || !!decorAt(S, 'house', cx, cy)) ? '' : '放不下（要整塊空地板，不能壓到擺設、人或擋住門口）';
+  }
+  syncPlaceBar() {
+    const bar = document.getElementById('placebar'); if (!bar) return;
+    const k = this.placing, M = this.M;
+    if (!k || (M.id !== 'house' && M.id !== 'farm')) { if (!bar.hidden) bar.hidden = true; return; }
+    const g = this.ghost && this.ghost.m === M.id ? this.ghost : null;
+    let html: string, can = false;
+    if (k === '__pick') html = '點已經擺好的東西收回';
+    else if (k === '__move' && this.moving === null) html = '點要搬的家具把它拿起來';
+    else {
+      const nm = k === '__move' ? FURN_NAME[(M.furn || [])[this.moving!]?.t] || '家具' : DECOR[k]?.name || '';
+      const why = g ? (k === '__move' ? this.furnWhy(g.x, g.y) : this.placeWhy(k, g.x, g.y)) : '';
+      can = !!g && !why;
+      html = '<b>' + nm + '</b>' + (k === '__move' ? '' : ' ×' + (this.S.decorBag[k] || 0)) + '　' + (!g ? '點地上一格看預覽' : why ? '<b class="no">✕ ' + why + '</b>' : '<b class="ok">✓ 可以放</b>，再點一次或按「放這裡」');
+    }
+    const t = bar.firstElementChild as HTMLElement, ok = $('pb-ok') as HTMLButtonElement;
+    if (t.innerHTML !== html) t.innerHTML = html;
+    ok.hidden = k === '__pick' || (k === '__move' && this.moving === null); ok.disabled = !can;
+    if (bar.hidden) bar.hidden = false;
   }
   /* 搬家具：先點家具拿起，再點新位置（左上角那格）放下 */
   moving: number | null = null;
   moveFurnAt(x: number, y: number) {
     const S = this.S, M = this.M, L = M.furn || [];
-    if (M.id !== 'house') { this.placing = null; return; }
+    if (M.id !== 'house') { this.endPlacing(); return; }
     if (this.moving === null) {
       const i = L.findIndex((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
-      if (i < 0) { this.placing = null; toast('那裡沒有家具，結束搬動'); return; }
-      this.moving = i; toast('拿起' + FURN_NAME[L[i].t] + '，點新位置放下（家具的左上角會對齊那格）', 3500); return;
+      if (i < 0) { toast('那裡沒有家具，點床、灶台、衣櫃、工作台或桌子；不搬了就按「結束」'); return; }
+      this.moving = i; this.ghost = null; this.syncPlaceBar(); toast('拿起' + FURN_NAME[L[i].t] + '，點新位置看預覽（家具的左上角對齊那格）', 3500); return;
     }
-    const i = this.moving; this.moving = null; this.placing = null;
-    const next = moveFurn(S.houseLv, L, i, x, y, (cx, cy) => (cx === S.x && cy === S.y) || !!decorAt(S, 'house', cx, cy));
-    if (!next) { toast('放不下（要整塊空地板，不能壓到擺設、人或擋住門口）'); return; }
-    S.furn = next.map(({ t, x, y }) => ({ t, x, y })); this.rebuild(); this.save(); toast('搬好了！');
+    const why = this.furnWhy(x, y);
+    if (why) { toast(why); return; }
+    const next = moveFurn(S.houseLv, L, this.moving, x, y, (cx, cy) => (cx === S.x && cy === S.y) || !!decorAt(S, 'house', cx, cy))!;
+    S.furn = next.map(({ t, x, y }) => ({ t, x, y })); this.endPlacing(); this.rebuild(); this.save(); toast('搬好了！');
   }
   placeAt(x: number, y: number) {
-    const S = this.S, M = this.M, k = this.placing!, m = M.id as 'house' | 'farm';
-    if (M.id !== 'house' && M.id !== 'farm') { this.placing = null; return; }
-    if (k === '__move') { this.moveFurnAt(x, y); return; }
-    if (k === '__pick') { const got = pickDecor(S, m, x, y); this.placing = null; toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設，結束收回'); this.save(); return; }
-    const t = M.tiles[y * M.w + x];
-    const ok = M.id === 'house' ? t === 'F' : (t === 'g' && !reservedLot(x, y) && !isField(x, y) && !isField(x - 1, y) && !isField(x + 1, y) && !isField(x, y - 1) && !isField(x, y + 1));
-    if (!ok || (x === S.x && y === S.y) || !placeDecor(S, m, x, y, k)) { toast('這格不能放（屋裡要空地板；院子要草地，不能放田裡、路上和蓋房子的空地）'); this.placing = null; return; }
-    toast('擺好' + DECOR[k].name + '！'); if (!(S.decorBag[k] > 0)) this.placing = null;
+    const k = this.placing!, M = this.M, m = M.id as 'house' | 'farm';
+    if (M.id !== 'house' && M.id !== 'farm') { this.endPlacing(); return; }
+    if (k === '__pick') { const got = pickDecor(this.S, m, x, y); toast(got ? '收回了' + DECOR[got].name : '那裡沒有擺設；不收了就按「結束」'); if (got) this.save(); return; }
+    if (k === '__move' && this.moving === null) { this.moveFurnAt(x, y); return; }
+    const g = this.ghost, same = !!g && g.m === M.id && g.x === x && g.y === y;
+    this.ghost = { m: M.id, x, y };
+    if (same) this.confirmPlace(); else this.syncPlaceBar();
+  }
+  confirmPlace() {
+    const S = this.S, M = this.M, g = this.ghost, k = this.placing;
+    if (!g || !k || g.m !== M.id) return;
+    if (k === '__move') { this.moveFurnAt(g.x, g.y); return; }
+    const why = this.placeWhy(k, g.x, g.y);
+    if (why || !placeDecor(S, M.id as 'house' | 'farm', g.x, g.y, k)) { toast('這格不能放：' + (why || '換一格試試')); return; }
+    toast('擺好' + DECOR[k].name + '！'); this.ghost = null;
+    if (!(S.decorBag[k] > 0)) this.endPlacing(); else this.syncPlaceBar();
     this.save();
   }
   playScene(lines: { who?: string; t: string; mood?: string; title?: string; cg?: string; cgTitle?: string }[], done: () => void) {

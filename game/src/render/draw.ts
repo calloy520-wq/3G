@@ -238,6 +238,7 @@ export interface Scene {
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;           /* 節慶攤上方跳動的大燈籠＋字 */
   dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
+  ghost?: { x: number; y: number; w: number; h: number; ok: boolean; img?: string; sc?: number; ic?: string; furn?: Furn } | null;  /* 擺東西前的半透明預覽（綠能放、紅不能放） */
 }
 export interface ScenePropItem { img: string; x: number; y: number; sc: number; ic?: string; flat?: boolean; w?: number; }
 
@@ -316,6 +317,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     ctx.fillStyle = '#c0392b'; ctx.fillRect(fx - w / 2, fy + 6, w, 22); ctx.fillStyle = '#fff'; ctx.fillText(SC.flag.t, fx, fy + 22);
   }
   if (SC.dim) { ctx.fillStyle = 'rgba(255,240,160,0.16)'; ctx.fillRect(0, 0, M.w * TS, M.h * TS); }
+  if (SC.ghost) ghostPiece(ctx, SC.ghost, SC, now);
   ctx.restore();
 }
 
@@ -373,6 +375,21 @@ function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
   if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); }
 }
 /* 屋裡可搬的家具（正面圖）：底部貼齊佔地格，往上長一點 */
+/* 預覽：底下一塊綠／紅色框，上面疊半透明的擺設或家具 */
+function ghostPiece(ctx: Ctx, G: NonNullable<Scene['ghost']>, SC: Scene, now: number) {
+  const px = G.x * TS, py = G.y * TS, bw = G.w * TS, bh = G.h * TS, pulse = 0.5 + 0.5 * Math.sin(now * 6);
+  ctx.fillStyle = G.ok ? 'rgba(70,200,100,' + (0.28 + 0.12 * pulse) + ')' : 'rgba(230,60,60,' + (0.32 + 0.12 * pulse) + ')';
+  ctx.fillRect(px, py, bw, bh);
+  ctx.globalAlpha = 0.6;
+  if (G.furn) furnPiece(ctx, G.furn, SC);
+  else if (G.img && !prop(ctx, G.img, px, py, G.sc || 1.3, 0.6) && G.ic) { ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(G.ic, px + TS / 2, py + TS / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 3; ctx.strokeStyle = G.ok ? '#2e9e4f' : '#d23a3a'; ctx.strokeRect(px + 1.5, py + 1.5, bw - 3, bh - 3);
+  ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = G.ok ? '#2e9e4f' : '#d23a3a'; ctx.beginPath(); ctx.arc(px + bw - 4, py + 4, 11, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(G.ok ? '✓' : '✕', px + bw - 4, py + 5);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
 function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
   const px = f.x * TS, py = f.y * TS, bw = f.w * TS, bh = f.h * TS, im = img('props/' + (f.t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[f.t]) + '.webp');
   const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : 0.4, pad = f.t === 'T' ? 2 : 6;

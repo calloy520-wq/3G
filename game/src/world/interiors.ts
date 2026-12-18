@@ -90,5 +90,5 @@ export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1:
   pig: { x0: 10, x1: 12, y0: 1, y1: 4 }
 };
 export const buildBarn = (lv = 1) => interior('barn', '大穀倉', ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'], { x: barnRect(lv).door.x, y: barnRect(lv).door.y + 1 });
-/* 東牧區的蠶房 */
+/* 蠶房（家和雞舍中間） */
 export const buildPen = (_id: 'silkroom' = 'silkroom') => interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });

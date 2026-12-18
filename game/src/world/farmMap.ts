@@ -2,7 +2,7 @@ import { rng } from '../core/rng';
 
 /* 自家農場 60×42（12-17 她選大擴建；以前是 40×30，舊存檔在 migrate 換算格子編號）：
    北邊是家和往鎮上的路，中間是田，東北是牧場，東南是樹林和溫泉，河在 y27-28；
-   東邊新牧區（蠶房，到木匠鋪蓋；羊豬白天在這吃草，晚上回大穀倉），過橋往南是第二塊田（南田，到木匠鋪開墾）。
+   東邊新牧區（羊豬白天在這吃草，晚上回大穀倉；蠶房 12-18 搬到家和雞舍中間），過橋往南是第二塊田（南田，到木匠鋪開墾）。
    格子代號：g 草地、p 路、s 田、f 籬笆、G 牧草、t 松樹、y 柳樹、P 老梨樹、w 水、b 橋、
    H 房子、K 雞舍大穀倉、D 門、E 出口、n 告示牌、L 水井 */
 export const FW = 60, FH = 42, OLD_FW = 40;
@@ -60,8 +60,9 @@ export const coopLvOf = (b: Record<string, 1> = {}) => (b.coop3 ? 3 : b.coop2 ? 
 export const barnLvOf = (b: Record<string, 1> = {}) => (b.barn3 ? 3 : b.barn2 ? 2 : 1);
 const COOP_LOT = { x0: 25, y0: 1, x1: 29, y1: 5 }, BARN_LOT = { x0: 31, y0: 1, x1: 39, y1: 5 };
 const inLot = (L: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number) => x >= L.x0 && x <= L.x1 && y >= L.y0 && y <= L.y1;
-/* 東牧區的蠶房（木匠鋪蓋了才出現；以前的羊圈、豬圈已併進大穀倉，那兩塊地空出來） */
-export const SILKROOM = { x: 55, y: 3, w: 3, h: 3, door: { x: 56, y: 5 } };
+/* 蠶房（木匠鋪蓋了才出現）：12-18 她嫌東牧區太遠，搬到家和雞舍中間（北邊那條路上，出門走幾步就到）。
+   舊存檔蓋過的直接出現在新位置；這塊地上原本的擺設在 migrate 收回背簍，人站在上面移到門口 */
+export const SILKROOM = { x: 18, y: 2, w: 3, h: 3, door: { x: 19, y: 4 } };
 export const EAST_BLD = [
   { id: 'silkroom', B: SILKROOM, label: '蠶房', img: 'bld/silkroom.webp' }
 ] as const;
@@ -116,7 +117,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   set(22, 14, 'n'); signs[idx(22, 14)] = '樹林：撿樹枝、敲石頭';   /* 12-18 溫泉山莊擴到 x23，告示牌往西挪一格 */
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
   set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭';
-  for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !inHomeLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
+  for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !reservedLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
   for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
   const r = rng(77);
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');

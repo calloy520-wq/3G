@@ -57,7 +57,7 @@ export const FACILITIES: Record<string, Facility> = {
   barn3: { name: '大穀倉再擴建', ic: '🐄', wood: 100, stone: 80, money: 15000, ore: 'ore_iron', oreN: 5, need: 'barn2', desc: '每一欄再加到 8 隻。' },
   coop2: { name: '擴建雞舍', ic: '🐔', wood: 40, stone: 30, money: 4000, desc: '雞舍變大，雞和鴨共用從 8 隻加到 12 隻，屋裡也更寬。' },
   coop3: { name: '雞舍再擴建', ic: '🐔', wood: 80, stone: 60, money: 10000, ore: 'ore_iron', oreN: 3, need: 'coop2', desc: '再加到 16 隻，屋裡更寬敞。' },
-  silkroom: { name: '蠶房', ic: '🐛', wood: 40, stone: 20, money: 3500, desc: '蓋在農場東牧區的小屋，蠶架放這裡（最多 3 箱），蠶吃桑葉。蓋好才能到牧歌商行買蠶。' },
+  silkroom: { name: '蠶房', ic: '🐛', wood: 40, stone: 20, money: 3500, desc: '蓋在家和雞舍中間的小屋，蠶架放這裡（最多 3 箱），蠶吃桑葉。蓋好才能到牧歌商行買蠶。' },
   field2: { name: '開墾南田', ic: '🌾', wood: 60, stone: 60, money: 8000, desc: '過橋往南那片荒地整成田：多 12 塊 3×3 的田，蓋好有些雜草石頭要自己清。' },
   collector: { name: '產物收集箱', ic: '📥', wood: 30, stone: 20, money: 3000, desc: '每天早上動物的產物、雞窩的蛋自動收進箱子，箱子放在牧場門口，點一下全部拿走。' }
 };
