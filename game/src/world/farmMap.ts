@@ -21,16 +21,16 @@ export function reservedLot(x: number, y: number): boolean {
   return EAST_BLD.some(({ B }) => x >= B.x && x < B.x + B.w && y >= B.y && y <= B.y + B.h);
 }
 /* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣；
-   12-18 她要 5 級：第 4、5 級往西邊樹林長（13×7、15×8），右下角對齊預留地右下角。舊存檔等級原樣、位置不動 */
-const SPRING_BIG: Record<number, { w: number; h: number }> = { 4: { w: 13, h: 7 }, 5: { w: 15, h: 8 } };
+   12-18 她要 5 級、要大：第 4、5 級往西邊樹林長（15×7、17×8，水面佔大半），右下角對齊預留地右下角。舊存檔等級原樣、位置不動 */
+const SPRING_BIG: Record<number, { w: number; h: number }> = { 4: { w: 15, h: 7 }, 5: { w: 17, h: 8 } };
 export const SPRING_MAX = 5;
 export function springRect(lv = 0) {
   const l = Math.max(0, Math.min(SPRING_MAX, lv || 0)), big = SPRING_BIG[l];
   const w = big ? big.w : 3 + 2 * l, h = big ? big.h : 3 + l, x0 = big ? SPRING_LOT.x1 - w + 1 : SPRING_LOT.x0 + (9 - w) / 2;
   return { x0, y0: SPRING_LOT.y1 - h + 1, x1: x0 + w - 1, y1: SPRING_LOT.y1, w, h };
 }
-/* 池子裡真正有水的那塊（人坐的位置、算不算在泡）：1～3 級整塊都是水；4、5 級的圖左邊是木平台涼亭、上面是竹籬和樹，水只在中間 */
-const SPRING_WATER: Record<number, { x0: number; y0: number; x1: number; y1: number }> = { 4: { x0: 30, y0: 17, x1: 37, y1: 19 }, 5: { x0: 29, y0: 16, x1: 37, y1: 19 } };
+/* 池子裡真正有水的那塊（人坐的位置、算不算在泡）：1～3 級整塊都是水；4、5 級的圖四周是石邊、木平台、竹籬，水在中間大半（13×4、15×5） */
+const SPRING_WATER: Record<number, { x0: number; y0: number; x1: number; y1: number }> = { 4: { x0: 26, y0: 15, x1: 38, y1: 18 }, 5: { x0: 24, y0: 14, x1: 38, y1: 18 } };
 export function springWater(lv = 0) { const W = SPRING_WATER[Math.max(0, Math.min(SPRING_MAX, lv || 0))]; return W ? { ...W, w: W.x1 - W.x0 + 1, h: W.y1 - W.y0 + 1 } : springRect(lv); }
 export const inSpringLot = (x: number, y: number) => x >= SPRING_LOT.x0 && x <= SPRING_LOT.x1 && y >= SPRING_LOT.y0 && y <= SPRING_LOT.y1;
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
@@ -100,7 +100,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   set(7, 7, 'n'); signs[idx(7, 7)] = '田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。';
   set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮';
   set(20, 25, 'n'); signs[idx(20, 25)] = '河邊';
-  set(23, 14, 'n'); signs[idx(23, 14)] = '樹林：撿樹枝、敲石頭';
+  set(22, 14, 'n'); signs[idx(22, 14)] = '樹林：撿樹枝、敲石頭';   /* 12-18 溫泉山莊擴到 x23，告示牌往西挪一格 */
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
   set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭';
   for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !inHomeLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
