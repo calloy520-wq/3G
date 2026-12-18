@@ -3,10 +3,10 @@ import { FEM } from '../core/allf';
    好感 40 以上＋條件 → 邀請當同伴（有空來農場幫忙）；好感 100＋條件＋同心結 → 求婚。每個人的條件和婚後加成都不一樣。
    條件寫在 core/bonds.ts（要看存檔），這裡只放文字。 */
 
-export type Skill = 'harvest' | 'water' | 'clear';
-export const SKILL_NAME: Record<Skill, string> = { harvest: '收成', water: '澆水', clear: '開墾' };
-export type WorkMode = 'auto' | 'field' | 'clear' | 'fish' | 'bug' | 'wood' | 'stone' | 'rest';
-export const WORK_NAME: Record<WorkMode, string> = { auto: '看著辦', field: '只顧田', clear: '只開墾', fish: '去釣魚', bug: '去抓蟲', wood: '去砍柴', stone: '去採石', rest: '休息' };
+export type Skill = 'harvest' | 'water' | 'clear' | 'animal';
+export const SKILL_NAME: Record<Skill, string> = { harvest: '收成', water: '澆水', clear: '開墾', animal: '照顧動物' };
+export type WorkMode = 'auto' | 'field' | 'clear' | 'animal' | 'fish' | 'bug' | 'wood' | 'stone' | 'rest';
+export const WORK_NAME: Record<WorkMode, string> = { auto: '看著辦', field: '只顧田', clear: '只開墾', animal: '照顧動物', fish: '去釣魚', bug: '去抓蟲', wood: '去砍柴', stone: '去採石', rest: '休息' };
 
 export const RING_PRICE = 3000;
 export const JOIN_AFF = 40;
@@ -19,13 +19,13 @@ export interface JoinInfo { text: string; pts: number; skill: Skill[]; say: stri
 export const JOIN: Record<string, JoinInfo> = {
   hongling: { text: '鎮上聲望 3 以上', pts: 14, skill: ['clear'], say: '……好吧。我就暫時借住妳的農場。田裡那些石頭，交給我。' },
   xue: { text: '鎮上聲望 5 以上', pts: 12, skill: ['harvest', 'water'], say: '外頭那麼亂，妳的農場倒是很清靜。往後就打擾了，帳本我順便幫妳看。' },
-  cuiwei: { text: '自己養 2 隻以上動物', pts: 13, skill: ['harvest'], say: '真的可以嗎？太好了！妳家的動物我會照顧得好好的！' },
+  cuiwei: { text: '自己養 2 隻以上動物', pts: 13, skill: ['harvest', 'animal'], say: '真的可以嗎？太好了！妳家的動物我會照顧得好好的！' },
   scar: { text: '主線第四章之後', pts: 12, skill: ['clear'], say: '……行。粗活交給老子，妳顧好妳的生意。' },
   qianmom: { text: '支線「梨樹下的錢家」之後', pts: 9, skill: ['harvest'], say: '……錢家欠妳的，總得慢慢還。帳我順便幫妳看。' },
   qiandau: { text: '支線「梨樹下的錢家」之後', pts: 9, skill: ['water'], say: '本、本小姐只是閒著也是閒著！才不是想去妳家！' },
   doctor: { text: '沒有其他條件', pts: 7, skill: ['water'], say: '醫館不忙的時候，我去看看妳的田……順便看看妳有沒有好好吃飯。' },
   seed: { text: '沒有其他條件', pts: 7, skill: ['harvest', 'water'], say: '好呀！鋪子不忙的時候，我就去幫妳顧田。' },
-  ranch: { text: '沒有其他條件', pts: 7, skill: ['harvest'], say: '好耶！早上餵完商行的動物，我就過去！' },
+  ranch: { text: '沒有其他條件', pts: 7, skill: ['harvest', 'animal'], say: '好耶！早上餵完商行的動物，我就過去！' },
   carpenter: { text: '沒有其他條件', pts: 7, skill: ['clear'], say: '……木料不夠的時候，妳田邊那些樹樁正好。' },
   smith: { text: '沒有其他條件', pts: 7, skill: ['clear'], say: '哈哈！大石頭交給鐵英姊，一鎚一個！' },
   mayor: { text: '沒有其他條件', pts: 7, skill: ['harvest', 'water'], say: '公文批完了，我就去走走。……是去巡視，不是偷懶。' },

@@ -7,7 +7,7 @@ import { shopsMorning } from './business';
 import { collectMorning, feederNight, restockMorning, shipMorning } from './idle';
 import { loanMorning, rentMorning, ventureMorning } from './town';
 import { eleganceBonus } from './workshop';
-import { crewMorning, married, wedMorning } from './bonds';
+import { crewAnimals, crewMorning, married, wedMorning } from './bonds';
 import { bedMorning } from './side';
 import { dexScan, diaryWrite } from './memo';
 import { dailyMorning } from './daily';
@@ -42,6 +42,12 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   S.day++;
   const season = seasonOf(S.day), weather = weatherOf(S.day);
   const f = fieldMorning(S, weather === 'rain');
+  const care = crewAnimals(S);   /* 同伴照顧動物：收走的產物、蛋就不再提醒「可以收」 */
+  if (care.length) {
+    if (!S.animals.some((a) => a.ready)) for (let i = animalLines.length - 1; i >= 0; i--) if (animalLines[i].startsWith('🐾 動物有')) animalLines.splice(i, 1);
+    if (!S.nest && !S.duckNest) for (let i = animalLines.length - 1; i >= 0; i--) if (animalLines[i].startsWith('🥚 雞窩有')) animalLines.splice(i, 1);
+    animalLines.push(...care);
+  }
   lines.push(...craftMorning(S));
   if (season !== before) lines.push(SEASONS[season] + '天到了' + (season === 3 ? '，冬天地凍不能再種，田裡已經種的照樣會長' : '，到種子鋪看看這季的種子；田裡已經種的照樣會長') + '。');
   if (weather === 'rain') lines.push('今天下雨，田都澆透了。');
