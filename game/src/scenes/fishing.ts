@@ -65,7 +65,7 @@ export function stepFishing(S: GameState, dt: number): { done: true; k: string; 
   F.pos += (F.target - F.pos) * Math.min(1, dt * 1.3 * d);
   F.zone = Math.max(0, Math.min(1, F.zone + (hold ? 0.85 : -0.7) * dt));
   const zw = zoneW(S);
-  if (Math.abs(F.zone - F.pos) < zw) F.prog += dt * 0.42 * (1 + skillLv(S, 'fish') * 0.04); else F.prog -= dt * (0.08 + 0.07 * F.fish!.diff);
+  if (Math.abs(F.zone - F.pos) < zw) F.prog += dt * 0.42 * (1 + skillLv(S, 'fish') * 0.04); else F.prog -= dt * (0.08 + 0.07 * F.fish!.diff) * (toolLv(S, 'rod') >= 4 ? 0.5 : 1);   /* 玉竿手動拉也掉得慢一半 */
   const r = $('reel');
   (r.querySelector('.tip') as HTMLElement).textContent = hold ? '按住：綠框往右 →' : '放開：綠框往左 ←（綠框蓋住魚就會累積）';
   const z = r.querySelector('.zone') as HTMLElement; z.style.left = Math.max(0, F.zone - zw) * 100 + '%'; z.style.width = (Math.min(1, F.zone + zw) - Math.max(0, F.zone - zw)) * 100 + '%';
