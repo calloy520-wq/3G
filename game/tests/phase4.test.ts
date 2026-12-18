@@ -7,7 +7,7 @@ import { buySeed, seedPrice, sellPrice } from '../src/core/shop';
 import { maxEnergy } from '../src/core/farm';
 import { bagFor, buyLot, lotRate, canStock, setType, shopsMorning, stockItem, stockShop, unstockItem, unstockShop } from '../src/core/business';
 import {
-  blackSell, borrow, buyDeed, buyMeat, clinic, deliverQuest, ensureQuests, haggleEnd, haggleMove, loanMorning, repayLoan, rentMorning, rollDice, startHaggle, townPop
+  blackSell, buyDeed, buyMeat, clinic, deliverQuest, ensureQuests, haggleEnd, haggleMove, loanMorning, repayLoan, invest, ventureMorning, ventureRoll, ventureTale, collectVenture, rentMorning, rollDice, startHaggle, townPop
 } from '../src/core/town';
 import { buyDecor, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeRecipe, pickDecor, placeDecor } from '../src/core/workshop';
 import { GOODS } from '../src/data/goods';
@@ -78,12 +78,28 @@ describe('第四段：委託、殺價、骰寶、黑街、攤子、醫館', () =
 });
 
 describe('第四段：借錢、地契、開店', () => {
-  it('錢夫人好感 20 才借，一成利，逾期扣好感', () => {
-    const S = G(); expect(borrow(S, 1000)).toBe(false);
+  it('舊存檔的借款還能還，逾期不再扣好感', () => {
+    const S = G(); const N = npc(S, 'qianmom'); N.met = true; N.aff = 25;
+    S.loan = { amt: 5000, owe: 5500, day: S.day }; S.money = 9000;
+    S.day += 31; expect(loanMorning(S)).toEqual([]); expect(N.aff).toBe(25);
+    expect(repayLoan(S, true)!.cleared).toBe(true); expect(S.loan).toBeNull(); expect(S.money).toBe(3500);
+  });
+  it('錢家投資：好感 20 起、不會賠（最少 1.05 倍）、回來才收', () => {
+    const S = G(); S.money = 60000; expect(invest(S, 1000, 'near')).toBe(false);
     const N = npc(S, 'qianmom'); N.met = true; N.aff = 25;
-    expect(borrow(S, 10000)).toBe(false); expect(borrow(S, 5000)).toBe(true); expect(S.loan!.owe).toBe(5500);
-    S.day += 31; expect(loanMorning(S).join()).toContain('逾期'); expect(N.aff).toBe(20);
-    expect(repayLoan(S, true)!.cleared).toBe(true); expect(S.loan).toBeNull();
+    expect(invest(S, 10000, 'near')).toBe(false); expect(invest(S, 5000, 'near')).toBe(true); expect(S.money).toBe(55000);
+    expect(invest(S, 1000, 'far')).toBe(false);   /* 一次一趟 */
+    S.day += 2; expect(ventureMorning(S)).toEqual([]);
+    S.day += 1; expect(ventureMorning(S, () => 0).join()).toContain('回來了');   /* 最差的那一格 */
+    expect(S.venture!.back).toBe(5250); expect(ventureTale(S)).not.toBe('');
+    expect(collectVenture(S)).toEqual({ amt: 5000, back: 5250 }); expect(S.money).toBe(60250); expect(S.venture).toBeNull(); expect(N.aff).toBe(26);
+  });
+  it('錢家投資：兩條路擲一萬次，最少賺 5%、遠路偶爾大賺', () => {
+    for (const route of ['near', 'far']) {
+      let sum = 0, min = 999, max = -999;
+      for (let i = 0; i < 10000; i++) { const o = ventureRoll(route); sum += o.pct; min = Math.min(min, o.pct); max = Math.max(max, o.pct); }
+      expect(min).toBe(5); expect(sum / 10000).toBeGreaterThan(7); expect(max).toBeGreaterThan(route === 'far' ? 79 : 14);
+    }
   });
   it('地契要第六章才開；收租看人口', () => {
     const S = G(); expect(buyDeed(S, 'seed')).toBe(false);

@@ -8,7 +8,7 @@ import { DECOR } from '../data/nature';
 import { HANDCRAFTS, HIVE_CRAFT, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
-import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
+import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOTS, VENTURE_MIN, VENTURE_ROUTES, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
@@ -25,8 +25,8 @@ import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter
 import { antiqueGoods, antiquePrice, antiqueSell, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
-  GINSENG_PRICE, ginsengSold, VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
-  hagChance, haggleEnd, haggleMax, haggleMove, haggleMoves, haggleOver, haggledToday, loanLeft, loanOpts, refresh, repayLoan, rollDice, rumorOf, startHaggle, stallOpen, townPop, hasTech, type Haggle,
+  GINSENG_PRICE, ginsengSold, VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
+  hagChance, haggleEnd, haggleMax, haggleMove, haggleMoves, haggleOver, haggledToday, loanLeft, refresh, repayLoan, collectVenture, invest, ventureLeft, ventureOpts, ventureTale, rollDice, rumorOf, startHaggle, stallOpen, townPop, hasTech, type Haggle,
   addRep
 } from '../core/town';
 import type { GameState } from '../core/state';
@@ -333,21 +333,37 @@ function pickType(g: Host, id: string, first = false) {
   sheet('要開什麼店？', body, [{ text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
 }
 
-/* ---------- 錢家借錢（錢金鈴登場後在她那裡借） ---------- */
+/* ---------- 錢家投資跑商（12-18 取代借錢）：錢交給錢金鈴跑商，幾天後帶回賺賠＋路上見聞 ---------- */
 export function loanPanel(g: Host) {
   const S = g.S;
-  live('💰 錢家借錢', (body, redraw) => {
-    if (S.loan) {
+  let route = 'near';
+  live('💰 錢家投資', (body, redraw) => {
+    if (S.loan) {   /* 舊存檔還沒還完的借款：照舊可以還 */
       const left = loanLeft(S);
-      body.append(h('p', {}, '欠錢夫人 ' + moneyText(S.loan.owe) + (left >= 0 ? '（還剩 ' + left + ' 天）' : '（已經逾期 ' + -left + ' 天）')),
+      body.append(h('p', {}, '以前跟錢夫人借的，還欠 ' + moneyText(S.loan.owe) + (left >= 0 ? '（還剩 ' + left + ' 天）' : '（已經過期 ' + -left + ' 天，她說不急）')),
         h('div', { class: 'row2' }, btn('先還 ' + moneyText(Math.min(1000, S.loan.owe)), () => { const r = repayLoan(S, false); if (!r) toast('錢不夠'); g.updateHud(); g.save(); redraw(); }, S.money < Math.min(1000, S.loan.owe)),
           btn('全部還清', () => { const r = repayLoan(S, true); if (!r) toast('錢不夠'); else toast('（她把帳本上那一筆勾掉）'); g.updateHud(); g.save(); redraw(); }, S.money < S.loan.owe)));
+    }
+    const V = S.venture;
+    if (V && V.back != null) {
+      const R0 = VENTURE_ROUTES[V.route] || VENTURE_ROUTES.near, diff = V.back - V.amt;
+      body.append(h('p', { class: 'pr' }, R0.ic + ' ' + R0.name + '這一趟回來了。'),
+        h('p', {}, '「' + ventureTale(S) + '」'),
+        h('p', {}, '本錢 ' + moneyText(V.amt) + ' → 帶回 ' + moneyText(V.back) + '（賺 ' + moneyText(diff) + '）'),
+        btn('收下', () => { const r = collectVenture(S); if (r) toast(r.back - r.amt >= r.amt * 0.3 ? '（金扇一收，難得笑出聲）下回還找我。' : '（她把錢數得整整齊齊）下回還找我。'); g.updateHud(); g.save(); redraw(); }));
       return;
     }
-    const opts = loanOpts(S);
-    body.append(h('p', { class: 'pr' }, '錢家規矩：一成利，' + LOAN_DAYS + ' 天內還，一次借一筆。好感 20 以上最多 5 貫、50 以上 20 貫、80 以上 50 貫。逾期她會不高興（好感 -5）。'));
-    if (!opts.length) body.append(h('p', {}, npc(S, 'qianmom').met ? '好感 20 以上才肯借。' : '還不認識錢夫人。'));
-    else body.append(h('div', { class: 'row2' }, ...opts.map((v) => btn('借 ' + moneyText(v), () => { if (borrow(S, v)) toast('（啪地展開金扇，記了一筆）30 天後連本帶利還我 ' + moneyText(S.loan!.owe) + '。'); g.updateHud(); g.save(); redraw(); }))));
+    if (V) {
+      const R0 = VENTURE_ROUTES[V.route] || VENTURE_ROUTES.near, left = ventureLeft(S);
+      body.append(h('p', {}, R0.ic + ' 錢金鈴帶著妳的 ' + moneyText(V.amt) + ' 跑' + R0.name + '去了，' + (left > 0 ? '大約再 ' + left + ' 天回來。' : '明天早上就回來。')));
+      return;
+    }
+    body.append(h('p', { class: 'pr' }, '把錢交給錢金鈴跑一趟商，回來連本帶利還妳，再講路上的見聞給妳聽。不會賠，運氣再差也多拿 ' + VENTURE_MIN + '%。一次一趟。好感 20 以上最多 5 貫、50 以上 20 貫、80 以上 50 貫。'));
+    body.append(h('div', { class: 'row2' }, ...Object.entries(VENTURE_ROUTES).map(([k, R0]) => btn((route === k ? '✔ ' : '') + R0.ic + ' ' + R0.name + '（' + R0.days + ' 天）', () => { route = k; redraw(); }))),
+      h('p', {}, (VENTURE_ROUTES[route].tip)));
+    const opts = ventureOpts(S);
+    if (!opts.length) body.append(h('p', {}, npc(S, 'qianmom').met ? '好感 20 以上她才肯帶妳的錢上路。' : '還不認識錢夫人。'));
+    else body.append(h('div', { class: 'row2' }, ...opts.map((v) => btn('投 ' + moneyText(v), () => { if (invest(S, v, route)) toast('（啪地展開金扇）好，' + VENTURE_ROUTES[route].days + ' 天後見。'); else toast('錢不夠'); g.updateHud(); g.save(); redraw(); }, S.money < v))));
   });
 }
 

@@ -4,7 +4,7 @@ import { CROPS, CROP_IDS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { ANIMALS, BUGS_BY_SEASON, FISH, GATHER } from '../data/nature';
 import { HAGGLE_MOVES, HAGGLE_NO, HAGGLE_OK } from '../data/recipes';
-import { DEEDS, deedBaseRent, DICE_BETS, LOAN_DAYS, LOAN_OPTS, MEAT_STALL, QUEST_WHO, RUMORS, type LotDef } from '../data/town';
+import { DEEDS, deedBaseRent, DICE_BETS, LOAN_DAYS, MEAT_STALL, VENTURE_MIN, VENTURE_OPTS, VENTURE_ROUTES, VENTURE_TALES, type VentureTier, QUEST_WHO, RUMORS, type LotDef } from '../data/town';
 import { seasonOf } from './calendar';
 import { maxEnergy } from './farm';
 import { npc, addAff } from './people';
@@ -150,19 +150,47 @@ export function clinic(S: GameState, what: 'acu' | 'soup' | 'vigor' | 'herb' | '
 /* ---------- 傳聞：香凝閣聽曲、酒館都聽得到 ---------- */
 export const rumorOf = (S: GameState) => RUMORS[Math.floor(hash(S.day, S.minutes) * RUMORS.length)];
 
-/* ---------- 錢家借錢：錢金鈴好感 20 起借、一成利、30 天內還 ---------- */
+/* ---------- 錢家投資跑商（12-18 取代借錢）：好感 20 起，錢交給錢金鈴跑一趟，幾天後帶回本金＋賺頭（不會賠，最少 5%） ---------- */
+export const ventureCap = (S: GameState) => loanCap(S);   /* 額度沿用舊借錢：好感 20 起 5 貫、50 起 20 貫、80 或成親 50 貫 */
+export const ventureOpts = (S: GameState) => VENTURE_OPTS.filter((v) => v <= ventureCap(S));
+export const ventureLeft = (S: GameState) => S.venture ? S.venture.day + (VENTURE_ROUTES[S.venture.route]?.days || 3) - S.day : 0;
+export function invest(S: GameState, v: number, route: string): boolean {
+  if (S.venture || !VENTURE_ROUTES[route] || !(v > 0) || v > ventureCap(S) || S.money < v) return false;
+  S.money -= v; S.venture = { amt: v, route, day: S.day }; return true;
+}
+/* 擲這趟的結果：回傳賺幾 %、等級、見聞編號 */
+export function ventureRoll(route: string, rand: Rand = R): { pct: number; tier: VentureTier; tale: number } {
+  const T = VENTURE_ROUTES[route] || VENTURE_ROUTES.near;
+  let r = rand(), row = T.table[T.table.length - 1];
+  for (const t of T.table) { if (r < t[0]) { row = t; break; } r -= t[0]; }
+  const pct = Math.max(VENTURE_MIN, Math.round(row[1] + (row[2] - row[1]) * rand()));
+  const tales = (VENTURE_TALES[route] || VENTURE_TALES.near)[row[3]] || [''];
+  return { pct, tier: row[3], tale: Math.floor(rand() * tales.length) };
+}
+export function ventureMorning(S: GameState, rand: Rand = R): string[] {
+  const V = S.venture;
+  if (!V || V.back != null || ventureLeft(S) > 0) return [];
+  const o = ventureRoll(V.route, rand);
+  V.back = Math.max(Math.ceil(V.amt * (1 + VENTURE_MIN / 100)), Math.round(V.amt * (1 + o.pct / 100))); V.tier = o.tier; V.tale = o.tale;
+  return ['💰 錢金鈴跑商回來了！打開選單「錢家投資」聽她說這一趟。'];
+}
+export function ventureTale(S: GameState): string {
+  const V = S.venture; if (!V || V.tier == null) return '';
+  const list = (VENTURE_TALES[V.route] || VENTURE_TALES.near)[V.tier as VentureTier] || VENTURE_TALES.near.small || [];
+  return list[(V.tale || 0) % Math.max(1, list.length)] || '';
+}
+export function collectVenture(S: GameState): { amt: number; back: number } | null {
+  const V = S.venture; if (!V || V.back == null) return null;
+  S.money += V.back; addAff(S, 'qianmom', 1); S.venture = null; return { amt: V.amt, back: V.back };
+}
+
+/* ---------- 舊版錢家借錢（12-18 不能再借；只留給舊存檔把沒還完的還掉） ---------- */
 export function loanCap(S: GameState): number {
   const st = npc(S, 'qianmom');
   if (!st.met) return 0;
   return st.married || st.aff >= 80 ? 50000 : st.aff >= 50 ? 20000 : st.aff >= 20 ? 5000 : 0;
 }
-export const loanOpts = (S: GameState) => LOAN_OPTS.filter((v) => v <= loanCap(S));
 export const loanLeft = (S: GameState) => S.loan ? S.loan.day + LOAN_DAYS - S.day : 0;
-export function borrow(S: GameState, v: number): boolean {
-  if (S.loan || !(v > 0) || v > loanCap(S)) return false;
-  const owe = npc(S, 'qianmom').married ? v : Math.round(v * 1.1);
-  S.loan = { amt: v, owe, day: S.day }; S.money += v; return true;
-}
 export function repayLoan(S: GameState, all: boolean): { paid: number; cleared: boolean } | null {
   if (!S.loan) return null;
   const pay = all ? S.loan.owe : Math.min(1000, S.loan.owe);
@@ -173,7 +201,7 @@ export function repayLoan(S: GameState, all: boolean): { paid: number; cleared: 
   S.loan = null; return { paid: pay, cleared: true };
 }
 export function loanMorning(S: GameState): string[] {
-  if (S.loan && !S.loan.late && loanLeft(S) < 0) { S.loan.late = 1; addAff(S, 'qianmom', -5); return ['💰 向錢夫人借的錢逾期了，她不太高興（好感 -5）。']; }
+  /* 12-18 改投資後不再罰逾期（錢金鈴是好人，舊借款慢慢還就好） */
   if (S.loan && loanLeft(S) === 3) return ['💰 借的錢再 3 天就到期了，還欠 ' + S.loan.owe + ' 文。'];
   return [];
 }

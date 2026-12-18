@@ -68,7 +68,8 @@ export interface GameState {
   rep: number;
   quests: { day: number; list: Quest[] } | null;
   deals: Record<string, { day: number; rate: number }>;
-  loan: { amt: number; owe: number; day: number; late?: number } | null;
+  loan: { amt: number; owe: number; day: number; late?: number } | null;   /* 舊版借錢（12-18 改成投資，只留給還沒還完的舊存檔） */
+  venture?: { amt: number; route: string; day: number; back?: number; tier?: string; tale?: number } | null;   /* 12-18 錢家投資跑商：day＝哪天出發；back 有值＝已回來、等玩家收 */
   shops: Record<string, PlayerShop>;
   deeds: Record<string, number>;
   decor: Placed[]; decorBag: Record<string, number>;
