@@ -93,7 +93,8 @@ function wai(pos, neg, w, h, seed) {
     9: { class_type: 'SaveImage', inputs: { filename_prefix: 'game_avatar', images: ['8', 0] } }
   };
 }
-/* Anima（2B，Qwen3 0.6B 文字編碼、Qwen-Image VAE）：比較聽描述，衣服顏色照打的畫 */
+/* Anima（2B，Qwen3 0.6B 文字編碼、Qwen-Image VAE）：比較聽描述，衣服顏色照打的畫。
+   oneobsession_anima_v5 本身是 Turbo 版：8 步、CFG 1（她 12-18 實測 5 人溫泉一張約 12 秒、不糊、背景正常；原本 30 步 CFG 4.5 太慢）。 */
 function anima(pos, neg, w, h, seed) {
   return {
     1: { class_type: 'UNETLoader', inputs: { unet_name: 'oneobsession_anima_v5.safetensors', weight_dtype: 'default' } },
@@ -102,7 +103,7 @@ function anima(pos, neg, w, h, seed) {
     5: { class_type: 'EmptyLatentImage', inputs: { width: w, height: h, batch_size: 1 } },
     6: { class_type: 'CLIPTextEncode', inputs: { text: pos, clip: ['2', 0] } },
     7: { class_type: 'CLIPTextEncode', inputs: { text: neg, clip: ['2', 0] } },
-    3: { class_type: 'KSampler', inputs: { seed, steps: 30, cfg: 4.5, sampler_name: 'er_sde', scheduler: 'simple', denoise: 1, model: ['1', 0], positive: ['6', 0], negative: ['7', 0], latent_image: ['5', 0] } },
+    3: { class_type: 'KSampler', inputs: { seed, steps: 8, cfg: 1, sampler_name: 'er_sde', scheduler: 'simple', denoise: 1, model: ['1', 0], positive: ['6', 0], negative: ['7', 0], latent_image: ['5', 0] } },
     8: { class_type: 'VAEDecode', inputs: { samples: ['3', 0], vae: ['4', 0] } },
     9: { class_type: 'SaveImage', inputs: { filename_prefix: 'game_avatar', images: ['8', 0] } }
   };
