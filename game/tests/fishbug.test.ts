@@ -78,3 +78,16 @@ describe('新魚稀有度', () => {
     expect(T.y).toBe(2); expect(T.mine!.chest).toBe(-1); expect(Object.keys(T.mine!.deb)).toEqual([]);
   });
 });
+
+describe('釣魚告示牌（12-18）', () => {
+  it('河、潭、海、暗河都有告示牌，傳說都有傳聞', async () => {
+    const { buildHill, buildBeach, LAKE_SIGN, SEA_SIGN } = await import('../src/world/wildMaps');
+    const { buildFarm } = await import('../src/world/farmMap');
+    const H = buildHill(), B = buildBeach();
+    expect(H.signs[LAKE_SIGN.y * H.w + LAKE_SIGN.x]).toBe('@lake'); expect(B.signs[SEA_SIGN.y * B.w + SEA_SIGN.x]).toBe('@sea');
+    expect(Object.values(buildFarm(1, {}, 0).signs)).toContain('@river');
+    expect(Object.values(buildMine(MINE_MAX, 3).signs)).toContain('@cave');
+    for (const f of [...FISH, ...SEA_FISH]) if (f.boss) expect(f.boss.rumor.length).toBeGreaterThan(20);
+    for (const b of BUGS) if (b.legend) expect(b.legend.rumor.length).toBeGreaterThan(20);
+  });
+});

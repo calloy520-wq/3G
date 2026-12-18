@@ -99,7 +99,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   warps[idx(BARN.door.x, BARN.door.y)] = { to: 'barn', x: 0, y: 0, name: '大穀倉' };
   set(7, 7, 'n'); signs[idx(7, 7)] = '田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。';
   set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮';
-  set(20, 25, 'n'); signs[idx(20, 25)] = '河邊';
+  set(20, 25, 'n'); signs[idx(20, 25)] = '@river';   /* 12-18 河邊告示牌：這季釣得到什麼（scenes/wildsign.ts） */
   set(22, 14, 'n'); signs[idx(22, 14)] = '樹林：撿樹枝、敲石頭';   /* 12-18 溫泉山莊擴到 x23，告示牌往西挪一格 */
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
   set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭';

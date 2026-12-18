@@ -6,12 +6,13 @@ const handNames = (S: GameState) => handIds(S).map((id) => CAST.find((c) => c.id
 /* 釣到了：牽著手的人可能也釣到一條，接在訊息後面 */
 function landed(S: GameState, fish: FishDef, auto: boolean, water: Water) {
   const r = landFish(S, fish, auto), extra = handFish(S, handNames(S), water);
-  return { done: true as const, k: fish.k, duck: !!fish.duck, ...r, msg: r.msg + (extra ? '　🤝 ' + extra + '！' : '') };
+  return { done: true as const, k: r.legend ? r.legend.drop : fish.k, duck: !!fish.duck, ...r, msg: r.msg + (extra ? '　🤝 ' + extra + '！' : '') };
 }
 import { skillLv } from '../core/skills';
 import { toolLv } from '../core/farm';
 import type { GameState } from '../core/state';
 import { toast } from '../ui/ui';
+import { shake } from './legendfx';
 
 /* 釣魚：拋竿 → 等上鉤 → 自動（預設）或手動拉竿（按住讓綠框往右、放開往左，蓋住魚就累積） */
 interface Fishing { phase: 'wait' | 'bite' | 'reel'; auto: boolean; t: number; x: number; y: number; water: Water; fish: FishDef | null; pos: number; target: number; tt: number; zone: number; prog: number; }
@@ -29,7 +30,7 @@ export function startFishing(S: GameState, x: number, y: number, water: Water) {
   toast(auto ? '往' + WATER_NAME[water] + '拋竿……🎣 自動釣魚中' : '往' + WATER_NAME[water] + '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
 }
 let endedAt = 0;
-export function cancelFishing() { if (F) endedAt = performance.now(); F = null; $('reel').hidden = true; }
+export function cancelFishing() { if (F) endedAt = performance.now(); F = null; $('reel').hidden = true; $('reel').classList.remove('boss'); }
 /* 拉竿條剛收起來時，手指還在按：這一下不算點地圖（以前會蓋掉「釣到了」變成「走不過去」） */
 export const justFished = () => performance.now() - endedAt < 600;
 function zoneW(S: GameState) { const df = F?.fish?.diff ?? 1; return Math.max(0.09, 0.21 - 0.055 * df) + skillLv(S, 'fish') * 0.006 + (Math.max(1, toolLv(S, 'rod')) - 1) * 0.02; }
@@ -42,9 +43,9 @@ function wire() {
   addEventListener('pointercancel', () => { hold = false; });
 }
 /* 每幀推進；釣到或跑掉時回傳結果 */
-export function stepFishing(S: GameState, dt: number): { done: true; k: string; msg: string; big: boolean; banner: string | null; duck: boolean } | { done: true; lost: string } | null {
+export function stepFishing(S: GameState, dt: number): { done: true; k: string; msg: string; big: boolean; banner: string | null; duck: boolean; legend?: { k: string; name: string; drop: string; got: string } } | { done: true; lost: string } | null {
   if (!F) return null;
-  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.water, !F.auto); toast(F.fish.boss ? '‼ 竿子差點被扯斷——有個大傢伙上鉤了！' : '魚上鉤了！'); } return null; }
+  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pickFish(S, F.water, !F.auto); toast(F.fish.boss ? '‼ 竿子差點被扯斷——有個大傢伙上鉤了！' : '魚上鉤了！'); if (F.fish.boss) shake(); } return null; }
   if (F.phase === 'bite') {
     F.t -= dt; if (F.t > 0) return null;
     if (F.auto && F.fish?.boss) { F.auto = false; toast('🎣 自動拉不動！換妳親手拉——按住綠框往右、放開往左', 4000); }   /* 她 12-18：神獸上鉤自動切手動 */
@@ -57,7 +58,7 @@ export function stepFishing(S: GameState, dt: number): { done: true; k: string; 
       }
       return landed(S, fish, true, water);
     }
-    F.phase = 'reel'; wire(); $('reel').hidden = false;
+    F.phase = 'reel'; wire(); $('reel').hidden = false; $('reel').classList.toggle('boss', !!F.fish?.boss);   /* 神獸：金色拉竿條 */
   }
   const d = Math.pow(F.fish!.diff, 1.3);
   F.tt -= dt; if (F.tt <= 0) { F.target = 0.08 + Math.random() * 0.84; F.tt = (0.7 + Math.random() * 1.1) / d; }

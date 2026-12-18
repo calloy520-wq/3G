@@ -201,3 +201,35 @@ button.q.on { background: #d9573b; color: #fff; }
 #sheet .body > div > img.snappic { width: 100%; height: auto; }
 #sheet .body > div > img.heropic { width: auto; height: auto; max-height: 46vh; }
 #sheet .body > div > img.heropic.mesmall { max-height: 22vh; }
+/* 12-18 傳說登場特效（scenes/legendfx.ts） */
+.lshake { animation: lshake .8s ease-out; }
+@keyframes lshake { 0%,100% { transform: none; } 10% { transform: translate(-9px,4px); } 20% { transform: translate(8px,-6px); } 30% { transform: translate(-7px,-3px); } 40% { transform: translate(6px,5px); } 55% { transform: translate(-4px,2px); } 70% { transform: translate(3px,-2px); } 85% { transform: translate(-1px,1px); } }
+#reel.boss { background: linear-gradient(180deg,#fff3c4,#f3cf6b); border-color: #c58a12; box-shadow: 0 0 18px 4px rgba(255,200,60,.85); animation: bossglow 1s ease-in-out infinite alternate; }
+#reel.boss .lane { background: #2d5f73; }
+#reel.boss .fish { font-size: 26px; filter: drop-shadow(0 0 6px #ffd34d); }
+@keyframes bossglow { to { box-shadow: 0 0 30px 10px rgba(255,215,90,1); } }
+#lfx { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(circle at 50% 42%, rgba(40,30,10,.55), rgba(5,5,15,.93) 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; animation: lfxin .35s ease-out; touch-action: none; }
+#lfx.out { animation: lfxout .45s ease-in forwards; }
+@keyframes lfxin { from { opacity: 0; } }
+@keyframes lfxout { to { opacity: 0; } }
+#lfx .rays { position: absolute; left: 50%; top: 42%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(from 0deg, rgba(255,215,90,.32) 0 8deg, transparent 8deg 20deg); animation: lrays 9s linear infinite; mask-image: radial-gradient(circle, #000 8%, transparent 45%); -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 45%); }
+@keyframes lrays { to { transform: rotate(360deg); } }
+#lfx .flash { position: absolute; inset: 0; background: #fff; animation: lflash .7s ease-out forwards; pointer-events: none; }
+@keyframes lflash { from { opacity: .95; } to { opacity: 0; } }
+#lfx .beast { position: relative; font-size: min(42vw, 230px); line-height: 1; filter: drop-shadow(0 0 22px var(--tint)) drop-shadow(0 0 50px var(--tint)); animation: lbeast 1.1s cubic-bezier(.2,1.6,.4,1) both, lfloat 2.4s ease-in-out 1.1s infinite alternate; }
+@keyframes lbeast { from { transform: scale(.1) rotate(-25deg); opacity: 0; } 60% { opacity: 1; } }
+@keyframes lfloat { to { transform: translateY(-12px) scale(1.04); } }
+#lfx .stamp { position: relative; margin-top: 8px; text-align: center; color: #ffe08a; text-shadow: 0 0 12px #c58a12, 0 2px 0 #6b4a10; animation: lstamp .5s cubic-bezier(.3,1.8,.5,1) .7s both; }
+#lfx .stamp small { display: block; font-size: 15px; letter-spacing: .5em; color: #fff3c4; }
+#lfx .stamp b { display: block; font-size: min(11vw, 52px); letter-spacing: .12em; }
+@keyframes lstamp { from { transform: scale(3); opacity: 0; } }
+#lfx .say { position: relative; max-width: min(520px, 86vw); margin: 14px 0 0; color: #fdf3d6; font-size: 15px; line-height: 1.6; text-align: center; animation: lfxin .6s ease-out 1.1s both; }
+#lfx .drop { position: relative; margin-top: 14px; width: 84px; height: 84px; border-radius: 14px; border: 3px solid #ffd34d; box-shadow: 0 0 20px #ffd34d; overflow: hidden; background: #fff6d6; display: flex; align-items: center; justify-content: center; font-size: 48px; animation: ldrop .6s cubic-bezier(.3,1.6,.5,1) 1.5s both; }
+#lfx .drop img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes ldrop { from { transform: translateY(60px) scale(.3); opacity: 0; } }
+#lfx .tap { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); color: rgba(255,240,200,.75); font-size: 13px; animation: lfxin .5s ease-out 1.4s both; }
+#lfx .spark { position: absolute; bottom: -10px; width: 6px; height: 6px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 8px 2px #ffd34d; animation: lspark linear infinite; }
+@keyframes lspark { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(-105vh); opacity: 0; } }
+.omen { border: 2px solid #d9a521; background: linear-gradient(180deg,#fff6d6,#ffe8a3); border-radius: 8px; padding: 8px 10px; margin: 6px 0; color: #6b4a10; font-weight: bold; box-shadow: 0 0 10px rgba(217,165,33,.6); }
+.rumor { background: #fff6d6; border-left: 4px solid #d9a521; padding: 6px 8px; margin: 6px 0; color: #5a3a22; }
+#ride { position: fixed; z-index: 50; font-size: 96px; line-height: 1; pointer-events: none; filter: drop-shadow(0 0 14px #4fd1a5) drop-shadow(0 0 30px #4fd1a5); }
