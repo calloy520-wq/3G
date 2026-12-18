@@ -4,6 +4,7 @@ import { withBldAt, type Building, type Home, type MapData, type Warp } from './
 /* 桃源鎮 58×30：東西大街＋南北大街交叉，十字路口是節慶廣場；北排、南排是店家，南邊有小河。
    格子代號：g 草地、p 石板路、q 廣場、o 屋後（不能走）、r 白牆、Q 店家、w 河、b 橋、t 樹、y 柳樹、n 告示牌、L 水井、E 出口 */
 export const VW = 58, VH = 30, AX = 28;
+export const PLAZA_SIGN = { x: AX + 2, y: 12 };
 export const PLAZA = { x0: 22, x1: 35, y0: 9, y1: 15 };
 
 const SHOPS: Omit<Building, 'img' | 'front'>[] = [
@@ -66,7 +67,6 @@ export function buildVillage(): MapData {
   set(P.x1, 15, 'L');
   set(P.x0, 15, 'n'); signs[15 * W + P.x0] = '桃源鎮：北街有種子鋪、牧歌商行、鐵匠鋪、木匠鋪，正北是鎮長府（每天有委託）；南街有醉月酒館、白芷醫館、金骰坊、香凝閣，最東邊是黑街。掛「待售」的鋪面買下來就能開店。廣場白天有攤子。';
   set(W - 2, 11, 'n'); signs[11 * W + W - 2] = '往東：海邊';
-  set(35, 11, 'n'); signs[11 * W + 35] = '@plaza';   /* 12-18 廣場東邊立牌：古董攤＋西域旅商（scenes/guidesign.ts） */
   for (const x of [3, 9, 15, 20, 38, 42, 49, 55]) set(x, 15, x % 3 ? 'y' : 't');
   for (const x of [3, 8, 14, 19, 33, 38, 43, 51, 55]) set(x, 22, 'y');
   /* 路標（一直顯示）：鎮口過橋、南街路口、廣場、往海邊 */
@@ -76,6 +76,7 @@ export function buildVillage(): MapData {
   post(W - 2, 11, ['→ 海邊']);
   post(AX + 2, 20, ['← 南街：酒館・醫館・金骰坊', '→ 南街：香凝閣・黑街', '↑ 廣場・北街']);
   post(AX - 1, 26, ['↑ 過橋就是桃源鎮', '選單「鎮上地圖」看全鎮']);
+  post(PLAZA_SIGN.x, PLAZA_SIGN.y, ['📋 廣場說明（點我）', '古董攤・西域旅商 →'], '@plaza');   /* 12-18 立牌放廣場正中間大路旁（她：手機小，放邊邊看不到） */
   const r = rng(31);
   set(26, 7, 'V'); set(31, 7, 'V');   /* 鎮長府前兩棵桃花樹 */
   for (const [x, y] of [[23, 16], [34, 16], [26, 19], [31, 19], [1, 26], [9, 26], [20, 26], [25, 27], [33, 27], [44, 26], [55, 26]]) if (t[y * W + x] === 'g') set(x, y, y >= 25 && x % 2 ? 't' : 'y');

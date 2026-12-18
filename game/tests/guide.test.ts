@@ -3,7 +3,7 @@ import { newGame, migrate } from '../src/core/state';
 import { GUIDES, guideDone, guideToday } from '../src/core/guide';
 import { buildFacility } from '../src/core/idle';
 import { buildFarm, idx } from '../src/world/farmMap';
-import { buildVillage } from '../src/world/villageMap';
+import { buildVillage, PLAZA_SIGN } from '../src/world/villageMap';
 import { ORCHARD_SIGN, westDay } from '../src/data/orchard';
 import { orchardBusy } from '../src/core/orchard';
 
@@ -35,7 +35,7 @@ describe('新功能引導', () => {
     for (const g of GUIDES) { const L = g.lines('mayor'); expect(L.length).toBeLessThanOrEqual(3); for (const [, t] of L) expect(t.length).toBeLessThanOrEqual(60); }
   });
   it('立牌：廣場東邊一塊、果園開了才有一塊，擺設不會壓在上面', () => {
-    const V = buildVillage(); expect(V.signs[11 * V.w + 35]).toBe('@plaza'); expect(V.tiles[11 * V.w + 35]).toBe('n');
+    const V = buildVillage(), pk = PLAZA_SIGN.y * V.w + PLAZA_SIGN.x; expect(V.signs[pk]).toBe('@plaza'); expect(V.tiles[pk]).toBe('n'); expect(V.posts?.[pk]?.length).toBeGreaterThan(0); expect(V.tiles[11 * V.w + 35]).not.toBe('n');
     expect(buildFarm(1, {}).signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)]).toBeUndefined();
     const F = buildFarm(1, { orchard: 1 }); expect(F.signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)]).toBe('@orchard');
     expect(orchardBusy(ORCHARD_SIGN.x, ORCHARD_SIGN.y)).toBe(true);
