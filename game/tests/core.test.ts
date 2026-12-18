@@ -32,6 +32,7 @@ describe('農事', () => {
   });
   it('清雜物 → 翻土 → 播種 → 澆水 → 長大 → 收成', () => {
     const S = newGame('小禾', 'player', 1), x = FIELD.x0, y = FIELD.y0;
+    S.tools.axe = 0; S.tools.pick = 0;   /* 12-18 起開局就有斧頭；這裡測沒工具的情況 */
     S.debris[idx(x, y)] = 'branch';
     expect(actOn(S, x, y).ok).toBe(false);   /* 徒手只能拔草（她 12-01 定的） */
     S.tools.axe = 1;

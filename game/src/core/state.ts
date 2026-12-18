@@ -136,7 +136,7 @@ export function cleanName(n: string): string {
 /* 第 3 段加的欄位：新遊戲與舊存檔共用 */
 function defaults() {
   return {
-    tools: { hoe: 1, can: 1, axe: 0, pick: 0, rod: 0, net: 0 } as Record<ToolId, number>, toolSend: null, smithQ: 0, water: 30,
+    tools: { hoe: 1, can: 1, axe: 1, pick: 1, rod: 1, net: 1 } as Record<ToolId, number>, toolSend: null, smithQ: 0, water: 30,
     skills: {}, animals: [] as Animal[], nest: 0, hatch: [] as number[], animalsIn: 0, houseLv: 1, upgradeDay: 0,
     hill: null, beach: null, saltpans: {}, tonic: [] as string[], keep: {},
     rep: 0, quests: null, deals: {}, loan: null, shops: {}, deeds: {}, decor: [] as Placed[], decorBag: {}, furn: null, recipes: [] as string[], tech: [] as string[], vigor: 0,
@@ -154,10 +154,8 @@ export function migrate(raw: unknown): GameState {
   S.stats ||= {};
   const D = defaults() as Record<string, unknown>, R = S as unknown as Record<string, unknown>;
   for (const k of Object.keys(D)) if (R[k] === undefined) R[k] = D[k];
-  if (S.v < 3) {   /* 第 2 段的存檔：已經過了第 3、4 天的，補上那天會送來的工具 */
-    if (S.day >= 3) { S.tools.axe ||= 1; S.tools.pick ||= 1; }
-    if (S.day >= 4) { S.tools.rod ||= 1; S.tools.net ||= 1; }
-  }
+  /* 12-18 她：工具第一天就全部給齊（原本第 3、4 天才送）。舊存檔還沒拿到的直接補上 */
+  for (const k of ['hoe', 'can', 'axe', 'pick', 'rod', 'net'] as ToolId[]) S.tools[k] ||= 1;
   /* 農場擴建（12-17）：舊存檔 40 寬的格子編號換成 60 寬；先養的羊、豬、蠶直接送一棟新圈 */
   if (S.farmW !== FW) {
     const re = <T>(o: Record<number, T>) => { const n: Record<number, T> = {}; for (const k of Object.keys(o)) n[remapOld(Number(k))] = o[Number(k)]; return n; };

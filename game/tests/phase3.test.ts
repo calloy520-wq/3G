@@ -53,10 +53,10 @@ describe('第三段：地圖', () => {
 });
 
 describe('第三段：工具與鐵匠', () => {
-  it('第 3、4 天送工具，第 7 天送母雞', () => {
+  it('工具開局就給齊（12-18 她要），第 7 天送母雞', () => {
     const S = G();
-    nextDay(S, false); nextDay(S, false); expect(S.tools.axe).toBe(1); expect(S.tools.rod).toBe(0);
-    nextDay(S, false); expect(S.tools.rod).toBe(1); expect(S.tools.net).toBe(1);
+    for (const k of ['hoe', 'can', 'axe', 'pick', 'rod', 'net'] as const) expect(S.tools[k]).toBe(1);
+    nextDay(S, false); nextDay(S, false); nextDay(S, false); expect(S.tools.rod).toBe(1);
     while (S.day < 7) nextDay(S, false);
     expect(S.animals.some((a) => a.name === '小花')).toBe(true);
   });
@@ -81,7 +81,7 @@ describe('第三段：工具與鐵匠', () => {
     expect(S.toolSend?.k).toBe('hoe');
   });
   it('徒手只能拔草；後山的大石有機會掉礦', () => {
-    const S = G(); const store: Record<number, 'rock' | 'weed'> = { 1: 'rock', 2: 'weed' };
+    const S = G(); S.tools.axe = 0; S.tools.pick = 0; const store: Record<number, 'rock' | 'weed'> = { 1: 'rock', 2: 'weed' };
     expect(clearDebris(S, store, 1, true).ok).toBe(false);
     expect(clearDebris(S, store, 2, true).ok).toBe(true); expect(S.bag.grass).toBe(1);
     S.tools.pick = 1; expect(clearDebris(S, store, 1, true).ok).toBe(true); expect(S.bag.stone).toBe(4);
@@ -128,7 +128,7 @@ describe('第三段：野外、釣魚、灶台、賣東西', () => {
     S.day++; expect(mineVein(S, M, vein).ok).toBe(true);
   });
   it('採集點看季節和工具', () => {
-    const S = G(), M = buildHill(); S.energy = 999;
+    const S = G(), M = buildHill(); S.energy = 999; S.tools.axe = 0; S.tools.pick = 0;
     const bamboo = Object.keys(M.spots!).map(Number).find((k) => M.spots![k] === 'bamboo')!;
     expect(doGather(S, M, bamboo).ok).toBe(false); S.tools.axe = 1;
     expect(doGather(S, M, bamboo).ok).toBe(true); expect(S.bag.bamboo).toBeGreaterThanOrEqual(2);

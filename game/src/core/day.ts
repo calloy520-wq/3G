@@ -21,8 +21,9 @@ export interface MorningReport { lines: string[]; houseChanged: boolean; }
 /* 鎮上的人第一次上門時順手送的東西（照舊版：第 3 天鋤斧鎬、第 4 天釣竿網子、牧歌商行開張送一隻母雞） */
 function gifts(S: GameState): string[] {
   const out: string[] = [];
-  if (S.day >= 3 && !S.story.giftTools) { S.story.giftTools = 1; S.tools.axe ||= 1; S.tools.pick ||= 1; out.push('🪓 公輸妍和鐵英姊送來斧頭、十字鎬：樹樁、大石頭清得掉了。'); }
-  if (S.day >= 4 && !S.story.giftRod) { S.story.giftRod = 1; S.tools.rod ||= 1; S.tools.net ||= 1; out.push('🎣 林翠微送妳釣竿和捕蟲網：在河邊點水面釣魚，看到蟲點一下就能抓。'); }
+  /* 12-18 起工具開局就給齊；這兩句只留給萬一還缺工具的存檔 */
+  if (S.day >= 3 && !S.story.giftTools) { S.story.giftTools = 1; if (!S.tools.axe || !S.tools.pick) out.push('🪓 公輸妍和鐵英姊送來斧頭、十字鎬：樹樁、大石頭清得掉了。'); S.tools.axe ||= 1; S.tools.pick ||= 1; }
+  if (S.day >= 4 && !S.story.giftRod) { S.story.giftRod = 1; if (!S.tools.rod || !S.tools.net) out.push('🎣 林翠微送妳釣竿和捕蟲網：在河邊點水面釣魚，看到蟲點一下就能抓。'); S.tools.rod ||= 1; S.tools.net ||= 1; }
   if (S.day >= 7 && !S.story.giftHen) {
     S.story.giftHen = 1;
     if (homeCount(S, 'coop') < coopCap(S)) { S.animals.push({ id: 'a_hen1', kind: 'chicken', name: '小花', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); out.push('🐔 牧歌商行的秦牧歌送來一隻母雞「小花」，住進雞舍了。到雞舍的飼料槽放草料，牠每天會下蛋。'); }
