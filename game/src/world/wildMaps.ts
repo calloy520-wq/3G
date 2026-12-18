@@ -6,6 +6,8 @@ import type { MapData, Warp } from './types';
    東北角是貼著地圖邊的大瀑布（12-18 她要「貼邊邊、做得夠厲害」）：岩壁 x20-32,y1-5 走不過去（圖畫在 draw.ts 的 waterfall），
    瀑布潭 y6-11；潭左岸「山泉石盆」、右岸「濕岩石耳」是瀑布特產採集點。
    格子代號另有：c 石壁、I 礦脈、Y 藥草、Z 採集點 */
+/* 12-18 釣魚告示牌位置（舊存檔當天落在這格的雜物、沙灘撿拾物在 migrate 拿掉） */
+export const LAKE_SIGN = { x: 25, y: 12 }, SEA_SIGN = { x: 15, y: 16 };
 export const FALL = { x0: 20, x1: 32, y0: 1, y1: 5 };   /* 瀑布岩壁 */
 export function buildHill(): MapData {
   const W = 34, H = 24, t: string[] = [], signs: Record<number, string> = {}, warps: Record<number, Warp> = {}, r = rng(4242);
@@ -26,6 +28,7 @@ export function buildHill(): MapData {
   for (const [px, py] of [[4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2], [17, 2]]) set(px, py, 'I');
   for (const [px, py] of [[4, 8], [9, 7], [12, 16], [5, 18], [9, 20], [14, 10], [27, 16], [31, 12], [14, 21], [24, 21]]) set(px, py, 'Y');
   set(3, 11, 'n'); signs[11 * W + 3] = '後山：西北角石壁上有礦坑洞口（一層層往下挖，越深礦越好；鬆土用鋤頭挖）；北邊石壁有礦脈（十字鎬）、陶土坑；林子裡有藥草、竹叢（斧頭）、蜂巢（捕蟲網）、桑樹、野莓、栗子樹、野花；東北角大瀑布：潭邊有蘆葦、可以釣魚（瀑布潭才有的香魚），左岸山泉石盆每天接山泉水（偶爾撿到水晶），右岸濕岩上夏秋長石耳。樹枝石頭每天會重新長。\n大石：銅礦 34%、煤炭 25%、鐵礦 20%、玉石 6%；小石頭：銅礦 20%、煤炭 15%、鐵礦 5%';
+  set(LAKE_SIGN.x, LAKE_SIGN.y, 'n'); signs[LAKE_SIGN.y * W + LAKE_SIGN.x] = '@lake';   /* 12-18 潭邊告示牌 */
   const spots: Record<number, string> = {};
   for (const [k, sx, sy] of HILL_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (get(x, y) === 'g' && r() < 0.17 && !(x < 4 && y > 9 && y < 16) && !(x >= 17 && y <= 14)) set(x, y, r() < 0.2 ? 'y' : 't');
@@ -45,6 +48,7 @@ export function buildBeach(): MapData {
   set(0, 11, 'E'); warps[11 * W] = { to: 'village', x: 56, y: 12, name: '桃源鎮' };
   for (x = 2; x < W - 1; x++) if (r() < 0.12) set(x, 1 + Math.floor(r() * 3), 't');
   set(3, 10, 'n'); signs[10 * W + 3] = '海邊：曬鹽池倒海水、隔天收鹽；沙灘每天會沖上貝殼、海帶、海星，偶爾有珊瑚；潮池用捕蟲網撈螃蟹蝦子；有釣竿就能海釣';
+  set(SEA_SIGN.x, SEA_SIGN.y, 'n'); signs[SEA_SIGN.y * W + SEA_SIGN.x] = '@sea';   /* 12-18 海邊釣魚告示牌 */
   const spots: Record<number, string> = {};
   for (const [k, sx, sy] of BEACH_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   const deco: Record<number, number> = {}, decoList = BEACH_DECO.slice();

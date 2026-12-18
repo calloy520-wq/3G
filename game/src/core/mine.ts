@@ -16,7 +16,7 @@ import type { MapData } from '../world/types';
 export interface MineState { floor: number; best: number; day: number; deb: Record<number, DebrisKind>; ladder: number; open: boolean; chest: number; got: boolean; dirt?: Record<number, 1>; opened?: { day: number; floors: number[] }; stairs?: Record<number, number>; }
 export const MW = 18, MH = 14, MINE_MAX = 5;
 /* 第 5 層最下面兩排是地下暗河（她 12-18 要加），可以釣魚：盲眼魚、白玉蟹、夜明魚、腔棘古魚 */
-export const RIVER_Y = MH - 3;
+export const RIVER_Y = MH - 3, CAVE_SIGN = { x: 16, y: MH - 4 };
 /* 這層相當於原本 30 層礦坑的第幾層：第 1 層＝1、第 5 層＝30 */
 export const deep = (floor: number) => 1 + (Math.min(floor, MINE_MAX) - 1) * 29 / (MINE_MAX - 1);
 export const MINE_ENTRY = { x: 1, y: 2 };
@@ -31,6 +31,7 @@ export function buildMine(floor: number, day: number): MapData {
   if (floor === MINE_MAX) for (let y = RIVER_Y; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) t[y * MW + x] = 'w';
   t[1 * MW + 1] = 'E';
   const signs: Record<number, string> = {};
+  if (floor === MINE_MAX) { t[CAVE_SIGN.y * MW + CAVE_SIGN.x] = 'n'; signs[CAVE_SIGN.y * MW + CAVE_SIGN.x] = '@cave'; }
   return { id: 'mine', name: '礦坑・第 ' + floor + ' 層', w: MW, h: MH, tiles: t, signs, warps: { [1 * MW + 1]: { to: 'hill', x: 2, y: 2, name: '後山' } }, buildings: [], homes: [], bldAt: {}, outdoor: true, entry: MINE_ENTRY };
 }
 

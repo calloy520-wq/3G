@@ -113,10 +113,10 @@ export function pickFish(S: GameState, water: Water, manual: boolean): FishDef {
 export const autoCatch = (S: GameState, f: FishDef) => !f.boss && Math.random() < Math.max(0.35, Math.min(0.97, 0.78 + skillLv(S, 'fish') * 0.025 + (Math.max(1, toolLv(S, 'rod')) - 1) * 0.04 - (f.diff - 1) * 0.3));
 export const castCost = (S: GameState) => (skillLv(S, 'fish') >= 5 ? 1 : 2);
 export function castLine(S: GameState): boolean { return spend(S, castCost(S)); }
-export function landFish(S: GameState, f: FishDef, auto: boolean): { msg: string; big: boolean; banner: string | null } {
+export function landFish(S: GameState, f: FishDef, auto: boolean): { msg: string; big: boolean; banner: string | null; legend?: { k: string; name: string; drop: string; got: string } } {
   if (f.boss) {   /* 神獸不帶走，留下寶物 */
     addItem(S, f.boss.drop, 1); addStat(S, 'fish'); legendGot(S, f.k);
-    return { msg: f.boss.got + '（得到' + GOODS[f.boss.drop].name + '，' + GOODS[f.boss.drop].sell + ' 文）', big: true, banner: gainXp(S, 'fish', 40) };
+    return { msg: f.boss.got + '（得到' + GOODS[f.boss.drop].name + '，' + GOODS[f.boss.drop].sell + ' 文）', big: true, banner: gainXp(S, 'fish', 40), legend: { k: f.k, name: f.boss.name, drop: f.boss.drop, got: f.boss.got } };
   }
   addItem(S, f.k, 1); addStat(S, 'fish');
   const d = Math.pow(f.diff, 1.3), banner = gainXp(S, 'fish', Math.max(1, Math.round((3 + Math.round(d * 4)) * (auto ? 0.5 : 1))));

@@ -8,7 +8,7 @@ import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weathe
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { animalSound, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
-import { castLine, legendGot, netR } from './core/craft';
+import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
@@ -50,6 +50,8 @@ import { snap } from './scenes/snap';
 import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
 import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
+import { signText, wildSign } from './scenes/wildsign';
+import { legendFx } from './scenes/legendfx';
 import * as T from './scenes/town';
 import { tailor } from './scenes/tailor';
 import { DECOR } from './data/nature';
@@ -108,7 +110,8 @@ export class Game implements SideHost {
     this.S = S; this.slot = slot; this.onQuit = onQuit;
     this.maps = this.buildMaps();
     if (!this.maps[S.map]) S.map = 'farm';
-    if (S.map === 'hill' && !this.walkable(S.x, S.y)) { S.x = 1; S.y = 12; }   /* 12-18 後山瀑布搬家：舊存檔站在現在的潭或岩壁上，移回入口 */
+    if (S.map === 'hill' && !this.walkable(S.x, S.y)) { S.x = 1; S.y = 12; }
+    if (S.map === 'beach' && !this.walkable(S.x, S.y)) { S.x = 1; S.y = 11; }   /* 12-18 海邊加了釣魚告示牌 */   /* 12-18 後山瀑布搬家：舊存檔站在現在的潭或岩壁上，移回入口 */
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
@@ -277,7 +280,7 @@ export class Game implements SideHost {
     }
     if (t === 'E' || t === 'O') return this.goTo({ x, y, mode: 'on', run: () => this.warp(this.M.warps[k]) });
     /* 東西 */
-    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : sheet('告示牌', M.signs[k] || ''))));
+    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : (signText(M.signs[k] || '') ? wildSign(this.S, signText(M.signs[k])!) : sheet('告示牌', M.signs[k] || '')))));
     if (t === 'w') return this.fishTo(x, y);
     if (t === 'L') return this.goTo(adj(() => this.fillCan()));
     if (t === 'Z' && M.spots?.[k]) return this.goTo(adj(() => { const r = doGather(S, this.M, k); if (r.tool) this.anim(r.tool); toast(r.msg); this.updateHud(); }));
@@ -370,6 +373,25 @@ export class Game implements SideHost {
     /* 她 12-17：水只有水井能裝；河、池塘是釣魚的地方 */
     toast('這裡可以釣魚（要有釣竿）。澆水壺請到水井裝水');
   }
+  /* 12-18 青龍（她要的）：龍載著主角在後山上空繞一大圈再回到原地，之後才是登場特效。期間時間不走、不能操作 */
+  fly: { t0: number; dur: number; x0: number; y0: number; cx: number; cy: number; r: number; a0: number; el: HTMLElement; done: () => void } | null = null;
+  dragonRide(done: () => void) {
+    const S = this.S, M = this.M, cx = M.w / 2, cy = M.h / 2 + 1;
+    const r = Math.max(6, Math.hypot(S.x - cx, S.y - cy)), a0 = Math.atan2(S.y - cy, S.x - cx);
+    const el = document.createElement('div'); el.id = 'ride'; el.textContent = '🐉'; document.body.append(el);
+    cancelFishing(); this.route = []; this.goal = null;
+    this.fly = { t0: performance.now(), dur: 5200, x0: S.x, y0: S.y, cx, cy, r, a0, el, done };
+  }
+  flyStep() {
+    const F = this.fly!, A = this.A, t = Math.min(1, (performance.now() - F.t0) / F.dur);
+    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, a = F.a0 + e * Math.PI * 2, lift = Math.sin(Math.PI * t) * 2.2;
+    const blend = Math.min(1, Math.min(t, 1 - t) * 8);   /* 起飛、降落時從原地慢慢接上圓圈 */
+    const px = F.cx + Math.cos(a) * F.r, py = F.cy + Math.sin(a) * F.r;
+    const ox = A.fx; A.fx = F.x0 + (px - F.x0) * blend; A.fy = F.y0 + (py - F.y0) * blend - lift; A.moving = true;
+    const V = this.view(), sx = A.fx * TS + TS / 2 - V.cx, sy = A.fy * TS + TS - V.cy;
+    F.el.style.left = sx + 'px'; F.el.style.top = sy + 'px'; F.el.style.transform = 'translate(-50%,-35%) scaleX(' + (A.fx < ox ? 1 : -1) + ')';
+    if (t >= 1) { F.el.remove(); A.fx = F.x0; A.fy = F.y0; A.moving = false; this.fly = null; F.done(); }
+  }
   /* 12-18 鯨王：把人沿著海灘拖著跑一段（橫向找最遠走得到的格子，最多 9 格） */
   towUntil = 0;
   tow() {
@@ -387,7 +409,7 @@ export class Game implements SideHost {
     else if (b && catchBug(b, nl)) {
       const k = d?.legend ? d.legend.drop : b.k;
       this.S.bag[k] = (this.S.bag[k] || 0) + 1; addStat(this.S, 'bugs'); this.A.show = { k, t0: performance.now() + 250, until: performance.now() + 1900 };
-      if (d?.legend) { legendGot(this.S, b.k); banner(d.legend.got + '（得到' + GOODS[k].name + '，' + GOODS[k].sell + ' 文）'); }
+      if (d?.legend) { legendGot(this.S, b.k); const L = d.legend; legendFx(b.k, L.name, k, L.got, () => toast('得到' + GOODS[k].name + '（' + GOODS[k].sell + ' 文），放進背簍了', 3500)); }
       else if (GOODS[k].sell >= 300) banner('✨ 抓到' + GOODS[k].name + '了！（' + GOODS[k].sell + ' 文）');
       else toast('抓到' + GOODS[k].name + '！');
     }
@@ -474,7 +496,11 @@ export class Game implements SideHost {
     const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.name + '（' + c.role.split('，')[0] + '）今天會出現在鎮上或田邊。');
     const fresh = sideScan(this.S).map((k) => '🌸 ' + castOf(k.split('_')[0]).name + '有個小心願：' + SIDE_Q[k].ask + '（任務簿）');
     const lines = r.lines.concat(news, festMorning(this.S), fresh);
-    sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], (lines.length ? lines.join('\n') : '新的一天開始了。') + '\n\n（已自動存檔）', [{ text: '好' }], () => {
+    const omens = legendOmen(this.S), mbody = h('div', { class: 'pr', style: 'white-space:pre-line' });   /* 傳說預兆用金框（12-18） */
+    if (!lines.length) mbody.append('新的一天開始了。');
+    for (const l of lines) mbody.append(omens.includes(l) ? h('div', { class: 'omen' }, '🌟 ' + l) : h('div', {}, l));
+    mbody.append(h('div', {}, '\n（已自動存檔）'));
+    sheet(dateText(this.S.day) + '・' + WEATHER_TEXT[w], mbody, [{ text: '好' }], () => {
       const e = storyCheck(this.S, 'morning');
       const d = debutToday(this.S);
       if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
@@ -1036,6 +1062,7 @@ export class Game implements SideHost {
   };
   step(dt: number) {
     const A = this.A, S = this.S;
+    if (this.fly) { this.flyStep(); return; }
     this.dragStep();
     if (this.route.length) {
       const [nx, ny] = this.route[0];
@@ -1058,7 +1085,8 @@ export class Game implements SideHost {
     const fr = stepFishing(S, sec);
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
-      else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); if (fr.k === 'leg_whale') this.tow(); }
+      else if (fr.legend) { const L = fr.legend, show = () => legendFx(L.k, L.name, L.drop, L.got, () => { toast('得到' + GOODS[L.drop].name + '（' + GOODS[L.drop].sell + ' 文），放進背簍了', 3500); if (fr.banner) banner(fr.banner); }); if (L.k === 'leg_dragon') { toast('🐉 青龍一扭身——把妳整個人帶上了天！', 3000); this.dragonRide(show); } else { show(); if (L.k === 'leg_whale') this.tow(); } }
+      else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
     { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const gain = soakOnce(S), hd = handIds(S), got = soakWith(S, hd); if (gain > 0 || got.length) { this.save(); this.updateHud(); } toast('♨ 泡進溫泉了，' + (gain > 0 ? '體力 +' + gain : gain < 0 ? '今天已經泡過，體力明天再回' : '體力是滿的，今天的次數先留著') + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaInvitable(S).length ? '。點池子可以叫家人朋友一起泡' : ''), 3500); } else this.spaWith = []; } }
