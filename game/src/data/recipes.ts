@@ -123,7 +123,7 @@ export interface Tech { name: string; by: string; aff: number; cost: number; mat
 export const TECHS: Record<string, Tech> = {
   compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
   abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
-  waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上自動澆好田裡所有作物' },
+  waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上整片田都澆濕，種不種都一樣' },
   ad: { name: '招牌與傳單', by: 'tavern', aff: 40, cost: 10000, desc: '所有店鋪客人 +25%' }
 };
 export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
@@ -141,7 +141,7 @@ export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
   sushi: [ { who: 'black', t: '……生魚，放在冷飯上。這種東西妳敢賣？' }, { who: 'narr', t: '他盯著那一塊看了很久，放進嘴裡。' }, { who: 'black', t: '（沉默了一會兒）……每天留一盤給我。價錢妳說。' } ]
 };
 export const TECH_PROPS: Record<string, { map: string; x: number; y: number; w: number; sc: number; dy: number; k: string; ic: string; say: string }> = {
-  waterwheel: { map: 'farm', x: 10, y: 26, w: 2, sc: 2.6, dy: 0.8, k: 'r_waterwheel', ic: '🎡', say: '🎡 水車轉個不停，每天早上把田裡的作物澆好' },
+  waterwheel: { map: 'farm', x: 10, y: 26, w: 2, sc: 2.6, dy: 0.8, k: 'r_waterwheel', ic: '🎡', say: '🎡 水車轉個不停，每天早上把整片田澆濕' },
   compost: { map: 'farm', x: 20, y: 10, w: 1, sc: 1.25, dy: 0, k: 'r_compost', ic: '🍂', say: '🍂 堆肥堆冒著熱氣。澆過水的作物有時一晚長兩天' },
   abacus: { map: 'farm', x: 12, y: 7, w: 1, sc: 1.15, dy: 0, k: 'r_abacus', ic: '🧮', say: '🧮 帳桌上擺著算盤和兩本帳，賣東西、開店都多賺一點' },
   ad: { map: 'village', x: 30, y: 16, w: 1, sc: 1.5, dy: 0, k: 'r_ad', ic: '📣', say: '📣 妳立的招牌。路過的人都會停下來看，店裡客人變多了' }

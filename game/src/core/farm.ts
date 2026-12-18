@@ -2,7 +2,7 @@ import { energyBonus, freeClear } from './wed';
 import { CROPS, isCrop, type CropId } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { AREA_N, CAN_MAX, ORE_ODDS, TOOLS, type ToolId } from '../data/nature';
-import { seasonOf } from './calendar';
+import { seasonOf, weatherOf } from './calendar';
 import { addStat, gainXp, skillLv } from './skills';
 import type { DebrisKind, Dir, GameState, Plot } from './state';
 import { fieldCells, FW, idx, isField } from '../world/farmMap';
@@ -69,11 +69,18 @@ export function areaTiles(x: number, y: number, lv: number, dir: Dir): [number, 
   for (let i = 0; i < depth; i++) for (let j = -1; j <= 1; j++) { if (!i && !j) continue; out.push([x + d[0] * i + d[1] * j, y + d[1] * i + d[0] * j]); }
   return out;
 }
+/* 今天田會不會自己濕：下雨或有水車（她 12-18：整片翻過的地都濕，不管有沒有種） */
+export const autoWet = (S: GameState) => weatherOf(S.day) === 'rain' || S.tech.includes('waterwheel');
+/* 有水車或下雨：整片田（翻過、沒翻、有沒有種）隨時都是濕的，當下就生效、不用等隔天 */
+export function soakField(S: GameState): void {
+  if (!autoWet(S)) return;
+  for (const key in S.plots) { const p = S.plots[key]; if (!p.wet) { const k = Number(key); if (isField(k % FW, Math.floor(k / FW))) p.wet = true; } }
+}
 function spreadTool(S: GameState, tool: 'hoe' | 'can', x: number, y: number) {
   for (const [qx, qy] of areaTiles(x, y, toolLv(S, tool), S.dir)) {
     if (!isField(qx, qy)) continue;
     const k = idx(qx, qy), p = S.plots[k]; if (!p || S.debris[k]) continue;
-    if (tool === 'hoe' && !p.till) p.till = true;
+    if (tool === 'hoe' && !p.till) { p.till = true; if (autoWet(S)) p.wet = true; }
     if (tool === 'can' && p.till && p.crop && !p.wet && !isRipe(p) && S.water > 0) { p.wet = true; S.water--; }
   }
 }
@@ -89,7 +96,7 @@ function harvest(S: GameState, p: Plot): { n: number; extra: number; c: CropId; 
   let extra = 0;
   if (lv >= 6 && r < (lv - 5) * 0.03) extra = 2; else if (lv >= 3 && r < (lv >= 10 ? 0.5 : lv * 0.04)) extra = 1;
   addItem(S, c, cropYield(c) + extra); if (c === 'rice') addItem(S, 'grass', 2);
-  addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = false;
+  addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = autoWet(S);
   return { n: cropYield(c) + extra, extra, c, banner: gainXp(S, 'farm', 3) };
 }
 
@@ -105,7 +112,7 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
   if (!p.till) {
     const c = farmCost(S, 'hoe');
     if (!spend(S, c)) return { ok: false, msg: TIRED };
-    p.till = true; spreadTool(S, 'hoe', x, y);
+    p.till = true; if (autoWet(S)) p.wet = true; spreadTool(S, 'hoe', x, y);
     return { ok: true, tool: 'hoe', cost: c, banner: gainXp(S, 'farm', 1), msg: tillFind(S, k) || undefined };
   }
   if (!p.crop) {
@@ -150,10 +157,11 @@ export function fieldMorning(S: GameState, rainToday: boolean): { ripe: number }
     const k = Number(key), p = S.plots[k];
     if (p.crop && p.wet && !isRipe(p)) { p.grown++; if (S.tech.includes('compost') && !isRipe(p) && Math.random() < 0.3) p.grown++; }   /* 堆肥法：三成機會一晚長兩天 */
     p.wet = false;
-    if (p.till && p.crop && (rainToday || S.tech.includes('waterwheel'))) p.wet = true;   /* 下雨、水車：早上田都澆好 */
     if (p.crop && isRipe(p)) ripe++;
     if (sprout < 4 && isField(k % FW, Math.floor(k / FW)) && !p.till && !p.crop && !S.debris[k] && Math.random() < 0.03) { S.debris[k] = 'weed'; sprout++; }
   }
+  if (rainToday) for (const key in S.plots) { const k = Number(key); if (isField(k % FW, Math.floor(k / FW))) S.plots[key].wet = true; }
+  soakField(S);   /* 下雨、水車：早上整片田都濕 */
   return { ripe };
 }
 

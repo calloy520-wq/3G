@@ -25,6 +25,7 @@ export const GREENHOUSE = { x: 23, y: 36, w: 3, h: 3, front: { x: 24, y: 39 } };
 /* 果樹位置：3 排 × 8 棵，每棵中間空 3 格好走路 */
 export const TREE_COLS = [28, 32, 36, 40, 44, 48, 52, 56], TREE_ROWS = [32, 35, 38];
 export const TREE_SPOTS: [number, number][] = TREE_ROWS.flatMap((y) => TREE_COLS.map((x) => [x, y] as [number, number]));
+export const ORCHARD_SIGN = { x: 26, y: 31 };   /* 果園立牌：酒窖東邊、路南邊那格 */
 export const ORCHARD_PATH_Y = 30;   /* 果園北邊那條路（從橋頭往東） */
 /* 12-18 她要多幾座橋好走到果園、酒窖：開墾後河上多兩座（x40-41、x50-51），從往後山那條路（y21-22）一路接到果園的路 */
 export const ORCHARD_BRIDGES = [40, 50], BRIDGE_Y0 = 23;

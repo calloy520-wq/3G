@@ -94,6 +94,8 @@ export const animalSound = (a: Animal) => pick(ANIMAL_SOUND[talkKind(a)][LOVE_TI
 export const feederStock = (S: GameState, kind: AnimalKind) => (S.builds?.feeder ? (FOOD_OF(kind) === 'grass' ? S.silo || 0 : S.leafSilo || 0) : 0);
 /* 存糧不夠全部吃時，照晚上自動餵的順序（feederNight）算：排得到的才不算餓 */
 export const hasFeed = (S: GameState, a: Animal) => a.fed || !!ANIMALS[a.kind].nofeed || S.animals.filter((x) => !x.fed && !ANIMALS[x.kind].nofeed && FOOD_OF(x.kind) === FOOD_OF(a.kind)).indexOf(a) < feederStock(S, a.kind);
+/* 頭上愛心＝點了有東西拿或會加好感（她 12-18）：有產物，或今天還沒摸、好感還沒滿 100 */
+export const canTouch = (a: Animal) => a.ready || (!a.petted && a.love < 100);
 /* 摸摸、收產物：回傳要顯示的話（她 12-18：各種動物各自的反應，擠奶、剪毛、拱香菇…，親的會撒嬌、生疏的會躲） */
 export function touchAnimal(S: GameState, a: Animal): string {
   const d = ANIMALS[a.kind], tier = LOVE_TIER(a.love);
