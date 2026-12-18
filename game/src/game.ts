@@ -5,7 +5,7 @@ import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
 import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME, TOOL_TIER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
-import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, soakField, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
@@ -1267,6 +1267,7 @@ export class Game implements SideHost {
   };
   step(dt: number) {
     const A = this.A, S = this.S;
+    soakField(S);   /* 水車、下雨：整片田隨時都濕（她 12-18） */
     if (this.fly) { this.flyStep(); return; }
     this.dragStep();
     if (this.route.length) {
