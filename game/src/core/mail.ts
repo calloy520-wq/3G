@@ -9,7 +9,9 @@ export interface Mail { id: string; day: number; title: string; body: string; mo
 export const SYSTEM_MAIL: Omit<Mail, 'day'>[] = [
   { id: 'comp1217', title: '鎮長府的賠禮', body: '前陣子鎮長府的還錢窗口出了差錯，一按就把姑娘身上的錢全收走了，真是對不住。窗口已經修好，現在只會收妳按的數目。\n這 10 貫是一點賠禮，請收下。\n——桃源鎮鎮長 程硯之', money: 10000 },
   /* 12-18 她：信箱送木料 300、石料 100（all＝新開的存檔也收得到） */
-  { id: 'gift1218', all: true, title: '鎮長府送來建材', body: '鎮上最近大興土木，府裡的木料石料多到堆不下了。\n分一些給妳，拿去蓋房子、修設施吧，不用客氣。\n——桃源鎮鎮長 程硯之', items: { wood: 300, stone: 100 } }
+  { id: 'gift1218', all: true, title: '鎮長府送來建材', body: '鎮上最近大興土木，府裡的木料石料多到堆不下了。\n分一些給妳，拿去蓋房子、修設施吧，不用客氣。\n——桃源鎮鎮長 程硯之', items: { wood: 300, stone: 100 } },
+  /* 12-18 她：「傳說神話獲得更新訊息」→ 四季傳說一覽寄給每個存檔 */
+  { id: 'legend1218', all: true, title: '說書人的四季傳說', body: '聽說桃源鎮一年四季，各有兩樣傳說的東西出沒，每樣一年只現身一次：\n🌸 春｜龍門金鯉王（農場的河，晴天清晨）、梁祝雙蝶（後山，晴天傍晚）\n☀ 夏｜潭底青龍（後山瀑布潭，雨夜）、金蟬（後山，晴天正午）\n🍂 秋｜千年玄龜（農場的河，雨天）、促織大將軍（後山，晴天晚上）\n❄ 冬｜東海鯨王（海邊，晴天清晨）、冰魄鳳蝶（後山，下雪的白天）\n要多少釣技、什麼竿子網子，去河邊、瀑布潭、海邊的告示牌看「傳聞」就知道了。\n——說書人' }
 ];
 export const NEW_GAME_MAIL = SYSTEM_MAIL.filter((m) => !m.all).map((m) => m.id);
 export function deliverSystemMail(S: GameState) {
