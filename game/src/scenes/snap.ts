@@ -1,5 +1,5 @@
 /* 「📷 畫這一幕」（她 12-17 要做回來）：對話框右上的相機 → 最近幾句對話＋在場的人＋地點交給 AI 轉成畫面 → 她電腦畫一張。
-   一個人用玩家選的立繪畫風（預設 WAI），兩個人以上一律 Anima（WAI 多人會歪）。成人模式才可能畫親密內容；全員成年，不畫幼態、強迫。
+   一律用 Anima（12-18 她拿掉 WAI）。成人模式才可能畫親密內容；全員成年，不畫幼態、強迫。
    可以順便寫一句「想畫成什麼樣子」。畫好可以重畫、存到手機。伺服器在 scripts/draw.mjs（scene）。 */
 import type { GameState } from '../core/state';
 import type { Said } from '../ui/dialog';
@@ -12,7 +12,7 @@ import { h, sheet, toast } from '../ui/ui';
 
 interface Host { S: GameState; }
 const PLACE: Record<string, string> = { farm: 'farm field in the countryside', house: 'inside a cozy wooden farmhouse', town: 'ancient chinese town street', beach: 'seaside beach', mine: 'mountain cave', forest: 'forest' };
-const model = () => { try { return localStorage.getItem('farm_draw_model') === 'anima' ? 'anima' : 'wai'; } catch { return 'wai'; } };
+const model = () => 'anima';   /* 12-18 她拿掉 WAI：一個人也用 Anima */
 
 export function snap(g: Host, lines: Said[]) {
   const S = g.S, ids = [...new Set(lines.map((l) => l.id).filter((x): x is string => !!x && x !== 'me'))];

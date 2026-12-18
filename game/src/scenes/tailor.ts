@@ -1,7 +1,7 @@
 import { isMale } from '../core/gender';
 /* 裁縫台・自己設計（她 12-17：跟舊版一樣打字 → AI 轉提示詞 → 她電腦當場畫）。
    流程（她 12-17 定）：先畫立繪、不滿意可以重畫 → 就這張 → 用同一份提示畫 9 個 Q 版姿勢（分 3 次、每次一張三格）
-   → 哪一格不滿意就單獨重畫那一格 → 換上。立繪的畫風可以切 WAI（預設）／Anima（記在這台裝置）；Q 版三格一律用 Anima（WAI 畫不出三格）。
+   → 哪一格不滿意就單獨重畫那一格 → 換上。立繪和 Q 版三格都用 Anima（12-18 她拿掉 WAI）。
    伺服器在 scripts/draw.mjs；電腦沒開就說畫師休息中，外觀維持原樣。第一次免費，之後換上時用 1 匹萬能布料（重畫不扣）。
    成人模式打開時立繪可以畫成人內容；Q 版一律穿衣服；不畫未成年／幼態、強迫、真人（伺服器擋）。 */
 import type { GameState } from '../core/state';
@@ -13,9 +13,7 @@ type Strip = 'A' | 'B' | 'C';
 const STRIPS: Record<Strip, string[]> = { A: ['walk', 'show', 'crouch'], B: ['hoe', 'water', 'net'], C: ['fish', 'fish_up', 'fish_down'] };
 const POSE_ZH: Record<string, string> = { walk: '走路', show: '舉手歡呼', crouch: '蹲下', hoe: '鋤地', water: '澆水', net: '揮網', fish: '釣魚', fish_up: '釣魚（背面）', fish_down: '釣魚（正面）' };
 const OUT_H = 240;   /* 走路圖的高度；其他姿勢照同一個比例縮，拿竿子的就比較高 */
-const MKEY = 'farm_draw_model';
-const model = () => { try { return localStorage.getItem(MKEY) === 'anima' ? 'anima' : 'wai'; } catch { return 'wai'; } };   /* 預設 WAI（她 12-17 定） */
-const setModel = (m: string) => { try { localStorage.setItem(MKEY, m); } catch { /* 無痕模式存不了就算了 */ } };
+const model = () => 'anima';   /* 12-18 她：WAI 又慢又不照描述畫，拿掉，立繪和 Q 版都用 Anima */
 
 let busy = false;
 interface Cell { url: string; ch: number; }
@@ -149,10 +147,7 @@ export function tailor(g: Host) {
     return h('div', { class: 'merow' }, h('label', {}, k), inp, ...(chips.length ? [h('div', { class: 'mechips' }, ...chips)] : []));
   });
   if (!S.me?.fields && S.me?.text) ins['補充'].value = S.me.text.slice(0, 50);
-  const mb = (m: string, t: string) => { const b = h('button', { class: model() === m ? 'main' : '', 'data-m': m }, t);
-    b.onclick = () => { setModel(m); b.parentElement!.querySelectorAll('button').forEach((x) => { x.className = x.dataset.m === m ? 'main' : ''; }); }; return b; };
   const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...rows,
-    h('div', { class: 'chips' }, h('span', { class: 'pr' }, '立繪畫風：'), mb('wai', 'WAI'), mb('anima', 'Anima')),
     h('p', { class: 'pr' }, free ? '第一次免費。' : '換上時用 1 匹萬能布料（手上 ' + cloth + ' 匹）；重畫不扣。'),
     h('p', { class: 'pr' }, '立繪可以畫得性感，但不露點，會用頭髮、布料、蒸氣之類自然遮住；Q 版一律穿衣服。不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
