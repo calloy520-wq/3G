@@ -53,6 +53,10 @@ import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
 import { legendFx } from './scenes/legendfx';
 import * as T from './scenes/town';
+import * as OR from './scenes/orchard';
+import { harvestTree, treeAt, westHere } from './core/orchard';
+import { orchardProp } from './render/orchardArt';
+import { TREE_SPOTS, WEST_AT } from './data/orchard';
 import { tailor } from './scenes/tailor';
 import { DECOR } from './data/nature';
 import { TECH_PROPS } from './data/recipes';
@@ -179,7 +183,7 @@ export class Game implements SideHost {
     const M = this.M;
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return false;
     const t = M.tiles[y * M.w + x], d = this.debrisMap()[y * M.w + x];
-    if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y))) return false;
+    if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y) || this.westAt(x, y))) return false;
     if (M.id === 'farm' && this.farmBox(x, y)) return false;
     if (M.id === 'farm' && t === 'A') return !!this.S.spring;   /* 溫泉挖好了就能走進去泡（她 12-17） */
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
@@ -263,6 +267,7 @@ export class Game implements SideHost {
     const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
     if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => festToday(this.S) ? openFestival(this) : T.marketPanel(this)));
+    if (M.id === 'village' && this.westAt(x, y)) return this.goTo(adj(() => OR.westStall(this)));
     const st = M.id === 'village' ? this.stallAt(x, y) : null;
     if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
     const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
@@ -294,6 +299,7 @@ export class Game implements SideHost {
     if (t === 'I') return this.goTo(adj(() => { const r = mineVein(S, this.M, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); }));
     if (t === 'Y') return this.goTo(adj(() => { const r = pickHerb(S, this.M, k); this.anim('crouch', 450); toast(r.msg); this.updateHud(); }));
     if (t === 'P') return this.goTo(adj(() => this.pearTree()));
+    if (t === 'X' && M.id === 'farm') return this.goTo(adj(() => OR.treeTap(this, k, (a) => this.anim(a, 450))));
     if (t === 'B') return this.goTo(adj(() => bedPanel(this)));
     if (t === 'k') return this.goTo(adj(() => P.kitchen(this)));
     if (t === 'V') return this.goTo(adj(() => toast('🌸 桃花樹：花瓣一直往下飄')));
@@ -457,6 +463,7 @@ export class Game implements SideHost {
     const owner = OWNER[id];
     if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
     if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
+    if (id === 'cellar') return OR.cellarPanel(this);
     if (id === 'seed') return P.seedShop(this);
     if (id === 'ranch') return P.ranchShop(this);
     if (id === 'smith') return P.smithShop(this);
@@ -607,6 +614,7 @@ export class Game implements SideHost {
       if (p?.crop && (isRipe(p) || (!p.wet && S.water > 0))) out.push([x, y]);
       else if (p && p.till && !p.crop && seed && isField(x, y)) out.push([x, y]);   /* 她 12-17：翻好的空田也幫忙播種（沒翻的不動） */
     }
+    if (S.builds.orchard) for (const [x, y] of TREE_SPOTS) if (treeAt(S, y * this.M.w + x)?.fruit) out.push([x, y]);   /* 12-18 果園掛著果子的樹也順便收 */
     return out;
   }
   /* 水壺空了、但還有作物沒澆：一鍵農事會自己走去井邊裝水再回來（一次工作最多跑 8 趟） */
@@ -618,7 +626,7 @@ export class Game implements SideHost {
   doAuto() {
     if (this.job) { this.stopJob('停下來了'); return; }
     if (this.S.map !== 'farm') { toast('回到自家農場才能一鍵農事'); return; }
-    if (!this.autoTodo().length && !this.needRefill()) { toast('沒有要收成、播種、澆水的了（清雜物、翻土要自己點田；播種只種翻好的田）'); return; }
+    if (!this.autoTodo().length && !this.needRefill()) { toast('沒有要收成、播種、澆水、摘果子的了（清雜物、翻土要自己點田；播種只種翻好的田）'); return; }
     this.job = { done: 0, harvested: 0, sown: 0, watered: 0, refills: 0 };
     $('b-auto').textContent = '⏹ 停下';
     this.nextJob();
@@ -650,7 +658,9 @@ export class Game implements SideHost {
     const [x, y] = todo[0];
     this.goTo({ x, y, mode: 'near', run: () => {
       if (!this.job) return;
-      const k = y * this.M.w + x, p = this.S.plots[k], ripe = isRipe(p), empty = !p.crop;
+      const k = y * this.M.w + x;
+      if (treeAt(this.S, k)) { const n = harvestTree(this.S, k); this.job.harvested += n ? 1 : 0; this.anim('crouch', 300); this.updateHud(); setTimeout(() => this.nextJob(), 150); return; }
+      const p = this.S.plots[k], ripe = isRipe(p), empty = !p.crop;
       if (empty && !this.autoSeed()) { setTimeout(() => this.nextJob(), 0); return; }
       const w0 = this.S.water, r = actOn(this.S, x, y);
       if (!r.ok) { this.stopJob(r.msg || '做不下去了'); this.updateHud(); return; }
@@ -761,6 +771,7 @@ export class Game implements SideHost {
       ...(this.maps.village ? [{ text: '🗺 鎮上地圖（點店直接到門口）', onClick: () => { setTimeout(() => T.townMap(this, this.maps.village), 0); } }] : []),
       ...(S.map !== 'hill' ? [{ text: '⛰ 去後山', onClick: go({ to: 'hill', x: 1, y: 12, name: '後山' }) }] : []),
       ...(S.map !== 'beach' ? [{ text: '🌊 去海邊', onClick: go({ to: 'beach', x: 1, y: 11, name: '海邊' }) }] : []),
+      ...(S.builds.orchard ? [{ text: '🍇 果園・酒窖', onClick: go({ to: 'farm', x: 24, y: 34, name: '果園' }) }] : []),
       ...(this.maps.hill ? [{ text: '⛏ 礦坑入口', onClick: () => { this.stopJob(''); setTimeout(() => this.mineGate(), 0); } }] : []),
       { text: '不去了', cls: 'ghost' }
     ];
@@ -835,12 +846,14 @@ export class Game implements SideHost {
     if (M.id === 'barn') SC.pens = BARN_KINDS.map((k) => ({ ...BARN_PENS[k], label: PEN_NAME[k] + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '（還沒蓋）' : ''), off: !!KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] }));
     if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => hasFeed(S, a) && !ANIMALS[a.kind].nofeed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
+    if (M.id === 'farm' && S.builds.orchard) SC.dirt = TREE_SPOTS.map(([x, y]) => y * M.w + x).filter((k) => !treeAt(S, k));
     if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {
       const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
       else if (isMarket(S.day) && stallOpen(S)) { props.push({ img: 'props/t_cart.webp', x: FEST_AT.x, y: FEST_AT.y, sc: 2.3, w: 2, ic: '🛍' }); SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: '市集日・點我' }; }
       const fp = this.festPending(); if (fp) SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: fp.name + (fp.key === 'newyear' ? '・領紅包' : '・點我') };
+      if (westHere(S)) { props.push({ img: 'props/t_west.webp', x: WEST_AT.x, y: WEST_AT.y, sc: 2.4, w: 2, ic: '🐪' }); if (!SC.flag) SC.flag = { x: WEST_AT.x + 1, y: WEST_AT.y, t: '西域旅商' }; }
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
@@ -850,6 +863,7 @@ export class Game implements SideHost {
       if (S.mine.open && S.mine.ladder >= 0 && !S.mine.deb[S.mine.ladder] && !S.mine.dirt?.[S.mine.ladder]) props.push({ img: 'props/mine_ladder.webp', x: S.mine.ladder % W, y: Math.floor(S.mine.ladder / W), sc: 1, ic: '🪜', flat: true });
       if (S.mine.chest >= 0 && !S.mine.got) props.push({ img: 'props/i_chest.webp', x: S.mine.chest % W, y: Math.floor(S.mine.chest / W), sc: 1, ic: '📦' });
     }
+    if (M.id === 'farm' && S.builds.orchard) for (const [x, y] of TREE_SPOTS) { const tr = treeAt(S, y * M.w + x); if (tr) props.push(orchardProp(tr, S.day, x, y)); }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
@@ -869,6 +883,7 @@ export class Game implements SideHost {
     if (!stallOpen(this.S)) return null;
     return STALLS.find((s) => y === s.y && x >= s.x && x < s.x + (s.stall === 'candy' ? 1 : 2)) || null;
   }
+  westAt(x: number, y: number) { return westHere(this.S) && y === WEST_AT.y && (x === WEST_AT.x || x === WEST_AT.x + 1); }
   festAt(x: number, y: number) { return y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && (!!festToday(this.S) || (isMarket(this.S.day) && stallOpen(this.S))); }
   placing: string | null = null;
   /* 12-18 她要放之前先看得到：點一格先出半透明預覽（綠＝能放、紅＝不能放），再點同一格或按「放這裡」才放下；滑鼠移過去就預覽 */

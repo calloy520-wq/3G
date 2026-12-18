@@ -73,6 +73,7 @@ export const START = { x: 3, y: 5 };
 
 import { withBldAt, type MapData, type Warp } from './types';
 import { HOUSES } from '../data/nature';
+import { CELLAR, ORCHARD, ORCHARD_PATH_Y, TREE_SPOTS } from '../data/orchard';
 export { SOLID } from './types';
 export const idx = (x: number, y: number) => y * FW + x;
 
@@ -159,10 +160,18 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   else { set(20, 31, 'n'); signs[idx(20, 31)] = '南邊荒地：到桃源鎮公輸木匠鋪「開墾南田」，就多 12 塊田'; }
   for (const px of [26, 31, 36, 41, 47, 53, 57]) if (get(px, 30) === 'g') set(px, 30, 'y');
   for (y = 29; y <= FH - 2; y++) for (x = 23; x <= FW - 2; x++) if (get(x, y) === 'g' && r2() < 0.08) set(x, y, 't');
+  /* 12-18 果園（木匠鋪開墾）：雜樹清掉，北邊一條路從橋頭往東，3 排果樹位 X、西北角酒窖；沒開墾前立塊牌子 */
+  if (builds.orchard) {
+    for (y = ORCHARD.y0; y <= ORCHARD.y1; y++) for (x = ORCHARD.x0; x <= ORCHARD.x1; x++) if (get(x, y) === 't' || get(x, y) === 'y') set(x, y, 'g');
+    for (x = 22; x <= ORCHARD.x1; x++) set(x, ORCHARD_PATH_Y, 'p');
+    for (const [tx, ty] of TREE_SPOTS) set(tx, ty, 'X');
+    for (y = CELLAR.y; y < CELLAR.y + CELLAR.h; y++) for (x = CELLAR.x; x < CELLAR.x + CELLAR.w; x++) set(x, y, 'K');
+  } else { set(23, 30, 'n'); signs[idx(23, 30)] = '東南邊的雜樹林：到桃源鎮公輸木匠鋪「開墾果園」，就能種葡萄、蘋果這些果樹，還附一間釀酒的酒窖'; }
   const buildings = [
     { id: 'home', ...HO, label: '家', img: 'bld/home' + Math.max(1, Math.min(5, houseLv)) + '.webp', front: { x: HO.door.x, y: HO.door.y + 1 } },
     { id: 'coop', ...CO, label: '雞舍', img: 'bld/coop' + (CO === COOP ? '' : coopLvOf(builds)) + '.webp', front: { x: CO.door.x, y: CO.door.y + 1 } },
     { id: 'barn', ...BA, label: '大穀倉', img: 'bld/barn' + (BA === BARN ? '' : barnLvOf(builds)) + '.webp', front: { x: BA.door.x, y: BA.door.y + 1 } },
+    ...(builds.orchard ? [{ id: 'cellar', x: CELLAR.x, y: CELLAR.y, w: CELLAR.w, h: CELLAR.h, door: CELLAR.front, label: '酒窖', img: 'bld/cellar.webp', front: CELLAR.front }] : []),
     ...EAST_BLD.filter((E) => builds[E.id]).map((E) => ({ id: E.id, ...E.B, label: E.label, img: E.img, front: { x: E.B.door.x, y: E.B.door.y + 1 } }))
   ].map(({ door: _d, ...b }) => b);
   return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps, buildings, homes: [], bldAt: {}, outdoor: true });

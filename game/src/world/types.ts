@@ -16,7 +16,7 @@ export interface MapData {
 }
 /* 走不過去的格子 */
 export const SOLID = new Set(['t', 'y', 'P', 'w', 'f', 'H', 'K', 'n', 'L', 'o', 'r', 'Q', 'J',
-  'c', 'I', 'Y', 'Z', 'W', 'U', 'M', 'B', 'k', 'C', 'T', 'N', 'R', 'h', 'A', 'V']);   /* A 溫泉、V 桃樹 */
+  'c', 'I', 'Y', 'Z', 'W', 'U', 'M', 'B', 'k', 'C', 'T', 'N', 'R', 'h', 'A', 'V', 'X']);   /* A 溫泉、V 桃樹、X 果園的果樹位 */
 export const at = (M: MapData, x: number, y: number) => (x < 0 || y < 0 || x >= M.w || y >= M.h) ? 't' : M.tiles[y * M.w + x];
 export function withBldAt(M: MapData): MapData {
   for (const b of M.buildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) M.bldAt[y * M.w + x] = b.id;

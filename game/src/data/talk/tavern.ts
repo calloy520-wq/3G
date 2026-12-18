@@ -107,6 +107,6 @@ export const tavern: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['fish_mandarin', 'k_bowl'], like: ['eggplant', 'taro', 'berry'], hate: ['wool'] },
+  gifts: { love: ['fish_mandarin', 'k_bowl'], like: ['eggplant', 'taro', 'berry', 'wine_red', 'wine_west', 'wine_pear'], hate: ['wool'] },
   giftLines: { love: '哎呀，這個我可喜歡了。妳是不是偷偷跟誰打聽過我呀？', like: '給我的？呵，那我就不客氣了呢。', normal: '謝謝呀。坐，喝杯茶再走。', hate: '這個嘛……我就不收了呀。妳留著吧。' }
 };

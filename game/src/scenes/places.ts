@@ -1,3 +1,5 @@
+import { buySapling, seedSaplings } from '../core/orchard';
+import { FRUITS } from '../data/orchard';
 import { gx } from '../core/gender';
 import { timesCan } from '../core/workshop';
 import { built, buildFacility, canShip, collectTake, FACILITIES, LEAF_MAX, leafPut, shipPut, shipTake, shipValue, siloPut, SILO_MAX } from '../core/idle';
@@ -134,6 +136,9 @@ export function seedShop(g: Host) {
     }
     if (!g1.children.length) body.append(h('p', { class: 'pr' }, '冬天地凍，這季沒有種子可以賣。'));
     body.append(g1);
+    const saps = seedSaplings(S);   /* 12-18 開墾果園後：桃樹、柑橘樹苗 */
+    if (saps.length) { body.append(h('h3', {}, '果樹苗（種在果園）')); for (const f of saps) body.append(row(h('span', {}, icon('sap_' + f), itemName('sap_' + f)), moneyText(FRUITS[f].sap) + '・' + FRUITS[f].seasons.map((x) => '春夏秋冬'[x]).join('、') + '天結果・有 ' + (S.bag['sap_' + f] || 0),
+      btn('買 1', () => { if (!buySapling(S, f, 1)) toast('錢不夠'); g.updateHud(); redraw(); }, S.money < FRUITS[f].sap))); }
     decorRows(g, 'seed', body, redraw);
     buyBlock(g, 'seed', body, redraw);
   }, [{ text: '和青禾聊天', onClick: () => { setTimeout(() => g.talkTo('seed'), 0); } }]);
@@ -239,6 +244,7 @@ export function bed(g: Host) {
 /* 灶台：分類分頁（預設「做得出來」），材料不夠的排後面變灰；說明收在問號裡 */
 const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => boolean][] = [
   ['補品', '💪', (k) => !!HOME_DISHES[k].tonic],
+  ['果園與洋味', '🍷', (k) => ['redbeef', 'mulled', 'pepsteak', 'applepie', 'cherrycake', 'peachsoup', 'orangeduck', 'fruitplate'].includes(k)],
   ['甜品茶飲', '🍯', (k) => ['pearp', 'jam', 'htea', 'roastc', 'shuangpi', 'hcake', 'cococake'].includes(k)],
   ['飯麵點心', '🍚', (_k, n) => !!(n.rice || n.flour)],
   ['魚鮮海味', '🐟', (_k, n) => Object.keys(n).some((x) => x.startsWith('fish_') || ['crab', 'seaweed', 'lobster', 'shrimp'].includes(x))],
@@ -386,6 +392,6 @@ export function facilityRows(g: Host, body: HTMLElement, redraw: () => void) {
     if (built(S, k)) { body.append(qrow(F.ic + ' ' + F.name + '（蓋好了）', '', F.desc)); continue; }
     if (F.need && !built(S, F.need)) { body.append(qrow(F.ic + ' ' + F.name, '', '先蓋好「' + FACILITIES[F.need].name + '」才能蓋。' + F.desc)); continue; }
     body.append(qrow(F.ic + ' ' + F.name, '木料 ' + (S.bag.wood || 0) + '／' + F.wood + '・石料 ' + (S.bag.stone || 0) + '／' + F.stone + (F.ore ? '・' + GOODS[F.ore].name + ' ' + (S.bag[F.ore] || 0) + '／' + F.oreN : '') + '・' + moneyText(F.money), F.desc,
-      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
+      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' ? '酒窖擴建好了，現在有 12 個酒桶。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
   }
 }

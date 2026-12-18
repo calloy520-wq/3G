@@ -244,7 +244,37 @@ export const GOODS: Record<string, Good> = {
   relic_slips: { name: '竹簡兵書', sell: 2500, kind: 'relic' },
   relic_sword: { name: '鏽古劍', sell: 3200, kind: 'relic' },
   relic_ding: { name: '青銅小鼎', sell: 4500, kind: 'relic' },
-  relic_tiger: { name: '錯金虎符', sell: 6500, kind: 'relic' }
+  relic_tiger: { name: '錯金虎符', sell: 6500, kind: 'relic' },
+  /* 12-18 果園、釀酒、西域旅商（data/orchard.ts） */
+  cherry: { name: '櫻桃', sell: 80, kind: 'crop' },
+  peach: { name: '水蜜桃', sell: 90, kind: 'crop' },
+  grape: { name: '葡萄', sell: 70, kind: 'crop' },
+  apple: { name: '蘋果', sell: 90, kind: 'crop' },
+  orange: { name: '柑橘', sell: 100, kind: 'crop' },
+  sap_cherry: { name: '櫻桃樹苗', sell: 400, kind: 'mat' },
+  sap_peach: { name: '桃樹苗', sell: 350, kind: 'mat' },
+  sap_grape: { name: '葡萄藤苗', sell: 500, kind: 'mat' },
+  sap_apple: { name: '蘋果樹苗', sell: 400, kind: 'mat' },
+  sap_orange: { name: '柑橘樹苗', sell: 400, kind: 'mat' },
+  wine_red: { name: '紅葡萄酒', sell: 650, kind: 'drink', stam: 30 },
+  wine_apple: { name: '蘋果酒', sell: 560, kind: 'drink', stam: 25 },
+  wine_cherry: { name: '櫻桃酒', sell: 520, kind: 'drink', stam: 25 },
+  wine_peach: { name: '蜜桃酒', sell: 560, kind: 'drink', stam: 25 },
+  wine_orange: { name: '柑橘酒', sell: 600, kind: 'drink', stam: 25 },
+  wine_pear: { name: '梨子酒', sell: 380, kind: 'drink', stam: 20 },
+  wine_rice: { name: '米酒', sell: 420, kind: 'drink', stam: 20 },
+  wine_mead: { name: '蜂蜜酒', sell: 400, kind: 'drink', stam: 25 },
+  wine_west: { name: '西域葡萄美酒', sell: 900, kind: 'drink', stam: 30 },
+  pepper: { name: '胡椒', sell: 60, kind: 'forage' },
+  cheese: { name: '乳酪', sell: 110, kind: 'animal' },
+  h_redbeef: { name: '紅酒燉牛肉', sell: 1500, kind: 'dish', stam: 95 },
+  h_mulled: { name: '熱紅酒', sell: 1100, kind: 'dish', stam: 50 },
+  h_pepsteak: { name: '黑胡椒牛排', sell: 560, kind: 'dish', stam: 75 },
+  h_applepie: { name: '蘋果派', sell: 450, kind: 'dish', stam: 55 },
+  h_cherrycake: { name: '櫻桃乳酪蛋糕', sell: 700, kind: 'dish', stam: 60 },
+  h_peachsoup: { name: '蜜桃甜湯', sell: 380, kind: 'dish', stam: 40 },
+  h_orangeduck: { name: '橙香烤鴨', sell: 620, kind: 'dish', stam: 75 },
+  h_fruitplate: { name: '鮮果拼盤', sell: 420, kind: 'dish', stam: 45 }
 };
 /* 沒有圖示時用的表情符號 */
 export const EMOJI: Record<string, string> = {
@@ -459,7 +489,12 @@ export const EMOJI: Record<string, string> = {
   fish_blind: '🐟',
   fish_whitecrab: '🦀',
   fish_glow: '🐟',
-  fish_ancient: '🐟'
+  fish_ancient: '🐟',
+  cherry: '🍒', peach: '🍑', grape: '🍇', apple: '🍎', orange: '🍊',
+  sap_cherry: '🌱', sap_peach: '🌱', sap_grape: '🌱', sap_apple: '🌱', sap_orange: '🌱',
+  wine_red: '🍷', wine_apple: '🍶', wine_cherry: '🍶', wine_peach: '🍶', wine_orange: '🍶', wine_pear: '🍶', wine_rice: '🍶', wine_mead: '🍯', wine_west: '🍷',
+  pepper: '🧂', cheese: '🧀',
+  h_redbeef: '🍲', h_mulled: '🍷', h_pepsteak: '🥩', h_applepie: '🥧', h_cherrycake: '🍰', h_peachsoup: '🍑', h_orangeduck: '🦆', h_fruitplate: '🍇'
 };
 /* 物品哪裡拿得到（圖鑑、說明用） */
 export const FROM: Record<string, string> = {
@@ -563,5 +598,11 @@ export const FROM: Record<string, string> = {
   relic_slips: '後山礦坑第 4 層以下',
   relic_sword: '後山礦坑第 5 層（很少）',
   relic_ding: '後山礦坑第 5 層（很少）',
-  relic_tiger: '後山礦坑第 5 層（極少，挖鬆土才有）'
+  relic_tiger: '後山礦坑第 5 層（極少，挖鬆土才有）',
+  cherry: '果園的櫻桃樹（春天）', peach: '果園的桃樹（夏天）', grape: '果園的葡萄架（夏秋）', apple: '果園的蘋果樹（秋天）', orange: '果園的柑橘樹（冬天）',
+  sap_cherry: '西域旅商（每 5 天來廣場待兩天）', sap_grape: '西域旅商（每 5 天來廣場待兩天）', sap_apple: '西域旅商（每 5 天來廣場待兩天）',
+  sap_peach: '青禾種子鋪（開墾果園後）', sap_orange: '青禾種子鋪（開墾果園後）',
+  wine_red: '酒窖：葡萄 5 釀 6 天', wine_apple: '酒窖：蘋果 4 釀 4 天', wine_cherry: '酒窖：櫻桃 4 釀 4 天', wine_peach: '酒窖：水蜜桃 4 釀 4 天', wine_orange: '酒窖：柑橘 4 釀 4 天',
+  wine_pear: '酒窖：梨子 4 釀 4 天', wine_rice: '酒窖：稻米 4 釀 3 天', wine_mead: '酒窖：蜂蜜 2 釀 5 天', wine_west: '西域旅商',
+  pepper: '西域旅商', cheese: '西域旅商'
 };
