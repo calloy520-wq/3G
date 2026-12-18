@@ -299,7 +299,7 @@ export function lot(g: Host, id: string) {
       h('p', { class: 'pr' }, '薄利多銷：客人多、利潤薄。高檔路線：客人少、一件賺很多。現在：' + SHOP_PRICE[sh.price].name + '。'));
     const mgrs = Object.keys(S.npc).filter((k) => canMgr(S, k));
     body.append(h('h3', {}, '掌櫃'), h('p', { class: 'pr' }, sh.mgr ? nm(sh.mgr) + '在顧店（客人 ×' + mgrBonus(sh) + '）' : '沒人顧店。同伴可以當掌櫃，客人變多（擅長的店 ×1.6）。'));
-    if (mgrs.length) body.append(h('div', { class: 'row2' }, ...mgrs.map((m) => btn(nm(m) + ((SHOP_FAN[m] || []).includes(sh.type) ? '★' : ''), () => { if (!setMgr(S, id, m)) toast(nm(m) + '已經在顧別間店了'); g.save(); redraw(); }, sh.mgr === m || isMgr(S, m))),
+    if (mgrs.length) body.append(h('div', { class: 'row2' }, ...mgrs.map((m) => btn(nm(m) + ((SHOP_FAN[m] || []).includes(sh.type) ? '★' : ''), () => { const from = isMgr(S, m); setMgr(S, id, m); if (from) toast(nm(m) + '從別間店調過來顧了'); g.save(); redraw(); }, sh.mgr === m)),
       ...(sh.mgr ? [btn('不用掌櫃', () => { setMgr(S, id, ''); g.save(); redraw(); })] : [])));
     else body.append(h('p', { class: 'pr' }, '還沒有同伴。'));
     body.append(btn('改店種', () => { closeSheet(); setTimeout(() => pickType(g, id), 0); }));

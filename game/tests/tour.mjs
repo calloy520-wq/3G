@@ -107,9 +107,10 @@ async function session(male, design) {
   await page.screenshot({ path: 'test-results/tour-f-family.png' });
   const fam = await page.locator('#sheet').innerText();
   ok(fam.includes('燕長纓'), '家人與同伴列出同伴');
-  await page.locator('#sheet button', { hasText: '安排' }).first().click(); await page.waitForTimeout(300);
+  await page.locator('#sheet .row3 button.main').first().click(); await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/tour-f-bond.png' });
-  await page.locator('#sheet button', { hasText: '去釣魚' }).click(); await page.waitForTimeout(300);
+  await page.locator('#sheet .modes button', { hasText: '去釣魚' }).click(); await page.waitForTimeout(300);
+  ok((await page.locator('#sheet h2').textContent()).includes('家人與同伴'), '指派完留在家人與同伴，可以接著排下一位');
   const who = await G(() => Object.entries(window.__farm.S.npc).filter(([, n]) => n.work === 'fish').map(([k]) => k));
   ok(who.length === 1, '按「去釣魚」有記下來：' + who);
   await G(() => { window.__farm.S.npc.cuiwei.work = 'bug'; document.getElementById('sheet').hidden = true; });

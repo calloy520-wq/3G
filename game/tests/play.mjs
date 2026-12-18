@@ -326,9 +326,13 @@ await shot('19-crew');
 await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: '💞 家人與同伴' }).click();
 await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('家人與同伴'));
 ok((await page.locator('#sheet .body').textContent()).includes('大家現在在哪'), '家人與同伴列出大家現在在哪'); await shot('20a-where');
-await page.getByRole('button', { name: '安排' }).first().click(); await page.waitForTimeout(200);
-ok((await page.locator('#sheet h2').textContent()).includes('燕長纓'), '家人與同伴 → 安排工作打開關係面板');
+await page.getByRole('button', { name: '💞 詳情' }).first().click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet h2').textContent()).includes('燕長纓'), '家人與同伴 → 詳情打開關係面板');
 await shot('20-bond');
+await page.getByRole('button', { name: '← 上一頁' }).click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet h2').textContent()).includes('家人與同伴'), '關係面板按上一頁回到家人與同伴');
+await page.getByRole('button', { name: '← 上一頁' }).click(); await page.waitForTimeout(200);
+ok((await page.locator('#sheet h2').textContent()) === '選單', '家人與同伴按上一頁回到選單');
 /* 牽手心願：晚上牽著燕長纓到田邊，上方條會亮，點了看心願 */
 await closeAll();
 await G(() => { const f = window.__farm, S = f.S; S.day = 5; S.minutes = 20 * 60; f.afterTalk(); f.toggleHand('hongling'); S.x = 10; S.y = 12; f.A.fx = 10; f.A.fy = 12; f.hudCache = ''; });
