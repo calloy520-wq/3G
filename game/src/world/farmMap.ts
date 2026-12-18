@@ -80,7 +80,7 @@ export const idx = (x: number, y: number) => y * FW + x;
 export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv = 0): MapData {
   const HO = houseRect(houseLv), CO = coopRect(coopLvOf(builds)), BA = barnRect(barnLvOf(builds));
   const t: string[] = new Array(FW * FH).fill('g');
-  const signs: Record<number, string> = {}, warps: Record<number, Warp> = {};
+  const signs: Record<number, string> = {}, warps: Record<number, Warp> = {}, posts: Record<number, string[]> = {};
   const set = (x: number, y: number, v: string) => { t[idx(x, y)] = v; };
   const get = (x: number, y: number) => t[idx(x, y)];
   let x: number, y: number;
@@ -167,7 +167,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     for (const [tx, ty] of TREE_SPOTS) set(tx, ty, 'X');
     for (const bx of ORCHARD_BRIDGES) for (const xx of [bx, bx + 1]) for (y = BRIDGE_Y0; y <= ORCHARD_PATH_Y; y++) set(xx, y, y === 27 || y === 28 ? 'b' : 'p');
     for (y = CELLAR.y; y < CELLAR.y + CELLAR.h; y++) for (x = CELLAR.x; x < CELLAR.x + CELLAR.w; x++) set(x, y, 'K');
-    set(ORCHARD_SIGN.x, ORCHARD_SIGN.y, 'n'); signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = '@orchard';   /* 12-18 果園立牌（scenes/guidesign.ts） */
+    set(ORCHARD_SIGN.x, ORCHARD_SIGN.y, 'n'); signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = '@orchard'; posts[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = ['📋 果園說明（點我）'];   /* 12-18 果園立牌（scenes/guidesign.ts） */
     if (builds.greenhouse) for (y = GREENHOUSE.y; y < GREENHOUSE.y + GREENHOUSE.h; y++) for (x = GREENHOUSE.x; x < GREENHOUSE.x + GREENHOUSE.w; x++) set(x, y, 'K');
   } else { set(23, 30, 'n'); signs[idx(23, 30)] = '東南邊的雜樹林：到桃源鎮公輸木匠鋪「開墾果園」，就能種葡萄、蘋果這些果樹，還附一間釀酒的酒窖'; }
   const buildings = [
@@ -178,7 +178,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     ...(builds.orchard && builds.greenhouse ? [{ id: 'greenhouse', x: GREENHOUSE.x, y: GREENHOUSE.y, w: GREENHOUSE.w, h: GREENHOUSE.h, door: GREENHOUSE.front, label: '溫室', img: 'bld/greenhouse.webp', front: GREENHOUSE.front }] : []),
     ...EAST_BLD.filter((E) => builds[E.id]).map((E) => ({ id: E.id, ...E.B, label: E.label, img: E.img, front: { x: E.B.door.x, y: E.B.door.y + 1 } }))
   ].map(({ door: _d, ...b }) => b);
-  return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps, buildings, homes: [], bldAt: {}, outdoor: true });
+  return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, posts, warps, buildings, homes: [], bldAt: {}, outdoor: true });
 }
 
 /* 田分成 12 塊固定的 3×3（她 12-15），塊和塊中間是走道，不能翻土 */
