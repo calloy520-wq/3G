@@ -3,12 +3,12 @@ import { heroOf, POSES } from './data/looks';
 import { CROPS, type CropId } from './data/crops';
 import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
-import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME } from './data/nature';
+import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME, TOOL_TIER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { animalSound, coopLv, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
-import { castLine, netR } from './core/craft';
+import { castLine, legendGot, netR } from './core/craft';
 import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
@@ -47,7 +47,7 @@ function cgMedia(still0: string, video0?: string): HTMLElement {
 import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
-import { animalAt, animalSprites, holdAnimal, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
+import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
 import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
 import * as T from './scenes/town';
@@ -370,12 +370,28 @@ export class Game implements SideHost {
     /* 她 12-17：水只有水井能裝；河、池塘是釣魚的地方 */
     toast('這裡可以釣魚（要有釣竿）。澆水壺請到水井裝水');
   }
+  /* 12-18 鯨王：把人沿著海灘拖著跑一段（橫向找最遠走得到的格子，最多 9 格） */
+  towUntil = 0;
+  tow() {
+    const S = this.S, dir = S.x < this.M.w / 2 ? 1 : -1, path: [number, number][] = [];
+    for (let i = 1; i <= 9 && this.walkable(S.x + dir * i, S.y); i++) path.push([S.x + dir * i, S.y]);
+    if (!path.length) return;
+    this.route = path; this.goal = null; this.towUntil = performance.now() + 2500;
+  }
   swingNet(x: number, y: number) {
     if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }
     this.S.energy--; this.anim('net', 300);
     const b = bugNear(x + 0.5, y + 0.5, netR(this.S));
-    if (b && catchBug(b)) { this.S.bag[b.k] = (this.S.bag[b.k] || 0) + 1; addStat(this.S, 'bugs'); this.A.show = { k: b.k, t0: performance.now() + 250, until: performance.now() + 1900 }; toast('抓到' + GOODS[b.k].name + '！'); }
-    else toast(b ? '差一點！飛走了' : '網子揮空了');
+    const d = b ? bugDef(b.k) : undefined, nl = Math.max(1, toolLv(this.S, 'net'));
+    if (b && d?.net && nl < d.net) toast('網子太小，罩不住牠！要把捕蟲網升到' + TOOL_TIER[d.net] + '級');
+    else if (b && catchBug(b, nl)) {
+      const k = d?.legend ? d.legend.drop : b.k;
+      this.S.bag[k] = (this.S.bag[k] || 0) + 1; addStat(this.S, 'bugs'); this.A.show = { k, t0: performance.now() + 250, until: performance.now() + 1900 };
+      if (d?.legend) { legendGot(this.S, b.k); banner(d.legend.got + '（得到' + GOODS[k].name + '，' + GOODS[k].sell + ' 文）'); }
+      else if (GOODS[k].sell >= 300) banner('✨ 抓到' + GOODS[k].name + '了！（' + GOODS[k].sell + ' 文）');
+      else toast('抓到' + GOODS[k].name + '！');
+    }
+    else toast(b ? (d?.legend ? '差一點！' + d.legend.name + '一閃就溜了……' : '差一點！飛走了') : '網子揮空了');
     this.updateHud();
   }
   pearTree() {
@@ -1025,7 +1041,7 @@ export class Game implements SideHost {
       if (!this.walkable(nx, ny)) { this.route = []; this.goal = null; A.moving = false; }
       else {
         this.face(nx, ny);
-        const dx = nx - A.fx, dy = ny - A.fy, dist = Math.hypot(dx, dy), stepLen = SPEED * dt / 1000;
+        const dx = nx - A.fx, dy = ny - A.fy, dist = Math.hypot(dx, dy), stepLen = SPEED * dt / 1000 * (this.towUntil > performance.now() ? 3 : 1);
         A.moving = true;
         if (dist <= stepLen) { const fromExit = this.isExit(S.x, S.y); A.fx = nx; A.fy = ny; S.x = nx; S.y = ny; this.route.shift(); if (!this.route.length) { A.moving = false; if (!this.goal && !fromExit && this.isExit(nx, ny)) { this.warp(this.M.warps[ny * this.M.w + nx]); return; } this.arrive(); } }
         else { A.fx += dx / dist * stepLen; A.fy += dy / dist * stepLen; }
@@ -1041,7 +1057,7 @@ export class Game implements SideHost {
     const fr = stepFishing(S, sec);
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
-      else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
+      else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); if (fr.k === 'leg_whale') this.tow(); }
       this.updateHud();
     }
     { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const gain = soakOnce(S), hd = handIds(S), got = soakWith(S, hd); if (gain > 0 || got.length) { this.save(); this.updateHud(); } toast('♨ 泡進溫泉了，' + (gain > 0 ? '體力 +' + gain : gain < 0 ? '今天已經泡過，體力明天再回' : '體力是滿的，今天的次數先留著') + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaInvitable(S).length ? '。點池子可以叫家人朋友一起泡' : ''), 3500); } else this.spaWith = []; } }

@@ -1,5 +1,5 @@
 import { NEW_GAME_MAIL, deliverSystemMail } from './mail';
-import { MINE_MAX, type MineState } from './mine';
+import { MINE_MAX, MH, MW, RIVER_Y, type MineState } from './mine';
 import type { CropId } from '../data/crops';
 import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
@@ -92,7 +92,8 @@ export interface GameState {
   limit?: { day: number; got: Record<string, number> };   /* 今天限量的東西買過沒（市集稀有貨、醫館人參） */
   barter?: { day: number; n: number[] };   /* 廣場以物易物：今天每張單換了幾次 */
   me?: { text: string; fields?: Record<string, string>; tags?: { look: string; outfit: string; body: string }; zh?: string; hero: string; chibi: string; poses?: Record<string, string>; on: boolean; made: number };   /* 自訂外觀（裁縫台當場畫的立繪＋Q 版，dataURL；12-17） */
-  dex?: Record<string, 1>;              /* 圖鑑：拿過的東西 */
+  dex?: Record<string, 1>;
+  legendYear?: Record<string, number>;   /* 12-18 傳說神獸／傳說蟲：哪一年拿過（每年最多一次） */              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };
 }
 
@@ -184,6 +185,14 @@ export function migrate(raw: unknown): GameState {
     if (S.map === 'mine' && S.mine.floor > MINE_MAX) { S.map = 'hill'; S.x = 2; S.y = 2; }
     S.mine.best = Math.min(S.mine.best, MINE_MAX); S.mine.floor = Math.min(S.mine.floor, MINE_MAX);
     S.mine.deb = {}; S.mine.dirt = {}; S.mine.open = false; S.mine.got = false; S.mine.chest = -1;   /* 那層的石頭位置是舊地圖的，清掉；下次進來重新長 */
+  }
+  /* 第 5 層地下暗河（12-18）：水上的石頭、鬆土、寶箱拿掉；人站在水上就送回這層洞口 */
+  if (S.mine?.floor === MINE_MAX) {
+    const wet = (k: number) => Math.floor(k / MW) >= RIVER_Y && Math.floor(k / MW) < MH - 1;
+    for (const k of Object.keys(S.mine.deb || {})) if (wet(+k)) delete S.mine.deb[+k];
+    for (const k of Object.keys(S.mine.dirt || {})) if (wet(+k)) delete S.mine.dirt![+k];
+    if (wet(S.mine.chest)) S.mine.chest = -1;
+    if (S.map === 'mine' && S.y >= RIVER_Y) { S.x = 1; S.y = 2; }
   }
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
