@@ -1,5 +1,6 @@
 import { NEW_GAME_MAIL, deliverSystemMail } from './mail';
-import { MINE_MAX, MH, MW, RIVER_Y, type MineState } from './mine';
+import { LAKE_SIGN, SEA_SIGN } from '../world/wildMaps';
+import { CAVE_SIGN, MINE_MAX, MH, MW, RIVER_Y, type MineState } from './mine';
 import type { CropId } from '../data/crops';
 import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
@@ -188,12 +189,15 @@ export function migrate(raw: unknown): GameState {
   }
   /* 第 5 層地下暗河（12-18）：水上的石頭、鬆土、寶箱拿掉；人站在水上就送回這層洞口 */
   if (S.mine?.floor === MINE_MAX) {
-    const wet = (k: number) => Math.floor(k / MW) >= RIVER_Y && Math.floor(k / MW) < MH - 1;
+    const wet = (k: number) => (Math.floor(k / MW) >= RIVER_Y && Math.floor(k / MW) < MH - 1) || k === CAVE_SIGN.y * MW + CAVE_SIGN.x;
     for (const k of Object.keys(S.mine.deb || {})) if (wet(+k)) delete S.mine.deb[+k];
     for (const k of Object.keys(S.mine.dirt || {})) if (wet(+k)) delete S.mine.dirt![+k];
     if (wet(S.mine.chest)) S.mine.chest = -1;
-    if (S.map === 'mine' && S.y >= RIVER_Y) { S.x = 1; S.y = 2; }
+    if (S.map === 'mine' && (S.y >= RIVER_Y || (S.x === CAVE_SIGN.x && S.y === CAVE_SIGN.y))) { S.x = 1; S.y = 2; }
   }
+  /* 12-18 潭邊、海邊多了釣魚告示牌：當天剛好落在那格的雜物、撿拾物拿掉 */
+  if (S.hill?.deb) delete S.hill.deb[LAKE_SIGN.y * 34 + LAKE_SIGN.x];
+  if (S.beach?.finds) delete S.beach.finds[SEA_SIGN.y * 36 + SEA_SIGN.x];
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
   return S;

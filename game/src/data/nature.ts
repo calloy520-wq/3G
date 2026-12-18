@@ -1,7 +1,7 @@
 /* 由舊版 Farm.html 原樣搬過來的資料（2026-12-15）。數值照舊，要調再改這裡。 */
 /* 12-18 魚蟲擴充：wx＝只在這種天氣、rain＝雨天權重倍數、hours＝幾點到幾點（6～26，過午夜算 24 以上）。
    boss＝傳說神獸（青龍、鯨王、玄龜）：不進一般抽籤，條件全對時每次上鉤有 bite 機率是牠；每年最多一次，自動釣拉不上來；拉上來給 drop */
-export interface FishDef { k: string; seasons: number[]; w: number; diff: number; lv?: number; legend?: boolean; duck?: boolean; at?: Water[]; rod?: number; wx?: Weather; rain?: number; hours?: [number, number]; boss?: { name: string; drop: string; rod: number; need?: string; bite: number; omen: string; got: string }; }
+export interface FishDef { k: string; seasons: number[]; w: number; diff: number; lv?: number; legend?: boolean; duck?: boolean; at?: Water[]; rod?: number; wx?: Weather; rain?: number; hours?: [number, number]; boss?: { name: string; drop: string; rod: number; need?: string; bite: number; omen: string; got: string; rumor: string }; }
 export type Water = 'river' | 'lake' | 'sea' | 'cave';
 import type { Weather } from '../core/calendar';
 /* 淡水魚：at＝在哪釣得到（她 12-17 定：農場的河、後山的潭各有各的魚，海邊另一份 SEA_FISH）。潭裡魚種少，錦鯉、龍鬚鯉權重減半，機率才跟以前一樣稀有 */
@@ -32,8 +32,8 @@ export const FISH: FishDef[] = [
   { k: 'fish_whitecrab', seasons: [ 0, 1, 2, 3 ], w: 10, diff: 1.4, lv: 4, at: [ 'cave' ] },
   { k: 'fish_glow', seasons: [ 0, 1, 2, 3 ], w: 3.5, diff: 1.75, lv: 6, at: [ 'cave' ] },
   { k: 'fish_ancient', seasons: [ 0, 1, 2, 3 ], w: 0.6, diff: 2.1, lv: 8, rod: 3, at: [ 'cave' ] },
-  { k: 'leg_turtle', seasons: [ 2 ], w: 0, diff: 2.3, lv: 9, wx: 'rain', at: [ 'river' ], boss: { name: '千年玄龜', drop: 'turtle_shell', rod: 3, bite: 0.05, omen: '🐢 下雨了。農場的河面上，好像有塊大石頭在慢慢移動……', got: '🐢 千年玄龜慢吞吞爬上岸，看了妳好久好久，留下一片玄龜甲，又慢慢游走了。' } },
-  { k: 'leg_dragon', seasons: [ 1 ], w: 0, diff: 2.5, lv: 10, wx: 'rain', hours: [ 19, 26 ], at: [ 'lake' ], boss: { name: '潭底青龍', drop: 'dragon_scale', rod: 4, need: 'fish_dragon', bite: 0.06, omen: '🐉 後山傳來悶雷般的龍吟……今晚的瀑布潭，好像不太平靜。', got: '🐉 潭水炸開——一條青龍竄出水面！牠甩了妳一身水，長嘯一聲飛回雲裡，只留下一片閃著青光的龍鱗。' } }
+  { k: 'leg_turtle', seasons: [ 2 ], w: 0, diff: 2.3, lv: 9, wx: 'rain', at: [ 'river' ], boss: { name: '千年玄龜', drop: 'turtle_shell', rod: 3, bite: 0.05, rumor: '聽村裡的老人說，秋天下雨的日子，河裡有隻活了上千年的玄龜會浮上來透氣。釣技要有九成火候（9 級），竿子至少得是鐵的，不然牠一扯就斷。', omen: '🐢 下雨了。農場的河面上，好像有塊大石頭在慢慢移動……', got: '🐢 千年玄龜慢吞吞爬上岸，看了妳好久好久，留下一片玄龜甲，又慢慢游走了。' } },
+  { k: 'leg_dragon', seasons: [ 1 ], w: 0, diff: 2.5, lv: 10, wx: 'rain', hours: [ 19, 26 ], at: [ 'lake' ], boss: { name: '潭底青龍', drop: 'dragon_scale', rod: 4, need: 'fish_dragon', bite: 0.06, rumor: '傳聞夏天下大雨的夜裡（晚上 7 點後），瀑布潭底會傳出龍吟。只有釣技登峰造極（10 級）、握著玉竿、而且先從潭裡釣起過龍鬚鯉的人，才可能把牠引上來。', omen: '🐉 後山傳來悶雷般的龍吟……今晚的瀑布潭，好像不太平靜。', got: '🐉 潭水炸開——一條青龍竄出水面！牠甩了妳一身水，長嘯一聲飛回雲裡，只留下一片閃著青光的龍鱗。' } }
 ];
 export const SEA_FISH: FishDef[] = [ { k: 'fish_croaker', seasons: [ 0, 1, 2, 3 ], w: 40, diff: 0.75 }, { k: 'fish_hairtail', seasons: [ 2, 3 ], w: 25, diff: 1 }, { k: 'fish_bream', seasons: [ 0, 1 ], w: 14, diff: 1.3 }, { k: 'squid', seasons: [ 1, 2 ], w: 14, diff: 1.2 }, { k: 'shrimp', seasons: [ 0, 1, 2, 3 ], w: 18, diff: 0.6 }, { k: 'lobster', seasons: [ 0, 1, 2, 3 ], w: 1.2, diff: 2, lv: 5 },
   { k: 'fish_mackerel', seasons: [ 0, 2 ], w: 30, diff: 0.7 },
@@ -42,11 +42,11 @@ export const SEA_FISH: FishDef[] = [ { k: 'fish_croaker', seasons: [ 0, 1, 2, 3 
   { k: 'fish_ray', seasons: [ 1, 2 ], w: 2.5, diff: 1.6, lv: 5 },
   { k: 'fish_tuna', seasons: [ 3 ], w: 1.2, diff: 1.9, lv: 7 },
   { k: 'fish_shark', seasons: [ 1 ], w: 0.6, diff: 2.1, lv: 8 },
-  { k: 'leg_whale', seasons: [ 3 ], w: 0, diff: 2.6, lv: 10, wx: 'sun', hours: [ 6, 9 ], boss: { name: '東海鯨王', drop: 'ambergris', rod: 4, bite: 0.06, omen: '🐋 一大早，海面上遠遠噴起一道好高的水柱！', got: '🐋 竿子一沉——妳整個人被拖著跑了半個海灘！海面翻起一座小山，是鯨王！牠甩甩尾巴潛回深海，浪頭上漂來一塊龍涎香。' } } ];
+  { k: 'leg_whale', seasons: [ 3 ], w: 0, diff: 2.6, lv: 10, wx: 'sun', hours: [ 6, 9 ], boss: { name: '東海鯨王', drop: 'ambergris', rod: 4, bite: 0.06, rumor: '漁夫們都在傳：冬天放晴的清晨（6～9 點），東海鯨王會游到近海換氣。據說要釣技 10 級、玉竿才撐得住……就算撐住了，也會被拖著跑。', omen: '🐋 一大早，海面上遠遠噴起一道好高的水柱！', got: '🐋 竿子一沉——妳整個人被拖著跑了半個海灘！海面翻起一座小山，是鯨王！牠甩甩尾巴潛回深海，浪頭上漂來一塊龍涎香。' } } ];
 /* 蟲（12-18 擴充）：at＝在哪個地圖出現、hours＝幾點到幾點、wx＝天氣、w＝權重、odds＝一網抓到的機率（越稀有越會逃）、net＝捕蟲網要幾級。
    legend＝傳說（每年一次，抓到給 drop）、glow＝晚上會發光 */
 export type BugAt = 'farm' | 'hill' | 'beach';
-export interface BugDef { k: string; seasons: number[]; at: BugAt[]; hours: [number, number]; wx?: Weather; w: number; odds: number; net?: number; legend?: { name: string; drop: string; got: string; omen: string }; glow?: boolean; }
+export interface BugDef { k: string; seasons: number[]; at: BugAt[]; hours: [number, number]; wx?: Weather; w: number; odds: number; net?: number; legend?: { name: string; drop: string; got: string; omen: string; rumor: string }; glow?: boolean; }
 const DAY: [number, number] = [ 6, 18 ], NIGHT: [number, number] = [ 19, 26 ];
 export const BUGS: BugDef[] = [
   { k: 'bug_butterfly', seasons: [ 0, 1 ], at: [ 'farm', 'hill' ], hours: DAY, w: 10, odds: 0.85 },
@@ -69,8 +69,8 @@ export const BUGS: BugDef[] = [
   { k: 'bug_hermit', seasons: [ 0, 1, 2, 3 ], at: [ 'beach' ], hours: DAY, w: 8, odds: 0.8 },
   { k: 'bug_fiddler', seasons: [ 1, 2 ], at: [ 'beach' ], hours: DAY, w: 6, odds: 0.75 },
   { k: 'bug_seafirefly', seasons: [ 1, 2 ], at: [ 'beach' ], hours: NIGHT, w: 2.5, odds: 0.65, glow: true },
-  { k: 'bug_goldcicada', seasons: [ 1 ], at: [ 'hill' ], hours: [ 11, 14 ], wx: 'sun', w: 0.15, odds: 0.3, net: 4, glow: true, legend: { name: '金蟬', drop: 'cicada_shell', got: '✨ 網子罩住了金光——金蟬脫殼！牠溜了，網裡只剩一副金燦燦的蟬殼。', omen: '✨ 今天好熱。後山的蟬叫聲裡，好像混著一聲特別清亮的……' } },
-  { k: 'bug_lovers', seasons: [ 0 ], at: [ 'hill' ], hours: [ 16, 19 ], wx: 'sun', w: 0.15, odds: 0.3, net: 3, glow: true, legend: { name: '梁祝雙蝶', drop: 'lover_wings', got: '🦋 一網罩住了那一對彩蝶！牠們繞著妳飛了三圈才肯走，網裡落下兩片相疊的蝶翼。', omen: '🦋 春天的傍晚。聽說有人在後山野花叢看到一對形影不離的彩蝶……' } }
+  { k: 'bug_goldcicada', seasons: [ 1 ], at: [ 'hill' ], hours: [ 11, 14 ], wx: 'sun', w: 0.15, odds: 0.3, net: 4, glow: true, legend: { name: '金蟬', drop: 'cicada_shell', got: '✨ 網子罩住了金光——金蟬脫殼！牠溜了，網裡只剩一副金燦燦的蟬殼。', rumor: '聽說夏天大晴天的正午（11～14 點），後山樹上有一隻金光閃閃的蟬，叫聲特別清亮。網子要升到玉網才罩得住，而且牠很會溜。', omen: '✨ 今天好熱。後山的蟬叫聲裡，好像混著一聲特別清亮的……' } },
+  { k: 'bug_lovers', seasons: [ 0 ], at: [ 'hill' ], hours: [ 16, 19 ], wx: 'sun', w: 0.15, odds: 0.3, net: 3, glow: true, legend: { name: '梁祝雙蝶', drop: 'lover_wings', got: '🦋 一網罩住了那一對彩蝶！牠們繞著妳飛了三圈才肯走，網裡落下兩片相疊的蝶翼。', rumor: '說書人講過：春天晴朗的傍晚（4～7 點），後山野花叢會有一對形影不離的彩蝶。要鐵網以上才罩得住，一不小心就飛走了。', omen: '🦋 春天的傍晚。聽說有人在後山野花叢看到一對形影不離的彩蝶……' } }
 ];
 /* 一般、白天、不用升級網子的蟲：委託、行腳商、同伴「去抓蟲」用（螢火蟲另外加） */
 export const BUGS_BY_SEASON: Record<number, string[]> = Object.fromEntries([ 0, 1, 2, 3 ].map((s) => [ s, BUGS.filter((b) => b.seasons.includes(s) && b.hours === DAY && !b.wx && !b.net && !b.legend && b.w >= 8 && b.at.includes('farm')).map((b) => b.k) ]));
