@@ -79,11 +79,11 @@ export function familyPanel(g: TownHost, back?: () => void) {
     body.append(qhead('同伴與成親', '好感 ' + JOIN_AFF + ' 以上可以邀請當同伴（有空來農場幫忙）；好感 ' + WED_AFF + '、各自的條件、一個同心結（香凝閣 ' + RING_PRICE + ' 文）就能求婚。和對方聊天時點「💞 關係」看條件。'));
     if (sp.length) body.append(h('h3', {}, '💍 伴侶'), h('p', {}, sp.map((id) => nm(id) + '：' + WED[id].bonus).join('\n')));
     if (crew.length) {
-      body.append(h('h3', {}, '🧑‍🌾 同伴的工作'), h('p', { class: 'pr' }, '點工作按鈕就能換，換好留在這頁，可以一個接一個排。'));
+      body.append(h('h3', {}, '🧑‍🌾 同伴的工作'), h('p', { class: 'pr' }, '點工作按鈕就能換，換好留在這頁，可以一個接一個排；「✨ 傳送」直接到對方身邊。'));
       for (const id of crew) {
         const pick = btn(jobText(S, id) + (open === id ? ' ▴' : ' ▾'), () => { open = open === id ? '' : id; redraw(); });
         pick.className = 'main';
-        body.append(row(nm(id), isCrew(S, id) ? '力氣 ' + crewPts(S, id) : '在店裡當掌櫃', pick, btn('💞 詳情', () => { closeSheet(); setTimeout(() => bondPanel(g, id, self), 0); })));
+        body.append(row(nm(id), isCrew(S, id) ? '力氣 ' + crewPts(S, id) : '在店裡當掌櫃', pick, ...(g.goToPerson ? [btn('✨ 傳送', () => { closeSheet(); setTimeout(() => g.goToPerson!(id), 0); })] : []), btn('💞 詳情', () => { closeSheet(); setTimeout(() => bondPanel(g, id, self), 0); })));
         if (open === id) body.append(workModes(g, id, () => { open = ''; redraw(); }));
       }
     }

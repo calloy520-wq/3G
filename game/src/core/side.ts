@@ -2,7 +2,7 @@
 import { COUPLE_HEART, COUPLE_SIDE, HAND_SPOTS, SIDE_AFF, SIDE_AFF2, SIDE_Q, type HandSpot, type SideQ } from '../data/side';
 import { COUPLE_INFO, COUPLES } from '../data/bonds';
 import { GOODS } from '../data/goods';
-import { addItem, toolLv } from './farm';
+import { addItem, autoWet, toolLv } from './farm';
 import { addAff, castOf, isOut, npc, TALK } from './people';
 import { ta } from '../data/cast';
 import { smithOpen } from './craft';
@@ -249,7 +249,7 @@ export function debutDone(S: GameState, d: DebutScene): string {
       if (!isField(x, y)) continue;
       const k = idx(x, y), p = S.plots[k];
       if (p && (p.till || p.crop)) continue;
-      delete S.debris[k]; if (p) p.till = true; else S.plots[k] = { till: true, wet: false, grown: 0 }; n++;
+      delete S.debris[k]; if (p) { p.till = true; if (autoWet(S)) p.wet = true; } else S.plots[k] = { till: true, wet: autoWet(S), grown: 0 }; n++;
     }
     addItem(S, 'seed_cabbage', 6);   /* 青禾：「鎮長說給五包……多的一包妳就收著吧」 */
     return (n ? '燕長纓翻好了 ' + n + ' 塊田・' : '') + '青菜種子 ×6';

@@ -1,4 +1,5 @@
 /* 後期放置（她 12-16）：出貨箱、掌櫃自動補貨、自動飼料槽＋產物收集箱（後兩個要到木匠鋪蓋） */
+import { LOTS, SHOP_TYPES } from '../data/town';
 import { openOrchard } from './orchard';
 import { ANIMALS, FOOD_OF } from '../data/nature';
 import { GOODS } from '../data/goods';
@@ -43,7 +44,7 @@ export function restockMorning(S: GameState): string[] {
       const q = Math.min((S.bag[k] || 0) - Math.min(S.bag[k] || 0, S.keep[k] || 0), room); if (q <= 0) continue;
       addItem(S, k, -q); sh.stock[k] = (sh.stock[k] || 0) + q; room -= q; moved += q;
     }
-    if (moved) out.push('🏷 掌櫃從家裡搬了 ' + moved + ' 件貨上架。');
+    if (moved) out.push('🏷 ' + LOTS[id].name + SHOP_TYPES[sh.type].name + '：掌櫃從家裡搬了 ' + moved + ' 件貨上架。');
   }
   return out;
 }
