@@ -1,7 +1,8 @@
 /* 合成書（手工藝）、穿越者筆記（現代料理、發明）、布置與雅致度 */
 import { DECOR } from '../data/nature';
-import { HANDCRAFTS, MAT_CRAFTS, RECIPES, TECHS, type Modern, type Tech } from '../data/recipes';
+import { HANDCRAFTS, HIVE_CRAFT, MAT_CRAFTS, RECIPES, TECHS, type Modern, type Tech } from '../data/recipes';
 import { canMake } from './craft';
+import { newAnimal, nextName } from './animals';
 import { addAff, npc } from './people';
 import { addStat, gainXp, skillLv } from './skills';
 import { stowDecor, type GameState, type Placed } from './state';
@@ -13,6 +14,14 @@ export function timesCan(S: GameState, need: Record<string, number>): number {
 }
 
 /* ---------- 手工藝：家裡的工作台，材料夠就做 ---------- */
+/* 自己做蜂箱：收進布置（bag），回農場自己擺 */
+export function makeHive(S: GameState): number {
+  if (!canMake(S, HIVE_CRAFT)) return 0;
+  take(S, HIVE_CRAFT);
+  const a = newAnimal('bee', nextName(S, 'bee')); a.bag = true; S.animals.push(a);
+  addStat(S, 'crafted', 1); gainXp(S, 'craft', 5);
+  return 1;
+}
 export function makeHand(S: GameState, k: string, all: boolean): number {
   const r = HANDCRAFTS[k]; if (!r) return 0;
   let n = 0;

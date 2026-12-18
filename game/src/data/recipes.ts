@@ -90,6 +90,8 @@ export const HANDCRAFTS: Record<string, { name: string; need: Record<string, num
   jade: { name: '玉佩', need: { ore_jade: 1, silk: 1 }, sell: 1000 }
 };
 /* 合成材料：做出來的是材料本身（麵粉、布料），給別的配方用 */
+/* 自己做蜂箱（12-18 她問「不能自己做？」）：做好收進布置，跟商行買的一樣，沒有上限 */
+export const HIVE_CRAFT: Record<string, number> = { wood: 10, bamboo: 4, flower: 2 };
 export const MAT_CRAFTS: Record<string, { name: string; out: string; need: Record<string, number> }> = {
   flour: { name: '麵粉', out: 'flour', need: { wheat: 2 } },
   cloth_cotton: { name: '萬能布料（棉）', out: 'cloth', need: { cotton: 3 } },

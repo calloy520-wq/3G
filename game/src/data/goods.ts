@@ -214,6 +214,7 @@ export const GOODS: Record<string, Good> = {
 };
 /* 沒有圖示時用的表情符號 */
 export const EMOJI: Record<string, string> = {
+  beehive: '🐝',
   wood: '🪵',
   stone: '🪨',
   grass: '🌿',

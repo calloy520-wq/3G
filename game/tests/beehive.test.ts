@@ -55,3 +55,16 @@ describe('蜂箱是自己擺的擺設', () => {
     expect(decorHave(U, 'beehive')).toBe(1);
   });
 });
+
+describe('蜂箱也能自己做', () => {
+  it('合成書用木料、竹子、野花做，做好收進布置；材料不夠做不出來', async () => {
+    const { makeHive } = await import('../src/core/workshop');
+    const { HIVE_CRAFT } = await import('../src/data/recipes');
+    const S = G();
+    expect(makeHive(S)).toBe(0);
+    for (const k of Object.keys(HIVE_CRAFT)) S.bag[k] = HIVE_CRAFT[k] * 2;
+    expect(makeHive(S)).toBe(1); expect(makeHive(S)).toBe(1); expect(makeHive(S)).toBe(0);
+    expect(decorHave(S, 'beehive')).toBe(2);
+    expect(S.bag.wood || 0).toBe(0);
+  });
+});

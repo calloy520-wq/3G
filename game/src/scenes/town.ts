@@ -5,7 +5,7 @@ import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
 import { LOOKS, genderOf, heroOf, type LookId } from '../data/looks';
 import { DECOR } from '../data/nature';
-import { HANDCRAFTS, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
+import { HANDCRAFTS, HIVE_CRAFT, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOAN_DAYS, LOTS, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
@@ -30,7 +30,7 @@ import {
   addRep
 } from '../core/town';
 import type { GameState } from '../core/state';
-import { buyDecor, decorHave, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
+import { buyDecor, decorHave, makeHive, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
 import { btn, buyBlock, icon, live, qhead, qrow, qtyPick, row, type Host } from './places';
@@ -347,6 +347,7 @@ export function craftBook(g: Host) {
     };
     const all = [...Object.keys(MAT_CRAFTS).map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
       ...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
+      tile('beehive', '蜂箱（做好收進布置）', HIVE_CRAFT, 1, () => makeHive(S)),
       ...S.recipes.map((k) => tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (a) => makeRecipe(S, k, a)))];
     const can = all.filter((t) => t.n), rest = all.filter((t) => !t.n);
     body.append(qhead('現在做得出來（' + can.length + '）', info), can.length ? h('div', { class: 'grid' }, ...can.map((t) => t.el)) : h('p', { class: 'pr' }, '材料還不夠做任何一樣，點下面看要什麼材料。'));

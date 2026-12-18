@@ -37,7 +37,7 @@ export const kindCount = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? S.ani
 /* 住哪：大穀倉的寫到哪一欄 */
 export const kindHome = (k: AnimalKind) => (isBarnKind(k) ? HOME_NAME.barn + '的' + PEN_NAME[k] : HOME_NAME[ANIMALS[k].home]);
 let seq = 0;
-function newAnimal(kind: AnimalKind, name: string, baby = 0): Animal {
+export function newAnimal(kind: AnimalKind, name: string, baby = 0): Animal {
   return { id: 'a' + Date.now().toString(36) + (seq++), kind, name, love: 10, fed: false, petted: false, ready: false, days: 0, baby };
 }
 export function nextName(S: GameState, kind: AnimalKind): string {
