@@ -159,14 +159,14 @@ function bldImage(ctx: Ctx, tx: number, ty: number, tw: number, th: number, pic:
 }
 function soil(ctx: Ctx, x: number, y: number, p: Plot) {
   const px = x * TS, py = y * TS;
-  ctx.fillStyle = p.till ? (p.wet ? '#3f2a1a' : '#7a5433') : '#a78558'; ctx.fillRect(px, py, TS, TS);
+  ctx.fillStyle = p.till ? (p.wet ? '#3f2a1a' : '#7a5433') : p.wet ? '#7a5a3a' : '#a78558'; ctx.fillRect(px, py, TS, TS);
   ctx.strokeStyle = 'rgba(70,46,26,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1);
   if (p.till) {
     ctx.fillStyle = p.wet ? '#30200f' : '#553820';
     for (let i = 0; i < 3; i++) ctx.fillRect(px + 6, py + 10 + i * 13, TS - 12, 3);
     if (p.wet) { ctx.fillStyle = 'rgba(150,200,230,0.55)'; ctx.fillRect(px + 9, py + 7, 8, 2); ctx.fillRect(px + 28, py + 20, 10, 2); }
   } else {
-    ctx.fillStyle = '#957449'; for (let q = 0; q < 3; q++) ctx.fillRect(px + 6 + hash(x, y + q) * 34, py + 6 + hash(y, x + q) * 34, 4, 3);
+    ctx.fillStyle = p.wet ? '#634629' : '#957449'; for (let q = 0; q < 3; q++) ctx.fillRect(px + 6 + hash(x, y + q) * 34, py + 6 + hash(y, x + q) * 34, 4, 3);
   }
 }
 function crop(ctx: Ctx, x: number, y: number, p: Plot, now: number) {
@@ -481,7 +481,7 @@ const BUG_LOOK: Record<string, [string, string, string]> = {   /* [樣子, 主�
   bug_mantis: ['hop', '#8fcf5a', '#5f9a35'], bug_katydid: ['hop', '#6fae4a', '#3f6f25'], bug_beetle: ['shell', '#4a2a18', '#7a4a28'],
   bug_stag: ['shell', '#2a1a10', '#6a3a1a'], bug_moth: ['wing', '#c97a3a', '#f2d2a0'], bug_leafwing: ['wing', '#a8743a', '#e0b070'],
   bug_icesilk: ['worm', '#eef6ff', '#a8d8f0'], bug_hermit: ['snail', '#e8b89a', '#c0603a'], bug_fiddler: ['crab', '#e2563a', '#f2c040'],
-  bug_seafirefly: ['dot', '#7adcff', '#bff0ff'], bug_goldcicada: ['wing', '#f2c230', 'rgba(255,240,170,0.85)'], bug_lovers: ['wing', '#e87ab0', '#7ac0e8'],
+  bug_seafirefly: ['dot', '#7adcff', '#bff0ff'], bug_goldcicada: ['wing', '#f2c230', 'rgba(255,240,170,0.85)'], bug_lovers: ['wing', '#e87ab0', '#7ac0e8'], bug_general: ['hop', '#c8962a', '#6a4a1a'], bug_frost: ['wing', '#bfeaff', '#6ab8e8'],
   bug_cabbagewhite: ['wing', '#f6f6ee', '#8a8a80'], bug_damsel: ['fly2', '#2a9ad0', 'rgba(220,240,255,0.7)'], bug_strider: ['crawl', '#4a4038', '#2a2420'],
   bug_chafer: ['shell', '#3aa86a', '#c0a030'], bug_longhorn: ['shell', '#1a1a1a', '#e8e8e8'], bug_stick: ['hop', '#8a7a4a', '#5a4a2a'],
   bug_jewel: ['shell', '#2ac08a', '#d24ab0'], bug_snowmoth: ['wing', '#f2f6ff', '#c8d8ea'], bug_ghostcrab: ['crab', '#e8d8b0', '#b09870'], bug_horseshoe: ['shell', '#6a5a3a', '#3a3020']
@@ -503,7 +503,7 @@ export function drawBugIcon(ctx: Ctx, b: Bug, x: number, y: number, f: number) {
   };
   if (shape === 'wing') {
     if (b.k === 'bug_lovers') { wing(x - 9 + Math.sin(b.t * 2) * 4, yy - 4, 1); wing(x + 9 - Math.sin(b.t * 2) * 4, yy + 4, 1); }
-    else wing(x, yy, b.k === 'bug_moth' || b.k === 'bug_goldcicada' ? 1.35 : b.k === 'bug_cicada' ? 0.8 : 1);
+    else wing(x, yy, b.k === 'bug_moth' || b.k === 'bug_goldcicada' || b.k === 'bug_frost' ? 1.35 : b.k === 'bug_cicada' ? 0.8 : 1);
   } else if (shape === 'fly2') {
     ctx.fillStyle = c1; ctx.fillRect(x - 1.5, yy - 8, 3, 16);
     ctx.fillStyle = c2; ctx.fillRect(x - 10, yy - 5 + f, 9, 3); ctx.fillRect(x + 1, yy - 5 - f, 9, 3);
@@ -588,7 +588,9 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const k = !own ? 1 : me ? (mine && mine.naturalHeight ? im.naturalHeight / mine.naturalHeight : 1) : POSE_SCALE[dirAct] || 1;
   const h = TS * 1.75 * k, w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(cx, by - bob);
-  if (S.dir === 'left') ctx.scale(-1, 1);
+  /* 內建圖都朝右，往左走才翻；自訂外觀的走路、釣魚側面圖是朝左畫的（face 沒寫＝朝左），要反過來翻（12-18 她回報往右走臉朝左） */
+  const faceL = !!me && me.face !== 'R' && (im === mine || dirAct === 'fish');
+  if ((S.dir === 'left') !== faceL) ctx.scale(-1, 1);
   ctx.drawImage(im, -w / 2, -h, w, h);
   if (act === 'net' && !own) drawNet(ctx, 1 - (A.actUntil - t) / 300, h);
   ctx.restore();

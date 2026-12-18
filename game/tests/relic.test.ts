@@ -49,3 +49,20 @@ describe('12-18 古物、古董攤、第二波魚蟲', () => {
     expect(STALLS.some((s) => s.stall === 'antique')).toBe(true);
   });
 });
+describe('12-18 每季不同的傳說', () => {
+  it('四季各有一隻水裡的傳說、一隻蟲的傳說，而且都不一樣', () => {
+    for (const s of [0, 1, 2, 3]) {
+      const w = [...FISH, ...SEA_FISH].filter((f) => f.boss && f.seasons.includes(s)), b = BUGS.filter((x) => x.legend && x.seasons.includes(s));
+      expect(w.length, '季 ' + s).toBe(1); expect(b.length, '季 ' + s).toBe(1);
+      for (const k of [w[0].boss!.drop, b[0].legend!.drop]) { expect(GOODS[k].sell).toBeGreaterThan(2000); expect(ICONS.has(k), k).toBe(true); expect(FROM[k]?.startsWith('傳說'), k).toBe(true); }
+    }
+  });
+});
+import { legendTable } from '../src/scenes/wildsign';
+describe('告示牌的四季傳說', () => {
+  it('四季各兩樣、寫出地點', () => {
+    const t = legendTable(G()); expect(t.split('\n').length).toBe(5);
+    for (const n of ['龍門金鯉王', '梁祝雙蝶', '潭底青龍', '金蟬', '千年玄龜', '促織大將軍', '東海鯨王', '冰魄鳳蝶']) expect(t).toContain(n);
+    expect(t).toContain('農場的河'); expect(t).toContain('海邊');
+  });
+});

@@ -27,3 +27,16 @@ describe('水車／下雨弄濕整片田', () => {
     fieldMorning(S, false); expect(S.plots[a].wet).toBe(false);
   });
 });
+
+describe('水車當下就生效（她 12-18：裝了水車地沒全濕）', () => {
+  it('白天才有水車：soakField 馬上把整片田（翻過、沒翻、有種）弄濕', async () => {
+    const { soakField } = await import('../src/core/farm');
+    const S = newGame('a', 'player', 1);
+    for (let d = 2; d < 200; d++) if (weatherOf(d) === 'sun') { S.day = d; break; }
+    const ks = fieldCells(false).slice(0, 3).map(([x, y]) => idx(x, y));
+    S.plots[ks[0]].till = true; S.plots[ks[1]].till = true; S.plots[ks[1]].crop = 'cabbage'; S.plots[ks[2]].till = false;
+    soakField(S); expect(ks.every((k) => !S.plots[k].wet)).toBe(true);
+    S.tech.push('waterwheel'); soakField(S);
+    expect(ks.every((k) => S.plots[k].wet)).toBe(true);
+  });
+});

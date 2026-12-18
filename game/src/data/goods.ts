@@ -234,6 +234,9 @@ export const GOODS: Record<string, Good> = {
   bug_ghostcrab: { name: '沙蟹', sell: 120, kind: 'bug' },
   bug_horseshoe: { name: '鱟', sell: 900, kind: 'bug' },
   /* 12-18 礦坑古物（她：後山礦場更多老舊古蹟物品、機率小一點）：古董攤收、自己的珍寶閣賣得貴但慢 */
+  golden_scale: { name: '龍門金鱗', sell: 8000, kind: 'fish' },
+  cricket_cage: { name: '將軍金籠', sell: 3500, kind: 'bug' },
+  frost_wings: { name: '冰魄蝶翼', sell: 4500, kind: 'bug' },
   relic_shard: { name: '殘陶片', sell: 120, kind: 'relic' },
   relic_coin: { name: '五銖錢', sell: 180, kind: 'relic' },
   relic_arrow: { name: '青銅箭鏃', sell: 260, kind: 'relic' },
@@ -279,6 +282,7 @@ export const GOODS: Record<string, Good> = {
 };
 /* 沒有圖示時用的表情符號 */
 export const EMOJI: Record<string, string> = {
+  golden_scale: '✨', cricket_cage: '🦗', frost_wings: '❄',
   fish_silver: '🐟', fish_ricefield: '🐍', fish_black: '🐟', fish_whitebait: '🐟', fish_jelly: '🪼', fish_lenok: '🐟', fish_flying: '🐟', fish_flounder: '🐟', fish_grouper: '🐟', urchin: '🦔', fish_marlin: '🐟',
   bug_cabbagewhite: '🦋', bug_damsel: '🪰', bug_strider: '🦟', bug_chafer: '🪲', bug_longhorn: '🪲', bug_stick: '🦗', bug_jewel: '🪲', bug_snowmoth: '🦋', bug_ghostcrab: '🦀', bug_horseshoe: '🦀',
   relic_shard: '🏺', relic_coin: '🪙', relic_arrow: '🏹', relic_tile: '🧱', relic_mirror: '🪞', relic_jue: '🏆', relic_bi: '💿', relic_slips: '📜', relic_sword: '🗡', relic_ding: '🏺', relic_tiger: '🐯',
@@ -568,6 +572,9 @@ export const FROM: Record<string, string> = {
   h_zaccofry: '🍳 灶台：溪哥 3＋麵粉＋鹽',
   h_crabsteam: '🍳 灶台：大閘蟹＋鹽',
   h_takoyaki: '🍳 灶台：章魚＋麵粉＋雞蛋',
+  golden_scale: '傳說：龍門金鯉王（春天晴天清晨 6～10 點，農場的河，釣魚 8 級、鐵竿）',
+  cricket_cage: '傳說：促織大將軍（秋天晴天晚上，後山，鐵網）',
+  frost_wings: '傳說：冰魄鳳蝶（冬天下雪的白天，後山，玉網）',
   fish_silver: '農場的河（夏秋）',
   fish_ricefield: '農場的河（夏天，下雨天多很多）',
   fish_black: '農場的河（秋，釣魚 3 級）',

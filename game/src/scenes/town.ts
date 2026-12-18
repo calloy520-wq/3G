@@ -503,5 +503,8 @@ export function wardrobe(g: Host) {
     el.onclick = () => { S.me!.on = true; closeSheet(); toast('換好了！'); g.save(); };
     body.appendChild(el);
   }
-  sheet('🪞 衣櫃・換外形', h('div', {}, top, body), [{ text: '🧵 裁縫台・自己設計', cls: 'main', onClick: () => { setTimeout(() => tailor(g), 0); } }, { text: '關閉', cls: 'ghost' }]);
+  sheet('🪞 衣櫃・換外形', h('div', {}, top, body), [{ text: '🧵 裁縫台・自己設計', cls: 'main', onClick: () => { setTimeout(() => tailor(g), 0); } },
+    /* 畫師偶爾把側面畫成反方向：自己設計的小人走路臉朝後面，按一下翻過來 */
+    ...(S.me ? [{ text: '↔ 小人走路方向翻面', onClick: () => { S.me!.face = S.me!.face === 'R' ? 'L' : 'R'; g.save(); toast('翻好了，走走看'); } }] : []),
+    { text: '關閉', cls: 'ghost' }]);
 }

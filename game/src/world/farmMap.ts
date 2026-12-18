@@ -14,8 +14,11 @@ export const PASTURE2 = { x0: 42, y0: 9, x1: 57, y1: 19 };
 /* 溫泉預留地 9×6（場景小圖串 12-17 要溫泉每升一階變大）：不長樹、不放擺設 */
 export const SPRING_LOT = { x0: 31, y0: 15, x1: 39, y1: 20 };
 /* 院子不能放擺設、不長雜物的預留地：房子、溫泉、南田（含籬笆）、東牧區三棟和門口 */
+/* 12-18 她：去鎮上的路上要有指路牌，知道後山在哪（手機小也看得到）。這幾格不放擺設 */
+export const FARM_POSTS = { home: { x: 7, y: 7 }, east: { x: 41, y: 7 } };   /* home＝家門口原本的田地告示牌，出門就看得到 */
 export function reservedLot(x: number, y: number): boolean {
   if (inHomeLot(x, y) || inSpringLot(x, y)) return true;
+  if (Object.values(FARM_POSTS).some((p) => p.x === x && p.y === y)) return true;
   { const R = springRect(SPRING_MAX); if (x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1) return true; }   /* 溫泉 4、5 級往西長（12-18 她問擴充預留都要禁止放） */
   if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
   if (inLot(COOP_LOT, x, y) || inLot(BARN_LOT, x, y)) return true;   /* 雞舍、大穀倉升到最大的那塊地和門口 */
@@ -23,7 +26,14 @@ export function reservedLot(x: number, y: number): boolean {
 }
 /* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣；
    12-18 她要 5 級、要大：第 4、5 級往西邊樹林長（15×7、17×8，水面佔大半），右下角對齊預留地右下角。舊存檔等級原樣、位置不動 */
-const SPRING_BIG: Record<number, { w: number; h: number }> = { 4: { w: 15, h: 7 }, 5: { w: 17, h: 8 } };
+const SPRING_BIG: Record<number, { w: number; h: number }> = { 1: { w: 9, h: 6 }, 2: { w: 13, h: 8 }, 3: { w: 16, h: 8 }, 4: { w: 15, h: 7 }, 5: { w: 17, h: 8 } };
+/* 12-18 她要溫泉再大、10 人泡著也能游來游去：1～3 級換成俯視、水面佔大半的新圖（Gemini 透明圖），池子跟著放大。
+   ART＝圖的高寬比、水面在圖裡的左右上下比例（量新圖的藍綠色範圍），用來算人能坐的水面格子 */
+export const SPRING_ART: Record<number, { a: number; x0: number; x1: number; y0: number; y1: number }> = {
+  1: { a: 504 / 746, x0: 0.135, x1: 0.854, y0: 0.246, y1: 0.804 },
+  2: { a: 496 / 784, x0: 0.18, x1: 0.835, y0: 0.28, y1: 0.81 },
+  3: { a: 399 / 784, x0: 0.15, x1: 0.87, y0: 0.28, y1: 0.807 }
+};
 export const SPRING_MAX = 5;
 export function springRect(lv = 0) {
   const l = Math.max(0, Math.min(SPRING_MAX, lv || 0)), big = SPRING_BIG[l];
@@ -32,7 +42,12 @@ export function springRect(lv = 0) {
 }
 /* 池子裡真正有水的那塊（人坐的位置、算不算在泡）：1～3 級整塊都是水；4、5 級的圖四周是石邊、木平台、竹籬，水在中間大半（13×4、15×5） */
 const SPRING_WATER: Record<number, { x0: number; y0: number; x1: number; y1: number }> = { 4: { x0: 26, y0: 15, x1: 38, y1: 18 }, 5: { x0: 24, y0: 14, x1: 38, y1: 18 } };
-export function springWater(lv = 0) { const W = SPRING_WATER[Math.max(0, Math.min(SPRING_MAX, lv || 0))]; return W ? { ...W, w: W.x1 - W.x0 + 1, h: W.y1 - W.y0 + 1 } : springRect(lv); }
+/* 1～3 級：圖寬＝池子寬、貼著池子下緣畫，格子落在水面裡的才算水 */
+function artWater(lv: number) {
+  const R = springRect(lv), A = SPRING_ART[lv], top = R.y1 + 1 - R.w * A.a;
+  return { x0: Math.ceil(R.x0 + A.x0 * R.w - 0.5), x1: Math.floor(R.x0 + A.x1 * R.w - 0.5), y0: Math.ceil(top + A.y0 * R.w * A.a - 0.4), y1: Math.floor(top + A.y1 * R.w * A.a - 0.85) };   /* 人畫在格子下緣：腳要在水裡 */
+}
+export function springWater(lv = 0) { const l = Math.max(0, Math.min(SPRING_MAX, lv || 0)), W = SPRING_WATER[l] || (SPRING_ART[l] ? artWater(l) : null); return W ? { ...W, w: W.x1 - W.x0 + 1, h: W.y1 - W.y0 + 1 } : springRect(lv); }
 export const inSpringLot = (x: number, y: number) => x >= SPRING_LOT.x0 && x <= SPRING_LOT.x1 && y >= SPRING_LOT.y0 && y <= SPRING_LOT.y1;
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
 export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
@@ -80,7 +95,7 @@ export const idx = (x: number, y: number) => y * FW + x;
 export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv = 0): MapData {
   const HO = houseRect(houseLv), CO = coopRect(coopLvOf(builds)), BA = barnRect(barnLvOf(builds));
   const t: string[] = new Array(FW * FH).fill('g');
-  const signs: Record<number, string> = {}, warps: Record<number, Warp> = {};
+  const signs: Record<number, string> = {}, warps: Record<number, Warp> = {}, posts: Record<number, string[]> = {};
   const set = (x: number, y: number, v: string) => { t[idx(x, y)] = v; };
   const get = (x: number, y: number) => t[idx(x, y)];
   let x: number, y: number;
@@ -113,12 +128,13 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   }
   warps[idx(CO.door.x, CO.door.y)] = { to: 'coop', x: 0, y: 0, name: '雞舍' };
   warps[idx(BA.door.x, BA.door.y)] = { to: 'barn', x: 0, y: 0, name: '大穀倉' };
-  set(7, 7, 'n'); signs[idx(7, 7)] = '田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。';
-  set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮';
-  set(20, 25, 'n'); signs[idx(20, 25)] = '@river';   /* 12-18 河邊告示牌：這季釣得到什麼（scenes/wildsign.ts） */
+  set(13, 1, 'n'); signs[idx(13, 1)] = '往桃源鎮'; posts[idx(13, 1)] = ['↑ 桃源鎮'];
+  { const P = FARM_POSTS.home; set(P.x, P.y, 'n'); posts[idx(P.x, P.y)] = ['↗ 桃源鎮（往右上）', '→ 往東再往南：後山・礦坑', ...(builds.orchard ? ['↘ 過河往東南：果園'] : []), '選單「🧭 前往」一鍵到']; signs[idx(P.x, P.y)] = posts[idx(P.x, P.y)].join('\n') + '\n\n田地：清掉雜草、石頭、樹枝，翻土、播種、澆水。下雨天會自動澆好。'; }
+  { const P = FARM_POSTS.east; set(P.x, P.y, 'n'); posts[idx(P.x, P.y)] = ['↓ 後山・礦坑（走到底往東）', '← 家・往桃源鎮']; signs[idx(P.x, P.y)] = posts[idx(P.x, P.y)].join('\n'); }
+  set(20, 25, 'n'); signs[idx(20, 25)] = '@river'; posts[idx(20, 25)] = ['🎣 這裡釣什麼（點我）'];   /* 12-18 河邊告示牌：這季釣得到什麼（scenes/wildsign.ts） */
   set(22, 14, 'n'); signs[idx(22, 14)] = '樹林：撿樹枝、敲石頭';   /* 12-18 溫泉山莊擴到 x23，告示牌往西挪一格 */
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
-  set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭';
+  set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭'; posts[idx(37, 23)] = ['→ 後山（礦坑・藥草・瀑布）'];
   for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !reservedLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
   for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
   const r = rng(77);
@@ -167,7 +183,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     for (const [tx, ty] of TREE_SPOTS) set(tx, ty, 'X');
     for (const bx of ORCHARD_BRIDGES) for (const xx of [bx, bx + 1]) for (y = BRIDGE_Y0; y <= ORCHARD_PATH_Y; y++) set(xx, y, y === 27 || y === 28 ? 'b' : 'p');
     for (y = CELLAR.y; y < CELLAR.y + CELLAR.h; y++) for (x = CELLAR.x; x < CELLAR.x + CELLAR.w; x++) set(x, y, 'K');
-    set(ORCHARD_SIGN.x, ORCHARD_SIGN.y, 'n'); signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = '@orchard';   /* 12-18 果園立牌（scenes/guidesign.ts） */
+    set(ORCHARD_SIGN.x, ORCHARD_SIGN.y, 'n'); signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = '@orchard'; posts[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = ['📋 果園說明（點我）'];   /* 12-18 果園立牌（scenes/guidesign.ts） */
     if (builds.greenhouse) for (y = GREENHOUSE.y; y < GREENHOUSE.y + GREENHOUSE.h; y++) for (x = GREENHOUSE.x; x < GREENHOUSE.x + GREENHOUSE.w; x++) set(x, y, 'K');
   } else { set(23, 30, 'n'); signs[idx(23, 30)] = '東南邊的雜樹林：到桃源鎮公輸木匠鋪「開墾果園」，就能種葡萄、蘋果這些果樹，還附一間釀酒的酒窖'; }
   const buildings = [
@@ -178,7 +194,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     ...(builds.orchard && builds.greenhouse ? [{ id: 'greenhouse', x: GREENHOUSE.x, y: GREENHOUSE.y, w: GREENHOUSE.w, h: GREENHOUSE.h, door: GREENHOUSE.front, label: '溫室', img: 'bld/greenhouse.webp', front: GREENHOUSE.front }] : []),
     ...EAST_BLD.filter((E) => builds[E.id]).map((E) => ({ id: E.id, ...E.B, label: E.label, img: E.img, front: { x: E.B.door.x, y: E.B.door.y + 1 } }))
   ].map(({ door: _d, ...b }) => b);
-  return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, warps, buildings, homes: [], bldAt: {}, outdoor: true });
+  return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, posts, warps, buildings, homes: [], bldAt: {}, outdoor: true });
 }
 
 /* 田分成 12 塊固定的 3×3（她 12-15），塊和塊中間是走道，不能翻土 */

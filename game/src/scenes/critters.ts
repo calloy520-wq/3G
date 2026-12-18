@@ -1,6 +1,6 @@
 import { ANIMALS, BUGS as BUG_DEFS, PRODUCT_EMOJI, type BugAt, type BugDef } from '../data/nature';
 import { inWindow, legendDone } from '../core/craft';
-import { animalsOn, isChick } from '../core/animals';
+import { animalsOn, canTouch, isChick } from '../core/animals';
 import type { Animal, GameState } from '../core/state';
 import type { AnimalSprite, Bug } from '../render/draw';
 import { at, type MapData } from '../world/types';
@@ -68,12 +68,12 @@ export function animalAt(S: GameState, M: MapData, x: number, y: number): Animal
 }
 /* 點到的動物先停下來等玩家走過去 */
 export function holdAnimal(a: Animal) { const q = POS[a.id]; if (q) { q.freeze = Math.max(q.freeze, 4); q.tx = Math.round(q.x); q.ty = Math.round(q.y); } }
-/* 摸完頭上先冒叫聲（「哞～♥」），沒給叫聲就冒愛心 */
+/* 摸完頭上冒叫聲（「哞～♥」）；常駐的愛心看 canTouch */
 export function heartAnimal(a: Animal, say?: string) { const q = POS[a.id]; if (q) { q.heart = say ? 2.5 : 2; q.freeze = 1.5; q.say = say; } }
 export function animalSprites(S: GameState, M: MapData): AnimalSprite[] {
   return animalsOn(S, M.id).filter((a) => POS[a.id]?.map === M.id).map((a) => {
     const q = POS[a.id], d = ANIMALS[a.kind];
-    return { x: q.x, y: q.y, kind: isChick(a) ? 'chick' : a.kind, flip: q.flip, size: isChick(a) ? Math.round(d.size * 0.7) : d.size, bubble: a.ready ? PRODUCT_EMOJI[d.product] || '✨' : q.heart > 0 && !q.say ? '❤️' : '', say: q.heart > 0 ? q.say : undefined, moving: Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) > 0.02 };
+    return { x: q.x, y: q.y, kind: isChick(a) ? 'chick' : a.kind, flip: q.flip, size: isChick(a) ? Math.round(d.size * 0.7) : d.size, bubble: a.ready ? PRODUCT_EMOJI[d.product] || '✨' : canTouch(a) ? '❤️' : '', say: q.heart > 0 ? q.say : undefined, moving: Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) > 0.02 };
   });
 }
 

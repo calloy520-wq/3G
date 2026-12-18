@@ -348,7 +348,7 @@ await page.waitForTimeout(600); await shot('21-spring');
 await G(() => { const f = window.__farm, S = f.S; S.minutes = 19 * 60; for (const id of ['seed', 'cuiwei']) S.npc[id] = { ...(S.npc[id] || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 45 }; });
 await page.waitForTimeout(500);
 ok(await G(() => window.__farm.people().filter((p) => p.bath && p.img.startsWith('chibi/bath/')).length >= 1), '傍晚有人來溫泉泡湯（用泡湯圖坐在池子裡）');
-await page.evaluate(() => window.__farm.tapTile(34, 19)); await page.waitForFunction(() => window.__farm.inPool(), null, { timeout: 8000 });
+await page.evaluate(() => window.__farm.tapTile(35, 18)); await page.waitForFunction(() => window.__farm.inPool(), null, { timeout: 8000 });
 ok(await G(() => window.__farm.A.bath === true), '走進溫泉就換泡湯樣子');
 ok(await G(() => { const S = window.__farm.S; return S.spaDay === S.day && S.spaN === 1 && S.energy >= 70; }), '泡溫泉回 60 體力（一天一次）'); await shot('21b-spa-evening');
 ok(await G(() => { const f = window.__farm; if (!f.handNow().ids.includes('hongling')) f.toggleHand('hongling'); const p = f.people().filter((q) => q.id === 'hongling'); return p.length === 1 && p[0].bath && p[0].img === 'chibi/bath/hongling.webp'; }), '牽著手的人跟著一起泡（用泡湯圖、不會站在池子裡）'); await shot('21c-spa-hand');

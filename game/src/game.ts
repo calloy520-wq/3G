@@ -5,7 +5,7 @@ import { aiCan, aiChat } from './scenes/aichat';
 import { GOODS } from './data/goods';
 import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME, TOOL_TIER } from './data/nature';
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
-import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, toolLv } from './core/farm';
+import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, soakField, toolLv } from './core/farm';
 import { nextDay } from './core/day';
 import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
@@ -874,7 +874,7 @@ export class Game implements SideHost {
       SC.treeTags = tags; }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
-    if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
+    if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, R.w, R.w, R.w, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
     if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k] && d.k !== 'beehive') props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
@@ -1136,7 +1136,9 @@ export class Game implements SideHost {
     const R = springWater(this.S.spring || 0), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, all: [number, number][] = [];
     for (let y = R.y0; y <= R.y1; y++) for (let x = R.x0; x <= R.x1; x++) if (!(x === this.S.x && y === this.S.y)) all.push([x, y]);
     /* 隔一格坐（棋盤格先坐滿才坐中間的空位），人多也不會擠成一團 */
-    const gap = (p: [number, number]) => ((p[0] + p[1]) & 1) && R.w * R.h > 2 * crowd + 1 ? 1 : 0;
+    /* 12-18 池子變大：位子夠就隔兩格坐（每排錯開），人在自己位子左右游也碰不到旁邊的人；不夠才退回棋盤格 */
+    const g3 = (p: [number, number]) => (p[0] - R.x0 + ((p[1] - R.y0) & 1 ? 1 : 0)) % 3 === 0, wide = all.filter(g3).length >= crowd;
+    const gap = (p: [number, number]) => wide ? (g3(p) ? 0 : ((p[0] + p[1]) & 1) ? 2 : 1) : ((p[0] + p[1]) & 1) && R.w * R.h > 2 * crowd + 1 ? 1 : 0;
     all.sort((a, b) => gap(a) - gap(b) || Math.hypot(a[0] - cx, (a[1] - cy) * 1.6) - Math.hypot(b[0] - cx, (b[1] - cy) * 1.6) || a[0] - b[0]);
     return all.slice(0, n);
   }
@@ -1267,6 +1269,7 @@ export class Game implements SideHost {
   };
   step(dt: number) {
     const A = this.A, S = this.S;
+    soakField(S);   /* 水車、下雨：整片田隨時都濕（她 12-18） */
     if (this.fly) { this.flyStep(); return; }
     this.dragStep();
     if (this.route.length) {

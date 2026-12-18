@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame } from '../src/core/state';
+import { migrate, newGame } from '../src/core/state';
 import { npc, isOut } from '../src/core/people';
 import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soakClock, soakOnce, soakTrickle, soakWith, spaCap, spaInvitable, SPRING } from '../src/core/side';
 import { springRect, springWater } from '../src/world/farmMap';
@@ -92,9 +92,18 @@ describe('溫泉、睡前時光', () => {
     expect([1, 2, 3, 4, 5].map((lv) => { S.spring = lv; return spaCap(S); })).toEqual([6, 10, 14, 17, 20]);
     expect(spaCap(S)).toBe(CAST.length);
     for (const lv of [1, 2, 3, 4, 5]) { const R = springWater(lv); S.spring = lv; expect(R.w * R.h - 1).toBeGreaterThanOrEqual(spaCap(S)); }
-    expect([0, 1, 2, 3].map((lv) => springRect(lv).x0)).toEqual([34, 33, 32, 31]);   /* 舊等級位置不動 */
+    expect([0, 1, 2, 3].map((lv) => springRect(lv).x0)).toEqual([34, 31, 27, 24]);   /* 12-18 1～3 級放大，右下角照舊對齊預留地 */
     S.day = 30; const ids = CAST.map((c) => c.id); expect(soakWith(S, ids).length).toBe(20);
     npc(S, 'seed').met = true; npc(S, 'seed').aff = 40; expect(spaInvitable(S)).toContain('seed');
+  });
+  it('12-18 舊存檔 1～3 級池子變大：蓋到的擺設收回背包、雜物清掉，其他地方的擺設不動', () => {
+    const S = newGame('a', 'player', 1); S.spring = 3;
+    S.decor = [{ k: 'lantern', m: 'farm', x: 25, y: 16 } as never, { k: 'lantern', m: 'farm', x: 10, y: 24 } as never];
+    S.debris[16 * 60 + 26] = 'stone' as never;
+    const T = migrate(JSON.parse(JSON.stringify(S)));
+    expect(T.decor.length).toBe(1); expect(T.decor[0].x).toBe(10); expect(T.decorBag.lantern).toBe(1);
+    expect(T.debris[16 * 60 + 26]).toBeUndefined();
+    const U = migrate(JSON.parse(JSON.stringify(T))); expect(U.decor.length).toBe(1); expect(U.decorBag.lantern).toBe(1);   /* 再讀一次不會重複收 */
   });
   it('擴建到第 4 級要錢，蓋到的院子擺設收回背包', () => {
     const S = newGame('a', 'player', 1); S.spring = 3; S.tools.pick = 3; S.bag.stone = 999; S.bag.wood = 999; S.bag.clay = 99; S.bag.bamboo = 99; S.money = 0;

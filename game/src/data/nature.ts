@@ -39,6 +39,8 @@ export const FISH: FishDef[] = [
   { k: 'fish_whitebait', seasons: [ 0, 3 ], w: 22, diff: 0.65, at: [ 'lake' ] },
   { k: 'fish_jelly', seasons: [ 1 ], w: 3, diff: 1.5, lv: 4, wx: 'sun', at: [ 'lake' ] },
   { k: 'fish_lenok', seasons: [ 3 ], w: 2.5, diff: 1.7, lv: 6, hours: [ 6, 10 ], at: [ 'lake' ] },
+  /* 12-18 她：「每季給不同的」→ 春天也有水裡的傳說（春：金鯉王＋梁祝雙蝶、夏：青龍＋金蟬、秋：玄龜＋促織大將軍、冬：鯨王＋冰魄鳳蝶） */
+  { k: 'leg_carp', seasons: [ 0 ], w: 0, diff: 2.3, lv: 8, wx: 'sun', hours: [ 6, 10 ], at: [ 'river' ], boss: { name: '龍門金鯉王', drop: 'golden_scale', rod: 3, bite: 0.06, rumor: '老人家說，春天放晴的清晨（6～10 點），農場的河裡會有一尾金光閃閃的大鯉魚逆流而上，說是要去跳龍門。釣技要 8 級、竿子至少是鐵的才拉得住。', omen: '🐟 一大早，農場的河面上金光一閃，好像有什麼大東西逆流游過……', got: '🐟 一尾比人還長的金鯉衝出水面——牠在空中翻了個身，金鱗灑了妳一身，又一頭鑽回河裡往上游去了，只留下一片龍門金鱗。' } },
   { k: 'leg_turtle', seasons: [ 2 ], w: 0, diff: 2.3, lv: 9, wx: 'rain', at: [ 'river' ], boss: { name: '千年玄龜', drop: 'turtle_shell', rod: 3, bite: 0.05, rumor: '聽村裡的老人說，秋天下雨的日子，河裡有隻活了上千年的玄龜會浮上來透氣。釣技要有九成火候（9 級），竿子至少得是鐵的，不然牠一扯就斷。', omen: '🐢 下雨了。農場的河面上，好像有塊大石頭在慢慢移動……', got: '🐢 千年玄龜慢吞吞爬上岸，看了妳好久好久，留下一片玄龜甲，又慢慢游走了。' } },
   { k: 'leg_dragon', seasons: [ 1 ], w: 0, diff: 2.5, lv: 10, wx: 'rain', hours: [ 19, 26 ], at: [ 'lake' ], boss: { name: '潭底青龍', drop: 'dragon_scale', rod: 4, need: 'fish_dragon', bite: 0.06, rumor: '傳聞夏天下大雨的夜裡（晚上 7 點後），瀑布潭底會傳出龍吟。只有釣技登峰造極（10 級）、握著玉竿、而且先從潭裡釣起過龍鬚鯉的人，才可能把牠引上來。', omen: '🐉 後山傳來悶雷般的龍吟……今晚的瀑布潭，好像不太平靜。', got: '🐉 潭水炸開——一條青龍竄出水面！牠甩了妳一身水，長嘯一聲飛回雲裡，只留下一片閃著青光的龍鱗。' } }
 ];
@@ -93,6 +95,8 @@ export const BUGS: BugDef[] = [
   { k: 'bug_ghostcrab', seasons: [ 0, 1, 2 ], at: [ 'beach' ], hours: NIGHT, w: 5, odds: 0.7 },
   { k: 'bug_horseshoe', seasons: [ 1 ], at: [ 'beach' ], hours: NIGHT, w: 1, odds: 0.5, net: 3 },
   { k: 'bug_goldcicada', seasons: [ 1 ], at: [ 'hill' ], hours: [ 11, 14 ], wx: 'sun', w: 0.15, odds: 0.3, net: 4, glow: true, legend: { name: '金蟬', drop: 'cicada_shell', got: '✨ 網子罩住了金光——金蟬脫殼！牠溜了，網裡只剩一副金燦燦的蟬殼。', rumor: '聽說夏天大晴天的正午（11～14 點），後山樹上有一隻金光閃閃的蟬，叫聲特別清亮。網子要升到玉網才罩得住，而且牠很會溜。', omen: '✨ 今天好熱。後山的蟬叫聲裡，好像混著一聲特別清亮的……' } },
+  { k: 'bug_general', seasons: [ 2 ], at: [ 'hill' ], hours: [ 19, 26 ], wx: 'sun', w: 0.15, odds: 0.3, net: 3, glow: true, legend: { name: '促織大將軍', drop: 'cricket_cage', got: '🦗 網子一罩——一隻披著金甲的大蟋蟀！牠振翅叫了三聲，聲音像在擂鼓，然後蹦進妳帶的竹籠裡不走了……原來竹籠早就變成一只金籠。', rumor: '鬥蟲的老行家說，秋天晴朗的晚上（7 點以後），後山草叢裡有一隻「促織大將軍」，叫聲像打鼓。網子要鐵網以上，而且牠跳得飛快。', omen: '🦗 秋夜要晴了。有人說昨晚後山的蟲叫聲裡，有一聲特別響，像在擂鼓……' } },
+  { k: 'bug_frost', seasons: [ 3 ], at: [ 'hill' ], hours: [ 8, 16 ], wx: 'snow', w: 0.15, odds: 0.3, net: 4, glow: true, legend: { name: '冰魄鳳蝶', drop: 'frost_wings', got: '❄ 網子罩住一團冰藍色的光——是冰魄鳳蝶！牠停在妳指尖一下，翅膀上的霜花亮了亮，就化成雪片飛走了，網裡留下一對透明的冰魄蝶翼。', rumor: '傳說冬天下雪的白天（8～4 點），後山的雪地上會有一隻翅膀像冰晶的鳳蝶。要玉網才罩得住，雪一停牠就不見了。', omen: '❄ 下雪了。後山的雪地裡，好像有一點藍光在飄……' } },
   { k: 'bug_lovers', seasons: [ 0 ], at: [ 'hill' ], hours: [ 16, 19 ], wx: 'sun', w: 0.15, odds: 0.3, net: 3, glow: true, legend: { name: '梁祝雙蝶', drop: 'lover_wings', got: '🦋 一網罩住了那一對彩蝶！牠們繞著妳飛了三圈才肯走，網裡落下兩片相疊的蝶翼。', rumor: '說書人講過：春天晴朗的傍晚（4～7 點），後山野花叢會有一對形影不離的彩蝶。要鐵網以上才罩得住，一不小心就飛走了。', omen: '🦋 春天的傍晚。聽說有人在後山野花叢看到一對形影不離的彩蝶……' } }
 ];
 /* 一般、白天、不用升級網子的蟲：委託、行腳商、同伴「去抓蟲」用（螢火蟲另外加） */
