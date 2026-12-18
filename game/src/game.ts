@@ -59,7 +59,7 @@ import { TECH_PROPS } from './data/recipes';
 import { built, COLLECT_AT, SHIP_AT } from './core/idle';
 import { LOTS, SHOP_TYPES, STALLS } from './data/town';
 import { PLAZA, isLot } from './world/villageMap';
-import { canPlaceKind, pickDecor, placeDecor, decorAt } from './core/workshop';
+import { canPlaceKind, pickDecor, placeDecor, decorAt, decorHave } from './core/workshop';
 import { stallOpen } from './core/town';
 import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
@@ -802,7 +802,7 @@ export class Game implements SideHost {
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
-    if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
+    if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k] && d.k !== 'beehive') props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
     const gh = this.ghost, pk = this.placing;
     if (pk && gh && gh.m === M.id && (M.id === 'house' || M.id === 'farm')) {
@@ -840,7 +840,7 @@ export class Game implements SideHost {
     if (M.id === 'house') return t === 'F' ? '' : '要放在空的地板上';
     if (this.farmBox(x, y)) return '這格是箱子';
     if (reservedLot(x, y)) return '這塊是房子、雞舍穀倉、溫泉或南田的預留地';
-    if (t !== 'g') return '要放在草地上（不能放路上、牧草地、水邊、樹和田裡）';
+    if (t !== 'g' && !(k === 'beehive' && t === 'G')) return '要放在草地上（不能放路上、牧草地、水邊、樹和田裡）';
     if (isField(x - 1, y) || isField(x + 1, y) || isField(x, y - 1) || isField(x, y + 1)) return '貼著田，要留一格走道';
     return '';
   }
@@ -862,7 +862,7 @@ export class Game implements SideHost {
       const nm = k === '__move' ? FURN_NAME[(M.furn || [])[this.moving!]?.t] || '家具' : DECOR[k]?.name || '';
       const why = g ? (k === '__move' ? this.furnWhy(g.x, g.y) : this.placeWhy(k, g.x, g.y)) : '';
       can = !!g && !why;
-      html = '<b>' + nm + '</b>' + (k === '__move' ? '' : ' ×' + (this.S.decorBag[k] || 0)) + '　' + (!g ? '點地上一格看預覽' : why ? '<b class="no">✕ ' + why + '</b>' : '<b class="ok">✓ 可以放</b>，再點一次或按「放這裡」');
+      html = '<b>' + nm + '</b>' + (k === '__move' ? '' : ' ×' + decorHave(this.S, k)) + '　' + (!g ? '點地上一格看預覽' : why ? '<b class="no">✕ ' + why + '</b>' : '<b class="ok">✓ 可以放</b>，再點一次或按「放這裡」');
     }
     const t = bar.firstElementChild as HTMLElement, ok = $('pb-ok') as HTMLButtonElement;
     if (t.innerHTML !== html) t.innerHTML = html;
@@ -900,7 +900,7 @@ export class Game implements SideHost {
     const why = this.placeWhy(k, g.x, g.y);
     if (why || !placeDecor(S, M.id as 'house' | 'farm', g.x, g.y, k)) { toast('這格不能放：' + (why || '換一格試試')); return; }
     toast('擺好' + DECOR[k].name + '！'); this.ghost = null;
-    if (!(S.decorBag[k] > 0)) this.endPlacing(); else this.syncPlaceBar();
+    if (!(decorHave(S, k) > 0)) this.endPlacing(); else this.syncPlaceBar();
     this.save();
   }
   playScene(lines: { who?: string; t: string; mood?: string; title?: string; cg?: string; cgTitle?: string }[], done: () => void) {

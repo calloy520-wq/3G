@@ -4,7 +4,7 @@ import { HANDCRAFTS, MAT_CRAFTS, RECIPES, TECHS, type Modern, type Tech } from '
 import { canMake } from './craft';
 import { addAff, npc } from './people';
 import { addStat, gainXp, skillLv } from './skills';
-import type { GameState, Placed } from './state';
+import { stowDecor, type GameState, type Placed } from './state';
 import { hasTech, off } from './town';
 
 function take(S: GameState, need: Record<string, number>) { for (const k of Object.keys(need)) { S.bag[k] -= need[k]; if (!S.bag[k]) delete S.bag[k]; } }
@@ -76,14 +76,19 @@ export function buyDecor(S: GameState, k: string): boolean {
 }
 export const decorAt = (S: GameState, m: string, x: number, y: number) => S.decor.find((d) => d.m === m && d.x === x && d.y === y);
 export function canPlaceKind(k: string, m: 'house' | 'farm'): boolean { const p = DECOR[k]?.place; return p === 'any' || p === (m === 'house' ? 'in' : 'out'); }
+/* 收著幾件：蜂箱數收著還沒擺的蜜蜂，其他看 decorBag */
+export const bagBees = (S: GameState) => S.animals.filter((a) => a.kind === 'bee' && a.bag);
+export const decorHave = (S: GameState, k: string) => (k === 'beehive' ? bagBees(S).length : S.decorBag[k] || 0);
+export const decorKeys = (S: GameState) => [...Object.keys(S.decorBag).filter((k) => S.decorBag[k] > 0 && DECOR[k]), ...(bagBees(S).length ? ['beehive'] : [])];
 export function placeDecor(S: GameState, m: 'house' | 'farm', x: number, y: number, k: string): boolean {
-  if (!(S.decorBag[k] > 0) || !canPlaceKind(k, m) || decorAt(S, m, x, y)) return false;
+  if (!(decorHave(S, k) > 0) || !canPlaceKind(k, m) || decorAt(S, m, x, y)) return false;
+  if (k === 'beehive') { const a = bagBees(S)[0]; a.bag = false; S.decor.push({ m, x, y, k, id: a.id }); return true; }
   const p: Placed = { m, x, y, k }; S.decor.push(p);
   S.decorBag[k]--; if (!S.decorBag[k]) delete S.decorBag[k];
   return true;
 }
 export function pickDecor(S: GameState, m: string, x: number, y: number): string | null {
   const d = decorAt(S, m, x, y); if (!d) return null;
-  S.decor = S.decor.filter((o) => o !== d); S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1;
+  S.decor = S.decor.filter((o) => o !== d); stowDecor(S, d);
   return d.k;
 }

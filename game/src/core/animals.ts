@@ -19,7 +19,7 @@ export function animalsOn(S: GameState, map: string): Animal[] {
   const out = animalsOutside(S);
   return S.animals.filter((a) => {
     const d = ANIMALS[a.kind];
-    if (d.still) return d.still === map;
+    if (d.still) return d.still === map && !a.bag;
     return map === 'farm' ? out : !out && d.home === map;
   });
 }
@@ -50,7 +50,7 @@ export function buyAnimal(S: GameState, kind: AnimalKind): string | null {
   if (kindCount(S, kind) >= kindCap(S, kind)) return '住不下了（' + (PEN_NAME[kind] || HOME_NAME[d.home]) + '最多 ' + kindCap(S, kind) + (isBarnKind(kind) && barnLv(S) < 3 ? '，可以到公輸木匠鋪擴建大穀倉' : d.home === 'coop' && coopLv(S) < 3 ? '，可以到公輸木匠鋪擴建雞舍' : '') + '）';
   const price = off(S, 'ranch', d.price);
   if (S.money < price) return '錢不夠';
-  S.money -= price; S.animals.push(newAnimal(kind, nextName(S, kind)));
+  S.money -= price; const a = newAnimal(kind, nextName(S, kind)); if (kind === 'bee') a.bag = true; S.animals.push(a);
   return null;
 }
 export const adultHens = (S: GameState) => S.animals.filter((a) => a.kind === 'chicken' && !a.baby).length;
@@ -59,7 +59,7 @@ export const animalPrice = (a: Animal) => Math.round((ANIMAL_SELL[isChick(a) ? '
 export function sellAnimal(S: GameState, id: string): number {
   const a = S.animals.find((x) => x.id === id); if (!a || isGift(a)) return 0;
   const p = animalPrice(a);
-  S.animals = S.animals.filter((x) => x !== a); S.money += p; return p;
+  S.animals = S.animals.filter((x) => x !== a); S.decor = S.decor.filter((d) => d.id !== a.id); S.money += p; return p;
 }
 /* 秦牧歌送的見面禮「小花」：不能賣（試玩 12-15）。12-16 她定：動物不做成肉，肉一律去肉攤買 */
 export const isGift = (a: { id: string }) => a.id === 'a_hen1';
@@ -156,7 +156,7 @@ export function animalsMorning(S: GameState): string[] {
   const season = seasonOf(S.day);
   for (const a of S.animals) {
     const d = ANIMALS[a.kind];
-    if (d.nofeed) a.fed = !d.seasons || d.seasons.includes(season);
+    if (d.nofeed) a.fed = !a.bag && (!d.seasons || d.seasons.includes(season));   /* 收著沒擺的蜂箱不釀蜜 */
     if (a.kind === 'chicken') {
       if (a.baby > 0) { if (a.fed) { a.baby--; if (!a.baby) { a.name = a.name.replace('小雞', '雞'); grown.push(a.name); } } }
       else if (a.fed || Math.random() < 0.3) laid += 1 + loveBonus(a);

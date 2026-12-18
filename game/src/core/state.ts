@@ -18,12 +18,17 @@ export interface AiMem { log: AiMsg[]; pend: AiMsg[]; note: string; }
 export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean;
   know?: string[]; ai?: AiMem; aix?: AiMem; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; evDay?: number; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
-export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; }
+export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; bag?: boolean; }   /* bag：蜂箱收在布置裡還沒擺（12-18） */
 /* 後山、海邊每天重生的東西（換日就整份重來） */
 export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; }
 export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
 export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; }
-export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; }
+export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; id?: string; }   /* id：擺出去的蜂箱對應哪一箱蜜蜂 */
+/* 擺設收回：一般擺設回布置的收納；蜂箱是活的蜜蜂，標成「收著」（12-18 她要蜂箱變擺設、自己擺） */
+export function stowDecor(S: GameState, d: Placed) {
+  if (d.k === 'beehive') { const a = S.animals.find((x) => x.id === d.id); if (a) a.bag = true; return; }
+  S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1;
+}
 export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'silkroom' | 'mine';
 
 export interface GameState {
@@ -171,8 +176,10 @@ export function migrate(raw: unknown): GameState {
   /* 房子預留地（12-17）：院子擺設在那塊的收回背包，免得擋住升級後的房子 */
   S.decor = (S.decor || []).filter((d) => {
     if (d.m !== 'farm' || !reservedLot(d.x, d.y)) return true;
-    S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false;
+    stowDecor(S, d); return false;
   });
+  /* 蜂箱擺設對不到蜜蜂（賣掉了）就拿掉 */
+  S.decor = S.decor.filter((d) => d.k !== 'beehive' || S.animals.some((a) => a.id === d.id && a.kind === 'bee' && !a.bag));
   /* 12-18 雞舍、大穀倉照等級變大：人剛好站在變大的房子底下，就移到門口 */
   if (S.map === 'farm') for (const B of [coopRect(coopLvOf(S.builds)), barnRect(barnLvOf(S.builds)), ...(S.builds.silkroom ? [SILKROOM] : [])]) {
     if (S.x >= B.x && S.x < B.x + B.w && S.y >= B.y && S.y < B.y + B.h && !(S.x === B.door.x && S.y === B.door.y)) { S.x = B.door.x; S.y = B.door.y + 1; }

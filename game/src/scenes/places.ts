@@ -141,13 +141,13 @@ export function ranchShop(g: Host) {
     for (const k of Object.keys(ANIMALS) as AnimalKind[]) {
       const d = ANIMALS[k], need = KIND_BUILD[k], nb = !!need && !S.builds[need], full = kindCount(S, k) >= kindCap(S, k), home = kindHome(k);
       body.append(row(h('span', {}, d.name), off(S, 'ranch', d.price) + ' 文・住' + home + '・' + (d.nofeed ? '不用餵，' : k === 'silkworm' ? '吃桑葉，' : '') + '每 ' + d.every + ' 天出' + GOODS[d.product].name + (nb ? '（要先到公輸木匠鋪蓋' + (PEN_NAME[k] || HOME_NAME[d.home]) + '）' : full ? '（住滿了）' : ''),
-        btn('買', () => { const e = buyAnimal(S, k); toast(e || (k === 'bee' ? '蜂箱擺到妳家牧場邊了' : d.name + '送到妳家' + home + '了')); g.updateHud(); g.save(); redraw(); }, full || nb)));
+        btn('買', () => { const e = buyAnimal(S, k); toast(e || (k === 'bee' ? '蜂箱收進「布置」了：回農場打開布置自己擺，擺好就開始釀蜜' : d.name + '送到妳家' + home + '了')); g.updateHud(); g.save(); redraw(); }, full || nb)));
     }
     body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })),
       row('桑葉 10 片', off(S, 'ranch', LEAF_PRICE * 10) + ' 文・蠶吃的，後山桑樹春夏秋也採得到（有 ' + (S.bag.mulberry_leaf || 0) + '）', btn('買', () => { if (!buyLeaf(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })));
     if (S.animals.length) {
       body.append(h('h3', {}, '賣動物'), h('p', { class: 'pr' }, '越親的動物賣越好（好感每 20 點 +10%）。賣回商行，秦牧歌會幫牠找個好人家。'));
-      for (const a of S.animals) body.append(isGift(a) ? row(a.name + '（見面禮）', '好感 ' + a.love + '・秦牧歌送的，不賣') : row(a.name + (isChick(a) ? '（小雞，還要 ' + a.baby + ' 天）' : ''), '好感 ' + a.love + '・賣 ' + animalPrice(a) + ' 文',
+      for (const a of S.animals) body.append(isGift(a) ? row(a.name + '（見面禮）', '好感 ' + a.love + '・秦牧歌送的，不賣') : row(a.name + (isChick(a) ? '（小雞，還要 ' + a.baby + ' 天）' : a.bag ? '（收著還沒擺）' : ''), '好感 ' + a.love + '・賣 ' + animalPrice(a) + ' 文',
         btn('賣', () => { if (confirmTwice('sell' + a.id)) { toast('收下了，' + moneyText(sellAnimal(S, a.id)) + '。牠會過得很好的。'); g.updateHud(); g.save(); } else toast('再按一次確定賣掉' + a.name); redraw(); })));
     }
     buyBlock(g, 'ranch', body, redraw);

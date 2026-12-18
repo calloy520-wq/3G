@@ -85,7 +85,7 @@ export const ANIMALS: Record<AnimalKind, AnimalDef> = {
   silkworm: { name: '蠶', price: 1200, home: 'silk', product: 'silk', every: 2, size: 40, still: 'silkroom' },
   bee: { name: '蜂箱', price: 1000, home: 'hive', product: 'honey', every: 2, size: 46, still: 'farm', nofeed: true, seasons: [ 0, 1, 2 ] }
 };
-export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hive: 3 };
+export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hive: Infinity };
 /* 大穀倉（12-17 她定：牛棚、羊圈、豬圈合成一間，裡面分牛欄、羊欄、豬欄）：
    牛欄本來就有；羊欄、豬欄到木匠鋪蓋（設施代號沿用舊的 fold、sty，舊存檔蓋好的直接算開好）；
    大穀倉升級 barn2、barn3：每一欄 4→6→8 隻 */
@@ -96,7 +96,7 @@ export const BARN_CAP = [0, 4, 6, 8];
 export const COOP_CAP = [0, 8, 12, 16];
 /* 要先到木匠鋪蓋才能養的：羊欄、豬欄、蠶房 */
 export const KIND_BUILD: Record<string, string> = { sheep: 'fold', pig: 'sty', silkworm: 'silkroom' };
-export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '大穀倉', silk: '蠶房', hive: '牧場邊的蜂箱位' };
+export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '大穀倉', silk: '蠶房', hive: '農場（自己擺）' };
 /* 吃什麼：蠶吃桑葉（12-17 她說蠶吃草料很怪），其他吃草料 */
 export const FOOD_OF = (kind: string) => (kind === 'silkworm' ? 'mulberry_leaf' : 'grass');
 export const ANIMAL_SELL: Record<string, number> = { chicken: 380, chick: 200, cow: 900, sheep: 650, duck: 450, pig: 700, silkworm: 700, bee: 600 };
@@ -176,5 +176,7 @@ export const DECOR: Record<string, DecorDef> = {
   peach: { name: '桃花樹', price: 1000, ic: '🌸', where: 'seed', place: 'out', elegance: 5 },
   pond: { name: '錦鯉池', price: 3000, ic: '🐟', where: 'carpenter', place: 'out', elegance: 8, flat: true },
   swing: { name: '庭院鞦韆', price: 1800, ic: '🎠', where: 'carpenter', place: 'out', elegance: 6 },
-  bench: { name: '石桌石凳', price: 1200, ic: '🪨', where: 'carpenter', place: 'out', elegance: 4 }
+  bench: { name: '石桌石凳', price: 1200, ic: '🪨', where: 'carpenter', place: 'out', elegance: 4 },
+  /* 蜂箱（12-18 她要變擺設、自己擺、沒有上限）：在牧歌商行買蜜蜂，擺在農場哪裡都行，擺好才會釀蜜；不在店裡的擺設清單賣 */
+  beehive: { name: '蜂箱', price: 0, ic: '🐝', where: '', place: 'out', elegance: 0 }
 };

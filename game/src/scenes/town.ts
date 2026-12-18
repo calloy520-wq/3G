@@ -30,7 +30,7 @@ import {
   addRep
 } from '../core/town';
 import type { GameState } from '../core/state';
-import { buyDecor, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
+import { buyDecor, decorHave, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
 import { btn, buyBlock, icon, live, qhead, qrow, qtyPick, row, type Host } from './places';
@@ -417,12 +417,12 @@ export function decorRows(g: Host, where: string, body: HTMLElement, redraw: () 
 export function decorPanel(g: TownHost) {
   const S = g.S, here = S.map === 'house' ? 'in' : S.map === 'farm' ? 'out' : '';
   const body = h('div', {}, h('p', {}, '雅致度 ' + elegance(S) + '（每 10 點，每天早上體力 +5，最多 +30；現在 +' + eleganceBonus(S) + '）。家具在公輸木匠鋪買，花木在青禾種子鋪買。'));
-  const keys = Object.keys(S.decorBag).filter((k) => S.decorBag[k] > 0 && DECOR[k]);
+  const keys = decorKeys(S);
   if (!here) body.append(h('p', { class: 'pr' }, '回到自己家裡或農場才能布置。'));
   else if (!keys.length) body.append(h('p', { class: 'pr' }, '還沒有收著的擺設，先去買幾件吧。'));
   else for (const k of keys) {
     const D = DECOR[k], ok = D.place === 'any' || D.place === here;
-    body.append(row(D.ic + ' ' + D.name + ' ×' + S.decorBag[k], ok ? '點「擺放」後，在地上點一格放下' : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
+    body.append(row(D.ic + ' ' + D.name + ' ×' + decorHave(S, k), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
   }
   const btns = [...(here === 'in' ? [{ text: '搬家具', onClick: () => { g.startPlacing('__move'); } }] : []), ...(here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [])];
   sheet('🏮 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);

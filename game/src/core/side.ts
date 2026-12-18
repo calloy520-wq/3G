@@ -9,7 +9,7 @@ import { smithOpen } from './craft';
 import { addRep } from './town';
 import { st } from './skills';
 import { joined, married, oldNoWed } from './bonds';
-import type { GameState } from './state';
+import { stowDecor, type GameState } from './state';
 
 const nm = (id: string) => castOf(id).name;
 type L = { who?: string; t: string; title?: string; cg?: string; cgTitle?: string };
@@ -183,7 +183,7 @@ export function buildSpring(S: GameState): string | null {
   S.spring = nx; S.minutes += 120;
   const R = springRect(nx); for (let y = R.y0 - 1; y <= R.y1 + 1; y++) for (let x = R.x0 - 1; x <= R.x1 + 1; x++) delete S.debris[idx(x, y)];
   /* 新池子蓋到的院子擺設收回擺設背包（第 4、5 級往西長，舊存檔那邊可能放了東西） */
-  S.decor = (S.decor || []).filter((d) => { if (d.m !== 'farm' || d.x < R.x0 - 1 || d.x > R.x1 + 1 || d.y < R.y0 - 1 || d.y > R.y1 + 1) return true; S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false; });
+  S.decor = (S.decor || []).filter((d) => { if (d.m !== 'farm' || d.x < R.x0 - 1 || d.x > R.x1 + 1 || d.y < R.y0 - 1 || d.y > R.y1 + 1) return true; stowDecor(S, d); return false; });
   return null;
 }
 /* 泡湯（她 12-17）：走進池子就回 60 點體力，一天一次，不超過上限；體力滿的時候進去不算次數 */

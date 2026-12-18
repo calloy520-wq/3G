@@ -26,6 +26,14 @@ export function stepAnimals(S: GameState, M: MapData, dt: number) {
     let q: Pos | undefined = POS[a.id];
     /* 12-18 雞舍、大穀倉擴建後變大：剛好站在新房子底下的動物重新找位置，不會卡在牆裡 */
     if (q && q.map === M.id && !floorOf(M, at(M, Math.round(q.tx), Math.round(q.ty)))) delete POS[a.id], q = undefined;
+    /* 蜂箱（12-18 變擺設）：站在自己擺的那格；舊存檔還沒擺過的，就在原本牧場邊那格幫她擺好 */
+    if (a.kind === 'bee' && M.id === 'farm') {
+      let d = S.decor.find((o) => o.k === 'beehive' && o.id === a.id);
+      if (!d) { floor ||= floorTiles(M); if (!floor.length) return; const f = stillTile(S, a, M, floor.filter(([fx]) => fx < EAST_X)); d = { m: 'farm', x: f[0], y: f[1], k: 'beehive', id: a.id }; S.decor.push(d); }
+      if (!q || q.map !== M.id || q.x !== d.x || q.y !== d.y) POS[a.id] = { map: M.id, x: d.x, y: d.y, tx: d.x, ty: d.y, wait: 0, heart: q?.map === M.id ? q.heart : 0, freeze: 0, flip: false, say: q?.say };
+      else if (q.heart > 0) q.heart -= dt;
+      continue;
+    }
     if (!q || q.map !== M.id) {
       floor ||= floorTiles(M); if (!floor.length) return;
       /* 農場上：羊、豬在東牧區吃草，其他在原本的牧場（12-17 擴建） */
