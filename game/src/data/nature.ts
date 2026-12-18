@@ -11,6 +11,7 @@ export const FISH: FishDef[] = [
   { k: 'fish_puffer', seasons: [ 1, 2 ], w: 2, diff: 1.6, lv: 6, at: [ 'river' ] },
   { k: 'duck_fat', seasons: [ 0, 1, 2 ], w: 4, diff: 1.25, duck: true, at: [ 'river' ] },
   { k: 'fish_mandarin', seasons: [ 3, 0 ], w: 12, diff: 1.3, at: [ 'lake' ] },
+  { k: 'fish_ayu', seasons: [ 0, 1, 2 ], w: 14, diff: 1.15, at: [ 'lake' ] },   /* 12-18 瀑布潭特產 */
   { k: 'fish_gold', seasons: [ 0, 1, 2, 3 ], w: 2.5, diff: 1.8, at: [ 'lake' ] },
   { k: 'fish_koi', seasons: [ 0, 1, 2, 3 ], w: 0.8, diff: 1.9, lv: 8, at: [ 'lake' ] },
   { k: 'fish_dragon', seasons: [ 0, 1, 2, 3 ], w: 0.2, diff: 2.2, lv: 10, legend: true, at: [ 'lake' ] }
@@ -85,9 +86,12 @@ export const GATHER: Record<string, GatherDef> = {
   pool: { name: '潮池', ic: '🦀', tool: 'net', toolName: '捕蟲網', times: 2, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'crab', alt: 'shrimp', n: [ 1, 1 ], img: 'b_pool' },
   palm: { name: '椰子樹', ic: '🥥', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'coconut', n: [ 1, 2 ], img: 'b_palm', sc: 1.8 },
   pan: { name: '曬鹽池', ic: '🧂', times: 99, cost: 0, seasons: [ 0, 1, 2, 3 ], give: 'salt', n: [ 0, 0 ], img: 'b_pan' },
+  /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳 */
+  spring: { name: '山泉石盆', ic: '💧', times: 1, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'spring_water', n: [ 2, 3 ], bonus: [ 'crystal', 0.08 ], sc: 1.5 },
+  stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 1, 2 ], sc: 1.5 },
   wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1 ], give: 'flower', n: [ 1, 2 ] }
 };
-export const HILL_SPOTS: [string, number, number][] = [ [ 'bamboo', 2, 6 ], [ 'bamboo', 3, 17 ], [ 'bamboo', 7, 22 ], [ 'bamboo', 12, 9 ], [ 'clay', 8, 3 ], [ 'clay', 21, 3 ], [ 'clay', 27, 5 ], [ 'hive', 19, 6 ], [ 'hive', 30, 9 ], [ 'mulberry', 6, 15 ], [ 'mulberry', 11, 19 ], [ 'berry', 13, 6 ], [ 'berry', 19, 10 ], [ 'berry', 18, 21 ], [ 'chestnut', 4, 4 ], [ 'chestnut', 29, 22 ], [ 'reed', 20, 15 ], [ 'reed', 30, 17 ], [ 'reed', 25, 21 ], [ 'wildflower', 7, 10 ], [ 'wildflower', 14, 15 ], [ 'wildflower', 30, 12 ] ];
+export const HILL_SPOTS: [string, number, number][] = [ [ 'bamboo', 2, 6 ], [ 'bamboo', 3, 17 ], [ 'bamboo', 7, 22 ], [ 'bamboo', 12, 9 ], [ 'clay', 8, 3 ], [ 'clay', 12, 3 ], [ 'clay', 6, 9 ], [ 'hive', 17, 6 ], [ 'hive', 31, 15 ], [ 'mulberry', 6, 15 ], [ 'mulberry', 11, 19 ], [ 'berry', 13, 6 ], [ 'berry', 17, 10 ], [ 'berry', 18, 21 ], [ 'chestnut', 4, 4 ], [ 'chestnut', 29, 22 ], [ 'reed', 18, 9 ], [ 'reed', 21, 11 ], [ 'reed', 30, 11 ], [ 'wildflower', 7, 10 ], [ 'wildflower', 14, 15 ], [ 'wildflower', 31, 12 ], [ 'spring', 20, 6 ], [ 'stoneear', 32, 6 ] ];
 export const BEACH_SPOTS: [string, number, number][] = [ [ 'pan', 12, 8 ], [ 'pan', 15, 8 ], [ 'pan', 18, 8 ], [ 'pool', 26, 15 ], [ 'pool', 31, 14 ], [ 'palm', 6, 7 ], [ 'palm', 23, 7 ], [ 'palm', 33, 9 ] ];
 export const BEACH_DECO: { k: string; x: number; y: number; sc: number }[] = [ { k: 'b_rock', x: 9, y: 16, sc: 1.4 }, { k: 'b_rock', x: 21, y: 16, sc: 1.2 }, { k: 'b_rock', x: 29, y: 16, sc: 1.3 } ];
 export const HILL_DEB_W: [string, number][] = [ [ 'branch', 30 ], [ 'weed', 18 ], [ 'stone', 27 ], [ 'stump', 10 ], [ 'rock', 15 ] ];

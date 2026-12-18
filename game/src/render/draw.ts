@@ -80,17 +80,38 @@ function pondTile(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
   }
   if ((!U && !L) || (!U && !R) || (!D && !L) || (!D && !R)) { const cx = px + (L ? TS - 9 : 9), cy = py + (U ? TS - 9 : 9); stone(cx, cy, 12); }
 }
-/* 後山瀑布：一張大圖（h_fall＝舊瀑布潭圖裁掉小水池）蓋在潭北邊岩壁 x22-28,y11-13，水落進大潭，飄水霧 */
-function waterfall(ctx: Ctx, now: number) {
-  const w = TS * 6.4, h = w * 325 / 480, cx = 25.3 * TS, base = 14 * TS + 22, fx = cx + w * 0.19;   /* fx：水柱落點 */
-  const im = img('props/h_fall.webp');
-  if (im) ctx.drawImage(im, cx - w / 2, base - h, w, h);
-  else { ctx.fillStyle = '#8a8f86'; ctx.fillRect(22 * TS, 11 * TS, 7 * TS, 3 * TS); ctx.fillStyle = '#9fd3ea'; ctx.fillRect(fx - 12, 11 * TS, 24, 3 * TS); }
-  for (let i = 0; i < 8; i++) {   /* 水霧 */
-    const t = (now * 0.5 + i / 8) % 1, a = Math.sin(t * Math.PI) * 0.6;
-    ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; ctx.beginPath();
-    ctx.arc(fx + Math.sin(i * 2.3) * 22 + t * Math.cos(i * 1.7) * 14, base - 14 - t * 22, 2.5 + t * 5, 0, 7); ctx.fill();
+/* 後山大瀑布（12-18 她要貼邊、夠壯觀）：一張大圖（h_fall，三道瀑布的整片岩壁）貼著地圖東北角，蓋住岩壁 x20-32,y1-5，水落進下面的大潭。
+   上面再用程式畫：水流往下沖的白線、三道瀑布底下翻騰的水花和水霧、晴天白天潭上的彩虹 */
+const FALL_W = TS * 14.4, FALL_CX = TS * 26.8, FALL_BASE = TS * 6.35;
+const FALLS: [number, number, number][] = [[0.415, 0.575, 1], [0.195, 0.255, 0.45], [0.745, 0.8, 0.45]];   /* 圖裡三道瀑布的左右（佔圖寬比例）、水量 */
+function waterfall(ctx: Ctx, S: GameState, now: number) {
+  const im = img('props/h_fall.webp'), w = FALL_W, h = im ? w * im.naturalHeight / im.naturalWidth : TS * 5.5, x0 = FALL_CX - w / 2, top = FALL_BASE - h;
+  if (im) ctx.drawImage(im, x0, top, w, h);
+  else { ctx.fillStyle = '#8a8f86'; ctx.fillRect(x0, top, w, h); ctx.fillStyle = '#9fd3ea'; for (const [a, b] of FALLS) ctx.fillRect(x0 + a * w, top + h * 0.15, (b - a) * w, h * 0.8); }
+  ctx.save();
+  FALLS.forEach(([a, b, vol], fi) => {
+    const l = x0 + a * w, fw = (b - a) * w, y0 = top + h * (fi ? 0.2 : 0.16), y1 = FALL_BASE - h * 0.13, len = y1 - y0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineCap = 'round';
+    const n = Math.round(14 * vol);
+    for (let i = 0; i < n; i++) {   /* 往下沖的水紋 */
+      const t = (now * (0.9 + hash(i, fi) * 0.5) + hash(fi, i)) % 1, x = l + fw * (0.1 + 0.8 * hash(i * 3, fi + 7)), y = y0 + t * len;
+      ctx.lineWidth = 1.5 + vol * 1.5; ctx.globalAlpha = Math.sin(t * Math.PI) * 0.8;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.min(y1, y + 10 + vol * 14)); ctx.stroke();
+    }
+    const m = Math.round(10 * vol + 4), cx = l + fw / 2;
+    for (let i = 0; i < m; i++) {   /* 水花、水霧 */
+      const t = (now * 0.55 + i / m) % 1;
+      ctx.globalAlpha = Math.sin(t * Math.PI) * 0.65; ctx.fillStyle = '#fff'; ctx.beginPath();
+      ctx.arc(cx + Math.sin(i * 2.3 + fi) * fw * 0.55 + t * Math.cos(i * 1.7) * fw * 0.5, FALL_BASE - 10 - t * (16 + vol * 22), 2.5 + t * (4 + vol * 6), 0, 7); ctx.fill();
+    }
+  });
+  const mins = S.minutes % 1440;
+  if (weatherOf(S.day) === 'sun' && mins >= 7 * 60 && mins < 16 * 60) {   /* 晴天白天：水霧上掛一道彩虹 */
+    const rx = x0 + w * 0.5, ry = FALL_BASE + TS * 0.9, R = TS * 3.3, cols = ['#ff6b6b', '#ffa94d', '#ffe066', '#8ce99a', '#74c0fc', '#9775fa'];
+    ctx.lineWidth = 5; ctx.globalAlpha = 0.2 + Math.sin(now * 0.7) * 0.05;
+    cols.forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(rx, ry, R - i * 5, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke(); });
   }
+  ctx.restore();
 }
 function bridge(ctx: Ctx, M: MapData, x: number, y: number) {
   const px = x * TS, py = y * TS;
@@ -263,7 +284,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     const o = SC.bld?.(B.id);
     tall.push({ y: B.y + B.h - 1, draw: () => { bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : M.id === 'farm' && B.id !== 'home' ? B.label : undefined); const e = SC.bldEggs?.[B.id]; if (e) eggSign(ctx, (B.x + B.w / 2) * TS, B.y * TS + 10, e, performance.now() / 1000); } });
   }
-  if (M.id === 'hill' && x1 >= 21 && x0 <= 29 && y1 >= 9 && y0 <= 15) tall.push({ y: 13.5, draw: () => waterfall(ctx, now) });
+  if (M.id === 'hill' && x1 >= 19 && y0 <= 8) tall.push({ y: 5.9, draw: () => waterfall(ctx, S, now) });
   for (const D of SC.props || []) {
     const draw = () => {
       const px = (D.x + ((D.w || 1) - 1) / 2) * TS, py = D.y * TS;
@@ -315,7 +336,7 @@ function caveWall(ctx: Ctx, x: number, y: number) {
 }
 function cliff(ctx: Ctx, M: MapData, x: number, y: number) {
   const px = x * TS, py = y * TS;
-  if (M.id === 'hill' && y >= 11) { grass(ctx, x, y, false, 0); return; }   /* 瀑布岩壁：圖由 waterfall() 一次畫 */
+  if (M.id === 'hill' && x >= 20 && y <= 5) { grass(ctx, x, y, false, 0); return; }   /* 大瀑布岩壁：圖由 waterfall() 一次畫 */
   if (img('props/h_cliff.webp')) { grass(ctx, x, y, false, 0); prop(ctx, 'props/h_cliff.webp', px, py, 1.1); return; }
   ctx.fillStyle = '#8a7f6e'; ctx.fillRect(px, py, TS, TS);
   ctx.fillStyle = '#9c917e'; ctx.fillRect(px + 3 + (x % 3) * 4, py + 6, 18, 12); ctx.fillRect(px + 20 - (x % 2) * 6, py + 24, 22, 13);
