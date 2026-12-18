@@ -68,10 +68,17 @@ describe('第三段：工具與鐵匠', () => {
     expect(orderTool(S, 'can')).toContain('一次一把');
     nextDay(S, false); expect(S.tools.hoe).toBe(2);
   });
-  it('擴建房子隔天蓋好，體力上限跟著加', () => {
+  it('擴建房子當場蓋好，體力上限跟著加；舊存檔施工中的隔天照樣蓋好', () => {
     const S = G(); S.houseLv = 2; S.bag.wood = 100; S.bag.stone = 100;
-    expect(orderHouse(S)).toBeNull(); const r = nextDay(S, false);
-    expect(S.houseLv).toBe(3); expect(r.houseChanged).toBe(true); expect(maxEnergy(S)).toBe(110);
+    expect(orderHouse(S)).toBeNull(); expect(S.houseLv).toBe(3); expect(S.upgradeDay).toBe(0); expect(maxEnergy(S)).toBe(110);
+    const O = G(); O.houseLv = 2; O.upgradeDay = O.day + 1; expect(orderHouse(O)).toContain('在蓋');
+    const r = nextDay(O, false); expect(O.houseLv).toBe(3); expect(r.houseChanged).toBe(true);
+  });
+  it('釣竿捕蟲網找公輸妍當場升好，鐵匠那邊有一把在弄也不影響', () => {
+    const S = G(); S.tools.rod = 1; S.tools.net = 1; S.toolSend = { k: 'hoe', lv: 2, day: S.day }; S.money = 1e7; S.bag.ore_copper = 50;
+    expect(orderTool(S, 'rod')).toBeNull(); expect(S.tools.rod).toBe(2);
+    expect(orderTool(S, 'net')).toBeNull(); expect(S.tools.net).toBe(2);
+    expect(S.toolSend?.k).toBe('hoe');
   });
   it('徒手只能拔草；後山的大石有機會掉礦', () => {
     const S = G(); const store: Record<number, 'rock' | 'weed'> = { 1: 'rock', 2: 'weed' };
