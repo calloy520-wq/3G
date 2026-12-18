@@ -559,12 +559,12 @@ export class Game implements SideHost {
     if (r.kind === 'lines') {
       const lines = r.lines.map((l) => this.said(id, l));
       if (r.title) lines.unshift({ name: '', img: null, t: '✦ ' + castOf(id).name + '・' + r.title + ' ✦' });
-      play(lines.slice(0, -1), () => this.after(id, lines[lines.length - 1], () => this.gainToast(id, r.gain, before)));
+      play(lines.slice(0, -1), () => this.after(id, lines[lines.length - 1], () => { this.gainToast(id, r.gain, before); if (r.up) banner(r.up); }));
     } else {
       const q = r.choice.q.map((l) => this.said(id, l));
       play(q.slice(0, -1), () => ask(q[q.length - 1], r.choice.opts.map((o) => o.t), (i) => {
         const a = answer(this.S, id, r.choice, i), ls = a.lines.map((l) => this.said(id, l));
-        play(ls.slice(0, -1), () => this.after(id, ls[ls.length - 1], () => this.gainToast(id, a.gain, before)));
+        play(ls.slice(0, -1), () => this.after(id, ls[ls.length - 1], () => { this.gainToast(id, a.gain, before); if (a.up) banner(a.up); }));
       }));
     }
   }
@@ -587,7 +587,7 @@ export class Game implements SideHost {
       el.onclick = () => {
         closeSheet();
         const before = npc(this.S, id).aff, r = give(this.S, id, k);
-        play([this.said(id, { t: r.line, mood: r.gain >= 8 ? 'laugh' : r.gain > 0 ? 'smile' : 'angry' })], () => this.gainToast(id, r.gain, before));
+        play([this.said(id, { t: r.line, mood: r.gain >= 8 ? 'laugh' : r.gain > 0 ? 'smile' : 'angry' })], () => { this.gainToast(id, r.gain, before); if (r.up) banner(r.up); });
       };
       box.appendChild(el);
     }

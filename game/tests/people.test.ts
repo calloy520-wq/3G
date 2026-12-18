@@ -70,6 +70,17 @@ describe('角色', () => {
     const g = give(S, 'hongling', 'eggplant'); expect(g.gain).toBe(8); expect(S.bag.eggplant).toBe(1);
     expect(npc(S, 'hongling').giftDay).toBe(S.day);
   });
+  it('口才：聊天、答題、送禮都加經驗；5 級起聊天好感多 +1', () => {
+    const S = newGame('a', 'player', 6); S.skills.talk = 0;
+    talk(S, 'hongling'); expect(S.skills.talk).toBe(2);
+    talk(S, 'hongling'); expect(S.skills.talk).toBe(2);   /* 同一天再聊不加 */
+    S.bag.eggplant = 1; give(S, 'hongling', 'eggplant'); expect(S.skills.talk).toBe(5);
+    const ch = TALK.hongling.choices[0]; answer(S, 'hongling', ch, 0); expect(S.skills.talk).toBe(10);
+    answer(S, 'hongling', ch, 0); expect(S.skills.talk).toBe(10);   /* 同一題不重複給 */
+    S.skills.talk = 280; S.day = 9; npc(S, 'hongling').seen.push(...TALK.hongling.choices.map((c) => c.id));
+    const aff = npc(S, 'hongling').aff, r = talk(S, 'hongling');
+    expect(r.kind === 'lines' && !r.title).toBe(true); expect(r.kind === 'lines' && r.gain).toBe(3); expect(npc(S, 'hongling').aff).toBe(aff + 3);
+  });
   it('好感階段與稱呼', () => {
     const S = newGame('小禾', 'player', 5);
     expect(stageOf(0)).toBe('new'); expect(stageOf(30)).toBe('friend'); expect(stageOf(80)).toBe('lover');

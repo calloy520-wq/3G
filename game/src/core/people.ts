@@ -16,6 +16,7 @@ import { LATER } from '../data/talk/later';
 import { STAGE_AT, type CharTalk, type Choice, type Line, type Slot, type Stage } from '../data/talk/types';
 import { seasonOf, weatherOf } from './calendar';
 import { hash } from './rng';
+import { gainXp, skillLv } from './skills';
 import type { GameState, NpcState } from './state';
 
 export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue, mayor, carpenter, smith, ranch, tavern, ...LATER };
@@ -84,24 +85,27 @@ export function fill(S: GameState, id: string, text: string): string {
 }
 
 export type TalkResult =
-  | { kind: 'lines'; lines: Line[]; title?: string; gain: number }
+  | { kind: 'lines'; lines: Line[]; title?: string; gain: number; up?: string | null }
   | { kind: 'choice'; choice: Choice };
+/* 口才：每天第一次跟人聊 +2、回答選擇題 +5、送禮 +3；5 級起聊天好感多 +1 */
+export const TALK_XP = { chat: 2, choice: 5, gift: 3 };
+const chatBonus = (S: GameState) => skillLv(S, 'talk') >= 5 ? 1 : 0;
 
 /* 點了某人：第一次見面 → 介紹；好感到了 → 個人劇情；每天第一次 → 有時候問選擇題、不然講今天的話（好感 +2）；之後 → 短句 */
 export function talk(S: GameState, id: string): TalkResult {
   const N = npc(S, id), T = TALK[id], M = MINOR[id];
   if (!N.met) {
     N.met = true; N.talkDay = S.day; addAff(S, id, 2);
-    return { kind: 'lines', lines: T ? T.intro : M.intro, gain: 2 };
+    return { kind: 'lines', lines: T ? T.intro : M.intro, gain: 2, up: gainXp(S, 'talk', TALK_XP.chat) };
   }
   if (!T) {
-    const first = N.talkDay !== S.day; N.talkDay = S.day; if (first) addAff(S, id, 1);
-    return { kind: 'lines', lines: [{ t: M.lines[Math.floor(hash(S.day, id.length * 7 + (first ? 0 : S.minutes)) * M.lines.length)] }], gain: first ? 1 : 0 };
+    const first = N.talkDay !== S.day, g = first ? 1 + chatBonus(S) : 0; N.talkDay = S.day; if (first) addAff(S, id, g);
+    return { kind: 'lines', lines: [{ t: M.lines[Math.floor(hash(S.day, id.length * 7 + (first ? 0 : S.minutes)) * M.lines.length)] }], gain: g, up: first ? gainXp(S, 'talk', TALK_XP.chat) : null };
   }
   const ev = T.events.find((e) => N.aff >= e.aff && !N.seen.includes(e.id));
   if (ev && N.talkDay !== S.day) {
     N.seen.push(ev.id); N.talkDay = S.day; addAff(S, id, 5);
-    return { kind: 'lines', lines: ev.lines, title: ev.title, gain: 5 };
+    return { kind: 'lines', lines: ev.lines, title: ev.title, gain: 5, up: gainXp(S, 'talk', TALK_XP.chat) };
   }
   if (N.talkDay === S.day) {
     return { kind: 'lines', lines: [{ t: T.again[Math.floor(hash(S.minutes, S.day) * T.again.length)] }], gain: 0 };
@@ -109,8 +113,8 @@ export function talk(S: GameState, id: string): TalkResult {
   const st = stageOf(N.aff), order: Stage[] = ['new', 'friend', 'close', 'lover'];
   const ch = T.choices.find((c) => !N.seen.includes(c.id) && order.indexOf(st) >= order.indexOf(c.minStage || 'new'));
   if (ch && hash(S.day, id.charCodeAt(0)) < 0.4) { N.talkDay = S.day; return { kind: 'choice', choice: ch }; }
-  N.talkDay = S.day; addAff(S, id, 2);
-  return { kind: 'lines', lines: [pickDaily(S, id, T)], gain: 2 };
+  const g = 2 + chatBonus(S); N.talkDay = S.day; addAff(S, id, g);
+  return { kind: 'lines', lines: [pickDaily(S, id, T)], gain: g, up: gainXp(S, 'talk', TALK_XP.chat) };
 }
 
 function pickDaily(S: GameState, id: string, T: CharTalk): Line {
@@ -121,17 +125,17 @@ function pickDaily(S: GameState, id: string, T: CharTalk): Line {
   return pool.length ? pool[Math.floor(hash(S.day, id.length * 13) * pool.length)] : { t: '……' };
 }
 
-export function answer(S: GameState, id: string, ch: Choice, i: number): { lines: Line[]; gain: number } {
+export function answer(S: GameState, id: string, ch: Choice, i: number): { lines: Line[]; gain: number; up: string | null } {
   const o = ch.opts[i]; const N = npc(S, id);
-  if (!N.seen.includes(ch.id)) N.seen.push(ch.id);
+  const first = !N.seen.includes(ch.id); if (first) N.seen.push(ch.id);
   addAff(S, id, o.aff);
-  return { lines: o.reply, gain: o.aff };
+  return { lines: o.reply, gain: o.aff, up: first ? gainXp(S, 'talk', TALK_XP.choice) : null };
 }
 
 /* 送禮：一人一天一次 */
 export function canGift(S: GameState, id: string) { return !!TALK[id] && npc(S, id).met && npc(S, id).giftDay !== S.day; }
 export function giftables(S: GameState): string[] { return Object.keys(S.bag).filter((k) => S.bag[k] > 0 && !k.startsWith('seed_')); }
-export function give(S: GameState, id: string, item: string): { line: string; gain: number } {
+export function give(S: GameState, id: string, item: string): { line: string; gain: number; up: string | null } {
   const T = TALK[id], N = npc(S, id);
   S.bag[item]--; if (!S.bag[item]) delete S.bag[item];
   N.giftDay = S.day;
@@ -139,6 +143,6 @@ export function give(S: GameState, id: string, item: string): { line: string; ga
   const kind = T.gifts.love.includes(item) ? 'love' : T.gifts.like.includes(item) ? 'like' : T.gifts.hate.includes(item) ? 'hate' : GOODS[item] && GOODS[item].kind !== 'mat' ? 'normal' : 'hate';
   const gain = { love: 8, like: 4, normal: 2, hate: -3 }[kind];
   addAff(S, id, gain);
-  return { line: T.giftLines[kind], gain };
+  return { line: T.giftLines[kind], gain, up: gainXp(S, 'talk', TALK_XP.gift) };
 }
 export const giftName = itemName;
