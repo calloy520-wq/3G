@@ -399,6 +399,30 @@ await page.getByRole('button', { name: '匯出備份' }).click();
 const d = await dl; ok(!!d, '匯出備份會下載檔案（' + (d ? d.suggestedFilename() : '沒有') + '）');
 ok((await page.locator('#sheet textarea').inputValue()).includes('3g-farm'), '匯出文字可以複製');
 
+/* 傳送到角色身邊（12-18）：選單「家人與同伴」→ 大家現在在哪 → 傳送過去；人在別張地圖也到得了，站在旁邊一格 */
+await closeAll();
+await G(() => { const f = window.__farm; f.S.minutes = 600; f.S.npc.seed.aff = 35; });
+await page.click('#b-menu'); await page.getByRole('button', { name: /家人與同伴/ }).click();
+await page.locator('#sheet details summary').click();
+const seedRow = page.locator('#sheet .row3', { hasText: '蘇青禾' });
+await seedRow.getByRole('button', { name: '✨ 傳送過去' }).click();
+await page.waitForTimeout(500);
+const tp = await G(() => { const f = window.__farm, p = f.peopleAll().find((p) => p.id === 'seed'); return { map: f.S.map, me: [f.S.x, f.S.y], at: p && [Math.round(p.x), Math.round(p.y)] }; });
+ok(tp.map === 'village' && tp.at && Math.abs(tp.me[0] - tp.at[0]) + Math.abs(tp.me[1] - tp.at[1]) <= 2, '傳送到蘇青禾身邊（從家裡到鎮上）' + JSON.stringify(tp));
+await G(() => window.__farm.goToPerson('seed'));
+ok(await G(() => window.__farm.S.map === 'village'), '同一張地圖再傳一次也沒問題');
+const night = await G(() => { const f = window.__farm, b = [f.S.map, f.S.x, f.S.y].join(); f.S.minutes = 23 * 60 + 30; f.goToPerson('seed'); return b === [f.S.map, f.S.x, f.S.y].join(); });
+ok(night, '半夜大家回家睡了，傳送不會亂跑');
+/* 同伴白天在農場幫忙：從鎮上傳回農場、站在她旁邊；派去海邊釣魚的到海邊找得到 */
+const crew = await G(() => { const f = window.__farm; f.S.minutes = 600; f.S.npc.hongling.joined = true; f.goToPerson('hongling'); return { map: f.S.map, me: [f.S.x, f.S.y] }; });
+await page.waitForTimeout(400);
+const crewAt = await G(() => { const p = window.__farm.peopleAll().find((p) => p.id === 'hongling'); return p && [Math.round(p.x), Math.round(p.y)]; });
+ok(crew.map === 'farm' && crewAt && Math.abs(crew.me[0] - crewAt[0]) + Math.abs(crew.me[1] - crewAt[1]) <= 3, '同伴燕長纓在農場幫忙：傳回農場她身邊 ' + JSON.stringify({ crew, crewAt }));
+await G(() => { window.__farm.S.npc.hongling.work = 'fish'; }); await page.waitForTimeout(300);
+const fish = await G(() => { const f = window.__farm; f.goToPerson('hongling'); const p = f.peopleAll().find((p) => p.id === 'hongling'); return { map: f.S.map, me: [f.S.x, f.S.y], at: p && [p.x, p.y] }; });
+ok(fish.map === 'beach' && fish.at && Math.abs(fish.me[0] - fish.at[0]) + Math.abs(fish.me[1] - fish.at[1]) <= 2, '派去釣魚的：傳到海邊她身邊 ' + JSON.stringify(fish));
+await G(() => { window.__farm.S.minutes = 600; });
+
 ok(!errors.length, '沒有程式錯誤' + (errors.length ? '：' + errors.join(' | ') : ''));
 await browser.close(); await server?.close();
 console.log(fails ? fails + ' 項失敗' : '全部通過');

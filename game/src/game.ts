@@ -70,7 +70,7 @@ import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
 import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_EVENING_ONLY, PAIR_IMG, SPA_COUPLE_LINES, SPA_LINES } from './data/bonds';
-import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
+import { crewSprites, crewSpot, crewTime, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
 import { adultOn, backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
@@ -490,6 +490,43 @@ export class Game implements SideHost {
     let best = '', bd = 1e9;
     for (const b of M.buildings) { const d = Math.hypot(b.front.x - sp.x, b.front.y - sp.y); if (d < bd) { bd = d; best = b.label; } }
     return '桃源鎮・' + (bd <= 4 ? best + '一帶' : '街上') + also;
+  }
+  /* 傳送到某人身邊（12-18 她要，放在關係面板和「家人與同伴」）：照畫面上真的會畫出來的位置找人，站到旁邊空格 */
+  probing = false;
+  findPerson(id: string): { map: MapId; x: number; y: number } | null {
+    const S = this.S, cur = S.map;
+    if (inHand(S, id) || !isOut(S, id) || !slotOf(S.minutes)) return null;
+    if (walkers(S).includes(id) && crewTime(S)) { const c = crewSpot(S, id); return { map: 'farm', x: Math.round(c.x), y: Math.round(c.y) }; }
+    const order = [cur, ...(Object.keys(this.maps) as MapId[]).filter((m) => m !== cur && m !== 'mine')];
+    try {
+      for (const m of order) {
+        S.map = m; this.probing = m !== cur;
+        const p = this.peopleAll().find((p) => p.id === id);
+        if (p) return { map: m, x: Math.round(p.x), y: Math.round(p.y) };
+      }
+    } finally { S.map = cur; this.probing = false; }
+    return null;
+  }
+  goToPerson(id: string) {
+    const S = this.S, name = castOf(id).name;
+    if (inHand(S, id)) return toast(name + '就牽著妳的手呀');
+    const at = this.findPerson(id);
+    if (!at) return toast(name + '：' + this.whereNow(id) + '，現在過不去');
+    const cur = S.map; let spot: { x: number; y: number } | null = null;
+    S.map = at.map; this.probing = at.map !== cur;
+    try {
+      const busy = new Set(this.peopleAll().map((p) => Math.round(p.x) + ',' + Math.round(p.y)));
+      for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1], [0, 2], [-2, 0], [2, 0], [0, -2]]) {
+        const x = at.x + dx, y = at.y + dy;
+        if (this.walkable(x, y) && !busy.has(x + ',' + y) && !this.M.warps[y * this.M.w + x]) { spot = { x, y }; break; }
+      }
+    } finally { S.map = cur; this.probing = false; }
+    if (!spot) return toast(name + '身邊擠不進去，晚點再試');
+    this.stopJob('');
+    if (at.map === cur) { this.jumpTo(cur, spot.x, spot.y); toast('來到' + name + '身邊'); }
+    else this.warp({ to: at.map, x: spot.x, y: spot.y, name: this.maps[at.map].name });
+    S.dir = spot.y > at.y ? 'up' : spot.y < at.y ? 'down' : spot.x > at.x ? 'left' : 'right';
+    this.save();
   }
   here(id: string) { return this.peopleAll().some((p) => p.id === id); }
   met(id: string) { return npc(this.S, id).met; }
@@ -1024,7 +1061,7 @@ export class Game implements SideHost {
   strollCache: Record<string, [number, number] | null> = {};
   /* 溫泉：玩家站在池子裡就是在泡；spaWith 是叫下來一起泡的家人，走出池子就散 */
   spaWith: string[] = []; wasPool = false; soakAt = 0;
-  inPool() { const S = this.S, W = springWater(S.spring || 0); return S.map === 'farm' && !!S.spring && S.x >= W.x0 && S.x <= W.x1 && S.y >= W.y0 && S.y <= W.y1; }
+  inPool() { if (this.probing) return false; const S = this.S, W = springWater(S.spring || 0); return S.map === 'farm' && !!S.spring && S.x >= W.x0 && S.x <= W.x1 && S.y >= W.y0 && S.y <= W.y1; }
   /* 池子裡給人坐的位置：避開玩家那格，從中間往外排 */
   poolSeats(n: number, crowd = n): [number, number][] {
     const R = springWater(this.S.spring || 0), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, all: [number, number][] = [];
