@@ -162,22 +162,28 @@ export function hallLine(S: GameState): string {
 /* ---------- 溫泉：農場樹林裡挖，自己的地、自己的石頭，不用花錢 ---------- */
 export const SPRING = springRect(0);
 export const inSpring = (x: number, y: number, lv = 0) => { const R = springRect(lv); return x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1; };
-export const SPRING_COST: Record<number, { stone: number; wood: number; pick: number; bag?: Record<string, number> }> = {
-  1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } }
+export const SPRING_COST: Record<number, { stone: number; wood: number; pick: number; bag?: Record<string, number>; money?: number }> = {
+  1: { stone: 15, wood: 10, pick: 1 }, 2: { stone: 30, wood: 40, pick: 1 }, 3: { stone: 80, wood: 80, pick: 2, bag: { clay: 20, bamboo: 20 } },
+  4: { stone: 150, wood: 120, pick: 3, bag: { clay: 40, bamboo: 40 }, money: 10000 }, 5: { stone: 250, wood: 200, pick: 3, bag: { clay: 60, bamboo: 60 }, money: 30000 }
 };
-export const SPRING_NAME = ['冒著熱氣的石縫', '露天溫泉', '竹籬溫泉', '大溫泉'];
+export const SPRING_NAME = ['冒著熱氣的石縫', '露天溫泉', '竹籬溫泉', '大溫泉', '溫泉庭院', '溫泉山莊'];
 export function springNeed(S: GameState): string {
   const c = SPRING_COST[(S.spring || 0) + 1]; if (!c) return '';
   const parts = ['石料 ' + (S.bag.stone || 0) + '／' + c.stone, '木料 ' + (S.bag.wood || 0) + '／' + c.wood, '十字鎬 ' + (c.pick > 1 ? c.pick + ' 級' : '')];
   if (c.bag) for (const k of Object.keys(c.bag)) parts.push(GOODS[k].name + ' ' + (S.bag[k] || 0) + '／' + c.bag[k]);
+  if (c.money) parts.push(c.money + ' 文');
   return parts.join('、');
 }
 export function buildSpring(S: GameState): string | null {
-  const nx = (S.spring || 0) + 1, c = SPRING_COST[nx]; if (!c) return '已經是大溫泉了';
+  const nx = (S.spring || 0) + 1, c = SPRING_COST[nx]; if (!c) return '已經是' + SPRING_NAME[SPRING_NAME.length - 1] + '了';
   if (toolLv(S, 'pick') < c.pick || (S.bag.stone || 0) < c.stone || (S.bag.wood || 0) < c.wood || (c.bag && Object.keys(c.bag).some((k) => (S.bag[k] || 0) < c.bag![k]))) return '材料還不夠';
+  if ((S.money || 0) < (c.money || 0)) return '錢還不夠';
   addItem(S, 'stone', -c.stone); addItem(S, 'wood', -c.wood); if (c.bag) for (const k of Object.keys(c.bag)) addItem(S, k, -c.bag[k]);
+  if (c.money) S.money -= c.money;
   S.spring = nx; S.minutes += 120;
   const R = springRect(nx); for (let y = R.y0 - 1; y <= R.y1 + 1; y++) for (let x = R.x0 - 1; x <= R.x1 + 1; x++) delete S.debris[idx(x, y)];
+  /* 新池子蓋到的院子擺設收回擺設背包（第 4、5 級往西長，舊存檔那邊可能放了東西） */
+  S.decor = (S.decor || []).filter((d) => { if (d.m !== 'farm' || d.x < R.x0 - 1 || d.x > R.x1 + 1 || d.y < R.y0 - 1 || d.y > R.y1 + 1) return true; S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1; return false; });
   return null;
 }
 /* 泡湯（她 12-17）：走進池子就回 60 點體力，一天一次，不超過上限；體力滿的時候進去不算次數 */
@@ -192,14 +198,19 @@ export function soakOnce(S: GameState): number {
   const e0 = S.energy; S.energy = Math.min(S.maxEnergy, S.energy + SOAK_GAIN); S.spaN = 1;
   return S.energy - e0;
 }
-/* 找家人一起泡（最多 3 位）：每人每天第一次好感 +4；回傳這次有加好感的人 */
+/* 池子能坐幾位角色（不含玩家，12-18 她要越大越多、大溫泉全員）：露天 6、竹籬 10、大溫泉 14、溫泉庭院 17、溫泉山莊 20 位全部（原本一律 6，只增不減） */
+export const SPA_CAP = [0, 6, 10, 14, 17, 20];
+export const spaCap = (S: GameState) => SPA_CAP[Math.max(0, Math.min(SPA_CAP.length - 1, S.spring || 0))];
+/* 找人一起泡（最多 spaCap 位）：每人每天第一次好感 +4；回傳這次有加好感的人 */
 export function soakWith(S: GameState, ids: string[]): string[] {
   spaToday(S);
   const pals = (S.spaPals ||= []), got: string[] = [];
-  for (const id of ids.slice(0, 3)) if (!pals.includes(id)) { pals.push(id); addAff(S, id, 4); got.push(id); }
+  for (const id of ids.slice(0, spaCap(S))) if (!pals.includes(id)) { pals.push(id); addAff(S, id, 4); got.push(id); }
   return got;
 }
 export const spaMates = (S: GameState) => ['hongling', 'xue', 'cuiwei', 'seed', 'ranch', 'carpenter', 'mayor', 'tavern', 'casino', 'black', 'xiangning', 'meier', 'lengyue', 'doctor', 'scar', 'qianmom', 'qiandau', 'smith', 'xiaotao', 'madam'].filter((id) => married(S, id) || npc(S, id).joined);
+/* 能叫來一起泡的：家人優先，再來是熟一點的朋友（見過面、好感 40 以上，跟傍晚來泡湯的條件一樣） */
+export const spaInvitable = (S: GameState) => { const fam = spaMates(S); return [...fam, ...Object.keys(S.npc).filter((id) => !fam.includes(id) && S.npc[id].met && S.npc[id].aff >= 40 && isOut(S, id))]; };
 
 /* ---------- 睡前時光：勾 1～3 位伴侶一起度過（每人好感 +3，早上體力 +20） ---------- */
 export const BED_LINE = ['（她替妳倒了杯熱茶）……今天也辛苦了。', '（她靠在窗邊看月亮）明天也一起加油吧。', '（燭光下她笑了笑）陪我再聊一會兒嘛。', '（她握了握妳的手）晚安，好好睡。'];
@@ -237,7 +248,7 @@ export function debutDone(S: GameState, d: DebutScene): string {
   return '';
 }
 
-/* 傍晚 6～9 點，熟一點的人（好感 40 以上）會來妳家溫泉泡湯：小溫泉 2 位，越大越多（最多 3 位） */
+/* 傍晚 6～9 點，熟一點的人（好感 40 以上）會來妳家溫泉泡湯：小溫泉 2 位，越大越多（最多 3 位；自己叫的人另外算，見 spaCap） */
 export function spaVisitors(S: GameState): string[] {
   if (!S.spring || S.minutes < 18 * 60 || S.minutes >= 21 * 60) return [];
   const ids = Object.keys(S.npc).filter((id) => S.npc[id].met && S.npc[id].aff >= 40 && isOut(S, id));

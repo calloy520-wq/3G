@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { npc, isOut } from '../src/core/people';
-import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soakOnce, soakWith, SPRING } from '../src/core/side';
+import { bedMorning, bedWith, buildSpring, coupleScene, hallPlay, hallScene, sideNeed, sidePlay, sideReadyOf, sideScan, soakOnce, soakWith, spaCap, spaInvitable, SPRING } from '../src/core/side';
+import { springRect, springWater } from '../src/world/farmMap';
 import { SIDE_Q, COUPLE_HEART, COUPLE_SIDE } from '../src/data/side';
 import { GOODS } from '../src/data/goods';
 import { CAST } from '../src/data/cast';
@@ -82,6 +83,22 @@ describe('溫泉、睡前時光', () => {
     S.energy = 10; expect(soakOnce(S)).toBe(-1); expect(S.energy).toBe(10);
     S.day++; S.energy = S.maxEnergy - 5; expect(soakOnce(S)).toBe(5); expect(S.energy).toBe(S.maxEnergy);
     const a0 = npc(S, 'xue').aff; expect(soakWith(S, ['xue'])).toEqual(['xue']); expect(soakWith(S, ['xue'])).toEqual([]); expect(npc(S, 'xue').aff).toBe(a0 + 4);
+  });
+  it('溫泉 5 級：人數 6/10/14/17/20、池子坐得下、第 5 級全員；朋友好感 40 也能叫', () => {
+    const S = newGame('a', 'player', 1);
+    expect([1, 2, 3, 4, 5].map((lv) => { S.spring = lv; return spaCap(S); })).toEqual([6, 10, 14, 17, 20]);
+    expect(spaCap(S)).toBe(CAST.length);
+    for (const lv of [1, 2, 3, 4, 5]) { const R = springWater(lv); S.spring = lv; expect(R.w * R.h - 1).toBeGreaterThanOrEqual(spaCap(S)); }
+    expect([0, 1, 2, 3].map((lv) => springRect(lv).x0)).toEqual([34, 33, 32, 31]);   /* 舊等級位置不動 */
+    S.day = 30; const ids = CAST.map((c) => c.id); expect(soakWith(S, ids).length).toBe(20);
+    npc(S, 'seed').met = true; npc(S, 'seed').aff = 40; expect(spaInvitable(S)).toContain('seed');
+  });
+  it('擴建到第 4 級要錢，蓋到的院子擺設收回背包', () => {
+    const S = newGame('a', 'player', 1); S.spring = 3; S.tools.pick = 3; S.bag.stone = 999; S.bag.wood = 999; S.bag.clay = 99; S.bag.bamboo = 99; S.money = 0;
+    S.decor = [{ k: 'lantern', m: 'farm', x: 28, y: 15 } as never];
+    expect(buildSpring(S)).toBe('錢還不夠'); S.money = 10000;
+    expect(buildSpring(S)).toBeNull(); expect(S.spring).toBe(4); expect(S.money).toBe(0);
+    expect(S.decor.length).toBe(0); expect(S.decorBag.lantern).toBe(1);
   });
   it('一起睡：好感 +3、早上體力 +20', () => {
     const S = newGame('a', 'player', 1); npc(S, 'xue').married = true; npc(S, 'xue').aff = 90;

@@ -18,7 +18,7 @@ import { CAST } from './data/cast';
 import { chibi, fa, faVideo, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { buildFarm, fieldCells, isField, reservedLot, springRect } from './world/farmMap';
+import { buildFarm, fieldCells, isField, reservedLot, springRect, springWater } from './world/farmMap';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
@@ -67,7 +67,7 @@ import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
-import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_EVENING_ONLY, PAIR_IMG } from './data/bonds';
+import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_EVENING_ONLY, PAIR_IMG, SPA_COUPLE_LINES, SPA_LINES } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
@@ -75,7 +75,7 @@ import { adultOn, backGuard, helpPanel, settings, settingsPanel, tipTick } from 
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
-import { coupleScene, debutDone, debutToday, inSpring, soakOnce, soakWith, spaMates, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
+import { coupleScene, debutDone, debutToday, inSpring, soakOnce, soakWith, spaCap, spaInvitable, spaVisitors, sideReadyOf, sideScan, type HandNow } from './core/side';
 import { HAND_SPOTS, SIDE_Q } from './data/side';
 import { slotOf } from './core/people';
 
@@ -734,7 +734,7 @@ export class Game implements SideHost {
     }
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
-    if (M.id === 'farm') { const lv = Math.min(3, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6][lv], ic: '♨', flat: lv > 0 }); }
+    if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, 5.4, 7.4, 9.6, 13.8, 15.9][lv], ic: '♨', flat: lv > 0 }); }
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
     if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k]) props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
@@ -803,9 +803,35 @@ export class Game implements SideHost {
     /* 牽著手的人跟妳一起泡進池子（她 12-17：牽手時要一起泡） */
     const held = this.inPool() ? handIds(S) : [];
     const pool = this.inPool() ? [...held, ...this.spaWith.filter((id) => !held.includes(id))] : [];
-    const spa = [...pool, ...spaVisitors(S).filter((id) => !inHand(S, id) && !pool.includes(id))].slice(0, 6);
-    const out: { id: string; x: number; y: number; say?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !away(S, p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
-    if (S.map === 'farm') { const seats = this.poolSeats(spa.length); spa.forEach((id, i) => { const st = seats[i]; if (st) out.push({ id, x: st[0], y: st[1], bath: true }); }); }
+    const spa = [...pool, ...spaVisitors(S).filter((id) => !inHand(S, id) && !pool.includes(id))].slice(0, spaCap(S));
+    const out: { id: string; x: number; y: number; say?: string; line?: string; bath?: boolean }[] = this.strolling(peopleHere(S).filter((p) => !walk.includes(p.id) && !away(S, p.id) && !spa.includes(p.id) && !(slot === 'evening' && married(S, p.id)) && !inHand(S, p.id)), slot);
+    if (S.map === 'farm' && spa.length) {
+      /* 情侶兩人都在池裡就坐隔壁、輪流講溫泉專屬台詞；其他人各自偶爾冒一句（12-18 她要） */
+      const order: string[] = [], pairOf: Record<string, string> = {};
+      for (const id of spa) {
+        if (order.includes(id)) continue; order.push(id);
+        const c = COUPLES.find((c) => c.includes(id)), mate = c && (c[0] === id ? c[1] : c[0]);
+        if (mate && spa.includes(mate) && !order.includes(mate)) { order.push(mate); pairOf[c![0]] = c![1]; }
+      }
+      /* 一次只冒一個泡泡，輪流：情侶連講兩句（一來一往），其他人各一句；每 4.5 秒換人、冒 3.5 秒 */
+      const t = performance.now() / 1000, said: Record<string, string> = {};
+      const mates = new Set([...Object.keys(pairOf), ...Object.values(pairOf)]), turns: { a: string; step: number }[] = [];
+      for (const id of order) { if (pairOf[id]) turns.push({ a: id, step: 0 }, { a: id, step: 1 }); else if (!mates.has(id)) turns.push({ a: id, step: -1 }); }
+      const slot = Math.floor(t / 4.5), u = turns[slot % turns.length], r = Math.floor(slot / turns.length);
+      if (u && t % 4.5 < 3.5) {
+        const L = pairOf[u.a] ? SPA_COUPLE_LINES[u.a + '_' + pairOf[u.a]] : null;
+        if (u.step < 0 || !L) said[u.step < 0 ? u.a : (u.step ? pairOf[u.a] : u.a)] = SPA_LINES[(r + order.indexOf(u.a) * 3 + Math.max(0, u.step)) % SPA_LINES.length];
+        else { const [who, text] = L[(r * 2 + u.step) % L.length]; said[who] = text; }
+      }
+      /* 情侶先挑左右相鄰的兩個位子，其他人照原本由中間往外坐 */
+      const all = this.poolSeats(200), used = new Set<string>(), at: Record<string, [number, number]> = {}, k = (p: [number, number]) => p[0] + ',' + p[1];
+      for (const [a, b] of Object.entries(pairOf)) {
+        const L = all.find((p) => !used.has(k(p)) && all.some((q) => q[0] === p[0] + 1 && q[1] === p[1] && !used.has(k(q))));
+        if (L) { const R: [number, number] = [L[0] + 1, L[1]]; at[a] = L; at[b] = R; used.add(k(L)); used.add(k(R)); }
+      }
+      for (const id of order) if (!at[id]) { const p = all.find((p) => !used.has(k(p))); if (p) { at[id] = p; used.add(k(p)); } }
+      order.forEach((id) => { const st = at[id]; if (st) out.push({ id, x: st[0], y: st[1], bath: true, line: said[id] }); });
+    }
     out.push(...crewSprites(S), ...handSprites(S).filter((p) => !held.includes(p.id)));
     /* 派去釣魚的白天站在海邊水邊、抓蟲的在後山草地（她 12-17：去那裡找得到人，照樣能聊天送禮） */
     if (S.map === 'beach' || S.map === 'hill') {
@@ -863,10 +889,10 @@ export class Game implements SideHost {
   strollCache: Record<string, [number, number] | null> = {};
   /* 溫泉：玩家站在池子裡就是在泡；spaWith 是叫下來一起泡的家人，走出池子就散 */
   spaWith: string[] = []; wasPool = false;
-  inPool() { const S = this.S; return S.map === 'farm' && !!S.spring && inSpring(S.x, S.y, S.spring); }
+  inPool() { const S = this.S, W = springWater(S.spring || 0); return S.map === 'farm' && !!S.spring && S.x >= W.x0 && S.x <= W.x1 && S.y >= W.y0 && S.y <= W.y1; }
   /* 池子裡給人坐的位置：避開玩家那格，從中間往外排 */
   poolSeats(n: number): [number, number][] {
-    const R = springRect(this.S.spring || 0), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, all: [number, number][] = [];
+    const R = springWater(this.S.spring || 0), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, all: [number, number][] = [];
     for (let y = R.y0; y <= R.y1; y++) for (let x = R.x0; x <= R.x1; x++) if (!(x === this.S.x && y === this.S.y)) all.push([x, y]);
     all.sort((a, b) => Math.hypot(a[0] - cx, (a[1] - cy) * 1.6) - Math.hypot(b[0] - cx, (b[1] - cy) * 1.6) || a[0] - b[0]);
     return all.slice(0, n);
@@ -1015,7 +1041,7 @@ export class Game implements SideHost {
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
-    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const gain = soakOnce(S), hd = handIds(S), got = soakWith(S, hd); if (gain > 0 || got.length) { this.save(); this.updateHud(); } toast('♨ 泡進溫泉了，' + (gain > 0 ? '體力 +' + gain : gain < 0 ? '今天已經泡過，體力明天再回' : '體力是滿的，今天的次數先留著') + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaMates(S).length ? '。點池子可以叫家人一起泡' : ''), 3500); } else this.spaWith = []; } }
+    { const pool = this.inPool(); A.bath = pool; if (pool !== this.wasPool) { this.wasPool = pool; if (pool) { const gain = soakOnce(S), hd = handIds(S), got = soakWith(S, hd); if (gain > 0 || got.length) { this.save(); this.updateHud(); } toast('♨ 泡進溫泉了，' + (gain > 0 ? '體力 +' + gain : gain < 0 ? '今天已經泡過，體力明天再回' : '體力是滿的，今天的次數先留著') + (hd.length ? '。' + hd.map((id) => castOf(id).name).join('、') + '也跟著泡進來' + (got.length ? '（好感 +4）' : '') : spaInvitable(S).length ? '。點池子可以叫家人朋友一起泡' : ''), 3500); } else this.spaWith = []; } }
     this.minAcc += dt; this.saveAcc += dt;
     while (this.minAcc >= MS_PER_MIN) {
       this.minAcc -= MS_PER_MIN; S.minutes++;

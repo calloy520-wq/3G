@@ -278,6 +278,12 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
   tall.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+  /* 對話泡泡最後畫，才不會被後面的人或房子蓋住 */
+  for (const P of people) if (P.line && !P.hide) {
+    const by = P.y * TS + TS - 2, cx = P.x * TS + TS / 2 + (P.pairImg ? TS / 2 : 0);
+    if (P.bath) drawLine(ctx, P.line, cx, cx, by - TS * 1.2 - 30);
+    else drawLine(ctx, P.line, cx + (P.lineSide || 0) * TS * 0.35, cx, by - TS * 1.7 - (P.say === '💕' ? 62 : 40));
+  }
   boards.forEach((f) => f());
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
   if (SC.flag) {
@@ -439,13 +445,6 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
   ctx.fillStyle = '#5a3a22'; ctx.fillText(P.name, cx, by - TS * 1.7 - 2);
   if (P.say === '💕') { ctx.font = '16px sans-serif'; ctx.fillText('💕', cx, by - TS * 1.7 - 22 - Math.abs(Math.sin(now * 4 + P.x)) * 8); }   /* 情侶頭上的愛心一跳一跳 */
   else if (P.say) { const say = gx(P.say); ctx.font = '13px sans-serif'; const sw = ctx.measureText(say).width + 14; ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(cx - sw / 2, by - TS * 1.7 - 38, sw, 20); ctx.fillStyle = '#5a3a22'; ctx.fillText(say, cx, by - TS * 1.7 - 23); }
-  if (P.line) {   /* 情侶對話泡泡（愛心上面，帶個小尾巴指向說話的人） */
-    ctx.font = '13px sans-serif'; const sw = ctx.measureText(P.line).width + 14, tx = cx + (P.lineSide || 0) * TS * 0.35, bx = Math.max(sw / 2 + 2, tx), y0 = by - TS * 1.7 - (P.say === '💕' ? 62 : 40);
-    ctx.fillStyle = 'rgba(255,252,242,.96)'; ctx.strokeStyle = 'rgba(140,100,70,.6)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(bx - sw / 2, y0, sw, 21, 8); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(tx - 5, y0 + 20.5); ctx.lineTo(tx, y0 + 27); ctx.lineTo(tx + 5, y0 + 20.5); ctx.fill();
-    ctx.fillStyle = '#5a3a22'; ctx.fillText(P.line, bx, y0 + 15);
-  }
   if (P.mark) { ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#e0a020'; ctx.fillText('！', cx + lw / 2 + 6, by - TS * 1.7 + 2 + Math.sin(now * 5) * 2); }
   ctx.textAlign = 'left';
 }
@@ -483,6 +482,14 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   drawShow(ctx, A, cx, by - h - bob);
 }
 /* 泡在溫泉裡的人：泡湯圖（頭、肩膀、水波）貼著格子下緣，輕輕上下浮 */
+/* 對話泡泡（情侶散步、溫泉）：圓角框＋小尾巴指向說話的人（tx），框本身以 cx 附近為中心、不超出畫面左邊 */
+function drawLine(ctx: Ctx, text: string, tx: number, cx: number, y0: number) {
+  const al = ctx.textAlign; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; const sw = ctx.measureText(text).width + 14, bx = Math.max(sw / 2 + 2, (tx + cx) / 2);
+  ctx.fillStyle = 'rgba(255,252,242,.96)'; ctx.strokeStyle = 'rgba(140,100,70,.6)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(bx - sw / 2, y0, sw, 21, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx - 5, y0 + 20.5); ctx.lineTo(tx, y0 + 27); ctx.lineTo(tx + 5, y0 + 20.5); ctx.fill();
+  ctx.fillStyle = '#5a3a22'; ctx.fillText(text, bx, y0 + 15); ctx.textAlign = al;
+}
 function drawBather(ctx: Ctx, im: HTMLImageElement | null, cx: number, by: number, now: number) {
   if (!im) return;
   const h = TS * 1.2, w = h * im.naturalWidth / im.naturalHeight, bob = Math.sin(now * 1.6) * 1.5;

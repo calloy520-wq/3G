@@ -25,4 +25,4 @@
 ## 常用指令（在 game/）
 - 測試：`npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`
 - 部署（從雲端，用 `embed-deploy.mjs`，不走 GitHub Actions）：`node scripts/embed-deploy.mjs`＝測試網址（worker `3g-farm-test`），`node scripts/embed-deploy.mjs 3g-farm`＝正式。環境變數 `CLOUDFLARE_API_TOKEN=dummy`（代理換成真的）＋現查的 `CLOUDFLARE_ACCOUNT_ID`；測試和正式之間隔 90 秒。
-- 人數一律含玩家共 4 人：群聊／泡湯／睡前時光最多 3 位角色。
+- 人數一律含玩家共 4 人：群聊／睡前時光最多 3 位角色。泡湯例外，照溫泉等級 6／10／14／17／20 位（12-18 她定，最大級全員）。

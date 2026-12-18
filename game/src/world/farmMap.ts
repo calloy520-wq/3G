@@ -20,11 +20,18 @@ export function reservedLot(x: number, y: number): boolean {
   if (x >= BARN.x && x < BARN.x + BARN.w && y >= BARN.y && y <= BARN.y + BARN.h) return true;   /* 大穀倉和門口 */
   return EAST_BLD.some(({ B }) => x >= B.x && x < B.x + B.w && y >= B.y && y <= B.y + B.h);
 }
-/* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣 */
+/* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣；
+   12-18 她要 5 級：第 4、5 級往西邊樹林長（13×7、15×8），右下角對齊預留地右下角。舊存檔等級原樣、位置不動 */
+const SPRING_BIG: Record<number, { w: number; h: number }> = { 4: { w: 13, h: 7 }, 5: { w: 15, h: 8 } };
+export const SPRING_MAX = 5;
 export function springRect(lv = 0) {
-  const l = Math.max(0, Math.min(3, lv || 0)), w = 3 + 2 * l, h = 3 + l, x0 = SPRING_LOT.x0 + (9 - w) / 2;
+  const l = Math.max(0, Math.min(SPRING_MAX, lv || 0)), big = SPRING_BIG[l];
+  const w = big ? big.w : 3 + 2 * l, h = big ? big.h : 3 + l, x0 = big ? SPRING_LOT.x1 - w + 1 : SPRING_LOT.x0 + (9 - w) / 2;
   return { x0, y0: SPRING_LOT.y1 - h + 1, x1: x0 + w - 1, y1: SPRING_LOT.y1, w, h };
 }
+/* 池子裡真正有水的那塊（人坐的位置、算不算在泡）：1～3 級整塊都是水；4、5 級的圖左邊是木平台涼亭、上面是竹籬和樹，水只在中間 */
+const SPRING_WATER: Record<number, { x0: number; y0: number; x1: number; y1: number }> = { 4: { x0: 30, y0: 17, x1: 37, y1: 19 }, 5: { x0: 29, y0: 16, x1: 37, y1: 19 } };
+export function springWater(lv = 0) { const W = SPRING_WATER[Math.max(0, Math.min(SPRING_MAX, lv || 0))]; return W ? { ...W, w: W.x1 - W.x0 + 1, h: W.y1 - W.y0 + 1 } : springRect(lv); }
 export const inSpringLot = (x: number, y: number) => x >= SPRING_LOT.x0 && x <= SPRING_LOT.x1 && y >= SPRING_LOT.y0 && y <= SPRING_LOT.y1;
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
 export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
@@ -101,7 +108,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   const r = rng(77);
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
   for (y = 15; y <= 21; y++) for (x = 31; x <= 37; x++) if (get(x, y) === 't') set(x, y, 'g');
-  for (y = SPRING_LOT.y0; y <= SPRING_LOT.y1; y++) for (x = SPRING_LOT.x0; x <= SPRING_LOT.x1; x++) if (get(x, y) === 't') set(x, y, 'g');
+  { const R = springRect(springLv); for (y = Math.min(SPRING_LOT.y0, R.y0); y <= SPRING_LOT.y1; y++) for (x = Math.min(SPRING_LOT.x0, R.x0); x <= SPRING_LOT.x1; x++) if (get(x, y) === 't') set(x, y, 'g'); }
   { const R = springRect(springLv); for (y = R.y0; y <= R.y1; y++) for (x = R.x0; x <= R.x1; x++) set(x, y, 'A'); }   /* 溫泉（還沒挖是冒熱氣的石縫） */
   for (x = 36; x <= FW - 2; x++) { set(x, 21, 'p'); set(x, 22, 'p'); }
   set(FW - 1, 21, 'E'); set(FW - 1, 22, 'E');

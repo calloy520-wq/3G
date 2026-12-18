@@ -2,7 +2,7 @@
 import { HAND_SPOTS, SIDE_Q } from '../data/side';
 import { castOf, npc } from '../core/people';
 import { spouses } from '../core/bonds';
-import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, SOAK_GAIN, soakWith, soakedToday, spaMates, springNeed, type HandNow } from '../core/side';
+import { BED_LINE, HALL_NAME, SPRING_COST, SPRING_NAME, bedWith, buildSpring, hallPlay, hallScene, sideDone, sideLock, sideNeed, sideOpen, sidePlay, sideReadyOf, sideRec, SOAK_GAIN, soakWith, soakedToday, spaCap, spaInvitable, springNeed, type HandNow } from '../core/side';
 import { ta } from '../data/cast';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { btn, live, row } from './places';
@@ -55,21 +55,24 @@ export function spaPanel(g: SideHost) {
     if (!S.spring) body.append(h('p', {}, '樹林裡有道石縫一直冒著熱氣。挖開來，就是自家的溫泉。'));
     else {
       body.append(h('p', {}, '直接走進池子就會泡：體力 +' + SOAK_GAIN + '，一天一次（' + (soakedToday(S) ? '今天泡過了' : '今天還沒泡') + '）。'));
-      const mates = spaMates(S);
+      const mates = spaInvitable(S), cap = spaCap(S);
       if (mates.length && g.inPool()) {
         if (!pick.length) pick.push(...g.spaWith);
-        body.append(h('p', { class: 'pr' }, '找家人一起泡（最多 3 位，每人每天第一次好感 +4）：'));
-        body.append(h('div', { class: 'modes' }, ...mates.map((id) => { const b = btn((pick.includes(id) ? '☑ ' : '☐ ') + nm(id), () => { const i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < 3) pick.push(id); redraw(); }); if (pick.includes(id)) b.className = 'main'; return b; })));
-        body.append(btn(pick.length ? '叫' + pick.map(nm).join('、') + '下來一起泡' : '自己泡就好', () => {
-          g.spaWith = pick.slice(0, 3); const got = soakWith(S, g.spaWith);
+        body.append(h('p', { class: 'pr' }, '找家人朋友一起泡（' + SPRING_NAME[S.spring || 0] + '最多 ' + cap + ' 位' + (SPRING_COST[(S.spring || 0) + 1] ? '，擴建能坐更多人' : '，大家都坐得下') + '；每人每天第一次好感 +4）：已選 ' + pick.length + '／' + cap));
+        if (mates.length > 1) body.append(h('div', { class: 'modes' },
+          btn(pick.length >= Math.min(cap, mates.length) ? '全部取消' : '能叫的都叫', () => { const full = pick.length >= Math.min(cap, mates.length); pick.length = 0; if (!full) pick.push(...mates.slice(0, cap)); redraw(); })));
+        body.append(h('div', { class: 'modes' }, ...mates.map((id) => { const b = btn((pick.includes(id) ? '☑ ' : '☐ ') + nm(id), () => { const i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < cap) pick.push(id); else toast(SPRING_NAME[S.spring || 0] + '最多坐 ' + cap + ' 位'); redraw(); }); if (pick.includes(id)) b.className = 'main'; return b; })));
+        const say = pick.length > 4 ? pick.slice(0, 3).map(nm).join('、') + '等 ' + pick.length + ' 位' : pick.map(nm).join('、');
+        body.append(btn(pick.length ? '叫' + say + '下來一起泡' : '自己泡就好', () => {
+          g.spaWith = pick.slice(0, cap); const got = soakWith(S, g.spaWith);
           g.save(); closeSheet();
-          if (g.spaWith.length) toast('熱氣氤氳，' + g.spaWith.map(nm).join('、') + '泡得臉紅紅的' + (got.length ? '（好感 +4）' : ''), 4000);
+          if (g.spaWith.length) toast('熱氣氤氳，' + (g.spaWith.length > 4 ? '大家' : g.spaWith.map(nm).join('、')) + '泡得臉紅紅的' + (got.length ? '（好感 +4）' : ''), 4000);
         }));
-      } else if (mates.length) body.append(h('p', { class: 'pr' }, '泡進池子以後再點一下池子，可以叫家人一起來泡。'));
+      } else if (mates.length) body.append(h('p', { class: 'pr' }, '泡進池子以後再點一下池子，可以叫家人朋友一起來泡（最多 ' + cap + ' 位）。'));
     }
     if (c) body.append(row(S.spring ? '擴建成' + SPRING_NAME[(S.spring || 0) + 1] : '挖溫泉', springNeed(S) + '・花兩個鐘頭', btn(S.spring ? '擴建' : '挖', () => {
       const err = buildSpring(S); if (err) { toast(err); return; }
-      g.rebuild(); g.updateHud(); g.save(); closeSheet(); banner(S.spring === 1 ? '♨ 溫泉挖好了！走進池子就能泡' : S.spring === 2 ? '🏮 竹籬溫泉落成！池子變大了' : '♨ 大溫泉落成！池子又更大了');
+      g.rebuild(); g.updateHud(); g.save(); closeSheet(); banner(S.spring === 1 ? '♨ 溫泉挖好了！走進池子就能泡' : S.spring === 2 ? '🏮 竹籬溫泉落成！池子變大了' : S.spring === 3 ? '♨ 大溫泉落成！池子又更大了' : S.spring === 4 ? '🌸 溫泉庭院落成！能坐 17 位了' : '♨ 溫泉山莊落成！大家都能一起泡了');
     })));
   });
 }

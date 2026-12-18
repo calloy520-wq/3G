@@ -76,13 +76,29 @@ export const ALL_COUPLES: [string, string][] = [...OLD_COUPLES, ...NEW_COUPLES];
    一般版 3 對的牽手圖 12-18 補畫（她選整張不拆）；原本 4 對只在傍晚牽，新 3 對照 12-17 她說的同一張地圖就一起走 */
 export const PAIR_IMG = new Set([...OLD_COUPLES, ...NEW_COUPLES].map((c) => c.join('_')));
 export const PAIR_EVENING_ONLY = new Set(OLD_COUPLES.map((c) => c.join('_')));
-/* 情侶走路時頭上冒的對話泡泡（12-18 她要）：[誰說, 台詞]，輪流冒；沒寫的對用 COUPLE_LINES_ANY */
+/* 情侶走路時頭上冒的對話泡泡（12-18 她要）：[誰說, 台詞]，輪流冒；（）是動作。沒寫的對用 COUPLE_LINES_ANY */
 export const COUPLE_LINES: Record<string, [string, string][]> = {
-  smith_scar: [['smith', '走慢點！你腿長了不起啊？'], ['scar', '……嗯。（放慢了）'], ['smith', '晚上打鐵，你來拉風箱。'], ['scar', '手給我。路滑。'], ['smith', '哈哈，你耳朵紅了！'], ['scar', '……老子沒有。']],
-  casino_ranch: [['ranch', '玲瓏姊，等等去看小羊嗎？'], ['casino', '賭你又要說牠們多可愛。'], ['ranch', '本來就很可愛嘛！'], ['casino', '……手，牽緊一點。'], ['ranch', '欸嘿嘿，好～'], ['casino', '這一把，我押你。']],
-  black_xiaotao: [['xiaotao', '今天想吃什麼？'], ['black', '……你做的都好。'], ['xiaotao', '那、那就做你愛吃的！'], ['black', '……別跑，會跌倒。'], ['xiaotao', '有你牽著，不會的！'], ['black', '……嗯。']]
+  smith_scar: [['smith', '走慢點！你腿長了不起啊？'], ['scar', '……嗯。（放慢了）'], ['smith', '晚上打鐵，你來拉風箱。'], ['scar', '（把她的手握緊了些）'], ['smith', '哈哈，你耳朵紅了！'], ['scar', '……老子沒有。']],
+  casino_ranch: [['ranch', '玲瓏姊，等等去看小羊嗎？'], ['casino', '賭你又要說牠們多可愛。'], ['ranch', '本來就很可愛嘛！'], ['casino', '（偷偷勾住他的小指）'], ['ranch', '欸嘿嘿，好～'], ['casino', '這一把，我押你。']],
+  black_xiaotao: [['xiaotao', '今天想吃什麼？'], ['black', '……你做的都好。'], ['xiaotao', '那、那就做你愛吃的！'], ['black', '（把兜帽拉低，嘴角卻在笑）'], ['xiaotao', '（小跑步跟上，牽得緊緊的）'], ['black', '……別跑，會跌倒。']],
+  /* 全女版 4 對 */
+  smith_carpenter: [['smith', '那張新桌子，妳又熬夜了吧？'], ['carpenter', '（心虛地別開眼）一點點而已。'], ['smith', '（揉亂她的頭髮）傻瓜。'], ['carpenter', '下次……妳陪我一起熬。']],
+  lengyue_meier: [['meier', '冷姑娘～走那麼快做什麼？'], ['lengyue', '……（腳步慢了下來）'], ['meier', '（挽住她的手臂）這樣才對嘛。'], ['lengyue', '……只准今天。']],
+  tavern_casino: [['tavern', '今晚店裡留了好酒給妳。'], ['casino', '賭妳會先喝醉。'], ['tavern', '（笑著輕點她的額頭）那妳就扶我回去。'], ['casino', '……成交。']],
+  doctor_cuiwei: [['cuiwei', '今天在後山採到妳要的藥草！'], ['doctor', '（接過來細看）採得很好。'], ['cuiwei', '那、有獎勵嗎？'], ['doctor', '（輕輕牽起她的手）這個算嗎？']]
 };
-export const COUPLE_LINES_ANY = ['今天天氣真好。', '走慢一點嘛。', '……嗯，我在。', '晚上一起吃飯？'];
+export const COUPLE_LINES_ANY = ['今天天氣真好。', '走慢一點嘛。', '……嗯，我在。', '（兩人相視一笑）'];
+/* 溫泉泡泡（12-18 她要大家都有）：情侶兩人都在池裡就用 SPA_COUPLE_LINES 輪流講，其他人各自冒 SPA_LINES */
+export const SPA_COUPLE_LINES: Record<string, [string, string][]> = {
+  smith_scar: [['smith', '呼～打了一天鐵，骨頭都鬆了。'], ['scar', '（默默幫她按肩膀）'], ['smith', '……喂，你手勁可以再大一點。'], ['scar', '……（耳朵又紅了）']],
+  casino_ranch: [['ranch', '好燙好燙！'], ['casino', '（往他那邊挪了挪）怕燙就靠過來。'], ['ranch', '玲、玲瓏姊……'], ['casino', '賭你臉紅不是因為水。']],
+  black_xiaotao: [['xiaotao', '（偷偷看他）'], ['black', '……看什麼。'], ['xiaotao', '看、看你很好看嘛。'], ['black', '（把他拉近一點）……傻子。']],
+  smith_carpenter: [['carpenter', '（靠在她肩上打瞌睡）'], ['smith', '（不敢動，怕吵醒她）']],
+  lengyue_meier: [['meier', '冷姑娘的皮膚好白喔～'], ['lengyue', '（沉進水裡只露出眼睛）']],
+  tavern_casino: [['tavern', '泡完來一杯？'], ['casino', '（舉起手）賭妳先開口要第二杯。']],
+  doctor_cuiwei: [['doctor', '這泉水對筋骨很好。'], ['cuiwei', '（玩水潑她）那多泡一點！'], ['doctor', '……（潑回去）']]
+};
+export const SPA_LINES = ['呼～好舒服……', '（閉上眼睛發呆）', '水溫剛剛好。', '（把毛巾疊在頭上）', '整天的累都泡掉了。', '（舒服得哼起小曲）', '再泡一下就好……', '（臉被熱氣蒸得紅通通）'];
 export const COUPLE_INFO: Record<string, { name: string; bonus: string }> = {
   'smith+scar': { name: '鐵與鏢', bonus: '每天早上一起送妳鐵礦 1、煤炭 2' },
   'casino+ranch': { name: '骰子與牧場', bonus: '每天早上送妳雞蛋 2、牛奶 1，外加骰坊分紅 500 文' },
