@@ -351,7 +351,7 @@
 - 心事件有時間規則：寫傍晚或夜裡的只在 17 點後演，寫一早的只在 11 點前演，寫下雨的等雨天，寫大熱天的只在夏天。新寫台詞要配合。一天最多演一段；平常要當天第一次聊天才演，挑時間的（傍晚夜裡、一早）當天早先聊過也照演（`eventReady`）。
 - 每人每個時段站在哪：`core/people.ts` 的 `SCHEDULE`。晚上 10 點後都回家。節慶當天不用顧店的人會到廣場。
 - 找不到人時，選單的「家人與同伴」裡有「📍 大家現在在哪」（`game.ts` 的 `whereNow`、`scenes/bonds.ts`）。
-- 鎮民會在自己的位置附近散步（`game.ts` 的 `strolling`）。情侶兩人在同一張地圖就一起走、頭上跳愛心；有牽手圖的用一張兩人牽手圖走（`chibi/pair/<a>_<b>.webp`，`data/bonds.ts` 的 `PAIR_IMG`）：一般版 3 對（12-18 Gemini 畫）整天都牽著走；全女版 4 對只在傍晚牽（`PAIR_EVENING_ONLY`）。
+- 鎮民會在自己的位置附近散步（`game.ts` 的 `strolling`）。情侶兩人在同一張地圖就一起走、頭上跳愛心；有牽手圖的用一張兩人牽手圖走（`chibi/pair/<a>_<b>.webp`，`data/bonds.ts` 的 `PAIR_IMG`）：一般版 3 對（12-18 Gemini 畫）整天都牽著走；全女版 4 對只在傍晚牽（`PAIR_EVENING_ONLY`）。走路時兩人頭上輪流冒對話泡泡（每 8 秒一句、冒 4 秒，尾巴指向說話的人；台詞在 `data/bonds.ts` 的 `COUPLE_LINES`，沒寫的對用 `COUPLE_LINES_ANY`）。
 - 檔案：`core/people.ts`（`talk`、`nextEvent`、`eventFits`、`isOut`）、`data/talk/`、`data/talk/minor.ts`（路人短句）。
 
 ### 新手上門小劇情

@@ -76,6 +76,13 @@ export const ALL_COUPLES: [string, string][] = [...OLD_COUPLES, ...NEW_COUPLES];
    一般版 3 對的牽手圖 12-18 補畫（她選整張不拆）；原本 4 對只在傍晚牽，新 3 對照 12-17 她說的同一張地圖就一起走 */
 export const PAIR_IMG = new Set([...OLD_COUPLES, ...NEW_COUPLES].map((c) => c.join('_')));
 export const PAIR_EVENING_ONLY = new Set(OLD_COUPLES.map((c) => c.join('_')));
+/* 情侶走路時頭上冒的對話泡泡（12-18 她要）：[誰說, 台詞]，輪流冒；沒寫的對用 COUPLE_LINES_ANY */
+export const COUPLE_LINES: Record<string, [string, string][]> = {
+  smith_scar: [['smith', '走慢點！你腿長了不起啊？'], ['scar', '……嗯。（放慢了）'], ['smith', '晚上打鐵，你來拉風箱。'], ['scar', '手給我。路滑。'], ['smith', '哈哈，你耳朵紅了！'], ['scar', '……老子沒有。']],
+  casino_ranch: [['ranch', '玲瓏姊，等等去看小羊嗎？'], ['casino', '賭你又要說牠們多可愛。'], ['ranch', '本來就很可愛嘛！'], ['casino', '……手，牽緊一點。'], ['ranch', '欸嘿嘿，好～'], ['casino', '這一把，我押你。']],
+  black_xiaotao: [['xiaotao', '今天想吃什麼？'], ['black', '……你做的都好。'], ['xiaotao', '那、那就做你愛吃的！'], ['black', '……別跑，會跌倒。'], ['xiaotao', '有你牽著，不會的！'], ['black', '……嗯。']]
+};
+export const COUPLE_LINES_ANY = ['今天天氣真好。', '走慢一點嘛。', '……嗯，我在。', '晚上一起吃飯？'];
 export const COUPLE_INFO: Record<string, { name: string; bonus: string }> = {
   'smith+scar': { name: '鐵與鏢', bonus: '每天早上一起送妳鐵礦 1、煤炭 2' },
   'casino+ranch': { name: '骰子與牧場', bonus: '每天早上送妳雞蛋 2、牛奶 1，外加骰坊分紅 500 文' },

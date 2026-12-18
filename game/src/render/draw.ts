@@ -194,7 +194,7 @@ function postBoard(ctx: Ctx, x: number, y: number, lines: string[], V: View, A: 
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
 
-export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; bath?: boolean; }
+export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; line?: string; lineSide?: number; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; bath?: boolean; }
 export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; }
 export interface Bug { k: string; x: number; y: number; t: number; }
 /* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
@@ -439,6 +439,13 @@ function drawPerson(ctx: Ctx, P: Person, now: number) {
   ctx.fillStyle = '#5a3a22'; ctx.fillText(P.name, cx, by - TS * 1.7 - 2);
   if (P.say === '💕') { ctx.font = '16px sans-serif'; ctx.fillText('💕', cx, by - TS * 1.7 - 22 - Math.abs(Math.sin(now * 4 + P.x)) * 8); }   /* 情侶頭上的愛心一跳一跳 */
   else if (P.say) { const say = gx(P.say); ctx.font = '13px sans-serif'; const sw = ctx.measureText(say).width + 14; ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.fillRect(cx - sw / 2, by - TS * 1.7 - 38, sw, 20); ctx.fillStyle = '#5a3a22'; ctx.fillText(say, cx, by - TS * 1.7 - 23); }
+  if (P.line) {   /* 情侶對話泡泡（愛心上面，帶個小尾巴指向說話的人） */
+    ctx.font = '13px sans-serif'; const sw = ctx.measureText(P.line).width + 14, tx = cx + (P.lineSide || 0) * TS * 0.35, bx = Math.max(sw / 2 + 2, tx), y0 = by - TS * 1.7 - (P.say === '💕' ? 62 : 40);
+    ctx.fillStyle = 'rgba(255,252,242,.96)'; ctx.strokeStyle = 'rgba(140,100,70,.6)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(bx - sw / 2, y0, sw, 21, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx - 5, y0 + 20.5); ctx.lineTo(tx, y0 + 27); ctx.lineTo(tx + 5, y0 + 20.5); ctx.fill();
+    ctx.fillStyle = '#5a3a22'; ctx.fillText(P.line, bx, y0 + 15);
+  }
   if (P.mark) { ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#e0a020'; ctx.fillText('！', cx + lw / 2 + 6, by - TS * 1.7 + 2 + Math.sin(now * 5) * 2); }
   ctx.textAlign = 'left';
 }

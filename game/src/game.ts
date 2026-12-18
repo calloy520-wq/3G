@@ -67,7 +67,7 @@ import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
-import { COUPLES, PAIR_EVENING_ONLY, PAIR_IMG } from './data/bonds';
+import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_EVENING_ONLY, PAIR_IMG } from './data/bonds';
 import { crewSprites, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
@@ -828,17 +828,24 @@ export class Game implements SideHost {
   }
   /* 鎮民會走動（她 12-16 大更新 E）：在自己的位置附近來回散步，停一停再走；下雨下雪就站著不動。
      傍晚情侶（COUPLES）兩人都在同一張地圖時，會牽著一起散步。對話或打開面板時大家停下來。 */
-  strolling(list: { id: string; x: number; y: number }[], slot: string | null): { id: string; x: number; y: number; say?: string; pairImg?: string; hide?: boolean; hop?: boolean }[] {
+  strolling(list: { id: string; x: number; y: number }[], slot: string | null): { id: string; x: number; y: number; say?: string; line?: string; lineSide?: number; pairImg?: string; hide?: boolean; hop?: boolean }[] {
     const S = this.S, M = this.M; if (!M.outdoor || M.id === 'mine') return list;
     const still = weatherOf(S.day) !== 'sun' || sheetOpen() || talking();
     const now = still ? (this.strollT ||= performance.now()) : (this.strollT = 0, performance.now());
-    const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string; pairImg?: string; hide?: boolean; hop?: boolean }));
+    const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string; line?: string; lineSide?: number; pairImg?: string; hide?: boolean; hop?: boolean }));
     /* 情侶（12-17 她要）：兩人在同一張地圖就一起散步、頭上跳愛心；有牽手圖的用牽手圖（原本 4 對只在傍晚），沒有的兩人並排走 */
     for (const [a, b] of COUPLES) {
       const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b), img = PAIR_IMG.has(a + '_' + b);
       if (!A || !B || married(S, a) || married(S, b) || (PAIR_EVENING_ONLY.has(a + '_' + b) && slot !== 'evening')) continue;
       B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕';
       if (img) { A.pairImg = fa('chibi/pair/' + a + '_' + b + '.webp'); B.hide = true; } else B.say = '💕';
+      /* 對話泡泡：每 8 秒輪一句、冒 4 秒，兩人輪流講；有牽手圖的泡泡偏向說話的那一邊 */
+      const t = now / 1000 + [...a].reduce((s, c) => s + c.charCodeAt(0), 0) % 8;
+      if (t % 8 < 4) {
+        const L = COUPLE_LINES[a + '_' + b], i = Math.floor(t / 8);
+        const [who, text] = L ? L[i % L.length] : [i % 2 ? b : a, COUPLE_LINES_ANY[i % COUPLE_LINES_ANY.length]];
+        if (img) { A.line = text; A.lineSide = who === a ? -1 : 1; } else (who === a ? A : B).line = text;
+      }
     }
     const base0: Record<string, { x: number; y: number }> = {}; for (const p of out) base0[p.id] = { x: p.x, y: p.y };
     for (const p of out) {
