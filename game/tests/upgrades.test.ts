@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { migrate, newGame, type GameState } from '../src/core/state';
 import { nextDay } from '../src/core/day';
-import { buildFacility, collectMorning, feederNight, restockMorning } from '../src/core/idle';
+import { buildFacility, collectMorning, feederNight, restockMorning, shipMorning } from '../src/core/idle';
 import { buyAnimal, coopCap, hasFeed, homeCount, kindCap, nestMax } from '../src/core/animals';
 import { buildCoop } from '../src/world/interiors';
 import { orderHouse, orderTool } from '../src/core/craft';
@@ -125,5 +125,12 @@ describe('舊存檔一路升級', () => {
     for (let i = 0; i < 5; i++) { feederNight(S); nextDay(S, false); restockMorning(S); collectMorning(S); }
     expect(S.animals.length).toBeGreaterThanOrEqual(n); expect(S.houseLv).toBe(2); expect(S.tools.can).toBe(2);
     expect(S.nest + (S.duckNest || 0)).toBeLessThanOrEqual(nestMax(S));
+  });
+});
+
+describe('出貨箱加經商經驗', () => {
+  it('跟店裡賣一樣：每 150 文 1 點', () => {
+    const S = fresh(); S.ship = { cabbage: 10 }; const before = S.skills.trade || 0;
+    shipMorning(S); expect((S.skills.trade || 0) - before).toBeGreaterThan(0);
   });
 });

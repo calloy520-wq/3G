@@ -5,7 +5,7 @@ import { addItem } from './farm';
 import { loveBonus, prodOf } from './animals';
 import { sellPrice } from './shop';
 import { fits, shopCap, stockCount } from './business';
-import { addStat } from './skills';
+import { addStat, gainXp } from './skills';
 import type { GameState } from './state';
 import { rng } from './rng';
 import { FIELD2, idx, isField } from '../world/farmMap';
@@ -26,6 +26,7 @@ export const shipValue = (S: GameState) => Object.keys(S.ship).reduce((a, k) => 
 export function shipMorning(S: GameState): string[] {
   const n = Object.values(S.ship).reduce((a, b) => a + b, 0); if (!n) return [];
   const got = shipValue(S); S.money += got; S.ship = {}; addStat(S, 'shipped', n);
+  gainXp(S, 'trade', Math.max(1, Math.floor(got / 150)));   /* 她 12-18 選：出貨箱也加經商經驗，跟店裡賣一樣算 */
   return ['📦 出貨箱的 ' + n + ' 件貨，商隊一早收走了：+' + got + ' 文。'];
 }
 
