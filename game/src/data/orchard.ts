@@ -14,15 +14,20 @@ export const isFruit = (k: string): k is FruitId => k in FRUITS;
 export const TREE_DAYS = 10;   /* 種下去 10 天長大 */
 export const FRUIT_MAX = 3;    /* 樹上最多掛幾顆 */
 
+/* 果樹四季都結：當季每天一顆，其他季兩天一顆（她 12-18 嫌只有那季收不方便） */
 /* 果園的位置（農場格子）：過橋往東南、河的南邊。開墾前是雜樹林 */
 export const ORCHARD = { x0: 23, y0: 29, x1: 57, y1: 40 };
 export const inOrchard = (x: number, y: number) => x >= ORCHARD.x0 && x <= ORCHARD.x1 && y >= ORCHARD.y0 && y <= ORCHARD.y1;
 /* 酒窖：果園西北角的小屋（點了開酒桶面板，不用進屋） */
 export const CELLAR = { x: 23, y: 31, w: 3, h: 3, front: { x: 24, y: 34 } };
+/* 溫室（她 12-18：非當季減半 → 蓋溫室恢復正常）：酒窖南邊，木匠鋪蓋了才出現 */
+export const GREENHOUSE = { x: 23, y: 36, w: 3, h: 3, front: { x: 24, y: 39 } };
 /* 果樹位置：3 排 × 8 棵，每棵中間空 3 格好走路 */
 export const TREE_COLS = [28, 32, 36, 40, 44, 48, 52, 56], TREE_ROWS = [32, 35, 38];
 export const TREE_SPOTS: [number, number][] = TREE_ROWS.flatMap((y) => TREE_COLS.map((x) => [x, y] as [number, number]));
 export const ORCHARD_PATH_Y = 30;   /* 果園北邊那條路（從橋頭往東） */
+/* 12-18 她要多幾座橋好走到果園、酒窖：開墾後河上多兩座（x40-41、x50-51），從往後山那條路（y21-22）一路接到果園的路 */
+export const ORCHARD_BRIDGES = [40, 50], BRIDGE_Y0 = 23;
 
 /* 釀酒：酒窖每個酒桶一次放一份材料，幾天後變成酒 */
 export interface WineDef { name: string; from: string; n: number; days: number; }

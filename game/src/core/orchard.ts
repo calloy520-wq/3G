@@ -1,15 +1,15 @@
 /* 12-18 果園、酒窖、西域旅商的規則（資料在 data/orchard.ts）。
    存檔欄位 S.orchard 是選填：沒開墾過的舊存檔沒有也沒關係，第一次用到才建。 */
-import { seasonOf } from './calendar';
+import { DAYS_PER_SEASON, seasonOf } from './calendar';
 import { addItem } from './farm';
-import { addStat, gainXp } from './skills';
+import { addStat, gainXp, skillLv } from './skills';
 import { sellPrice } from './shop';
 import { stowDecor, type GameState } from './state';
 import { GOODS } from '../data/goods';
-import { CELLAR, FRUITS, FRUIT_MAX, KEGS, KEGS2, ORCHARD_PATH_Y, TREE_DAYS, TREE_SPOTS, WEST_GOODS, WEST_RATE, WINES, inOrchard, westDay, type FruitId } from '../data/orchard';
-import { idx } from '../world/farmMap';
+import { GREENHOUSE, CELLAR, FRUITS, FRUIT_MAX, KEGS, KEGS2, ORCHARD_PATH_Y, TREE_DAYS, TREE_SPOTS, WEST_GOODS, WEST_RATE, WINES, inOrchard, westDay, ORCHARD_BRIDGES, BRIDGE_Y0, type FruitId } from '../data/orchard';
+import { FW, idx } from '../world/farmMap';
 
-export interface Tree { k: FruitId; age: number; fruit: number; }
+export interface Tree { k: FruitId; age: number; fruit: number; fed?: number; }   /* fed：施果樹肥的那一季（季序號），那一季不當季也每天結 */
 export interface Keg { k: string; done: number; }   /* done：哪天早上釀好 */
 export interface OrchardState { t: Record<number, Tree>; kegs: (Keg | null)[]; }
 
@@ -25,12 +25,43 @@ export const treeSpot = (k: number) => TREE_SPOTS.some(([x, y]) => idx(x, y) ===
 export const treeAt = (S: GameState, k: number): Tree | undefined => S.orchard?.t?.[k];
 export const treeGrown = (t: Tree) => t.age >= TREE_DAYS;
 export const inSeason = (t: Tree, day: number) => FRUITS[t.k].seasons.includes(seasonOf(day));
+export const seasonNo = (day: number) => Math.floor((day - 1) / DAYS_PER_SEASON);
+/* 不當季原本兩天一顆（減半）。她 12-18：「不一定要溫室，可以多種」——四種方法都能讓不當季照常每天結：
+   溫室（整片果園）、果樹肥（一棵樹管一季）、蜂箱放果樹旁 4 格內（蜜蜂授粉）、種田 9 級（老農的手）。回傳哪一種生效，沒有就空字串 */
+export const BEE_RANGE = 4;
+export function offBoost(S: GameState, t: Tree, k: number): string {
+  if (S.builds.greenhouse) return '溫室';
+  if (t.fed === seasonNo(S.day)) return '果樹肥';
+  const x = k % FW, y = Math.floor(k / FW);
+  if (S.decor.some((d) => d.m === 'farm' && d.k === 'beehive' && Math.abs(d.x - x) <= BEE_RANGE && Math.abs(d.y - y) <= BEE_RANGE)) return '蜜蜂授粉';
+  if (skillLv(S, 'farm') >= 9) return '種田 9 級';
+  return '';
+}
+/* 施果樹肥：長大、不當季、還沒有其他加成的樹才需要；回傳錯誤訊息 */
+export function needFert(S: GameState, t: Tree, k: number) { return treeGrown(t) && !inSeason(t, S.day) && !offBoost(S, t, k); }
+export function fertTree(S: GameState, k: number): string | null {
+  const t = treeAt(S, k); if (!t) return '這裡沒有樹';
+  if ((S.bag.fert_tree || 0) < 1) return '背簍裡沒有果樹肥（合成書用草料做）';
+  if (!needFert(S, t, k)) return '這棵樹現在不用施肥';
+  addItem(S, 'fert_tree', -1); t.fed = seasonNo(S.day); return null;
+}
+/* 整片果園需要的樹一起施（肥料夠幾棵施幾棵） */
+export function fertAll(S: GameState): number {
+  let n = 0;
+  for (const [k, t] of Object.entries(orch(S).t)) { if ((S.bag.fert_tree || 0) < 1) break; if (needFert(S, t, +k) && !fertTree(S, +k)) n++; }
+  return n;
+}
 
 /* 開墾果園：那塊地上的擺設收回布置（樹、路、酒窖要用到的格子） */
 export function openOrchard(S: GameState) {
   orch(S);
-  const busy = (x: number, y: number) => y === ORCHARD_PATH_Y || TREE_SPOTS.some(([a, b]) => a === x && b === y) || (x >= CELLAR.x && x < CELLAR.x + CELLAR.w && y >= CELLAR.y && y <= CELLAR.y + CELLAR.h);
-  S.decor = S.decor.filter((d) => { if (d.m !== 'farm' || !inOrchard(d.x, d.y) || !busy(d.x, d.y)) return true; stowDecor(S, d); return false; });
+  S.decor = S.decor.filter((d) => { if (d.m !== 'farm' || !orchardBusy(d.x, d.y)) return true; stowDecor(S, d); return false; });
+}
+/* 開墾後被果樹、路、酒窖、新橋（含橋兩頭的路）佔掉的格子：擺設不能留在這 */
+export function orchardBusy(x: number, y: number): boolean {
+  if (ORCHARD_BRIDGES.some((bx) => (x === bx || x === bx + 1) && y >= BRIDGE_Y0 && y <= ORCHARD_PATH_Y)) return true;
+  if (!inOrchard(x, y)) return false;
+  return y === ORCHARD_PATH_Y || TREE_SPOTS.some(([a, b]) => a === x && b === y) || (x >= CELLAR.x && x < CELLAR.x + CELLAR.w && y >= CELLAR.y && y <= CELLAR.y + CELLAR.h) || (x >= GREENHOUSE.x && x < GREENHOUSE.x + GREENHOUSE.w && y >= GREENHOUSE.y && y <= GREENHOUSE.y + GREENHOUSE.h);
 }
 
 /* 種樹：背簍要有那種樹苗 */
@@ -58,23 +89,24 @@ export function harvestTree(S: GameState, k: number): number {
   return n;
 }
 /* 樹的狀態給畫面和面板用 */
-export function treeText(S: GameState, t: Tree): string {
+export function treeText(S: GameState, t: Tree, k: number): string {
   const F = FRUITS[t.k];
   if (!treeGrown(t)) return F.tree + '（還要 ' + (TREE_DAYS - t.age) + ' 天長大）';
   if (t.fruit) return F.tree + '：掛著 ' + t.fruit + ' 顆' + F.name;
-  return F.tree + '：' + (inSeason(t, S.day) ? '明天會再結果' : '要到' + F.seasons.map((s) => '春夏秋冬'[s]).join('、') + '天才結果');
+  const why = inSeason(t, S.day) ? '' : offBoost(S, t, k);
+  return F.tree + '：' + (inSeason(t, S.day) ? '正當季，每天結一顆' : why ? '不是當季，靠' + why + '照樣每天結一顆' : '不是當季，兩天結一顆（' + F.seasons.map((s) => '春夏秋冬'[s]).join('、') + '天每天結）');
 }
 
-/* 換日：樹長大一天；長大的樹當季每天多結一顆（最多 3），換季沒收的掉光。酒桶到日子就釀好 */
+/* 換日：樹長大一天；長大的樹四季都結果（她 12-18：種了只能那季收不方便）：當季每天多一顆、其他季兩天一顆（減半；offBoost 任一種生效就照常每天一顆），最多掛 3 顆。酒桶到日子就釀好 */
 export function orchardMorning(S: GameState): string[] {
   const out: string[] = [];
   if (orchardOpen(S)) {
     const O = orch(S); let ripe = 0, grew = 0;
-    for (const t of Object.values(O.t)) {
+    for (const [k, t] of Object.entries(O.t)) {
       const was = treeGrown(t); t.age++;
       if (!was && treeGrown(t)) grew++;
       if (!treeGrown(t)) continue;
-      if (inSeason(t, S.day)) { t.fruit = Math.min(FRUIT_MAX, t.fruit + 1); } else t.fruit = 0;
+      if (inSeason(t, S.day) || offBoost(S, t, +k) || S.day % 2 === 0) t.fruit = Math.min(FRUIT_MAX, t.fruit + 1);
       if (t.fruit) ripe++;
     }
     if (grew) out.push('🌳 果園有 ' + grew + ' 棵樹長大了。');
@@ -126,7 +158,7 @@ export function westSell(S: GameState, k: string, n = Infinity): number {
   return got;
 }
 /* 種子鋪賣的樹苗（開墾果園後） */
-export const seedSaplings = (S: GameState) => (orchardOpen(S) ? (Object.keys(FRUITS) as FruitId[]).filter((f) => FRUITS[f].shop === 'seed') : []);
+export const seedSaplings = (S: GameState) => (orchardOpen(S) ? (Object.keys(FRUITS) as FruitId[]) : []);   /* 12-18 她：春天要有果樹 → 種子鋪五種都賣（旅商也照賣他那三種） */
 export function buySapling(S: GameState, f: FruitId, n = 1): boolean {
   const p = FRUITS[f].sap * n; if (S.money < p) return false;
   S.money -= p; addItem(S, 'sap_' + f, n); return true;

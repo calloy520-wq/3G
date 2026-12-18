@@ -464,6 +464,7 @@ export class Game implements SideHost {
     if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
     if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
     if (id === 'cellar') return OR.cellarPanel(this);
+    if (id === 'greenhouse') return toast('🏡 溫室：玻璃屋裡暖烘烘的，果樹四季都照常結果');
     if (id === 'seed') return P.seedShop(this);
     if (id === 'ranch') return P.ranchShop(this);
     if (id === 'smith') return P.smithShop(this);

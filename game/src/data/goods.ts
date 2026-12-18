@@ -256,6 +256,7 @@ export const GOODS: Record<string, Good> = {
   sap_grape: { name: '葡萄藤苗', sell: 500, kind: 'mat' },
   sap_apple: { name: '蘋果樹苗', sell: 400, kind: 'mat' },
   sap_orange: { name: '柑橘樹苗', sell: 400, kind: 'mat' },
+  fert_tree: { name: '果樹肥', sell: 20, kind: 'mat' },
   wine_red: { name: '紅葡萄酒', sell: 650, kind: 'drink', stam: 30 },
   wine_apple: { name: '蘋果酒', sell: 560, kind: 'drink', stam: 25 },
   wine_cherry: { name: '櫻桃酒', sell: 520, kind: 'drink', stam: 25 },
@@ -491,7 +492,7 @@ export const EMOJI: Record<string, string> = {
   fish_glow: '🐟',
   fish_ancient: '🐟',
   cherry: '🍒', peach: '🍑', grape: '🍇', apple: '🍎', orange: '🍊',
-  sap_cherry: '🌱', sap_peach: '🌱', sap_grape: '🌱', sap_apple: '🌱', sap_orange: '🌱',
+  sap_cherry: '🌱', sap_peach: '🌱', sap_grape: '🌱', sap_apple: '🌱', sap_orange: '🌱', fert_tree: '🌿',
   wine_red: '🍷', wine_apple: '🍶', wine_cherry: '🍶', wine_peach: '🍶', wine_orange: '🍶', wine_pear: '🍶', wine_rice: '🍶', wine_mead: '🍯', wine_west: '🍷',
   pepper: '🧂', cheese: '🧀',
   h_redbeef: '🍲', h_mulled: '🍷', h_pepsteak: '🥩', h_applepie: '🥧', h_cherrycake: '🍰', h_peachsoup: '🍑', h_orangeduck: '🦆', h_fruitplate: '🍇'
@@ -600,8 +601,8 @@ export const FROM: Record<string, string> = {
   relic_ding: '後山礦坑第 5 層（很少）',
   relic_tiger: '後山礦坑第 5 層（極少，挖鬆土才有）',
   cherry: '果園的櫻桃樹（春天）', peach: '果園的桃樹（夏天）', grape: '果園的葡萄架（夏秋）', apple: '果園的蘋果樹（秋天）', orange: '果園的柑橘樹（冬天）',
-  sap_cherry: '西域旅商（每 5 天來廣場待兩天）', sap_grape: '西域旅商（每 5 天來廣場待兩天）', sap_apple: '西域旅商（每 5 天來廣場待兩天）',
-  sap_peach: '青禾種子鋪（開墾果園後）', sap_orange: '青禾種子鋪（開墾果園後）',
+  sap_cherry: '青禾種子鋪（開墾果園後）、西域旅商', sap_grape: '青禾種子鋪（開墾果園後）、西域旅商', sap_apple: '青禾種子鋪（開墾果園後）、西域旅商',
+  sap_peach: '青禾種子鋪（開墾果園後）', sap_orange: '青禾種子鋪（開墾果園後）', fert_tree: '合成書：草料 5',
   wine_red: '酒窖：葡萄 5 釀 6 天', wine_apple: '酒窖：蘋果 4 釀 4 天', wine_cherry: '酒窖：櫻桃 4 釀 4 天', wine_peach: '酒窖：水蜜桃 4 釀 4 天', wine_orange: '酒窖：柑橘 4 釀 4 天',
   wine_pear: '酒窖：梨子 4 釀 4 天', wine_rice: '酒窖：稻米 4 釀 3 天', wine_mead: '酒窖：蜂蜜 2 釀 5 天', wine_west: '西域旅商',
   pepper: '西域旅商', cheese: '西域旅商'

@@ -104,7 +104,8 @@ export const HIVE_CRAFT: Record<string, number> = { wood: 5, bamboo: 4, flower: 
 export const MAT_CRAFTS: Record<string, { name: string; out: string; need: Record<string, number> }> = {
   flour: { name: '麵粉', out: 'flour', need: { wheat: 2 } },
   cloth_cotton: { name: '萬能布料（棉）', out: 'cloth', need: { cotton: 3 } },
-  cloth_wool: { name: '萬能布料（羊毛）', out: 'cloth', need: { wool: 3 } }
+  cloth_wool: { name: '萬能布料（羊毛）', out: 'cloth', need: { wool: 3 } },
+  fert_tree: { name: '果樹肥', out: 'fert_tree', need: { grass: 5 } }   /* 施在果樹上，那一季不當季也每天結 */
 };
 /* 穿越者筆記：現代料理（跟懂行的人學）；成品代號 m_<key> */
 export interface Modern { name: string; kind: string; sell: number; out: number; need: Record<string, number>; by: string; aff: number; cost: number; say: string; }

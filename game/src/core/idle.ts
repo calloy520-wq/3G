@@ -61,6 +61,7 @@ export const FACILITIES: Record<string, Facility> = {
   silkroom: { name: '蠶房', ic: '🐛', wood: 20, stone: 20, money: 3500, desc: '蓋在家和雞舍中間的小屋，蠶架放這裡（最多 3 箱），蠶吃桑葉。蓋好才能到牧歌商行買蠶。' },
   field2: { name: '開墾南田', ic: '🌾', wood: 30, stone: 60, money: 8000, desc: '過橋往南那片荒地整成田：多 12 塊 3×3 的田，蓋好有些雜草石頭要自己清。' },
   orchard: { name: '開墾果園＋酒窖', ic: '🍇', wood: 30, stone: 30, money: 8000, desc: '過橋往東南那片雜樹林整成果園：24 個種果樹的位置（葡萄、蘋果、櫻桃樹苗跟西域旅商買，桃樹、柑橘樹苗在種子鋪），果樹不用澆水，10 天長大，當季每天結一顆、最多掛 3 顆。附一間酒窖（6 個酒桶），把水果、稻米、蜂蜜釀成酒。' },
+  greenhouse: { name: '果園溫室', ic: '🏡', wood: 30, stone: 20, money: 10000, need: 'orchard', desc: '果樹不是當季時結果減半（兩天一顆）；蓋了溫室，四季都照常每天結一顆。蓋在酒窖南邊。' },
   cellar2: { name: '擴建酒窖', ic: '🍷', wood: 25, stone: 40, money: 10000, need: 'orchard', desc: '酒窖從 6 個酒桶加到 12 個。' },
   collector: { name: '產物收集箱', ic: '📥', wood: 15, stone: 20, money: 3000, desc: '每天早上動物的產物、雞窩的蛋自動收進箱子，箱子放在牧場門口，點一下全部拿走。' }
 };
@@ -85,7 +86,7 @@ export function buildFacility(S: GameState, k: string): string | null {
   if (S.money < F.money) return '錢不夠';
   addItem(S, 'wood', -F.wood); addItem(S, 'stone', -F.stone); if (F.ore) addItem(S, F.ore, -(F.oreN || 0)); S.money -= F.money; S.builds[k] = 1;
   if (k === 'field2') openField2(S);
-  if (k === 'orchard') openOrchard(S);
+  if (k === 'orchard' || k === 'greenhouse') openOrchard(S);
   return null;
 }
 export function siloPut(S: GameState, n: number): number {

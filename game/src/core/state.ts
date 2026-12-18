@@ -6,6 +6,7 @@ import { isLook, type LookId } from '../data/looks';
 import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { openField2 } from './idle';
+import { orchardBusy } from './orchard';
 import { BARN, FIELD, SILKROOM, barnLvOf, barnRect, coopLvOf, coopRect, FW, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
@@ -214,6 +215,8 @@ export function migrate(raw: unknown): GameState {
   /* 12-18 潭邊、海邊多了釣魚告示牌：當天剛好落在那格的雜物、撿拾物拿掉 */
   if (S.hill?.deb) delete S.hill.deb[LAKE_SIGN.y * 34 + LAKE_SIGN.x];
   if (S.beach?.finds) delete S.beach.finds[SEA_SIGN.y * 36 + SEA_SIGN.x];
+  /* 12-18 果園多了兩座橋：開墾過的存檔，橋和橋頭路上的擺設收回布置 */
+  if (S.builds?.orchard) S.decor = S.decor.filter((d) => { if (d.m !== 'farm' || !orchardBusy(d.x, d.y)) return true; stowDecor(S, d); return false; });
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
   S.v = SAVE_VERSION;
   return S;

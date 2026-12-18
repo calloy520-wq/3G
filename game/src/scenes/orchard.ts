@@ -1,6 +1,6 @@
 /* 12-18 果園的樹、酒窖、西域旅商的面板（規則在 core/orchard.ts） */
 import { moneyText } from '../core/calendar';
-import { brew, digTree, emptyKegs, harvestTree, kegCap, kegReady, orch, plantTree, takeWine, treeAt, treeGrown, treeText, westBuy, westGoods, westPrice, westSell, wineCan } from '../core/orchard';
+import { brew, digTree, fertAll, fertTree, needFert, emptyKegs, harvestTree, kegCap, kegReady, orch, plantTree, takeWine, treeAt, treeGrown, treeText, westBuy, westGoods, westPrice, westSell, wineCan } from '../core/orchard';
 import { FRUITS, FRUIT_IDS, WEST_GOODS, WEST_SAY, WINES, type FruitId } from '../data/orchard';
 import { itemName } from '../data/items';
 import { closeSheet, h, sheet, toast } from '../ui/ui';
@@ -11,7 +11,13 @@ export function treeTap(g: Host, k: number, act?: (a: string) => void) {
   const S = g.S, t = treeAt(S, k);
   if (t && t.fruit) { const n = harvestTree(S, k); act?.('crouch'); toast((FRUITS[t.k].vine ? '🍇 剪下了 ' : '🧺 摘了 ') + n + ' 顆' + FRUITS[t.k].name); g.updateHud(); return; }
   if (t) {
-    sheet(FRUITS[t.k].tree, h('p', {}, treeText(S, t) + '。' + (treeGrown(t) ? '' : '果樹不用澆水，時間到就長大。')), [
+    const fert = needFert(S, t, k) ? [
+      { text: '🌿 施果樹肥（這一季每天結，有 ' + (S.bag.fert_tree || 0) + ' 包）', cls: 'main', onClick: () => { const e = fertTree(S, k); if (e) { toast(e); return; } act?.('crouch'); toast('🌿 施好肥了，這一季每天都會結果'); g.updateHud(); g.save(); } },
+      ...((S.bag.fert_tree || 0) > 1 ? [{ text: '🌿 整片果園需要的都施', onClick: () => { const n = fertAll(S); toast(n ? '🌿 施了 ' + n + ' 棵樹' : '沒有樹需要施肥'); g.updateHud(); g.save(); } }] : [])
+    ] : [];
+    sheet(FRUITS[t.k].tree, h('div', {}, h('p', {}, treeText(S, t, k) + '。' + (treeGrown(t) ? '' : '果樹不用澆水，時間到就長大。')),
+      fert.length ? h('p', { class: 'pr' }, '不當季想每天結，任選一種：施果樹肥（合成書用草料做）、到木匠鋪蓋溫室、在樹旁 4 格內擺蜂箱，或種田練到 9 級。') : ''), [
+      ...fert,
       { text: '挖起來（樹苗收回背簍）', onClick: () => { setTimeout(() => sheet('真的要挖起來嗎？', '挖起來樹苗會回到背簍，重新種要再長 10 天。', [
         { text: '挖起來', cls: 'main', onClick: () => { digTree(S, k); toast('挖起來了，' + itemName('sap_' + t.k) + '放回背簍'); g.updateHud(); g.save(); g.rebuild(); } }, { text: '算了', cls: 'ghost' }]), 0); } },
       { text: '好', cls: 'ghost' }
@@ -19,9 +25,9 @@ export function treeTap(g: Host, k: number, act?: (a: string) => void) {
     return;
   }
   const have = FRUIT_IDS.filter((f) => (S.bag['sap_' + f] || 0) > 0);
-  if (!have.length) { sheet('空的果樹位', '背簍裡沒有樹苗。葡萄藤、蘋果、櫻桃樹苗跟西域旅商買（每 5 天來廣場待兩天）；桃樹、柑橘樹苗在青禾種子鋪。'); return; }
+  if (!have.length) { sheet('空的果樹位', '背簍裡沒有樹苗。五種樹苗都在青禾種子鋪買得到（葡萄藤、蘋果、櫻桃樹苗西域旅商也有賣）。'); return; }
   live('🌱 種果樹', (body) => {
-    body.append(h('p', { class: 'pr' }, '果樹不用澆水，10 天長大；長大後在當季每天結一顆，最多掛 3 顆，點樹就收。'));
+    body.append(h('p', { class: 'pr' }, '果樹不用澆水，10 天長大；長大後四季都結果：當季每天一顆，不當季兩天一顆（施果樹肥、蓋溫室、旁邊擺蜂箱或種田 9 級就照常每天一顆），最多掛 3 顆，點樹就收。'));
     for (const f of have) body.append(row(h('span', {}, icon('sap_' + f), itemName('sap_' + f) + ' ×' + S.bag['sap_' + f]), FRUITS[f].name + '・' + FRUITS[f].seasons.map((s) => '春夏秋冬'[s]).join('、') + '天結果',
       btn('種這裡', () => { const e = plantTree(S, k, f); if (e) { toast(e); return; } act?.('hoe'); toast('種下了' + FRUITS[f].tree + '！10 天後長大'); g.updateHud(); g.save(); closeSheet(); })));
   });

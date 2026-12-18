@@ -3,10 +3,11 @@ import { migrate, newGame } from '../src/core/state';
 import { buildFacility } from '../src/core/idle';
 import { nextDay } from '../src/core/day';
 import { cook, eat } from '../src/core/craft';
-import { brew, digTree, harvestTree, kegCap, orch, plantTree, takeWine, treeAt, westBuy, westPrice, westSell } from '../src/core/orchard';
-import { CELLAR, FRUITS, TREE_SPOTS, WINES, westDay, WEST_AT, WEST_GOODS } from '../src/data/orchard';
+import { brew, digTree, fertAll, fertTree, harvestTree, kegCap, offBoost, orch, plantTree, seedSaplings, takeWine, treeAt, westBuy, westPrice, westSell } from '../src/core/orchard';
+import { CELLAR, FRUITS, GREENHOUSE, ORCHARD_BRIDGES, TREE_SPOTS, WINES, westDay, WEST_AT, WEST_GOODS } from '../src/data/orchard';
 import { GOODS } from '../src/data/goods';
-import { HOME_DISHES } from '../src/data/recipes';
+import { HOME_DISHES, MAT_CRAFTS } from '../src/data/recipes';
+import { makeMat } from '../src/core/workshop';
 import { sellPrice } from '../src/core/shop';
 import { buildFarm, idx } from '../src/world/farmMap';
 import { buildVillage } from '../src/world/villageMap';
@@ -35,7 +36,7 @@ describe('果園', () => {
     expect(walk(CELLAR.front.x, CELLAR.front.y)).toBe(true);
     const M0 = buildFarm(1, {}); expect(M0.tiles.includes('X')).toBe(false);   /* 沒開墾的舊存檔地圖不變 */
   });
-  it('種葡萄：10 天長大，夏秋每天結一顆、最多 3 顆，點樹收；冬天沒有；挖起來樹苗還回來', () => {
+  it('種葡萄：10 天長大，夏秋每天結一顆、最多 3 顆，點樹收；冬天兩天一顆；挖起來樹苗還回來', () => {
     const S = rich(); buildFacility(S, 'orchard');
     const k = idx(TREE_SPOTS[0][0], TREE_SPOTS[0][1]);
     expect(plantTree(S, k, 'grape')).toBeTruthy();   /* 沒樹苗 */
@@ -47,8 +48,44 @@ describe('果園', () => {
     expect(t.age).toBe(10); expect(t.fruit).toBe(1);
     nextDay(S, false); nextDay(S, false); nextDay(S, false); expect(t.fruit).toBe(3);
     expect(harvestTree(S, k)).toBe(3); expect(S.bag.grape).toBe(3);
-    S.day = 90; nextDay(S, false); expect(t.fruit).toBe(0); expect(orchardImg(t, S.day)).toBe('o_vine_bare');
+    S.day = 90; for (let i = 0; i < 4; i++) nextDay(S, false);   /* 冬天 91～94：不當季兩天一顆 */
+    expect(t.fruit).toBe(2); expect(harvestTree(S, k)).toBe(2); expect(orchardImg(t, S.day)).toBe('o_vine_bare');
     expect(digTree(S, k)).toBeNull(); expect(S.bag.sap_grape).toBe(2); expect(treeAt(S, k)).toBeUndefined();
+  });
+  it('不當季照常每天結的四種方法：果樹肥、溫室、蜂箱 4 格內、種田 9 級', () => {
+    const S = rich(); buildFacility(S, 'orchard');
+    const [x, y] = TREE_SPOTS[5], k = idx(x, y);
+    S.bag.sap_apple = 1; plantTree(S, k, 'apple'); const t = treeAt(S, k)!; t.age = 10; S.day = 95;   /* 冬天，蘋果不當季 */
+    const grow = (n: number) => { t.fruit = 0; let got = 0; for (let i = 0; i < n; i++) { nextDay(S, false); got += harvestTree(S, k); } return got; };
+    expect(offBoost(S, t, k)).toBe(''); expect(grow(4)).toBe(2);
+    /* 果樹肥：合成書草料 5 做一包，施了這一季每天結，換季就沒了 */
+    expect(MAT_CRAFTS.fert_tree.need).toEqual({ grass: 5 });
+    S.bag.grass = 10; expect(makeMat(S, 'fert_tree', true)).toBe(2); expect(S.bag.fert_tree).toBe(2);
+    expect(fertTree(S, k)).toBeNull(); expect(S.bag.fert_tree).toBe(1); expect(offBoost(S, t, k)).toBe('果樹肥');
+    expect(fertTree(S, k)).toBeTruthy();   /* 已經施過，不浪費 */
+    expect(grow(4)).toBe(4);
+    S.day = 120; nextDay(S, false); expect(offBoost(S, t, k)).toBe('');   /* 春天 121：上一季的肥沒了 */
+    S.day = 155; expect(fertAll(S)).toBe(1); expect(S.bag.fert_tree || 0).toBe(0);
+    t.fed = undefined;
+    /* 蜂箱擺在 4 格內 */
+    S.decor.push({ m: 'farm', x: x + 4, y: y + 1, k: 'beehive', id: 'b1' }); expect(offBoost(S, t, k)).toBe('蜜蜂授粉');
+    S.decor[S.decor.length - 1].x = x + 5; expect(offBoost(S, t, k)).toBe('');
+    /* 種田 9 級 */
+    S.skills.farm = 1e7; expect(offBoost(S, t, k)).toBe('種田 9 級'); S.skills.farm = 0;
+    /* 溫室：要先開墾果園，蓋了整片都每天結，地圖多一棟 */
+    expect(buildFacility(S, 'greenhouse')).toBeNull(); expect(offBoost(S, t, k)).toBe('溫室'); expect(grow(4)).toBe(4);
+    const M = buildFarm(S.houseLv, S.builds); expect(M.buildings.some((b) => b.id === 'greenhouse')).toBe(true);
+    expect(M.bldAt[GREENHOUSE.front.y * M.w + GREENHOUSE.front.x]).toBeFalsy();
+    const S0 = rich(); expect(buildFacility(S0, 'greenhouse')).toBeTruthy();
+  });
+  it('新橋從田區直通果園；種子鋪五種樹苗都賣', () => {
+    const S = rich(); expect(seedSaplings(S)).toEqual([]); buildFacility(S, 'orchard');
+    expect(seedSaplings(S).length).toBe(5);
+    const M = buildFarm(S.houseLv, S.builds), W = M.w;
+    const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < M.h && !SOLID.has(M.tiles[y * W + x]) && !M.bldAt[y * W + x];
+    for (const bx of ORCHARD_BRIDGES) for (let yy = 23; yy <= 30; yy++) expect(walk(bx, yy), bx + ',' + yy).toBe(true);
+    S.decor.push({ m: 'farm', x: ORCHARD_BRIDGES[0], y: 25, k: 'bonsai' });
+    const T = migrate(JSON.parse(JSON.stringify(S))); expect(T.decor.some((d) => d.x === ORCHARD_BRIDGES[0] && d.y === 25)).toBe(false); expect(T.decorBag.bonsai).toBe(1);
   });
   it('柑橘冬天結果、櫻桃春天', () => {
     expect(FRUITS.orange.seasons).toEqual([3]); expect(FRUITS.cherry.seasons).toEqual([0]);
