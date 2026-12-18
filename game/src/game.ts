@@ -273,8 +273,8 @@ export class Game implements SideHost {
     if (M.id === 'mine' && S.mine) {
       if (k === S.mine.ladder && S.mine.open && !S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const e = canDescend(S); if (e) { toast(e); return; } this.mineFloor(S.mine!.floor + 1); } });
       if (k === S.mine.chest && !S.mine.got) return this.goTo({ x, y, mode: 'near', run: () => { const m = openChest(S); if (m) sheet('寶箱', m); this.updateHud(); this.save(); } });
-      if (S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = mineRock(S, k); if (r.ok) this.anim('hoe'); toast(r.msg); this.updateHud(); } });
-      if (S.mine.dirt?.[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = digDirt(S, k); if (r.ok) this.anim('hoe'); toast(r.msg, r.fell ? 3500 : 2200); this.updateHud(); } });
+      if (S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = mineRock(S, k); if (r.ok) this.anim('hoe'); toast(r.msg, r.msg.includes('🏺') ? 3500 : undefined); this.updateHud(); } });
+      if (S.mine.dirt?.[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = digDirt(S, k); if (r.ok) this.anim('hoe'); toast(r.msg, r.fell || r.msg.includes('🏺') ? 3500 : 2200); this.updateHud(); } });
     }
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });

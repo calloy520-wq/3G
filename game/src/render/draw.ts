@@ -475,7 +475,10 @@ const BUG_LOOK: Record<string, [string, string, string]> = {   /* [樣子, 主�
   bug_mantis: ['hop', '#8fcf5a', '#5f9a35'], bug_katydid: ['hop', '#6fae4a', '#3f6f25'], bug_beetle: ['shell', '#4a2a18', '#7a4a28'],
   bug_stag: ['shell', '#2a1a10', '#6a3a1a'], bug_moth: ['wing', '#c97a3a', '#f2d2a0'], bug_leafwing: ['wing', '#a8743a', '#e0b070'],
   bug_icesilk: ['worm', '#eef6ff', '#a8d8f0'], bug_hermit: ['snail', '#e8b89a', '#c0603a'], bug_fiddler: ['crab', '#e2563a', '#f2c040'],
-  bug_seafirefly: ['dot', '#7adcff', '#bff0ff'], bug_goldcicada: ['wing', '#f2c230', 'rgba(255,240,170,0.85)'], bug_lovers: ['wing', '#e87ab0', '#7ac0e8']
+  bug_seafirefly: ['dot', '#7adcff', '#bff0ff'], bug_goldcicada: ['wing', '#f2c230', 'rgba(255,240,170,0.85)'], bug_lovers: ['wing', '#e87ab0', '#7ac0e8'],
+  bug_cabbagewhite: ['wing', '#f6f6ee', '#8a8a80'], bug_damsel: ['fly2', '#2a9ad0', 'rgba(220,240,255,0.7)'], bug_strider: ['crawl', '#4a4038', '#2a2420'],
+  bug_chafer: ['shell', '#3aa86a', '#c0a030'], bug_longhorn: ['shell', '#1a1a1a', '#e8e8e8'], bug_stick: ['hop', '#8a7a4a', '#5a4a2a'],
+  bug_jewel: ['shell', '#2ac08a', '#d24ab0'], bug_snowmoth: ['wing', '#f2f6ff', '#c8d8ea'], bug_ghostcrab: ['crab', '#e8d8b0', '#b09870'], bug_horseshoe: ['shell', '#6a5a3a', '#3a3020']
 };
 export function drawBugIcon(ctx: Ctx, b: Bug, x: number, y: number, f: number) {
   const d = BUG_DEFS.find((q) => q.k === b.k), [shape, c1, c2] = BUG_LOOK[b.k] || ['wing', '#f0a14a', '#3a2a1a'];

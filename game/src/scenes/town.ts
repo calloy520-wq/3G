@@ -22,7 +22,7 @@ import { RING_PRICE } from '../data/bonds';
 import { hallButton, sideSection, type SideHost } from './side';
 import { hallLine } from '../core/side';
 import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter';
-import { buySeed, seedPrice } from '../core/shop';
+import { antiqueGoods, antiquePrice, antiqueSell, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
   GINSENG_PRICE, ginsengSold, VIGOR_MAX, VIGOR_PRICE, blackGoods, blackPrice, blackSell, borrow, buyDeed, buyMeat, clinic, dealRate, deedCount, deedsOpen, deliverQuest, ensureQuests,
@@ -206,6 +206,7 @@ export function stall(g: Host, kind: string) {
   const S = g.S;
   if (!stallOpen(S)) { toast('🌙 攤子收了，明天早上七點再來'); return; }
   if (kind === 'meat') return meatStall(g);
+  if (kind === 'antique') return antiqueStall(g);
   if (kind === 'cloth') return barterStall(g);
   if (kind === 'candy' || kind === 'tea') {
     const cost = kind === 'candy' ? 30 : 20, st = kind === 'candy' ? 15 : 10, n = kind === 'candy' ? '糖葫蘆' : '一碗熱茶';
@@ -224,6 +225,21 @@ function meatStall(g: Host) {
     body.append(h('p', {}, '「新鮮的！今早剛到的貨，姑娘要哪塊？」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     for (const [k, p] of MEAT_STALL) body.append(row(h('span', {}, icon(k), itemName(k)), '一份 ' + p + ' 文・有 ' + (S.bag[k] || 0),
       btn('買 1', () => { if (!buyMeat(S, k, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buyMeat(S, k, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
+  });
+}
+
+/* 廣場古董攤（12-18 她要古董商）：收礦坑古物，當場付錢；想賣更貴就擺自己的珍寶閣慢慢等識貨的客人 */
+const ANTIQUE_SAY = ['這枚錢的鏽色……是真東西。', '好眼力！這可是老坑裡出來的。', '嘖嘖，這紋路，起碼是前朝的。', '姑娘下回再挖到，記得先拿來給老夫瞧瞧。'];
+function antiqueStall(g: Host) {
+  const S = g.S;
+  live('🏺 古董攤', (body, redraw) => {
+    body.append(h('p', {}, '戴老花眼鏡的老掌櫃：「礦坑裡挖出來的老東西？拿來給老夫掌掌眼，價錢公道，當場付現。」'),
+      h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。這裡照收購價 ×1.2 當場收；擺在自己開的珍寶閣能賣到更高（約 2 倍以上），但要等識貨的客人，一天賣不到一件。背簍裡設定「留著」的不會賣。'));
+    const list = antiqueGoods(S);
+    if (!list.length) body.append(h('p', { class: 'pr' }, '老掌櫃：「今天沒帶貨？後山礦坑挖鬆土、敲石頭，偶爾會挖到老東西，越深越值錢。」'));
+    for (const k of list) body.append(row(h('span', {}, icon(k), itemName(k) + ' ×' + S.bag[k]), '一件 ' + antiquePrice(S, k) + ' 文' + (S.keep[k] ? '・留 ' + S.keep[k] : ''),
+      btn('賣 1', () => { const got = antiqueSell(S, k, 1); toast(got ? '「' + ANTIQUE_SAY[Math.floor(Math.random() * ANTIQUE_SAY.length)] + '」+' + got + ' 文' : '都設定要留著'); g.updateHud(); g.save(); redraw(); }),
+      btn('全賣', () => { const got = antiqueSell(S, k); toast(got ? '成交！+' + got + ' 文' : '都設定要留著'); g.updateHud(); g.save(); redraw(); })));
   });
 }
 

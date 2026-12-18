@@ -62,6 +62,21 @@ export function enterFloor(S: GameState, floor: number, M: MapData) {
 function keepStairs(m: MineState) { (m.stairs ||= {})[m.floor] = m.ladder; }
 export const lifts = (S: GameState) => { const out = [1]; for (let f = 5; f <= Math.min(MINE_MAX, S.mine?.best || 0); f += 5) out.push(f); return out; };
 
+/* 古物（她 12-18：後山礦場多一些老舊古蹟物品，機率小一點）。[代號, 第幾層起, 權重]：越深越多種、越值錢的越少 */
+export const RELICS: [string, number, number][] = [
+  ['relic_shard', 1, 30], ['relic_coin', 1, 26], ['relic_arrow', 2, 18], ['relic_tile', 2, 14], ['relic_mirror', 3, 9], ['relic_jue', 3, 6],
+  ['relic_bi', 4, 4], ['relic_slips', 4, 3], ['relic_sword', 5, 2], ['relic_ding', 5, 1.2], ['relic_tiger', 5, 0.5]
+];
+/* 挖鬆土 4%～7%、敲石頭 1.5%～3%（越深越高）；虎符只在鬆土裡 */
+export const relicOdds = (floor: number, dirt: boolean) => (dirt ? 0.04 + (Math.min(floor, MINE_MAX) - 1) * 0.0075 : 0.015 + (Math.min(floor, MINE_MAX) - 1) * 0.00375);
+export function pickRelic(floor: number, roll: number, dirt = true): string {
+  const pool = RELICS.filter(([k, f]) => f <= floor && (dirt || k !== 'relic_tiger')), total = pool.reduce((a, r) => a + r[2], 0);
+  let r = roll * total;
+  for (const [k, , w] of pool) { r -= w; if (r <= 0) return k; }
+  return pool[pool.length - 1][0];
+}
+const relicMsg = (k: string) => '🏺 咦，' + (k === 'relic_tiger' || k === 'relic_ding' || k === 'relic_sword' ? '底下露出一角金光……' : '土裡埋著一樣老東西……') + '挖到古物「' + itemName(k) + '」！';
+
 /* 一顆石頭掉什麼：越深越好 */
 function loot(floor: number, big: boolean, roll: number): [string, number] {
   const D = deep(floor), d = D / 30, r = roll - (big ? 0.15 : 0) - d * 0.2;
@@ -82,6 +97,7 @@ export function mineRock(S: GameState, k: number): { ok: boolean; msg: string } 
   const [it, n] = loot(m.floor, big, Math.random());
   addItem(S, it, n); addStat(S, 'forage');
   let msg = (it === 'stone' ? '敲下石料' : '挖到' + itemName(it)) + ' ×' + n;
+  if (Math.random() < relicOdds(m.floor, false)) { const rk = pickRelic(m.floor, Math.random(), false); addItem(S, rk, 1); addStat(S, 'relic'); msg += '\n' + relicMsg(rk); }
   if (k === m.ladder) { m.open = true; keepStairs(m); msg += '　🪜 石頭底下有往下的梯子！'; }
   return { ok: true, msg };
 }
@@ -98,7 +114,7 @@ function dirtLoot(floor: number, hoe: number, roll: number): [string, number] | 
   return ['clay', 1 + (roll < 0.8 ? 0 : 1)];
 }
 export const dirtCost = (S: GameState) => (toolLv(S, 'hoe') >= 3 ? 1 : 2);
-export function digDirt(S: GameState, k: number, roll = Math.random(), through = Math.random()): { ok: boolean; msg: string; fell?: boolean } {
+export function digDirt(S: GameState, k: number, roll = Math.random(), through = Math.random(), relic = Math.random()): { ok: boolean; msg: string; fell?: boolean } {
   const m = S.mine; if (!m?.dirt?.[k]) return { ok: false, msg: '' };
   if (!spend(S, dirtCost(S))) return { ok: false, msg: '累壞了，回家睡一覺吧' };
   delete m.dirt[k];
@@ -108,6 +124,7 @@ export function digDirt(S: GameState, k: number, roll = Math.random(), through =
   if (got[0] === 'cash') { S.money += got[1]; msg = '🪙 挖出一串古錢，換了 ' + moneyText(got[1]); }
   else { addItem(S, got[0], got[1]); msg = '挖出' + itemName(got[0]) + ' ×' + got[1]; }
   addStat(S, 'forage');
+  if (relic < relicOdds(m.floor, true)) { const rk = pickRelic(m.floor, relic / relicOdds(m.floor, true)); addItem(S, rk, 1); addStat(S, 'relic'); msg += '\n' + relicMsg(rk); }
   if (k === m.ladder) { m.open = true; keepStairs(m); msg += '　🪜 土底下埋著往下的梯子！'; }
   else if (!m.open && m.floor < MINE_MAX && hoe >= 2 && through < 0.05 + (hoe - 2) * 0.04) { m.ladder = k; m.open = true; keepStairs(m); msg += '　🕳 一鋤頭下去，挖穿了！底下就是下一層'; return { ok: true, msg, fell: true }; }
   return { ok: true, msg };
@@ -120,7 +137,10 @@ export function openChest(S: GameState): string {
   const pool = D >= 20 ? ['ore_jade', 'coral', 'ginseng', 'k_jade'] : D >= 10 ? ['ore_jade', 'ginseng', 'truffle', 'silk'] : ['ore_iron', 'honey', 'herb', 'resin'];
   const it = pool[Math.floor(r() * pool.length)];
   S.money += cash; addItem(S, it, 1);
-  return '📦 打開寶箱：' + moneyText(cash) + '＋' + itemName(it) + (m.floor === MINE_MAX ? '\n箱底壓著一張發黃的紙條：「礦坑最深處，前人到此一遊。」' : '');
+  /* 第 3 層以下的寶箱四分之一會多一樣古物 */
+  const rk = m.floor >= 3 && r() < 0.25 ? pickRelic(m.floor, r(), false) : '';
+  if (rk) { addItem(S, rk, 1); addStat(S, 'relic'); }
+  return '📦 打開寶箱：' + moneyText(cash) + '＋' + itemName(it) + (rk ? '＋古物「' + itemName(rk) + '」🏺' : '') + (m.floor === MINE_MAX ? '\n箱底壓著一張發黃的紙條：「礦坑最深處，前人到此一遊。」' : '');
 }
 export function canDescend(S: GameState): string {
   const m = S.mine; if (!m) return '';

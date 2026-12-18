@@ -11,6 +11,11 @@ import { hasTech, popRate } from './town';
 import { firstShopOk, lotCredit, storyShopRate } from './story';
 
 export const FRESH_RATE = 1.5;
+/* 古物（她 12-18：自己的店也能賣，很貴但賣很慢）：只有珍寶閣收；不跟一般客人搶，每天另外來「識貨的客人」，
+   平均一天 RELIC_PACE × 鋪面 × 定價客人倍率 × 掌櫃 位（公道價東街鋪面約 0.7 位），每位買一件，價錢是一般上架價再 ×RELIC_RATE */
+export const RELIC_PACE = 0.35, RELIC_RATE = 1.4;
+export const isRelic = (k: string) => GOODS[k]?.kind === 'relic';
+export const relicBuyers = (id: string, sh: PlayerShop) => RELIC_PACE * lotRate(id, sh.type) * (SHOP_PRICE[sh.price] || SHOP_PRICE.fair).c * mgrBonus(sh);
 /* 鋪面帶來的客人倍率：大小 × 地段 ×（開對店種 1.3） */
 export const lotRate = (id: string, type: string) => { const L = LOTS[id]; return L.size * L.spot * (L.fit.includes(type) ? LOT_FIT : 1); };
 export const shopCap = (id: string) => Math.round(60 * LOTS[id].size);
@@ -101,7 +106,7 @@ export function shopsMorning(S: GameState, rand: () => number = Math.random): st
     if (sh.mgr && !canMgr(S, sh.mgr)) sh.mgr = '';
     const novel = Object.keys(sh.stock).some((k) => k.startsWith('m_') && sh.stock[k] > 0) ? 1.3 : 1;
     let cust = Math.round(T.base * lotRate(id, sh.type) * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S) * storyShopRate(S));
-    let keys = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0), sold = 0, income = 0, freshN = 0;
+    let keys = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0 && !isRelic(k)), sold = 0, income = 0, freshN = 0, relicN = 0;
     while (cust > 0 && keys.length) {
       const k = keys[Math.floor(rand() * keys.length)], fr = freshRate(S, k);
       sh.stock[k]--; sold++; cust--;
@@ -109,8 +114,16 @@ export function shopsMorning(S: GameState, rand: () => number = Math.random): st
       if (fr > 1) freshN++;
       if (!sh.stock[k]) { delete sh.stock[k]; keys = keys.filter((x) => x !== k); }
     }
+    const q = relicBuyers(id, sh);
+    let rb = Math.floor(q) + (rand() < q % 1 ? 1 : 0), rel = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0 && isRelic(k));
+    while (rb > 0 && rel.length) {
+      const k = rel[Math.floor(rand() * rel.length)];
+      sh.stock[k]--; sold++; relicN++; rb--;
+      income += Math.round(GOODS[k].sell * P.m * RELIC_RATE * (hasTech(S, 'abacus') ? 1.1 : 1) * shopMult(S));
+      if (!sh.stock[k]) { delete sh.stock[k]; rel = rel.filter((x) => x !== k); }
+    }
     sh.last = { sold, income, day: S.day }; total += income;
-    notes.push(T.ic + ' ' + LOTS[id].name + T.name + (sold ? '：賣出 ' + sold + ' 件，進帳 ' + income + ' 文' + (freshN ? '（當季鮮貨 ' + freshN + ' 件賣得好）' : '') : '：沒貨可賣，記得上架'));
+    notes.push(T.ic + ' ' + LOTS[id].name + T.name + (sold ? '：賣出 ' + sold + ' 件，進帳 ' + income + ' 文' + (freshN ? '（當季鮮貨 ' + freshN + ' 件賣得好）' : '') + (relicN ? '（🏺 識貨的客人買走古物 ' + relicN + ' 件）' : '') : stockCount(sh) ? '：古物擺著，今天沒等到識貨的客人' : '：沒貨可賣，記得上架'));
   }
   if (total) { S.money += total; addStat(S, 'shopIncome', total); gainXp(S, 'trade', Math.max(1, Math.floor(total / 120))); }
   return notes;

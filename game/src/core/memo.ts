@@ -9,7 +9,7 @@ import type { GameState } from './state';
 const nm = (id: string) => castOf(id).name;
 
 /* ---------- 日記：睡覺時把今天寫下來（最多留 120 天） ---------- */
-const DIARY_STATS: [string, string, string][] = [['harvest', '收成', '株'], ['fish', '釣到', '條魚'], ['bugs', '抓到', '隻蟲'], ['cleared', '清了', '處雜物'], ['forage', '採集', '次'], ['cooked', '做了', '道菜'], ['quests', '交了', '件委託'], ['diceWins', '骰坊贏了', '把']];
+const DIARY_STATS: [string, string, string][] = [['harvest', '收成', '株'], ['fish', '釣到', '條魚'], ['bugs', '抓到', '隻蟲'], ['cleared', '清了', '處雜物'], ['forage', '採集', '次'], ['cooked', '做了', '道菜'], ['quests', '交了', '件委託'], ['diceWins', '骰坊贏了', '把'], ['relic', '挖到', '件古物']];
 /* 今天發生的劇情：記一筆，睡覺時寫進日記（試玩 12-15：有劇情那天也寫「平平靜靜」） */
 export function memoNote(S: GameState, t: string) { const T = (S.today ||= []); if (!T.includes(t)) T.push(t); }
 export function diaryWrite(S: GameState, passedOut: boolean) {
@@ -26,7 +26,7 @@ export function diaryWrite(S: GameState, passedOut: boolean) {
 }
 
 /* ---------- 圖鑑：背簍裡出現過的東西都記下來 ---------- */
-export const DEX_KINDS: [string, string][] = [['crop', '作物'], ['fish', '魚'], ['bug', '蟲'], ['forage', '山海採集'], ['herb', '草藥'], ['ore', '礦石'], ['animal', '蛋奶毛'], ['dish', '料理'], ['drink', '飲品'], ['craft', '手工藝']];
+export const DEX_KINDS: [string, string][] = [['crop', '作物'], ['fish', '魚'], ['bug', '蟲'], ['forage', '山海採集'], ['herb', '草藥'], ['ore', '礦石'], ['relic', '古物'], ['animal', '蛋奶毛'], ['dish', '料理'], ['drink', '飲品'], ['craft', '手工藝']];
 export function dexScan(S: GameState): number {
   const D = (S.dex ||= {}); let n = 0;
   for (const k of Object.keys(S.bag)) if (S.bag[k] > 0 && GOODS[k] && !D[k]) { D[k] = 1; n++; }
