@@ -26,7 +26,7 @@ import { BARN_PENS, buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from 
 const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
-import { drawSky, drawWorld, TS, type Actor, type Person, type Scene, type View } from './render/draw';
+import { drawSky, drawWorld, shootStar, TS, type Actor, type Person, type Scene, type View } from './render/draw';
 import { ASSET_BASE, img } from './render/images';
 
 /* 章節大圖：有小動畫就靜音循環播放（先顯示原圖當封面）；播不了（舊瀏覽器、離線沒快取到）就換回原圖 */
@@ -65,6 +65,7 @@ import { storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
 import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
+import { makeWish, starMinute, WISHES } from './core/surprise';
 import { claimMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
@@ -655,7 +656,7 @@ export class Game implements SideHost {
     const S = this.S, body = h('div'), list = (S.mail || []).slice().reverse();
     if (!list.length) body.append(h('p', { class: 'pr' }, '信箱是空的。'));
     for (const m of list) {
-      const g = gift(m), box = h('div', { class: 'mail' + (m.read ? '' : ' new') }, h('b', {}, (m.read ? '✉ ' : '📩 ') + m.title), h('p', {}, m.body));
+      const g = gift(m), box = h('div', { class: 'mail' + (m.read ? '' : ' new') }, h('b', {}, (m.read ? '✉ ' : '📩 ') + m.title), h('p', {}, gx(m.body)));
       if (g) box.append(h('p', { class: 'pr' }, '附件：' + g + (m.got ? '（已領取）' : '')));
       if (g && !m.got) { const b = h('button', { class: 'main' }, '領取'); b.onclick = () => { toast(claimMail(S, m.id), 3000); this.updateHud(); this.save(); this.mailbox(); }; box.append(b); }
       else m.read = true;
@@ -674,6 +675,17 @@ export class Game implements SideHost {
     this.warp({ to: 'mine', x: MINE_ENTRY.x, y: MINE_ENTRY.y, name: '礦坑・第 ' + f + ' 層' });
     if (f > 1 && f % 5 === 0 && f === this.S.mine!.best) banner('⛏ 到了第 ' + f + ' 層！這層有升降籃，下次可以直接下來');
     this.save();
+  }
+  /* 流星（12-18 小驚喜）：劃過去以後問要不要許願，隔天早上應驗 */
+  starWish() {
+    shootStar(); toast('🌠 啊，流星！', 1600);
+    setTimeout(() => {
+      if (sheetOpen() || talking()) return;
+      sheet('🌠 流星劃過夜空', '快！趁它還沒消失，許個願吧——', [
+        ...WISHES.map((w) => ({ text: w.t, onClick: () => { const m = makeWish(this.S, w.k); this.save(); if (m) setTimeout(() => sheet('🌠 許願', m), 0); } })),
+        { text: '只是看看', cls: 'ghost' }
+      ]);
+    }, 1700);
   }
   dailyNow() { return dailyToday(this.S); }
   /* 每天的小事件：演完前幾句，最後一句停著給選項 */
@@ -1194,6 +1206,7 @@ export class Game implements SideHost {
       this.minAcc -= MS_PER_MIN; S.minutes++;
       if (S.minutes === 18 * 60 && !S.tips.night) { S.tips.night = 1; toast('天黑了。回家點床就能睡覺、存檔', 5000); }
       if (S.minutes >= DAY_END) { this.sleep(true); break; }
+      if (this.M.outdoor && this.M.id !== 'mine' && S.story.starSeen !== S.day) { const sm = starMinute(S); if (sm > 0 && S.minutes >= sm && S.minutes < sm + 90) { S.story.starSeen = S.day; this.starWish(); break; } }
     }
     this.tipAcc += dt; if (this.tipAcc > 1000) { this.tipAcc = 0; tipTick(S, this.M.id, !!this.M.outdoor, performance.now()); }
     if (this.saveAcc >= AUTOSAVE_MS) { this.saveAcc = 0; dexScan(S); this.save(); }

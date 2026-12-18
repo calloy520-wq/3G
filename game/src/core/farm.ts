@@ -6,6 +6,7 @@ import { seasonOf } from './calendar';
 import { addStat, gainXp, skillLv } from './skills';
 import type { DebrisKind, Dir, GameState, Plot } from './state';
 import { fieldCells, FW, idx, isField } from '../world/farmMap';
+import { tillFind } from './surprise';
 
 export type Tool = 'hand' | 'hoe' | 'can' | 'axe' | 'pick' | 'seed';
 export interface ActResult { ok: boolean; msg?: string; tool?: Tool; cost?: number; banner?: string | null; }
@@ -105,7 +106,7 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
     const c = farmCost(S, 'hoe');
     if (!spend(S, c)) return { ok: false, msg: TIRED };
     p.till = true; spreadTool(S, 'hoe', x, y);
-    return { ok: true, tool: 'hoe', cost: c, banner: gainXp(S, 'farm', 1) };
+    return { ok: true, tool: 'hoe', cost: c, banner: gainXp(S, 'farm', 1), msg: tillFind(S, k) || undefined };
   }
   if (!p.crop) {
     const c = S.seed;

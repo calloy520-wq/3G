@@ -634,6 +634,18 @@ function drawShow(ctx: Ctx, A: Actor, cx: number, top: number) {
 }
 
 /* 早中晚色調、雨雪：蓋在整個畫面上 */
+/* 流星（core/surprise.ts）：game.ts 設好開始時間，這裡畫 1.6 秒 */
+let starAt = 0;
+export const shootStar = () => { starAt = performance.now(); };
+function drawStar(ctx: Ctx, w: number, h: number) {
+  const t = (performance.now() - starAt) / 1600; if (t < 0 || t > 1) return;
+  const x0 = w * 0.98, y0 = h * 0.24, x1 = w * 0.08, y1 = h * 0.5;
+  const hx = x0 + (x1 - x0) * t, hy = y0 + (y1 - y0) * t, tail = 0.3, tx = x0 + (x1 - x0) * Math.max(0, t - tail), ty = y0 + (y1 - y0) * Math.max(0, t - tail);
+  const a = t < 0.8 ? 1 : (1 - t) / 0.2, g = ctx.createLinearGradient(tx, ty, hx, hy);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,250,210,' + a + ')');
+  ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,230,' + a + ')'; ctx.shadowColor = '#fff6b0'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
 export function drawSky(ctx: Ctx, S: GameState, w: number, h: number, now: number) {
   const m = S.minutes, hr = m / 60;
   let c = '';
@@ -641,6 +653,7 @@ export function drawSky(ctx: Ctx, S: GameState, w: number, h: number, now: numbe
   else if (hr >= 16 && hr < 19) c = 'rgba(255,140,60,' + (0.06 + 0.12 * (hr - 16) / 3) + ')';
   else if (hr >= 19) c = 'rgba(20,30,80,' + Math.min(0.5, 0.18 + 0.32 * (m - 19 * 60) / (DAY_END - 19 * 60)) + ')';
   if (c) { ctx.fillStyle = c; ctx.fillRect(0, 0, w, h); }
+  if (starAt) drawStar(ctx, w, h);
   const wx = weatherOf(S.day);
   if (wx === 'rain') {
     ctx.strokeStyle = 'rgba(200,220,255,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath();
