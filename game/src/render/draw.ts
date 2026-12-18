@@ -547,7 +547,7 @@ function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Act
 function drawPerson(ctx: Ctx, P: Person, now: number) {
   /* 情侶牽手：用兩人牽手的那張圖，畫在兩格中間；走動時一蹦一跳 */
   const pim = P.pairImg ? img(P.pairImg) : null;
-  if (P.bath) { drawBather(ctx, img(P.img), P.x * TS + TS / 2, P.y * TS + TS - 2, now + P.x); return; }
+  if (P.bath) { drawBather(ctx, img(P.img), P.x * TS + TS / 2, P.y * TS + TS - 2, now + P.x, P.hop); return; }
   const cx = P.x * TS + TS / 2 + (pim ? TS / 2 : 0), by = P.y * TS + TS - 2, im = pim || img(P.img);
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx, by, pim ? 28 : 14, 5, 0, 0, Math.PI * 2); ctx.fill();
   const bob = P.hop ? -Math.abs(Math.sin(now * 7 + P.x)) * 9 : Math.sin(now * 2 + P.x) * 1.2;
@@ -603,9 +603,9 @@ function drawLine(ctx: Ctx, text: string, tx: number, cx: number, y0: number) {
   ctx.beginPath(); ctx.moveTo(tx - 5, y0 + 20.5); ctx.lineTo(tx, y0 + 27); ctx.lineTo(tx + 5, y0 + 20.5); ctx.fill();
   ctx.fillStyle = '#5a3a22'; ctx.fillText(text, bx, y0 + 15); ctx.textAlign = al;
 }
-function drawBather(ctx: Ctx, im: HTMLImageElement | null, cx: number, by: number, now: number) {
+function drawBather(ctx: Ctx, im: HTMLImageElement | null, cx: number, by: number, now: number, hop = false) {
   if (!im) return;
-  const h = TS * 1.2, w = h * im.naturalWidth / im.naturalHeight, bob = Math.sin(now * 1.6) * 1.5;
+  const h = TS * 1.2, w = h * im.naturalWidth / im.naturalHeight, bob = hop ? -Math.abs(Math.sin(now * 6)) * 7 : Math.sin(now * 1.6) * 1.5;   /* 游動時在水裡一跳一跳 */
   ctx.drawImage(im, cx - w / 2, by - h + bob + 4, w, h);
 }
 /* 自訂外觀沒有泡湯圖：只畫 Q 版的上半身，下面蓋一圈水波 */

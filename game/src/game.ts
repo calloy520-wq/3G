@@ -1026,7 +1026,15 @@ export class Game implements SideHost {
         if (L) { const R: [number, number] = [L[0] + 1, L[1]]; at[a] = L; at[b] = R; used.add(k(L)); used.add(k(R)); }
       }
       for (const id of order) if (!at[id]) { const p = all.find((p) => !used.has(k(p))); if (p) { at[id] = p; used.add(k(p)); } }
-      order.forEach((id) => { const st = at[id]; if (st) out.push({ id, x: st[0], y: st[1], bath: true, line: said[id] }); });
+      /* 泡著也會游來游去、一跳一跳（12-18 她要）：每人固定自己的位子，左右各游半格；同一排一起往同一邊游，間距不變所以不會撞在一起 */
+      const W = springWater(S.spring || 0);
+      order.forEach((id) => {
+        const st = at[id]; if (!st) return;
+        const ph = ((t / 9 + (st[1] - W.y0) * 0.37) % 1), f = ph < 0.3 ? 0 : ph < 0.5 ? (ph - 0.3) / 0.2 : ph < 0.8 ? 1 : 1 - (ph - 0.8) / 0.2;
+        const left = Object.values(pairOf).includes(id) ? st[0] - 1 : st[0], right = pairOf[id] ? st[0] + 1 : st[0], room = left - 0.5 >= W.x0 && right + 0.5 <= W.x1;
+        const dx = room ? (f - 0.5) : 0;
+        out.push({ id, x: st[0] + dx, y: st[1], bath: true, line: said[id], hop: room && f > 0 && f < 1 } as typeof out[number]);
+      });
     }
     out.push(...crewSprites(S), ...handSprites(S).filter((p) => !held.includes(p.id)));
     /* 派去釣魚的白天站在海邊水邊、抓蟲的在後山草地（她 12-17：去那裡找得到人，照樣能聊天送禮）；
@@ -1078,14 +1086,38 @@ export class Game implements SideHost {
         if (img) { A.line = text; A.lineSide = who === a ? -1 : 1; } else (who === a ? A : B).line = text;
       }
     }
-    const base0: Record<string, { x: number; y: number }> = {}; for (const p of out) base0[p.id] = { x: p.x, y: p.y };
+    /* 錯開（12-18 她：小人一直重疊）：照名單順序，每人（情侶算兩格寬）先佔自己的站位，撞到前面的人就挪到最近的空格；
+       散步的方向也要整段路都不碰到別人的站位和路線。位置只看大家的排程，跟玩家怎麼走無關，所以每次都一樣 */
+    const segs: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    const hit = (x0: number, x1: number, y0: number, y1: number) => segs.some((r) => x0 < r.x1 + 1.6 && r.x0 < x1 + 1.6 && y0 < r.y1 + 2 && r.y0 < y1 + 2);
+    const box = (x: number, y: number, w: number, off?: [number, number] | null) => ({ x0: Math.min(x, x + (off ? off[0] : 0)), x1: Math.max(x, x + (off ? off[0] : 0)) + w - 1, y0: Math.min(y, y + (off ? off[1] : 0)), y1: Math.max(y, y + (off ? off[1] : 0)) });
+    const base0: Record<string, { x: number; y: number }> = {}, offs: Record<string, [number, number] | null> = {};
     for (const p of out) {
-      const lead = (p as { pair?: string }).pair, base = lead ? base0[lead] : base0[p.id];
-      const off = this.strollOff(lead || p.id, base.x, base.y);
+      if ((p as { pair?: string }).pair) continue;
+      const w = out.some((q) => (q as { pair?: string }).pair === p.id) ? 2 : 1;
+      let at = { x: p.x, y: p.y };
+      if (hit(at.x, at.x + w - 1, at.y, at.y)) {
+        let best: { x: number; y: number } | null = null;
+        for (let r = 1; r <= 5 && !best; r++) for (let dy = -r; dy <= r && !best; dy++) for (let dx = -r; dx <= r && !best; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const x = p.x + dx, y = p.y + dy;
+          if (this.walkable(x, y) && (w === 1 || this.walkable(x + 1, y)) && !hit(x, x + w - 1, y, y)) best = { x, y };
+        }
+        if (best) at = best;
+      }
+      base0[p.id] = at;
+      const cand = this.strollOff(p.id, at.x, at.y);
+      const off = cand && !hit(box(at.x, at.y, w, cand).x0, box(at.x, at.y, w, cand).x1, box(at.x, at.y, w, cand).y0, box(at.x, at.y, w, cand).y1) ? cand : null;
+      offs[p.id] = off; segs.push(box(at.x, at.y, w, off));
+    }
+    for (const p of out) {
+      const lead = (p as { pair?: string }).pair, base = base0[lead || p.id];
+      p.x = base.x + (lead ? 1 : 0); p.y = base.y;
+      const off = offs[lead || p.id];
       if (!off) continue;
       const seed = [...(lead || p.id)].reduce((a, c) => a + c.charCodeAt(0), 0), ph = ((now / 1000 + seed * 3.7) / 18) % 1;
       const f = ph < 0.35 ? 0 : ph < 0.5 ? (ph - 0.35) / 0.15 : ph < 0.85 ? 1 : 1 - (ph - 0.85) / 0.15;
-      if (lead) { p.x = base.x + 1 + off[0] * f; p.y = base.y + off[1] * f; } else { p.x = base.x + off[0] * f; p.y = base.y + off[1] * f; }
+      p.x += off[0] * f; p.y += off[1] * f;
       p.hop = f > 0 && f < 1;   /* 走動中：牽手的情侶一蹦一跳 */
     }
     return out;
