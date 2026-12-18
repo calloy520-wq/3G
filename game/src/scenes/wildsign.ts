@@ -25,6 +25,15 @@ function cond(d: { wx?: string; hours?: [number, number]; lv?: number; rod?: num
   return out.length ? '（' + out.join('、') + '）' : '';
 }
 const seasonsText = (ss: number[]) => (ss.length === 4 ? '全年' : ss.map((i) => SEASONS[i]).join(''));
+/* 四季傳說一覽（12-18 她：每季不同的傳說、告示牌要寫）：每季一隻水裡的、一隻蟲，在哪；今年拿過打勾 */
+const PLACE: Record<string, string> = { river: '農場的河', lake: '後山瀑布潭', sea: '海邊', cave: '地下暗河', farm: '農場', hill: '後山', beach: '海邊' };
+export function legendTable(S: GameState): string {
+  return [0, 1, 2, 3].map((s) => {
+    const items = [...FISH, ...SEA_FISH].filter((f) => f.boss && f.seasons.includes(s)).map((f) => (legendDone(S, f.k) ? '✓' : '') + f.boss!.name + '（' + PLACE[f.at?.[0] || 'sea'] + '）')
+      .concat(BUGS.filter((b) => b.legend && b.seasons.includes(s)).map((b) => (legendDone(S, b.k) ? '✓' : '') + b.legend!.name + '（' + PLACE[b.at[0]] + '）'));
+    return SEASONS[s] + '｜' + items.join('、');
+  }).join('\n') + '\n每樣一年一次，✓ 是今年遇過的。';
+}
 export function signText(sign: string): Water | null { const w = sign.startsWith('@') ? sign.slice(1) : ''; return w in WATER ? (w as Water) : null; }
 export function wildSign(S: GameState, w: Water) {
   const s = seasonOf(S.day), W = WATER[w], body = h('div');
@@ -47,5 +56,6 @@ export function wildSign(S: GameState, w: Water) {
   for (const f of fish) if (f.boss) rumors.push('📜 ' + f.boss.name + '：' + f.boss.rumor + (legendDone(S, f.k) ? '（今年已經遇過了，明年再來碰碰運氣）' : ''));
   if (W.bugs) for (const b of BUGS) if (b.legend && b.at.includes(W.bugs)) rumors.push('📜 ' + b.legend.name + '：' + b.legend.rumor + (legendDone(S, b.k) ? '（今年已經遇過了，明年再來碰碰運氣）' : ''));
   if (rumors.length) body.append(h('h3', {}, '🌟 傳聞'), ...rumors.map((t) => h('p', { class: 'rumor' }, t)));
+  body.append(h('h3', {}, '🗓 四季傳說'), h('p', { class: 'pr', style: 'white-space:pre-line' }, legendTable(S)));
   sheet(W.title, body);
 }

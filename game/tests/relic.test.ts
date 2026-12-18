@@ -58,3 +58,11 @@ describe('12-18 每季不同的傳說', () => {
     }
   });
 });
+import { legendTable } from '../src/scenes/wildsign';
+describe('告示牌的四季傳說', () => {
+  it('四季各兩樣、寫出地點', () => {
+    const t = legendTable(G()); expect(t.split('\n').length).toBe(5);
+    for (const n of ['龍門金鯉王', '梁祝雙蝶', '潭底青龍', '金蟬', '千年玄龜', '促織大將軍', '東海鯨王', '冰魄鳳蝶']) expect(t).toContain(n);
+    expect(t).toContain('農場的河'); expect(t).toContain('海邊');
+  });
+});
