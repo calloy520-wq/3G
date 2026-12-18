@@ -78,8 +78,11 @@ describe('果園', () => {
     expect(M.bldAt[GREENHOUSE.front.y * M.w + GREENHOUSE.front.x]).toBeFalsy();
     const S0 = rich(); expect(buildFacility(S0, 'greenhouse')).toBeTruthy();
     /* 樹腳下的小牌 */
-    expect(treeTag(S, t, k)!.t).toBe('🏡溫室・每天'); S.builds.greenhouse = 0; t.fed = undefined; expect(treeTag(S, t, k)!.t).toBe('不當季・兩天一顆');
+    expect(treeTag(S, t, k)!.t).toBe('🏡溫室・每天'); delete S.builds.greenhouse; t.fed = undefined; expect(treeTag(S, t, k)!.t).toBe('不當季・兩天一顆');
     t.fruit = 1; expect(treeTag(S, t, k)).toBeNull();
+    /* 當季有蜂箱：每天兩顆 */
+    S.day = 61; S.decor[S.decor.findIndex((d) => d.k === 'beehive')].x = x + 1; t.fruit = 0;
+    expect(treeTag(S, t, k)!.t).toBe('🐝當季・每天兩顆'); expect(grow(3)).toBe(6);
   });
   it('新橋從田區直通果園；種子鋪五種樹苗都賣', () => {
     const S = rich(); expect(seedSaplings(S)).toEqual([]); buildFacility(S, 'orchard');

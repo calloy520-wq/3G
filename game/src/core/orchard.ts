@@ -29,11 +29,15 @@ export const seasonNo = (day: number) => Math.floor((day - 1) / DAYS_PER_SEASON)
 /* 不當季原本兩天一顆（減半）。她 12-18：「不一定要溫室，可以多種」——四種方法都能讓不當季照常每天結：
    溫室（整片果園）、果樹肥（一棵樹管一季）、蜂箱放果樹旁 4 格內（蜜蜂授粉）、種田 9 級（老農的手）。回傳哪一種生效，沒有就空字串 */
 export const BEE_RANGE = 4;
+/* 果樹 4 格內有擺蜂箱：不當季照常每天結；當季每天多結 1 顆（她 12-18 要的，變每天兩顆） */
+export function beeNear(S: GameState, k: number): boolean {
+  const x = k % FW, y = Math.floor(k / FW);
+  return S.decor.some((d) => d.m === 'farm' && d.k === 'beehive' && Math.abs(d.x - x) <= BEE_RANGE && Math.abs(d.y - y) <= BEE_RANGE);
+}
 export function offBoost(S: GameState, t: Tree, k: number): string {
   if (S.builds.greenhouse) return '溫室';
   if (t.fed === seasonNo(S.day)) return '果樹肥';
-  const x = k % FW, y = Math.floor(k / FW);
-  if (S.decor.some((d) => d.m === 'farm' && d.k === 'beehive' && Math.abs(d.x - x) <= BEE_RANGE && Math.abs(d.y - y) <= BEE_RANGE)) return '蜜蜂授粉';
+  if (beeNear(S, k)) return '蜜蜂授粉';
   if (skillLv(S, 'farm') >= 9) return '種田 9 級';
   return '';
 }
@@ -94,7 +98,7 @@ export function treeText(S: GameState, t: Tree, k: number): string {
   if (!treeGrown(t)) return F.tree + '（還要 ' + (TREE_DAYS - t.age) + ' 天長大）';
   if (t.fruit) return F.tree + '：掛著 ' + t.fruit + ' 顆' + F.name;
   const why = inSeason(t, S.day) ? '' : offBoost(S, t, k);
-  return F.tree + '：' + (inSeason(t, S.day) ? '正當季，每天結一顆' : why ? '不是當季，靠' + why + '照樣每天結一顆' : '不是當季，兩天結一顆（' + F.seasons.map((s) => '春夏秋冬'[s]).join('、') + '天每天結）');
+  return F.tree + '：' + (inSeason(t, S.day) ? (beeNear(S, k) ? '正當季，旁邊有蜂箱授粉，每天結兩顆' : '正當季，每天結一顆') : why ? '不是當季，靠' + why + '照樣每天結一顆' : '不是當季，兩天結一顆（' + F.seasons.map((s) => '春夏秋冬'[s]).join('、') + '天每天結）');
 }
 
 /* 地圖上果樹腳下的小牌（她 12-18：果樹旁邊要有提示）：沒果子時才顯示 */
@@ -102,7 +106,7 @@ const BOOST_TAG: Record<string, string> = { 溫室: '🏡溫室・每天', 果�
 export function treeTag(S: GameState, t: Tree, k: number): { t: string; c: string } | null {
   if (t.fruit) return null;
   if (!treeGrown(t)) return { t: '🌱還要' + (TREE_DAYS - t.age) + '天', c: '#6b8e23' };
-  if (inSeason(t, S.day)) return { t: '當季・每天一顆', c: '#2e7d32' };
+  if (inSeason(t, S.day)) return beeNear(S, k) ? { t: '🐝當季・每天兩顆', c: '#2e7d32' } : { t: '當季・每天一顆', c: '#2e7d32' };
   const b = offBoost(S, t, k); if (b) return { t: BOOST_TAG[b], c: '#1565c0' };
   return { t: '不當季・兩天一顆', c: '#a0522d' };
 }
@@ -116,7 +120,8 @@ export function orchardMorning(S: GameState): string[] {
       const was = treeGrown(t); t.age++;
       if (!was && treeGrown(t)) grew++;
       if (!treeGrown(t)) continue;
-      if (inSeason(t, S.day) || offBoost(S, t, +k) || S.day % 2 === 0) t.fruit = Math.min(FRUIT_MAX, t.fruit + 1);
+      const on = inSeason(t, S.day);
+      if (on || offBoost(S, t, +k) || S.day % 2 === 0) t.fruit = Math.min(FRUIT_MAX, t.fruit + (on && beeNear(S, +k) ? 2 : 1));
       if (t.fruit) ripe++;
     }
     if (grew) out.push('🌳 果園有 ' + grew + ' 棵樹長大了。');
