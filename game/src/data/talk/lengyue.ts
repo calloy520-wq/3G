@@ -14,23 +14,24 @@ export const lengyue: CharTalk = {
   daily: [
     { t: '……早。', slot: ['morning'] },
     { t: '有事？', stage: ['new'] },
-    { t: '別站那裡。劍不長眼。', stage: ['new'] },
+    { t: '別站那裡。劍不長眼。', home: true, stage: ['new'] },
     { t: '……握鋤頭的手，很穩。還行。', stage: ['new', 'friend'] },
     { t: '雨天地滑。……走路看腳下。', weather: ['rain'] },
     { t: '雪。安靜。……不錯。', weather: ['snow'], mood: 'smile' },
     { t: '春天蝴蝶多。……煩。牠們老往劍上停。', season: [0], mood: 'angry' },
     { t: '秋天月亮好。夜裡練劍，看得清。', season: [2], slot: ['evening'] },
     { t: '……來了。', stage: ['friend'] },
-    { t: '要看練劍就看。別出聲。', stage: ['friend'] },
+    { t: '要看練劍就看。別出聲。', home: true, stage: ['friend'] },
     { t: '媚兒又把我的劍穗換成粉紅色的。……我沒換回來。懶得換。', stage: ['friend', 'close', 'lover'], mood: 'shy' },
-    { t: '前面有客人鬧事。處理了。……沒什麼。', stage: ['friend', 'close', 'lover'] },
-    { t: '茶。……媚兒泡多了，不是特地給妳的。', stage: ['friend', 'close'], mood: 'shy' },
+    { t: '前面有客人鬧事。處理了。……沒什麼。', home: true, stage: ['friend', 'close', 'lover'] },
+    { t: '茶。……媚兒泡多了，不是特地給妳的。', home: true, stage: ['friend', 'close'], mood: 'shy' },
     { t: '{稱}。……站我旁邊。這裡風小。', stage: ['close'] },
     { t: '今天的劍慢了。……不是妳的關係。是風。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '……我在。', stage: ['lover'], mood: 'smile' },
     { t: '{稱}。田裡的重東西，放著。我來。', stage: ['lover'] }
   ],
   again: ['……', '嗯。', '還有事？', '多嘴。'],
+  hand: ['……走。我跟著。', '……手。別放。'],
   choices: [
     {
       id: 'watch', q: [{ t: '……妳一直在看。看得懂？' }],

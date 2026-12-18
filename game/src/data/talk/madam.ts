@@ -14,10 +14,10 @@ export const madam: CharTalk = {
   ],
   daily: [
     { t: '這麼早。田裡沒事做？', slot: ['morning'] },
-    { t: '又是妳。後樓的樓梯，妳倒是走熟了。', stage: ['new'] },
+    { t: '又是妳。後樓的樓梯，妳倒是走熟了。', home: true, stage: ['new'] },
     { t: '我這間閣，台上只賣藝。有人想壞規矩，我就請他出去。……妳看起來不像，暫時。', stage: ['new'] },
-    { t: '這扇窗正對著戲台。我說不見客，沒說不看戲。', stage: ['new', 'friend'] },
-    { t: '下雨天客人少，正好清靜。……妳不算客人，算來蹭茶的。', weather: ['rain'], mood: 'smile' },
+    { t: '這扇窗正對著戲台。我說不見客，沒說不看戲。', home: true, stage: ['new', 'friend'] },
+    { t: '下雨天客人少，正好清靜。……妳不算客人，算來蹭茶的。', home: true, weather: ['rain'], mood: 'smile' },
     { t: '下雪了。冷月那丫頭還在後院練劍，叫也叫不進來。妳去說，她或許聽。', weather: ['snow'] },
     { t: '夏夜有螢火蟲飛上樓。……我沒在看，是牠們自己飛進來的。', season: [1], slot: ['evening'], mood: 'shy' },
     { t: '秋茶到了。比春茶澀，我倒喜歡。人也是，太甜的靠不住。', season: [2] },
@@ -25,13 +25,15 @@ export const madam: CharTalk = {
     { t: '媚兒說妳的田種得不錯。她的話要打對折，那就是還過得去。', stage: ['friend', 'close'], mood: 'smile' },
     { t: '清弦又說是古曲。全閣只有他以為瞞得住，妳也別戳破，讓他高興。', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
     { t: '小松今天摔了兩個杯子。我扣他工錢？……杯子本來就舊了。', stage: ['friend', 'close', 'lover'] },
-    { t: '茶剛泡開。不是等妳，是時辰剛好。', stage: ['close'], mood: 'shy' },
+    { t: '茶剛泡開。不是等妳，是時辰剛好。', home: true, stage: ['close'], mood: 'shy' },
     { t: '{稱}。……手這麼粗，拿去，擦手的。放著也是放著。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '今天不想說帶刺的話。……妳坐著就好。', stage: ['close', 'lover'] },
     { t: '家裡吵死了。……明天也這麼吵就好。', stage: ['lover'], mood: 'smile' },
     { t: '{稱}，湯在灶上，順便燉的。喝完，一滴都不准剩。', stage: ['lover'] }
   ],
-  again: ['還不走？', '……茶自己添。', '說吧，我聽著。', '扇子擋著，不是在笑。'],
+  again: ['說吧，我聽著。', '扇子擋著，不是在笑。'],
+  againHome: ['還不走？', '……茶自己添。'],
+  hand: ['牽著走就牽著走。……別回頭看，我臉上沒東西。', '很久沒走這麼遠的路了。……不累，順便而已。'],
   choices: [
     {
       id: 'test', q: [{ t: '我問妳。若是有人出十貫錢，要妳往後別再來找我閣裡那三個台柱，妳收不收？' }],

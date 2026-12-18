@@ -16,7 +16,7 @@ export const meier: CharTalk = {
     { t: '姑娘今天想看哪一支舞？快的還是慢的？人家都跳得很好喔～', stage: ['new'] },
     { t: '妳身上有泥土的味道耶。種田的人都這樣嗎？人家不討厭喔。', stage: ['new', 'friend'], mood: 'smile' },
     { t: '這串鈴鐺吵死了，走到哪響到哪。……摘掉？才不要，人家習慣了嘛。', stage: ['new', 'friend'] },
-    { t: '下雨了，客人好少……台下空空的最討厭了。妳多坐一下嘛～', weather: ['rain'], mood: 'cry' },
+    { t: '下雨了，客人好少……台下空空的最討厭了。妳多坐一下嘛～', home: true, weather: ['rain'], mood: 'cry' },
     { t: '下雪了下雪了！人家要去後院踩第一腳，月兒每次都說幼稚，然後跟在後面踩第二腳。', weather: ['snow'], mood: 'laugh' },
     { t: '春天蝴蝶好多～人家跳舞的時候有一隻停在袖子上，全場都在鼓掌，結果是在看蝴蝶啦！', season: [0], mood: 'angry' },
     { t: '好熱喔……跳完一支舞衣服都濕了。妳幫人家搧搧風嘛～', season: [1] },
@@ -24,12 +24,13 @@ export const meier: CharTalk = {
     { t: '人家新練了一個轉身，還沒給別人看過。妳是第一個喔，要誇獎人家。', stage: ['friend', 'close'], mood: 'smile' },
     { t: '月兒今天練劍的時候偷看人家，被人家抓到了，她說在看「風」。嘻嘻。', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
     { t: '清弦哥昨晚又半夜寫曲子了，早上還跟大家說是古曲。人家忍笑忍得好辛苦～', stage: ['friend', 'close', 'lover'], mood: 'laugh' },
-    { t: '散場了……大家一下子都走光了。{稱}，妳再陪人家坐一下，好不好？', stage: ['close', 'lover'], slot: ['evening'] },
+    { t: '散場了……大家一下子都走光了。{稱}，妳再陪人家坐一下，好不好？', home: true, stage: ['close', 'lover'], slot: ['evening'] },
     { t: '……人家今天不想鬧妳。就這樣靠一下就好。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '人家今天只跳給妳一個人看喔～其他人要看？叫他們去排隊啦！', stage: ['lover'], mood: 'laugh' },
     { t: '{稱}～抱一下嘛。田裡的事等一下再做，菜又不會跑掉～', stage: ['lover'], mood: 'smile' }
   ],
   again: ['嗯～？還有事嗎？', '再陪人家聊一下嘛～', '不准走喔，人家還沒說完。', '嘻嘻，又來找人家啦？'],
+  hand: ['嘻嘻，牽著人家走～鈴鐺一路響，大家都知道我們在一起喔～', '走慢一點嘛，人家想讓這段路長一點～'],
   choices: [
     {
       id: 'blink', q: [{ t: '剛才那支舞，人家轉了幾圈呀？答錯要罰喔～', mood: 'smile' }],

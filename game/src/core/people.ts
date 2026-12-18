@@ -1,5 +1,6 @@
 import { gCall } from './gender';
 import { CAST } from '../data/cast';
+import { SHOPKEEPERS } from '../data/bonds';
 import { FESTS, FEST_KEYS } from '../data/fest';
 import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
@@ -65,11 +66,18 @@ export function stageOf(aff: number): Stage { return aff >= STAGE_AT.lover ? 'lo
 export function npc(S: GameState, id: string): NpcState { return (S.npc[id] ||= { aff: 0, met: false, talkDay: 0, giftDay: 0, seen: [] }); }
 export function addAff(S: GameState, id: string, n: number) { const N = npc(S, id); N.aff = Math.max(0, Math.min(100, N.aff + n)); }
 
-/* 這個時段站在哪（節慶湊熱鬧 → 錢家住酒館 → 平常行程） */
+/* 妳的鋪子請的掌櫃（試玩 12-18：當了掌櫃找不到人）：早上、白天站在那間鋪子門口旁邊顧店，傍晚照常。
+   自己有店的老闆（青禾、鐵英…）要顧自己的店，還是站在自己店裡 */
+export const MGR_SPOT: Record<string, Spot> = { lotA: { map: 'village', x: 20, y: 12 }, lotB: { map: 'village', x: 22, y: 9 }, lotC: { map: 'village', x: 54, y: 12 }, lotD: { map: 'village', x: 39, y: 21 } };
+export const mgrLotOf = (S: GameState, id: string) => Object.keys(S.shops || {}).find((k) => S.shops[k].mgr === id && MGR_SPOT[k]) || '';
+export const atMgrLot = (S: GameState, id: string, slot: Slot) => slot !== 'evening' && !SHOPKEEPERS.includes(id) ? mgrLotOf(S, id) : '';
+/* 平常待的地方（錢家查封後住酒館；不算節慶、顧店） */
+export const homeSpot = (S: GameState, id: string, slot: Slot): Spot | undefined => S.story.qianFell && QIAN_TAVERN[id] ? QIAN_TAVERN[id] : SCHEDULE[id]?.[slot];
+/* 這個時段站在哪（顧妳的店 → 節慶湊熱鬧 → 錢家住酒館 → 平常行程） */
 export function spotOf(S: GameState, id: string, slot: Slot): Spot | undefined {
+  const lot = atMgrLot(S, id, slot); if (lot) return MGR_SPOT[lot];
   if (slot !== 'morning' && FEST_CROWD[id] && festDay(S.day)) return FEST_CROWD[id];
-  if (S.story.qianFell && QIAN_TAVERN[id]) return QIAN_TAVERN[id];
-  return SCHEDULE[id]?.[slot];
+  return homeSpot(S, id, slot);
 }
 /* 現在這張地圖上有誰、站在哪 */
 export function peopleHere(S: GameState): { id: string; x: number; y: number }[] {
@@ -147,7 +155,10 @@ export function eventWait(S: GameState, id: string): string {
   if (e) return eventFits(S, e) ? '' : eventAtNight(e) ? '傍晚 5 點以後去找' : '一早（11 點前）去找';
   return RAINY.test(open[0].lines[0]?.t || '') ? '等下雨天去找' : '等夏天去找';
 }
-export function talk(S: GameState, id: string): TalkResult {
+/* 聊天時她在哪：home＝平常待的地方；away＝在田裡幫忙、顧妳的店、別張地圖（任務簿遠距聊）；hand＝牽著手跟著妳走。
+   不在 home 時不講「歡迎光臨、坐、別碰刨刀」這種只有在店裡才對的話（試玩 12-18：牽手時台詞不對） */
+export type TalkWhere = 'home' | 'away' | 'hand';
+export function talk(S: GameState, id: string, where: TalkWhere = 'home'): TalkResult {
   const N = npc(S, id), T = TALK[id], M = MINOR[id];
   if (!N.met) {
     N.met = true; N.talkDay = S.day; addAff(S, id, 2);
@@ -163,18 +174,20 @@ export function talk(S: GameState, id: string): TalkResult {
     return { kind: 'lines', lines: ev.lines, title: ev.title, gain: 5, up: gainXp(S, 'talk', TALK_XP.chat) };
   }
   if (N.talkDay === S.day) {
-    return { kind: 'lines', lines: [{ t: T.again[Math.floor(hash(S.minutes, S.day) * T.again.length)] }], gain: 0 };
+    const pool = [...T.again, ...(where === 'home' ? T.againHome || [] : []), ...(where === 'hand' ? T.hand || [] : [])];
+    return { kind: 'lines', lines: [{ t: pool.length ? pool[Math.floor(hash(S.minutes, S.day) * pool.length)] : '嗯？' }], gain: 0 };
   }
   const st = stageOf(N.aff), order: Stage[] = ['new', 'friend', 'close', 'lover'];
   const ch = T.choices.find((c) => !N.seen.includes(c.id) && order.indexOf(st) >= order.indexOf(c.minStage || 'new'));
   if (ch && hash(S.day, id.charCodeAt(0)) < 0.4) { N.talkDay = S.day; return { kind: 'choice', choice: ch }; }
   const g = 2 + chatBonus(S); N.talkDay = S.day; addAff(S, id, g);
-  return { kind: 'lines', lines: [pickDaily(S, id, T)], gain: g, up: gainXp(S, 'talk', TALK_XP.chat) };
+  return { kind: 'lines', lines: [pickDaily(S, id, T, where)], gain: g, up: gainXp(S, 'talk', TALK_XP.chat) };
 }
 
-function pickDaily(S: GameState, id: string, T: CharTalk): Line {
+function pickDaily(S: GameState, id: string, T: CharTalk, where: TalkWhere = 'home'): Line {
+  if (where === 'hand' && T.hand?.length && hash(S.day, id.length * 5) < 0.5) return { t: T.hand[Math.floor(hash(S.day, id.length * 17) * T.hand.length)], mood: 'shy' };
   const st = stageOf(npc(S, id).aff), season = seasonOf(S.day), wx = weatherOf(S.day), slot = slotOf(S.minutes) || 'evening';
-  const ok = T.daily.filter((l) => (!l.stage || l.stage.includes(st)) && (!l.season || l.season.includes(season)) && (!l.weather || l.weather.includes(wx)) && (!l.slot || l.slot.includes(slot)));
+  const ok = T.daily.filter((l) => (where === 'home' || !l.home) && (!l.stage || l.stage.includes(st)) && (!l.season || l.season.includes(season)) && (!l.weather || l.weather.includes(wx)) && (!l.slot || l.slot.includes(slot)));
   const special = ok.filter((l) => l.weather || l.season);   /* 下雨、下雪、換季的話優先說 */
   const pool = special.length && hash(S.day, 3) < 0.5 ? special : ok;
   return pool.length ? pool[Math.floor(hash(S.day, id.length * 13) * pool.length)] : { t: '……' };

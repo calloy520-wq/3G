@@ -13,7 +13,7 @@ import { addStat, takeUps } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
-import { spotOf, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
+import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
 import { chibi, fa, faVideo, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
@@ -481,14 +481,15 @@ export class Game implements SideHost {
     if (slot === 'evening' && married(S, id)) return '在家裡';
     if (away(S, id)) return ({ fish: '在海邊釣魚', bug: '在後山抓蟲', wood: '在後山樹林砍柴', stone: '在後山石壁採石' } as Record<string, string>)[workOf(S, id)] + '（傍晚 5 點回來）';
     if ((slot === 'morning' || slot === 'day') && walkers(S).includes(id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60) return '在農場幫忙';
-    const sp = spotOf(S, id, slot);
+    const lot = atMgrLot(S, id, slot); if (lot) return '在妳的「' + LOTS[lot].name + '」顧店（傍晚 5 點收工）';
+    const sp = spotOf(S, id, slot), mlot = mgrLotOf(S, id), also = mlot && slot !== 'evening' ? '（也替妳管著「' + LOTS[mlot].name + '」）' : '';
     if (!sp) return '不在外面';
     const M = this.maps[sp.map]; if (!M) return '';
     if (sp.map !== 'village') return M.name;
     if (sp.x >= PLAZA.x0 && sp.x <= PLAZA.x1 && sp.y >= PLAZA.y0 && sp.y <= PLAZA.y1) return '桃源鎮・廣場';
     let best = '', bd = 1e9;
     for (const b of M.buildings) { const d = Math.hypot(b.front.x - sp.x, b.front.y - sp.y); if (d < bd) { bd = d; best = b.label; } }
-    return '桃源鎮・' + (bd <= 4 ? best + '一帶' : '街上');
+    return '桃源鎮・' + (bd <= 4 ? best + '一帶' : '街上') + also;
   }
   here(id: string) { return this.peopleAll().some((p) => p.id === id); }
   met(id: string) { return npc(this.S, id).met; }
@@ -1070,6 +1071,14 @@ export class Game implements SideHost {
     const a = stageOf(before), b = stageOf(npc(this.S, id).aff);
     if (a !== b) toast('和' + castOf(id).name + '的關係變成「' + STAGE_NAME[b] + '」了', 3500);
   }
+  /* 聊天時她在不在平常待的地方（店裡、閣裡…）：牽著手、在田裡幫忙、顧妳的店、不在這張地圖都不算 */
+  talkWhere(id: string): TalkWhere {
+    const S = this.S, slot = slotOf(S.minutes);
+    if (inHand(S, id)) return 'hand';
+    const home = slot ? homeSpot(S, id, slot) : undefined, p = this.peopleAll().find((q) => q.id === id);
+    if (!home || !p || home.map !== S.map || (slot && atMgrLot(S, id, slot))) return 'away';
+    return Math.hypot(p.x - home.x, p.y - home.y) <= 4 ? 'home' : 'away';
+  }
   talkTo(id: string) {
     if (!npc(this.S, id).met) { const gr = newYearGreet(this.S, id); if (gr) setTimeout(() => toast(gr, 3500), 300); }
     if (id === 'tavern') { const e = storyCheck(this.S, 'npc:tavern'); if (e) { this.runStory(e); return; } }
@@ -1077,7 +1086,7 @@ export class Game implements SideHost {
     if (cs) { this.playScene([{ title: cs.title, t: '' }, ...cs.lines].filter((l) => l.t || l.title), () => { cs.done(); this.save(); banner('💞 ' + cs.title); this.afterTalk(); }); return; }
     const mk = makeUp(this.S, id);
     if (mk) { const b0 = npc(this.S, id).aff - 2; play([this.said(id, { t: mk, mood: 'shy' })], () => { this.gainToast(id, 2, b0); this.save(); }); return; }
-    const before = npc(this.S, id).aff, r = talk(this.S, id);
+    const before = npc(this.S, id).aff, r = talk(this.S, id, this.talkWhere(id));
     if (r.kind === 'lines') {
       const lines = r.lines.map((l) => this.said(id, l));
       if (r.title) memoNote(this.S, '和' + castOf(id).name + '：' + r.title);

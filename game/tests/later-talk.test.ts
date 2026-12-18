@@ -33,7 +33,7 @@ describe('全部 20 位角色台詞', () => {
         expect(T.events.map((e) => e.aff)).toEqual(MAIN5.includes(id) ? [15, 30, 45, 60, 80, 95] : [30, 45, 60, 85]);   /* 主要 5 位 12-16 加到 6 段 */
         const ids = [...T.choices.map((c) => c.id), ...T.events.map((e) => e.id)];
         expect(new Set(ids).size).toBe(ids.length);
-        expect(T.again.length).toBeGreaterThanOrEqual(3);
+        expect(T.again.length + (T.againHome?.length || 0)).toBeGreaterThanOrEqual(3); expect(T.again.length).toBeGreaterThanOrEqual(1);   /* againHome 只在店裡講 */
       });
       it('禮物都是遊戲裡有的東西、不重複分類', () => {
         const g = [...T.gifts.love, ...T.gifts.like, ...T.gifts.hate];
@@ -47,7 +47,7 @@ describe('全部 20 位角色台詞', () => {
           expect(l.t.trim().length).toBeGreaterThan(0);
           expect(l.t.replace(/\{名\}|\{稱\}/g, '')).not.toMatch(/[{}]/);
         }
-        for (const s of [...T.again, ...Object.values(T.giftLines), ...Object.values(T.call)]) expect(s.replace(/\{名\}|\{稱\}/g, '')).not.toMatch(/[{}]/);
+        for (const s of [...T.again, ...(T.againHome || []), ...(T.hand || []), ...Object.values(T.giftLines), ...Object.values(T.call)]) expect(s.replace(/\{名\}|\{稱\}/g, '')).not.toMatch(/[{}]/);
       });
     });
   }

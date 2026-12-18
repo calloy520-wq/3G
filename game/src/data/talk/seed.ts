@@ -14,7 +14,7 @@ export const seed: CharTalk = {
     { t: '今天想種什麼呀？青菜三天就熟，最適合新手了呢。', stage: ['new'] },
     { t: '蘿蔔要多等兩天，可是賣得好呀。耐心的人有甜頭呢。', stage: ['new', 'friend'], season: [0] },
     { t: '我會記得每家種了什麼。妳家種了什麼，我也會記住的呀。', stage: ['new'] },
-    { t: '門口那盆是金盞花，太陽一出來就開，像在打招呼呢。', slot: ['morning'] },
+    { t: '門口那盆是金盞花，太陽一出來就開，像在打招呼呢。', home: true, slot: ['morning'] },
     { t: '下雨了呢，田都不用澆了。妳今天可以偷懶一下呀。', weather: ['rain'], mood: 'smile' },
     { t: '雪天裡種子都在睡覺呢。等春天，它們一下子就醒了。', weather: ['snow'] },
     { t: '夏天的胡瓜長得快，一天不看就長歪了呀。', season: [1] },
@@ -24,7 +24,7 @@ export const seed: CharTalk = {
     { t: '{名}，田裡的菜長得好嗎？……我多塞了一把種子在袋子裡，秤壞了呀。', stage: ['friend', 'close', 'lover'], mood: 'smile' },
     { t: '聽客人說豐收，是我最開心的事呢。妳也要常常來跟我說呀。', stage: ['friend', 'close', 'lover'] },
     { t: '這桿秤壞了十幾年了，我一直沒修。……修好了，就不能多給大家一點了呀。', stage: ['friend', 'close'] },
-    { t: '……我、我在弄花，沒在看妳呀。', stage: ['close', 'lover'], mood: 'shy' },
+    { t: '……我、我在弄花，沒在看妳呀。', home: true, stage: ['close', 'lover'], mood: 'shy' },
     { t: '妳的田邊，我種了一排花。……是我娘留下的種子呢。', stage: ['close', 'lover'], mood: 'shy' },
     { t: '明天一早我去幫妳澆水，妳多睡一會兒呀。', stage: ['lover'], mood: 'smile' },
     { t: '今天進了一批新種子呢，有一包說是從南方來的，我也不知道會長出什麼呀。', slot: ['day'], mood: 'smile' },
@@ -36,7 +36,9 @@ export const seed: CharTalk = {
     { t: '我現在每天早上第一件事，就是看妳的田。然後才看我的花呢。', stage: ['lover'], slot: ['morning'], mood: 'smile' },
     { t: '{名}，妳就像我種過最好的一株花呀，越看越捨不得呢。', stage: ['lover'], mood: 'shy' }
   ],
-  again: ['還有什麼需要的嗎？', '慢慢看，不急的呀。', '花開得真好呢。', '嗯？我在聽呀。'],
+  again: ['嗯？我在聽呀。'],
+  againHome: ['還有什麼需要的嗎？', '慢慢看，不急的呀。', '花開得真好呢。'],
+  hand: ['妳的手好暖呀……走慢一點，我想多走一會兒呢。', '路邊的野花開了呀。牽著手看，好像比較好看呢。'],
   choices: [
     {
       id: 'flower', q: [{ t: '我在想要不要換個花種在門口……妳喜歡哪一種呀？' }],
