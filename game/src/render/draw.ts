@@ -588,7 +588,9 @@ function drawPlayer(ctx: Ctx, S: GameState, A: Actor, now: number) {
   const k = !own ? 1 : me ? (mine && mine.naturalHeight ? im.naturalHeight / mine.naturalHeight : 1) : POSE_SCALE[dirAct] || 1;
   const h = TS * 1.75 * k, w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(cx, by - bob);
-  if (S.dir === 'left') ctx.scale(-1, 1);
+  /* 內建圖都朝右，往左走才翻；自訂外觀的走路、釣魚側面圖是朝左畫的（face 沒寫＝朝左），要反過來翻（12-18 她回報往右走臉朝左） */
+  const faceL = !!me && me.face !== 'R' && (im === mine || dirAct === 'fish');
+  if ((S.dir === 'left') !== faceL) ctx.scale(-1, 1);
   ctx.drawImage(im, -w / 2, -h, w, h);
   if (act === 'net' && !own) drawNet(ctx, 1 - (A.actUntil - t) / 300, h);
   ctx.restore();

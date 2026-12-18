@@ -10,12 +10,13 @@
    尺度（她 12-18 定，成人模式拿掉）：立繪、畫這一幕一律「可以性感，但不露點」——要裸就用頭髮、布料、蒸氣、手、棉被自然遮住；不畫乳頭、性器、性行為。 */
 const DRAW_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const TXT_LIMIT = 40, IMG_LIMIT = 60, ALL_LIMIT = 400;   /* 每個 IP 每天：AI 轉提示 40 次（裁縫台＋畫這一幕共用；Gemma 一次約 5 點，免費額度夠）、畫 60 張；全部玩家每天 400 張（免得別人一直用她的顯卡） */
-/* 9 個 Q 版姿勢分 3 組，每組畫成一張橫的三格圖（她 12-17 的點子：分 3 次比一次 9 格準） */
+/* 側面（走路、釣魚）一律畫朝左：Anima 寫朝右也幾乎都畫朝左（12-18 實測 16 張全朝左），遊戲裡 S.me.face 沒寫＝朝左會自己翻。
+   9 個 Q 版姿勢分 3 組，每組畫成一張橫的三格圖（她 12-17 的點子：分 3 次比一次 9 格準） */
 const STRIPS = { A: ['walk', 'show', 'crouch'], B: ['hoe', 'water', 'net'], C: ['fish', 'fish_up', 'fish_down'] };
 const PANEL = {
-  walk: 'walking to the right, side view', show: 'standing facing viewer, both arms raised high above the head, cheering', crouch: 'small chibi squatting down, reaching to the ground with both hands',
+  walk: 'walking to the left, side view, facing left', show: 'standing facing viewer, both arms raised high above the head, cheering', crouch: 'small chibi squatting down, reaching to the ground with both hands',
   hoe: 'raising a small farming hoe (wooden handle, one flat iron blade) over the head with both hands, about to strike the ground', water: 'holding a watering can with both hands, tilted, water pouring onto the ground', net: 'swinging a small butterfly net on a long pole with both hands',
-  fish: 'side view facing right, holding a thin bamboo fishing rod with both hands, rod pointing forward, a thin fishing line hanging from the tip', fish_up: 'back view, seen from behind, holding a thin bamboo fishing rod pointing away from viewer', fish_down: 'front view facing viewer, holding a thin bamboo fishing rod with both hands, rod tip pointing forward toward the viewer'
+  fish: 'side view facing left, holding a thin bamboo fishing rod with both hands, rod pointing forward, a thin fishing line hanging from the tip', fish_up: 'back view, seen from behind, holding a thin bamboo fishing rod pointing away from viewer', fish_down: 'front view facing viewer, holding a thin bamboo fishing rod with both hands, rod tip pointing forward toward the viewer'
 };
 const BAN = /\b(child|children|kid|kids|loli|lolita|shota|toddler|baby|infant|minor|underage|young girl|little girl|little boy|young boy|teen|teenage|preteen|elementary|middle school|school ?girl|school ?boy|childlike|petite|flat chest|aged down|real person|photorealistic|photo|celebrity|rape|forced|non-?consensual|bondage|restrained|unconscious|sleeping sex|drugged|blood|gore)\b/i;
 const NSFW = /\b(nsfw|nude|naked|nipples?|pussy|penis|sex|cum|topless|bottomless|lingerie|underwear|panties|bra)\b/i;
