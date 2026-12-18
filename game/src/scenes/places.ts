@@ -173,7 +173,7 @@ export function confirmTwice(key: string): boolean { const now = Date.now(); if 
 /* ---------- 工具升級列（鐵匠：鋤頭水壺斧頭十字鎬；木匠：釣竿捕蟲網） ---------- */
 function toolRows(g: Host, who: 'smith' | 'carpenter', body: HTMLElement, redraw: () => void) {
   const S = g.S, nm = who === 'carpenter' ? '公輸妍' : '鐵英姊';
-  body.append(h('h3', {}, '升級工具'), h('p', { class: 'pr' }, '交給' + nm + '後今天照常用舊的，明天早上送到。一次一把。'));
+  body.append(h('h3', {}, '升級工具'), h('p', { class: 'pr' }, who === 'carpenter' ? '材料夠就當場做好。' : '交給' + nm + '後今天照常用舊的，明天早上送到。一次一把。'));
   for (const k of (Object.keys(TOOLS) as ToolId[]).filter((k) => toolBy(k) === who)) {
     const lv = toolLv(S, k), T = TOOLS[k];
     if (S.toolSend?.k === k) { body.append(row(T.ic + ' ' + TOOL_TIER[S.toolSend.lv] + T.name, nm + '打造中，明天早上送到')); continue; }
@@ -181,7 +181,7 @@ function toolRows(g: Host, who: 'smith' | 'carpenter', body: HTMLElement, redraw
     if (lv >= 4) { body.append(row(T.ic + ' 玉' + T.name, '已經是最好的了！' + toolEffect(k, 4))); continue; }
     const c = toolCost(S, k)!;
     body.append(row(T.ic + ' ' + TOOL_TIER[lv] + ' → ' + TOOL_TIER[lv + 1] + T.name, GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.n + '・' + moneyText(c.money) + '・升級後' + toolEffect(k, lv + 1),
-      btn('交給' + nm, () => { const e = orderTool(S, k); toast(e || '交給我，明天早上送去！'); g.updateHud(); g.save(); redraw(); })));
+      btn('交給' + nm, () => { const e = orderTool(S, k); toast(e || (who === 'carpenter' ? '🔧 好了，拿去！' + TOOL_TIER[lv + 1] + T.name + '：' + toolEffect(k, lv + 1) + '。' : '交給我，明天早上送去！')); g.updateHud(); g.save(); redraw(); })));
   }
 }
 export function smithShop(g: Host) {
@@ -214,7 +214,7 @@ export function carpenterShop(g: Host) {
     else if (c) {
       const N = HOUSES[S.houseLv + 1];
       body.append(row('擴建成' + N.name, '木料 ' + (S.bag.wood || 0) + '／' + c.wood + '・石料 ' + (S.bag.stone || 0) + '／' + c.stone + '・' + moneyText(c.money) + (c.ore ? '・' + GOODS[c.ore].name + ' ' + (S.bag[c.ore] || 0) + '／' + c.oreN : '') + '。' + N.desc,
-        btn('請她蓋', () => { const e = orderHouse(S); toast(e || '交給我！今晚連夜趕工，明天早上就好。'); g.updateHud(); g.save(); redraw(); })));
+        btn('請她蓋', () => { const e = orderHouse(S); if (e) { toast(e); return; } g.rebuild(); banner('🏠 公輸妍帶著工匠一口氣蓋好了！擴建成' + HOUSES[S.houseLv].name + '。' + HOUSES[S.houseLv].desc); g.updateHud(); g.save(); redraw(); })));
     }
     facilityRows(g, body, redraw);
     toolRows(g, 'carpenter', body, redraw);

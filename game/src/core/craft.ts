@@ -8,7 +8,7 @@ import { addItem, maxEnergy, spend, toolLv } from './farm';
 import { addStat, gainXp, skillLv } from './skills';
 import type { GameState } from './state';
 
-/* ---------- 工具升級：釣竿、捕蟲網找木匠公輸妍，其他找鐵匠鐵英姊；交出去隔天早上送到 ---------- */
+/* ---------- 工具升級：釣竿、捕蟲網找木匠公輸妍（有材料當場做好）；其他找鐵匠鐵英姊（隔天早上送到） ---------- */
 export const toolBy = (k: ToolId) => (k === 'rod' || k === 'net' ? 'carpenter' : 'smith');
 export const smithOpen = (S: GameState) => S.smithQ >= SMITH_Q.length;
 export function toolCost(S: GameState, k: ToolId) { const u = TOOL_UP[Math.max(1, toolLv(S, k)) + 1]; return u ? { ore: u.ore, n: Math.max(1, u.n - toolOreLess(S)), money: off(S, toolBy(k), Math.round(u.money * toolMult(S))) } : null; }
@@ -24,10 +24,13 @@ export function orderTool(S: GameState, k: ToolId): string | null {
   const lv = toolLv(S, k);
   if (!lv) return '還沒有' + TOOLS[k].name;
   if (lv >= 4) return '已經是最好的了';
-  if (S.toolSend) return S.toolSend.k === k ? '這把正在弄，明早送到' : '手上還有一把在弄，一次一把';
+  if (S.toolSend?.k === k) return '這把正在弄，明早送到';
+  if (S.toolSend && toolBy(k) === 'smith') return '手上還有一把在弄，一次一把';
   const c = toolCost(S, k)!;
   if ((S.bag[c.ore] || 0) < c.n || S.money < c.money) return '材料還不夠';
-  addItem(S, c.ore, -c.n); S.money -= c.money; S.toolSend = { k, lv: lv + 1, day: S.day };
+  addItem(S, c.ore, -c.n); S.money -= c.money;
+  if (toolBy(k) === 'carpenter') { S.tools[k] = lv + 1; gainXp(S, 'craft', 6 * lv); }   /* 12-18 她要：公輸妍有材料就當場升好 */
+  else S.toolSend = { k, lv: lv + 1, day: S.day };
   return null;
 }
 export function smithTurnIn(S: GameState): { ok: boolean; done: boolean; say: string } {
@@ -44,19 +47,23 @@ function toolMorning(S: GameState): string[] {
   return ['📦 ' + (toolBy(t.k) === 'carpenter' ? '公輸妍' : '鐵英姊') + '把弄好的' + TOOL_TIER[t.lv] + TOOLS[t.k].name + '送來了：' + toolEffect(t.k, t.lv) + '。'];
 }
 
-/* ---------- 房子擴建：找公輸妍，交木料石料（後面還要礦石）＋錢，隔天早上蓋好 ---------- */
+/* ---------- 房子擴建：找公輸妍，交木料石料（後面還要礦石）＋錢，當場蓋好（12-18 她要；舊存檔施工中的照舊隔天早上好） ---------- */
 export function houseCost(S: GameState) { const H = HOUSES[S.houseLv + 1]; return H ? { wood: H.wood || 0, stone: H.stone || 0, money: off(S, 'carpenter', Math.round((H.money || 0) * houseMult(S))), ore: H.ore, oreN: H.oreN || 0 } : null; }
 export function orderHouse(S: GameState): string | null {
   const c = houseCost(S); if (!c) return '已經是最大的房子了';
   if (S.upgradeDay) return '工匠已經在蓋了，明天早上就好';
   if ((S.bag.wood || 0) < c.wood || (S.bag.stone || 0) < c.stone || S.money < c.money || (c.ore && (S.bag[c.ore] || 0) < c.oreN)) return '材料還不夠';
   addItem(S, 'wood', -c.wood); addItem(S, 'stone', -c.stone); S.money -= c.money; if (c.ore) addItem(S, c.ore, -c.oreN);
-  S.upgradeDay = S.day + 1; return null;
+  houseUp(S); return null;
+}
+function houseUp(S: GameState) {
+  S.houseLv = Math.min(5, S.houseLv + 1);
+  if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10;
+  S.maxEnergy = maxEnergy(S);
 }
 function houseMorning(S: GameState): string[] {
   if (!S.upgradeDay || S.day < S.upgradeDay) return [];
-  S.upgradeDay = 0; S.houseLv = Math.min(5, S.houseLv + 1);
-  if (S.houseLv === 4) S.rep = (S.rep || 0) + 5; if (S.houseLv === 5) S.rep = (S.rep || 0) + 10;
+  S.upgradeDay = 0; houseUp(S);
   return ['🏠 工匠連夜趕工，擴建成' + HOUSES[S.houseLv].name + '了！' + HOUSES[S.houseLv].desc];
 }
 
