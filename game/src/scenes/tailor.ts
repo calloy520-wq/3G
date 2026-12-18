@@ -19,7 +19,7 @@ const setModel = (m: string) => { try { localStorage.setItem(MKEY, m); } catch {
 
 let busy = false;
 interface Cell { url: string; ch: number; }
-interface Work { text: string; fields: Record<string, string>; zh: string; job: string; hero: string; cells: Record<string, Cell>; free: boolean; }
+interface Work { text: string; fields: Record<string, string>; zh: string; job: string; hero: string; cells: Record<string, Cell>; free: boolean; face?: 'L' | 'R'; }
 
 /* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白。回傳去背後的畫布和實際內容的高度 */
 function cutWhite(c: HTMLCanvasElement): { c: HTMLCanvasElement; ch: number } {
@@ -208,7 +208,9 @@ async function stripInto(w: Work, k: Strip, job: string, only?: string) {
 function setSheet(g: Host, w: Work) {
   const S = g.S, poses = Object.keys(POSE_ZH);
   const grid = h('div', { class: 'megrid' }, ...poses.map((p) => h('div', { class: 'mecell' },
-    h('img', { src: w.cells[p]?.url || '', alt: POSE_ZH[p] }), h('span', {}, POSE_ZH[p]),
+    /* 走路、側面釣魚照遊戲裡往右走的樣子給她看（畫師畫朝左，face 沒寫就翻過來）；畫反了可以在這裡翻面 */
+    h('img', { src: w.cells[p]?.url || '', alt: POSE_ZH[p], style: (p === 'walk' || p === 'fish') && w.face !== 'R' ? 'transform:scaleX(-1)' : '' }), h('span', {}, POSE_ZH[p]),
+    ...(p === 'walk' ? [on(h('button', { class: 'flip' }, '↔ 翻面'), () => { w.face = w.face === 'R' ? 'L' : 'R'; closeSheet(); setTimeout(() => setSheet(g, w), 0); })] : []),
     on(h('button', { class: 'redo' }, '🔄 重畫'), () => {
       if (busy) { toast('畫師還在畫上一格'); return; }
       closeSheet();
@@ -220,12 +222,12 @@ function setSheet(g: Host, w: Work) {
       });
     }))));
   sheet('🧵 Q 版畫好了', h('div', {}, h('img', { src: w.hero, alt: '', class: 'heropic mesmall' }), grid,
-    h('p', { class: 'pr' }, '哪一格不喜歡就按那一格的重畫（只換那一格）。' + (w.free ? '這次免費。' : '換上時用 1 匹萬能布料。'))), [
+    h('p', { class: 'pr' }, '哪一格不喜歡就按那一格的重畫（只換那一格）。走路應該要臉朝右，反了就按「↔ 翻面」。' + (w.free ? '這次免費。' : '換上時用 1 匹萬能布料。'))), [
     { text: '換上', cls: 'main', onClick: () => {
       if (!w.free && (S.bag.cloth || 0) < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
       if (!w.free) S.bag.cloth = Math.max(0, (S.bag.cloth || 0) - 1);
       const ps: Record<string, string> = {}; for (const p of poses) if (w.cells[p]?.url) ps[p] = w.cells[p].url;
-      S.me = { text: w.text, fields: w.fields, tags: jobTags(w.job), zh: w.zh, hero: w.hero, chibi: ps.walk, poses: ps, on: true, made: (S.me?.made || 0) + 1 }; g.save(); toast('換上新外觀了！');
+      S.me = { text: w.text, fields: w.fields, tags: jobTags(w.job), zh: w.zh, hero: w.hero, chibi: ps.walk, poses: ps, on: true, made: (S.me?.made || 0) + 1, face: w.face }; g.save(); toast('換上新外觀了！');
       return true;
     } },
     { text: '不要了', cls: 'ghost', onClick: () => { toast('沒有扣布料'); } }]);

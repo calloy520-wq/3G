@@ -195,7 +195,7 @@ button.q.on { background: #d9573b; color: #fff; }
 .mecell { display: flex; flex-direction: column; align-items: center; background: #fbf1dc; border-radius: 8px; padding: 4px; }
 .mecell img { height: 84px; max-width: 100%; object-fit: contain; }
 .mecell span { font-size: 12px; color: #6d5536; }
-.mecell .redo { padding: 3px 8px; font-size: 12px; margin-top: 2px; }
+.mecell .redo, .mecell .flip { padding: 3px 8px; font-size: 12px; margin-top: 2px; }
 .heropic.mesmall { max-height: 22vh; }
 .merow { margin: 6px 0 8px; }
 .merow label { display: block; font-weight: bold; color: #6d5536; margin-bottom: 2px; }
