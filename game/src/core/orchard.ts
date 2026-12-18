@@ -97,6 +97,16 @@ export function treeText(S: GameState, t: Tree, k: number): string {
   return F.tree + '：' + (inSeason(t, S.day) ? '正當季，每天結一顆' : why ? '不是當季，靠' + why + '照樣每天結一顆' : '不是當季，兩天結一顆（' + F.seasons.map((s) => '春夏秋冬'[s]).join('、') + '天每天結）');
 }
 
+/* 地圖上果樹腳下的小牌（她 12-18：果樹旁邊要有提示）：沒果子時才顯示 */
+const BOOST_TAG: Record<string, string> = { 溫室: '🏡溫室・每天', 果樹肥: '🌿施肥・每天', 蜜蜂授粉: '🐝授粉・每天', '種田 9 級': '🌾老農・每天' };
+export function treeTag(S: GameState, t: Tree, k: number): { t: string; c: string } | null {
+  if (t.fruit) return null;
+  if (!treeGrown(t)) return { t: '🌱還要' + (TREE_DAYS - t.age) + '天', c: '#6b8e23' };
+  if (inSeason(t, S.day)) return { t: '當季・每天一顆', c: '#2e7d32' };
+  const b = offBoost(S, t, k); if (b) return { t: BOOST_TAG[b], c: '#1565c0' };
+  return { t: '不當季・兩天一顆', c: '#a0522d' };
+}
+
 /* 換日：樹長大一天；長大的樹四季都結果（她 12-18：種了只能那季收不方便）：當季每天多一顆、其他季兩天一顆（減半；offBoost 任一種生效就照常每天一顆），最多掛 3 顆。酒桶到日子就釀好 */
 export function orchardMorning(S: GameState): string[] {
   const out: string[] = [];
