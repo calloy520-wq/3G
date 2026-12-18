@@ -78,7 +78,7 @@ export function spaPanel(g: SideHost) {
 /* 床：有伴侶的話可以選睡前時光 */
 export function bedPanel(g: SideHost) {
   const S = g.S, W = spouses(S), pick: string[] = [];
-  live('床', (body, redraw) => {
+  live('🛏 床', (body, redraw) => {
     body.append(h('p', {}, '要睡了嗎？睡覺會到明天早上、自動存檔。'));
     if (W.length) {
       body.append(h('h3', {}, '🕯 今晚找誰一起度過睡前時光？'), h('p', { class: 'pr' }, '勾 1～3 位。每人好感 +3，早上體力 +20。'));

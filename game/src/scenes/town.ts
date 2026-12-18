@@ -67,7 +67,7 @@ function haggle(g: Host, H: Haggle, back: () => void) {
     if (rate >= 0.25) banner('💰 殺價大成功！' + who + '今天讓 ' + Math.round(rate * 100) + '%');
     if (H.up) banner(H.up);
     g.save();
-    sheet('殺價', body, [{ text: '回到店裡', cls: 'main', onClick: () => { setTimeout(back, 0); } }]);
+    sheet('💬 殺價', body, [{ text: '回到店裡', cls: 'main', onClick: () => { setTimeout(back, 0); } }]);
     return;
   }
   body.append(h('p', { class: 'pr' }, '選一招：前面是成功率，後面是成功能砍多少。失敗扣 1 ♥，扣光老闆就生氣，已砍的只留一半。折扣今天整天有效。'));
@@ -110,7 +110,7 @@ const DEED_NAME: Record<string, string> = { seed: '青禾種子鋪', ranch: '牧
 /* 第四章：帶誰去守店 */
 export function c4Choose(g: TownHost) {
   const S = g.S, body = h('div', {}, h('p', {}, '挑一位陪妳去，守店的人好感 +15。每個人的打法都不一樣。'));
-  sheet('帶誰去守店？', body, [...c4Ids(S).map((id) => ({ text: nm(id), onClick: () => { const e = c4Fight(S, id); if (e) setTimeout(() => g.runStory(e), 0); } })), { text: '再想想', cls: 'ghost' }]);
+  sheet('⚔ 帶誰去守店？', body, [...c4Ids(S).map((id) => ({ text: nm(id), onClick: () => { const e = c4Fight(S, id); if (e) setTimeout(() => g.runStory(e), 0); } })), { text: '再想想', cls: 'ghost' }]);
 }
 /* 📒 任務簿：主線、今日委託、走過的路 */
 export function questBook(g: Host) {
@@ -130,7 +130,7 @@ let bet = 100, pick = 'big'; const hist: number[][] = [];
 const FACE = '⚀⚁⚂⚃⚄⚅';
 export function casino(g: Host, say = '買定離手～押大還是押小？') {
   const S = g.S;
-  live('金骰坊', (body, redraw) => {
+  live('🎲 金骰坊', (body, redraw) => {
     body.append(h('p', {}, '尹玲瓏：「' + say + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。三顆骰子，總和 4～10 小、11～17 大；押大小單雙開出豹子算莊家贏，押豹子 1 賠 24。'));
     if (hist.length) body.append(h('div', { class: 'dice' }, hist[0].map((v) => FACE[v - 1]).join(' ')));
     body.append(h('h3', {}, '籌碼'), h('div', { class: 'row2' }, ...DICE_CHIPS.map((c) => { const b = btn(String(c), () => { bet = c; redraw(); }); if (bet === c) b.className = 'main'; return b; })));
@@ -148,7 +148,7 @@ export function casino(g: Host, say = '買定離手～押大還是押小？') {
 /* ---------- 黑街 ---------- */
 export function blackStreet(g: Host) {
   const S = g.S;
-  live('黑街', (body, redraw) => {
+  live('🌑 黑街', (body, redraw) => {
     body.append(h('p', {}, '影七：「……蟲子、魚，好貨我高價收。別問來路。」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     haggleRow(g, 'black', true, () => blackStreet(g), body);
     body.append(h('h3', {}, '高價收購（賣價的 1.8 倍）'));
@@ -164,7 +164,7 @@ export function blackStreet(g: Host) {
 /* ---------- 香凝閣：聽曲、品茶 ---------- */
 export function courtesan(g: Host) {
   const S = g.S;
-  live('香凝閣', (body, redraw) => {
+  live('🏯 香凝閣', (body, redraw) => {
     const hb = hallButton(g as SideHost); if (hb) body.append(hb);
     const hl = hallLine(S);
     body.append(h('p', {}, '小松：「' + (hl || (S.minutes >= 17 * 60 ? '客、客官請進！今晚想聽哪一曲？' : '客、客官請進！哥哥姊姊們在練曲，想聽哪一曲？')) + '」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
@@ -177,7 +177,7 @@ export function courtesan(g: Host) {
 /* ---------- 白芷醫館 ---------- */
 export function clinicShop(g: Host) {
   const S = g.S;
-  live('白芷醫館', (body, redraw) => {
+  live('🌿 白芷醫館', (body, redraw) => {
     const go = (w: 'acu' | 'soup' | 'vigor' | 'herb' | 'ginseng') => { const m = clinic(S, w); if (m) toast(m); g.updateHud(); g.save(); redraw(); };
     body.append(h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '・體力 ' + S.energy + '／' + S.maxEnergy));
     body.append(row('針灸推拿', '300 文・體力回滿', btn('治療', () => go('acu'))));
@@ -192,7 +192,7 @@ export function clinicShop(g: Host) {
 /* ---------- 醉月酒館：吃飯、聽傳聞、收料理和魚 ---------- */
 export function tavern(g: Host) {
   const S = g.S;
-  live('醉月酒館', (body, redraw) => {
+  live('🍶 醉月酒館', (body, redraw) => {
     if (stepOf(S) === 'c1_food') body.append(btn('📜 把吃的交給燕長纓（魚 ' + fishCount(S) + '／3、青菜 ' + (S.bag.cabbage || 0) + '／2）', () => { const e = c1Feed(S); if (e) { closeSheet(); setTimeout(() => (g as TownHost).runStory(e), 0); } }, !c1FeedOk(S)));
     haggleRow(g, 'tavern', false, () => tavern(g), body);
     const meal = freeMeal(S) ? 0 : Math.round(80 * (1 - dealRate(S, 'tavern')));
@@ -213,7 +213,7 @@ export function stall(g: Host, kind: string) {
     const ic = kind === 'candy' ? '🍡 ' : '🍵 ';
     sheet(ic + (kind === 'candy' ? '糖葫蘆攤' : '茶攤'), h('div', {}, h('p', {}, '「' + n + '，' + cost + ' 文！吃了有精神喔～」'), h('p', { class: 'pr' }, '體力 +' + st + '・手上有 ' + moneyText(S.money) + '。')), [
       { text: '買（' + cost + ' 文）', cls: 'main', onClick: () => { if (!refresh(S, cost, st)) { toast('「' + n + '要 ' + cost + ' 文喔～」（錢不夠）'); return; } g.updateHud(); g.save(); toast(ic + '買了' + n + '（' + cost + ' 文），體力 +' + st); } },
-      { text: '不用了', cls: 'ghost' }
+      { text: '關閉', cls: 'ghost' }
     ]);
     return;
   }
@@ -286,7 +286,7 @@ export function lot(g: Host, id: string) {
     if (cred) body.append(h('p', { class: 'pr' }, '鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。'));
     sheet(L.name, body, [
       { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner(cred ? '🏮 賒下' + L.name + '！鋪面錢 ' + moneyText(L.price) + ' 記在鎮長府帳上（現在共欠 ' + moneyText(S.debt) + '）' : '🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
-      { text: '離開', cls: 'ghost' }
+      { text: '關閉', cls: 'ghost' }
     ]);
     return;
   }
@@ -330,7 +330,7 @@ function pickType(g: Host, id: string, first = false) {
     body.append(row((good ? '👍 ' : '') + T.ic + ' ' + T.name, '收' + T.desc + '・每天約 ' + Math.round(T.base * lotRate(id, t)) + ' 位客人起跳' + (good ? '・這個地段合適' : ''),
       btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = first ? shopOpened(S) : null; setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
   }
-  sheet('要開什麼店？', body, [{ text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
+  sheet('🏪 要開什麼店？', body, [{ text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
 }
 
 /* ---------- 錢家投資跑商（12-18 取代借錢）：錢交給錢金鈴跑商，幾天後帶回賺賠＋路上見聞 ---------- */
@@ -459,7 +459,7 @@ export function decorPanel(g: TownHost) {
     body.append(row(D.ic + ' ' + D.name + ' ×' + decorHave(S, k), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
   }
   const btns = [...(here === 'in' ? [{ text: '搬家具', onClick: () => { g.startPlacing('__move'); } }] : []), ...(here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [])];
-  sheet('🏮 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);
+  sheet('🪴 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);
 }
 
 /* ---------- 鎮上地圖：俯瞰小地圖（她 12-17：新手進鎮不知道哪裡是哪裡）；點店直接到門口 ---------- */

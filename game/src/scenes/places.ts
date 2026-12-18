@@ -75,7 +75,7 @@ export function qtyPick(title: string, info: HTMLElement | string, max: number, 
     if (show) { makeShow(title, show, msg || '', back); return false; }
     if (msg) toast(msg);
     setTimeout(back, 0);
-  } }, { text: '返回', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }]);
+  } }, { text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }]);
 }
 /* 製作畫面（她 12-17：做菜最好跑個製作畫面）：材料一樣樣下鍋 → 翻炒冒煙 → 出鍋；約 2 秒，按「略過」直接看結果。東西在按下時就做好了，畫面只是過程 */
 const STEPS: Record<MakeShow['kind'], string[]> = { cook: ['備料……', '下鍋！滋——', '翻炒中……', '起鍋！'], craft: ['備料……', '敲敲打打……', '再修一修……', '完成！'] };
@@ -99,9 +99,18 @@ export function makeShow(title: string, show: MakeShow, msg: string, back: () =>
 /* 同一個面板重畫：按鈕按了不關掉 */
 export function live(title: string, draw: (body: HTMLElement, redraw: () => void) => void, extra: SheetBtn[] = []) {
   const body = h('div');
+  for (const k in tabAt) delete tabAt[k];   /* 新打開的店從第一頁開始；在店裡按來按去（重畫）才留在同一頁 */
   const redraw = () => { body.innerHTML = ''; draw(body, redraw); };
   redraw();
-  sheet(title, body, extra.concat([{ text: '離開', cls: 'ghost' }]));
+  sheet(title, body, extra.concat([{ text: '關閉', cls: 'ghost' }]));
+}
+
+/* 長面板分頁（12-18 整理）：重畫時留在同一頁 */
+const tabAt: Record<string, string> = {};
+export function shopTabs(key: string, list: [string, string][], body: HTMLElement, redraw: () => void): string {
+  const cur = list.some(([k]) => k === tabAt[key]) ? tabAt[key] : list[0][0];
+  body.append(h('div', { class: 'modes ' + (list.length === 2 ? 'two' : 'three') }, ...list.map(([k, t]) => { const b = btn(t, () => { tabAt[key] = k; redraw(); }); if (k === cur) b.className = 'main'; return b; })));
+  return cur;
 }
 
 /* ---------- 收購區塊：每家店收的種類 ---------- */
@@ -124,47 +133,54 @@ export function buyBlock(g: Host, shop: string, body: HTMLElement, redraw: () =>
 /* ---------- 種子鋪 ---------- */
 export function seedShop(g: Host) {
   const S = g.S;
-  live('青禾種子鋪', (body, redraw) => {
+  live('🌱 青禾種子鋪', (body, redraw) => {
     body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。'));
-    haggleRow(g, 'seed', false, () => seedShop(g), body);
-    body.append(h('h3', {}, '買種子（這季種得活的）'));
-    const g1 = h('div', { class: 'grid' });
-    for (const c of seedStock(S)) {
-      const el = h('div', { class: 'item' }, icon(c), CROPS[c].name + '種子', h('br'), h('small', {}, seedPrice(S, c) + ' 文・' + CROPS[c].days + ' 天熟'));
-      el.append(h('div', { class: 'row2' }, btn('買 1', () => { if (!buySeed(S, c, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buySeed(S, c, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
-      g1.appendChild(el);
+    const tab = shopTabs('seed', [['seed', '🌱 種子'], ['tree', '🌳 樹苗・花木'], ['sell', '💰 收購']], body, redraw);
+    if (tab !== 'sell') haggleRow(g, 'seed', false, () => seedShop(g), body);
+    if (tab === 'seed') {
+      body.append(h('h3', {}, '買種子（這季種得活的）'));
+      const g1 = h('div', { class: 'grid' });
+      for (const c of seedStock(S)) {
+        const el = h('div', { class: 'item' }, icon(c), CROPS[c].name + '種子', h('br'), h('small', {}, seedPrice(S, c) + ' 文・' + CROPS[c].days + ' 天熟'));
+        el.append(h('div', { class: 'row2' }, btn('買 1', () => { if (!buySeed(S, c, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buySeed(S, c, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
+        g1.appendChild(el);
+      }
+      if (!g1.children.length) body.append(h('p', { class: 'pr' }, '冬天地凍，這季沒有種子可以賣。'));
+      body.append(g1);
     }
-    if (!g1.children.length) body.append(h('p', { class: 'pr' }, '冬天地凍，這季沒有種子可以賣。'));
-    body.append(g1);
-    const saps = seedSaplings(S);   /* 12-18 開墾果園後：桃樹、柑橘樹苗 */
-    if (saps.length) { body.append(h('h3', {}, '果樹苗（種在果園）')); for (const f of saps) body.append(row(h('span', {}, icon('sap_' + f), itemName('sap_' + f)), moneyText(FRUITS[f].sap) + '・' + FRUITS[f].seasons.map((x) => '春夏秋冬'[x]).join('、') + '天結果・有 ' + (S.bag['sap_' + f] || 0),
-      btn('買 1', () => { if (!buySapling(S, f, 1)) toast('錢不夠'); g.updateHud(); redraw(); }, S.money < FRUITS[f].sap))); }
-    decorRows(g, 'seed', body, redraw);
-    buyBlock(g, 'seed', body, redraw);
+    if (tab === 'tree') {
+      const saps = seedSaplings(S);   /* 12-18 開墾果園後：桃樹、柑橘樹苗 */
+      if (saps.length) { body.append(h('h3', {}, '果樹苗（種在果園）')); for (const f of saps) body.append(row(h('span', {}, icon('sap_' + f), itemName('sap_' + f)), moneyText(FRUITS[f].sap) + '・' + FRUITS[f].seasons.map((x) => '春夏秋冬'[x]).join('、') + '天結果・有 ' + (S.bag['sap_' + f] || 0),
+        btn('買 1', () => { if (!buySapling(S, f, 1)) toast('錢不夠'); g.updateHud(); redraw(); }, S.money < FRUITS[f].sap))); }
+      else body.append(h('p', { class: 'pr' }, '果樹苗要等公輸木匠鋪開墾果園以後才有賣。'));
+      decorRows(g, 'seed', body, redraw);
+    }
+    if (tab === 'sell') buyBlock(g, 'seed', body, redraw);
   }, [{ text: '和青禾聊天', onClick: () => { setTimeout(() => g.talkTo('seed'), 0); } }]);
 }
 
 /* ---------- 牧歌商行：動物、草料、賣動物、收蛋奶毛 ---------- */
 export function ranchShop(g: Host) {
   const S = g.S;
-  live('牧歌商行', (body, redraw) => {
+  live('🐄 牧歌商行', (body, redraw) => {
     const pens = BARN_KINDS.map((k) => PEN_NAME[k] + ' ' + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '還沒蓋' : kindCount(S, k) + '／' + kindCap(S, k))).join('、');
     body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。雞舍（' + coopLv(S) + ' 級）' + homeCount(S, 'coop') + '／' + coopCap(S) + '；大穀倉（' + barnLv(S) + ' 級）' + pens + '；蠶房 ' + (S.builds.silkroom ? homeCount(S, 'silk') + '／' + HOME_CAP.silk : '還沒蓋') + '。'));
-    haggleRow(g, 'ranch', false, () => ranchShop(g), body);
-    body.append(h('h3', {}, '買動物'));
-    for (const k of Object.keys(ANIMALS) as AnimalKind[]) {
+    const tab = shopTabs('ranch', [['buy', '🐣 買動物'], ['feed', '🌾 草料・賣動物'], ['sell', '💰 收購']], body, redraw);
+    if (tab !== 'sell') haggleRow(g, 'ranch', false, () => ranchShop(g), body);
+    if (tab === 'buy') body.append(h('h3', {}, '買動物'));
+    if (tab === 'buy') for (const k of Object.keys(ANIMALS) as AnimalKind[]) {
       const d = ANIMALS[k], need = KIND_BUILD[k], nb = !!need && !S.builds[need], full = kindCount(S, k) >= kindCap(S, k), home = kindHome(k);
       body.append(row(h('span', {}, d.name), off(S, 'ranch', d.price) + ' 文・住' + home + '・' + (d.nofeed ? '不用餵，' : k === 'silkworm' ? '吃桑葉，' : '') + '每 ' + d.every + ' 天出' + GOODS[d.product].name + (nb ? '（要先到公輸木匠鋪蓋' + (PEN_NAME[k] || HOME_NAME[d.home]) + '）' : full ? '（住滿了）' : ''),
         btn('買', () => { const e = buyAnimal(S, k); toast(e || (k === 'bee' ? '蜂箱收進「布置」了：回農場打開布置自己擺，擺好就開始釀蜜' : d.name + '送到妳家' + home + '了')); g.updateHud(); g.save(); redraw(); }, full || nb)));
     }
-    body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })),
+    if (tab === 'feed') body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })),
       row('桑葉 10 片', off(S, 'ranch', LEAF_PRICE * 10) + ' 文・蠶吃的，後山桑樹春夏秋也採得到（有 ' + (S.bag.mulberry_leaf || 0) + '）', btn('買', () => { if (!buyLeaf(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })));
-    if (S.animals.length) {
+    if (tab === 'feed' && S.animals.length) {
       body.append(h('h3', {}, '賣動物'), h('p', { class: 'pr' }, '越親的動物賣越好（好感每 20 點 +10%）。賣回商行，秦牧歌會幫牠找個好人家。'));
       for (const a of S.animals) body.append(isGift(a) ? row(a.name + '（見面禮）', '好感 ' + a.love + '・秦牧歌送的，不賣') : row(a.name + (isChick(a) ? '（小雞，還要 ' + a.baby + ' 天）' : a.bag ? '（收著還沒擺）' : ''), '好感 ' + a.love + '・賣 ' + animalPrice(a) + ' 文',
         btn('賣', () => { if (confirmTwice('sell' + a.id)) { toast('收下了，' + moneyText(sellAnimal(S, a.id)) + '。牠會過得很好的。'); g.updateHud(); g.save(); } else toast('再按一次確定賣掉' + a.name); redraw(); })));
     }
-    buyBlock(g, 'ranch', body, redraw);
+    if (tab === 'sell') buyBlock(g, 'ranch', body, redraw);
   }, [{ text: '和秦牧歌聊天', onClick: () => { setTimeout(() => g.talkTo('ranch'), 0); } }]);
 }
 let armed = '', armedAt = 0;
@@ -186,7 +202,7 @@ function toolRows(g: Host, who: 'smith' | 'carpenter', body: HTMLElement, redraw
 }
 export function smithShop(g: Host) {
   const S = g.S;
-  live('鐵匠鋪', (body, redraw) => {
+  live('⚒ 鐵匠鋪', (body, redraw) => {
     if (!smithOpen(S)) {
       const q = SMITH_Q[S.smithQ], it = q.mat || q.ore!;
       body.append(h('h3', {}, '鐵英姊的委託（' + (S.smithQ + 1) + '／3）'), h('p', {}, '「' + q.ask + '」'),
@@ -206,9 +222,13 @@ export function smithShop(g: Host) {
 }
 export function carpenterShop(g: Host) {
   const S = g.S;
-  live('公輸木匠鋪', (body, redraw) => {
+  live('🪚 公輸木匠鋪', (body, redraw) => {
     const c = houseCost(S), H = HOUSES[S.houseLv];
+    const tab = shopTabs('carpenter', [['build', '🏠 房子・設施'], ['tool', '🔧 工具'], ['decor', '🏮 家具']], body, redraw);
     haggleRow(g, 'carpenter', false, () => carpenterShop(g), body);
+    if (tab === 'tool') toolRows(g, 'carpenter', body, redraw);
+    if (tab === 'decor') decorRows(g, 'carpenter', body, redraw);
+    if (tab !== 'build') return;
     body.append(h('h3', {}, '房子：' + H.name + '（' + S.houseLv + '／5 級）'), h('p', { class: 'pr' }, H.desc));
     if (S.upgradeDay) body.append(h('p', {}, '🏗 工匠正在蓋，明天早上就好。'));
     else if (c) {
@@ -217,13 +237,11 @@ export function carpenterShop(g: Host) {
         btn('請她蓋', () => { const e = orderHouse(S); if (e) { toast(e); return; } g.rebuild(); banner('🏠 公輸妍帶著工匠一口氣蓋好了！擴建成' + HOUSES[S.houseLv].name + '。' + HOUSES[S.houseLv].desc); g.updateHud(); g.save(); redraw(); })));
     }
     facilityRows(g, body, redraw);
-    toolRows(g, 'carpenter', body, redraw);
-    decorRows(g, 'carpenter', body, redraw);
   }, [{ text: '和公輸妍聊天', onClick: () => { setTimeout(() => g.talkTo('carpenter'), 0); } }]);
 }
 export function mayorOffice(g: Host) {
   const S = g.S;
-  live('鎮長府', (body, redraw) => {
+  live('🏛 鎮長府', (body, redraw) => {
     body.append(h('p', {}, S.debt > 0 ? '還欠鎮長府 ' + moneyText(S.debt) + (S.story.credit ? '（安家錢 1 萬，加上開第一家店時賒的鋪面錢 ' + moneyText(S.story.credit) + '，扣掉已經還的）' : '（安家錢）') + '。手上有 ' + moneyText(S.money) + '。不收利息、不限期限。' : '鎮長府的帳已經還清了。'));
     /* 她 12-17：「能還多少還多少」一按把身上的錢全吸光很坑 → 改成只還按鈕上寫的數目，還清要錢夠才出現 */
     const repay = (n: number) => { if (S.money < n) { toast('手上的錢不夠 ' + moneyText(n)); return; } const p = payDebt(S, n); toast('還了 ' + moneyText(p) + (S.debt > 0 ? '，還欠 ' + moneyText(S.debt) : '，全部還清了！')); g.updateHud(); g.afterRepay(); redraw(); };
@@ -235,7 +253,7 @@ export function mayorOffice(g: Host) {
 
 /* ---------- 家裡：床、灶台、匾額（擴建說明） ---------- */
 export function bed(g: Host) {
-  sheet('床', '要睡了嗎？睡覺會到明天早上、自動存檔。', [
+  sheet('🛏 床', '要睡了嗎？睡覺會到明天早上、自動存檔。', [
     { text: '睡覺（到明天）', cls: 'main', onClick: () => { setTimeout(() => g.sleep(false), 0); } },
     { text: '存檔', onClick: () => { g.save(false); } },
     { text: '還不睏', cls: 'ghost' }
@@ -255,7 +273,7 @@ const dishCat = (k: string) => DISH_CAT.find(([, , f]) => f(k, HOME_DISHES[k].ne
 let kitchenTab = '';
 export function kitchen(g: Host) {
   const S = g.S;
-  live('灶台', (body, redraw) => {
+  live('🍳 灶台', (body, redraw) => {
     const keys = Object.keys(HOME_DISHES), can = keys.filter((k) => canMake(S, HOME_DISHES[k].need));
     const cats = DISH_CAT.map(([n, ic]) => [n, ic] as [string, string]).reverse();
     const tab = kitchenTab && (kitchenTab === 'can' || cats.some(([n]) => n === kitchenTab)) ? kitchenTab : 'can';
@@ -281,7 +299,7 @@ export function plaque(g: Host) {
 }
 export function nest(g: Host) {
   const S = g.S;
-  live('雞窩', (body, redraw) => {
+  live('🥚 雞窩', (body, redraw) => {
     const all = nestEggs(S);
     body.append(h('p', {}, '雞窩裡有' + nestText(S) + '（' + all + '／' + nestMax(S) + '）。' + (all >= nestMax(S) ? '滿了，不會再多下了！' : '')),
       h('p', { class: 'pr' }, '吃飽的大雞、鴨每天各下 1 顆蛋到雞窩（雞沒餵也有三成機會，鴨要吃飽才下），滿 ' + nestMax(S) + ' 顆就停（雞舍擴建會變大）。'),
@@ -307,7 +325,7 @@ const bagGroup = (k: string) => BAG_GROUP.find(([, , f]) => f(k))![0];
 let bagTab = 'all';
 export function bag(g: Host) {
   const S = g.S;
-  live('背簍', (body, redraw) => {
+  live('🎒 背簍', (body, redraw) => {
     const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
     body.append(h('p', { class: 'pr' }, '體力 ' + S.energy + '／' + maxEnergy(S) + '・水壺 ' + S.water + '／' + canMax(S) + '・' + moneyText(S.money)));
     if (!keys.length) { body.append(h('p', {}, '空空的。')); return; }
@@ -326,7 +344,7 @@ export function bag(g: Host) {
         const btns = [
           ...(canEat ? [{ text: '吃（體力 +' + GOODS[k].stam + '）', cls: 'main', onClick: () => { const m = eat(S, k); if (m) toast(m); g.updateHud(); g.save(); setTimeout(() => bag(g), 0); } }] : []),
           ...(canTag ? [{ text: S.forSale[k] ? '改成自己留著（掌櫃不拿）' : '🏷 給掌櫃賣', onClick: () => { if (S.forSale[k]) delete S.forSale[k]; else S.forSale[k] = 1; g.save(); setTimeout(() => bag(g), 0); } }] : []),
-          { text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => bag(g), 0); } }
+          { text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(() => bag(g), 0); } }
         ];
         sheet(itemName(k) + ' ×' + S.bag[k], h('div', {}, icon(k), h('p', { class: 'pr' }, (GOODS[k]?.sell ? '賣價約 ' + sellPrice(S, k) + ' 文' : '') + (canTag ? (S.forSale[k] ? '\n現在：🏷 給掌櫃賣' : '\n現在：自己留著') : '') + shopsFor(S, k))), btns);
       };
@@ -349,7 +367,7 @@ export function skills(g: Host, tab: 'skill' | 'tool' = 'skill') {
       h('pre', { class: 'pr' }, list.map(([n, t]) => (Number(n) <= lv ? '✓ ' : '　') + n + ' 級：' + t).join('\n'))));
   }
   else for (const k of Object.keys(TOOLS) as ToolId[]) { const lv = toolLv(S, k); body.append(lv ? qrow(TOOLS[k].ic + ' ' + TOOL_TIER[lv] + TOOLS[k].name, '', toolEffect(k, lv)) : row(TOOLS[k].ic + ' ' + TOOLS[k].name, '還沒有')); }
-  sheet('技能・工具', body, [{ text: '關閉', cls: 'ghost' }]);
+  sheet('📈 技能・工具', body, [{ text: '關閉', cls: 'ghost' }]);
 }
 
 /* ---------- 後期放置：出貨箱、收集箱、飼料槽、木匠鋪設施 ---------- */
@@ -376,7 +394,7 @@ export function collectPanel(g: Host) {
 }
 export function troughPanel(g: Host, home: PenId) {
   const S = g.S, leaf = home === 'silkroom';
-  live(({ coop: '雞舍', barn: '大穀倉', silkroom: '蠶房' })[home] + '飼料槽', (body, redraw) => {
+  live('🌾 ' + ({ coop: '雞舍', barn: '大穀倉', silkroom: '蠶房' })[home] + '飼料槽', (body, redraw) => {
     const put = (n: number) => { const q = leaf ? leafPut(S, n) : siloPut(S, n); toast(q ? '存了 ' + q + ' 份' : ((leaf ? (S.leafSilo || 0) >= LEAF_MAX : S.silo >= SILO_MAX) ? '倉滿了' : '背簍沒有' + (leaf ? '桑葉' : '草料'))); g.save(); redraw(); };
     if (leaf) body.append(qhead('🍃 桑葉 ' + (S.leafSilo || 0) + '／' + LEAF_MAX + ' 片', '每晚自動餵還沒吃的蠶。背簍有 ' + (S.bag.mulberry_leaf || 0) + ' 片桑葉。草料倉有 ' + S.silo + ' 份（給雞鴨牛羊豬）。'));
     else body.append(qhead('🌾 草料倉 ' + S.silo + '／' + SILO_MAX + ' 份', '每晚自動餵還沒吃的動物（雞舍、大穀倉共用一個倉；蠶房的蠶另外吃桑葉）。背簍有 ' + (S.bag.grass || 0) + ' 份草料。'));
@@ -387,11 +405,13 @@ export function troughPanel(g: Host, home: PenId) {
 export function facilityRows(g: Host, body: HTMLElement, redraw: () => void) {
   const S = g.S;
   body.append(h('h3', {}, '農場設施'));
-  for (const k of Object.keys(FACILITIES)) {
+  /* 12-18 整理：能蓋的排前面；要先蓋別的才能蓋的排後面；蓋好的收成最下面一行（點開看） */
+  const keys = Object.keys(FACILITIES), done = keys.filter((k) => built(S, k)), locked = keys.filter((k) => !built(S, k) && FACILITIES[k].need && !built(S, FACILITIES[k].need!));
+  for (const k of [...keys.filter((k) => !done.includes(k) && !locked.includes(k)), ...locked]) {
     const F = FACILITIES[k];
-    if (built(S, k)) { body.append(qrow(F.ic + ' ' + F.name + '（蓋好了）', '', F.desc)); continue; }
-    if (F.need && !built(S, F.need)) { body.append(qrow(F.ic + ' ' + F.name, '', '先蓋好「' + FACILITIES[F.need].name + '」才能蓋。' + F.desc)); continue; }
+    if (locked.includes(k)) { body.append(qrow(F.ic + ' ' + F.name, '先蓋好「' + FACILITIES[F.need!].name + '」', F.desc)); continue; }
     body.append(qrow(F.ic + ' ' + F.name, '木料 ' + (S.bag.wood || 0) + '／' + F.wood + '・石料 ' + (S.bag.stone || 0) + '／' + F.stone + (F.ore ? '・' + GOODS[F.ore].name + ' ' + (S.bag[F.ore] || 0) + '／' + F.oreN : '') + '・' + moneyText(F.money), F.desc,
       btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' ? '酒窖擴建好了，現在有 12 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
   }
+  if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經蓋好的（' + done.length + '）'), h('p', { class: 'pr' }, done.map((k) => FACILITIES[k].ic + ' ' + FACILITIES[k].name).join('、'))));
 }

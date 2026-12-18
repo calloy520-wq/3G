@@ -78,7 +78,7 @@ await page.evaluate(() => window.__farm.tapTile(3, 4)); await page.waitForFuncti
 ok(true, '點家門口走進屋裡');
 await page.waitForTimeout(300); await shot('05-house');
 await tapTile(1, 1); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
-ok(await page.locator('#sheet h2').textContent() === '床', '點床跳出睡覺選單');
+ok(await page.locator('#sheet h2').textContent() === '🛏 床', '點床跳出睡覺選單');
 await page.getByRole('button', { name: '睡覺（到明天）' }).click();
 await page.waitForFunction(() => window.__farm.S.day === 2);
 ok(await G(() => window.__farm.S.energy === 100 && window.__farm.S.minutes === 360), '睡覺換到第 2 天早上，體力回滿');
@@ -113,9 +113,9 @@ await shot('08-shop');
 const money0 = await G(() => window.__farm.S.money);
 await page.locator('#sheet .item').filter({ hasText: '青菜種子' }).getByText('買 5').click();
 ok(await G(() => window.__farm.S.money) === money0 - 100, '買 5 包青菜種子扣 100 文');
-await page.getByRole('button', { name: '全部賣掉' }).click();
+await page.getByRole('button', { name: '💰 收購' }).click(); await page.getByRole('button', { name: '全部賣掉' }).click();
 const m1 = await G(() => window.__farm.S.money); ok(m1 === money0 - 100 + 30 * 45, '30 顆青菜全賣 +1350 文（' + (m1 - money0 + 100) + '）');
-await page.getByRole('button', { name: '離開' }).click();
+await page.getByRole('button', { name: '關閉', exact: true }).click();
 await page.evaluate(() => { window.__farm.S.story.step = 3; window.__farm.openBuilding('mayor'); });   /* 第一章打完、輪到還 3 貫 */
 await page.waitForSelector('#sheet:not([hidden])');
 await G(() => { window.__farm.S.money = Math.max(window.__farm.S.money, 5000); }); await page.evaluate(() => window.__farm.openBuilding('mayor')); await page.getByRole('button', { name: '還 5 貫' }).click();
@@ -130,7 +130,7 @@ await page.evaluate(() => window.__farm.openBuilding('smith')); await page.waitF
 for (let i = 0; i < 3; i++) { await page.locator('#sheet button', { hasText: '交給鐵英姊' }).click(); await page.waitForTimeout(150); }
 ok(await G(() => window.__farm.S.smithQ === 3 && window.__farm.S.tools.pick >= 1), '鐵匠三個委託做完，爐子重新開了');
 await shot('10-smith');
-await page.getByRole('button', { name: '離開' }).click();
+await page.getByRole('button', { name: '關閉', exact: true }).click();
 await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 57, y: 21, name: '農場' }); });
 await page.evaluate(() => window.__farm.tapTile(59, 21)); await page.waitForFunction(() => window.__farm.S.map === 'hill', null, { timeout: 15000 });
 ok(true, '從農場東邊走到後山');
@@ -177,7 +177,7 @@ ok((await page.locator('#sheet .mk-done').textContent()).includes('2 份荷包�
 await page.getByRole('button', { name: '好' }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('灶台'));
 ok(await G(() => window.__farm.S.bag.h_fegg === 2), '灶台做了 2 份荷包蛋');
 await shot('14-kitchen');
-await page.getByRole('button', { name: '離開' }).click();
+await page.getByRole('button', { name: '關閉', exact: true }).click();
 const dm0 = await G(() => { const f = window.__farm; f.S.money = Math.max(f.S.money, 2000); f.S.npc.ranch = { ...(f.S.npc.ranch || {}), met: true, aff: 10, talkDay: 0, giftDay: 0, seen: [] }; return f.S.money; });
 await page.evaluate(() => window.__farm.tapTile(5, 1)); await page.waitForSelector('#sheet:not([hidden])', { timeout: 15000 });
 await page.getByRole('button', { name: /研究台/ }).click(); await page.waitForFunction(() => document.querySelector('#sheet h2').textContent.includes('穿越者筆記'));
@@ -305,8 +305,8 @@ await page.click('#b-menu'); await page.locator('#sheet .tile', { hasText: '回�
 await page.waitForTimeout(500);
 ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#sheet').hidden && window.__farm.S.minutes >= 19 * 60), '天黑後選單「回家」回到屋裡、沒有自動睡');
 const bedOpen = async () => { await G(() => window.__farm.goHome()); const b = await G(() => { const H = window.__farm.maps.house, i = H.tiles.indexOf('B'); return { x: i % H.w, y: Math.floor(i / H.w) }; }); await tapTile(b.x, b.y); };
-await bedOpen(); await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '床', null, { timeout: 5000 }).catch(() => {});
-ok(await G(() => document.querySelector('#sheet h2')?.textContent === '床'), '回家後自己點床才打開床');
+await bedOpen(); await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '🛏 床', null, { timeout: 5000 }).catch(() => {});
+ok(await G(() => document.querySelector('#sheet h2')?.textContent === '🛏 床'), '回家後自己點床才打開床');
 await closeAll();
 /* 成人模式 12-18 拿掉：舊裝置留著 adult:true 也不會有「共度良宵」 */
 await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 100, married: true }; localStorage.setItem('3g-farm-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('3g-farm-settings') || '{}'), adult: true })); });

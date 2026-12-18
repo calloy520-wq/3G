@@ -48,7 +48,7 @@ import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
 import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
-import { autoFish, cancelFishing, fishing, justFished, setAutoFish, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
+import { cancelFishing, fishing, justFished, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
 import { legendFx } from './scenes/legendfx';
@@ -596,7 +596,7 @@ export class Game implements SideHost {
     };
     const body = h('div', {}, h('h3', {}, '🌱 這季能種'), now.length ? h('div', { class: 'grid' }, ...now.map((c) => cell(c, true))) : h('p', { class: 'pr' }, '背簍裡沒有這季能種的種子，去青禾種子鋪買。'));
     if (later.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '❄ 不是這季的（先收著，' + later.length + ' 種）'), h('div', { class: 'grid' }, ...later.map((c) => cell(c, false)))));
-    sheet('選種子', body, [{ text: '關閉', cls: 'ghost' }]);
+    sheet('🌱 選種子', body, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 一鍵農事：小人自己一格一格走過去收成、播種、澆水（她 12-15：不要瞬間完成；12-17：翻好的空田也播種）；再按一次或點地圖就停 */
   job: { done: number; harvested: number; sown: number; watered: number; refills: number; helped?: number } | null = null;
@@ -676,20 +676,20 @@ export class Game implements SideHost {
   showMenu() {
     const later = (f: () => void) => () => { closeSheet(); setTimeout(f, 0); };
     const tile = (ic: string, name: string, on: () => void, sub = '') => { const b = h('button', { class: 'tile' }, h('span', { class: 'ti' }, ic), ' ' + name, ...(sub ? [h('small', {}, sub)] : [])); b.onclick = on; return b; };
+    /* 12-18 整理：常用（移動、信箱、任務、人、布置）排前面，查資料的（技能、合成書、回憶錄、節慶）排後面；釣魚自動／手動移到設定 */
     const main = h('div', { class: 'tiles' },
+      tile('🧭', '前往', later(() => this.travelMenu()), '鎮上・地圖・後山・海邊・礦坑'),
+      ...(this.S.map === 'house' ? [] : [tile('🏠', '回家', later(() => this.goHome()), this.S.minutes >= 18 * 60 ? '回到屋裡床邊' : '直接回到家門口')]),
       tile('📮', '信箱', later(() => this.mailbox()), unread(this.S) ? '有 ' + unread(this.S) + ' 封新信' : ''),
-      tile('📒', '任務簿', later(() => T.questBook(this))),
-      tile('💞', '家人與同伴', later(() => familyPanel(this, () => this.showMenu()))),
-      tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
-      tile('📈', '技能・工具', later(() => P.skills(this))),
-      tile('🧰', '合成書', later(() => T.craftBook(this))),
-      tile('🏮', '節慶', later(() => openFestival(this))),
+      tile('📒', '任務簿', later(() => T.questBook(this)), '主線・委託・心願'),
+      tile('💞', '家人與同伴', later(() => familyPanel(this, () => this.showMenu())), '大家在哪・傳送'),
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
-      ...(this.S.map === 'house' ? [] : [tile('🏠', '回家', later(() => this.goHome()), this.S.minutes >= 18 * 60 ? '回到屋裡床邊' : '直接回到家門口')]),
-      tile('🧭', '前往', later(() => this.travelMenu()), '鎮上・地圖・後山・海邊・礦坑'),
       ...(this.S.loan || this.S.venture || npc(this.S, 'qianmom').met ? [tile('💰', '錢家投資', later(() => T.loanPanel(this)), this.S.venture?.back != null ? '她跑商回來了！' : '交錢給錢金鈴跑商')] : []),
-      tile('🎣', '釣魚：' + (autoFish() ? '自動' : '手動'), () => { setAutoFish(!autoFish()); toast(autoFish() ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); closeSheet(); }, '點一下切換'));
+      tile('📈', '技能・工具', later(() => P.skills(this))),
+      tile('🧰', '合成書', later(() => T.craftBook(this))),
+      tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
+      tile('🏮', '節慶', later(() => openFestival(this)), '日子與玩法'));
     const sys = (name: string, on: () => void) => { const b = h('button', { class: 'ghost' }, name); b.onclick = on; return b; };
     const foot = h('div', { class: 'sysrow' },
       sys('存檔', () => { this.save(false); closeSheet(); }),
@@ -697,7 +697,7 @@ export class Game implements SideHost {
       sys('⚙ 設定', later(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }, () => this.save()))),
       sys('匯出備份', later(() => this.exportBackup())),
       sys('回標題畫面', () => { closeSheet(); this.save().then(() => { this.stop(); this.onQuit(); }); }));
-    sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '繼續玩', cls: 'ghost' }]);
+    sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 礦坑：從後山洞口進去；到過第 5 層以上可以搭升降籃直接下去 */
   mailbox() {
@@ -774,7 +774,7 @@ export class Game implements SideHost {
       ...(S.map !== 'beach' ? [{ text: '🌊 去海邊', onClick: go({ to: 'beach', x: 1, y: 11, name: '海邊' }) }] : []),
       ...(S.builds.orchard ? [{ text: '🍇 果園・酒窖', onClick: go({ to: 'farm', x: 24, y: 34, name: '果園' }) }] : []),
       ...(this.maps.hill ? [{ text: '⛏ 礦坑入口', onClick: () => { this.stopJob(''); setTimeout(() => this.mineGate(), 0); } }] : []),
-      { text: '不去了', cls: 'ghost' }
+      { text: '關閉', cls: 'ghost' }
     ];
     sheet('🧭 前往', '想去哪裡？一按就到。', opts);
   }
@@ -1195,7 +1195,7 @@ export class Game implements SideHost {
       };
       box.appendChild(el);
     }
-    sheet('送什麼給' + castOf(id).name + '？', box, [{ text: '算了', cls: 'ghost' }]);
+    sheet('送什麼給' + castOf(id).name + '？', box, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 聊完：好感變了可能冒出新心願 */
   afterTalk() { const f = sideScan(this.S); if (f.length) banner('🌸 新心願：' + f.map((k) => castOf(k.split('_')[0]).name + '「' + SIDE_Q[k].name + '」').join('、') + '（選單 → 任務簿）'); }

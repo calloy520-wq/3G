@@ -4,6 +4,7 @@ import { spouses } from '../core/bonds';
 import type { GameState } from '../core/state';
 import { h, sheet, sheetOpen, toast } from '../ui/ui';
 import { talking } from '../ui/dialog';
+import { autoFish, setAutoFish } from './fishing';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
 export interface Settings { lowq: boolean; tips: boolean; allf?: boolean; }
@@ -16,9 +17,17 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
   const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange, persist); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
   sheet('⚙ 設定', h('div', {},
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
+    fishRow(onChange, persist),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
     allfRow(s, onChange, persist)
-  ), [{ text: '好', cls: 'main' }]);
+  ), [{ text: '關閉', cls: 'ghost' }]);
+}
+
+/* 釣魚自動／手動（12-18 從選單搬進設定）：存在這台裝置 */
+function fishRow(onChange: () => void, persist: () => Promise<unknown>) {
+  const on = autoFish(), b = h('button', on ? { class: 'main' } : {}, on ? '自動' : '手動');
+  b.onclick = () => { setAutoFish(!on); toast(!on ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); settingsPanel(onChange, persist); };
+  return h('div', { class: 'row3' }, h('span', {}, '釣魚方式', h('br'), h('small', {}, '自動：魚上鉤自己拉；手動：自己拉竿，稀有魚比較容易上鉤')), h('span', { class: 'row2' }, b));
 }
 
 /* 全女版（她 12-17）：20 位角色換回原本的女生版（名字、台詞、立繪、Q 版、CP 照舊）。只存在這台裝置；切換會先存檔再重新整理 */
@@ -62,14 +71,19 @@ export function helpPanel() {
     ['💰 賺錢', '作物賣給青禾種子鋪、魚和料理賣給醉月酒館、礦石賣給鐵匠鋪、蟲和魚黑街收得更貴。存夠錢到鎮長府還安家錢，主線就會往下走。'],
     ['🏪 開店', '鎮上掛「待售」的鋪面可以買下來開店，上架的貨每天早上自己賣掉；同伴可以當掌櫃。有掌櫃的店，會自己從背簍拿標了「🏷 給掌櫃賣」的貨上架。'],
     ['🏺 古物', '後山礦坑挖鬆土、敲石頭、開寶箱，偶爾會挖到古物（越深越值錢，第 5 層有古劍、青銅鼎、錯金虎符）。鎮上廣場古董攤白天當場收；擺自己開的珍寶閣能賣到約 2 倍以上，但每天只有零星識貨的客人。'],
+    ['🍇 果園與酒', '到公輸木匠鋪開墾果園（農場東南），種果樹苗（青禾種子鋪、西域旅商買）。當季每天結果、不當季兩天一顆；蓋溫室、上果樹肥、旁邊 4 格內擺蜂箱都能讓它每天結。果子放進酒窖酒桶慢慢釀成酒。'],
+    ['🐪 西域旅商', '第 8 天起每 5 天來廣場待兩天：賣葡萄藤苗、洋酒、胡椒，也高價收酒。'],
+    ['💰 錢家投資', '認識錢金鈴以後，選單「錢家投資」把錢交給她跑商：不會賠，最差也拿回 1.05 倍，運氣好賺更多。'],
     ['📦 出貨箱', '農場往鎮上的路口旁。東西放進去，隔天早上照收購價換成錢。'],
     ['🐔 動物', '牧歌商行買動物；雞、鴨住雞舍（到公輸木匠鋪可以擴建，8→12→16 隻，屋裡也變大）。牛、羊、豬住大穀倉，裡面分牛欄、羊欄、豬欄（羊欄、豬欄要先到公輸木匠鋪蓋，大穀倉也能在那裡擴建，每欄 4→6→8 隻）。蠶住家和雞舍中間的蠶房、吃桑葉（後山桑樹採，或牧歌商行買）。飼料槽放草料（蠶放桑葉），吃飽的動物隔天就有產物，雞蛋鴨蛋下在雞窩。公輸木匠鋪可以蓋「大草料倉＋自動飼料槽」（每晚自動餵）和「產物收集箱」（產物自動收好）。'],
     ['🎣 野外', '河邊、海邊點水面釣魚；看到蟲用網子撲；後山有礦脈、藥草、採集點。'],
     ['💞 人', '每天跟大家聊天、送禮。好感 30 能牽手、40 能邀請當同伴（會來農場幫忙），好感 100、條件達成、帶著同心結就能求婚。每個人都有兩個小心願。'],
     ['🏮 節慶', '新春、元宵、端午、七夕、中秋、臘八、除夕，當天廣場中間有節慶攤。'],
+    ['🧭 移動', '選單「前往」一按就到鎮上、後山、海邊、果園、礦坑；「鎮上地圖」點店直接到門口。「回家」白天到家門口，晚上 6 點後直接到床邊。'],
     ['📔 存檔', '睡覺會自動存檔，平常每分鐘也會存。選單「匯出備份」可以存成檔案，換手機也能讀回來。']
   ];
-  sheet('❓ 玩法說明', h('div', {}, ...L.map(([t, d]) => h('p', {}, h('b', {}, t), h('br'), h('span', { class: 'pr' }, d)))), [{ text: '知道了', cls: 'main' }]);
+  /* 12-18 整理：一大串字改成點開來看 */
+  sheet('❓ 玩法說明', h('div', {}, h('p', { class: 'pr' }, '點標題看說明。'), ...L.map(([t, d]) => h('details', { class: 'fold' }, h('summary', {}, t), h('p', { class: 'pr' }, d)))), [{ text: '關閉', cls: 'ghost' }]);
 }
 
 /* ---------- 返回鍵防誤觸：手機按返回先問一聲 ---------- */
