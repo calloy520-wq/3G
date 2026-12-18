@@ -108,6 +108,7 @@ export class Game implements SideHost {
     this.S = S; this.slot = slot; this.onQuit = onQuit;
     this.maps = this.buildMaps();
     if (!this.maps[S.map]) S.map = 'farm';
+    if (S.map === 'hill' && !this.walkable(S.x, S.y)) { S.x = 1; S.y = 12; }   /* 12-18 後山瀑布搬家：舊存檔站在現在的潭或岩壁上，移回入口 */
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
