@@ -669,8 +669,9 @@ export class Game implements SideHost {
   /* 狀態一變（種田、買賣、吃東西…）3 秒後存一次（試玩 12-15：手機直接滑掉，最後一分鐘會沒存到） */
   soonSave = 0;
   saveSoon() { clearTimeout(this.soonSave); this.soonSave = window.setTimeout(() => { if (this.running) this.save(); }, 3000); }
-  updateHud() {
-    this.saveSoon();
+  /* fromFrame：每一格畫面都會呼叫，不能每次都重排「3 秒後存檔」（12-18 抓到：每格都重設計時，3 秒存檔永遠不會發生） */
+  updateHud(fromFrame = false) {
+    if (!fromFrame) this.saveSoon();
     const S = this.S, w = weatherOf(S.day);
     const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
@@ -977,7 +978,7 @@ export class Game implements SideHost {
     ctx.fillStyle = this.M.outdoor ? '#2d3a26' : '#2a1d12'; ctx.fillRect(0, 0, this.vw, this.vh);
     drawWorld(ctx, this.S, this.M, this.view(), this.A, now, this.people(), this.scene());
     if (this.M.outdoor && this.M.id !== 'mine') drawSky(ctx, this.S, this.vw, this.vh, now);
-    this.updateHud();
+    this.updateHud(true);
     this.raf = requestAnimationFrame(this.frame);
   };
   step(dt: number) {

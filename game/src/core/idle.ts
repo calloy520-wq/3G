@@ -2,6 +2,7 @@
 import { ANIMALS, FOOD_OF } from '../data/nature';
 import { GOODS } from '../data/goods';
 import { addItem } from './farm';
+import { prodOf } from './animals';
 import { sellPrice } from './shop';
 import { fits, shopCap, stockCount } from './business';
 import { addStat } from './skills';
@@ -110,7 +111,7 @@ export function feederNight(S: GameState): string[] {
 export function collectMorning(S: GameState): string[] {
   if (!built(S, 'collector')) return [];
   let n = 0;
-  for (const a of S.animals) if (a.ready) { const p = ANIMALS[a.kind].product; S.collect[p] = (S.collect[p] || 0) + 1; a.ready = false; n++; addStat(S, 'animalGoods'); }
+  for (const a of S.animals) if (a.ready) { const p = prodOf(a); S.collect[p] = (S.collect[p] || 0) + 1; a.ready = false; n++; addStat(S, 'animalGoods'); }
   if (S.nest) { S.collect.egg = (S.collect.egg || 0) + S.nest; n += S.nest; S.nest = 0; }
   if (S.duckNest) { S.collect.duck_egg = (S.collect.duck_egg || 0) + S.duckNest; n += S.duckNest; S.duckNest = 0; }
   return n ? ['📥 收集箱收了 ' + n + ' 份產物，到牧場門口拿。'] : [];

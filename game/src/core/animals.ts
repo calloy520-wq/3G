@@ -27,6 +27,8 @@ export const barnLv = (S: GameState) => (S.builds?.barn3 ? 3 : S.builds?.barn2 ?
 /* 雞舍等級（木匠鋪升級 coop2、coop3）與住得下幾隻；舊存檔沒蓋過就是 1 級 8 隻，跟以前一樣 */
 export const coopLv = (S: GameState) => (S.builds?.coop3 ? 3 : S.builds?.coop2 ? 2 : 1);
 export const coopCap = (S: GameState) => COOP_CAP[coopLv(S)];
+/* 雞窩最多放幾顆蛋：跟著雞舍擴建變大（12、16、20），不然 16 隻雞每天收也會少 4 顆 */
+export const nestMax = (S: GameState) => NEST_MAX + coopCap(S) - COOP_CAP[1];
 export const isBarnKind = (k: string) => k === 'cow' || k === 'sheep' || k === 'pig';
 /* 這種動物最多養幾隻、現在養幾隻：大穀倉每一欄分開算，其他看整間 */
 export const kindCap = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? BARN_CAP[barnLv(S)] : ANIMALS[k].home === 'coop' ? coopCap(S) : HOME_CAP[ANIMALS[k].home]);
@@ -78,11 +80,13 @@ export function takeDucks(S: GameState): string {
   addItem(S, 'duck_fat', list.length);
   return list.length + ' 隻胖鴨收回背簍了：可以拿去賣、送人，或再放回雞舍';
 }
+/* 收產物拿到什麼：豬有時拱出松露（手收、收集箱自動收都一樣） */
+export const prodOf = (a: Animal, roll = Math.random()) => (a.kind === 'pig' && roll < 0.08 ? 'truffle' : ANIMALS[a.kind].product);
 /* 摸摸、收產物：回傳要顯示的話 */
 export function touchAnimal(S: GameState, a: Animal): string {
   const d = ANIMALS[a.kind];
   if (a.ready) {
-    const prod = a.kind === 'pig' && Math.random() < 0.08 ? 'truffle' : d.product;
+    const prod = prodOf(a);
     a.ready = false; addItem(S, prod, 1); addStat(S, 'animalGoods');
     return a.kind === 'pig' ? '🐷 ' + a.name + '拱出了' + GOODS[prod].name + '！' : '收到' + GOODS[prod].name + '！';
   }
@@ -150,14 +154,14 @@ export function animalsMorning(S: GameState): string[] {
     a.fed = false; a.petted = false;
     if (a.ready) { products++; const nm = GOODS[d.product].name; if (!prods.includes(nm)) prods.push(nm); }
   }
-  const dn = S.duckNest || 0, full = S.nest + dn + laid + dlaid > NEST_MAX;
-  const room = Math.max(0, NEST_MAX - S.nest - dn), addC = Math.min(laid, room), addD = Math.min(dlaid, room - addC);
+  const dn = S.duckNest || 0, full = S.nest + dn + laid + dlaid > nestMax(S);
+  const room = Math.max(0, nestMax(S) - S.nest - dn), addC = Math.min(laid, room), addD = Math.min(dlaid, room - addC);
   S.nest += addC; S.duckNest = dn + addD;
   S.hatch = S.hatch.map((d) => d - 1);
   for (const d of S.hatch) if (d <= 0) { S.animals.push(newAnimal('chicken', '小雞' + (S.animals.filter((x) => x.kind === 'chicken').length + 1), CHICK_DAYS)); hatched++; }
   S.hatch = S.hatch.filter((d) => d > 0);
   if (products) lines.push('🐾 動物有 ' + products + ' 份產物可以收：' + prods.join('、') + '。');
-  if (S.nest || S.duckNest) lines.push('🥚 雞窩有 ' + nestText(S) + '（' + (S.nest + (S.duckNest || 0)) + '／' + NEST_MAX + '）' + (full ? '，滿了，快去收！' : '，到雞舍點雞窩收') + '。');
+  if (S.nest || S.duckNest) lines.push('🥚 雞窩有 ' + nestText(S) + '（' + (S.nest + (S.duckNest || 0)) + '／' + nestMax(S) + '）' + (full ? '，滿了，快去收！' : '，到雞舍點雞窩收') + '。');
   if (hatched) lines.push('🐣 孵出了 ' + hatched + ' 隻小雞！記得餵牠們長大。');
   if (grown.length) lines.push('🐔 ' + grown.join('、') + ' 長成大雞了，開始會下蛋！');
   return lines;

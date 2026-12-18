@@ -11,7 +11,7 @@ import { addStat } from './skills';
 import type { DebrisKind, GameState } from './state';
 import type { MapData } from '../world/types';
 
-export interface MineState { floor: number; best: number; day: number; deb: Record<number, DebrisKind>; ladder: number; open: boolean; chest: number; got: boolean; dirt?: Record<number, 1>; }
+export interface MineState { floor: number; best: number; day: number; deb: Record<number, DebrisKind>; ladder: number; open: boolean; chest: number; got: boolean; dirt?: Record<number, 1>; opened?: { day: number; floors: number[] }; }
 export const MW = 18, MH = 14, MINE_MAX = 30;
 export const MINE_ENTRY = { x: 1, y: 2 };
 
@@ -39,7 +39,10 @@ export function enterFloor(S: GameState, floor: number, M: MapData) {
   const empty = free.filter((k) => !deb[k] && !dirt[k]);
   const chest = empty.length ? empty[Math.floor(r() * empty.length)] : -1;
   const best = Math.max(S.mine?.best || 0, floor);
-  S.mine = { floor, best, day: S.day, deb, ladder, open: !deb[ladder] && !dirt[ladder], chest, got: false, dirt };
+  /* 寶箱一天每層只開一次：出去再進來（或坐升降籃回來）同一層的寶箱還是空的，不然可以一直進出刷錢 */
+  const opened = S.mine?.opened?.day === S.day ? S.mine.opened : { day: S.day, floors: [] };
+  if (S.mine?.got && S.mine.day === S.day && !opened.floors.includes(S.mine.floor)) opened.floors.push(S.mine.floor);
+  S.mine = { floor, best, day: S.day, deb, ladder, open: !deb[ladder] && !dirt[ladder], chest, got: opened.floors.includes(floor), dirt, opened };
 }
 export const lifts = (S: GameState) => { const out = [1]; for (let f = 5; f <= Math.min(MINE_MAX, S.mine?.best || 0); f += 5) out.push(f); return out; };
 
@@ -96,6 +99,7 @@ export function digDirt(S: GameState, k: number, roll = Math.random(), through =
 export function openChest(S: GameState): string {
   const m = S.mine; if (!m || m.got) return '';
   m.got = true;
+  if (m.opened?.day === S.day) m.opened.floors.push(m.floor); else m.opened = { day: S.day, floors: [m.floor] };
   const r = rng(m.floor * 53 + S.day), cash = 60 * m.floor + Math.floor(r() * 100);
   const pool = m.floor >= 20 ? ['ore_jade', 'coral', 'ginseng', 'k_jade'] : m.floor >= 10 ? ['ore_jade', 'ginseng', 'truffle', 'silk'] : ['ore_iron', 'honey', 'herb', 'resin'];
   const it = pool[Math.floor(r() * pool.length)];

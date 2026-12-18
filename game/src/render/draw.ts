@@ -177,13 +177,19 @@ function sign(ctx: Ctx, x: number, y: number) {
 }
 
 /* 路標牌：牌子上方一直顯示方向和店名 */
-function postBoard(ctx: Ctx, x: number, y: number, lines: string[]) {
+/* 12-18：牌子畫在房子、樹的上面（不會被蓋掉一半），左右不超出畫面（手機窄螢幕字會被切掉）；人走到牌子後面時牌子變淡 */
+function postBoard(ctx: Ctx, x: number, y: number, lines: string[], V: View, A: Actor) {
   ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 17 + 8, cx = x * TS + TS / 2, top = y * TS - h + 6;
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 17 + 8, top = y * TS - h + 6;
+  let cx = x * TS + TS / 2;
+  if (w + 8 < V.w) cx = Math.min(Math.max(cx, V.cx + w / 2 + 4), V.cx + V.w - w / 2 - 4);
+  const pxc = A.fx * TS + TS / 2, pyb = A.fy * TS + TS;
+  ctx.save();
+  if (pxc > cx - w / 2 - TS / 2 && pxc < cx + w / 2 + TS / 2 && pyb > top && pyb - TS * 1.6 < top + h) ctx.globalAlpha = 0.45;
   ctx.fillStyle = 'rgba(92,58,30,.92)'; ctx.fillRect(cx - w / 2, top, w, h);
   ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 2; ctx.strokeRect(cx - w / 2 + 1, top + 1, w - 2, h - 2);
   ctx.fillStyle = '#fff3cf'; lines.forEach((l, i) => ctx.fillText(l, cx, top + 18 + i * 17));
-  ctx.textAlign = 'left';
+  ctx.textAlign = 'left'; ctx.restore();
 }
 /* 高的東西（樹、房子、人）要照 y 排序畫，前面的才會蓋住後面的 */
 type Tall = { y: number; draw: () => void };
@@ -217,7 +223,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   const x0 = Math.max(0, Math.floor(V.cx / TS) - 1), y0 = Math.max(0, Math.floor(V.cy / TS) - 1);
   const x1 = Math.min(M.w - 1, Math.ceil((V.cx + V.w) / TS) + 1), y1 = Math.min(M.h - 1, Math.ceil((V.cy + V.h) / TS) + 3);
   ctx.save(); ctx.translate(-Math.round(V.cx), -Math.round(V.cy));
-  const tall: Tall[] = [];
+  const tall: Tall[] = [], boards: (() => void)[] = [];
   for (const f of M.furn || []) tall.push({ y: f.y + f.h - 1.5, draw: () => furnPiece(ctx, f, SC) });
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * M.w + x, t = M.tiles[k];
@@ -239,7 +245,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (t === 'y') tall.push({ y, draw: () => { if (!prop(ctx, 'props/willow.webp', x * TS, y * TS, 1.35)) { ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 16, 18, 14, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'V') tall.push({ y, draw: () => { if (!prop(ctx, 'decor/peach.webp', x * TS, y * TS, 1.7)) { ctx.fillStyle = '#f2b8c6'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 12, 20, 16, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'P') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pear.webp', x * TS, y * TS, 2.2)) { ctx.fillStyle = '#f4f2ea'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 6, 30, 22, 0, 0, Math.PI * 2); ctx.fill(); } } });
-    if (t === 'n') { const ps = M.posts?.[k]; tall.push({ y, draw: () => { sign(ctx, x, y); if (ps) postBoard(ctx, x, y, ps); } }); }
+    if (t === 'n') { const ps = M.posts?.[k]; tall.push({ y, draw: () => sign(ctx, x, y) }); if (ps) boards.push(() => postBoard(ctx, x, y, ps, V, A)); }
     if (t === 's' && S.plots[k]?.crop && !SC.debris[k]) { const p = S.plots[k]; tall.push({ y, draw: () => crop(ctx, x, y, p, now) }); }
     const d = SC.debris[k];
     if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
@@ -272,6 +278,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
   tall.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
+  boards.forEach((f) => f());
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
   if (SC.flag) {
     const fx = SC.flag.x * TS, fy = SC.flag.y * TS - TS * 2.6 + Math.sin(now * 4) * 5;
