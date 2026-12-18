@@ -23,7 +23,9 @@ function stillTile(S: GameState, a: Animal, M: MapData, floor: [number, number][
 export function stepAnimals(S: GameState, M: MapData, dt: number) {
   let floor: [number, number][] | null = null;
   for (const a of animalsOn(S, M.id)) {
-    let q = POS[a.id];
+    let q: Pos | undefined = POS[a.id];
+    /* 12-18 雞舍、大穀倉擴建後變大：剛好站在新房子底下的動物重新找位置，不會卡在牆裡 */
+    if (q && q.map === M.id && !floorOf(M, at(M, Math.round(q.tx), Math.round(q.ty)))) delete POS[a.id], q = undefined;
     if (!q || q.map !== M.id) {
       floor ||= floorTiles(M); if (!floor.length) return;
       /* 農場上：羊、豬在東牧區吃草，其他在原本的牧場（12-17 擴建） */
