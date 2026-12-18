@@ -6,6 +6,7 @@ import { seasonOf } from './calendar';
 import { addItem } from './farm';
 import { addStat } from './skills';
 import type { Animal, GameState } from './state';
+import { ANIMAL_HARVEST, ANIMAL_HUNGRY, ANIMAL_PET, ANIMAL_SOUND, LOVE_TIER, TIER_NAME, fill, pick } from '../data/animalTalk';
 
 /* 白天 7～18 點動物都跑到牧場散步，晚上回雞舍、大穀倉；「叫回家」當天就待在屋裡 */
 export const animalsOutside = (S: GameState) => S.minutes >= 420 && S.minutes < 1080 && S.animalsIn !== S.day;
@@ -82,17 +83,26 @@ export function takeDucks(S: GameState): string {
 }
 /* 收產物拿到什麼：豬有時拱出松露（手收、收集箱自動收都一樣） */
 export const prodOf = (a: Animal, roll = Math.random()) => (a.kind === 'pig' && roll < 0.08 ? 'truffle' : ANIMALS[a.kind].product);
-/* 摸摸、收產物：回傳要顯示的話 */
+/* 好感多收一份（她 12-18 選）：好感 50 以上有機會，越親越高，滿 100 每次都多一份。手收、收集箱、下蛋都算 */
+export const bonusChance = (love: number) => Math.max(0, Math.min(1, (love - 40) / 60));
+export const loveBonus = (a: Animal, roll = Math.random()) => (a.love >= 50 && roll < bonusChance(a.love) ? 1 : 0);
+/* 點動物頭上冒的叫聲（依好感） */
+export const talkKind = (a: Animal) => (isChick(a) ? 'chick' : a.kind);
+export const animalSound = (a: Animal) => pick(ANIMAL_SOUND[talkKind(a)][LOVE_TIER(a.love)]);
+/* 摸摸、收產物：回傳要顯示的話（她 12-18：各種動物各自的反應，擠奶、剪毛、拱香菇…，親的會撒嬌、生疏的會躲） */
 export function touchAnimal(S: GameState, a: Animal): string {
-  const d = ANIMALS[a.kind];
+  const d = ANIMALS[a.kind], tier = LOVE_TIER(a.love);
   if (a.ready) {
-    const prod = prodOf(a);
-    a.ready = false; addItem(S, prod, 1); addStat(S, 'animalGoods');
-    return a.kind === 'pig' ? '🐷 ' + a.name + '拱出了' + GOODS[prod].name + '！' : '收到' + GOODS[prod].name + '！';
+    const prod = prodOf(a), n = 1 + loveBonus(a);
+    a.ready = false; addItem(S, prod, n); for (let i = 0; i < n; i++) addStat(S, 'animalGoods');
+    const nm = GOODS[prod].name + (n > 1 ? '×' + n : '');
+    return fill(pick(ANIMAL_HARVEST[a.kind][tier]), a.name, nm) + (n > 1 ? '（' + a.name + '跟妳很親，多給了一份）' : '');
   }
-  if (a.kind === 'bee') { a.petted = true; return d.seasons && !d.seasons.includes(seasonOf(S.day)) ? '🐝 冬天蜜蜂縮在箱子裡休息，春天再釀蜜' : '🐝 蜜蜂嗡嗡進出，正在釀蜜'; }
-  if (!a.petted) { a.petted = true; return (a.kind === 'silkworm' ? '輕輕看看' + a.name + '，牠們沙沙地吃著葉子' : '摸摸' + a.name + '，牠很開心') + '（好感 ' + a.love + '）'; }
-  return a.name + (a.fed ? '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了' : '肚子餓了，在飼料槽放' + GOODS[FOOD_OF(a.kind)].name + '吧');
+  const pet = !a.petted; a.petted = true;
+  if (a.kind === 'bee') return d.seasons && !d.seasons.includes(seasonOf(S.day)) ? '🐝 冬天蜜蜂縮在箱子裡休息，春天再釀蜜' : fill(pick(ANIMAL_PET.bee[tier]), a.name);
+  if (pet) return fill(pick(ANIMAL_PET[talkKind(a)][tier]), a.name) + '（好感 ' + a.love + '，' + TIER_NAME[tier] + '）';
+  if (!a.fed) return fill(ANIMAL_HUNGRY[talkKind(a)], a.name) + '，在飼料槽放' + GOODS[FOOD_OF(a.kind)].name + '吧';
+  return a.name + '吃飽了，今天也' + (a.kind === 'silkworm' ? '看' : '摸') + '過了，' + fill(pick(ANIMAL_SOUND[talkKind(a)][tier]), a.name);
 }
 /* 飼料槽：雞舍（雞鴨）、大穀倉（牛羊豬）吃草料，蠶房吃桑葉；一次餵飽整間 */
 const FOOD_WHERE: Record<string, string> = { grass: '拔雜草、收稻子，或到牧歌商行買', mulberry_leaf: '後山桑樹採（春夏秋），或到牧歌商行買' };
@@ -143,11 +153,11 @@ export function animalsMorning(S: GameState): string[] {
     if (d.nofeed) a.fed = !d.seasons || d.seasons.includes(season);
     if (a.kind === 'chicken') {
       if (a.baby > 0) { if (a.fed) { a.baby--; if (!a.baby) { a.name = a.name.replace('小雞', '雞'); grown.push(a.name); } } }
-      else if (a.fed || Math.random() < 0.3) laid++;
+      else if (a.fed || Math.random() < 0.3) laid += 1 + loveBonus(a);
     } else if (a.kind === 'duck') {
       /* 鴨蛋也下到雞窩，跟雞蛋一起收（她 12-17）；舊存檔頭上冒蛋的也搬進雞窩 */
       if (a.ready) { a.ready = false; dlaid++; }
-      else if (a.fed) { a.days++; if (a.days >= d.every) { a.days = 0; dlaid++; } }
+      else if (a.fed) { a.days++; if (a.days >= d.every) { a.days = 0; dlaid += 1 + loveBonus(a); } }
     } else if (a.fed) { a.days++; if (a.days >= d.every && !a.ready) { a.ready = true; a.days = 0; } }
     a.love = a.fed ? Math.min(100, a.love + 1) : d.nofeed ? a.love : Math.max(0, a.love - 3);
     if (a.petted) a.love = Math.min(100, a.love + 2);
