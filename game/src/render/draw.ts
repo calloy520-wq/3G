@@ -450,23 +450,62 @@ function drawBug(ctx: Ctx, b: Bug) {
     ctx.fillStyle = 'rgba(255,240,120,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
   }
 }
-/* 12-18 新蟲：用圖鑑小圖畫（載好前用表情符號），會發光的晚上有光暈，傳說的金光；梁祝雙蝶畫一對 */
-function drawBugIcon(ctx: Ctx, b: Bug, x: number, y: number, f: number) {
-  const d = BUG_DEFS.find((q) => q.k === b.k), crawl = ['bug_snail', 'bug_hermit', 'bug_fiddler', 'bug_ladybug'].includes(b.k), sz = d?.legend ? 30 : 24;
-  const yy = crawl ? y + 12 : y + Math.sin(b.t * 3) * 2;
+/* 12-18 新蟲：跟原本的蝴蝶蜻蜓一樣用簡單圖形畫（圖鑑小圖有底色，不能拿來飛）。
+   蝶＝兩片翅膀拍動、甲＝橢圓殼、爬＝貼地慢慢走、跳＝一蹦一蹦；會發光的晚上有光暈，傳說的有金光；梁祝雙蝶畫一對 */
+const BUG_LOOK: Record<string, [string, string, string]> = {   /* [樣子, 主色, 副色] */
+  bug_ladybug: ['crawl', '#d23a2a', '#222'], bug_grasshopper: ['hop', '#7bb04a', '#4f7a2a'], bug_snail: ['snail', '#c9a26a', '#8a6a44'],
+  bug_redfly: ['fly2', '#d2452f', 'rgba(255,220,210,0.75)'], bug_cicada: ['wing', '#5a4a2a', 'rgba(220,235,240,0.7)'], bug_swallowtail: ['wing', '#f2d23a', '#2a2a2a'],
+  bug_mantis: ['hop', '#8fcf5a', '#5f9a35'], bug_katydid: ['hop', '#6fae4a', '#3f6f25'], bug_beetle: ['shell', '#4a2a18', '#7a4a28'],
+  bug_stag: ['shell', '#2a1a10', '#6a3a1a'], bug_moth: ['wing', '#c97a3a', '#f2d2a0'], bug_leafwing: ['wing', '#a8743a', '#e0b070'],
+  bug_icesilk: ['worm', '#eef6ff', '#a8d8f0'], bug_hermit: ['snail', '#e8b89a', '#c0603a'], bug_fiddler: ['crab', '#e2563a', '#f2c040'],
+  bug_seafirefly: ['dot', '#7adcff', '#bff0ff'], bug_goldcicada: ['wing', '#f2c230', 'rgba(255,240,170,0.85)'], bug_lovers: ['wing', '#e87ab0', '#7ac0e8']
+};
+export function drawBugIcon(ctx: Ctx, b: Bug, x: number, y: number, f: number) {
+  const d = BUG_DEFS.find((q) => q.k === b.k), [shape, c1, c2] = BUG_LOOK[b.k] || ['wing', '#f0a14a', '#3a2a1a'];
+  const ground = ['crawl', 'snail', 'crab', 'worm', 'hop'].includes(shape), yy = ground ? y + 12 : y;
   if (d?.glow || d?.legend) {
-    const a = 0.55 + 0.45 * Math.sin(b.t * 4), g = ctx.createRadialGradient(x, yy, 0, x, yy, sz);
-    const c = d.legend ? '255,215,90' : b.k === 'bug_seafirefly' ? '120,220,255' : b.k === 'bug_icesilk' ? '200,235,255' : '255,245,150';
+    const a = 0.55 + 0.45 * Math.sin(b.t * 4), r = d.legend ? 26 : 16, g = ctx.createRadialGradient(x, yy, 0, x, yy, r);
+    const c = d.legend ? '255,215,90' : b.k === 'bug_seafirefly' ? '120,220,255' : '210,240,255';
     g.addColorStop(0, 'rgba(' + c + ',' + a * 0.75 + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, yy, sz, 0, 7); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, yy, r, 0, 7); ctx.fill();
   }
-  const one = (cx: number, cy: number) => {
-    const im = img('icons/i_' + b.k + '.webp'), w = sz * (crawl ? 1 : 0.8 + 0.2 * Math.abs(f));
-    if (im) ctx.drawImage(im, cx - w / 2, cy - sz / 2, w, sz);
-    else { ctx.font = Math.round(sz * 0.8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(EMOJI[b.k] || '🐛', cx, cy + sz * 0.3); ctx.textAlign = 'left'; }
+  const wing = (cx: number, cy: number, big: number) => {
+    const h = Math.max(1, (4 + f * 3) * big);
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(cx - 5 * big, cy, 6 * big, h, -0.4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + 5 * big, cy, 6 * big, h, 0.4, 0, 7); ctx.fill();
+    ctx.fillStyle = c2; ctx.beginPath(); ctx.ellipse(cx - 5 * big, cy + 2, 3 * big, h * 0.45, -0.4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + 5 * big, cy + 2, 3 * big, h * 0.45, 0.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(cx - 1, cy - 4 * big, 2, 9 * big);
   };
-  if (b.k === 'bug_lovers') { one(x - 9 + Math.sin(b.t * 2) * 4, yy - 4); one(x + 9 - Math.sin(b.t * 2) * 4, yy + 4); }
-  else one(x, yy);
+  if (shape === 'wing') {
+    if (b.k === 'bug_lovers') { wing(x - 9 + Math.sin(b.t * 2) * 4, yy - 4, 1); wing(x + 9 - Math.sin(b.t * 2) * 4, yy + 4, 1); }
+    else wing(x, yy, b.k === 'bug_moth' || b.k === 'bug_goldcicada' ? 1.35 : b.k === 'bug_cicada' ? 0.8 : 1);
+  } else if (shape === 'fly2') {
+    ctx.fillStyle = c1; ctx.fillRect(x - 1.5, yy - 8, 3, 16);
+    ctx.fillStyle = c2; ctx.fillRect(x - 10, yy - 5 + f, 9, 3); ctx.fillRect(x + 1, yy - 5 - f, 9, 3);
+  } else if (shape === 'hop') {
+    const hop = Math.abs(Math.sin(b.t * 5)) * 6;
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(x, yy - hop, 8, 3, -0.2, 0, 7); ctx.fill();
+    ctx.strokeStyle = c2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 2, yy - hop); ctx.lineTo(x - 7, yy - hop + 5); ctx.moveTo(x + 2, yy - hop); ctx.lineTo(x + 6, yy - hop + 5); ctx.stroke();
+  } else if (shape === 'shell' || shape === 'crawl') {
+    const r = shape === 'shell' ? 7 : 5, yb = shape === 'shell' ? yy - 6 + Math.sin(b.t * 3) * 2 : yy;
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(x, yb, r, r * 0.8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = c2; ctx.fillRect(x - 0.5, yb - r * 0.8, 1, r * 1.6);
+    if (shape === 'crawl') for (const [dx, dy] of [[-2, -1], [2, 1], [-1, 2]]) { ctx.beginPath(); ctx.arc(x + dx, yb + dy, 1, 0, 7); ctx.fill(); }
+    if (b.k === 'bug_beetle') { ctx.strokeStyle = c1; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, yb - r * 0.8); ctx.lineTo(x, yb - r - 5); ctx.stroke(); }
+    if (b.k === 'bug_stag') { ctx.strokeStyle = c2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 2, yb - r * 0.8); ctx.lineTo(x - 5, yb - r - 4); ctx.moveTo(x + 2, yb - r * 0.8); ctx.lineTo(x + 5, yb - r - 4); ctx.stroke(); }
+  } else if (shape === 'snail') {
+    ctx.fillStyle = c2; ctx.beginPath(); ctx.ellipse(x + 1, yy + 3, 8, 2.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(x - 1, yy - 1, 5, 0, 7); ctx.fill();
+    ctx.strokeStyle = c2; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 1, yy - 1, 2.5, 0, 6); ctx.stroke();
+  } else if (shape === 'crab') {
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(x, yy, 6, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(x + 8, yy - 3 + Math.sin(b.t * 6) * 1.5, 3.5, 0, 7); ctx.fill();
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(x - 7, yy - 2, 2, 0, 7); ctx.fill();
+  } else if (shape === 'worm') {
+    ctx.fillStyle = c1; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x - 6 + i * 4, yy + Math.sin(b.t * 4 + i) * 1.5, 3, 0, 7); ctx.fill(); }
+    ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(x + 7, yy, 2, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(x, yy, 3, 0, 7); ctx.fill();
+  }
 }
 function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Actor, now: number) {
   const x = B.x * TS + TS / 2, y = B.y * TS + TS / 2 + Math.sin(now * 4) * 2;
