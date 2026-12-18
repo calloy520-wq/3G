@@ -42,6 +42,7 @@ export interface TownHost extends Host {
   jumpTo(map: string, x: number, y: number): void;
   warp?(w: { to: string; x: number; y: number; name: string }): void;
   whereNow?(id: string): string;
+  goToPerson?(id: string): void;
 }
 const nm = (id: string) => castOf(id).name;
 const need = (S: Host['S'], r: Record<string, number>) => Object.keys(r).map((k) => itemName(k) + ' ' + (S.bag[k] || 0) + '／' + r[k]).join('、');

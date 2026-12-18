@@ -42,6 +42,8 @@ export function stepCrew(S: GameState, dt: number, onDone: (t: Task, id: string)
   });
 }
 function say(S: GameState, id: string, c: Mate) { c.say = married(S, id) && Math.random() < 0.5 ? pick(CREW_LOVE) : pick(CREW_QUIPS[id] || ['♪']); c.sayT = 2.2; }
+/* 傳送用：同伴現在在農場哪裡（人還沒在畫面上時就是一進農場會站的休息處） */
+export function crewSpot(S: GameState, id: string) { const c = CREW[id]; if (c && S.map === 'farm') return { x: c.x, y: c.y }; return restSpot(Math.max(0, walkers(S).filter((w) => !inHand(S, w)).indexOf(id))); }
 /* 畫面用：誰在哪、頭上說什麼 */
 export function crewSprites(S: GameState): { id: string; x: number; y: number; say?: string; icon?: string }[] {
   if (S.map !== 'farm' || !crewTime(S)) return [];

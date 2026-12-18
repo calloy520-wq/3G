@@ -18,6 +18,14 @@ import { ASSET_BASE } from '../render/images';
 import { banner, closeSheet, h, sheet, toast, type SheetBtn } from '../ui/ui';
 import { decorRows, haggleRow, mayorBoard, research, type TownHost } from './town';
 import { seedPrice } from '../core/shop';
+import { fits, shopTakes } from '../core/business';
+import { SHOP_TYPES, type ShopType } from '../data/town';
+/* 這樣東西哪種店收（自己開的店）：背簍點東西時提示 */
+function shopsFor(S: GameState, k: string): string {
+  if (!Object.keys(S.shops).length || !GOODS[k]?.sell) return '';
+  const t = (Object.keys(SHOP_TYPES) as ShopType[]).filter((x) => shopTakes(x, k)).map((x) => SHOP_TYPES[x].name);
+  return '\n自己的店：' + (t.length ? t.join('、') + '收' : '沒有店收（做東西的材料）');
+}
 
 /* 店家、家裡各種面板。Game 只要提供這幾樣 */
 export interface Host {
@@ -304,7 +312,7 @@ export function bag(g: Host) {
     if (mgrOn) body.append(qhead('🏷 給掌櫃賣', '有掌櫃的店，每天早上會自己從背簍拿標了「🏷」的東西上架（扣掉「留 N」的數量）。沒標的都會留著，掌櫃不會動。點東西就能切換。'));
     const grid = h('div', { class: 'grid' });
     for (const k of keys.filter((k) => tab === 'all' || (tab === 'sale' ? !!S.forSale[k] : bagGroup(k) === tab))) {
-      const canEat = !!GOODS[k]?.stam, canTag = mgrOn && !!GOODS[k]?.sell;
+      const canEat = !!GOODS[k]?.stam, canTag = mgrOn && Object.values(S.shops).some((sh) => sh.mgr && fits(sh, k));
       const el = h('div', { class: 'item' + (canEat || canTag ? ' tap' : '') }, icon(k), (S.forSale[k] && mgrOn ? '🏷 ' : '') + itemName(k) + ' ×' + S.bag[k], ...(canEat ? [h('br'), h('small', {}, '體力 +' + GOODS[k].stam)] : []));
       /* 點了才出選項：吃、給不給掌櫃賣 */
       if (canEat || canTag) el.onclick = () => {
@@ -313,7 +321,7 @@ export function bag(g: Host) {
           ...(canTag ? [{ text: S.forSale[k] ? '改成自己留著（掌櫃不拿）' : '🏷 給掌櫃賣', onClick: () => { if (S.forSale[k]) delete S.forSale[k]; else S.forSale[k] = 1; g.save(); setTimeout(() => bag(g), 0); } }] : []),
           { text: '返回', cls: 'ghost', onClick: () => { setTimeout(() => bag(g), 0); } }
         ];
-        sheet(itemName(k) + ' ×' + S.bag[k], h('div', {}, icon(k), h('p', { class: 'pr' }, (GOODS[k]?.sell ? '賣價約 ' + sellPrice(S, k) + ' 文' : '') + (canTag ? (S.forSale[k] ? '\n現在：🏷 給掌櫃賣' : '\n現在：自己留著') : ''))), btns);
+        sheet(itemName(k) + ' ×' + S.bag[k], h('div', {}, icon(k), h('p', { class: 'pr' }, (GOODS[k]?.sell ? '賣價約 ' + sellPrice(S, k) + ' 文' : '') + (canTag ? (S.forSale[k] ? '\n現在：🏷 給掌櫃賣' : '\n現在：自己留著') : '') + shopsFor(S, k))), btns);
       };
       grid.appendChild(el);
     }

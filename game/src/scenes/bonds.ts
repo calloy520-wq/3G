@@ -20,6 +20,7 @@ export function bondPanel(g: TownHost, id: string, back?: () => void) {
   live('💞 ' + nm(id), (body, redraw) => {
     const N = npc(S, id), J = JOIN[id], W = WED[id];
     body.append(h('p', {}, hearts(N.aff) + ' ' + N.aff + '・' + (N.married ? '妳的伴侶' : N.joined ? '同伴' : STAGE_NAME[stageOf(N.aff)])));
+    if (g.whereNow && g.goToPerson) body.append(goRow(g, id));
     if (J) {
       body.append(h('h3', {}, '🧑‍🌾 同伴'));
       if (N.joined || N.married) {
@@ -48,6 +49,11 @@ export function bondPanel(g: TownHost, id: string, back?: () => void) {
       }
     }
   }, ex);
+}
+
+/* 📍 現在在哪＋一鍵傳送到身邊（12-18 她要） */
+function goRow(g: TownHost, id: string) {
+  return row('📍 ' + nm(id), g.whereNow!(id), btn('✨ 傳送過去', () => { closeSheet(); setTimeout(() => g.goToPerson!(id), 0); }));
 }
 
 /* 同伴工作的按鈕（關係面板和總覽共用；按了就地重畫，不用跳頁）。掌櫃也能直接換回下田，或調去顧別間店 */
@@ -83,8 +89,8 @@ export function familyPanel(g: TownHost, back?: () => void) {
     }
     if (!sp.length && !crew.length) body.append(h('p', {}, '還沒有同伴。多和鎮上的人聊天、送禮吧。'));
     const met = CAST.filter((c) => S.npc[c.id]?.met);
-    if (met.length && g.whereNow) {
-      body.append(h('details', { class: 'fold' }, h('summary', {}, '📍 大家現在在哪（' + met.length + ' 位）'), h('p', {}, met.map((c) => c.name + '：' + g.whereNow!(c.id)).join('\n'))));
+    if (met.length && g.whereNow && g.goToPerson) {
+      body.append(h('details', { class: 'fold' }, h('summary', {}, '📍 大家現在在哪・點「傳送過去」直接到身邊（' + met.length + ' 位）'), ...met.map((c) => goRow(g, c.id))));
     }
     return body;
   };

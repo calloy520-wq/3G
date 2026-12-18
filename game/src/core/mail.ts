@@ -4,15 +4,17 @@ import { addItem } from './farm';
 import { itemName } from '../data/items';
 import type { GameState } from './state';
 
-export interface Mail { id: string; day: number; title: string; body: string; money?: number; items?: Record<string, number>; got?: boolean; read?: boolean; }
+export interface Mail { id: string; day: number; title: string; body: string; money?: number; items?: Record<string, number>; got?: boolean; read?: boolean; all?: boolean; }
 /* 要發給舊存檔的信：代號固定，發過就不再發 */
 export const SYSTEM_MAIL: Omit<Mail, 'day'>[] = [
-  { id: 'comp1217', title: '鎮長府的賠禮', body: '前陣子鎮長府的還錢窗口出了差錯，一按就把姑娘身上的錢全收走了，真是對不住。窗口已經修好，現在只會收妳按的數目。\n這 10 貫是一點賠禮，請收下。\n——桃源鎮鎮長 程硯之', money: 10000 }
+  { id: 'comp1217', title: '鎮長府的賠禮', body: '前陣子鎮長府的還錢窗口出了差錯，一按就把姑娘身上的錢全收走了，真是對不住。窗口已經修好，現在只會收妳按的數目。\n這 10 貫是一點賠禮，請收下。\n——桃源鎮鎮長 程硯之', money: 10000 },
+  /* 12-18 她：信箱送木料 300、石料 100（all＝新開的存檔也收得到） */
+  { id: 'gift1218', all: true, title: '鎮長府送來建材', body: '鎮上最近大興土木，府裡的木料石料多到堆不下了。\n分一些給妳，拿去蓋房子、修設施吧，不用客氣。\n——桃源鎮鎮長 程硯之', items: { wood: 300, stone: 100 } }
 ];
-export const NEW_GAME_MAIL = SYSTEM_MAIL.map((m) => m.id);
+export const NEW_GAME_MAIL = SYSTEM_MAIL.filter((m) => !m.all).map((m) => m.id);
 export function deliverSystemMail(S: GameState) {
   S.mail ||= []; S.mailSent ||= [];
-  for (const m of SYSTEM_MAIL) if (!S.mailSent.includes(m.id)) { S.mail.push({ ...m, day: S.day }); S.mailSent.push(m.id); }
+  for (const m of SYSTEM_MAIL) if (!S.mailSent.includes(m.id)) { { const { all: _a, ...rest } = m; S.mail.push({ ...rest, day: S.day }); }; S.mailSent.push(m.id); }
 }
 export const unread = (S: GameState) => (S.mail || []).filter((m) => !m.read || (!m.got && (m.money || m.items))).length;
 export const gift = (m: Mail) => [m.money ? moneyText(m.money) : '', ...Object.entries(m.items || {}).map(([k, n]) => itemName(k) + ' ×' + n)].filter(Boolean).join('、');

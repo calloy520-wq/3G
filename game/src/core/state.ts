@@ -121,6 +121,7 @@ export function newGame(name: string, look: LookId, seed = Date.now()): GameStat
     else if (v < 0.37) S.debris[idx(x, y)] = 'stone';
     else if (v < 0.4) S.debris[idx(x, y)] = r() < 0.5 ? 'stump' : 'rock';
   }
+  deliverSystemMail(S);   /* 新遊戲也要拿的禮物信（all）直接放進信箱 */
   return S;
 }
 

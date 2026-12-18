@@ -128,7 +128,7 @@ describe('第四段：合成、研究、發明、布置', () => {
   });
   it('水車：每天早上自動澆好作物；複式記帳賣價 +5%', () => {
     const S = G(); const C = npc(S, 'carpenter'); C.met = true; C.aff = 40;
-    expect(inventTech(S, 'waterwheel')).toBe('材料不夠'); S.bag.wood = 30; S.bag.stone = 20;
+    expect(inventTech(S, 'waterwheel')).toBe('材料不夠'); S.bag.wood = 15; S.bag.stone = 20;
     expect(inventTech(S, 'waterwheel')).toBeNull(); expect(S.bag.wood).toBeUndefined();
     const k = Object.keys(S.plots).map(Number)[0]; S.plots[k] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[k];
     nextDay(S, false); expect(S.plots[k].wet).toBe(true);

@@ -12,9 +12,9 @@ const TXT_LIMIT = 40, IMG_LIMIT = 60, ALL_LIMIT = 400;   /* 每個 IP 每天：A
 /* 9 個 Q 版姿勢分 3 組，每組畫成一張橫的三格圖（她 12-17 的點子：分 3 次比一次 9 格準） */
 const STRIPS = { A: ['walk', 'show', 'crouch'], B: ['hoe', 'water', 'net'], C: ['fish', 'fish_up', 'fish_down'] };
 const PANEL = {
-  walk: 'walking to the right, side view', show: 'standing facing viewer, both arms raised high above the head, cheering', crouch: 'squatting down, reaching to the ground with both hands',
-  hoe: 'raising a farming hoe high over the head with both hands, about to strike the ground', water: 'holding a watering can with both hands, tilted, water pouring onto the ground', net: 'swinging a butterfly net on a long pole with both hands',
-  fish: 'side view facing right, holding a long bamboo fishing rod with both hands, rod pointing forward, fishing line hanging', fish_up: 'back view, seen from behind, holding a fishing rod pointing away from viewer', fish_down: 'front view facing viewer, holding a fishing rod pointing toward viewer'
+  walk: 'walking to the right, side view', show: 'standing facing viewer, both arms raised high above the head, cheering', crouch: 'small chibi squatting down, reaching to the ground with both hands',
+  hoe: 'raising a small farming hoe (wooden handle, one flat iron blade) over the head with both hands, about to strike the ground', water: 'holding a watering can with both hands, tilted, water pouring onto the ground', net: 'swinging a small butterfly net on a long pole with both hands',
+  fish: 'side view facing right, holding a thin bamboo fishing rod with both hands, rod pointing forward, a thin fishing line hanging from the tip', fish_up: 'back view, seen from behind, holding a thin bamboo fishing rod pointing away from viewer', fish_down: 'front view facing viewer, holding a thin bamboo fishing rod with both hands, rod tip pointing forward toward the viewer'
 };
 const BAN = /\b(child|children|kid|kids|loli|lolita|shota|toddler|baby|infant|minor|underage|young girl|little girl|little boy|young boy|teen|teenage|preteen|elementary|middle school|school ?girl|school ?boy|childlike|petite|flat chest|aged down|real person|photorealistic|photo|celebrity|rape|forced|non-?consensual|bondage|restrained|unconscious|sleeping sex|drugged|blood|gore)\b/i;
 const NSFW = /\b(nsfw|nude|naked|nipples?|pussy|penis|sex|cum|topless|bottomless|lingerie|underwear|panties|bra)\b/i;
@@ -171,10 +171,11 @@ function prompt(j, k, seed) {
     const neg = NEG + (j.adult ? '' : ', nsfw, nude, nipples, underwear') + (bare ? ', loincloth, pasties, bandages, censored' : '') + (j.g === 'm' ? ', 1girl, female' : '');
     return wf(bare ? pos.replace(/\b(nude|naked)\b/, 'completely nude') : pos, neg, 832, 1216, seed);
   }
-  /* Q 版：不論模式一律穿衣服；三格各一個姿勢，同一個人 */
+  /* Q 版：不論模式一律穿衣服；三格各一個姿勢，同一個人。
+     Anima 8 步 CFG 1 時負面詞不起作用，所以要的東西都寫在正面（12-18：鋤頭畫成十字鎬、釣竿掛白布、某排赤腳、某格變真人比例、瀏海每排不同） */
   const clothes = j.outfit.split(',').filter((t) => !NSFW.test(t)).join(',') || 'chinese clothes, hanfu';
   const [l, m, r] = STRIPS[k].map((p) => PANEL[p]);
-  const pos = `masterpiece, best quality, three panels side by side separated by thin black vertical lines, the exact same chibi character in all three panels, super deformed chibi, 2.5 heads tall, ${one}, ${j.look}, ${clothes}, fully clothed, plain white background, full body, whole body visible, nothing cut off. Left panel: ${l}. Middle panel: ${m}. Right panel: ${r}.`;
+  const pos = `masterpiece, best quality, three panels side by side separated by thin black vertical lines, the exact same chibi character in all three panels (same hairstyle, same bangs, same outfit, same shoes), super deformed chibi, 2.5 heads tall, big head, short stubby limbs, cute chibi proportions in every panel, ${one}, ${j.look}, ${clothes}, fully clothed, wearing shoes, plain white background, full body, whole body visible, nothing cut off. Left panel: ${l}. Middle panel: ${m}. Right panel: ${r}.`;
   const neg = NEG + ', nsfw, nude, naked, nipples, underwear, swimsuit, text, scenery, background, cropped, extra panels, grid' + (j.g === 'm' ? ', 1girl, female' : '');
   /* 三格圖一律用 Anima：WAI（SDXL）看不懂「三格並排、左中右各一個動作」，12-17 實測畫成 6 個一樣的小人、沒有分隔線 */
   return anima(pos, neg, 1536, 640, seed);

@@ -35,7 +35,7 @@ describe('農事', () => {
     S.debris[idx(x, y)] = 'branch';
     expect(actOn(S, x, y).ok).toBe(false);   /* 徒手只能拔草（她 12-01 定的） */
     S.tools.axe = 1;
-    expect(actOn(S, x, y).tool).toBe('axe'); expect(S.bag.wood).toBe(1);
+    expect(actOn(S, x, y).tool).toBe('axe'); expect(S.bag.wood).toBe(3);
     expect(actOn(S, x, y).tool).toBe('hoe'); expect(S.plots[idx(x, y)].till).toBe(true);
     expect(actOn(S, x, y).tool).toBe('seed'); expect(S.plots[idx(x, y)].crop).toBe('cabbage'); expect(S.bag.seed_cabbage).toBe(8);
     for (let d = 0; d < CROPS.cabbage.days; d++) { const p = S.plots[idx(x, y)]; if (!p.wet) expect(actOn(S, x, y).tool).toBe('can'); nextDay(S, false); }
