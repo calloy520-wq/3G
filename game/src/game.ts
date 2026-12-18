@@ -7,7 +7,7 @@ import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME } from './data/nature
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, seedChoices, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { coopLv, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
+import { animalSound, coopLv, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, netR } from './core/craft';
 import { addStat } from './core/skills';
 import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -245,7 +245,7 @@ export class Game implements SideHost {
     if (this.placing) { this.placeAt(x, y); return; }
     /* 1 動物 2 蟲 3 人 */
     const an = animalAt(S, M, x, y);
-    if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
+    if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an, animalSound(an)); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
     const hw = (this.inPool() ? this.people().filter((p) => inHand(S, p.id)) : handSprites(S)).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (hw) return handPanel(this, hw.id);

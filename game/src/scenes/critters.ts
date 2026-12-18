@@ -9,7 +9,7 @@ import { BARN_PENS } from '../world/interiors';
 const EAST_X = EAST.x0;
 
 /* 動物在牧場／屋裡慢慢晃；位置不存檔 */
-interface Pos { map: string; x: number; y: number; tx: number; ty: number; wait: number; heart: number; freeze: number; flip: boolean; }
+interface Pos { map: string; x: number; y: number; tx: number; ty: number; wait: number; heart: number; freeze: number; flip: boolean; say?: string; }
 const POS: Record<string, Pos> = {};
 const floorOf = (M: MapData, t: string) => (M.outdoor ? t === 'G' : t === 'F');
 /* 大穀倉裡每種動物只在自己的欄裡走（12-17 她要分開種類） */
@@ -58,11 +58,12 @@ export function animalAt(S: GameState, M: MapData, x: number, y: number): Animal
 }
 /* 點到的動物先停下來等玩家走過去 */
 export function holdAnimal(a: Animal) { const q = POS[a.id]; if (q) { q.freeze = Math.max(q.freeze, 4); q.tx = Math.round(q.x); q.ty = Math.round(q.y); } }
-export function heartAnimal(a: Animal) { const q = POS[a.id]; if (q) { q.heart = 2; q.freeze = 1.5; } }
+/* 摸完頭上先冒叫聲（「哞～♥」），沒給叫聲就冒愛心 */
+export function heartAnimal(a: Animal, say?: string) { const q = POS[a.id]; if (q) { q.heart = say ? 2.5 : 2; q.freeze = 1.5; q.say = say; } }
 export function animalSprites(S: GameState, M: MapData): AnimalSprite[] {
   return animalsOn(S, M.id).filter((a) => POS[a.id]?.map === M.id).map((a) => {
     const q = POS[a.id], d = ANIMALS[a.kind];
-    return { x: q.x, y: q.y, kind: isChick(a) ? 'chick' : a.kind, flip: q.flip, size: isChick(a) ? Math.round(d.size * 0.7) : d.size, bubble: a.ready ? PRODUCT_EMOJI[d.product] || '✨' : q.heart > 0 ? '❤️' : '', moving: Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) > 0.02 };
+    return { x: q.x, y: q.y, kind: isChick(a) ? 'chick' : a.kind, flip: q.flip, size: isChick(a) ? Math.round(d.size * 0.7) : d.size, bubble: a.ready ? PRODUCT_EMOJI[d.product] || '✨' : q.heart > 0 && !q.say ? '❤️' : '', say: q.heart > 0 ? q.say : undefined, moving: Math.abs(q.tx - q.x) + Math.abs(q.ty - q.y) > 0.02 };
   });
 }
 
