@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GOODS } from '../src/data/goods';
 import { HANDCRAFTS, HOME_DISHES, MAT_CRAFTS, RECIPES } from '../src/data/recipes';
 import { catOf } from '../src/data/cats';
-import { SHOP_TYPES, type ShopType } from '../src/data/town';
+import { NO_SHOP_CATS, SHOP_TYPES, type ShopType } from '../src/data/town';
 import { clearMisfit, shopCap, shopTakes, shopsMorning } from '../src/core/business';
 import { newGame } from '../src/core/state';
 import { farmSure } from '../src/core/farm';
@@ -19,10 +19,9 @@ describe('12-19 整體平衡', () => {
     for (const d of Object.values(MAT_CRAFTS)) expect(GOODS[d.out].sell, d.name).toBeGreaterThanOrEqual(cost(d.need));
     expect(MAT_CRAFTS.cloth_cotton.need).toEqual({ cotton: 2 }); expect(MAT_CRAFTS.cloth_wool.need).toEqual({ wool: 1 });
   });
-  it('分類正本：材料以外每樣東西剛好歸一種店，材料沒有店收（她 12-19：該賣什麼就只能賣什麼）', () => {
+  it('分類正本：會上架的種類每樣剛好歸一種店；生食材和材料沒有店收（她 12-19：料理和材料要分開）', () => {
     const types = Object.keys(SHOP_TYPES) as ShopType[];
-    for (const k of Object.keys(GOODS)) expect(types.filter((t) => shopTakes(t, k)).length, k + ' ' + catOf(k)).toBe(catOf(k) === 'mat' ? 0 : 1);
-    expect(shopTakes('snack', 'pepper')).toBe(true); expect(shopTakes('snack', 'soy')).toBe(true);
+    for (const k of Object.keys(GOODS)) expect(types.filter((t) => shopTakes(t, k)).length, k + ' ' + catOf(k)).toBe(NO_SHOP_CATS.includes(catOf(k)) ? 0 : 1);
     expect(shopTakes('tea', 'h_soymilk')).toBe(true); expect(shopTakes('snack', 'h_soymilk')).toBe(false);
     expect([catOf('honey'), catOf('mushroom'), catOf('flour'), catOf('silk'), catOf('pear'), catOf('h_htea'), catOf('coral'), catOf('flower')]).toEqual(['food', 'food', 'food', 'cloth', 'fruit', 'drink', 'treasure', 'mat']);
   });

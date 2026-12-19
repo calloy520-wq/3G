@@ -20,10 +20,10 @@ describe('後期放置', () => {
   it('掌櫃只搬標了「給掌櫃賣」的貨，扣掉留著的數量', () => {
     const S = G(); buyLot(S, 'lotA'); setType(S, 'lotA', 'snack');
     S.npc.seed = { ...(S.npc.seed || {}), met: true, aff: 100, joined: true } as never; S.shops.lotA.mgr = 'seed';
-    S.bag.radish = 10; S.bag.cabbage = 10; S.forSale.radish = 1; S.keep.radish = 4;
+    S.bag.h_greens = 10; S.bag.h_fegg = 10; S.forSale.h_greens = 1; S.keep.h_greens = 4;
     nextDay(S, false);
-    expect(S.bag.cabbage).toBe(10);            /* 沒標的不動 */
-    expect(S.bag.radish).toBe(4);              /* 留 4 */
+    expect(S.bag.h_fegg).toBe(10);            /* 沒標的不動 */
+    expect(S.bag.h_greens).toBe(4);              /* 留 4 */
     expect(S.stats.shopIncome || 0).toBeGreaterThan(0);
   });
   it('飼料槽要先蓋；蓋好後每晚從草料倉餵，收集箱自動收產物和蛋', () => {

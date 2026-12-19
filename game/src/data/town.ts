@@ -12,14 +12,15 @@ export const LOTS: Record<string, LotDef> = {
 };
 export type ShopType = 'snack' | 'tea' | 'fish' | 'cloth' | 'curio';
 /* 店種收什麼（12-19 她：該賣什麼就只能賣什麼，分類要有系統）：照 data/cats.ts 的 14 類分，每一類只歸一種店。
-   小吃攤＝料理＋所有食材（作物、水果、蛋奶肉、食材調味）；茶鋪＝飲品，另收泡茶材料 TEA_EXTRA（這幾樣小吃攤不收）；
-   魚鋪＝魚蝦蟹；布莊＝布料衣物；珍寶閣＝手工藝品、礦石、蟲、草藥、寶物（含古物）。材料類沒有店收（放出貨箱）。 */
+   小吃攤＝料理；茶鋪＝飲品；
+   魚鋪＝魚蝦蟹；布莊＝布料衣物；珍寶閣＝手工藝品、礦石、蟲、草藥、寶物（含古物）。生食材和材料（NO_SHOP_CATS）沒有店收（放出貨箱）。 */
 export { CLOTH_GOODS };
-export const TEA_EXTRA = ['tea', 'honey', 'milk', 'spring_water', 'chrysanth', 'osmanthus'];
+/* 12-19 她選：料理和材料要分開 → 生的食材（作物、水果、蛋奶肉、食材調味）自己的店都不收，只能放出貨箱或賣給鎮上店家 */
+export const NO_SHOP_CATS: Cat[] = ['crop', 'fruit', 'animal', 'food', 'mat'];
 export interface ShopTypeDef { name: string; ic: string; cats: Cat[]; items?: string[]; not?: string[]; desc: string; base: number; }
 export const SHOP_TYPES: Record<ShopType, ShopTypeDef> = {
-  snack: { name: '小吃攤', ic: '🥟', cats: ['dish', 'crop', 'fruit', 'animal', 'food'], not: TEA_EXTRA, desc: '料理，和做菜的食材：作物、水果、蛋奶肉、食材調味（麵粉、鹽、胡椒、醬油、香菇、栗子、松露、海帶…）', base: 10 },
-  tea: { name: '茶鋪', ic: '🍵', cats: ['drink'], items: TEA_EXTRA, desc: '飲品（珍珠奶茶、蜂蜜茶、山泉清茶、菊花茶、熱紅酒、冰豆漿、各種酒），加上泡茶的材料：茶葉、蜂蜜、牛奶、山泉、野菊、桂花', base: 8 },
+  snack: { name: '小吃攤', ic: '🥟', cats: ['dish'], desc: '煮好的料理、點心、冰品（生的食材不收）', base: 10 },
+  tea: { name: '茶鋪', ic: '🍵', cats: ['drink'], desc: '飲品：珍珠奶茶、蜂蜜茶、山泉清茶、菊花茶、熱紅酒、冰豆漿、各種酒（茶葉、蜂蜜這些材料不收）', base: 8 },
   fish: { name: '魚鋪', ic: '🐟', cats: ['fish'], desc: '魚蝦蟹', base: 9 },
   cloth: { name: '布莊', ic: '🧵', cats: ['cloth'], desc: '布料衣物（羊毛、棉花、蠶絲、布料、毛衣、絲帕、蠶絲被、香包、草鞋）', base: 6 },
   curio: { name: '珍寶閣', ic: '💎', cats: ['craft', 'ore', 'bug', 'herb', 'treasure', 'specimen'], desc: '手工藝品、礦石、蟲、草藥、寶物（珊瑚貝殼海星、水晶、傳說寶物）、四季標本；礦坑古物也能擺（賣得貴，但要等識貨的客人，很慢）', base: 5 }

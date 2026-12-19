@@ -29,7 +29,7 @@ function shopsFor(S: GameState, k: string): string {
   if (GOODS[k]?.kind === 'relic') return '\n古物：鎮上廣場古董攤當場收；擺自己的珍寶閣賣得更貴但很慢';
   if (!Object.keys(S.shops).length || !GOODS[k]?.sell) return '';
   const t = (Object.keys(SHOP_TYPES) as ShopType[]).filter((x) => shopTakes(x, k)).map((x) => SHOP_TYPES[x].name);
-  return '\n自己的店：' + (t.length ? t.join('、') + '收' : '沒有店收（做東西的材料）');
+  return '\n自己的店：' + (t.length ? t.join('、') + '收' : '沒有店收（食材和材料放出貨箱，或賣給鎮上店家）');
 }
 
 /* 店家、家裡各種面板。Game 只要提供這幾樣 */
