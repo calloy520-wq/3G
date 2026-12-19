@@ -64,6 +64,7 @@ import { legendFx } from './scenes/legendfx';
 import { initAudio, musicKey, playMusic, setAudioPrefs, sfx, sfxForAct } from './audio';
 import * as T from './scenes/town';
 import { ledger } from './scenes/shophand';
+import { mgrShop } from './core/business';
 import { stockOpen } from './core/stock';
 import * as OR from './scenes/orchard';
 import * as GH from './scenes/greenhouse';
@@ -1293,7 +1294,9 @@ export class Game implements SideHost {
     const who = l.who || defaultWho;
     if (who === 'narr') return { name: '', img: null, t: fill(this.S, defaultWho, l.t) };
     if (who === 'me') return { name: this.S.name, id: 'me', img: this.S.me?.on ? this.S.me.hero : ASSET_BASE + heroOf(this.S.look), t: fill(this.S, defaultWho, l.t) };   /* 主角說話用立繪（12-17 她要立繪回來） */
-    return { name: castOf(who).name, id: who, img: ASSET_BASE + portrait(who, l.mood), t: fill(this.S, who, l.t) };
+    /* 12-19 她：對話時要看得出誰在當掌櫃 → 名字後面標「🏪 顧哪間」 */
+    const shop = mgrShop(this.S, who);
+    return { name: castOf(who).name + (shop ? '・🏪顧' + (LOTS[shop]?.name || '店') : ''), id: who, img: ASSET_BASE + portrait(who, l.mood), t: fill(this.S, who, l.t) };
   }
   gainToast(id: string, gain: number, before: number) {
     if (gain > 0) toast('♥ ' + castOf(id).name + ' 好感 +' + gain);
