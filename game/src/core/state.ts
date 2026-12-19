@@ -37,6 +37,7 @@ export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | '
 export interface GameState {
   v: number;
   mail?: import('./mail').Mail[]; mailSent?: string[];   /* 信箱（core/mail.ts） */
+  cloud?: string;   /* 雲端存檔鑰匙（core/cloud.ts，12-19）：有的話睡覺換天、手動存檔時自動上傳 */
   name: string;
   look: LookId;
   day: number;

@@ -55,3 +55,12 @@ export function importText(text: string): GameState {
 export async function askPersist(): Promise<boolean> {
   try { return !!(navigator.storage && (await navigator.storage.persist())); } catch { return false; }
 }
+
+/* 雲端同步選了「讀雲端的」時，這台原本的進度先收在這裡（每個欄位一份），選錯可以救回（core/cloud.ts） */
+export async function saveBak(slot: Slot, S: GameState): Promise<void> {
+  await tx('readwrite', (s) => s.put({ savedAt: Date.now(), state: JSON.parse(JSON.stringify(S)) } as Record_, 'bak' + slot));
+}
+export async function loadBak(slot: Slot): Promise<{ savedAt: number; state: GameState } | null> {
+  const r = await tx<Record_ | undefined>('readonly', (s) => s.get('bak' + slot));
+  return r ? { savedAt: r.savedAt, state: migrate(r.state) } : null;
+}
