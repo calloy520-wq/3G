@@ -1,5 +1,5 @@
 /* 離線玩：版本號在打包時自動換成整包內容的雜湊（vite.config.ts 的 offlineList）。
-   第一次上網就把 precache.json 列的全部圖片、程式先下載好；換版時指紋沒變的檔案從舊快取搬、只下載有改過的；之後圖片、程式先用快取，網頁本身先上網拿新的、拿不到用快取。
+   第一次上網就把 precache.json 列的全部圖片、程式先下載好；換版時指紋沒變的檔案從舊快取搬、只下載有改過的；之後圖片、程式先用快取，網頁本身先上網拿新的、拿不到或 3 秒沒回應就用快取。
    換了任何一張圖，版本號就會變，瀏覽器會裝新的 sw、重新下載、清掉舊快取。 */
 const VER = 'farm-__VER__';
 async function precache() {
@@ -29,6 +29,12 @@ self.addEventListener('fetch', (e) => {
   if (path.includes('/assets/') || path.includes('/app/')) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok && !(res.headers.get('content-type') || '').includes('text/html')) {   /* 部署換版那幾秒可能回首頁，別把它當成程式存起來 */ const cp = res.clone(); caches.open(VER).then((c) => c.put(req, cp)); } return res; })));
   } else {
-    e.respondWith(fetch(req).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(VER).then((c) => c.put(req, cp)); } return res; }).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html'))));
+    /* 網頁本身先上網拿新的；訊號很弱、3 秒還沒回來就先用快取開（不然手機會一直白畫面），網路之後回來照樣更新快取 */
+    const net = fetch(req).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(VER).then((c) => c.put(req, cp)); } return res; });
+    e.respondWith(new Promise((done) => {
+      let sent = false; const give = (r) => { if (r && !sent) { sent = true; done(r); } };
+      net.then(give, () => caches.match(req).then((hit) => hit || caches.match('./index.html')).then((r) => give(r || Response.error())));
+      setTimeout(() => caches.match(req).then(give), 3000);
+    }));
   }
 });

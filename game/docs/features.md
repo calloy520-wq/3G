@@ -25,6 +25,7 @@
 | 果園、酒窖、西域旅商 | `core/orchard.ts`、`data/orchard.ts` | `scenes/orchard.ts` |
 | 存檔、匯出匯入 | `core/save.ts`、`core/state.ts`（`migrate`） | `main.ts`（標題畫面） |
 | 無感更新（12-18）：換地圖（一分鐘最多看一次）、睡醒按掉早上那張時看線上有沒有新版；有就存檔重載、直接回原地接著玩（牽著的手、早上劇情接上），忙著（對話、面板、釣魚、一鍵農事、布置、走路）就等下次 | `update.ts` | `game.ts`（`checkUpdate`、`morning`）、`main.ts`；測試 `tests/update.mjs` |
+| 沒網路也能玩（12-19 實測）：第一次上網把全部圖和程式存進手機；之後飛航模式、玩到一半斷網、換地圖、睡覺、存檔都正常；訊號很弱時網頁 3 秒沒回就先用快取開（不會一直白畫面）。多聊幾句斷網會說「連不上」、沒網路打開時按鈕不出現；裁縫台斷網說「沒畫成」；小動畫離線改顯示原圖 | `public/sw.js` | `update.ts`（離線不看新版）、`aichat.ts`、`tailor.ts`；測試 `tests/offline.mjs` |
 
 角色代號對照（檔名都用代號）：
 
