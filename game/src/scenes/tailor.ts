@@ -21,14 +21,15 @@ let busy = false;
 interface Cell { url: string; ch: number; }
 interface Work { text: string; fields: Record<string, string>; zh: string; job: string; hero: string; cells: Record<string, Cell>; free: boolean; face?: 'L' | 'R'; }
 
-/* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白。回傳去背後的畫布和實際內容的高度 */
-function cutWhite(c: HTMLCanvasElement): { c: HTMLCanvasElement; ch: number } {
+/* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白。回傳去背後的畫布和實際內容的高度。
+   tol：跟背景差多少算背景；crop＝false 時不裁（立繪要維持原本的框） */
+function cutWhite(c: HTMLCanvasElement, tol = 60, crop = true): { c: HTMLCanvasElement; ch: number } {
   const W = c.width, H = c.height, x = c.getContext('2d')!;
   const d = x.getImageData(0, 0, W, H), p = d.data, seen = new Uint8Array(W * H), st: number[] = [];
   /* 背景色取四邊像素的中位數（應該是白底，偶爾畫成灰底也能去；角落剛好壓到線也不會錯） */
   const edge: number[] = []; for (let i = 0; i < W; i += 4) edge.push(i, (H - 1) * W + i); for (let j = 0; j < H; j += 4) edge.push(j * W, j * W + W - 1);
   const bg = [0, 1, 2].map((k) => edge.map((i) => p[i * 4 + k]).sort((x, y) => x - y)[edge.length >> 1]);
-  const white = (i: number) => Math.abs(p[i * 4] - bg[0]) + Math.abs(p[i * 4 + 1] - bg[1]) + Math.abs(p[i * 4 + 2] - bg[2]) < 60;
+  const white = (i: number) => Math.abs(p[i * 4] - bg[0]) + Math.abs(p[i * 4 + 1] - bg[1]) + Math.abs(p[i * 4 + 2] - bg[2]) < tol;
   for (let i = 0; i < W; i++) st.push(i, (H - 1) * W + i);
   for (let j = 0; j < H; j++) st.push(j * W, j * W + W - 1);
   while (st.length) {
@@ -39,6 +40,7 @@ function cutWhite(c: HTMLCanvasElement): { c: HTMLCanvasElement; ch: number } {
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (p[(j * W + i) * 4 + 3] > 10) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
   x.putImageData(d, 0, 0);
+  if (!crop) return { c, ch: H };
   if (x1 <= x0 || y1 <= y0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
   const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
   o.getContext('2d')!.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
@@ -77,11 +79,12 @@ function split3(im: HTMLImageElement): HTMLCanvasElement[] {
     return o;
   });
 }
+/* 立繪縮小＋去背（她 12-19 問立繪會不會去背：之前白底直接存）。Anima 的白底是純白，容許差 24 就好，白衣服才不會被吃掉 */
 function shrink(im: HTMLImageElement, w: number, hh: number): string {
   const c = document.createElement('canvas'); c.width = w; c.height = hh;
   const x = c.getContext('2d')!, s = Math.max(w / im.naturalWidth, hh / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
   x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(im, (w - dw) / 2, 0, dw, dh);
-  return c.toDataURL('image/webp', 0.82);
+  return cutWhite(c, 24, false).c.toDataURL('image/webp', 0.82);
 }
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
 const on = (b: HTMLElement, f: () => void) => { b.onclick = f; return b; };
@@ -195,7 +198,7 @@ function heroSheet(g: Host, w: Work) {
 }
 /* 把一張三格圖切好、去背，放進對應的格子；only 有給就只換那一格 */
 async function stripInto(w: Work, k: Strip, job: string, only?: string) {
-  const parts = split3(await fetchImg(job, k)).map(cutWhite);
+  const parts = split3(await fetchImg(job, k)).map((c) => cutWhite(c));
   /* 縮到遊戲用的大小：以走路圖的高度為準，其他姿勢照同一個比例（拿竿子的會比較高、蹲下的比較矮） */
   const base = (k === 'A' && (!only || only === 'walk') ? parts[0].ch : w.cells.walk?.ch) || parts[0].ch;
   STRIPS[k].forEach((p, i) => {
