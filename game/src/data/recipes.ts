@@ -161,7 +161,7 @@ export const TECHS: Record<string, Tech> = {
   compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
   abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
   waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上整片田都澆濕，種不種都一樣' },
-  greenhouse: { name: '暖房育苗法', by: 'seed', aff: 30, cost: 8000, mat: { wood: 10, bamboo: 10 }, desc: '田邊搭起竹架暖棚：所有作物四季都能種，不用等季節（12-19 她要）' },
+  greenhouse: { name: '暖房育苗法', by: 'seed', aff: 30, cost: 8000, mat: { wood: 10, bamboo: 10 }, desc: '田邊搭起竹架暖棚：所有作物四季都能種，不用等季節' },
   ad: { name: '招牌與傳單', by: 'tavern', aff: 40, cost: 10000, desc: '所有店鋪客人 +25%' }
 };
 export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
