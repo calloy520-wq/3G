@@ -33,6 +33,7 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
     row('連續釣魚', '開：釣完自己在同一個地方再拋竿，一直釣到點畫面、走開或沒體力；關：一次釣一竿', fishLoop(), () => { setFishLoop(!fishLoop()); toast(fishLoop() ? '改成連續釣魚：點畫面就停' : '改成一次釣一竿'); }),
     row('老手模式', '收起地圖上的建築名牌、店裡講規則的說明字、角色上門介紹功能、新手小提示。玩熟了再開', !!s.pro, () => { s.pro = !s.pro; toast(s.pro ? '老手模式：說明和名牌收起來了' : '說明和名牌都回來了'); }),
     ...(s.pro ? [] : [row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; })]),
+    fullRow(onChange, persist),
     inviteRow(onChange, persist)
   ), [{ text: '關閉', cls: 'ghost' }]);
 }
@@ -42,6 +43,38 @@ function fishRow(onChange: () => void, persist: () => Promise<unknown>) {
   const on = autoFish(), b = h('button', on ? { class: 'main' } : {}, on ? '自動' : '手動');
   b.onclick = () => { setAutoFish(!on); toast(!on ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); settingsPanel(onChange, persist); };
   return h('div', { class: 'row3' }, h('span', {}, '釣魚方式', h('br'), h('small', {}, '自動：魚上鉤自己拉；手動：自己拉竿，稀有魚比較容易上鉤')), h('span', { class: 'row2' }, b));
+}
+
+/* 全螢幕（12-19 她問：手機網址列擋畫面）。Android／電腦用 requestFullscreen；iPhone 瀏覽器不給網頁全螢幕，改教「加入主畫面」（manifest 是 standalone，從主畫面開就沒網址列） */
+type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> | void; webkitFullscreenEnabled?: boolean };
+type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+export const isFull = () => { const d = document as FsDoc; return !!(d.fullscreenElement || d.webkitFullscreenElement); };
+export const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true; } catch { return false; } };
+export const canFull = () => { const d = document as FsDoc, e = document.documentElement as FsEl; return !!((d.fullscreenEnabled || d.webkitFullscreenEnabled) && (e.requestFullscreen || e.webkitRequestFullscreen)); };
+export async function toggleFull(): Promise<boolean> {
+  const d = document as FsDoc, e = document.documentElement as FsEl;
+  try {
+    if (isFull()) await (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.());
+    else await (e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : e.webkitRequestFullscreen?.());
+    return true;
+  } catch { return false; }
+}
+function fullRow(onChange: () => void, persist: () => Promise<unknown>) {
+  const again = () => settingsPanel(onChange, persist);
+  if (isStandalone() && !isFull()) return h('div', { class: 'row3' }, h('span', {}, '全螢幕', h('br'), h('small', {}, '從主畫面圖示開的，已經沒有網址列了')), h('span', { class: 'row2' }, h('button', { class: 'main', disabled: '' }, '已是')));
+  if (!canFull()) {
+    const b = h('button', {}, '怎麼做');
+    b.onclick = () => sheet('📱 全螢幕玩', h('div', {},
+      h('p', {}, '這台手機的瀏覽器不讓網頁自己全螢幕（iPhone、iPad 都是這樣）。改用「加入主畫面」，從桌面圖示開就沒有網址列，跟 App 一樣：'),
+      h('p', {}, '1. 用 Safari 開遊戲，點下方（或上方）的「分享」按鈕 ⬆️'),
+      h('p', {}, '2. 往下滑，選「加入主畫面」，再按「新增」'),
+      h('p', {}, '3. iPhone 的主畫面版和 Safari 的存檔是分開的：加之前先在這裡的選單按「匯出備份」，再從桌面圖示開遊戲、在開頭畫面匯入，就能接著玩。')
+    ), [{ text: '← 回設定', cls: 'ghost', onClick: () => { setTimeout(again, 0); } }]);
+    return h('div', { class: 'row3' }, h('span', {}, '全螢幕', h('br'), h('small', {}, '這台的瀏覽器不支援，點看怎麼用「加入主畫面」')), h('span', { class: 'row2' }, b));
+  }
+  const on = isFull(), b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關');
+  b.onclick = async () => { const ok = await toggleFull(); if (!ok) toast('瀏覽器不讓切全螢幕，試試「加入主畫面」'); setTimeout(again, 150); };
+  return h('div', { class: 'row3' }, h('span', {}, '全螢幕', h('br'), h('small', {}, '藏起網址列和狀態列；手機往下滑或按返回就會跳出來')), h('span', { class: 'row2' }, b));
 }
 
 /* 邀請碼（她 12-19）：有碼才能用 AI 聊天和畫師 */
