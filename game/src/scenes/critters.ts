@@ -4,7 +4,7 @@ import { animalsOn, canTouch, isChick } from '../core/animals';
 import type { Animal, GameState } from '../core/state';
 import type { AnimalSprite, Bug } from '../render/draw';
 import { at, type MapData } from '../world/types';
-import { EAST } from '../world/farmMap';
+import { EAST, PASTURE3 } from '../world/farmMap';
 import { WILD, wildDef } from '../data/wildlife';
 import { wildDone, wildHere } from '../core/wildlife';
 const EAST_X = EAST.x0;
@@ -16,8 +16,9 @@ const floorOf = (M: MapData, t: string) => (M.outdoor ? t === 'G' : t === 'F');
 /* 大穀倉、雞舍裡每種動物只在自己的欄裡走（12-17 她要分開種類；雞舍 12-19） */
 /* 12-19 她：「牛要和羊豬一起」→ 農場上牛羊豬（大穀倉那群）在東牧區，雞鴨鵝兔鴿在原本的牧場，不混在一起 */
 const eastKind = (a: Animal) => ANIMALS[a.kind].home === 'barn' || a.kind === 'rabbit';   /* 她：兔子也去四隻腳那區（屋裡還是住雞舍） */
-const inZone = (M: MapData, a: Animal, x: number) => M.id !== 'farm' || (x >= EAST_X) === eastKind(a);
-const inPen = (M: MapData, a: Animal, x: number, y: number) => { if (!inZone(M, a, x)) return false; const P = M.pens?.[a.kind]; return !P || (x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1); };
+/* 東牧區＝路（y6）以南；大穀倉右邊路以北那塊是雞舍動物的北牧場（12-19） */
+const inZone = (M: MapData, a: Animal, x: number, y = 9) => M.id !== 'farm' || (x >= EAST_X && y > PASTURE3.y1) === eastKind(a);
+const inPen = (M: MapData, a: Animal, x: number, y: number) => { if (!inZone(M, a, x, y)) return false; const P = M.pens?.[a.kind]; return !P || (x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1); };
 function floorTiles(M: MapData): [number, number][] { const out: [number, number][] = []; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (floorOf(M, at(M, x, y))) out.push([x, y]); return out; }
 function stillTile(S: GameState, a: Animal, M: MapData, floor: [number, number][]): [number, number] {
   const same = S.animals.filter((x) => x.kind === a.kind), i = Math.max(0, same.indexOf(a));

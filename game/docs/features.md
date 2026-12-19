@@ -305,7 +305,7 @@
 - 頭上愛心（她 12-18）：動物頭上一直掛著 ❤️＝點了會加好感（今天還沒摸、好感還沒滿 100）；冒產物小圖＝有東西收；什麼都沒有＝點了不會拿到東西也不加好感（只會叫一聲）。程式：`core/animals.ts` 的 `canTouch`。
 - 雞蛋和鴨蛋都下在雞窩，最多放 22 顆（雞舍擴建 2 級 34 顆、3 級 50 顆，`nestMax`），有蛋時雞窩和雞舍屋頂會冒「🥚數字」。
 - 孵蛋（12-19 她：「4 個窩只能放 2 個」）：至少兩隻大雞，蛋直接放進雞窩孵，一窩 2 顆，1～3 級一次 6／8／10 顆（`data/nature.ts` 的 `COOP_NESTS`×`EGGS_PER_NEST`，`core/animals.ts` 的 `hatchSlots`）；雞窩面板有「能放的都放」（`hatchMany`）；在孵的窩右下冒 🐣（一顆一隻）。3 天孵出小雞，小雞餵 5 天長成大雞。
-- 白天 7 到 18 點動物在牧場散步：牛羊豬和兔子（四隻腳的）在東牧區，雞鴨鵝鴿在原本牧場，不混在一起（12-19 她：牛要和羊豬一起；`scenes/critters.ts` 的 `inZone`）。牧場告示牌可以叫大家回家或放出去，也在這裡放養和收回胖鴨。
+- 白天 7 到 18 點動物在牧場散步：牛羊豬和兔子（四隻腳的）在東牧區，雞鴨鵝鴿在原本牧場和大穀倉右邊的北牧場（12-19 她嫌擠，`farmMap.ts` 的 `PASTURE3`，沿大穀倉前那排牧草接過去），不混在一起（12-19 她：牛要和羊豬一起；`scenes/critters.ts` 的 `inZone`）。牧場告示牌可以叫大家回家或放出去，也在這裡放養和收回胖鴨。
 - 檔案：`core/animals.ts`（`feedHome`、`touchAnimal`、`animalsMorning`、`hatchEgg`、`releaseDuck`）、`scenes/critters.ts`（動物走動）、`scenes/places.ts`（`nest`）、`game.ts`（`pastureSign`）、`world/interiors.ts`（各棟屋內、`BARN_PENS` 欄的範圍）。
 
 ---

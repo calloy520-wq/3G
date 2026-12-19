@@ -164,7 +164,22 @@ describe('農場上動物分區（12-19）', () => {
     const M = farmMap(1, S.builds);
     for (let t = 0; t < 300; t++) {
       stepFarm(S, M, 0.25);
-      for (const sp of farmSprites(S, M)) expect(sp.x >= EAST_ZONE.x0 - 0.01, sp.kind + ' ' + sp.x).toBe(['cow', 'sheep', 'pig', 'rabbit'].includes(sp.kind));
+      for (const sp of farmSprites(S, M)) expect(sp.x >= EAST_ZONE.x0 - 0.01 && sp.y > 5.01, sp.kind + ' ' + sp.x + ',' + sp.y).toBe(['cow', 'sheep', 'pig', 'rabbit'].includes(sp.kind));
     }
+  });
+});
+
+describe('雞舍動物的北牧場（12-19）', () => {
+  it('大穀倉右邊那塊是牧草地，沿大穀倉前面接到原本牧場；雞會走過去', () => {
+    for (const lv of [1, 3]) {
+      const M = farmMap(1, lv === 3 ? { barn2: 1, barn3: 1 } : {});
+      for (let x = 40; x <= 57; x++) for (let y = 1; y <= 5; y++) expect(M.tiles[y * M.w + x], x + ',' + y).toBe('G');
+      for (let x = 24; x <= 57; x++) expect(M.tiles[5 * M.w + x], 'y5 x' + x).toBe('G');
+    }
+    const S = newGame('a', 'player', 3); S.minutes = 10 * 60;
+    S.animals = Array.from({ length: 12 }, (_, i) => ({ id: 'n' + i, kind: 'chicken', name: 'n' + i, love: 0, fed: true, petted: false, ready: false, days: 3, baby: 0 })) as never;
+    const M = farmMap(1, {}); let north = false;
+    for (let t = 0; t < 600; t++) { stepFarm(S, M, 0.25); for (const sp of farmSprites(S, M)) { if (sp.x >= 41 && sp.y <= 5) north = true; expect(sp.x < 41 || sp.y <= 5.01).toBe(true); } }
+    expect(north).toBe(true);
   });
 });

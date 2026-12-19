@@ -12,6 +12,9 @@ export const FIELD2 = { x0: 3, y0: 30, x1: 18, y1: 40 };   /* 南田：3 排 × 
 export const FIELDS = [FIELD, FIELD2];
 export const EAST = { x0: 41, y0: 1, x1: 58, y1: 26 };     /* 東牧區 */
 export const PASTURE2 = { x0: 42, y0: 9, x1: 57, y1: 19 };
+/* 12-19 她：「雞舍的動物放一起有點擠…看要不要雞舍可以連過去」→ 大穀倉右邊那塊空地（以前羊圈豬圈的位置）變成雞舍動物的北牧場，
+   沿大穀倉前面那排牧草（y5）跟原本的牧場接起來；雞鴨鵝鴿白天可以走過去 */
+export const PASTURE3 = { x0: 39, y0: 1, x1: 57, y1: 5 };
 /* 溫泉預留地 9×6（場景小圖串 12-17 要溫泉每升一階變大）：不長樹、不放擺設 */
 export const SPRING_LOT = { x0: 31, y0: 15, x1: 39, y1: 20 };
 /* 院子不能放擺設、不長雜物的預留地：房子、溫泉、南田（含籬笆）、東牧區三棟和門口 */
@@ -173,6 +176,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     set(x, y, 'G');
   }
   set(PASTURE2.x0, 12, 'p'); set(PASTURE2.x0, 13, 'p');
+  for (y = PASTURE3.y0; y <= PASTURE3.y1; y++) for (x = PASTURE3.x0; x <= PASTURE3.x1; x++) if (get(x, y) === 'g' || get(x, y) === 't') set(x, y, 'G');
   for (const E of EAST_BLD) {
     const B = E.id === 'silkroom' ? silkRect(silkLvOf(builds)) : E.B;
     if (!builds[E.id]) { set(B.door.x, B.door.y, 'n'); signs[idx(B.door.x, B.door.y)] = E.label + '預定地：到桃源鎮公輸木匠鋪請她蓋'; continue; }
