@@ -6,6 +6,7 @@ import { DAY_END, seasonOf, weatherOf } from '../core/calendar';
 import { hash } from '../core/rng';
 import type { GameState, Plot } from '../core/state';
 import { isRipe } from '../core/farm';
+import { lakeFrozen, snowCover } from '../core/seasons';
 import { PASTURE, PASTURE2 } from '../world/farmMap';
 import { at, type Furn, type MapData } from '../world/types';
 import { img } from './images';
@@ -19,9 +20,25 @@ export interface View { cx: number; cy: number; w: number; h: number; }
 export interface Actor { fx: number; fy: number; moving: boolean; act: string; actUntil: number; pose?: string; rodDrawn?: boolean; bath?: boolean; show?: { k: string; t0: number; until: number } }
 
 /* 圖：底部對齊格子、寬度 = 格寬 × scale */
+/* 12-19 四季變化：這一幀的季節狀態（drawWorld 開頭設定）。snowy＝積雪（冬天下雪那天和之後兩天）、curDay＝今天 */
+let snowy = false, curDay = 1;
+/* 積雪：把圖上半部蓋一層白（屋頂、樹梢），同一張圖只算一次 */
+const snowCache = new Map<HTMLImageElement, HTMLCanvasElement>();
+function snowCap(im: HTMLImageElement): HTMLCanvasElement | null {
+  let c = snowCache.get(im); if (c) return c;
+  if (typeof document === 'undefined' || !im.naturalWidth) return null;
+  c = document.createElement('canvas'); c.width = Math.min(512, im.naturalWidth); c.height = Math.round(c.width * im.naturalHeight / im.naturalWidth);
+  const x = c.getContext('2d'); if (!x) return null;
+  x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-atop';
+  const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, 'rgba(250,253,255,0.92)'); g.addColorStop(0.3, 'rgba(245,250,255,0.75)'); g.addColorStop(0.42, 'rgba(245,250,255,0)'); g.addColorStop(1, 'rgba(245,250,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  snowCache.set(im, c); return c;
+}
+const SNOW_PROPS = new Set(['props/pine.webp', 'props/willow.webp', 'props/o_tree_bare.webp', 'props/o_vine_bare.webp', 'props/pear.webp']);
 function prop(ctx: Ctx, path: string, px: number, py: number, scale: number, alpha = 1): boolean {
-  const im = img(path); if (!im) return false;
-  const w = TS * scale, h = w * im.naturalHeight / im.naturalWidth;
+  const im0 = img(path); if (!im0) return false;
+  const im: HTMLImageElement | HTMLCanvasElement = (snowy && SNOW_PROPS.has(path) && snowCap(im0)) || im0;
+  const w = TS * scale, h = w * im0.naturalHeight / im0.naturalWidth;
   if (alpha !== 1) ctx.globalAlpha = alpha;
   ctx.drawImage(im, px + (TS - w) / 2, py + TS - h + 4, w, h);
   ctx.globalAlpha = 1;
@@ -30,7 +47,7 @@ function prop(ctx: Ctx, path: string, px: number, py: number, scale: number, alp
 
 function grass(ctx: Ctx, x: number, y: number, light: boolean, season: number) {
   const px = x * TS, py = y * TS, v = hash(x, y);
-  const base = season === 3 ? (v > 0.5 ? '#dfe4e6' : '#d8dee1') : season === 2 ? (v > 0.5 ? '#b2a463' : '#ab9d5d') : light ? (v > 0.5 ? '#a6bf7c' : '#a2bb78') : (v > 0.5 ? '#8fac69' : '#8aa664');
+  const base = season === 3 && snowy ? (v > 0.5 ? '#f5f8fb' : '#eef3f7') : season === 3 ? (v > 0.5 ? '#dfe4e6' : '#d8dee1') : season === 2 ? (v > 0.5 ? '#b2a463' : '#ab9d5d') : light ? (v > 0.5 ? '#a6bf7c' : '#a2bb78') : (v > 0.5 ? '#8fac69' : '#8aa664');
   ctx.fillStyle = base; ctx.fillRect(px, py, TS, TS);
   ctx.strokeStyle = season === 3 ? 'rgba(150,160,170,0.35)' : 'rgba(70,95,45,0.4)'; ctx.lineWidth = 1.5;
   for (let i = 0; i < 3; i++) {
@@ -38,6 +55,14 @@ function grass(ctx: Ctx, x: number, y: number, light: boolean, season: number) {
     ctx.beginPath(); ctx.moveTo(gx, gy + 6); ctx.quadraticCurveTo(gx - 2, gy + 2, gx - 3, gy); ctx.moveTo(gx + 2, gy + 6); ctx.quadraticCurveTo(gx + 4, gy + 1, gx + 6, gy - 1); ctx.stroke();
   }
   if (season === 0 && !light && v > 0.93) { ctx.fillStyle = '#e9c7cf'; ctx.beginPath(); ctx.arc(px + 30, py + 30, 3, 0, Math.PI * 2); ctx.fill(); }
+  if (season === 2 && v > 0.55) {   /* 12-19 秋天草地上的落葉 */
+    for (let i = 0; i < (v > 0.85 ? 3 : 1); i++) {
+      const lx = px + 6 + hash(x * 11 + i, y * 3) * 36, ly = py + 6 + hash(y * 7 + i, x * 5) * 36, c = hash(x + i, y * 2 + i);
+      ctx.fillStyle = c < 0.4 ? '#c4512c' : c < 0.75 ? '#d9962e' : '#e8c23c';
+      ctx.beginPath(); ctx.ellipse(lx, ly, 4, 2.4, c * 6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (season === 3 && snowy && v > 0.8) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(px + 14 + v * 20, py + 30, 10, 4, 0, 0, Math.PI * 2); ctx.fill(); }   /* 積雪小雪堆 */
 }
 function path(ctx: Ctx, x: number, y: number) {
   const px = x * TS, py = y * TS;
@@ -46,6 +71,7 @@ function path(ctx: Ctx, x: number, y: number) {
     ctx.fillStyle = hash(x * 2 + (i % 2), y * 2 + (i >> 1)) > 0.5 ? '#d3c8ae' : '#cbbfa3';
     ctx.fillRect(px + 2 + (i % 2) * 24, py + 2 + (i >> 1) * 24, 20, 20);
   }
+  if (snowy) { ctx.fillStyle = 'rgba(250,252,255,0.75)'; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.ellipse(px + 8 + hash(x * 3 + i, y) * 32, py + 8 + hash(y * 3 + i, x) * 32, 9, 5, 0, 0, Math.PI * 2); ctx.fill(); } }   /* 12-19 路上的殘雪 */
 }
 function water(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
   const px = x * TS, py = y * TS, g = ctx.createLinearGradient(px, py, px, py + TS);
@@ -61,16 +87,48 @@ function water(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
   if (up !== 'w' && up !== 'b') { ctx.fillStyle = M.id === 'mine' ? '#4a443c' : '#7d8f60'; ctx.fillRect(px, py, TS, 4); }
 }
 /* 後山瀑布潭：外角磨圓、岸邊一圈小石頭，瀑布底下水比較淺亮 */
+/* 12-19 四季標本：地上閃閃發亮的小東西（有圖示就畫圖示，沒有就畫表情符號），上面一閃一閃 */
+function specimen(ctx: Ctx, x: number, y: number, k: string, now: number) {
+  const px = x * TS + 24, py = y * TS + 30, b = Math.sin(now * 3 + x + y) * 2;
+  ctx.fillStyle = 'rgba(255,250,200,0.35)'; ctx.beginPath(); ctx.ellipse(px, py + 8, 14, 5, 0, 0, 7); ctx.fill();
+  const ic = itemIcon(k), im = ic ? img(ic) : null;
+  if (im) ctx.drawImage(im, px - 13, py - 16 + b, 26, 26);
+  else { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(EMOJI[k] || '✨', px, py + 4 + b); ctx.textAlign = 'left'; }
+  const t = (now * 1.3 + x * 0.7) % 1, a = Math.sin(t * Math.PI);
+  ctx.fillStyle = 'rgba(255,255,255,' + a + ')'; ctx.beginPath(); const sx = px + 10, sy = py - 14 + b, r = 2 + a * 3;
+  ctx.moveTo(sx, sy - r * 2); ctx.lineTo(sx + r * 0.5, sy - r * 0.5); ctx.lineTo(sx + r * 2, sy); ctx.lineTo(sx + r * 0.5, sy + r * 0.5); ctx.lineTo(sx, sy + r * 2); ctx.lineTo(sx - r * 0.5, sy + r * 0.5); ctx.lineTo(sx - r * 2, sy); ctx.lineTo(sx - r * 0.5, sy - r * 0.5); ctx.fill();
+}
+/* 12-19 雪堆：白色小丘，上面有小牌「⛄ 堆雪人」 */
+function snowPile(ctx: Ctx, x: number, y: number, now: number) {
+  const px = x * TS + 24, py = y * TS + 36;
+  ctx.fillStyle = 'rgba(90,110,135,0.35)'; ctx.beginPath(); ctx.ellipse(px, py + 5, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+  const blob = () => { ctx.beginPath(); ctx.ellipse(px, py, 19, 12, 0, Math.PI, 0); ctx.closePath(); ctx.moveTo(px + 3, py - 5); ctx.ellipse(px - 6, py - 5, 10, 9, 0, 0, Math.PI * 2); ctx.moveTo(px + 15, py - 3); ctx.ellipse(px + 8, py - 3, 8, 7, 0, 0, Math.PI * 2); };
+  ctx.strokeStyle = '#8ea6bd'; ctx.lineWidth = 3; blob(); ctx.stroke();
+  const g = ctx.createLinearGradient(px, py - 16, px, py + 2); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d6e4f0'); ctx.fillStyle = g; blob(); ctx.fill();
+  const b = Math.sin(now * 3 + x) * 2; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(60,35,20,.8)'; ctx.fillRect(px - 30, py - 34 + b, 60, 17); ctx.fillStyle = '#ffe9b8'; ctx.fillText('⛄ 堆雪人', px, py - 21 + b); ctx.textAlign = 'left';
+}
 function pondTile(ctx: Ctx, M: MapData, x: number, y: number, now: number) {
   const px = x * TS, py = y * TS, w = (dx: number, dy: number) => at(M, x + dx, y + dy) === 'w';
   const U = w(0, -1), D = w(0, 1), L = w(-1, 0), R = w(1, 0), r = 20;
-  if (!U || !D || !L || !R) grass(ctx, x, y, false, 0);
-  const g = ctx.createLinearGradient(px, py, px, py + TS); g.addColorStop(0, '#79b6c6'); g.addColorStop(1, '#5f9bb0'); ctx.fillStyle = g;
+  if (!U || !D || !L || !R) grass(ctx, x, y, false, seasonOf(curDay));
+  const ice = lakeFrozen(curDay, y);   /* 12-19 冬天潭面結冰（瀑布底下兩排不結） */
+  const g = ctx.createLinearGradient(px, py, px, py + TS);
+  if (ice) { g.addColorStop(0, '#e3f0f5'); g.addColorStop(1, '#c9e0ea'); } else { g.addColorStop(0, '#79b6c6'); g.addColorStop(1, '#5f9bb0'); }
+  ctx.fillStyle = g;
   ctx.beginPath(); ctx.roundRect(px, py, TS, TS, [!U && !L ? r : 0, !U && !R ? r : 0, !D && !R ? r : 0, !D && !L ? r : 0]); ctx.fill();
+  if (ice) {
+    ctx.strokeStyle = 'rgba(140,175,195,0.6)'; ctx.lineWidth = 1; ctx.beginPath();
+    const a = hash(x, y * 3), b = hash(y, x * 5);
+    ctx.moveTo(px + 6 + a * 10, py + 8); ctx.lineTo(px + 20 + b * 8, py + 22); ctx.lineTo(px + 14 + a * 6, py + 40);
+    ctx.moveTo(px + 20 + b * 8, py + 22); ctx.lineTo(px + 40, py + 18 + a * 10); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(px + 8 + b * 20, py + 10 + a * 20, 10, 2);
+  } else {
   ctx.strokeStyle = 'rgba(240,250,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
   const o = Math.sin(now * 1.6 + x * 0.9 + y) * 3;
   ctx.moveTo(px + 8, py + 20 + o); ctx.quadraticCurveTo(px + 16, py + 16 + o, px + 24, py + 20 + o);
   ctx.moveTo(px + 24, py + 34 - o); ctx.quadraticCurveTo(px + 32, py + 30 - o, px + 40, py + 34 - o); ctx.stroke();
+  }
   /* 岸邊石頭：每條沒接水的邊放 3 顆 */
   const stone = (sx: number, sy: number, k: number) => { const s = 5 + hash(sx, sy + k) * 3; ctx.fillStyle = '#9aa39a'; ctx.beginPath(); ctx.ellipse(sx, sy, s + 1, s * 0.75, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#b9c2b6'; ctx.beginPath(); ctx.ellipse(sx - 1, sy - 1.5, s * 0.6, s * 0.4, 0, 0, 7); ctx.fill(); };
   for (let i = 0; i < 3; i++) {
@@ -150,7 +208,7 @@ function bldImage(ctx: Ctx, tx: number, ty: number, tw: number, th: number, pic:
   else {
     let sw = w + TS * 0.8, sh = sw * im.naturalHeight / im.naturalWidth;
     if (sh > h + TS * 2) { sh = h + TS * 2; sw = sh * im.naturalWidth / im.naturalHeight; }
-    ctx.drawImage(im, x + w / 2 - sw / 2, y + h - sh + 4, sw, sh);
+    ctx.drawImage((snowy && snowCap(im)) || im, x + w / 2 - sw / 2, y + h - sh + 4, sw, sh);   /* 12-19 積雪時屋頂蓋白 */
   }
   if (label) {
     ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(label).width + 16;
@@ -232,6 +290,7 @@ export interface Scene {
   debris: Record<number, string>;
   finds?: Record<number, string>;
   dirt?: number[];                                             /* 礦坑的鬆土堆（用鋤頭挖） */
+  snowPiles?: number[];                                        /* 12-19 積雪時家門口的雪堆（點了堆雪人） */
   spotImg?: (k: number) => { img: string; dim: boolean; scale: number } | null;
   veinLeft?: (k: number) => number;
   herbDone?: (k: number) => boolean;
@@ -253,6 +312,7 @@ export interface ScenePropItem { img: string; x: number; y: number; sc: number; 
 
 export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor, now: number, people: Person[] = [], SC: Scene = { debris: {} }) {
   const season = seasonOf(S.day);
+  curDay = S.day; snowy = M.outdoor && M.id !== 'mine' && snowCover(S.day);
   const x0 = Math.max(0, Math.floor(V.cx / TS) - 1), y0 = Math.max(0, Math.floor(V.cy / TS) - 1);
   const x1 = Math.min(M.w - 1, Math.ceil((V.cx + V.w) / TS) + 1), y1 = Math.min(M.h - 1, Math.ceil((V.cy + V.h) / TS) + 3);
   ctx.save(); ctx.translate(-Math.round(V.cx), -Math.round(V.cy));
@@ -283,8 +343,9 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     const d = SC.debris[k];
     if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
     if (SC.dirt?.includes(k)) dirtMound(ctx, x, y);
+    if (SC.snowPiles?.includes(k)) tall.push({ y, draw: () => snowPile(ctx, x, y, now) });
     const fd = SC.finds?.[k];
-    if (fd) prop(ctx, 'props/find_' + fd + '.webp', x * TS, y * TS, fd === 'razor' ? 1 : 0.7);
+    if (fd) { if (fd.startsWith('spec_')) tall.push({ y, draw: () => specimen(ctx, x, y, fd, now) }); else prop(ctx, 'props/find_' + fd + '.webp', x * TS, y * TS, fd === 'razor' ? 1 : 0.7); }
     if (t === 'I') tall.push({ y, draw: () => vein(ctx, x, y, SC.veinLeft ? SC.veinLeft(k) : 3, now) });
     if (t === 'Y') tall.push({ y, draw: () => { const done = SC.herbDone?.(k); if (done) ctx.globalAlpha = 0.35; if (!prop(ctx, 'props/h_herb.webp', x * TS, y * TS, 1.05)) { ctx.fillStyle = '#4f8f3c'; ctx.beginPath(); ctx.arc(x * TS + 24, y * TS + 30, 12, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
     if (t === 'Z' && M.spots?.[k]) tall.push({ y, draw: () => { const sp = SC.spotImg?.(k); if (!sp) return; if (sp.dim) ctx.globalAlpha = 0.45; if (!prop(ctx, sp.img, x * TS, y * TS, sp.scale)) { ctx.fillStyle = '#9a8a5a'; ctx.beginPath(); ctx.arc(x * TS + 24, y * TS + 30, 12, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
@@ -319,6 +380,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     else drawLine(ctx, P.line, cx + (P.lineSide || 0) * TS * 0.35, cx, by - TS * 1.7 - (P.say === '💕' ? 62 : 40));
   }
   boards.forEach((f) => f());
+  if (SC.bobber && M.id === 'hill' && lakeFrozen(S.day, SC.bobber.y)) { const bx = SC.bobber.x * TS + TS / 2, by = SC.bobber.y * TS + TS / 2 + 4; ctx.fillStyle = '#f4fafd'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#2d5a70'; ctx.beginPath(); ctx.ellipse(bx, by, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); }   /* 12-19 冰釣：鑿開的冰洞 */
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
   if (SC.treeTags) { ctx.textAlign = 'center'; ctx.font = 'bold 11px sans-serif';
     for (const g of SC.treeTags) { const cx = g.x * TS + TS / 2, cy = g.y * TS + TS + 2, w = ctx.measureText(g.t).width + 10;
@@ -682,5 +744,13 @@ export function drawSky(ctx: Ctx, S: GameState, w: number, h: number, now: numbe
   } else if (wx === 'snow') {
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     for (let i = 0; i < 60; i++) { const x = (hash(i, 3) * w + Math.sin(now + i) * 20) % w, y = (hash(i, 7) * h + now * 50) % h; ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill(); }
+  }
+  if (seasonOf(S.day) === 2 && wx !== 'rain') {   /* 12-19 秋天：紅葉、黃葉慢慢飄下來 */
+    const C = ['#c4512c', '#d9962e', '#e8c23c', '#b8432a'];
+    for (let i = 0; i < 18; i++) {
+      const sp = 22 + hash(i, 11) * 26, y = (hash(i, 5) * h + now * sp) % (h + 20) - 10, x = (hash(i, 9) * w + Math.sin(now * 0.9 + i) * 30 + now * 12) % w, rot = now * (1 + hash(i, 2)) + i;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, 0.45 + 0.55 * Math.abs(Math.sin(rot))); ctx.fillStyle = C[i % 4];
+      ctx.beginPath(); ctx.ellipse(0, 0, 6, 3.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
   }
 }

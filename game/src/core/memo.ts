@@ -26,7 +26,7 @@ export function diaryWrite(S: GameState, passedOut: boolean) {
 }
 
 /* ---------- 圖鑑：背簍裡出現過的東西都記下來 ---------- */
-export const DEX_KINDS: [string, string][] = [['crop', '作物'], ['fish', '魚'], ['bug', '蟲'], ['forage', '山海採集'], ['herb', '草藥'], ['ore', '礦石'], ['relic', '古物'], ['animal', '蛋奶毛'], ['dish', '料理'], ['drink', '飲品'], ['craft', '手工藝']];
+export const DEX_KINDS: [string, string][] = [['crop', '作物'], ['fish', '魚'], ['bug', '蟲'], ['forage', '山海採集'], ['herb', '草藥'], ['ore', '礦石'], ['relic', '古物'], ['specimen', '四季標本'], ['animal', '蛋奶毛'], ['dish', '料理'], ['drink', '飲品'], ['craft', '手工藝']];
 export function dexScan(S: GameState): number {
   const D = (S.dex ||= {}); let n = 0;
   for (const k of Object.keys(S.bag)) if (S.bag[k] > 0 && GOODS[k] && !D[k]) { D[k] = 1; n++; }

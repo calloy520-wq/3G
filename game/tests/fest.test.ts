@@ -20,17 +20,17 @@ import { PLAZA, buildVillage } from '../src/world/villageMap';
 
 const G = (day = 1, minutes = 600) => { const S = newGame('a', 'player', 7); S.day = day; S.minutes = minutes; return S; };
 const meet = (S: ReturnType<typeof G>, id: string, aff: number, extra: Partial<ReturnType<typeof npc>> = {}) => Object.assign(npc(S, id), { met: true, aff }, extra);
-const DAY: Record<string, number> = { newyear: 1, lantern: 15, dragon: 35, qixi: 50, moon: 75, laba: 98, eve: 120 };
+const DAY: Record<string, number> = { newyear: 1, lantern: 15, dragon: 35, qixi: 50, chongyang: 69, moon: 75, solstice: 112, laba: 98, eve: 120 };
 
 describe('節慶：日子', () => {
-  it('七個節慶落在對的日子，第二年也一樣', () => {
+  it('九個節慶落在對的日子（12-19 加重陽、冬至），第二年也一樣', () => {
     for (const k of FEST_KEYS) {
       expect(seasonOf(DAY[k]) * 30 + dateOf(DAY[k])).toBe(FESTS[k].si * 30 + FESTS[k].day);
       expect(festToday(G(DAY[k]))?.key).toBe(k);
       expect(festToday(G(DAY[k] + 120))?.key).toBe(k);
     }
     expect(festToday(G(2))).toBeNull(); expect(festToday(G(16))).toBeNull();
-    expect(Array.from({ length: 120 }, (_, i) => festToday(G(i + 1))).filter(Boolean).length).toBe(7);
+    expect(Array.from({ length: 120 }, (_, i) => festToday(G(i + 1))).filter(Boolean).length).toBe(9);
   });
   it('節慶前三天有提醒', () => {
     expect(festSoon(G(12))).toBe('再過 3 天就是元宵燈會（春 15 日）。');

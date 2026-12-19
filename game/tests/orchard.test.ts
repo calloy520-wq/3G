@@ -84,9 +84,9 @@ describe('果園', () => {
     S.day = 61; S.decor[S.decor.findIndex((d) => d.k === 'beehive')].x = x + 1; t.fruit = 0;
     expect(treeTag(S, t, k)!.t).toBe('🐝當季・每天兩顆'); expect(grow(3)).toBe(6);
   });
-  it('新橋從田區直通果園；種子鋪五種樹苗都賣', () => {
+  it('新橋從田區直通果園；種子鋪六種樹苗都賣（12-19 加柿子）', () => {
     const S = rich(); expect(seedSaplings(S)).toEqual([]); buildFacility(S, 'orchard');
-    expect(seedSaplings(S).length).toBe(5);
+    expect(seedSaplings(S).length).toBe(6);
     const M = buildFarm(S.houseLv, S.builds), W = M.w;
     const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < M.h && !SOLID.has(M.tiles[y * W + x]) && !M.bldAt[y * W + x];
     for (const bx of ORCHARD_BRIDGES) for (let yy = 23; yy <= 30; yy++) expect(walk(bx, yy), bx + ',' + yy).toBe(true);

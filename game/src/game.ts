@@ -19,7 +19,8 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { buildFarm, fieldCells, isField, reservedLot, springRect, springWater } from './world/farmMap';
+import { buildFarm, fieldCells, houseRect, isField, reservedLot, springRect, springWater } from './world/farmMap';
+import { buildSnowman, snowPiles } from './core/seasons';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
@@ -308,10 +309,12 @@ export class Game implements SideHost {
       if (S.mine.deb[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = mineRock(S, k); if (r.ok) { sfx('clink'); this.anim('hoe'); } toast(r.msg, r.msg.includes('🏺') ? 3500 : undefined); this.updateHud(); } });
       if (S.mine.dirt?.[k]) return this.goTo({ x, y, mode: 'near', run: () => { const r = digDirt(S, k); if (r.ok) this.anim('hoe'); toast(r.msg, r.fell || r.msg.includes('🏺') ? 3500 : 2200); this.updateHud(); } });
     }
+    if (M.id === 'farm' && this.snowPileList().includes(k)) return this.goTo({ x, y, mode: 'near', run: () => { const m = buildSnowman(S, k); if (m) { toast(m, 3000); this.anim('crouch', 600); } this.updateHud(); this.save(); } });
+    if (M.id === 'farm' && S.snowmen?.some((sm) => sm.k === k)) return toast('⛄ 妳堆的雪人，會站到冬天結束');
     /* 雜物、田 */
     if (this.debrisMap()[k]) return this.goTo({ x, y, mode: 'near', run: () => this.clearAt(x, y) });
     if (M.id === 'farm' && isField(x, y) && t === 's') return this.goTo({ x, y, mode: 'near', run: () => this.farmAt(x, y) });
-    if (M.id === 'beach' && S.beach?.day === S.day && S.beach.finds[k]) return this.goTo({ x, y, mode: 'near', run: () => { const m = pickFind(S, this.M, k); if (m) { toast(m); this.anim('crouch', 450); } this.updateHud(); } });
+    if ((M.id === 'beach' && S.beach?.day === S.day && S.beach.finds[k]) || (M.id === 'hill' && S.hill?.day === S.day && S.hill.finds?.[k])) return this.goTo({ x, y, mode: 'near', run: () => { const m = pickFind(S, this.M, k); if (m) { toast(m); this.anim('crouch', 450); } this.updateHud(); } });
     /* 建築、出口 */
     if (M.bldAt[k] || t === 'D') {
       const b = M.buildings.find((b) => b.id === M.bldAt[k]) || M.buildings.find((b) => b.front.x === x && b.front.y === y + 1); if (!b) return;
@@ -949,6 +952,7 @@ export class Game implements SideHost {
       SC.treeTags = tags; }
     if (M.id === 'beach' && hutOpen(S)) props.push({ img: 'props/b_hut.webp', x: HUT.x, y: HUT.y, w: HUT.w, sc: 3.4, ic: '🏖', lab: '🏖 海邊小屋・冰品' });
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
+    if (M.id === 'farm') { SC.snowPiles = this.snowPileList(); for (const sm of S.snowmen || []) props.push({ img: 'decor/snowman' + sm.v + '.webp', x: sm.k % M.w, y: Math.floor(sm.k / M.w), sc: 1.3, ic: '⛄' }); }   /* 12-19 積雪的雪堆、堆好的雪人 */
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, R.w, R.w, R.w, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
@@ -969,6 +973,12 @@ export class Game implements SideHost {
   }
   westAt(x: number, y: number) { return westHere(this.S) && y === WEST_AT.y && (x === WEST_AT.x || x === WEST_AT.x + 1); }
   festAt(x: number, y: number) { return y === FEST_AT.y && (x === FEST_AT.x || x === FEST_AT.x + 1) && (!!festToday(this.S) || (isMarket(this.S.day) && stallOpen(this.S))); }
+  /* 12-19 積雪的日子家門口一圈冒出的雪堆（點了堆雪人） */
+  snowPileList(): number[] {
+    const S = this.S, M = this.M; if (M.id !== 'farm') return [];
+    const H = houseRect(S.houseLv), deb = this.debrisMap();
+    return snowPiles(S, M, { x0: H.x - 5, x1: H.x + H.w + 5, y0: H.y + H.h, y1: H.y + H.h + 4 }, (k) => !!deb[k] || !!decorAt(S, 'farm', k % M.w, Math.floor(k / M.w)) || !this.walkable(k % M.w, Math.floor(k / M.w)));
+  }
   placing: string | null = null;
   /* 12-18 她要放之前先看得到：點一格先出半透明預覽（綠＝能放、紅＝不能放），再點同一格或按「放這裡」才放下；滑鼠移過去就預覽 */
   ghost: { m: string; x: number; y: number } | null = null;

@@ -9,7 +9,7 @@ import type { GameState } from './state';
 /* 種子鋪：只賣這季種得活的種子 */
 export function seedStock(S: GameState): CropId[] {
   const s = seasonOf(S.day);
-  return CROP_IDS.filter((c) => (CROPS[c].seasons as number[]).includes(s) && c !== 'melon');
+  return CROP_IDS.filter((c) => (S.tech.includes('greenhouse') || (CROPS[c].seasons as number[]).includes(s)) && c !== 'melon');
 }
 export const seedPrice = (S: GameState, c: CropId, shop = 'seed') => { const d = S.deals[shop]; return Math.round(CROPS[c].seed * seedMult(S) * (1 - (d && d.day === S.day ? d.rate : 0))); };
 export function buySeed(S: GameState, c: CropId, n: number, shop = 'seed'): boolean {

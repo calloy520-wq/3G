@@ -82,6 +82,14 @@ export const HOME_DISHES: Record<string, Dish> = {
   peachsoup: { name: '蜜桃甜湯', need: { peach: 2, honey: 1 }, sell: 390, stam: 40 },
   orangeduck: { name: '橙香烤鴨', need: { meat_duck: 1, orange: 2 }, sell: 620, stam: 75 },
   fruitplate: { name: '鮮果拼盤', need: { grape: 2, apple: 1, peach: 1 }, sell: 420, stam: 45 },
+  /* 12-19 秋冬料理（她要加強四季變化） */
+  roastsp: { name: '烤番薯', need: { sweetpotato: 1 }, sell: 130, stam: 25 },
+  peanutsoup: { name: '花生甜湯', need: { peanut: 2, honey: 1 }, sell: 360, stam: 40 },
+  driedpers: { name: '柿餅', need: { persimmon: 2 }, sell: 260, stam: 30 },
+  osmcake: { name: '桂花糕', need: { osmanthus: 2, rice: 1, honey: 1 }, sell: 380, stam: 45 },
+  chrystea: { name: '菊花茶', need: { chrysanth: 2, tea: 1 }, sell: 200, stam: 30 },
+  napaball: { name: '白菜獅子頭', need: { napa: 1, meat_pork: 1 }, sell: 300, stam: 50 },
+  shootpork: { name: '冬筍炒肉', need: { winter_shoot: 1, meat_pork: 1 }, sell: 320, stam: 50 },
   /* 12-19 夏日海邊小屋：冰品要冰塊（研發製冰法、夏天海邊小屋做），醬油料理要黃豆醬油 */
   honeyice: { name: '蜂蜜剉冰', need: { ice: 1, honey: 1 }, sell: 200, stam: 25 },
   berryice: { name: '野莓剉冰', need: { ice: 1, berry: 2 }, sell: 140, stam: 20 },
@@ -110,7 +118,8 @@ export const HANDCRAFTS: Record<string, { name: string; need: Record<string, num
   chime: { name: '貝殼風鈴', need: { shell: 4, reed: 1 }, sell: 260 },
   hairpin: { name: '珊瑚髮簪', need: { coral: 1, silk: 1 }, sell: 900 },
   quilt: { name: '蠶絲被', need: { silk: 2, cotton: 2 }, sell: 980 },
-  jade: { name: '玉佩', need: { ore_jade: 1, silk: 1 }, sell: 1000 }
+  jade: { name: '玉佩', need: { ore_jade: 1, silk: 1 }, sell: 1000 },
+  plumvase: { name: '梅花插瓶', need: { plum: 2, clay: 1 }, sell: 200 }
 };
 /* 合成材料：做出來的是材料本身（麵粉、布料），給別的配方用 */
 /* 自己做蜂箱（12-18 她問「不能自己做？」）：做好收進布置，跟商行買的一樣，沒有上限 */
@@ -141,6 +150,7 @@ export const TECHS: Record<string, Tech> = {
   compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
   abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
   waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上整片田都澆濕，種不種都一樣' },
+  greenhouse: { name: '暖房育苗法', by: 'seed', aff: 30, cost: 8000, mat: { wood: 10, bamboo: 10 }, desc: '田邊搭起竹架暖棚：所有作物四季都能種，不用等季節（12-19 她要）' },
   ad: { name: '招牌與傳單', by: 'tavern', aff: 40, cost: 10000, desc: '所有店鋪客人 +25%' }
 };
 export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
@@ -149,6 +159,7 @@ export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
   compost: [ { who: 'seed', t: '爛菜葉和雞糞堆在一起？姑娘，這會把苗燒死的。' }, { who: 'narr', t: '妳把堆了半個月的黑土鋪進田裡。隔天一早，那一畦的苗高出旁邊半個頭。' }, { who: 'seed', t: '（蹲在田邊看了很久）……我從小賣種子，沒見過一晚長這麼多的。' }, { who: 'seed', t: '這個堆法教教我好不好？我泡最好的茶等妳。' } ],
   abacus: [ { who: 'casino', t: '記帳誰不會？進多少寫多少。一筆帳寫兩遍，姑娘是嫌墨太多？' }, { who: 'me', t: '上個月的帳借我看一晚。' }, { who: 'narr', t: '第二天妳把帳本還回去，中間夾了一張紙條。' }, { who: 'casino', t: '（臉色變了）……少了三貫，是後廚採買那一筆。我查了半個月沒查出來。' }, { who: 'casino', t: '這個記法我要學。學費妳開。' } ],
   waterwheel: [ { who: 'carpenter', t: '讓水自己爬上岸？（敲了敲妳畫的圖）我做了這麼多年木工，水明明只會往低處流啊。' }, { who: 'narr', t: '輪子架進河裡。水流推著它轉，竹筒一個接一個把水倒進水渠，流進妳的田。' }, { who: 'carpenter', t: '……它真的自己在轉。' }, { who: 'crowd', t: '以後不用挑水了？姑娘，我家那塊地也能裝一個嗎？' }, { who: 'carpenter', t: '（已經拿出尺在量輪子）排隊。我先。' } ],
+  greenhouse: [ { who: 'seed', t: '冬天種茄子？姑娘，地都凍硬了，種子下去只會睡死呀。' }, { who: 'narr', t: '妳用竹子搭架、蒙上浸過桐油的紙，棚子底下還鋪了一層發熱的堆肥。半個月後，蘇青禾蹲在棚子裡，看著雪地中間那一排綠油油的苗。' }, { who: 'seed', t: '……長出來了呢。外面在下雪，裡面像春天一樣。妳到底是從哪裡學來這些的呀？' } ],
   ad: [ { who: 'tavern', t: '好酒不怕巷子深。在紙上畫幾個字到處發，誰會理？' }, { who: 'narr', t: '妳把傳單貼滿了十字路口，又掛上一塊新招牌。' }, { who: 'crowd', t: '就是這個！紙上畫的那個！（一群人擠在招牌前面）' }, { who: 'tavern', t: '（捏著一張傳單站在人群後面）……姑娘，幫我的酒館也畫一張。價錢好說。' } ],
   popcorn: [ { who: 'ranch', t: '乾玉米粒丟進鍋裡乾炒？那是餵雞的，會炒焦啦。' }, { who: 'narr', t: '鍋蓋底下劈啪亂響。妳掀開蓋子，滿鍋白花花的。' }, { who: 'ranch', t: '開、開花了？！（抓了一把塞進嘴裡）……再給我一把。' } ],
   pickle: [ { who: 'tavern', t: '白菜抹了辣椒再放到發酸？酸掉的菜我向來是倒掉的。' }, { who: 'narr', t: '妳夾了一筷子放在她的飯上。' }, { who: 'tavern', t: '（吃完一碗，又添了一碗）……這罈賣我。下酒正好。' } ],

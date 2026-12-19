@@ -103,6 +103,7 @@ export interface GameState {
   me?: { text: string; fields?: Record<string, string>; tags?: { look: string; outfit: string; body: string }; zh?: string; hero: string; chibi: string; poses?: Record<string, string>; on: boolean; made: number; face?: 'L' | 'R' };   /* 自訂外觀（裁縫台當場畫的立繪＋Q 版，dataURL；12-17）。face：走路、釣魚側面圖臉朝哪邊，沒寫＝朝左（Anima 幾乎都畫朝左，12-18） */
   dex?: Record<string, 1>;
   orchard?: import('./orchard').OrchardState;   /* 12-18 果園的樹、酒窖的酒桶（開墾果園才有） */
+  snowmen?: import('./seasons').Snowman[];   /* 12-19 農場上堆的雪人（冬天結束就化，選填） */
   legendYear?: Record<string, number>;   /* 12-18 傳說神獸／傳說蟲：哪一年拿過（每年最多一次） */              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };
 }

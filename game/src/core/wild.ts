@@ -1,5 +1,5 @@
 import { GOODS } from '../data/goods';
-import { GATHER, HILL_DEB_W } from '../data/nature';
+import { GATHER, HILL_DEB_W, SPECIMENS, SPEC_PER_DAY } from '../data/nature';
 import { seasonOf, SEASONS, weatherOf } from './calendar';
 import { addItem, spend, toolLv } from './farm';
 import { addStat } from './skills';
@@ -13,7 +13,7 @@ export function wildDay(S: GameState, M: MapData): WildDay {
   let W = S[key];
   if (!W || W.day !== S.day) {
     W = { day: S.day, gat: {}, mine: {}, herb: {}, deb: {}, finds: {} };
-    if (key === 'hill') W.deb = genHillDebris(S.day, M); else W.finds = genBeachFinds(S.day, M);
+    if (key === 'hill') { W.deb = genHillDebris(S.day, M); W.finds = genHillFinds(S.day, M, W.deb); } else W.finds = genBeachFinds(S.day, M);
     S[key] = W;
   } else if (key === 'hill') for (const k of Object.keys(W.deb)) if (M.tiles[+k] !== 'g') delete W.deb[+k];   /* 12-18 瀑布搬到東北角：舊存檔當天的雜物落在新潭、岩壁上的拿掉 */
   return W;
@@ -26,6 +26,20 @@ function genHillDebris(day: number, M: MapData): Record<number, DebrisKind> {
     let w = r() * 100, t: DebrisKind = 'branch';
     for (const [kk, ww] of HILL_DEB_W) { if (w < ww) { t = kk as DebrisKind; break; } w -= ww; }
     out[k] = t; n++;
+  }
+  return out;
+}
+/* 12-19 四季標本：後山草地上每天 3 樣這季的標本（下雪天才有雪晶） */
+export function genHillFinds(day: number, M: MapData, deb: Record<number, string>): Record<number, string> {
+  const out: Record<number, string> = {}, r = lcg(day * 3301 + 29), snow = weatherOf(day) === 'snow';
+  const pool = SPECIMENS[seasonOf(day)].filter((x) => !x.snow || snow), tot = pool.reduce((a, x) => a + x.w, 0);
+  let n = 0;
+  for (let i = 0; i < 400 && n < SPEC_PER_DAY; i++) {
+    const x = 1 + Math.floor(r() * (M.w - 2)), y = 2 + Math.floor(r() * (M.h - 3)), k = y * M.w + x;
+    if (M.tiles[k] !== 'g' || out[k] || deb[k] || (x >= 19 && y <= 6)) continue;
+    let w = r() * tot, got = pool[0].k;
+    for (const p of pool) { if (w < p.w) { got = p.k; break; } w -= p.w; }
+    out[k] = got; n++;
   }
   return out;
 }
@@ -50,7 +64,7 @@ export function pickFind(S: GameState, M: MapData, k: number): string | null {
   const W = wildDay(S, M), it = W.finds[k]; if (!it) return null;
   if (it === 'razor') { delete W.finds[k]; addItem(S, 'razor', RAZOR_N); addStat(S, 'forage', RAZOR_N); return '挖開冒泡的小孔——挖到蟶子 ×' + RAZOR_N + '！'; }
   delete W.finds[k]; addItem(S, it, 1); addStat(S, 'forage');
-  return '撿到' + GOODS[it].name + (it === 'coral' ? '！好漂亮的珊瑚' : '');
+  return '撿到' + GOODS[it].name + (it === 'coral' ? '！好漂亮的珊瑚' : GOODS[it].kind === 'specimen' ? '！夾進標本冊（圖鑑「四季標本」）' : '');
 }
 /* 曬鹽池：倒海水（2 體力）→ 隔天收鹽 2～3 份 */
 export const hasSaltPan = (S: GameState) => S.tech.includes('salt');
@@ -76,11 +90,15 @@ export function doGather(S: GameState, M: MapData, k: number): { ok: boolean; ms
   if (!spend(S, G.cost)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
   W.gat[k] = used + 1;
   const n = G.n[0] + Math.floor(Math.random() * (G.n[1] - G.n[0] + 1)) + (G.tool && toolLv(S, G.tool) >= 3 && Math.random() < 0.4 ? 1 : 0);
-  const give = G.alt && Math.random() < 0.5 ? G.alt : G.give;
-  addItem(S, give, n); addStat(S, 'forage', n);
+  const by = G.by?.[seasonOf(S.day)];   /* 12-19 同一個點不同季節給不同東西（野花秋天開野菊） */
+  const give = by ? by.give : G.alt && Math.random() < 0.5 ? G.alt : G.give;
+  const nn = by ? by.n[0] + Math.floor(Math.random() * (by.n[1] - by.n[0] + 1)) : n;
+  addItem(S, give, nn); addStat(S, 'forage', nn);
+  const pl = G.plus && G.plus.s === seasonOf(S.day) ? G.plus.n[0] + Math.floor(Math.random() * (G.plus.n[1] - G.plus.n[0] + 1)) : 0;   /* 冬天竹叢順手挖到冬筍 */
+  if (pl) addItem(S, G.plus!.give, pl);
   const extra = G.bonus && Math.random() < G.bonus[1] ? G.bonus[0] : '';   /* 桑樹：偶爾順手撿到野蠶繭 */
   if (extra) addItem(S, extra, 1);
-  return { ok: true, tool: G.tool === 'axe' || G.tool === 'pick' ? 'hoe' : '', msg: G.ic + ' ' + (G.alt ? '撈到' : kind === 'palm' ? '搖下' : '採到') + GOODS[give].name + ' ×' + n + (extra ? '，還順手撿到' + GOODS[extra].name + ' ×1' : '') + (G.times > 1 && used + 1 < G.times ? '（今天還能採 ' + (G.times - used - 1) + ' 次）' : '') };
+  return { ok: true, tool: G.tool === 'axe' || G.tool === 'pick' ? 'hoe' : '', msg: G.ic + ' ' + (G.alt ? '撈到' : kind === 'palm' ? '搖下' : '採到') + GOODS[give].name + ' ×' + nn + (pl ? '，竹根下還挖到' + GOODS[G.plus!.give].name + ' ×' + pl : '') + (extra ? '，還順手撿到' + GOODS[extra].name + ' ×1' : '') + (G.times > 1 && used + 1 < G.times ? '（今天還能採 ' + (G.times - used - 1) + ' 次）' : '') };
 }
 /* 後山礦脈：十字鎬，每條每天 3 下 */
 export function mineVein(S: GameState, M: MapData, k: number): { ok: boolean; msg: string } {
