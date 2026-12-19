@@ -63,7 +63,7 @@ describe('戀人劇情、香凝閣', () => {
     const S = newGame('a', 'player', 1); met(S, 'smith', 60); expect(coupleScene(S, 'smith')).toBeNull();   // 還沒認識狄三郎
     met(S, 'scar', 10); const a = coupleScene(S, 'smith')!; expect(a.title).toContain('另一半'); a.done();
     met(S, 'smith', 80); met(S, 'scar', 80); const b = coupleScene(S, 'smith')!; expect(b.title).toContain('一起'); b.done();
-    const c = coupleScene(S, 'smith')!; expect(c.title).toContain('支線'); c.done(); expect(coupleScene(S, 'smith')).toBeNull();
+    const c = coupleScene(S, 'smith')!; expect(c.title).toContain('戀人劇情'); c.done(); expect(coupleScene(S, 'smith')).toBeNull();
   });
   it('三位台柱都娶了才見到老闆娘', () => {
     const S = newGame('a', 'player', 1); expect(isOut(S, 'madam')).toBe(false);

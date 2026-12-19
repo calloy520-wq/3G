@@ -23,7 +23,7 @@ export const CHAPS: Chap[] = [
   { key: 'drought', title: '第九章　大旱', wait: 4, goal: '大旱：下到礦坑最深的第 5 層找地下水脈，再出 20 貫修水渠',
     need: () => ({ items: [], money: 20000, mine: 5 }),
     reward: (S) => { addRep(S, 20); addAff(S, 'seed', 10); addAff(S, 'doctor', 10); S.story.canal = 1; return '水渠通了：聲望 +20・青禾、白芷好感 +10・以後田裡每天早上都有人幫忙澆一半'; } },
-  { key: 'county', title: '終章　桃源縣', wait: 5, goal: '州府要升格桃源鎮：聲望再加 30、程硯之好感 80',
+  { key: 'county', title: '第二部終章　桃源縣', wait: 5, goal: '州府要升格桃源鎮：聲望再加 30、程硯之好感 80',
     need: (S) => ({ items: [], rep: (S.story.p2rep || 0) + 30, aff: ['mayor', 80] }),
     reward: (S) => { S.money += 30000; addRep(S, 30); S.story.county = 1; return '桃源縣成立！妳成了「桃源縣主」・賞金 ' + moneyText(30000) + '・聲望 +30'; } }
 ];
@@ -41,7 +41,7 @@ export function p2Goal(S: GameState): string {
   const n = p2(S);
   if (n >= CHAPS.length * 2) return '';
   if (n % 2 === 0) { const d = Math.max(1, (S.story.p2at || S.day + 3) - S.day); return n === 0 ? '桃源鎮越來越熱鬧了（約 ' + d + ' 天後州府來信）' : '休息一下，好好過日子（約 ' + d + ' 天後鎮上有事）'; }
-  const c = p2Chap(S); return c ? '📜 ' + c.goal + '（' + needText(S) + '）' : '';
+  const c = p2Chap(S); return c ? c.goal + '（' + needText(S) + '）' : '';
 }
 export function needText(S: GameState): string {
   const c = p2Chap(S); if (!c) return ''; const N = c.need(S), out: string[] = [];

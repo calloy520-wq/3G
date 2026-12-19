@@ -7,7 +7,7 @@ import { DEEDS, LOTS } from '../data/town';
 import { castOf, npc, addAff } from './people';
 import type { GameState } from './state';
 import { deedCount, addRep } from './town';
-import { p2Goal, p2Morning } from './story2';
+import { p2Goal, p2Morning, p2Open } from './story2';
 
 export const STEPS = ['c1_wait', 'c1_find', 'c1_food', 'c2_debt', 'c2_shop', 'c3_wait', 'c3_tasting', 'c4_wait', 'c4_fight', 'c5_wait', 'c5_case', 'c6_deeds', 'end'] as const;
 export type Step = (typeof STEPS)[number];
@@ -27,11 +27,17 @@ function take(S: GameState, test: (k: string) => boolean, n: number) {
 const left = (S: GameState) => Math.max(1, (S.story.at || 0) - S.day);
 const left6 = (S: GameState) => Math.max(1, (S.story.c6at || 0) - S.day);
 
+/* 第一天要打招呼的人（鎮長、種子鋪、黃金樓） */
+export const DAY1_HI = ['mayor', 'seed', 'qianmom'];
 /* 畫面上方的 📜 目標 */
 export function storyGoal(S: GameState): string {
   switch (stepOf(S)) {
     case 'c1_wait':   /* 她 12-19：第一天玩家不知道要幹嘛 → 先給一件具體的事 */
-      if (S.day === 1) return '剛來的第一天：鎮上逛逛，回家好好休息（明天開始種田）';
+      if (S.day === 1) {   /* 她 12-19：第一天＝領紅包 → 跟大家打招呼 → 回家睡覺 */
+        const todo = DAY1_HI.filter((id) => !npc(S, id).met || npc(S, id).talkDay !== 1);
+        if (todo.length) return '新春第一天：到鎮上跟大家打招呼（' + (DAY1_HI.length - todo.length) + '／' + DAY1_HI.length + '：還有' + todo.map((id) => castOf(id).name).join('、') + '）';
+        return '第一天的事都做完了：回家，點屋裡的床睡覺（明天開始種田）';
+      }
       if (S.day <= 3 && !Object.values(S.plots).some((p) => p.crop) && !Object.keys(S.bag).some((k) => k in CROPS)) return '回田裡種菜：點雜草清掉 → 點泥土翻土、播種、澆水（種子在背簍）';
       return S.debt > 0 ? '種田賺錢，到鎮長府還安家錢（還欠 ' + S.debt + ' 文，不急）' : '';
     case 'c1_find': return '去醉月酒館打聽消息';
@@ -45,7 +51,8 @@ export function storyGoal(S: GameState): string {
     case 'c5_wait': return '三郎成了自己人，去找他聊聊吧（約 ' + left(S) + ' 天後縣衙有動靜）';
     case 'c5_case': return '到鎮長府：繳 5 貫保證金（身上 ' + S.money + ' 文），鎮長好感 40 以上（' + npc(S, 'mayor').aff + '／40）';
     case 'c6_deeds': return '到鎮長府收購鎮上的地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）' + (S.story.qianFell ? '' : S.day >= (S.story.c6at || 0) ? '・聽說酒館來了熟面孔' : deedCount(S) >= Object.keys(DEEDS).length - 1 ? '・最後一張先等錢家的事（約 ' + left6(S) + ' 天後）' : '');
-    default: return S.debt > 0 ? '還清鎮長府的帳（還欠 ' + S.debt + ' 文' + (S.story.credit ? '：安家錢＋賒的鋪面錢' : '') + '）' : p2Goal(S);
+    default: if (p2Open(S) || !S.debt) return p2Goal(S);   /* 第二部的章節優先（12-19 試玩：還欠著帳時第七章的目標被蓋掉，玩家不知道要幹嘛） */
+      return '還清鎮長府的帳（還欠 ' + S.debt + ' 文' + (S.story.credit ? '：安家錢＋賒的鋪面錢' : '') + '）';
   }
 }
 
@@ -55,6 +62,7 @@ export function storyCheck(S: GameState, where: string): StoryEv | null {
   if (st === 'c1_wait' && (where === 'village' || where === 'morning') && S.day >= 6) return ev(S, 'c1', () => { go(S, 'c1_find'); npc(S, 'tavern').met = true; npc(S, 'scar').met = true; }, '📜 去醉月酒館找燕長纓');
   if (st === 'c1_find' && where === 'npc:tavern') return ev(S, 'c1b', () => { go(S, 'c1_food'); npc(S, 'hongling').met = true; }, '📜 燕長纓要魚 3 條、青菜 2 把，帶到醉月酒館');
   if (st === 'c2_debt' && S.debt <= 10000 - DEBT_C2 && (where === 'debt' || where === 'morning' || where === 'village')) return ev(S, 'c2', () => go(S, 'c2_shop'), '📜 到鎮上的空鋪面開店，鋪面錢可以先賒');
+  if (st === 'c2_shop' && Object.keys(S.shops).length && (where === 'morning' || where === 'village')) return shopOpened(S);   /* 買了鋪面卻沒選店種就關掉（12-19 試玩卡關；舊存檔也接得上） */
   if (st === 'c3_wait' && where === 'morning' && S.day >= (S.story.at || 0) && Object.keys(S.shops).length) return ev(S, 'c3', () => go(S, 'c3_tasting'), '📜 做 5 份現代料理或飲品，到鎮長府辦試吃會（謠言期間店裡客人變少）');
   if (st === 'c4_wait' && where === 'morning' && S.day >= (S.story.at || 0)) { const e = ev(S, 'c4', () => go(S, 'c4_fight')); e.next = 'c4choose'; return e; }
   if (st === 'c5_wait' && where === 'morning' && S.day >= (S.story.at || 0)) return ev(S, 'c5', () => go(S, 'c5_case'), '📜 繳 5 貫保證金，讓鎮長好感 40 以上');
@@ -137,7 +145,7 @@ export function afterDeed(S: GameState): StoryEv | null {
     const sp = Object.keys(S.npc).find((k) => npc(S, k).married);
     const lines = STORY.ending.filter((l) => sp ? !(l.who === 'hongling') : l.who !== 'spouse').map((l) => l.who === 'spouse' ? { ...l, who: sp! } : l);
     return { key: 'ending', lines, banner: '👑 桃源鎮主：恭喜！買下了整個桃源鎮',
-      done: () => { go(S, 'end'); S.story.lord = 1; addRep(S, 30); log(S, '終章　桃源鎮主：買下了整個桃源鎮'); },
+      done: () => { go(S, 'end'); S.story.lord = 1; addRep(S, 30); log(S, '第一部終章　桃源鎮主：買下了整個桃源鎮'); },
       cg: { img: 'cg/ending.webp', title: '桃源鎮主', text: '全鎮張燈結綵，為妳辦了三天三夜的宴席。\n\n（這是第一部的結局。往後的日子，就在桃源鎮慢慢過吧。）' } };
   }
   if (n === 3) return { key: 'deed3', lines: STORY.deed3, done: () => {} };

@@ -193,7 +193,7 @@ export function talk(S: GameState, id: string, where: TalkWhere = 'home'): TalkR
 
 const MAYOR_DAY1: Line[] = [
   { t: '{名}？妳才剛醒，怎麼就跑出來了。', mood: 'surprised' },
-  { t: '今天新春，鎮上熱鬧，紅包領了就好。其他的事都不急。' },
+  { t: '今天新春，鎮上熱鬧。紅包領了，再跟青禾、錢夫人打聲招呼就好，其他的事都不急。' },
   { t: '先回家好好休息，睡飽了再說。明天一早，把田裡的雜草清一清，背簍裡的種子種下去就行。', mood: 'smile' },
   { t: '安家錢慢慢還，委託板也等妳安頓好再看。……回去吧，路上小心。' }
 ];
