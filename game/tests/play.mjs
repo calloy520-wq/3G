@@ -99,6 +99,8 @@ await G(() => { const f = window.__farm; f.S.minutes = 9 * 60; f.S.bag.cabbage =
 await page.evaluate(() => window.__farm.tapTile(14, 0)); await page.waitForFunction(() => window.__farm.S.map === 'village', null, { timeout: 15000 });
 ok(true, '從農場北邊出口走進桃源鎮');
 await page.waitForTimeout(400); await shot('06-village');
+/* 拿掉田籬笆後走到鎮上比較快，青禾可能還在走去攤位的路上：等她站定再點 */
+await page.waitForFunction(() => { const p = window.__farm.people().find((q) => q.id === 'seed'); return p && !p.hop && Number.isInteger(p.x) && Number.isInteger(p.y); }, null, { timeout: 15000 }).catch(() => {});
 const seedPos = await G(() => window.__farm.people().find((p) => p.id === 'seed'));
 ok(!!seedPos, '早上青禾在種子鋪門口');
 await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), seedPos);
