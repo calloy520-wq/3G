@@ -18,7 +18,7 @@ export const isRelic = (k: string) => GOODS[k]?.kind === 'relic';
 export const relicBuyers = (id: string, sh: PlayerShop) => RELIC_PACE * lotRate(id, sh.type) * (SHOP_PRICE[sh.price] || SHOP_PRICE.fair).c * mgrBonus(sh);
 /* 鋪面帶來的客人倍率：大小 × 地段 ×（開對店種 1.3） */
 export const lotRate = (id: string, type: string) => { const L = LOTS[id]; return L.size * L.spot * (L.fit.includes(type) ? LOT_FIT : 1); };
-export const shopCap = (id: string) => Math.round(60 * LOTS[id].size);
+export const shopCap = (id: string) => Math.round(100 * LOTS[id].size);
 export const stockCount = (sh: PlayerShop) => Object.values(sh.stock).reduce((a, b) => a + (b || 0), 0);
 export const canMgr = (S: GameState, id: string) => !!(npc(S, id).joined || npc(S, id).married);
 export const isMgr = (S: GameState, id: string) => Object.values(S.shops).some((sh) => sh.mgr === id);
@@ -98,6 +98,13 @@ export function unstockShop(S: GameState, id: string): number {
   for (const k of Object.keys(sh.stock)) { S.bag[k] = (S.bag[k] || 0) + sh.stock[k]; n += sh.stock[k]; }
   sh.stock = {}; return n;
 }
+/* 架上不該在這家店賣的東西退回背簍（她 12-19：不能賣的要擋掉）：舊存檔在店種改規則前擺上去的貨也會清掉，東西不會不見 */
+export function clearMisfit(S: GameState, id: string): number {
+  const sh = S.shops[id]; if (!sh) return 0;
+  let n = 0;
+  for (const k of Object.keys(sh.stock)) if (!fits(sh, k)) { const q = sh.stock[k] || 0; if (q > 0) { S.bag[k] = (S.bag[k] || 0) + q; n += q; } delete sh.stock[k]; }
+  return n;
+}
 /* 架上一件大約賣多少（12-18 她要賣東西看得到售價）：跟早上結算同一套算法 */
 export function shelfPrice(S: GameState, sh: PlayerShop, k: string): number {
   const P = SHOP_PRICE[sh.price] || SHOP_PRICE.fair, ab = hasTech(S, 'abacus') ? 1.1 : 1;
@@ -109,6 +116,7 @@ export function shopsMorning(S: GameState, rand: () => number = Math.random): st
   for (const id of Object.keys(S.shops)) {
     const sh = S.shops[id], T = SHOP_TYPES[sh.type], P = SHOP_PRICE[sh.price] || SHOP_PRICE.fair;
     if (sh.mgr && !canMgr(S, sh.mgr)) sh.mgr = '';
+    const back = clearMisfit(S, id); if (back) notes.push(T.ic + ' ' + LOTS[id].name + T.name + '：有 ' + back + ' 件這家店不賣的東西，掌櫃幫妳退回背簍了');
     const novel = Object.keys(sh.stock).some((k) => k.startsWith('m_') && sh.stock[k] > 0) ? 1.3 : 1;
     let cust = Math.round(T.base * lotRate(id, sh.type) * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S) * storyShopRate(S));
     let keys = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0 && !isRelic(k)), sold = 0, income = 0, freshN = 0, relicN = 0;
