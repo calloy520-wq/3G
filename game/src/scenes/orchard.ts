@@ -38,7 +38,7 @@ export function cellarPanel(g: Host) {
   const S = g.S;
   live('🍷 酒窖', (body, redraw) => {
     const O = orch(S), ready = kegReady(S);
-    body.append(qhead('酒桶 ' + O.kegs.filter(Boolean).length + '／' + kegCap(S), '把水果、稻米、蜂蜜放進酒桶，過幾天就釀成酒（不用顧）。釀好的酒能喝、能賣（酒館、自己的茶鋪、西域旅商收得最貴），紅葡萄酒還能做紅酒燉牛肉、熱紅酒。到公輸木匠鋪「擴建酒窖」變 12 桶。'));
+    body.append(qhead('酒桶 ' + O.kegs.filter(Boolean).length + '／' + kegCap(S), '把水果、稻米、蜂蜜放進酒桶，過幾天就釀成酒（不用顧）。釀好的酒能喝、能賣（酒館、自己的茶鋪、西域旅商收得最貴），紅葡萄酒還能做紅酒燉牛肉、熱紅酒。' + (S.builds.cellar3 ? '' : '到公輸木匠鋪' + (S.builds.cellar2 ? '「酒窖再擴建」變 20 桶。' : '「擴建酒窖」變 12 桶。'))));
     if (ready) body.append(btn('🍷 取出釀好的酒（' + ready + ' 桶）', () => { const got = takeWine(S); toast('取出了 ' + Object.entries(got).map(([k, n]) => itemName(k) + '×' + n).join('、')); g.updateHud(); g.save(); redraw(); }));
     const grid = h('div', { class: 'grid' });
     O.kegs.forEach((kg) => grid.append(h('div', { class: 'item' }, kg ? icon(kg.k) : h('span', { class: 'ic' }, '🛢'), h('br'),

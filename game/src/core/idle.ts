@@ -37,7 +37,7 @@ export function restockMorning(S: GameState): string[] {
   const out: string[] = [];
   for (const id of Object.keys(S.shops)) {
     const sh = S.shops[id]; if (!sh.mgr) continue;
-    let room = shopCap(id) - stockCount(sh), moved = 0;
+    let room = shopCap(id, sh) - stockCount(sh), moved = 0;
     for (const k of Object.keys(S.forSale)) {
       if (room <= 0) break;
       if (!S.forSale[k] || !fits(sh, k)) continue;
@@ -59,16 +59,23 @@ export const FACILITIES: Record<string, Facility> = {
   barn3: { name: '大穀倉再擴建', ic: '🐄', wood: 50, stone: 80, money: 15000, ore: 'ore_iron', oreN: 5, need: 'barn2', desc: '每一欄再加到 8 隻。' },
   coop2: { name: '擴建雞舍', ic: '🐔', wood: 20, stone: 30, money: 4000, desc: '雞舍變大，雞和鴨共用從 8 隻加到 12 隻，屋裡也更寬。' },
   coop3: { name: '雞舍再擴建', ic: '🐔', wood: 40, stone: 60, money: 10000, ore: 'ore_iron', oreN: 3, need: 'coop2', desc: '再加到 16 隻，屋裡更寬敞。' },
+  feeder2: { name: '擴建草料倉', ic: '🌾', wood: 25, stone: 40, money: 6000, need: 'feeder', desc: '草料倉加大：草料最多 400 份、桑葉最多 200 片，出門幾天也不怕動物餓著。' },
   silkroom: { name: '蠶房', ic: '🐛', wood: 20, stone: 20, money: 3500, desc: '蓋在家和雞舍中間的小屋，蠶架放這裡（最多 3 箱，之後可以擴建），蠶吃桑葉。蓋好才能到牧歌商行買蠶。' },
   silkroom2: { name: '擴建蠶房', ic: '🐛', wood: 15, stone: 20, money: 4000, need: 'silkroom', desc: '多放幾層蠶架，蠶從 3 箱加到 6 箱。' },
   silkroom3: { name: '蠶房再擴建', ic: '🐛', wood: 25, stone: 40, money: 8000, ore: 'ore_iron', oreN: 3, need: 'silkroom2', desc: '蠶架擺滿整間，再加到 10 箱。' },
   field2: { name: '開墾南田', ic: '🌾', wood: 30, stone: 60, money: 8000, desc: '過橋往南那片荒地整成田：多 12 塊 3×3 的田，蓋好有些雜草石頭要自己清。' },
   orchard: { name: '開墾果園＋酒窖', ic: '🍇', wood: 30, stone: 30, money: 8000, desc: '過橋往東南那片雜樹林整成果園：24 個種果樹的位置（葡萄、蘋果、櫻桃樹苗跟西域旅商買，桃樹、柑橘樹苗在種子鋪），果樹不用澆水，10 天長大，當季每天結一顆、最多掛 3 顆。附一間酒窖（6 個酒桶），把水果、稻米、蜂蜜釀成酒。' },
   greenhouse: { name: '果園溫室', ic: '🏡', wood: 30, stone: 20, money: 10000, need: 'orchard', desc: '果樹不是當季時結果減半（兩天一顆）；蓋了溫室，四季都照常每天結一顆。蓋在酒窖南邊。' },
+  greenhouse2: { name: '溫室加蓋', ic: '🏡', wood: 40, stone: 30, money: 15000, ore: 'ore_iron', oreN: 3, need: 'greenhouse', desc: '溫室往兩邊加蓋、架高棚架：每棵果樹最多掛 5 顆（原本 3 顆），幾天沒收也不浪費。' },
   cellar2: { name: '擴建酒窖', ic: '🍷', wood: 25, stone: 40, money: 10000, need: 'orchard', desc: '酒窖從 6 個酒桶加到 12 個。' },
-  collector: { name: '產物收集箱', ic: '📥', wood: 15, stone: 20, money: 3000, desc: '每天早上動物的產物、雞窩的蛋自動收進箱子，箱子放在牧場門口，點一下全部拿走。' }
+  cellar3: { name: '酒窖再擴建', ic: '🍷', wood: 40, stone: 60, money: 15000, ore: 'ore_iron', oreN: 3, need: 'cellar2', desc: '往地下再挖一層，酒桶從 12 個加到 20 個。' },
+  collector: { name: '產物收集箱', ic: '📥', wood: 15, stone: 20, money: 3000, desc: '每天早上動物的產物、雞窩的蛋自動收進箱子，箱子放在牧場門口，點一下全部拿走。' },
+  collector2: { name: '收集箱加果園', ic: '📥', wood: 20, stone: 20, money: 6000, need: 'collector', desc: '果園也拉一條收集線：每天早上樹上掛的果子也自動收進牧場門口的收集箱（要先開墾果園才有果子）。' }
 };
-export const SILO_MAX = 200, LEAF_MAX = 100;
+export const SILO_MAX = 200, LEAF_MAX = 100, SILO_MAX2 = 400, LEAF_MAX2 = 200;
+/* 草料倉擴建（12-19 她：能蓋的都要能升級）：feeder2 加大一倍 */
+export const siloMax = (S: GameState) => (S.builds.feeder2 ? SILO_MAX2 : SILO_MAX);
+export const leafMax = (S: GameState) => (S.builds.feeder2 ? LEAF_MAX2 : LEAF_MAX);
 /* 南田開墾好：每塊田一格一格建好，撒一些雜物讓玩家自己清 */
 export function openField2(S: GameState) {
   const r = rng(S.day * 7 + 3);
@@ -93,11 +100,11 @@ export function buildFacility(S: GameState, k: string): string | null {
   return null;
 }
 export function siloPut(S: GameState, n: number): number {
-  const q = Math.min(n, S.bag.grass || 0, SILO_MAX - S.silo); if (q <= 0) return 0;
+  const q = Math.min(n, S.bag.grass || 0, siloMax(S) - S.silo); if (q <= 0) return 0;
   addItem(S, 'grass', -q); S.silo += q; return q;
 }
 export function leafPut(S: GameState, n: number): number {
-  const q = Math.min(n, S.bag.mulberry_leaf || 0, LEAF_MAX - (S.leafSilo || 0)); if (q <= 0) return 0;
+  const q = Math.min(n, S.bag.mulberry_leaf || 0, leafMax(S) - (S.leafSilo || 0)); if (q <= 0) return 0;
   addItem(S, 'mulberry_leaf', -q); S.leafSilo = (S.leafSilo || 0) + q; return q;
 }
 /* 晚上（換日前）：飼料槽自動餵還沒吃的；草料倉餵雞鴨牛羊豬，桑葉格餵蠶 */

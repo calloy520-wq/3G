@@ -2,7 +2,8 @@
    告示牌文字是「@plaza」（廣場東邊：古董攤＋西域旅商）、「@orchard」（果園入口）時由這裡畫。 */
 import { dateText, SEASONS } from '../core/calendar';
 import type { GameState } from '../core/state';
-import { FRUITS, FRUIT_IDS, KEGS, KEGS2, TREE_DAYS, WINES, westDay } from '../data/orchard';
+import { fruitMax, kegCap } from '../core/orchard';
+import { FRUITS, FRUIT_IDS, KEGS2, KEGS3, TREE_DAYS, WINES, westDay } from '../data/orchard';
 import { GOODS } from '../data/goods';
 import { h, sheet } from '../ui/ui';
 import { GATHER, ORE_ODDS } from '../data/nature';
@@ -29,10 +30,11 @@ function orchard(S: GameState) {
   sheet('📋 果園・酒窖', h('div', {},
     h('h3', {}, '🌳 果樹'),
     ul(['點空位（X）挑樹苗種。不用澆水，' + TREE_DAYS + ' 天長大。', '樹苗：' + fruit.join('、') + '。',
-      '長大後四季都結，最多掛 3 顆，點樹就收。當季每天一顆，不當季兩天一顆。',
+      '長大後四季都結，最多掛 ' + fruitMax(S) + ' 顆，點樹就收。當季每天一顆，不當季兩天一顆。' + (S.builds.greenhouse2 ? '' : '木匠鋪「溫室加蓋」能掛到 5 顆。'),
+      ...(S.builds.collector2 ? ['收集箱接了果園：每天早上果子自動收到牧場門口的收集箱。'] : ['木匠鋪「收集箱加果園」：每天早上果子自動收進收集箱（要先有收集箱）。']),
       '不當季也想每天結：蓋溫室、施果樹肥、蜂箱擺在 4 格內、種田 9 級，任一樣就行。', '一鍵農事也會順便摘。']),
-    h('h3', {}, '🍷 酒窖（' + (S.builds.cellar2 ? KEGS2 : KEGS) + ' 桶）'),
-    ul(['點酒窖把材料裝桶，好了按「取出」。' + (S.builds.cellar2 ? '' : '木匠鋪可以擴建成 ' + KEGS2 + ' 桶。'), ...wines, '酒能喝回體力，酒館、茶鋪收，西域旅商收得更好。'])
+    h('h3', {}, '🍷 酒窖（' + kegCap(S) + ' 桶）'),
+    ul(['點酒窖把材料裝桶，好了按「取出」。' + (S.builds.cellar3 ? '' : '木匠鋪可以擴建成 ' + (S.builds.cellar2 ? KEGS3 : KEGS2) + ' 桶。'), ...wines, '酒能喝回體力，酒館、茶鋪收，西域旅商收得更好。'])
   ), [{ text: '好', cls: 'ghost' }]);
 }
 
