@@ -172,7 +172,7 @@ export function ventureMorning(S: GameState, rand: Rand = R): string[] {
   if (!V || V.back != null || ventureLeft(S) > 0) return [];
   const o = ventureRoll(V.route, rand);
   V.back = Math.max(Math.ceil(V.amt * (1 + VENTURE_MIN / 100)), Math.round(V.amt * (1 + o.pct / 100))); V.tier = o.tier; V.tale = o.tale;
-  return ['💰 錢金鈴跑商回來了！打開選單「錢家投資」聽她說這一趟。'];
+  return ['💰 錢金鈴跑商回來了！到黃金樓錢莊（或選單）聽她說這一趟。'];
 }
 export function ventureTale(S: GameState): string {
   const V = S.venture; if (!V || V.tier == null) return '';

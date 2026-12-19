@@ -28,8 +28,8 @@ export const GUIDES: Guide[] = [
     lines: () => [['narr', '林翠微在門口放下一串野莓。'], ['cuiwei', '鎮上人多了不好找吧？選單「家人與同伴」裡有「大家現在在哪」，按「傳送過去」就到人家旁邊。']] },
   { key: 'crew', who: (S) => helpers(S)[0] || '', when: (S) => helpers(S).length > 0,
     lines: (w) => [['narr', castOf(w).name + '一早就在田邊捲好袖子。'], [w, '田裡的事分我一點吧。在選單「家人與同伴」幫我排工作，要我顧店也行。']] },
-  { key: 'venture', who: () => 'qianmom', when: (S) => met(S, 'qianmom'), used: (S) => !!S.venture,
-    lines: () => [['narr', '錢金鈴的轎子停在門口，她掀開簾子。'], ['qianmom', '手上有閒錢就交給我跑一趟商，保證不讓妳賠。選單找「💰 錢家投資」。']] },
+  { key: 'venture', who: () => 'qianmom', when: (S) => met(S, 'qianmom'), used: (S) => !!S.venture || !!S.stock,
+    lines: () => [['narr', '錢金鈴的轎子停在門口，她掀開簾子。'], ['qianmom', '手上有閒錢就交給我跑一趟商，保證不讓妳賠。想刺激一點，也能買鎮上鋪子的股份，有漲有跌。廣場北邊的黃金樓就是我的錢莊。']] },
   { key: 'relic', who: (S) => (met(S, 'black') ? 'black' : 'mayor'), when: (S) => hasRelic(S),
     lines: (w) => [['narr', '聽說妳在礦坑挖到了老東西，消息傳得比風還快。'], [w, '廣場東邊的古董攤當場收。自己開珍寶閣擺著賣得更貴，只是要慢慢等識貨的客人。']] }
 ];

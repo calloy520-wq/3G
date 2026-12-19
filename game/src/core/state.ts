@@ -71,6 +71,7 @@ export interface GameState {
   deals: Record<string, { day: number; rate: number }>;
   loan: { amt: number; owe: number; day: number; late?: number } | null;   /* 舊版借錢（12-18 改成投資，只留給還沒還完的舊存檔） */
   venture?: { amt: number; route: string; day: number; back?: number; tier?: string; tale?: number } | null;   /* 12-18 錢家投資跑商：day＝哪天出發；back 有值＝已回來、等玩家收 */
+  stock?: import('./stock').StockState;   /* 12-19 黃金樓錢莊的股票（選填，第一次打開才建立） */
   shops: Record<string, PlayerShop>;
   deeds: Record<string, number>;
   decor: Placed[]; decorBag: Record<string, number>;

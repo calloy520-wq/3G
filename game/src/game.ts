@@ -67,7 +67,7 @@ import { LOTS, SHOP_TYPES, STALLS, STALL_LABEL } from './data/town';
 import { PLAZA, isLot } from './world/villageMap';
 import { canPlaceKind, pickDecor, placeDecor, decorAt, decorHave } from './core/workshop';
 import { stallOpen } from './core/town';
-import { storyCheck, storyGoal, type StoryEv } from './core/story';
+import { goldSealed, storyCheck, storyGoal, type StoryEv } from './core/story';
 import { festMorning, festToday, newYearGreet } from './core/fest';
 import { openFestival } from './scenes/fest';
 import { dailyPick, dailyToday, isMarket, type DailyEv } from './core/daily';
@@ -482,6 +482,11 @@ export class Game implements SideHost {
     const owner = OWNER[id];
     if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
     if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
+    if (id === 'gold') {   /* 12-19 黃金樓：錢金鈴的錢莊（跑商＋股票）；第五章查封到重新開張之間關著 */
+      if (goldSealed(this.S)) return toast('黃金樓：大門貼著官府的封條' + (this.S.story.qianFell ? '，過幾天才會有消息' : '。聽說錢家兩人去了醉月酒館'));
+      if (!npc(this.S, 'qianmom').met) return toast('黃金樓：伙計說錢夫人出門巡鋪子了，先在街上認識她吧');
+      return T.loanPanel(this);
+    }
     if (id === 'cellar') return OR.cellarPanel(this);
     if (id === 'greenhouse') return toast('🏡 溫室：玻璃屋裡暖烘烘的，果樹四季都照常結果');
     if (id === 'seed') return P.seedShop(this);
@@ -712,7 +717,7 @@ export class Game implements SideHost {
       tile('💞', '家人與同伴', later(() => familyPanel(this, () => this.showMenu())), '大家在哪・傳送'),
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
-      ...(this.S.loan || this.S.venture || npc(this.S, 'qianmom').met ? [tile('💰', '錢家投資', later(() => T.loanPanel(this)), this.S.venture?.back != null ? '她跑商回來了！' : '交錢給錢金鈴跑商')] : []),
+      ...(this.S.loan || this.S.venture || npc(this.S, 'qianmom').met ? [tile('🏦', '黃金樓錢莊', later(() => T.loanPanel(this)), this.S.venture?.back != null ? '她跑商回來了！' : '跑商・股票')] : []),
       tile('📈', '技能・工具', later(() => P.skills(this))),
       tile('🧰', '合成書', later(() => T.craftBook(this))),
       tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
@@ -883,7 +888,7 @@ export class Game implements SideHost {
       const fp = this.festPending(); if (fp) SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: fp.name + (fp.key === 'newyear' ? '・領紅包' : '・點我') };
       if (westHere(S)) { props.push({ img: 'props/t_west.webp', x: WEST_AT.x, y: WEST_AT.y, sc: 2.4, w: 2, ic: '🐪', lab: '🐪 西域旅商・樹苗收酒' }); if (!SC.flag) SC.flag = { x: WEST_AT.x + 1, y: WEST_AT.y, t: '西域旅商' }; }
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2, lab: STALL_LABEL[st.stall] });
-      SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
+      SC.bld = (id) => { if (id === 'gold') return goldSealed(S) ? { img: 'bld/gold_off.webp', label: '黃金樓・查封中' } : { img: 'bld/gold.webp', label: '🏦 黃金樓錢莊' }; if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
     if (M.id === 'mine' && S.mine) {
       const W = this.M.w;

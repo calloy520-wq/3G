@@ -50,7 +50,7 @@ export const SCHEDULE: Record<string, Partial<Record<Slot, Spot>>> = {
   qianmom: { morning: { map: 'village', x: 33, y: 11 }, day: { map: 'village', x: 33, y: 13 }, evening: { map: 'village', x: 25, y: 12 } },
   qiandau: { morning: { map: 'village', x: 22, y: 13 }, day: { map: 'village', x: 25, y: 17 }, evening: { map: 'village', x: 23, y: 12 } }
 };
-/* 錢家兩人：黃金樓查封後住在酒館（帳房、跑堂） */
+/* 錢家兩人：黃金樓查封後住在酒館（帳房、跑堂）；黃金樓重新開張（story.qianHome）後回到平常的位置 */
 const QIAN_TAVERN: Record<string, Spot> = { qianmom: { map: 'village', x: 2, y: 22 }, qiandau: { map: 'village', x: 6, y: 22 } };
 
 /* 節慶當天白天、傍晚：不用顧店的人都跑去廣場湊熱鬧 */
@@ -72,7 +72,7 @@ export const MGR_SPOT: Record<string, Spot> = { lotA: { map: 'village', x: 20, y
 export const mgrLotOf = (S: GameState, id: string) => Object.keys(S.shops || {}).find((k) => S.shops[k].mgr === id && MGR_SPOT[k]) || '';
 export const atMgrLot = (S: GameState, id: string, slot: Slot) => slot !== 'evening' && !SHOPKEEPERS.includes(id) ? mgrLotOf(S, id) : '';
 /* 平常待的地方（錢家查封後住酒館；不算節慶、顧店） */
-export const homeSpot = (S: GameState, id: string, slot: Slot): Spot | undefined => S.story.qianFell && QIAN_TAVERN[id] ? QIAN_TAVERN[id] : SCHEDULE[id]?.[slot];
+export const homeSpot = (S: GameState, id: string, slot: Slot): Spot | undefined => S.story.qianFell && !S.story.qianHome && QIAN_TAVERN[id] ? QIAN_TAVERN[id] : SCHEDULE[id]?.[slot];
 /* 這個時段站在哪（顧妳的店 → 節慶湊熱鬧 → 錢家住酒館 → 平常行程） */
 export function spotOf(S: GameState, id: string, slot: Slot): Spot | undefined {
   const lot = atMgrLot(S, id, slot); if (lot) return MGR_SPOT[lot];
@@ -98,7 +98,10 @@ export function isOut(S: GameState, id: string): boolean {
   const step = S.story.step || 0;
   if (id === 'scar') return step >= 3;
   if (id === 'madam') return !!S.hall?.madam;   /* 隱藏角色：三位台柱都娶回家、看過「後樓的人」才登場 */
-  if (id === 'qianmom' || id === 'qiandau') return (step >= 7 && step < 11) || !!S.story.qianFell;
+  /* 12-19 她：黃金樓是錢金鈴的店，所以她一開局就在鎮上；寶兒第三章（她出來說新店壞話）起。
+     第五章黃金樓查封後兩人照舊先消失，酒館支線後在酒館 */
+  if (id === 'qianmom') return step < 11 || !!S.story.qianFell;
+  if (id === 'qiandau') return (step >= 6 && step < 11) || !!S.story.qianFell;
   return c.debut <= S.day;
 }
 /* 把 {名}、{稱} 換掉 */
