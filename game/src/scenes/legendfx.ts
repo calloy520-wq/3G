@@ -4,6 +4,8 @@ import { itemIcon } from '../data/items';
 import { ASSET_BASE } from '../render/images';
 
 const ICON: Record<string, string> = { leg_dragon: '🐉', leg_whale: '🐋', leg_turtle: '🐢', bug_goldcicada: '✨', bug_lovers: '🦋', leg_carp: '🐟', bug_general: '🦗', bug_frost: '🦋' };
+/* 12-19 她：冰魄鳳蝶的 🦋 是橘色的、跟「冰藍色」對不上 → 換成 Gemini 畫的冰藍鳳蝶透明圖（有圖就用圖、沒有就用 emoji） */
+const ART: Record<string, string> = { bug_frost: 'fx/bug_frost.webp' };
 const TINT: Record<string, string> = { leg_dragon: '#4fd1a5', leg_whale: '#5aa9e6', leg_turtle: '#9fbf6a', bug_goldcicada: '#ffd34d', bug_lovers: '#f39ac7', leg_carp: '#ffb43a', bug_general: '#e0a040', bug_frost: '#9fe0ff' };
 export function shake() {
   const c = document.getElementById('cv') || document.body;
@@ -15,7 +17,8 @@ export function legendFx(k: string, name: string, drop: string, text: string, do
   const d = document.createElement('div'); d.id = 'lfx'; d.style.setProperty('--tint', TINT[k] || '#ffd34d');
   const ip = itemIcon(drop);
   d.innerHTML = '<div class="rays"></div><div class="flash"></div><div class="beast"></div><div class="stamp"><small>傳 說</small><b></b></div><p class="say"></p><div class="drop"></div><div class="tap">點一下繼續</div>';
-  (d.querySelector('.beast') as HTMLElement).textContent = ICON[k] || '🌟';
+  const bst = d.querySelector('.beast') as HTMLElement;
+  if (ART[k]) { const im = new Image(); im.src = ASSET_BASE + ART[k]; im.alt = name; bst.classList.add('art'); bst.append(im); } else bst.textContent = ICON[k] || '🌟';
   (d.querySelector('.stamp b') as HTMLElement).textContent = name;
   (d.querySelector('.say') as HTMLElement).textContent = text;
   const dr = d.querySelector('.drop') as HTMLElement;

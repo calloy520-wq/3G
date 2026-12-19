@@ -65,7 +65,7 @@ export const RUMORS = [
 export const STALLS: { k: string; x: number; y: number; stall: 'veg' | 'cloth' | 'tea' | 'meat' | 'candy' | 'antique' }[] = [
   { k: 't_veg', x: 25, y: 9, stall: 'veg' }, { k: 't_cloth', x: 31, y: 9, stall: 'cloth' },
   { k: 't_tea', x: 24, y: 15, stall: 'tea' }, { k: 't_meat', x: 32, y: 15, stall: 'meat' }, { k: 't_candy', x: 27, y: 20, stall: 'candy' },
-  { k: 't_antique', x: 34, y: 10, stall: 'antique' }   /* 12-18 古董攤：收礦坑挖到的古物，當場付錢 */
+  { k: 't_antique', x: 34, y: 11, stall: 'antique' }   /* 12-18 古董攤：收礦坑挖到的古物，當場付錢（12-19 黃金樓蓋在正上方，往下挪一格） */
 ];
 /* 攤子腳下的小說明（她 12-19：攤販要有小說明） */
 export const STALL_LABEL: Record<string, string> = { veg: '🥬 菜攤・聊聊天', cloth: '🔄 行腳商・以物易物', tea: '🍵 茶攤・體力+10', meat: '🥩 肉攤・買生肉', candy: '🍡 糖葫蘆・體力+15', antique: '🏺 古董攤・收古物' };

@@ -1,5 +1,6 @@
 /* 小工具：提示泡泡、底部彈出面板（文字一律經過 gx：男主角時換稱呼） */
 import { gx } from '../core/gender';
+import { sfx } from '../audio';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function toast(text: string, ms = 2200) {
@@ -53,6 +54,7 @@ export function h(tag: string, attrs: Record<string, string> = {}, ...kids: (Nod
 const recent = new Map<string, number>();
 export function banner(text: string) {
   const now = Date.now(); if ((recent.get(text) || 0) > now - 6000) return; recent.set(text, now);
+  sfx('fanfare');
   const box = $('toasts'), el = document.createElement('div');
   el.className = 'toast gold'; el.textContent = gx(text); box.appendChild(el);
   while (box.children.length > 3) box.firstChild!.remove();

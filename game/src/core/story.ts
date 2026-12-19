@@ -58,6 +58,7 @@ export function storyCheck(S: GameState, where: string): StoryEv | null {
   if (st === 'c3_wait' && where === 'morning' && S.day >= (S.story.at || 0) && Object.keys(S.shops).length) return ev(S, 'c3', () => go(S, 'c3_tasting'), '📜 做 5 份現代料理或飲品，到鎮長府辦試吃會（謠言期間店裡客人變少）');
   if (st === 'c4_wait' && where === 'morning' && S.day >= (S.story.at || 0)) { const e = ev(S, 'c4', () => go(S, 'c4_fight')); e.next = 'c4choose'; return e; }
   if (st === 'c5_wait' && where === 'morning' && S.day >= (S.story.at || 0)) return ev(S, 'c5', () => go(S, 'c5_case'), '📜 繳 5 貫保證金，讓鎮長好感 40 以上');
+  if (S.story.qianFell && !S.story.qianHome && (where === 'morning' || where === 'village') && S.day >= (S.story.qianAt || 0)) return qianHome(S);
   if (at(S, 'c6_deeds') && !S.story.qianFell && where === 'npc:tavern' && S.day >= (S.story.c6at || 0)) return qian(S);
   if (where === 'morning') return p2Morning(S);   /* 第二部：桃源縣 */
   return null;
@@ -118,8 +119,15 @@ export function caseWin(S: GameState): StoryEv | null {
 /* 支線：黃金樓查封後，錢家兩人在酒館重新開始 */
 function qian(S: GameState): StoryEv {
   return { key: 'qian', lines: STORY.qian, banner: '📜 支線完成：錢夫人、錢寶兒好感 +10',
-    done: () => { S.story.qianFell = 1; npc(S, 'qianmom').met = true; npc(S, 'qiandau').met = true; addAff(S, 'qianmom', 10); addAff(S, 'qiandau', 10); log(S, '支線　梨樹下的錢家：賠上黃金樓的錢家兩人，在醉月酒館重新開始'); },
+    done: () => { S.story.qianFell = 1; S.story.qianAt = S.day + 3; npc(S, 'qianmom').met = true; npc(S, 'qiandau').met = true; addAff(S, 'qianmom', 10); addAff(S, 'qiandau', 10); log(S, '支線　梨樹下的錢家：賠上黃金樓的錢家兩人，在醉月酒館重新開始'); },
     cg: { img: 'cg/qian.webp', title: '梨樹下的錢家', text: '黃金樓沒了，錢家兩人在醉月酒館重新開始。' } };
+}
+/* 黃金樓查封中：第五章完成後，到重新開張前 */
+export const goldSealed = (S: GameState) => STEPS.indexOf(stepOf(S)) >= STEPS.indexOf('c6_deeds') && !S.story.qianHome;
+/* 支線後續（12-19 她：「給她一個店鋪，劇情封鎖、結束再開張一次」）：酒館那段過後 3 天，黃金樓發還、重新開張，兩人搬回去住 */
+function qianHome(S: GameState): StoryEv {
+  return { key: 'qianHome', lines: STORY.qianHome, banner: '🏦 黃金樓重新開張：錢莊櫃台可以跑商、買股票',
+    done: () => { S.story.qianHome = S.day; addAff(S, 'qianmom', 5); addAff(S, 'qiandau', 5); log(S, '支線　黃金樓重新開張：樓契發還，錢家搬回黃金樓，開起了錢莊'); } };
 }
 /* 第六章：最後一張地契要等錢家的事了結；第 3 張、最後一張前各有一場短戲；買齊就是結局 */
 export const deedWait = (S: GameState) => deedCount(S) === Object.keys(DEEDS).length - 1 && !S.story.qianFell;

@@ -4,12 +4,13 @@ import { spouses } from '../core/bonds';
 import type { GameState } from '../core/state';
 import { h, sheet, sheetOpen, toast } from '../ui/ui';
 import { talking } from '../ui/dialog';
-import { autoFish, setAutoFish } from './fishing';
+import { autoFish, fishLoop, setAutoFish, setFishLoop } from './fishing';
 import { inviteSheet } from './invite';
 import { inviteCode, invState } from '../core/invite';
+import { setAudioPrefs } from '../audio';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
-export interface Settings { lowq: boolean; tips: boolean; allf?: boolean; }
+export interface Settings { lowq: boolean; tips: boolean; allf?: boolean; music?: boolean; sfx?: boolean; }
 const KEY = '3g-farm-settings';
 export function settings(): Settings { try { const o = { lowq: false, tips: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; delete o.adult; return o; } catch { return { lowq: false, tips: true }; } }
 /* 成人模式 12-18 她說拿掉：舊裝置留著的 adult 欄位讀進來就丟掉，存一次設定就清掉 */
@@ -18,8 +19,11 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
   const s = settings();
   const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange, persist); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
   sheet('⚙ 設定', h('div', {},
+    row('背景音樂', '家裡、農場、鎮上、野外、晚上各有曲子；切到別的 App 會自動停', s.music !== false, () => { s.music = s.music === false; setAudioPrefs(s); }),
+    row('音效', '按鈕、鋤地、澆水、收成、釣魚、進帳的聲音', s.sfx !== false, () => { s.sfx = s.sfx === false; setAudioPrefs(s); }),
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
     fishRow(onChange, persist),
+    row('連續釣魚', '開：釣完自己在同一個地方再拋竿，一直釣到點畫面、走開或沒體力；關：一次釣一竿', fishLoop(), () => { setFishLoop(!fishLoop()); toast(fishLoop() ? '改成連續釣魚：點畫面就停' : '改成一次釣一竿'); }),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
     allfRow(s, onChange, persist),
     inviteRow(onChange, persist)
@@ -83,13 +87,13 @@ export function helpPanel() {
     ['🏺 古物', '後山礦坑挖鬆土、敲石頭、開寶箱，偶爾會挖到古物（越深越值錢，第 5 層有古劍、青銅鼎、錯金虎符）。鎮上廣場古董攤白天當場收；擺自己開的珍寶閣能賣到約 2 倍以上，但每天只有零星識貨的客人。'],
     ['🍇 果園與酒', '到公輸木匠鋪開墾果園（農場東南），種果樹苗（青禾種子鋪、西域旅商買）。當季每天結果、不當季兩天一顆；蓋溫室、上果樹肥、旁邊 4 格內擺蜂箱都能讓它每天結。果子放進酒窖酒桶慢慢釀成酒。'],
     ['🐪 西域旅商', '第 8 天起每 5 天來廣場待兩天：賣葡萄藤苗、洋酒、胡椒，也高價收酒。'],
-    ['💰 錢家投資', '認識錢金鈴以後，選單「錢家投資」把錢交給她跑商：不會賠，最差也拿回 1.05 倍，運氣好賺更多。'],
+    ['🏦 黃金樓錢莊', '認識錢金鈴以後，到廣場北邊的黃金樓（或選單「黃金樓錢莊」）：跑商投資不會賠，最差也拿回 1.05 倍；股票有漲有跌，每天早上變一次，低買高賣。第五章黃金樓會被查封一陣子，之後重新開張。'],
     ['📦 出貨箱', '農場往鎮上的路口旁。東西放進去，隔天早上照收購價換成錢。'],
     ['🐔 動物', '牧歌商行買動物；雞、鴨住雞舍（到公輸木匠鋪可以擴建，8→12→16 隻，屋裡也變大）。牛、羊、豬住大穀倉，裡面分牛欄、羊欄、豬欄（羊欄、豬欄要先到公輸木匠鋪蓋，大穀倉也能在那裡擴建，每欄 4→6→8 隻）。蠶住家和雞舍中間的蠶房、吃桑葉（後山桑樹採，或牧歌商行買）。飼料槽放草料（蠶放桑葉），吃飽的動物隔天就有產物，雞蛋鴨蛋下在雞窩。公輸木匠鋪可以蓋「大草料倉＋自動飼料槽」（每晚自動餵）和「產物收集箱」（產物自動收好）。'],
     ['🎣 野外', '河邊、海邊點水面釣魚；看到蟲用網子撲；後山有礦脈、藥草、採集點。'],
     ['💞 人', '每天跟大家聊天、送禮。好感 30 能牽手、40 能邀請當同伴（會來農場幫忙），好感 100、條件達成、帶著同心結就能求婚。每個人都有兩個小心願。'],
     ['🏮 節慶', '新春、元宵、端午、七夕、中秋、臘八、除夕，當天廣場中間有節慶攤。'],
-    ['🧭 移動', '選單「前往」一按就到鎮上、後山、海邊、果園、礦坑；「鎮上地圖」點店直接到門口。「回家」白天到家門口，晚上 6 點後直接到床邊。'],
+    ['🧭 移動', '選單「前往・回家」一按就到：第一個是「回家」（白天到家門口，晚上 6 點後直接到床邊），下面是鎮上、後山、海邊、果園、礦坑；「鎮上地圖」點店直接到門口。'],
     ['📔 存檔', '睡覺會自動存檔，平常每分鐘也會存。選單「匯出備份」可以存成檔案，換手機也能讀回來。']
   ];
   /* 12-18 整理：一大串字改成點開來看 */

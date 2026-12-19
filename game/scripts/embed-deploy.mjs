@@ -15,7 +15,7 @@ rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
 cpSync('dist', join(OUT, 'site'), { recursive: true });
 const files = [];
 (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative(join(OUT, 'site'), p)); } })(join(OUT, 'site'));
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', webm: 'video/webm', json: 'application/json', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', webm: 'video/webm', json: 'application/json', webmanifest: 'application/manifest+json', mp3: 'audio/mpeg', bin: 'application/octet-stream' };
 const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
 if (AI) lines.push('const AI_CHARS = ' + JSON.stringify(buildChars()) + ';', 'const AI_CHARS_F = ' + JSON.stringify(buildChars('src', true)) + ';', 'const LORE = ' + JSON.stringify(LORE) + ';', readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
 lines.push(readFileSync('scripts/invite.mjs', 'utf8').replace(/^export /gm, ''));   /* 邀請碼閘門（她 12-19）：機密 INVITE 放 Cloudflare */
@@ -32,7 +32,7 @@ lines.push(`export default { async fetch(req, env) {
 writeFileSync(join(OUT, 'worker.js'), lines.join('\n'));
 writeFileSync(join(OUT, 'wrangler.json'), JSON.stringify({
   name, main: 'worker.js', compatibility_date: '2026-12-01', workers_dev: true, preview_urls: false, no_bundle: true, ai: { binding: 'AI' },
-  rules: [{ type: 'Data', globs: ['site/**/*.webp', 'site/**/*.png', 'site/**/*.webm', 'site/**/*.json', 'site/**/*.webmanifest'], fallthrough: false }, { type: 'Text', globs: ['site/**/*.html', 'site/**/*.css', 'site/**/*.js'], fallthrough: false }]
+  rules: [{ type: 'Data', globs: ['site/**/*.webp', 'site/**/*.png', 'site/**/*.webm', 'site/**/*.json', 'site/**/*.webmanifest', 'site/**/*.mp3', 'site/**/*.bin'], fallthrough: false }, { type: 'Text', globs: ['site/**/*.html', 'site/**/*.css', 'site/**/*.js'], fallthrough: false }]
 }, null, 1));
 console.log(files.length + ' 個檔案');
 execFileSync('npx', ['wrangler', 'deploy', '-c', join(OUT, 'wrangler.json')], { stdio: 'inherit' });
