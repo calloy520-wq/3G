@@ -2,6 +2,7 @@
 import { DECOR } from '../data/nature';
 import { HANDCRAFTS, HIVE_CRAFT, MAT_CRAFTS, RECIPES, TECHS, type Modern, type Tech } from '../data/recipes';
 import { canMake } from './craft';
+import { GOODS } from '../data/goods';
 import { newAnimal, nextName } from './animals';
 import { addAff, npc } from './people';
 import { addStat, gainXp, skillLv } from './skills';
@@ -40,6 +41,9 @@ export function makeMat(S: GameState, k: string, all: boolean): number {
   S.bag[r.out] = (S.bag[r.out] || 0) + n; addStat(S, 'crafted', n); gainXp(S, 'craft', n);
   return n;
 }
+
+/* 現代料理（能吃能喝的）在家裡灶台做；香皂、毛衣這類現代手工在工作台的合成書做（12-19 她：食物一律灶台） */
+export const isModernFood = (k: string) => GOODS['m_' + k]?.kind === 'dish' || GOODS['m_' + k]?.kind === 'drink';
 
 /* ---------- 穿越者筆記：要找懂行的熟人一起試（認識她、好感夠），成功她好感 +5 ---------- */
 export function researchOk(S: GameState, r: Modern | Tech): boolean { const st = npc(S, r.by); return st.met && st.aff >= r.aff; }

@@ -39,7 +39,7 @@ export function storyGoal(S: GameState): string {
     case 'c2_debt': return '到鎮長府先還 3 貫安家錢，表示妳想留下（已還 ' + Math.min(DEBT_C2, 10000 - S.debt) + '／' + DEBT_C2 + ' 文）';
     case 'c2_shop': return '到鎮上掛「待售」的鋪面開第一家店（鋪面錢可以先賒）';
     case 'c3_wait': return '店開張了！把貨上架，看看鎮上的反應（約 ' + left(S) + ' 天後）';
-    case 'c3_tasting': return '做 5 份現代料理或飲品，到鎮長府辦試吃會（' + Math.min(5, modernFood(S)) + '／5；灶台旁的研究台學做法）';
+    case 'c3_tasting': return '做 5 份現代料理或飲品，到鎮長府辦試吃會（' + Math.min(5, modernFood(S)) + '／5；灶台旁的研究台學做法，學會在灶台做）';
     case 'c4_wait': return '試吃會後生意變好了，好好經營（約 ' + left(S) + ' 天後鎮上有事）';
     case 'c4_fight': return '三郎一個人擋在店門口！到鎮長府帶同伴去守店';
     case 'c5_wait': return '三郎成了自己人，去找他聊聊吧（約 ' + left(S) + ' 天後縣衙有動靜）';

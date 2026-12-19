@@ -1,13 +1,13 @@
 import { buySapling, seedSaplings } from '../core/orchard';
 import { FRUITS } from '../data/orchard';
 import { gx } from '../core/gender';
-import { timesCan } from '../core/workshop';
+import { isModernFood, makeMat, makeRecipe, timesCan } from '../core/workshop';
 import { built, buildFacility, canShip, collectTake, FACILITIES, LEAF_MAX, leafPut, shipPut, shipTake, shipValue, siloPut, SILO_MAX } from '../core/idle';
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, BARN_KINDS, HOME_CAP, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
-import { HOME_DISHES } from '../data/recipes';
+import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
 import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
@@ -266,7 +266,8 @@ export function bed(g: Host) {
     { text: '還不睏', cls: 'ghost' }
   ]);
 }
-/* 灶台：分類分頁（預設「做得出來」），材料不夠的排後面變灰；說明收在問號裡 */
+/* 灶台：分類分頁（預設「做得出來」），材料不夠的排後面變灰；說明收在問號裡。
+   12-19 她：食物一律在灶台做——研究台學會的現代料理、磨麵粉也在這裡（合成書只剩手工、材料、現代手工） */
 const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => boolean][] = [
   ['補品', '💪', (k) => !!HOME_DISHES[k].tonic],
   ['果園與洋味', '🍷', (k) => ['redbeef', 'mulled', 'pepsteak', 'applepie', 'cherrycake', 'peachsoup', 'orangeduck', 'fruitplate'].includes(k)],
@@ -276,29 +277,55 @@ const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => bo
   ['肉料理', '🍗', (_k, n) => Object.keys(n).some((x) => x.startsWith('meat_'))],
   ['家常小菜', '🥬', () => true]
 ];
+const MODERN_CAT = '現代料理', MAT_CAT = '磨麵粉';
 const dishCat = (k: string) => DISH_CAT.find(([, , f]) => f(k, HOME_DISHES[k].need))![0];
-let kitchenTab = '';
+type KEnt = { key: string; name: string; need: Record<string, number>; out: number; cat: string; extra: string; detail: string; make: (n: number) => number };
+function kitchenEnts(S: GameState): KEnt[] {
+  const home = Object.keys(HOME_DISHES).map((k): KEnt => {
+    const r = HOME_DISHES[k];
+    return { key: 'h_' + k, name: r.name, need: r.need, out: 1, cat: dishCat(k), extra: '・體力 ' + r.stam + (r.tonic ? '・補品' : ''), detail: '吃了體力 +' + r.stam + '・賣 ' + r.sell + ' 文' + (r.tonic ? '・補品' : ''), make: (n) => cook(S, k, n) };
+  });
+  const modern = S.recipes.filter((k) => RECIPES[k] && isModernFood(k)).map((k): KEnt => {
+    const r = RECIPES[k], gd = GOODS['m_' + k];
+    return { key: 'm_' + k, name: r.name, need: r.need, out: r.out, cat: MODERN_CAT, extra: (r.out > 1 ? '・一次 ' + r.out + ' 份' : '') + (gd?.stam ? '・體力 ' + gd.stam : ''),
+      detail: (r.out > 1 ? '一次做出 ' + r.out + ' 份・' : '') + (gd?.stam ? '吃了體力 +' + gd.stam + '・' : '') + '賣 ' + (gd?.sell || r.sell) + ' 文', make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeRecipe(S, k, false); return m; } };
+  });
+  const mill = (['flour'] as const).map((k): KEnt => ({ key: MAT_CRAFTS[k].out, name: MAT_CRAFTS[k].name, need: MAT_CRAFTS[k].need, out: 1, cat: MAT_CAT, extra: '・做包子麵點用', detail: '麵粉是做包子、麵、蛋糕的材料', make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeMat(S, k, false); return m; } }));
+  return [...modern, ...home, ...mill];
+}
+let kitchenTab = '', kitchenMode: 'home' | 'modern' = 'home';
+/* 灶台分兩頁（12-19 她）：🍳 一般料理（家常菜、補品、磨麵粉）／✨ 穿越者研究（研究台學會的現代料理＋還沒學的） */
 export function kitchen(g: Host) {
   const S = g.S;
   live('🍳 灶台', (body, redraw) => {
-    const keys = Object.keys(HOME_DISHES), can = keys.filter((k) => canMake(S, HOME_DISHES[k].need));
-    const cats = DISH_CAT.map(([n, ic]) => [n, ic] as [string, string]).reverse();
+    const all = kitchenEnts(S);
+    const modes = h('div', { class: 'modes two' }, ...([['home', '🍳 一般料理'], ['modern', '✨ 穿越者研究']] as const).map(([k, t]) => { const b = btn(t, () => { kitchenMode = k; redraw(); }); if (kitchenMode === k) b.className = 'main'; return b; }));
+    body.append(modes);
+    const card = (e: KEnt, ok: boolean) => {
+      const el = h('div', { class: 'item' + (ok ? '' : ' dim') }, icon(e.key), e.name, h('br'), h('small', {}, Object.keys(e.need).map((n) => itemName(n) + e.need[n] + '（' + (S.bag[n] || 0) + '）').join('、') + e.extra));
+      if (ok) { el.classList.add('tap'); el.onclick = () => qtyPick('🍳 ' + e.name, h('div', {}, icon(e.key), h('p', { class: 'pr' }, '一次要：' + Object.keys(e.need).map((n) => itemName(n) + ' ' + e.need[n] + '（有 ' + (S.bag[n] || 0) + '）').join('、') + '\n' + e.detail)),
+        timesCan(S, e.need), (n) => { const m = e.make(n); g.save(); return '做好了 ' + m + ' 份' + e.name + '！'; }, () => kitchen(g), { ins: Object.keys(e.need), out: e.key, kind: 'cook' }); }
+      return el;
+    };
+    if (kitchenMode === 'modern') {
+      const learned = all.filter((e) => e.cat === MODERN_CAT), can = learned.filter((e) => canMake(S, e.need));
+      body.append(qhead('穿越者研究的現代料理（學會 ' + learned.length + '）', '爆米花、珍珠奶茶這些現代料理，要先按下面「研究台」跟懂行的人一起研究，學會就能在這裡做。賣得比家常菜好，自己的店擺了客人也多。'));
+      if (learned.length) body.append(h('div', { class: 'grid' }, ...learned.slice().sort((a, b) => Number(can.includes(b)) - Number(can.includes(a))).map((e) => card(e, can.includes(e)))));
+      else body.append(h('p', { class: 'pr' }, '還沒學會任何現代料理。按下面「📒 研究台」看看能跟誰一起研究。'));
+      const rest = Object.keys(RECIPES).filter((k) => isModernFood(k) && !S.recipes.includes(k));
+      if (rest.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '還沒學的（' + rest.length + '）'), h('div', { class: 'grid' }, ...rest.map((k) => h('div', { class: 'item dim' }, icon('m_' + k), RECIPES[k].name, h('br'), h('small', {}, '到研究台學'))))));
+      return;
+    }
+    const ents = all.filter((e) => e.cat !== MODERN_CAT), can = ents.filter((e) => canMake(S, e.need));
+    const cats: [string, string][] = [...DISH_CAT.map(([n, ic]) => [n, ic] as [string, string]).reverse(), [MAT_CAT, '🌾']];
     const tab = kitchenTab && (kitchenTab === 'can' || cats.some(([n]) => n === kitchenTab)) ? kitchenTab : 'can';
     const chip = (id: string, label: string) => { const b = btn(label, () => { kitchenTab = id; redraw(); }); if (tab === id) b.className = 'main'; return b; };
     body.append(h('div', { class: 'chips' }, chip('can', '✅ 做得出來 ' + can.length), ...cats.map(([n, ic]) => chip(n, ic + ' ' + n))));
-    body.append(qhead(tab === 'can' ? '現在做得出來的菜' : tab, '點做得出來的菜，選要做幾份。吃了回體力，也可以拿去酒館、自己開的小吃攤賣，或送人。補品第一次吃，體力上限永久 +5。括號裡是背簍現有的數量。'));
-    const list = (tab === 'can' ? can : keys.filter((k) => dishCat(k) === tab)).slice().sort((a, b) => Number(can.includes(b)) - Number(can.includes(a)));
-    if (!list.length) { body.append(h('p', { class: 'pr' }, '背簍裡的材料還不夠做任何一道。點上面的分類看看各道菜要什麼材料。')); return; }
-    const grid = h('div', { class: 'grid' });
-    for (const k of list) {
-      const r = HOME_DISHES[k], ok = can.includes(k);
-      const el = h('div', { class: 'item' + (ok ? '' : ' dim') }, icon('h_' + k), r.name, h('br'), h('small', {}, Object.keys(r.need).map((n) => itemName(n) + r.need[n] + '（' + (S.bag[n] || 0) + '）').join('、') + '・體力 ' + r.stam + (r.tonic ? '・補品' : '')));
-      if (ok) { el.classList.add('tap'); el.onclick = () => qtyPick('🍳 ' + r.name, h('div', {}, icon('h_' + k), h('p', { class: 'pr' }, '一份要：' + Object.keys(r.need).map((n) => itemName(n) + ' ' + r.need[n] + '（有 ' + (S.bag[n] || 0) + '）').join('、') + '\n吃了體力 +' + r.stam + '・賣 ' + r.sell + ' 文' + (r.tonic ? '・補品' : ''))),
-        timesCan(S, r.need), (n) => { const m = cook(S, k, n); g.save(); return '做好了 ' + m + ' 份' + r.name + '！'; }, () => kitchen(g), { ins: Object.keys(r.need), out: 'h_' + k, kind: 'cook' }); }
-      grid.appendChild(el);
-    }
-    body.append(grid);
-  }, [{ text: '📒 研究台（穿越者筆記）', onClick: () => { setTimeout(() => research(g as TownHost), 0); } }]);
+    body.append(qhead(tab === 'can' ? '現在做得出來的菜' : tab, '點做得出來的菜，選要做幾份。吃了回體力，也可以拿去酒館、自己開的小吃攤賣，或送人。補品第一次吃，體力上限永久 +5。現代料理在上面「✨ 穿越者研究」。括號裡是背簍現有的數量。'));
+    const list = (tab === 'can' ? can : ents.filter((e) => e.cat === tab)).slice().sort((a, b) => Number(can.includes(b)) - Number(can.includes(a)));
+    if (!list.length) { body.append(h('p', { class: 'pr' }, tab === 'can' ? '背簍裡的材料還不夠做任何一道。點上面的分類看看各道菜要什麼材料。' : '這一類還沒有。')); return; }
+    body.append(h('div', { class: 'grid' }, ...list.map((e) => card(e, can.includes(e)))));
+  }, [{ text: '📒 研究台（穿越者筆記）', onClick: () => { setTimeout(() => research(g as TownHost, 'dish'), 0); } }]);
 }
 export function plaque(g: Host) {
   const S = g.S, H = HOUSES[S.houseLv], c = houseCost(S);
