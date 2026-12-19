@@ -187,7 +187,7 @@ export function buildSpring(S: GameState): string | null {
   return null;
 }
 /* 泡湯（她 12-17）：走進池子就回 60 點體力，一天一次，不超過上限；體力滿的時候進去不算次數 */
-export const SOAK_GAIN = 60;
+export const SOAK_GAIN = 100;   /* 12-19 她：一天第一次 100（原 60） */
 const spaToday = (S: GameState) => { if (S.spaDay !== S.day) { S.spaDay = S.day; S.spaPals = []; S.spaN = 0; } };
 export const soakedToday = (S: GameState) => S.spaDay === S.day && (S.spaN || 0) > 0;
 /* 回傳：回了多少體力；-1＝今天泡過了；0＝沒溫泉或體力已滿 */
@@ -200,7 +200,7 @@ export function soakOnce(S: GameState): number {
 }
 /* 泡著慢慢回（她 12-18）：人在池子裡，每過遊戲 10 分鐘體力 +10，不限次數（一樣不超過體力上限）；進池 +60 照舊。
    since＝上次結算到的時間（day*1440+minutes），回傳 [這次回多少, 新的 since] */
-export const SOAK_TICK = 10, SOAK_TICK_MIN = 10;
+export const SOAK_TICK = 20, SOAK_TICK_MIN = 10;   /* 12-19 她：每 10 分鐘 +20（原 +10） */
 export const soakClock = (S: GameState) => S.day * 1440 + S.minutes;
 export function soakTrickle(S: GameState, since: number): [number, number] {
   const now = soakClock(S);

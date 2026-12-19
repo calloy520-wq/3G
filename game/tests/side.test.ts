@@ -79,11 +79,11 @@ describe('溫泉、睡前時光', () => {
     expect(buildSpring(S)).toBe('材料還不夠'); S.bag.stone = 15; S.bag.wood = 10; S.tools.pick = 1;
     expect(buildSpring(S)).toBeNull(); expect(S.spring).toBe(1); expect(S.debris[SPRING.y0 * 60 + SPRING.x0]).toBeUndefined();
     S.energy = S.maxEnergy; expect(soakOnce(S)).toBe(0);
-    S.energy = 10; expect(soakOnce(S)).toBe(60); expect(S.energy).toBe(70);
+    S.energy = 10; expect(soakOnce(S)).toBe(Math.min(100, S.maxEnergy - 10)); expect(S.energy).toBe(Math.min(S.maxEnergy, 110));
     S.energy = 10; expect(soakOnce(S)).toBe(-1); expect(S.energy).toBe(10);
     S.day++; S.energy = S.maxEnergy - 5; expect(soakOnce(S)).toBe(5); expect(S.energy).toBe(S.maxEnergy);
     { S.energy = 0; const t0 = soakClock(S); S.minutes += 9; let [g, at] = soakTrickle(S, t0); expect(g).toBe(0); expect(at).toBe(t0);
-      S.minutes += 26; [g, at] = soakTrickle(S, at); expect(g).toBe(30); expect(at).toBe(t0 + 30);
+      S.minutes += 26; [g, at] = soakTrickle(S, at); expect(g).toBe(60); expect(at).toBe(t0 + 30);
       for (let i = 0; i < 20; i++) { S.minutes += 10; [g, at] = soakTrickle(S, at); } expect(S.energy).toBe(S.maxEnergy); }
     const a0 = npc(S, 'xue').aff; expect(soakWith(S, ['xue'])).toEqual(['xue']); expect(soakWith(S, ['xue'])).toEqual([]); expect(npc(S, 'xue').aff).toBe(a0 + 4);
   });
