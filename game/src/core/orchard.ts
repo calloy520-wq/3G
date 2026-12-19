@@ -6,7 +6,7 @@ import { addStat, gainXp, skillLv } from './skills';
 import { sellPrice } from './shop';
 import { stowDecor, type GameState } from './state';
 import { GOODS } from '../data/goods';
-import { GREENHOUSE, CELLAR, FRUITS, FRUIT_MAX, KEGS, KEGS2, ORCHARD_PATH_Y, TREE_DAYS, TREE_SPOTS, WEST_GOODS, WEST_RATE, WINES, inOrchard, westDay, ORCHARD_BRIDGES, BRIDGE_Y0, ORCHARD_SIGN, type FruitId } from '../data/orchard';
+import { GREENHOUSE, CELLAR, FRUITS, FRUIT_MAX, FRUIT_MAX2, KEGS, KEGS2, KEGS3, ORCHARD_PATH_Y, TREE_DAYS, TREE_SPOTS, WEST_GOODS, WEST_RATE, WINES, inOrchard, westDay, ORCHARD_BRIDGES, BRIDGE_Y0, ORCHARD_SIGN, type FruitId } from '../data/orchard';
 import { FW, idx } from '../world/farmMap';
 
 export interface Tree { k: FruitId; age: number; fruit: number; fed?: number; }   /* fed：施果樹肥的那一季（季序號），那一季不當季也每天結 */
@@ -20,7 +20,7 @@ export function orch(S: GameState): OrchardState {
   const cap = kegCap(S); while (O.kegs.length < cap) O.kegs.push(null);
   return O;
 }
-export const kegCap = (S: GameState) => (S.builds.cellar2 ? KEGS2 : S.builds.orchard ? KEGS : 0);
+export const kegCap = (S: GameState) => (S.builds.cellar3 ? KEGS3 : S.builds.cellar2 ? KEGS2 : S.builds.orchard ? KEGS : 0);
 export const treeSpot = (k: number) => TREE_SPOTS.some(([x, y]) => idx(x, y) === k);
 export const treeAt = (S: GameState, k: number): Tree | undefined => S.orchard?.t?.[k];
 export const treeGrown = (t: Tree) => t.age >= TREE_DAYS;
@@ -85,6 +85,7 @@ export function digTree(S: GameState, k: number): string | null {
   delete O.t[k]; addItem(S, 'sap_' + t.k, 1);
   return null;
 }
+export const fruitMax = (S: GameState) => (S.builds.greenhouse2 ? FRUIT_MAX2 : FRUIT_MAX);
 /* 收果子：掛幾顆收幾顆 */
 export function harvestTree(S: GameState, k: number): number {
   const t = treeAt(S, k); if (!t || !t.fruit) return 0;
@@ -121,10 +122,16 @@ export function orchardMorning(S: GameState): string[] {
       if (!was && treeGrown(t)) grew++;
       if (!treeGrown(t)) continue;
       const on = inSeason(t, S.day);
-      if (on || offBoost(S, t, +k) || S.day % 2 === 0) t.fruit = Math.min(FRUIT_MAX, t.fruit + (on && beeNear(S, +k) ? 2 : 1));
+      if (on || offBoost(S, t, +k) || S.day % 2 === 0) t.fruit = Math.min(fruitMax(S), t.fruit + (on && beeNear(S, +k) ? 2 : 1));
       if (t.fruit) ripe++;
     }
     if (grew) out.push('🌳 果園有 ' + grew + ' 棵樹長大了。');
+    /* 收集箱加果園（collector2）：掛著的果子收進收集箱，跟手收一樣算經驗 */
+    if (ripe && S.builds.collector && S.builds.collector2) {
+      let n = 0;
+      for (const t of Object.values(O.t)) if (t.fruit) { S.collect[t.k] = (S.collect[t.k] || 0) + t.fruit; addStat(S, 'fruits', t.fruit); gainXp(S, 'farm', t.fruit); n += t.fruit; t.fruit = 0; }
+      out.push('📥 收集箱收了果園 ' + n + ' 顆果子，到牧場門口拿。'); ripe = 0;
+    }
     if (ripe) out.push('🍇 果園有 ' + ripe + ' 棵樹掛著果子，可以去收了。');
     const ready = O.kegs.filter((g) => g && g.done === S.day).length;
     if (ready) out.push('🍷 酒窖有 ' + ready + ' 桶酒釀好了。');

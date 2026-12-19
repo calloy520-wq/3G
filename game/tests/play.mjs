@@ -310,6 +310,18 @@ await page.click('#b-menu'); await page.locator('#sheet .tile', { hasText: '前�
 await page.waitForTimeout(150); await page.locator('#sheet button', { hasText: '回家' }).first().click();
 await page.waitForTimeout(500);
 ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#sheet').hidden && window.__farm.S.minutes >= 19 * 60), '天黑後選單「回家」回到屋裡、沒有自動睡');
+/* 選單「前往」的溫泉（12-19 她要）：沒挖就站到石縫旁開挖溫泉面板；挖好了直接下池、開泡湯面板 */
+for (const lv of [0, 2]) {
+  await page.evaluate((lv) => { const f = window.__farm; f.S.minutes = 10 * 60; f.S.spring = lv; f.rebuild(); f.warp({ to: "village", x: 28, y: 28, name: "鎮" }); }, lv);
+  await page.waitForTimeout(300); await closeAll();
+  await page.click('#b-menu'); await page.locator('#sheet .tile', { hasText: '前往' }).click();
+  await page.waitForTimeout(150); await page.locator('#sheet button', { hasText: '溫泉' }).first().click();
+  await page.waitForFunction(() => /溫泉|石縫|泡/.test(document.querySelector('#sheet h2')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  const r = await G(() => { const f = window.__farm; return { map: f.S.map, pool: f.inPool(), walk: f.walkable(f.S.x, f.S.y), h2: document.querySelector('#sheet:not([hidden]) h2')?.textContent || '' }; });
+  ok(r.map === 'farm' && r.walk && (lv ? r.pool : !r.pool) && r.h2, '選單前往溫泉（' + lv + ' 級）：' + JSON.stringify(r));
+  await closeAll();
+}
+await G(() => { const f = window.__farm; f.S.spring = 0; f.rebuild(); f.S.minutes = 19 * 60; });
 const bedOpen = async () => { await G(() => window.__farm.goHome()); const b = await G(() => { const H = window.__farm.maps.house, i = H.tiles.indexOf('B'); return { x: i % H.w, y: Math.floor(i / H.w) }; }); await tapTile(b.x, b.y); };
 await bedOpen(); await page.waitForFunction(() => document.querySelector('#sheet h2')?.textContent === '🛏 床', null, { timeout: 5000 }).catch(() => {});
 ok(await G(() => document.querySelector('#sheet h2')?.textContent === '🛏 床'), '回家後自己點床才打開床');

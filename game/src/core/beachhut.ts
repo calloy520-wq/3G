@@ -16,7 +16,7 @@ import type { MapData } from '../world/types';
 export const HUT = { x: 27, y: 9, w: 3, h: 2 };   /* 海邊地圖：x27-29、y8-9 是小屋，門口在 y10 */
 export const ICE_TIMES = 3, ICE_N = 12, HUT_MULT = 1.5, HUT_GUESTS = 30;
 /* 小屋收的東西：冰品、海邊小吃、涼飲 */
-export const HUT_MENU = ['h_honeyice', 'h_berryice', 'h_peachice', 'h_icecream', 'h_douhua', 'h_soymilk', 'h_okonomi', 'h_takoyaki', 'h_squid', 'h_shrimp', 'h_cocoshrimp', 'h_cococake', 'h_htea', 'h_springtea', 'm_milktea', 'm_popcorn', 'coconut'];
+export const HUT_MENU = ['h_honeyice', 'h_berryice', 'h_peachice', 'h_icecream', 'h_douhua', 'h_soymilk', 'h_okonomi', 'h_takoyaki', 'h_squid', 'h_shrimp', 'h_razorboil', 'h_razorchili', 'h_cocoshrimp', 'h_cococake', 'h_htea', 'h_springtea', 'm_milktea', 'm_popcorn', 'coconut'];
 
 export const hasIce = (S: GameState) => S.tech.includes('ice');
 export const isSummer = (S: GameState) => seasonOf(S.day) === 1;

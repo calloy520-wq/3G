@@ -121,13 +121,13 @@ describe('第四段：借錢、地契、開店', () => {
   it('還欠安家錢不能買鋪面；買了上架，隔天早上賣錢', () => {
     const S = G(); S.debt = 100; expect(buyLot(S, 'lotA')).toContain('安家錢');
     S.debt = 0; expect(buyLot(S, 'lotA')).toBeNull(); expect(S.money).toBe(200000 - LOTS.lotA.price);
-    S.bag.h_fegg = 10; S.bag.cabbage = 4; expect(bagFor(S, 'lotA')).toBe(10);
-    expect(stockShop(S, 'lotA')).toBe(10); expect(S.bag.cabbage).toBe(4);
+    S.bag.h_fegg = 10; S.bag.tea = 4; expect(bagFor(S, 'lotA')).toBe(10);
+    expect(stockShop(S, 'lotA')).toBe(10); expect(S.bag.tea).toBe(4);
     const m = S.money, notes = shopsMorning(S, () => 0.5);
     expect(notes[0]).toContain('賣出'); expect(S.money).toBeGreaterThan(m); expect(S.shops.lotA.last!.sold).toBeGreaterThan(0);
     expect(setType(S, 'lotA', 'tea')).toBe(S.shops.lotA.stock.h_fegg ? 0 : 0);
     unstockShop(S, 'lotA'); expect(Object.keys(S.shops.lotA.stock).length).toBe(0);
-    expect(SHOP_TYPES.tea.kinds).toContain('crop');
+    expect(SHOP_TYPES.snack.kinds).toContain('crop');
   });
 });
 
