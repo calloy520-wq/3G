@@ -4,6 +4,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2d3a26; fon
 #hud { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; background: rgba(255,248,232,.92); border-radius: 12px; padding: 6px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.2); font-size: 15px; }
 #hud .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #hud .row + .row { margin-top: 4px; }
+#ledgerBtn { margin-left: auto; padding: 2px 8px; font-size: 13px; line-height: 1.4; border-radius: 10px; white-space: nowrap; flex: none; }
+#ledgerBtn[hidden] { display: none; }
 #energy { flex: 1; height: 10px; background: #e5d9c3; border-radius: 5px; overflow: hidden; }
 #energy i { display: block; height: 100%; background: linear-gradient(90deg, #e8a34a, #9ac463); transition: width .3s; }
 #enum { font-size: 13px; color: #8a6a2a; white-space: nowrap; font-variant-numeric: tabular-nums; }   /* 體力數字（12-19 她：想看自己體力數據；老手模式也不收） */

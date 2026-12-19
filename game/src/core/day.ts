@@ -4,6 +4,7 @@ import { animalsMorning, coopCap, coopKindCount } from './animals';
 import { craftMorning } from './craft';
 import { fieldMorning, maxEnergy } from './farm';
 import { shopsMorning } from './business';
+import { handMorning } from './shophand';
 import { collectMorning, feederNight, restockMorning, shipMorning } from './idle';
 import { loanMorning, rentMorning, ventureMorning } from './town';
 import { eleganceBonus } from './workshop';
@@ -56,7 +57,7 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.till)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');
   if (f.ripe) lines.push('🧺 田裡有 ' + f.ripe + ' 株可以收成。');
-  lines.push(...animalLines, ...gifts(S), ...shipMorning(S), ...restockMorning(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...ventureMorning(S), ...stockMorning(S), ...crewMorning(S), ...dailyMorning(S), ...surpriseMorning(S), ...canalMorning(S), ...orchardMorning(S), ...seasonMorning(S));
+  lines.push(...animalLines, ...gifts(S), ...shipMorning(S), ...restockMorning(S), ...handMorning(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...ventureMorning(S), ...stockMorning(S), ...crewMorning(S), ...dailyMorning(S), ...surpriseMorning(S), ...canalMorning(S), ...orchardMorning(S), ...seasonMorning(S));
   S.maxEnergy = maxEnergy(S);
   const el = eleganceBonus(S);
   const doc = passedOut && married(S, 'doctor');   /* 娶了白芷：在外面睡著也有人扛回家 */
