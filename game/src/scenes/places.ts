@@ -1,4 +1,5 @@
 import { buySapling, kegCap, seedSaplings } from '../core/orchard';
+import { flowerSeedRows } from './greenhouse';
 import { CATS, catOf } from '../data/cats';
 import { FRUITS } from '../data/orchard';
 import { gx } from '../core/gender';
@@ -11,7 +12,7 @@ import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, BARN_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, isBarnKind, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
+import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, isBarnKind, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, hatchMany, hatchSlots, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -163,6 +164,7 @@ export function seedShop(g: Host) {
       if (saps.length) { body.append(h('h3', {}, '果樹苗（種在果園）')); for (const f of saps) body.append(row(h('span', {}, icon('sap_' + f), itemName('sap_' + f)), moneyText(FRUITS[f].sap) + '・' + FRUITS[f].seasons.map((x) => '春夏秋冬'[x]).join('、') + '天結果・有 ' + (S.bag['sap_' + f] || 0),
         btn('買 1', () => { if (!buySapling(S, f, 1)) toast('錢不夠'); g.updateHud(); redraw(); }, S.money < FRUITS[f].sap))); }
       else body.append(h('p', { class: 'pr' }, '果樹苗要等公輸木匠鋪開墾果園以後才有賣。'));
+      flowerSeedRows(g, body, redraw);
       decorRows(g, 'seed', body, redraw);
     }
     if (tab === 'sell') buyBlock(g, 'seed', body, redraw);
@@ -189,7 +191,7 @@ export function ranchShop(g: Host) {
       body.append(row(h('span', {}, d.name), off(S, 'ranch', d.price) + ' 文・住' + home + '・' + (d.nofeed ? '不用餵，' : k === 'silkworm' ? '吃桑葉，' : '') + '每 ' + d.every + ' 天出' + GOODS[d.product].name + (nb ? '（要先到公輸木匠鋪蓋' + (PEN_NAME[k] || HOME_NAME[d.home]) + '）' : full ? '（住滿了' + moreRoom(S, k) + '）' : ''),
         btn('買', () => { const e = buyAnimal(S, k); toast(e || (k === 'bee' ? '蜂箱收進「布置」了：回農場打開布置自己擺，擺好就開始釀蜜' : d.name + '送到妳家' + home + '了')); g.updateHud(); g.save(); redraw(); }, full || nb)));
     }
-    if (tab === 'feed') body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })),
+    if (tab === 'feed') body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 100', () => { if (!buyGrass(S, 100)) toast('錢不夠'); g.updateHud(); redraw(); })),
       row('桑葉 10 片', off(S, 'ranch', LEAF_PRICE * 10) + ' 文・蠶吃的，後山桑樹春夏秋也採得到（有 ' + (S.bag.mulberry_leaf || 0) + '）', btn('買', () => { if (!buyLeaf(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })));
     if (tab === 'feed' && S.animals.length) {
       body.append(h('h3', {}, '賣動物'), h('p', { class: 'pr how' }, '越親的動物賣越好（好感每 20 點 +10%）。賣回商行，秦牧歌會幫牠找個好人家。'));
@@ -358,9 +360,10 @@ export function nest(g: Host) {
     body.append(h('p', {}, '雞窩裡有' + nestText(S) + '（' + all + '／' + nestMax(S) + '）。' + (all >= nestMax(S) ? '滿了，不會再多下了！' : '')),
       h('p', { class: 'pr how' }, '吃飽的大雞、鴨每天各下 1 顆蛋到雞窩（雞沒餵也有三成機會，鴨要吃飽才下），滿 ' + nestMax(S) + ' 顆就停（雞舍擴建會變大）。'),
       btn('全部收走', () => { const t = nestText(S); takeEggs(S); toast('收了' + t + '！'); g.updateHud(); g.save(); redraw(); }, !all),
-      h('h3', {}, '🐣 孵蛋箱'), h('p', { class: 'pr how' }, '放 1 顆雞蛋，' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞。'),
-      h('p', {}, S.hatch.length ? S.hatch.map((d) => '🥚 還要 ' + d + ' 天').join('　') : '孵蛋箱是空的。'),
-      btn('放一顆蛋孵化', () => { const e = hatchEgg(S); toast(e || '把蛋放進溫暖的稻草裡……' + HATCH_DAYS + ' 天後見！'); g.save(); redraw(); }));
+      h('h3', {}, '🐣 孵蛋（' + S.hatch.length + '／' + hatchSlots(S) + ' 顆）'), h('p', { class: 'pr how' }, '雞蛋直接放進窩裡孵，一個窩 2 顆（擴建雞舍窩會變多）。' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞。'),
+      h('p', {}, S.hatch.length ? S.hatch.map((d) => '🥚 還要 ' + d + ' 天').join('　') : '窩裡還沒有在孵的蛋。'),
+      btn('放一顆蛋孵化', () => { const e = hatchEgg(S); toast(e || '把蛋放進溫暖的稻草裡……' + HATCH_DAYS + ' 天後見！'); g.save(); redraw(); }, S.hatch.length >= hatchSlots(S)),
+      btn('能放的都放', () => { const r = hatchMany(S); toast(r.n ? '放了 ' + r.n + ' 顆蛋進窩裡孵，' + HATCH_DAYS + ' 天後見！' : r.why || ''); g.save(); redraw(); }, S.hatch.length >= hatchSlots(S)));
   });
 }
 
@@ -368,7 +371,7 @@ export function nest(g: Host) {
 /* 背簍：依種類分頁（只列有東西的種類），預設全部 */
 /* 12-19：分頁＝種子＋data/cats.ts 的 14 類，跟圖鑑、店鋪同一套 */
 const BAG_GROUP: [string, string, (k: string) => boolean][] = [
-  ['seed', '🌱 種子', (k) => k.startsWith('seed_')],
+  ['seed', '🌱 種子', (k) => k.startsWith('seed_') || k.startsWith('fseed_')],
   ...CATS.map(([c, name]) => [c, name, (k: string) => catOf(k) === c] as [string, string, (k: string) => boolean])
 ];
 const bagGroup = (k: string) => BAG_GROUP.find(([, , f]) => f(k))![0];
@@ -461,7 +464,7 @@ export function facilityRows(g: Host, body: HTMLElement, redraw: () => void) {
     const F = FACILITIES[k];
     if (locked.includes(k)) { body.append(qrow(F.ic + ' ' + F.name, '先蓋好「' + FACILITIES[F.need!].name + '」', F.desc)); continue; }
     body.append(qrow(F.ic + ' ' + F.name, '木料 ' + (S.bag.wood || 0) + '／' + F.wood + '・石料 ' + (S.bag.stone || 0) + '／' + F.stone + (F.ore ? '・' + GOODS[F.ore].name + ' ' + (S.bag[F.ore] || 0) + '／' + F.oreN : '') + '・' + moneyText(F.money), F.desc,
-      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' || k === 'cellar3' ? '酒窖擴建好了，現在有 ' + kegCap(S) + ' 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。' : k === 'greenhouse2' ? '溫室加蓋好了！每棵果樹最多能掛 5 顆。' : k === 'feeder2' ? '草料倉擴建好了！草料能存 400 份、桑葉 200 片。' : k === 'collector2' ? '接好了！明天早上起，果園的果子也會收進牧場門口的收集箱。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'silkroom2' || k === 'silkroom3' ? '擴建好了！蠶房現在放得下 ' + silkCap(S) + ' 箱蠶，到牧歌商行再買吧。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
+      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' || k === 'cellar3' ? '酒窖擴建好了，現在有 ' + kegCap(S) + ' 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。走進溫室還有 12 個花盆能種花。' : k === 'greenhouse2' ? '溫室加蓋好了！每棵果樹最多能掛 5 顆，溫室裡的花盆變成 30 個。' : k === 'feeder2' ? '草料倉擴建好了！草料能存 400 份、桑葉 200 片。' : k === 'collector2' ? '接好了！明天早上起，果園的果子也會收進牧場門口的收集箱。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'silkroom2' || k === 'silkroom3' ? '擴建好了！蠶房現在放得下 ' + silkCap(S) + ' 箱蠶，到牧歌商行再買吧。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
   }
   if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經蓋好的（' + done.length + '）'), h('p', { class: 'pr' }, done.map((k) => FACILITIES[k].ic + ' ' + FACILITIES[k].name).join('、'))));
 }

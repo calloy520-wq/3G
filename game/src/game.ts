@@ -8,7 +8,7 @@ import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME, TOOL_TIER } from './
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, soakField, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
+import { animalSound, barnLv, coopLv, silkLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
 import { doGather, gatherLeft, hasSaltPan, lowTide, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -19,12 +19,12 @@ import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
-import { buildFarm, fieldCells, houseRect, isField, reservedLot, springRect, springWater } from './world/farmMap';
+import { buildFarm, fieldCells, greenLvOf, houseRect, isField, reservedLot, springRect, springWater } from './world/farmMap';
 import { buildSnowman, snowPiles } from './core/seasons';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill, DRIFT_SIGN } from './world/wildMaps';
-import { BARN_PENS, buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
+import { BARN_PENS, COOP_KINDS, buildBarn, buildCoop, buildGreenhouse, buildHouse, buildPen, moveFurn, potIndex } from './world/interiors';
 const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '衣櫃', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
@@ -65,6 +65,9 @@ import { initAudio, musicKey, playMusic, setAudioPrefs, sfx, sfxForAct } from '.
 import * as T from './scenes/town';
 import { ledger } from './scenes/shophand';
 import * as OR from './scenes/orchard';
+import * as GH from './scenes/greenhouse';
+import { bloomAt, bloomRipe } from './core/flowers';
+import { FLOWERS } from './data/flowers';
 import { harvestTree, treeAt, treeTag, westHere } from './core/orchard';
 import { orchardProp } from './render/orchardArt';
 import { TREE_SPOTS, WEST_AT } from './data/orchard';
@@ -133,7 +136,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv, this.S.builds, this.S.spring || 0), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(coopLv(this.S)), barn: buildBarn(barnLv(this.S)), silkroom: buildPen('silkroom'), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
+    return { farm: buildFarm(this.S.houseLv, this.S.builds, this.S.spring || 0), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(coopLv(this.S)), barn: buildBarn(barnLv(this.S)), silkroom: buildPen(silkLv(this.S)), greenhouse: buildGreenhouse(greenLvOf(this.S.builds)), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -342,6 +345,7 @@ export class Game implements SideHost {
     if (t === 'I') return this.goTo(adj(() => { const r = mineVein(S, this.M, k); if (r.ok) { sfx('clink'); this.anim('hoe'); } toast(r.msg); this.updateHud(); }));
     if (t === 'Y') return this.goTo(adj(() => { const r = pickHerb(S, this.M, k); this.anim('crouch', 450); toast(r.msg); this.updateHud(); }));
     if (t === 'P') return this.goTo(adj(() => this.pearTree()));
+    if (t === 'v' && M.id === 'greenhouse') return this.goTo(adj(() => GH.potTap(this, potIndex(M, k), (a) => this.anim(a, 450))));
     if (t === 'X' && M.id === 'farm') return this.goTo(adj(() => OR.treeTap(this, k, (a) => this.anim(a, 450))));
     if (t === 'B') return this.goTo(adj(() => bedPanel(this)));
     if (t === 'k') return this.goTo(adj(() => P.kitchen(this)));
@@ -351,8 +355,8 @@ export class Game implements SideHost {
     if (t === 'R') return this.goTo(adj(() => { const hm = M.id as PenId; if (built(S, 'feeder')) { P.troughPanel(this, hm); return; } toast(feedHome(S, hm)); this.anim('water'); this.updateHud(); }));
     if (t === 'C') return this.goTo(adj(() => T.wardrobe(this)));
     if (t === 'J') return this.goTo(adj(() => this.workbench()));
-    if (t === 'T') return this.goTo(adj(() => (M.id === 'house' ? this.openLedger() : toast('桌上有一壺熱茶'))));   /* 12-19 她：家裡的桌子當家計簿書桌 */
-    if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : '窗外是牧場');
+    if (t === 'T') return this.goTo(adj(() => (M.id === 'house' ? this.openLedger() : toast('桌上有一壺熱茶'))));   /* 家裡的桌子當家計簿書桌 */
+    if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : M.id === 'greenhouse' ? '玻璃窗外是果園，溫室蓋著，果樹不當季也照常每天結' : '窗外是牧場');
     if (t === 'Z') return this.goTo(adj(() => toast('乾草堆：在飼料槽放草料就能餵動物')));
     if (this.walkable(x, y)) return this.goTo({ x, y, mode: 'on' });
   }
@@ -527,7 +531,7 @@ export class Game implements SideHost {
       return T.loanPanel(this);
     }
     if (id === 'cellar') return OR.cellarPanel(this);
-    if (id === 'greenhouse') return toast('🏡 溫室：玻璃屋裡暖烘烘的，果樹四季都照常結果');
+    if (id === 'greenhouse') { this.warp({ to: 'greenhouse', x: 0, y: 0, name: '溫室' }); return; }   /* 12-19 她：溫室能進去種花（果樹四季照常結的效果不變） */
     if (id === 'seed') return P.seedShop(this);
     if (id === 'ranch') return P.ranchShop(this);
     if (id === 'smith') return P.smithShop(this);
@@ -951,9 +955,11 @@ export class Game implements SideHost {
       };
     }
     if (M.id === 'barn') SC.pens = BARN_KINDS.map((k) => ({ ...BARN_PENS[k], label: PEN_NAME[k] + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '（還沒蓋）' : ''), off: !!KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] }));
-    if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => hasFeed(S, a) && !ANIMALS[a.kind].nofeed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length > 0; } }
+    if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => hasFeed(S, a) && !ANIMALS[a.kind].nofeed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length; SC.pens = COOP_KINDS.map((k) => ({ ...M.pens![k], label: ANIMALS[k].name })); } }
+    if (M.id === 'silkroom' && M.slots) SC.trays = M.slots.slice(S.animals.filter((a) => a.kind === 'silkworm' && !a.bag).length);
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'farm' && S.builds.orchard) SC.dirt = TREE_SPOTS.map(([x, y]) => y * M.w + x).filter((k) => !treeAt(S, k));
+    if (M.id === 'greenhouse') { SC.pots = {}; for (let k = 0; k < M.tiles.length; k++) { if (M.tiles[k] !== 'v') continue; const b = bloomAt(S, potIndex(M, k)); SC.pots[k] = b ? { ic: FLOWERS[b.k].ic, k: b.k, ripe: bloomRipe(b), stage: Math.min(1, b.d / FLOWERS[b.k].days) } : null; } }
     if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {

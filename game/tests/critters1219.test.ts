@@ -94,3 +94,38 @@ describe('12-19 雞舍分類加大', () => {
     expect(coopKindCount(S, 'chicken')).toBe(10); expect(nestMax(S)).toBe(22);
   });
 });
+
+/* 12-19 她：「有 4 個窩但只能放 2 個」「雞舍內有把動物分隔嗎」 */
+import { hatchMany, hatchSlots } from '../src/core/animals';
+import { buildFacility } from '../src/core/idle';
+import { buildCoop as coopMap, COOP_KINDS } from '../src/world/interiors';
+import { at as tileAt } from '../src/world/types';
+describe('雞舍分欄與孵蛋（12-19 第二批）', () => {
+  it('一窩孵 2 顆：1～3 級 6／8／10 顆，能放的一次放滿', () => {
+    const S = newGame('a', 'player', 3); S.money = 1e7; S.bag.wood = 999; S.bag.stone = 999; S.bag.ore_iron = 9;
+    for (let i = 0; i < 3; i++) buyAnimal(S, 'chicken');
+    S.bag.egg = 50;
+    expect(hatchSlots(S)).toBe(6);
+    expect(hatchMany(S).n).toBe(6); expect(S.hatch.length).toBe(6); expect(S.bag.egg).toBe(44);
+    buildFacility(S, 'coop2'); expect(hatchSlots(S)).toBe(8); expect(hatchMany(S).n).toBe(2);
+    buildFacility(S, 'coop3'); expect(hatchSlots(S)).toBe(10);
+    for (const lv of [1, 2, 3]) expect(coopMap(lv).tiles.filter((t) => t === 'N').length * 2).toBe([0, 6, 8, 10][lv]);
+  });
+  it('孵的蛋算雞：雞住滿就不能再放', () => {
+    const S = newGame('a', 'player', 3); S.money = 1e7;
+    for (let i = 0; i < 8; i++) buyAnimal(S, 'chicken');
+    S.bag.egg = 50; expect(hatchMany(S).n).toBe(2); expect(hatchMany(S).why).toContain('住滿');
+  });
+  it('雞舍五欄用矮柵欄隔開、前面開口，每欄都走得進去', () => {
+    for (const lv of [1, 2, 3]) {
+      const M = coopMap(lv);
+      expect(Object.keys(M.pens!)).toEqual([...COOP_KINDS]);
+      for (const k of COOP_KINDS) {
+        const P = M.pens![k];
+        for (let y = P.y0; y <= P.y1; y++) for (let x = P.x0; x <= P.x1; x++) expect(tileAt(M, x, y)).toBe('F');
+        expect(tileAt(M, P.x1 + 1, P.y0)).toBe(k === 'pigeon' ? 'W' : 'f');
+        expect(tileAt(M, P.x0, P.y1 + 1)).toBe('F');   /* 前面是走道 */
+      }
+    }
+  });
+});

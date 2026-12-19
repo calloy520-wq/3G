@@ -134,6 +134,6 @@ export const seed: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['radish', 'melon'], like: ['cabbage', 'tea', 'cotton'], hate: [] },
+  gifts: { love: ['radish', 'melon'], like: ['cabbage', 'tea', 'cotton', 'fl_hibiscus'], hate: [] },
   giftLines: { love: '呀……是我最喜歡的！妳記得呀？', like: '謝謝妳呀，看起來長得真好呢。', normal: '謝謝妳呀。', hate: '這個……我不太需要呢。' }
 };

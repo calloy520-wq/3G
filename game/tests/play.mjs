@@ -99,6 +99,8 @@ await G(() => { const f = window.__farm; f.S.minutes = 9 * 60; f.S.bag.cabbage =
 await page.evaluate(() => window.__farm.tapTile(14, 0)); await page.waitForFunction(() => window.__farm.S.map === 'village', null, { timeout: 15000 });
 ok(true, '從農場北邊出口走進桃源鎮');
 await page.waitForTimeout(400); await shot('06-village');
+/* 拿掉田籬笆後走到鎮上比較快，青禾可能還在走去攤位的路上：等她站定再點 */
+await page.waitForFunction(() => { const p = window.__farm.people().find((q) => q.id === 'seed'); return p && !p.hop && Number.isInteger(p.x) && Number.isInteger(p.y); }, null, { timeout: 15000 }).catch(() => {});
 const seedPos = await G(() => window.__farm.people().find((p) => p.id === 'seed'));
 ok(!!seedPos, '早上青禾在種子鋪門口');
 await page.evaluate(({ x, y }) => window.__farm.tapTile(x, y), seedPos);
@@ -168,7 +170,7 @@ await page.waitForTimeout(4500);
 await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 20, y: 26, name: '農場' }); });
 await G(() => { const f = window.__farm; f.S.animals.push({ id: 't1', kind: 'chicken', name: '測試雞', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); f.S.bag.grass = 3; f.S.minutes = 20 * 60; f.warp({ to: 'coop', x: 0, y: 0, name: '雞舍' }); });
 await page.waitForTimeout(300);
-await page.evaluate(() => window.__farm.tapTile(5, 1)); await waitIdle(); await page.waitForTimeout(200);
+await page.evaluate(() => { const M = window.__farm.M, i = M.tiles.indexOf('R'); window.__farm.tapTile(i % M.w, Math.floor(i / M.w)); }); await waitIdle(); await page.waitForTimeout(200);
 ok(await G(() => window.__farm.S.animals.find((a) => a.id === 't1').fed), '雞舍飼料槽放草料，雞吃飽了');
 await shot('13-coop');
 await G(() => { const f = window.__farm; f.S.bag.egg = 2; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });

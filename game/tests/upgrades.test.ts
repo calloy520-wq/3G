@@ -5,7 +5,7 @@ import { migrate, newGame, type GameState } from '../src/core/state';
 import { nextDay } from '../src/core/day';
 import { buildFacility, collectMorning, feederNight, restockMorning, shipMorning } from '../src/core/idle';
 import { buyAnimal, coopCap, hasFeed, homeCount, kindCap, nestMax } from '../src/core/animals';
-import { buildCoop } from '../src/world/interiors';
+import { buildCoop, buildPen } from '../src/world/interiors';
 import { orderHouse, orderTool } from '../src/core/craft';
 import { autoFarm, canMax, maxEnergy } from '../src/core/farm';
 import { buildSpring, spaCap, SPRING_COST } from '../src/core/side';
@@ -25,7 +25,7 @@ describe('雞舍、大穀倉升級', () => {
     expect(buildFacility(S, 'coop3')).toBeNull(); expect(coopCap(S)).toBe(24); expect(nestMax(S)).toBe(50);
     for (let i = 0; i < 30; i++) buyAnimal(S, 'chicken');
     expect(homeCount(S, 'coop')).toBe(24);
-    const M = buildCoop(3); expect(M.tiles.filter((t) => t === 'N').length).toBe(4); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
+    const M = buildCoop(3); expect(M.tiles.filter((t) => t === 'N').length).toBe(5); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
   });
   it('大穀倉每一欄 4→6→8', () => {
     const S = fresh();
@@ -44,6 +44,16 @@ describe('雞舍、大穀倉升級', () => {
     expect(buildFacility(S, 'silkroom3')).toBeNull(); expect(kindCap(S, 'silkworm')).toBe(10);
     for (let i = 0; i < 12; i++) buyAnimal(S, 'silkworm');
     expect(homeCount(S, 'silk')).toBe(10);
+  });
+  it('蠶房擴建後屋裡變大、蠶箱位 3／6／10，出口都走得到', () => {
+    for (const [lv, n, w] of [[1, 3, 6], [2, 6, 7], [3, 10, 8]] as const) {
+      const M = buildPen(lv); expect(M.w).toBe(8); expect(M.h).toBe(w); expect(M.slots!.length).toBe(n);
+      expect(new Set(M.slots!.map(([x, y]) => x + ',' + y)).size).toBe(n);
+      for (const [x, y] of M.slots!) expect(M.tiles[y * M.w + x]).toBe('F');
+      expect(Object.values(M.warps).some((v) => v.to === 'farm')).toBe(true);
+    }
+    expect(buildPen(1).slots).toEqual([[1, 4], [1, 3], [1, 2]]);   /* 舊存檔前 3 隻位置不變 */
+    expect(buildPen(3).slots!.every(([x]) => x <= 2)).toBe(true);
   });
 });
 

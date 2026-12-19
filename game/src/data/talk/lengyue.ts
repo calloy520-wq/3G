@@ -106,6 +106,6 @@ export const lengyue: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['fish_mandarin', 'fish_gold', 'k_flute'], like: ['taro', 'tea', 'bamboo'], hate: ['bug_butterfly'] },
+  gifts: { love: ['fish_mandarin', 'fish_gold', 'k_flute'], like: ['taro', 'tea', 'bamboo', 'fl_narcissus'], hate: ['bug_butterfly'] },
   giftLines: { love: '……給我的？', like: '嗯。收了。', normal: '……放著吧。', hate: '拿走。' }
 };

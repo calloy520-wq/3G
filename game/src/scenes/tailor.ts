@@ -21,14 +21,15 @@ let busy = false;
 interface Cell { url: string; ch: number; }
 interface Work { text: string; fields: Record<string, string>; zh: string; job: string; hero: string; cells: Record<string, Cell>; free: boolean; face?: 'L' | 'R'; }
 
-/* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白。回傳去背後的畫布和實際內容的高度 */
-function cutWhite(c: HTMLCanvasElement): { c: HTMLCanvasElement; ch: number } {
+/* 去背：從四邊往內把接近背景色、連在一起的像素變透明，再裁掉空白。回傳去背後的畫布和實際內容的高度。
+   tol：跟背景差多少算背景；crop＝false 時不裁（立繪要維持原本的框） */
+function cutWhite(c: HTMLCanvasElement, tol = 60, crop = true): { c: HTMLCanvasElement; ch: number } {
   const W = c.width, H = c.height, x = c.getContext('2d')!;
   const d = x.getImageData(0, 0, W, H), p = d.data, seen = new Uint8Array(W * H), st: number[] = [];
   /* 背景色取四邊像素的中位數（應該是白底，偶爾畫成灰底也能去；角落剛好壓到線也不會錯） */
   const edge: number[] = []; for (let i = 0; i < W; i += 4) edge.push(i, (H - 1) * W + i); for (let j = 0; j < H; j += 4) edge.push(j * W, j * W + W - 1);
   const bg = [0, 1, 2].map((k) => edge.map((i) => p[i * 4 + k]).sort((x, y) => x - y)[edge.length >> 1]);
-  const white = (i: number) => Math.abs(p[i * 4] - bg[0]) + Math.abs(p[i * 4 + 1] - bg[1]) + Math.abs(p[i * 4 + 2] - bg[2]) < 60;
+  const white = (i: number) => Math.abs(p[i * 4] - bg[0]) + Math.abs(p[i * 4 + 1] - bg[1]) + Math.abs(p[i * 4 + 2] - bg[2]) < tol;
   for (let i = 0; i < W; i++) st.push(i, (H - 1) * W + i);
   for (let j = 0; j < H; j++) st.push(j * W, j * W + W - 1);
   while (st.length) {
@@ -39,6 +40,7 @@ function cutWhite(c: HTMLCanvasElement): { c: HTMLCanvasElement; ch: number } {
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (p[(j * W + i) * 4 + 3] > 10) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
   x.putImageData(d, 0, 0);
+  if (!crop) return { c, ch: H };
   if (x1 <= x0 || y1 <= y0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
   const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
   o.getContext('2d')!.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
@@ -77,11 +79,12 @@ function split3(im: HTMLImageElement): HTMLCanvasElement[] {
     return o;
   });
 }
+/* 立繪縮小＋去背（她 12-19 問立繪會不會去背：之前白底直接存）。Anima 的白底是純白，容許差 24 就好，白衣服才不會被吃掉 */
 function shrink(im: HTMLImageElement, w: number, hh: number): string {
   const c = document.createElement('canvas'); c.width = w; c.height = hh;
   const x = c.getContext('2d')!, s = Math.max(w / im.naturalWidth, hh / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
   x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(im, (w - dw) / 2, 0, dw, dh);
-  return c.toDataURL('image/webp', 0.82);
+  return cutWhite(c, 24, false).c.toDataURL('image/webp', 0.82);
 }
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
 const on = (b: HTMLElement, f: () => void) => { b.onclick = f; return b; };
@@ -153,14 +156,27 @@ export function tailor(g: Host) {
     return h('div', { class: 'merow' }, h('label', {}, k), inp, ...(chips.length ? [h('div', { class: 'mechips' }, ...chips)] : []));
   });
   if (!S.me?.fields && S.me?.text) ins['補充'].value = S.me.text.slice(0, 50);
-  const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...rows,
+  /* 顏色色塊（她 12-19：玩家不會打很細，Q 版才會每張顏色不同）：預設「隨便」＝畫師挑一次、立繪和 Q 版都用同一份；點了色塊就照那個顏色 */
+  const pick: Record<string, string> = {};
+  const colorRows = COLOR_PARTS.map(([k]) => {
+    pick[k] = COLORS.some(([n]) => n === old[k]) ? old[k] : '';
+    const btns: HTMLElement[] = [];
+    const mark = () => btns.forEach((b) => b.classList.toggle('on', (b.dataset.c || '') === pick[k]));
+    btns.push(h('button', { class: 'mechip mecany', 'data-c': '' }, '隨便'));
+    for (const [n, hex] of COLORS) btns.push(h('button', { class: 'medot', 'data-c': n, title: n, 'aria-label': n, style: 'background:' + hex }));
+    btns.forEach((b) => { b.onclick = () => { pick[k] = b.dataset.c || ''; mark(); }; });
+    mark();
+    return h('div', { class: 'merow mecolor' }, h('label', {}, k), h('div', { class: 'mechips' }, ...btns));
+  });
+  const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...colorRows, ...rows,
     h('p', { class: 'pr' }, free ? '第一次免費。' : '換上時用 1 匹萬能布料（手上 ' + cloth + ' 匹）；重畫不扣。'),
     h('p', { class: 'pr' }, '立繪可以畫得性感，但不露點，會用頭髮、布料、蒸氣之類自然遮住；Q 版一律穿衣服。不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
     { text: '請畫師畫立繪', cls: 'main', onClick: () => {
       const fields: Record<string, string> = {}; for (const [k] of FIELDS) { const v = ins[k].value.trim(); if (v) fields[k] = v; }
+      for (const [k] of COLOR_PARTS) if (pick[k]) fields[k] = pick[k];
       if (!Object.keys(fields).length) { toast('至少寫一格，或點一個選項'); return false; }
-      const text = FIELDS.map(([k]) => k + '：' + (fields[k] || '')).join('；');
+      const text = colorText(FIELDS.map(([k]) => k), fields);
       if (!free && cloth < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
       run(async () => {
         const note = waiting('🧵 畫立繪中', '送去給畫師了…');
@@ -171,6 +187,17 @@ export function tailor(g: Host) {
       return true;
     } },
     { text: '關閉', cls: 'ghost' }]);
+}
+
+/* 色塊：名字直接用中文顏色（伺服器照格子檢查有沒有照用），色票只是給人看的 */
+const COLORS: [string, string][] = [['黑色', '#2b2b2b'], ['白色', '#ffffff'], ['銀色', '#c9ccd3'], ['棕色', '#7a4b2a'], ['金色', '#e3b23c'], ['紅色', '#d0342c'], ['粉色', '#f4a3c0'], ['橙色', '#f08a24'], ['綠色', '#3f9a4c'], ['藍色', '#3a6fd1'], ['紫色', '#8a55c4']];
+/* [格子, 加進哪一格, 說法] */
+const COLOR_PARTS: [string, string, string][] = [['髮色', '外觀', '頭髮'], ['眼睛顏色', '外觀', '眼睛'], ['上衣顏色', '衣服', '上衣'], ['下身顏色', '衣服', '裙子或褲子']];
+/* 送給畫師的描述：點的顏色接到「外觀」「衣服」那格後面 */
+export function colorText(keys: string[], fields: Record<string, string>): string {
+  const add: Record<string, string[]> = {};
+  for (const [k, to, what] of COLOR_PARTS) if (fields[k]) (add[to] = add[to] || []).push(fields[k] + what);
+  return keys.map((k) => k + '：' + [fields[k] || '', ...(add[k] || [])].filter(Boolean).join('、')).join('；');
 }
 
 async function heroStep(w: Work, r: { ok: boolean }, note: (t: string) => void) {
@@ -195,7 +222,7 @@ function heroSheet(g: Host, w: Work) {
 }
 /* 把一張三格圖切好、去背，放進對應的格子；only 有給就只換那一格 */
 async function stripInto(w: Work, k: Strip, job: string, only?: string) {
-  const parts = split3(await fetchImg(job, k)).map(cutWhite);
+  const parts = split3(await fetchImg(job, k)).map((c) => cutWhite(c));
   /* 縮到遊戲用的大小：以走路圖的高度為準，其他姿勢照同一個比例（拿竿子的會比較高、蹲下的比較矮） */
   const base = (k === 'A' && (!only || only === 'walk') ? parts[0].ch : w.cells.walk?.ch) || parts[0].ch;
   STRIPS[k].forEach((p, i) => {

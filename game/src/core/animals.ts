@@ -1,6 +1,6 @@
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { ANIMALS, ANIMAL_SELL, BARN_CAP, COOP_CAP, CHICK_DAYS, FOOD_OF, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, SILK_CAP, HOME_NAME, KIND_BUILD, PEN_NAME, type AnimalKind } from '../data/nature';
+import { ANIMALS, ANIMAL_SELL, BARN_CAP, COOP_CAP, CHICK_DAYS, FOOD_OF, HATCH_DAYS, COOP_NESTS, EGGS_PER_NEST, HOME_CAP, SILK_CAP, HOME_NAME, KIND_BUILD, PEN_NAME, type AnimalKind } from '../data/nature';
 export type PenId = 'coop' | 'barn' | 'silkroom';
 import { seasonOf } from './calendar';
 import { addItem } from './farm';
@@ -30,6 +30,7 @@ export const coopLv = (S: GameState) => (S.builds?.coop3 ? 3 : S.builds?.coop2 ?
 export const coopCap = (S: GameState) => COOP_CAP[coopLv(S)];
 /* 雞窩最多放幾顆蛋：跟著雞舍擴建變大（22、34、50），不然雞鴨各 24 隻雞每天收也會少 4 顆 */
 /* 12-19 雞舍分類（雞、鴨各自算上限）→ 雞窩也加大：雞 24＋鴨 24 每天收不會少蛋（只增不減：12／16／20 → 22／34／50） */
+export const hatchSlots = (S: GameState) => COOP_NESTS[coopLv(S)] * EGGS_PER_NEST;
 export const nestMax = (S: GameState) => 2 * coopCap(S) + 2;
 /* 蠶房等級（木匠鋪升級 silkroom2、silkroom3）與住得下幾隻；舊存檔沒升級就是 3 隻，跟以前一樣 */
 export const silkLv = (S: GameState) => (S.builds?.silkroom3 ? 3 : S.builds?.silkroom2 ? 2 : 1);
@@ -148,9 +149,15 @@ export function takeEggs(S: GameState): number {
 export function hatchEgg(S: GameState): string | null {
   if (adultHens(S) < 2) return '至少要兩隻大雞才孵得出小雞';
   if (!((S.bag.egg || 0) > 0)) return '背簍裡沒有雞蛋';
-  if (S.hatch.length >= HATCH_SLOTS) return '孵蛋箱滿了（一次 ' + HATCH_SLOTS + ' 顆）';
+  if (S.hatch.length >= hatchSlots(S)) return '窩都孵滿了（一次 ' + hatchSlots(S) + ' 顆' + (coopLv(S) < 3 ? '，擴建雞舍會多幾個窩' : '') + '）';
   if (coopKindCount(S, 'chicken') >= coopCap(S)) return '雞舍的雞住滿了（' + coopCap(S) + ' 隻）';
   addItem(S, 'egg', -1); S.hatch.push(HATCH_DAYS); return null;
+}
+/* 一次放滿：窩有空、背簍有蛋、雞舍還住得下就一直放；回傳放了幾顆和停下的原因 */
+export function hatchMany(S: GameState): { n: number; why: string | null } {
+  let n = 0, why: string | null = null;
+  while (!(why = hatchEgg(S))) n++;
+  return { n, why };
 }
 /* 牧歌商行賣草料、桑葉 */
 export function buyGrass(S: GameState, n: number): boolean { const c = off(S, 'ranch', 8 * n); if (S.money < c) return false; S.money -= c; addItem(S, 'grass', n); return true; }

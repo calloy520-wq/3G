@@ -303,11 +303,12 @@ export interface Scene {
   folk?: Folk[];                                               /* 沒有臉的路人街坊（scenes/folk.ts），不能互動 */
   bobber?: { x: number; y: number; bite: boolean } | null;
   bldEggs?: Record<string, number>;                            /* 農場上雞舍頂冒「🥚N」 */
-  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
+  trough?: boolean; trays?: [number, number][]; nest?: number; hatching?: number; plaster?: boolean; bed?: number;
   pens?: { x0: number; x1: number; label: string; off?: boolean }[];  /* 大穀倉牆上的「牛欄／羊欄／豬欄」牌子 */
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;
+  pots?: Record<number, { ic: string; k: string; ripe: boolean; stage: number } | null>;   /* 12-19 溫室花盆：格子 → 種了什麼 */
   treeTags?: { x: number; y: number; t: string; c: string }[];  /* 果樹腳下的小牌：當季／兩天一顆／靠什麼每天結（她 12-18 問果樹旁有沒有提示） */           /* 節慶攤上方跳動的大燈籠＋字 */
   pro?: boolean;                                               /* 老手模式：不畫建築名牌、家具小泡泡 */
   dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
@@ -325,7 +326,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   for (const f of M.furn || []) tall.push({ y: f.y + f.h - 1.5, draw: () => furnPiece(ctx, f, SC) });
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * M.w + x, t = M.tiles[k];
-    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (t === 'f') tall.push({ y, draw: () => fence(ctx, M, x, y) }); if (y === 0 && SC.pens) for (const pn of SC.pens) if (pn.x0 === x) tall.push({ y: 0.2, draw: () => penSign(ctx, pn) }); if (FURN[t] && !(M.furn && 'BkCTJ'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
+    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (t === 'v') tall.push({ y, draw: () => flowerPot(ctx, x, y, SC.pots?.[k] || null, now) }); if (t === 'f') tall.push({ y, draw: () => fence(ctx, M, x, y) }); if (y === 0 && SC.pens) for (const pn of SC.pens) if (pn.x0 === x) tall.push({ y: 0.2, draw: () => penSign(ctx, pn) }); if (FURN[t] && !(M.furn && 'BkCTJ'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
     else if (t === 'a' || (t === 'o' && M.id === 'beach' && M.deco?.[k] !== undefined) || ((t === 'Z' || t === 'n') && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
@@ -374,6 +375,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   }
   for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
   for (const P of people) if (!P.hide) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
+  for (const [tx, ty] of SC.trays || []) tall.push({ y: ty, draw: () => emptyTray(ctx, tx, ty) });
   for (const a of SC.animals || []) tall.push({ y: a.y, draw: () => drawAnimal(ctx, a, now) });
   for (const f of SC.folk || []) if (f.x >= x0 - 1 && f.x <= x1 + 1 && f.y >= y0 - 1 && f.y <= y1 + 2) tall.push({ y: f.y, draw: () => drawFolk(ctx, f, now) });
   for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
@@ -450,6 +452,12 @@ function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
   const t = at(M, x, y), px = x * TS, py = y * TS;
   if (t === 'W' || t === 'U' || t === 'M') {
     const bottom = y === M.h - 1;
+    if (M.id === 'greenhouse') {   /* 12-19 溫室：白框玻璃牆 */
+      ctx.fillStyle = bottom ? '#7d8f86' : '#cfe8e4'; ctx.fillRect(px, py, TS, TS);
+      if (!bottom) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(px + 6, py + 4, 6, TS - 16); ctx.fillStyle = '#f4f7f2'; ctx.fillRect(px, py, 3, TS); ctx.fillRect(px, py, TS, 3); ctx.fillStyle = '#9fb7a8'; ctx.fillRect(px, py + TS - 8, TS, 8); }
+      if (t === 'M' && !bottom) { ctx.fillStyle = 'rgba(150,200,150,0.55)'; ctx.beginPath(); ctx.ellipse(px + 30, py + 26, 10, 8, 0, 0, 7); ctx.fill(); }
+      return;
+    }
     ctx.fillStyle = bottom ? '#5a3b22' : (SC.plaster ? '#e9dfc6' : '#c9ad84'); ctx.fillRect(px, py, TS, TS);
     if (!bottom) { ctx.fillStyle = '#6e4a2d'; ctx.fillRect(px, py + TS - 8, TS, 8); }
     if (t === 'M') { const im = img('props/i_window.webp'); if (im) ctx.drawImage(im, px + 4, py + 2, TS - 8, TS - 8); else { ctx.fillStyle = '#9cc4d8'; ctx.fillRect(px + 10, py + 8, 28, 26); } }
@@ -457,8 +465,27 @@ function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
     return;
   }
   if (M.id === 'house') { ctx.fillStyle = SC.plaster ? '#c69a62' : ((x + y) % 2 ? '#b59a72' : '#b0956d'); ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(90,65,40,0.18)'; ctx.fillRect(px, py + TS - 1, TS, 1); }
+  else if (M.id === 'greenhouse') { ctx.fillStyle = (x + y) % 2 ? '#c98f6a' : '#c48863'; ctx.fillRect(px, py, TS, TS); ctx.strokeStyle = 'rgba(120,70,45,0.35)'; ctx.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); }
   else { ctx.fillStyle = '#b39467'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(201,168,90,0.6)'; ctx.fillRect(px + hash(x, y) * 36, py + 12, 10, 2); ctx.fillRect(px + hash(y, x) * 36, py + 30, 12, 2); }
   if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); }
+}
+/* 12-19 溫室花盆：陶盆＋土；在長畫小苗，開了畫花（還沒畫圖，先用表情符號）＋閃光 */
+function flowerPot(ctx: Ctx, x: number, y: number, p: { ic: string; k: string; ripe: boolean; stage: number } | null, now: number) {
+  const px = x * TS, py = y * TS;
+  ctx.fillStyle = '#a8552f'; ctx.beginPath(); ctx.moveTo(px + 9, py + 26); ctx.lineTo(px + 39, py + 26); ctx.lineTo(px + 34, py + 44); ctx.lineTo(px + 14, py + 44); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c56a3e'; ctx.fillRect(px + 7, py + 23, 34, 6);
+  ctx.fillStyle = '#5a3d26'; ctx.beginPath(); ctx.ellipse(px + 24, py + 25, 15, 3.5, 0, 0, 7); ctx.fill();
+  if (!p) return;
+  if (!p.ripe) {
+    const s = 0.5 + p.stage * 0.6; ctx.strokeStyle = '#4f8f3a'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(px + 24, py + 25); ctx.lineTo(px + 24, py + 25 - 14 * s); ctx.stroke();
+    ctx.fillStyle = '#6fb34f'; ctx.beginPath(); ctx.ellipse(px + 24 - 6 * s, py + 25 - 10 * s, 6 * s, 3 * s, -0.5, 0, 7); ctx.ellipse(px + 24 + 6 * s, py + 25 - 12 * s, 6 * s, 3 * s, 0.5, 0, 7); ctx.fill(); ctx.lineWidth = 1;
+    return;
+  }
+  const im = img('icons/i_fl_' + p.k + '.webp');   /* 開了：用圖鑑那張花的圖，裁成圓的放在盆上 */
+  if (im) { ctx.save(); ctx.beginPath(); ctx.arc(px + 24, py + 10, 17, 0, 7); ctx.clip(); ctx.drawImage(im, px + 3, py - 11, 42, 42); ctx.restore(); ctx.strokeStyle = 'rgba(255,250,235,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px + 24, py + 10, 17, 0, 7); ctx.stroke(); ctx.lineWidth = 1; }
+  else { ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.ic, px + 24, py + 20); ctx.textAlign = 'left'; }
+  ctx.fillStyle = 'rgba(255,240,170,' + (0.5 + Math.sin(now * 4 + x) * 0.3) + ')'; ctx.beginPath(); ctx.arc(px + 40, py + 2, 3, 0, Math.PI * 2); ctx.fill();
 }
 /* 屋裡可搬的家具（正面圖）：底部貼齊佔地格，往上長一點 */
 /* 預覽：底下一塊綠／紅色框，上面疊半透明的擺設或家具 */
@@ -503,7 +530,12 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
     const c = Math.min(4, SC.nest);
     for (let e = 0; e < c; e++) { ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = '#c9b48a'; ctx.beginPath(); ctx.ellipse(px + 13 + (e % 2) * 13 + (e > 1 ? 6 : 0), py + 28 - (e > 1 ? 7 : 0), 6, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); }
   }
-  if (t === 'N' && SC.hatching && at(M, x + 1, y) !== 'N' && !SC.nest) bubble(ctx, px + TS / 2, py - 2, '🐣');
+  /* 孵蛋（12-19 她：4 個窩只顯示 1 個在孵）：一窩孵 2 顆，從左邊的窩排起，每個在孵的窩都冒小雞 */
+  if (t === 'N' && SC.hatching) {
+    let i = 0; while (at(M, x - 1 - i, y) === 'N') i++;
+    const n = Math.max(0, Math.min(2, SC.hatching - i * 2));
+    if (n) { ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,214,120,.85)'; ctx.beginPath(); ctx.ellipse(px + TS - 11, py + TS - 11, n > 1 ? 18 : 10, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#7a3e00'; ctx.fillText(n > 1 ? '🐣🐣' : '🐣', px + TS - 11, py + TS - 5); ctx.textAlign = 'left'; }
+  }
   if (t === 'N' && SC.nest && at(M, x - 1, y) !== 'N') eggSign(ctx, px + TS, py - 4, SC.nest, performance.now() / 1000);
 }
 /* 有蛋要明顯（她 12-17）：上下跳的大泡泡＋數字 */
@@ -517,6 +549,16 @@ function eggSign(ctx: Ctx, x: number, y: number, n: number, t: number) {
 function bubble(ctx: Ctx, x: number, y: number, s: string) {
   ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.beginPath(); ctx.ellipse(x, y - 12, 15, 13, 0, 0, 7); ctx.fill();
   ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s, x, y - 6); ctx.textAlign = 'left';
+}
+/* 蠶房空的蠶箱（竹編圓匾，還沒放蠶）：擴建後就看得到多出來的位置 */
+function emptyTray(ctx: Ctx, x: number, y: number) {
+  const bx = x * TS + TS / 2, by = y * TS + TS - 10;
+  ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(bx, by + 4, 19, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c99a5a'; ctx.strokeStyle = '#8a6236'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(bx, by - 4, 19, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e0c08a'; ctx.beginPath(); ctx.ellipse(bx, by - 5, 14, 6.5, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(138,98,54,.45)'; ctx.lineWidth = 1;
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(bx + i * 5, by - 10); ctx.lineTo(bx + i * 5, by); ctx.stroke(); }
 }
 function drawAnimal(ctx: Ctx, a: AnimalSprite, now: number) {
   const im = img('animal/' + a.kind + '.webp'), bx = a.x * TS + TS / 2, by = a.y * TS + TS - 4, sz = a.size;

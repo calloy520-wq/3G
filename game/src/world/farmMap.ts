@@ -3,6 +3,7 @@ import { rng } from '../core/rng';
 /* 自家農場 60×42（12-17 她選大擴建；以前是 40×30，舊存檔在 migrate 換算格子編號）：
    北邊是家和往鎮上的路，中間是田，東北是牧場，東南是樹林和溫泉，河在 y27-28；
    東邊新牧區（羊豬白天在這吃草，晚上回大穀倉；蠶房 12-18 搬到家和雞舍中間），過橋往南是第二塊田（南田，到木匠鋪開墾）。
+   12-19 她：田的籬笆不用了（北田、南田都拿掉）；往南田要再一座橋 → 北田下緣正中間直直往南一座（SOUTH_BRIDGE）。
    格子代號：g 草地、p 路、s 田、f 籬笆、G 牧草、t 松樹、y 柳樹、P 老梨樹、w 水、b 橋、
    H 房子、K 雞舍大穀倉、D 門、E 出口、n 告示牌、L 水井 */
 export const FW = 60, FH = 42, OLD_FW = 40;
@@ -15,9 +16,13 @@ export const PASTURE2 = { x0: 42, y0: 9, x1: 57, y1: 19 };
 export const SPRING_LOT = { x0: 31, y0: 15, x1: 39, y1: 20 };
 /* 院子不能放擺設、不長雜物的預留地：房子、溫泉、南田（含籬笆）、東牧區三棟和門口 */
 /* 12-18 她：去鎮上的路上要有指路牌，知道後山在哪（手機小也看得到）。這幾格不放擺設 */
+/* 12-19 往南田的第二座橋（x8-9，從北田下緣 y21 一路到南田上緣 y29）：路和橋上不能放擺設，舊存檔放在那的擺設讀檔時收回 */
+export const SOUTH_BRIDGE = { x0: 8, x1: 9, y0: 21, y1: 29 };
+export const inSouthBridge = (x: number, y: number) => x >= SOUTH_BRIDGE.x0 && x <= SOUTH_BRIDGE.x1 && y >= SOUTH_BRIDGE.y0 && y <= SOUTH_BRIDGE.y1;
 export const FARM_POSTS = { home: { x: 7, y: 7 }, east: { x: 41, y: 7 } };   /* home＝家門口原本的田地告示牌，出門就看得到 */
 export function reservedLot(x: number, y: number): boolean {
   if (inHomeLot(x, y) || inSpringLot(x, y)) return true;
+  if (inSouthBridge(x, y)) return true;
   if (Object.values(FARM_POSTS).some((p) => p.x === x && p.y === y)) return true;
   { const R = springRect(SPRING_MAX); if (x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1) return true; }   /* 溫泉 4、5 級往西長（12-18 她問擴充預留都要禁止放） */
   if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
@@ -126,11 +131,9 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   for (y = 7; y <= 8; y++) { set(8, y, 'p'); set(9, y, 'p'); }
   for (y = 7; y <= 26; y++) set(21, y, 'p');
   for (y = 29; y <= FH - 2; y++) set(21, y, 'p');   /* 過橋往南田 */
-  for (x = 2; x <= 19; x++) { set(x, 8, 'f'); set(x, 21, 'f'); }
-  for (y = 8; y <= 21; y++) { set(2, y, 'f'); set(19, y, 'f'); }
+  /* 12-19 她：田的籬笆不用了。原本上、下、右三個開口的路留著當小徑 */
   set(8, 8, 'p'); set(9, 8, 'p');
-  set(8, 21, 'p'); set(9, 21, 'p');   /* 12-19 她要田的柵欄上、下、右都有開口，好走 */
-  for (y = 14; y <= 15; y++) { set(19, y, 'p'); set(20, y, 'p'); }   /* 右邊開口接到東邊的路 */
+  for (y = 14; y <= 15; y++) { set(19, y, 'p'); set(20, y, 'p'); }   /* 右邊小徑接到東邊的路 */
   for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) set(x, y, isField(x, y) ? 's' : 'p');
   set(5, 7, 'L');
   for (y = PASTURE.y0; y <= PASTURE.y1; y++) for (x = PASTURE.x0; x <= PASTURE.x1; x++) {
@@ -151,7 +154,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   set(23, 5, 'n'); signs[idx(23, 5)] = '牧場';
   set(37, 23, 'n'); signs[idx(37, 23)] = '往後山：礦脈、藥草、山中小潭'; posts[idx(37, 23)] = ['→ 後山（礦坑・藥草・瀑布）'];
   for (const [px, py] of [[6, 1], [11, 1], [17, 2], [20, 3], [3, 7], [22, 1], [12, 5]]) if (get(px, py) === 'g' && !reservedLot(px, py) && !(Math.abs(px - pearX) <= 1 && py <= 4)) set(px, py, 't');
-  for (const px of [4, 9, 14, 17, 26, 31, 36]) set(px, 24, 'y');
+  for (const px of [4, 11, 14, 17, 26, 31, 36]) set(px, 24, 'y');   /* 9 那棵柳樹 12-19 讓給往南田的橋，挪到 11 */
   const r = rng(77);
   for (y = FOREST.y0; y <= FOREST.y1; y++) for (x = FOREST.x0; x <= FOREST.x1; x++) if (get(x, y) === 'g' && r() < 0.16) set(x, y, 't');
   for (y = 15; y <= 21; y++) for (x = 31; x <= 37; x++) if (get(x, y) === 't') set(x, y, 'g');
@@ -182,13 +185,13 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   const r2 = rng(91);
   for (y = 29; y <= FH - 2; y++) for (x = 1; x <= 19; x++) {
     if (builds.field2) {
-      const edge = x === 2 || x === 19 || y === 29;
-      if (edge && x >= 2) set(x, y, 'f');
       if (x >= FIELD2.x0 && x <= FIELD2.x1 && y >= FIELD2.y0 && y <= FIELD2.y1) set(x, y, isField(x, y) ? 's' : 'p');
     } else if (r2() < 0.18) set(x, y, 't');
   }
   if (builds.field2) { set(19, 34, 'p'); set(19, 35, 'p'); set(20, 34, 'p'); set(20, 35, 'p'); }
   else { set(20, 31, 'n'); signs[idx(20, 31)] = '南邊荒地：到桃源鎮公輸木匠鋪「開墾南田」，就多 12 塊田'; }
+  /* 往南田的第二座橋（12-19）：北田下緣直直往南，過河接到南田上緣；開墾前橋那頭先清出一條路 */
+  for (y = SOUTH_BRIDGE.y0; y <= SOUTH_BRIDGE.y1; y++) for (x = SOUTH_BRIDGE.x0; x <= SOUTH_BRIDGE.x1; x++) set(x, y, y === 27 || y === 28 ? 'b' : 'p');
   for (const px of [26, 31, 36, 41, 47, 53, 57]) if (get(px, 30) === 'g') set(px, 30, 'y');
   for (y = 29; y <= FH - 2; y++) for (x = 23; x <= FW - 2; x++) if (get(x, y) === 'g' && r2() < 0.08) set(x, y, 't');
   /* 12-18 果園（木匠鋪開墾）：雜樹清掉，北邊一條路從橋頭往東，3 排果樹位 X、西北角酒窖；沒開墾前立塊牌子 */

@@ -24,6 +24,42 @@ const NSFW = /\b(nsfw|nude|naked|nipples?|pussy|penis|sex|cum|topless|bottomless
 const EXPLICIT = /\b(nipples?|areolae?|pussy|vagina|penis|genitals?|testicles|anus|cum|sex|sex act|vaginal|anal|oral|fellatio|paizuri|cunnilingus|masturbation|erection|pubic hair|cameltoe|nsfw|explicit|uncensored)\b/i;
 const NO_SHOW = ', nipples, areolae, pussy, penis, genitals, sex, cum, explicit, uncensored';
 const COVER = 'convenient censoring, hair censor, steam censor, strategically placed fabric';
+/* 顏色字：髮色、眼睛、每件衣服都要有一個（沒有的話 Q 版各張會畫成不同顏色） */
+const COLOR = '(?:black|white|red|blue|green|pink|purple|yellow|orange|brown|grey|gray|silver|gold|golden|blonde?|navy|beige|cream|lavender|violet|crimson|scarlet|aqua|teal|cyan|amber|ivory|khaki|maroon|magenta|indigo|turquoise|platinum|tan|rose|peach|mint|emerald|jade|azure|sky|coral|burgundy|olive|ash|chestnut|auburn|copper|bronze|multicolored|two-tone|gradient|streaked)';
+const HAS_COLOR = new RegExp('\\b' + COLOR + '\\b', 'i');
+function noColor(o) {
+  const out = [], look = String(o.look || '');
+  if (!new RegExp('\\b' + COLOR + '\\b[\\w -]*\\bhair\\b', 'i').test(look)) out.push('hair');
+  if (!new RegExp('\\b' + COLOR + '\\b[\\w -]*\\beyes\\b', 'i').test(look)) out.push('eyes');
+  const f = o.outfit && typeof o.outfit === 'object' ? o.outfit : null;
+  if (f) for (const k of ['top', 'bottom', 'shoes']) { const v = String(f[k] || ''); if (v && !/^(none|empty|n\/a)$/i.test(v.trim()) && !HAS_COLOR.test(v) && !/\bsame\b/i.test(v) && !/\b(barefoot|nude|naked)\b/i.test(v)) out.push(k); }
+  return out;
+}
+/* 玩家自己寫的顏色一定要出現在標籤裡（她 12-19：有寫的照用、沒寫的才讓 AI 挑，要確實分辨）。
+   照格子比：「外觀」寫的顏色要在 look 裡，「衣服」「配件」寫的要在 outfit 裡；「補充」寫的在哪都算。漏了就回傳漏掉的顏色名 */
+const ZH_COLOR = [['黑', 'black'], ['白', 'white|silver'], ['紅|赤|緋', 'red|crimson|scarlet|maroon|burgundy'], ['藍', 'blue|navy|azure|sky|indigo'], ['青', 'blue|green|cyan|teal|aqua|azure|jade'], ['綠|翠', 'green|emerald|jade|mint|olive'], ['粉', 'pink|rose|peach'], ['紫', 'purple|violet|lavender|indigo|magenta'], ['黃', 'yellow|gold|golden|blonde?'], ['金', 'gold|golden|blonde?|yellow'], ['銀', 'silver|white|grey|gray|platinum'], ['灰', 'grey|gray|silver|ash'], ['棕|褐|咖啡|栗', 'brown|chestnut|auburn|tan'], ['橙|橘', 'orange|peach|coral'], ['琥珀', 'amber'], ['米|杏', 'beige|cream|ivory']];
+function lostColor(text, o) {
+  const f = {}; for (const part of String(text).split('；')) { const i = part.indexOf('：'); if (i > 0) f[part.slice(0, i)] = part.slice(i + 1); }
+  const look = String(o.look || ''), fit = o.outfit && typeof o.outfit === 'object' ? Object.values(o.outfit).join(', ') : String(o.outfit || '');
+  const where = [[f['外觀'] || '', look, 'hair/eyes'], [(f['衣服'] || '') + (f['配件'] || ''), fit, 'outfit'], [(f['補充'] || '') + (Object.keys(f).length ? '' : text), look + ', ' + fit, 'look or outfit']];
+  const out = [];
+  for (const [zh, tags, what] of where) for (const [z, en] of ZH_COLOR) {
+    if (!new RegExp(z).test(zh)) continue;
+    if (z === '白' && /月白/.test(zh) && !/白(?!色?[髮衣裙鞋褲袍])/.test(zh.replace(/月白/g, ''))) { if (!/\b(white|pale blue|light blue|moon white)\b/i.test(tags)) out.push('月白 (pale moon-white) in ' + what); continue; }
+    if (!new RegExp('\\b(' + en + ')\\b', 'i').test(tags)) out.push(z.split('|')[0] + ' (' + en.split('|')[0] + ') in ' + what);
+  }
+  /* 裁縫台色塊點的「X色頭髮／眼睛／上衣／裙子或褲子」要落在那一件上 */
+  const part = { 頭髮: [look, /\bhair\b/i, 'hair'], 眼睛: [look, /\beyes\b/i, 'eyes'], 上衣: [String(o.outfit?.top || ''), /./, 'top'], 裙子或褲子: [String(o.outfit?.bottom || ''), /./, 'bottom'] };
+  for (const m of String(text).matchAll(/([^\s、；：，,]{1,2}?)色(頭髮|眼睛|上衣|裙子或褲子)/g)) {
+    const c = ZH_COLOR.find(([z]) => new RegExp('^(' + z + ')$').test(m[1])); if (!c) continue;
+    const [tags, on, what] = part[m[2]], re = new RegExp('\\b(' + c[1] + ')\\b', 'i');
+    if (!tags.split(',').some((t) => on.test(t) && re.test(t)) && !(m[2] === '裙子或褲子' && /\bsame\b/i.test(tags))) out.push(m[1] + ' (' + c[1].split('|')[0] + ') ' + what);
+  }
+  return out;
+}
+/* 立繪一律站著（12-19 她看到跪坐、坐著全身入鏡）：AI 轉出來的姿勢詞刪掉 */
+const POSE = /\b(sitting|sits|seated|seiza|wariza|kneeling|kneel|squatting|squat|crouching|crouch|lying|lie down|on back|on stomach|on side|reclining|all fours|bent over|leaning( forward| back)?|spread legs|legs up|knees up|knees together|crossed legs|legs crossed|on one knee|on knees|full body|from below|from above|from side|from behind|dutch angle|pose|posing)\b/i;
+const noPose = (tags) => tags.split(',').map((t) => t.trim()).filter((t) => t && !POSE.test(t)).join(', ');
 const noExplicit = (tags) => tags.split(',').map((t) => t.trim()).filter((t) => t && !EXPLICIT.test(t)).join(', ');
 const NEG = 'lowres, bad quality, worst quality, bad anatomy, bad hands, extra fingers, missing fingers, extra arms, text, watermark, signature, frame, border, child, loli, childlike, multiple views';
 
@@ -74,9 +110,11 @@ The description may come in labeled fields: 外觀 (hair, eyes) → look; 身材
 Rules:
 - Follow the player's words as closely as possible: keep every item, color and detail they wrote, never drop or change them. Do not invent body-size words they did not write. Keep it under 35 tags total.
 - "outfit" is shared by the portrait and the full-body chibi sprites. Fill top, sash, bottom and shoes every time, each with a color (a one-piece dress goes in "top" and "bottom" says "long skirt of the same dress"). Use what the player wrote; when a piece is missing, pick a plain fitting one in the player's colors. Do not add frills, extra layers, armor or jewelry they did not ask for.
-- "look" always has hair color, hair style and eye color. If the player did not write one, pick a fitting one; never write "unknown".
+- "look" always has a hair color tag (e.g. "black hair"), a hair style and an eye color tag (e.g. "brown eyes"). If the player did not write one, pick a fitting one; never write "unknown".
+- Every piece in "outfit" (top, sash, bottom, shoes) starts with a color word (e.g. "white short sleeve shirt", "pink pleated skirt"). The chibi sprites are drawn separately from these words alone, so a piece without a color comes out a different color every time.
+- No pose, posture or camera tags anywhere (no sitting, kneeling, lying, squatting, leaning): the game always draws the avatar standing.
 - Refuse (ok:false) anything about children, minors, childlike or very young looks, school uniforms, real people or celebrities, non-consent or violence.
-- Sexy is allowed (revealing outfits, lingerie, swimsuits, alluring poses). If the player asks for nudity, keep it nude but naturally covered (hair, cloth, steam, hands): put "nude" plus covering tags in "outfit". Never use tags that show nipples or genitals, and no sexual acts. Do not refuse for this: tone it down instead.
+- Sexy is allowed (revealing outfits, lingerie, swimsuits). If the player asks for nudity, keep it nude but naturally covered (hair, cloth, steam, hands): put "nude" plus covering tags in "outfit". Never use tags that show nipples or genitals, and no sexual acts. Do not refuse for this: tone it down instead.
 - Empty fields or a short/vague description (e.g. "黑色美女", "帥氣書生", "可愛"), NEVER refuse for being too short: fill in fitting hair, eye color and an ancient Chinese outfit that match its spirit (colors, mood), but still no body-size words.
 - Only return ok:false for "not about appearance" when it has nothing to do with how a person looks.`;
   const ask = async (u) => {
@@ -86,6 +124,9 @@ Rules:
     try { return JSON.parse(m[0]); } catch { return null; }
   };
   let o = await ask(text);
+  /* 12-19 她回報 Q 版三排三種髮色三種衣服：AI 轉出來只有「長捲髮、短袖上衣、短裙」沒有顏色，每張 Q 版就各配各的。漏了顏色就叫它補 */
+  const miss = o && o.ok ? [...noColor(o), ...lostColor(text, o)] : [];
+  if (miss.length) o = (await ask(text + '\n\n(Your last answer had no color for: ' + miss.join(', ') + '. Give every one of them a color: use the color the player wrote, or pick one that fits if they wrote none.)')) || o;
   /* 太短（例如只寫「可愛」）AI 有時還是拒絕（12-18 測試版實測）：再問一次，請它自己搭一套；違反底線的照樣會被拒 */
   if (!o || !o.ok) o = (await ask('The player only wrote the following. It is too short, so design a complete fitting look from its mood yourself (still follow every safety rule):\n' + text)) || o;
   if (!o) return { ok: false, why: '看不懂描述，換個說法試試' };
@@ -95,7 +136,7 @@ Rules:
   const look = clean(o.look).replace(/,?\s*[a-z ]*unknown/gi, ''), outfit = clean(fit).replace(/\bgauze\b/gi, 'sheer fabric'),   /* gauze 在繪圖模型裡是「紗布繃帶」，會畫成貼繃帶 */
     body = clean(o.body).slice(0, 120), face = clean(o.face).slice(0, 80);
   if (BAN.test(look + ' ' + outfit + ' ' + body + ' ' + face)) return { ok: false, why: '這個描述沒辦法畫（不畫未成年、幼態、真人或強迫的內容）' };
-  return { ok: true, look: noExplicit(look), outfit: noExplicit(outfit), body: noExplicit(body), face: noExplicit(face), zh: String(o.zh || '').slice(0, 40) };
+  return { ok: true, look: noPose(noExplicit(look)), outfit: noPose(noExplicit(outfit)), body: noPose(noExplicit(body)), face: noPose(noExplicit(face)), zh: String(o.zh || '').slice(0, 40) };
 }
 function wai(pos, neg, w, h, seed) {
   return {
@@ -178,7 +219,7 @@ function prompt(j, k, seed) {
   if (k === 'scene') return scenePrompt(j, seed);
   const one = j.g === 'm' ? '1boy, male focus' : '1girl', wf = j.model === 'wai' ? wai : anima;
   if (k === 'hero') {
-    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}${j.face ? ', ' + j.face : ''}, (simple white background:1.2)`;   /* 固定詞只留畫質、取景、白底（她 12-17：不要多設提示影響玩家寫的） */
+    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, standing, front view, facing viewer, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}${j.face ? ', ' + j.face : ''}, (simple white background:1.2)`;   /* 固定詞只留畫質、取景、站姿、白底（她 12-17：不要多設提示影響玩家寫的；12-19 她看到跪坐全身，加站姿） */
     /* 寫了裸：可以，但自然遮住（她 12-18：可以色、不露點） */
     const bare = /\b(nude|naked|topless|bottomless)\b/.test(j.outfit);
     const neg = NEG + NO_SHOW + (j.g === 'm' ? ', 1girl, female' : '');

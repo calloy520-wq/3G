@@ -5,7 +5,6 @@ import type { Animal, GameState } from '../core/state';
 import type { AnimalSprite, Bug } from '../render/draw';
 import { at, type MapData } from '../world/types';
 import { EAST } from '../world/farmMap';
-import { BARN_PENS } from '../world/interiors';
 import { WILD, wildDef } from '../data/wildlife';
 import { wildDone, wildHere } from '../core/wildlife';
 const EAST_X = EAST.x0;
@@ -14,11 +13,12 @@ const EAST_X = EAST.x0;
 interface Pos { map: string; x: number; y: number; tx: number; ty: number; wait: number; heart: number; freeze: number; flip: boolean; say?: string; }
 const POS: Record<string, Pos> = {};
 const floorOf = (M: MapData, t: string) => (M.outdoor ? t === 'G' : t === 'F');
-/* 大穀倉裡每種動物只在自己的欄裡走（12-17 她要分開種類） */
-const inPen = (M: MapData, a: Animal, x: number, y: number) => { const P = M.id === 'barn' ? BARN_PENS[a.kind] : null; return !P || (x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1); };
+/* 大穀倉、雞舍裡每種動物只在自己的欄裡走（12-17 她要分開種類；雞舍 12-19） */
+const inPen = (M: MapData, a: Animal, x: number, y: number) => { const P = M.pens?.[a.kind]; return !P || (x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1); };
 function floorTiles(M: MapData): [number, number][] { const out: [number, number][] = []; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (floorOf(M, at(M, x, y))) out.push([x, y]); return out; }
 function stillTile(S: GameState, a: Animal, M: MapData, floor: [number, number][]): [number, number] {
   const same = S.animals.filter((x) => x.kind === a.kind), i = Math.max(0, same.indexOf(a));
+  if (M.slots?.length) return M.slots[Math.min(M.slots.length - 1, i)];
   const f = floor.slice().sort(M.outdoor ? (p, q) => q[0] - p[0] || p[1] - q[1] : (p, q) => p[0] - q[0] || q[1] - p[1]);
   return f[Math.min(f.length - 1, M.outdoor ? i * 2 + 1 : i)] || f[0];
 }
@@ -27,7 +27,7 @@ export function stepAnimals(S: GameState, M: MapData, dt: number) {
   for (const a of animalsOn(S, M.id)) {
     let q: Pos | undefined = POS[a.id];
     /* 12-18 雞舍、大穀倉擴建後變大：剛好站在新房子底下的動物重新找位置，不會卡在牆裡 */
-    if (q && q.map === M.id && !floorOf(M, at(M, Math.round(q.tx), Math.round(q.ty)))) delete POS[a.id], q = undefined;
+    if (q && q.map === M.id && (!floorOf(M, at(M, Math.round(q.tx), Math.round(q.ty))) || !inPen(M, a, Math.round(q.x), Math.round(q.y)))) delete POS[a.id], q = undefined;
     /* 蜂箱（12-18 變擺設）：站在自己擺的那格；舊存檔還沒擺過的，就在原本牧場邊那格幫她擺好 */
     if (a.kind === 'bee' && M.id === 'farm') {
       let d = S.decor.find((o) => o.k === 'beehive' && o.id === a.id);

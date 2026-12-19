@@ -3,7 +3,7 @@ import { newGame, migrate, SAVE_VERSION } from '../src/core/state';
 import { buyAnimal, feedHome } from '../src/core/animals';
 import { buildFacility } from '../src/core/idle';
 import { nextDay } from '../src/core/day';
-import { buildFarm, FIELD2, FW, START, idx, isField, EAST_BLD } from '../src/world/farmMap';
+import { buildFarm, SOUTH_BRIDGE, FIELD2, FW, START, idx, isField, EAST_BLD } from '../src/world/farmMap';
 import { buildPen } from '../src/world/interiors';
 import { buildHill } from '../src/world/wildMaps';
 import { findPath } from '../src/world/path';
@@ -20,7 +20,7 @@ describe('農場擴建（12-17）', () => {
     for (let y = FIELD2.y0; y <= FIELD2.y1; y++) for (let x = FIELD2.x0; x <= FIELD2.x1; x++) if (isField(x, y)) expect(findPath(M.w, M.h, ok, START.x, START.y, goal(x, y)), x + ',' + y).not.toBeNull();
     expect(findPath(M.w, M.h, ok, START.x, START.y, goal(FW - 1, 21))).not.toBeNull();
     expect(findPath(M.w, M.h, ok, START.x, START.y, goal(49, 14))).not.toBeNull();   /* 東牧區裡面 */
-    for (const E of EAST_BLD) { const w = M.warps[idx(E.B.door.x, E.B.door.y)]; expect(w?.to).toBe(E.id); const P = buildPen(E.id); expect(ok(w.x, w.y) || walk(P)(P.entry!.x, P.entry!.y)).toBe(true); }
+    for (const E of EAST_BLD) { const w = M.warps[idx(E.B.door.x, E.B.door.y)]; expect(w?.to).toBe(E.id); const P = buildPen(); expect(ok(w.x, w.y) || walk(P)(P.entry!.x, P.entry!.y)).toBe(true); }
     const H = buildHill(); for (const w of Object.values(H.warps)) if (w.to === 'farm') expect(ok(w.x, w.y)).toBe(true);
   });
   it('還沒蓋：沒有門、南田是荒地', () => {
@@ -191,17 +191,17 @@ describe('大穀倉與桑葉（12-17）', () => {
   });
   it('雞舍擴建 10→16→24（12-19 從 8→12→16 加大，而且雞鴨鵝兔鴿各自算）、屋裡變大', () => {
     const S = newGame('a', 'player', 3); S.money = 1e7; S.bag.wood = 999; S.bag.stone = 999;
-    expect(kindCap(S, 'chicken')).toBe(10); expect(buildCoop(coopLv(S)).w).toBe(8);
+    expect(kindCap(S, 'chicken')).toBe(10); expect(buildCoop(coopLv(S)).w).toBe(16); expect(buildCoop(coopLv(S)).h).toBe(7);
     for (let i = 0; i < 10; i++) expect(buyAnimal(S, 'chicken')).toBeNull();
     expect(buyAnimal(S, 'chicken')).toContain('擴建雞舍');
     expect(buyAnimal(S, 'duck')).toBeNull(); S.animals.pop();   /* 12-19 雞舍分類：雞滿了鴨照樣能住 */
     expect(buildFacility(S, 'coop3')).toContain('先蓋好');
-    expect(buildFacility(S, 'coop2')).toBeNull(); expect(kindCap(S, 'duck')).toBe(16); expect(buildCoop(coopLv(S)).w).toBe(10);
+    expect(buildFacility(S, 'coop2')).toBeNull(); expect(kindCap(S, 'duck')).toBe(16); expect(buildCoop(coopLv(S)).h).toBe(8);
     expect(buyAnimal(S, 'chicken')).toBeNull();
     expect(buildFacility(S, 'coop3')).toContain('鐵礦'); S.bag.ore_iron = 3;
     expect(buildFacility(S, 'coop3')).toBeNull(); expect(kindCap(S, 'chicken')).toBe(24); expect(S.animals.length).toBe(11);
-    const M = buildCoop(3); expect(M.w).toBe(12); expect(M.h).toBe(8); expect(Object.keys(M.warps).length).toBe(1);
-    expect(M.tiles.filter((t) => t === 'N').length).toBe(4); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
+    const M = buildCoop(3); expect(M.w).toBe(21); expect(M.h).toBe(8); expect(Object.keys(M.warps).length).toBe(1);
+    expect(M.tiles.filter((t) => t === 'N').length).toBe(5); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
   });
   it('蠶吃桑葉：手餵要桑葉，草料餵不了；自動飼料槽分開扣', () => {
     const S = newGame('a', 'player', 3); S.money = 1e7; S.bag.wood = 999; S.bag.stone = 999;
@@ -236,5 +236,13 @@ describe('大穀倉與桑葉（12-17）', () => {
   it('牧場拿掉籬笆', () => {
     const F = buildFarm(1, ALL);
     for (const P of [PASTURE, PASTURE2]) for (let y = P.y0; y <= P.y1; y++) for (let x = P.x0; x <= P.x1; x++) expect(F.tiles[idx(x, y)], x + ',' + y).not.toBe('f');
+  });
+  it('12-19 田的籬笆拿掉、往南田多一座橋，舊存檔放在橋路上的擺設收回', () => {
+    for (const b of [{}, ALL]) { const F = buildFarm(1, b as never); expect(F.tiles.includes('f')).toBe(false); for (let y = SOUTH_BRIDGE.y0; y <= SOUTH_BRIDGE.y1; y++) for (const x of [8, 9]) expect(F.tiles[idx(x, y)], x + ',' + y).toBe(y === 27 || y === 28 ? 'b' : 'p'); }
+    const F = buildFarm(1, ALL), ok = walk(F);
+    const path = findPath(F.w, F.h, (x, y) => ok(x, y) && !(x >= 20 && x <= 23 && (y === 27 || y === 28)), 8, 20, goal(8, 30));   /* 不走舊橋也到得了南田 */
+    expect(path).not.toBeNull();
+    const S = newGame('a', 'player', 3); S.decor = [{ m: 'farm', x: 9, y: 24, k: 'lantern' } as never];
+    migrate(S); expect(S.decor.some((d) => d.m === 'farm' && d.x === 9 && d.y === 24)).toBe(false);
   });
 });
