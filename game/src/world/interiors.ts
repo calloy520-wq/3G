@@ -107,7 +107,19 @@ export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1:
 };
 export const buildBarn = (lv = 1) => { const M = interior('barn', '大穀倉', ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'], { x: barnRect(lv).door.x, y: barnRect(lv).door.y + 1 }); M.pens = BARN_PENS; return M; };
 /* 蠶房（家和雞舍中間） */
-export const buildPen = (_id: 'silkroom' = 'silkroom') => interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });
+/* 蠶房 1～3 級（12-19 她：擴建後屋裡要看得出變大）：8×6 → 8×7 → 8×8，蠶箱位 3／6／10，空的也畫出來（M.slots） */
+const SILK_ROWS: string[][] = [[],   /* 寬度固定 8 格（手機一個畫面放得下），擴建往下長 */
+  ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'],
+  ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'],
+  ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW']];
+export const SILK_SLOTS = [0, 3, 6, 10];
+/* 蠶箱位置：靠左邊一排一排往上放（跟以前蠶擺的位置一樣，舊存檔前 3 隻不動） */
+export function silkSlots(M: MapData, n: number): [number, number][] {
+  const f: [number, number][] = [];
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.tiles[y * M.w + x] === 'F') f.push([x, y]);
+  return f.sort((p, q) => p[0] - q[0] || q[1] - p[1]).slice(0, n);
+}
+export const buildPen = (lv = 1) => { lv = Math.max(1, Math.min(3, lv)); const M = interior('silkroom', '蠶房', SILK_ROWS[lv], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 }); M.slots = silkSlots(M, SILK_SLOTS[lv]); return M; };
 /* 12-19 溫室裡面（她：溫室很漂亮，不能進去種花嗎）：v＝花盆，照「左到右、上到下」編號，對 S.blooms[i]（core/flowers.ts）。
    一級 12 盆、加蓋 30 盆（data/flowers.ts 的 POTS 要一樣）。牆是玻璃（render/draw.ts 照 M.id 畫） */
 const GREEN_ROWS: Record<number, string[]> = {
