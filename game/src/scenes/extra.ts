@@ -4,7 +4,7 @@ import { spouses } from '../core/bonds';
 import type { GameState } from '../core/state';
 import { h, sheet, sheetOpen, toast } from '../ui/ui';
 import { talking } from '../ui/dialog';
-import { autoFish, setAutoFish } from './fishing';
+import { autoFish, fishLoop, setAutoFish, setFishLoop } from './fishing';
 import { inviteSheet } from './invite';
 import { inviteCode, invState } from '../core/invite';
 
@@ -20,6 +20,7 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
   sheet('⚙ 設定', h('div', {},
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
     fishRow(onChange, persist),
+    row('連續釣魚', '開：釣完自己在同一個地方再拋竿，一直釣到點畫面、走開或沒體力；關：一次釣一竿', fishLoop(), () => { setFishLoop(!fishLoop()); toast(fishLoop() ? '改成連續釣魚：點畫面就停' : '改成一次釣一竿'); }),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
     allfRow(s, onChange, persist),
     inviteRow(onChange, persist)
@@ -89,7 +90,7 @@ export function helpPanel() {
     ['🎣 野外', '河邊、海邊點水面釣魚；看到蟲用網子撲；後山有礦脈、藥草、採集點。'],
     ['💞 人', '每天跟大家聊天、送禮。好感 30 能牽手、40 能邀請當同伴（會來農場幫忙），好感 100、條件達成、帶著同心結就能求婚。每個人都有兩個小心願。'],
     ['🏮 節慶', '新春、元宵、端午、七夕、中秋、臘八、除夕，當天廣場中間有節慶攤。'],
-    ['🧭 移動', '選單「前往」一按就到鎮上、後山、海邊、果園、礦坑；「鎮上地圖」點店直接到門口。「回家」白天到家門口，晚上 6 點後直接到床邊。'],
+    ['🧭 移動', '選單「前往・回家」一按就到：第一個是「回家」（白天到家門口，晚上 6 點後直接到床邊），下面是鎮上、後山、海邊、果園、礦坑；「鎮上地圖」點店直接到門口。'],
     ['📔 存檔', '睡覺會自動存檔，平常每分鐘也會存。選單「匯出備份」可以存成檔案，換手機也能讀回來。']
   ];
   /* 12-18 整理：一大串字改成點開來看 */

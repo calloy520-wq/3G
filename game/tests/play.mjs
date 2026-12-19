@@ -301,7 +301,8 @@ await closeAll();
 /* 選單「回家」（12-18）：天黑後傳進屋裡床邊，但不自動打開床（她說不要直接睡覺） */
 await G(() => { const f = window.__farm; f.S.minutes = 19 * 60; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
 await page.waitForTimeout(300); await closeAll();
-await page.click('#b-menu'); await page.locator('#sheet .tile', { hasText: '回家' }).click();
+await page.click('#b-menu'); await page.locator('#sheet .tile', { hasText: '前往' }).click();
+await page.waitForTimeout(150); await page.locator('#sheet button', { hasText: '回家' }).first().click();
 await page.waitForTimeout(500);
 ok(await G(() => window.__farm.S.map === 'house' && document.querySelector('#sheet').hidden && window.__farm.S.minutes >= 19 * 60), '天黑後選單「回家」回到屋裡、沒有自動睡');
 const bedOpen = async () => { await G(() => window.__farm.goHome()); const b = await G(() => { const H = window.__farm.maps.house, i = H.tiles.indexOf('B'); return { x: i % H.w, y: Math.floor(i / H.w) }; }); await tapTile(b.x, b.y); };

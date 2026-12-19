@@ -23,13 +23,17 @@ let pendingBoss: { k: string; water: Water; fish: FishDef } | null = null;
 export const fishing = () => F;
 export const autoFish = () => { try { return localStorage.getItem('farm_autofish') !== '0'; } catch { return true; } };
 export function setAutoFish(on: boolean) { try { localStorage.setItem('farm_autofish', on ? '1' : '0'); } catch { /* 無痕模式存不了就算了 */ } }
+/* 連續釣魚（她 12-19「一直重複釣魚，可以切換一直釣還是每次釣一次」）：開著的話釣完會自己在同一個地方再拋竿，點畫面、走開、沒體力或傳說上鉤就停。存在這台裝置 */
+export const fishLoop = () => { try { return localStorage.getItem('farm_fishloop') === '1'; } catch { return false; } };
+export function setFishLoop(on: boolean) { try { localStorage.setItem('farm_fishloop', on ? '1' : '0'); } catch { /* 無痕模式存不了就算了 */ } }
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
 const WATER_NAME: Record<Water, string> = { river: '河裡', lake: '後山潭裡', sea: '海裡', cave: '地下暗河裡' };
 export const waterOfMap = (map: string): Water => (map === 'beach' ? 'sea' : map === 'hill' ? 'lake' : map === 'mine' ? 'cave' : 'river');
-export function startFishing(S: GameState, x: number, y: number, water: Water) {
+export function startFishing(S: GameState, x: number, y: number, water: Water, again = false) {
   const auto = autoFish();
   F = { phase: 'wait', auto, t: auto ? Math.max(1.5, 3.5 - skillLv(S, 'fish') * 0.2) : 1.2 + Math.random() * 2.3, x, y, water, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, prog: 0.4 };
+  if (again) { toast('🎣 再拋一竿……（點畫面就停）', 1500); return; }
   toast(auto ? '往' + WATER_NAME[water] + '拋竿……🎣 自動釣魚中' : '往' + WATER_NAME[water] + '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
 }
 let endedAt = 0;
