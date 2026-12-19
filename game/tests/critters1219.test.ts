@@ -86,3 +86,11 @@ describe('12-19 新東西歸哪家店', () => {
     for (const k of ['jiukong', 'abalone', 'fish_oarfish']) expect(shopTakes('fish', k), k).toBe(true);
   });
 });
+import { coopKindCount, kindCap, kindCount, nestMax } from '../src/core/animals';
+describe('12-19 雞舍分類加大', () => {
+  it('雞、鴨、鵝、兔、鴿各自 10 隻，互不搶位子；雞窩跟著變大', () => {
+    const S = newGame('a', 'player', 1); S.money = 1e9;
+    for (const k of ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as const) { for (let i = 0; i < 10; i++) buyAnimal(S, k); expect(kindCount(S, k), k).toBe(10); expect(buyAnimal(S, k), k).toContain('住不下'); expect(kindCap(S, k)).toBe(10); }
+    expect(coopKindCount(S, 'chicken')).toBe(10); expect(nestMax(S)).toBe(22);
+  });
+});

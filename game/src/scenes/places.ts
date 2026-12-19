@@ -169,11 +169,12 @@ export function seedShop(g: Host) {
 }
 
 /* ---------- 牧歌商行：動物、草料、賣動物、收蛋奶毛 ---------- */
+const COOP_KINDS = ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as AnimalKind[];
 export function ranchShop(g: Host) {
   const S = g.S;
   live('🐄 牧歌商行', (body, redraw) => {
     const pens = BARN_KINDS.map((k) => PEN_NAME[k] + ' ' + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '還沒蓋' : kindCount(S, k) + '／' + kindCap(S, k))).join('、');
-    body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。雞舍（' + coopLv(S) + ' 級）' + homeCount(S, 'coop') + '／' + coopCap(S) + '；大穀倉（' + barnLv(S) + ' 級）' + pens + '；蠶房 ' + (S.builds.silkroom ? homeCount(S, 'silk') + '／' + silkCap(S) : '還沒蓋') + '。'));
+    body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。雞舍（' + coopLv(S) + ' 級，每種各 ' + coopCap(S) + ' 隻）' + COOP_KINDS.filter((k) => kindCount(S, k)).map((k) => ANIMALS[k].name + ' ' + kindCount(S, k)).join('、') + '；大穀倉（' + barnLv(S) + ' 級）' + pens + '；蠶房 ' + (S.builds.silkroom ? homeCount(S, 'silk') + '／' + silkCap(S) : '還沒蓋') + '。'));
     const tab = shopTabs('ranch', [['buy', '🐣 買動物'], ['feed', '🌾 草料・賣動物'], ['sell', '💰 收購']], body, redraw);
     if (tab !== 'sell') haggleRow(g, 'ranch', false, () => ranchShop(g), body);
     if (tab === 'buy') body.append(h('h3', {}, '買動物'));
