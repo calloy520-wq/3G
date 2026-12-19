@@ -8,8 +8,6 @@ import { GOODS } from '../data/goods';
 import { h, sheet } from '../ui/ui';
 import { GATHER, ORE_ODDS } from '../data/nature';
 import { seasonOf } from '../core/calendar';
-import { driftSign } from './drift';
-import { DRIFT_GAP, DRIFT_SEC, driftNext, driftReady } from '../core/drift';
 
 const ul = (items: string[]) => h('ul', { style: 'padding-left:18px;margin:4px 0' }, ...items.map((t) => h('li', {}, t)));
 
@@ -49,7 +47,7 @@ function spot(S: GameState, k: string): string {
   return g.ic + ' ' + g.name + '→' + (GOODS[g.give]?.name || g.give) + by + (g.toolName ? '（' + g.toolName + '）' : '') + plus + (g.seasons.length === 4 ? '' : now ? '・這季有' : '・' + g.seasons.map((x) => SEASONS[x]).join('') + '天才有');
 }
 const odds = (k: string) => ORE_ODDS[k].map(([o, p]) => (GOODS[o]?.name || o) + ' ' + p + '%').join('、');
-function hill(S: GameState, after: () => void) {
+function hill(S: GameState) {
   sheet('📋 後山說明', h('div', {},
     h('h3', {}, '⛏ 礦坑'), ul(['西北角石壁上的洞口（往左上走）。共 5 層，越深礦越好。', '鬆土用鋤頭挖，偶爾挖到古物；第 5 層有地下暗河能釣魚。']),
     h('h3', {}, '🪨 礦石、石料（十字鎬）'), ul(['北邊石壁的礦脈直接敲出礦石。', '大石頭：' + odds('rock') + '。', '小石頭：' + odds('stone') + '。', spot(S, 'clay')]),
@@ -57,9 +55,8 @@ function hill(S: GameState, after: () => void) {
     h('h3', {}, '🌿 採集'), ul(['mulberry', 'berry', 'chestnut', 'wildflower', 'osmanthus', 'plum', 'reed', 'hive'].map((k) => spot(S, k)).concat(['藥草（地上的小草藥，直接採）'])),
     h('h3', {}, '📚 四季標本'), ul(['草地上閃閃發亮的小東西是這季的標本（春：桃花瓣、蒲公英、四葉草；夏：蟬蛻、荷花瓣、鳳凰花；秋：楓葉、銀杏葉、松果；冬：霜葉、冰凌、下雪天的雪晶），每天 3 樣。', '一季的三樣都撿過：鎮長府送 2 貫、聲望 +2。四季 12 樣全齊：送「四季標本框」擺設。圖鑑「四季標本」看收了哪些。']),
     h('h3', {}, '🌊 東北角瀑布'), ul(['潭邊釣魚（有瀑布潭才有的香魚），潭邊另一塊牌子寫這季釣得到什麼。', '冬天潭面結冰（瀑布底下兩排不結）：照樣點冰面下竿，會自己鑿冰洞，冰下有胖頭魚、冰下白魚。', spot(S, 'spring') + '，偶爾撿到水晶。', spot(S, 'stoneear')]),
-    h('h3', {}, '🦋 抓蟲'), ul(['草地上看到蟲，用捕蟲網撲。']),
-    h('h3', {}, '🍃 四季飄飄'), ul(['入口小路南邊的「四季飄飄」牌子：風起的日子點了開始，' + DRIFT_SEC + ' 秒內點破飄上來的泡泡。普通的是文錢，藍光稀有的是這季標本，金光珍稀的是這季最少見的標本加賞錢。', '玩過要等 ' + DRIFT_GAP + ' 天才會再起風，不來也沒關係。' + (driftReady(S) ? '今天就起風了！' : '下次：' + dateText(driftNext(S)) + '。')])
-  ), [...(driftReady(S) ? [{ text: '🍃 起風了，去玩泡泡', cls: 'main', onClick: () => { setTimeout(() => driftSign(S, after), 0); } }] : []), { text: '好', cls: 'ghost' }]);
+    h('h3', {}, '🦋 抓蟲'), ul(['草地上看到蟲，用捕蟲網撲。'])
+  ), [{ text: '好', cls: 'ghost' }]);
 }
 function beach(S: GameState) {
   sheet('📋 海邊說明', h('div', {},
@@ -73,10 +70,10 @@ function beach(S: GameState) {
 }
 
 /* 是功能立牌就開面板、回 true；不是就回 false 讓原本的告示牌處理 */
-export function guideSign(S: GameState, sign: string, after: () => void = () => {}): boolean {
+export function guideSign(S: GameState, sign: string): boolean {
   if (sign === '@plaza') { plaza(S); return true; }
   if (sign === '@orchard') { orchard(S); return true; }
-  if (sign === '@hill') { hill(S, after); return true; }
+  if (sign === '@hill') { hill(S); return true; }
   if (sign === '@beach') { beach(S); return true; }
   return false;
 }

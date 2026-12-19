@@ -338,7 +338,7 @@ export class Game implements SideHost {
     }
     if (t === 'E' || t === 'O') return this.goTo({ x, y, mode: 'on', run: () => this.warp(this.M.warps[k]) });
     /* 東西 */
-    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : (M.signs[k] === '@drift' ? driftSign(this.S, () => this.updateHud()) : guideSign(this.S, M.signs[k] || '', () => this.updateHud()) ? 0 : signText(M.signs[k] || '') ? wildSign(this.S, signText(M.signs[k])!) : sheet('告示牌', M.signs[k] || '')))));
+    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : (M.signs[k] === '@drift' ? driftSign(this.S, () => this.updateHud()) : guideSign(this.S, M.signs[k] || '') ? 0 : signText(M.signs[k] || '') ? wildSign(this.S, signText(M.signs[k])!) : sheet('告示牌', M.signs[k] || '')))));
     if (t === 'w') return this.fishTo(x, y);
     if (t === 'L') return this.goTo(adj(() => this.fillCan()));
     if (t === 'Z' && M.spots?.[k]) return this.goTo(adj(() => { const r = doGather(S, this.M, k); if (r.tool) this.anim(r.tool); toast(r.msg); this.updateHud(); }));
