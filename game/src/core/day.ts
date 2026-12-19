@@ -50,7 +50,7 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
     animalLines.push(...care);
   }
   lines.push(...craftMorning(S));
-  if (season !== before) lines.push(SEASONS[season] + '天到了' + (season === 3 ? '，冬天地凍不能再種，田裡已經種的照樣會長' : '，到種子鋪看看這季的種子；田裡已經種的照樣會長') + '。');
+  if (season !== before) lines.push(SEASONS[season] + '天到了' + (season === 3 ? '，冬天地凍，只剩青菜、蘿蔔、稻米、小麥、茶葉種得活；田裡已經種的照樣會長' : '，到種子鋪看看這季的種子；田裡已經種的照樣會長') + '。');
   if (weather === 'rain') lines.push('今天下雨，田都澆透了。');
   else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.till)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');

@@ -53,14 +53,15 @@ describe('農事', () => {
     const S = newGame('a', 'player', 3), x = FIELD.x0 + 2, y = FIELD.y0; clearCell(S, x, y); S.energy = 1;
     const r = actOn(S, x, y); expect(r.ok).toBe(false); expect(S.plots[idx(x, y)].till).toBe(false);
   });
-  it('冬天不能播種；換季時已經種的不枯，照樣長到能收（她 12-15）', () => {
+  it('冬天只能種四季作物（12-19）；換季時已經種的不枯，照樣長到能收（她 12-15）', () => {
     const S = newGame('a', 'player', 4), x = FIELD.x0 + 4, y = FIELD.y0; clearCell(S, x, y);
     actOn(S, x, y); actOn(S, x, y);
     S.day = 30; const r = nextDay(S, false);
     expect(S.plots[idx(x, y)].crop).toBe('cabbage'); expect(r.lines.join('')).toContain('夏天');
     S.plots[idx(x, y)].grown = 99; expect(actOn(S, x, y).ok).toBe(true);   /* 夏天照樣收得到春天種的 */
-    S.day = 91; S.bag.seed_cabbage = 1; S.seed = 'cabbage';
+    S.day = 91; S.bag.seed_eggplant = 1; S.seed = 'eggplant';
     const p = actOn(S, x, y); expect(p.ok).toBe(false); expect(p.msg).toContain('冬天');
+    S.bag.seed_cabbage = 1; S.seed = 'cabbage'; expect(actOn(S, x, y).ok).toBe(true);   /* 青菜冬天也能種 */
   });
   it('一鍵農事：澆乾的、收熟的', () => {
     const S = newGame('a', 'player', 5), y = FIELD.y0 + 1;

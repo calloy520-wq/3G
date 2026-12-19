@@ -118,7 +118,7 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
   if (!p.crop) {
     const c = S.seed;
     if (!S.bag['seed_' + c]) return { ok: false, msg: '沒有' + CROPS[c].name + '種子了，點下方 🌱 換一種' };
-    if (!canPlantNow(S, c)) return { ok: false, msg: seasonOf(S.day) === 3 ? '冬天地凍，種不了東西' : CROPS[c].name + '這個季節種不活' };
+    if (!canPlantNow(S, c)) return { ok: false, msg: seasonOf(S.day) === 3 ? '冬天地凍，' + CROPS[c].name + '種不活（青菜、蘿蔔、稻米、小麥、茶葉冬天也能種）' : CROPS[c].name + '這個季節種不活' };
     if (!spend(S, farmCost(S, 'seed'))) return { ok: false, msg: TIRED };
     addItem(S, 'seed_' + c, -1); p.crop = c; p.grown = 0;
     return { ok: true, tool: 'seed', banner: gainXp(S, 'farm', 1), msg: '種下' + CROPS[c].name + '，每天澆水，' + CROPS[c].days + ' 天後收成' };

@@ -114,7 +114,7 @@ describe('角色', () => {
 describe('店', () => {
   it('種子鋪只賣當季、買賣算錢', () => {
     const S = newGame('a', 'player', 6);
-    expect(seedStock(S)).toContain('cabbage'); expect(seedStock(S)).not.toContain('rice');
+    expect(seedStock(S)).toContain('cabbage'); expect(seedStock(S)).not.toContain('taro');
     expect(buySeed(S, 'cabbage', 5)).toBe(true); expect(S.money).toBe(400); expect(S.bag.seed_cabbage).toBe(14);
     expect(buySeed(S, 'melon', 5)).toBe(false);
     S.bag.cabbage = 3; expect(sell(S, 'cabbage', 99)).toBe(135); expect(S.bag.cabbage).toBeUndefined();
