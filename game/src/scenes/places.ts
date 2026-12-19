@@ -13,7 +13,7 @@ import { ANIMALS, BARN_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAY
 import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
 import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, isBarnKind, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, hatchMany, hatchSlots, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
-import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
+import { canMake, cook, eat, tonicTag, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
 import { BUYERS, KIND_NAME, buySeed, buyerGoods, payDebt, seedStock, sell, sellAll, sellPrice } from '../core/shop';
@@ -296,7 +296,7 @@ type KEnt = { key: string; name: string; need: Record<string, number>; out: numb
 function kitchenEnts(S: GameState): KEnt[] {
   const home = Object.keys(HOME_DISHES).map((k): KEnt => {
     const r = HOME_DISHES[k];
-    return { key: 'h_' + k, name: r.name, need: r.need, out: 1, cat: dishCat(k), extra: '・體力 ' + r.stam + (r.tonic ? '・補品' : ''), detail: '吃了體力 +' + r.stam + '・賣 ' + r.sell + ' 文' + (r.tonic ? '・補品' : ''), make: (n) => cook(S, k, n) };
+    return { key: 'h_' + k, name: r.name, need: r.need, out: 1, cat: dishCat(k), extra: '・體力 ' + r.stam + (r.tonic ? '・' + tonicTag(S, 'h_' + k) : ''), detail: '吃了體力 +' + r.stam + '・賣 ' + r.sell + ' 文' + (r.tonic ? '・' + tonicTag(S, 'h_' + k) : ''), make: (n) => cook(S, k, n) };
   });
   const modern = S.recipes.filter((k) => RECIPES[k] && isModernFood(k)).map((k): KEnt => {
     const r = RECIPES[k], gd = GOODS['m_' + k];
@@ -391,7 +391,7 @@ export function bag(g: Host) {
     const grid = h('div', { class: 'grid' });
     for (const k of keys.filter((k) => tab === 'all' || (tab === 'sale' ? !!S.forSale[k] : bagGroup(k) === tab))) {
       const canEat = !!GOODS[k]?.stam, canTag = mgrOn && Object.values(S.shops).some((sh) => sh.mgr && fits(sh, k));
-      const el = h('div', { class: 'item' + (canEat || canTag ? ' tap' : '') }, icon(k), (S.forSale[k] && mgrOn ? '🏷 ' : '') + itemName(k) + ' ×' + S.bag[k], ...(canEat || GOODS[k]?.sell ? [h('br'), h('small', {}, [canEat ? '體力 +' + GOODS[k].stam : '', GOODS[k]?.sell ? '賣 ' + sellPrice(S, k) + ' 文' : ''].filter(Boolean).join('・'))] : []));
+      const el = h('div', { class: 'item' + (canEat || canTag ? ' tap' : '') }, icon(k), (S.forSale[k] && mgrOn ? '🏷 ' : '') + itemName(k) + ' ×' + S.bag[k], ...(canEat || GOODS[k]?.sell ? [h('br'), h('small', {}, [canEat ? '體力 +' + GOODS[k].stam : '', tonicTag(S, k), GOODS[k]?.sell ? '賣 ' + sellPrice(S, k) + ' 文' : ''].filter(Boolean).join('・'))] : []));
       /* 點了才出選項：吃、給不給掌櫃賣 */
       if (canEat || canTag) el.onclick = () => {
         const btns = [

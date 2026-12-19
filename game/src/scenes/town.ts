@@ -14,7 +14,7 @@ import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, MARKET_SEEDS, MELON_WINTER, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
 import { bagFor, buyLot, clearMisfit, extendShop, extRate, SHOP_EXT, lotRate, canMgr, canStock, fits, shelfPrice, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
-import { canMake, smithOpen } from '../core/craft';
+import { TONICS, canMake, smithOpen } from '../core/craft';
 import { castOf, eventReady, eventWait, isOut, npc } from '../core/people';
 import { CAST, ta } from '../data/cast';
 import { freeMeal } from '../core/wed';
@@ -205,7 +205,7 @@ export function clinicShop(g: Host) {
     body.append(row('強身散', moneyText(VIGOR_PRICE) + '・體力上限永久 +10（' + (S.vigor || 0) + '／' + VIGOR_MAX + '）', btn('服用', () => go('vigor'), (S.vigor || 0) >= VIGOR_MAX)));
     body.append(row('人參', moneyText(GINSENG_PRICE) + '・一天一根・妳有 ' + (S.bag.ginseng || 0), btn(ginsengSold(S) ? '明天再來' : '買', () => go('ginseng'), ginsengSold(S))));
     body.append(row('收購草藥', '一株 60 文・妳有 ' + (S.bag.herb || 0) + (S.bag.herb > 1 ? '・全賣 ' + moneyText(60 * S.bag.herb) : ''), btn('全賣', () => go('herb'), !S.bag.herb)));
-    body.append(h('p', { class: 'pr' }, '白芷：「龍蝦、人參、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點。食譜在家裡灶台。」吃過 ' + S.tonic.length + '／4 種。'));
+    body.append(h('p', { class: 'pr' }, '白芷：「龍蝦、人參、珊瑚、龍鬚鯉這些稀罕東西加藥草燉成補品，每一種第一次吃都能把底子補上一點。食譜在家裡灶台。」吃過 ' + S.tonic.length + '／4 種：'), h('p', { class: 'pr' }, TONICS.map((k) => (S.tonic.includes(k) ? '✅ ' : '⬜ ') + itemName(k) + (S.tonic.includes(k) ? '（已吃過）' : '（未吃）')).join('　')));
   }, [{ text: '和白芷聊天', onClick: () => { setTimeout(() => g.talkTo('doctor'), 0); } }]);
 }
 

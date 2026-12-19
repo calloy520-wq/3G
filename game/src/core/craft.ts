@@ -78,6 +78,9 @@ export function cook(S: GameState, key: string, all: boolean | number): number {
   if (n) { addItem(S, 'h_' + key, n); addStat(S, 'cooked', n); gainXp(S, 'craft', 2 * n); }
   return n;
 }
+/* 補品吃過沒（12-19 她：要看得出哪幾種吃過）：灶台、背簍、白芷醫館都用這個 */
+export const TONICS = ['h_lobtonic', 'h_truftonic', 'h_coraltonic', 'h_dragontonic'];
+export const tonicTag = (S: GameState, k: string) => !GOODS[k]?.tonic ? '' : S.tonic.includes(k) ? '💪補品 ✅已吃過' : '💪補品 ⬜未吃（上限 +5）';
 export function eat(S: GameState, k: string): string | null {
   const g = GOODS[k]; if (!g?.stam || !(S.bag[k] > 0)) return null;
   addItem(S, k, -1);
