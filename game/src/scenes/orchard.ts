@@ -63,7 +63,8 @@ export function westStall(g: Host) {
     body.append(h('h3', {}, '駱駝背上的貨'));
     for (const [k, p] of WEST_GOODS) body.append(row(h('span', {}, icon(k), itemName(k)), moneyText(p) + '・有 ' + (S.bag[k] || 0),
       btn('買 1', () => { const e = westBuy(S, k, 1); toast(e || '買到' + itemName(k)); g.updateHud(); g.save(); redraw(); }, S.money < p),
-      btn('買 5', () => { const e = westBuy(S, k, 5); toast(e || '買到' + itemName(k) + '×5'); g.updateHud(); g.save(); redraw(); }, S.money < p * 5)));
+      btn('買 5', () => { const e = westBuy(S, k, 5); toast(e || '買到' + itemName(k) + '×5'); g.updateHud(); g.save(); redraw(); }, S.money < p * 5),
+      btn('買 10', () => { const e = westBuy(S, k, 10); toast(e || '買到' + itemName(k) + '×10'); g.updateHud(); g.save(); redraw(); }, S.money < p * 10)));
     body.append(h('h3', {}, '他收酒（收購價 ×1.5）'));
     const list = westGoods(S);
     if (!list.length) body.append(h('p', { class: 'pr' }, '「沒帶酒？果園的酒窖能釀，葡萄、蘋果、稻米、蜂蜜都行。」'));

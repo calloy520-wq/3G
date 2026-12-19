@@ -153,7 +153,7 @@ export function seedShop(g: Host) {
       const g1 = h('div', { class: 'grid' });
       for (const c of seedStock(S)) {
         const el = h('div', { class: 'item' }, icon(c), CROPS[c].name + '種子', h('br'), h('small', {}, seedPrice(S, c) + ' 文・' + CROPS[c].days + ' 天熟'), h('br'), h('small', {}, '種子 ' + (S.bag['seed_' + c] || 0) + ' 包・收成有 ' + (S.bag[c] || 0)));
-        el.append(h('div', { class: 'row2' }, btn('買 1', () => { if (!buySeed(S, c, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buySeed(S, c, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
+        el.append(h('div', { class: 'row2' }, btn('買 1', () => { if (!buySeed(S, c, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buySeed(S, c, 5)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 20', () => { if (!buySeed(S, c, 20)) toast('錢不夠'); g.updateHud(); redraw(); })));
         g1.appendChild(el);
       }
       if (!g1.children.length) body.append(h('p', { class: 'pr' }, '冬天地凍，這季沒有種子可以賣。'));

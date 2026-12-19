@@ -244,7 +244,8 @@ function meatStall(g: Host) {
   live('🥩 肉攤', (body, redraw) => {
     body.append(h('p', {}, '「新鮮的！今早剛到的貨，姑娘要哪塊？」'), h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。'));
     for (const [k, p] of MEAT_STALL) body.append(row(h('span', {}, icon(k), itemName(k)), '一份 ' + p + ' 文・有 ' + (S.bag[k] || 0),
-      btn('買 1', () => { if (!buyMeat(S, k, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buyMeat(S, k, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
+      btn('買 1', () => { if (!buyMeat(S, k, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buyMeat(S, k, 5)) toast('錢不夠'); g.updateHud(); redraw(); }),
+      btn('買 10', () => { if (!buyMeat(S, k, 10)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 20', () => { if (!buyMeat(S, k, 20)) toast('錢不夠'); g.updateHud(); redraw(); })));
   });
 }
 

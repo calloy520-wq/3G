@@ -25,6 +25,7 @@ button:disabled { opacity: .45; }
 .row3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 14px; }
 .row3 small { color: #7a6a55; }
 .row3 button { flex: none; min-width: 56px; padding: 9px 12px; }   /* 「買」「交付」一個字的按鈕也要好按 */
+.row3 .row2 { flex-wrap: wrap; justify-content: flex-end; }   /* 12-19 買 1／5／10／20 四顆：窄螢幕擠不下就換行 */
 h3 { margin: 12px 0 4px; font-size: 16px; }
 .pr { color: #7a6a55; font-size: 13px; margin: 4px 0; }
 body.pro .how { display: none; }   /* 老手模式：收起講規則的說明字（scenes/extra.ts） */
