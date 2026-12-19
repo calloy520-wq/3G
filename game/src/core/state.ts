@@ -24,7 +24,7 @@ export interface Animal { id: string; kind: AnimalKind; name: string; love: numb
 /* 後山、海邊每天重生的東西（換日就整份重來） */
 export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; ice?: number; sold?: number; }   /* ice、sold：海邊小屋今天製冰幾次、賣了幾份（12-19，選填） */
 export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
-export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; ext?: number; }   /* ext：鋪面擴建幾次（12-19，0～2） */
+export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; ext?: number; hand?: { lv: number; menu: string[]; pantry: Record<string, number>; off?: Record<string, 1> }; }   /* hand：店裡的夥計（12-19，core/shophand.ts）；ext：鋪面擴建幾次（12-19，0～2） */
 export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; id?: string; }   /* id：擺出去的蜂箱對應哪一箱蜜蜂 */
 /* 擺設收回：一般擺設回布置的收納；蜂箱是活的蜜蜂，標成「收著」（12-18 她要蜂箱變擺設、自己擺） */
 export function stowDecor(S: GameState, d: Placed) {
@@ -64,6 +64,7 @@ export interface GameState {
   nest: number; duckNest?: number; hatch: number[]; animalsIn: number;
   houseLv: number; upgradeDay: number;   /* upgradeDay：哪天早上蓋好（0＝沒在蓋） */
   hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
+  iceMade?: { day: number; n: number };   /* 12-19 選填：今天製冰幾次（家裡灶台和海邊小屋共用） */
   mine?: MineState;   /* 後山礦坑：現在在第幾層、這層的石頭（12-16 新增，舊存檔沒有也沒關係） */
   tonic: string[];
   keep: Record<string, number>;

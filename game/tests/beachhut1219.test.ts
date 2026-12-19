@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seasonOf, weatherOf } from '../src/core/calendar';
 import { GUIDES } from '../src/core/guide';
-import { HUT, HUT_GUESTS, guestsLeft, hutOpen, hutPrice, hutSell, hutSellAll, iceLeft, inHut, makeIce } from '../src/core/beachhut';
+import { HUT, HUT_GUESTS, guestsLeft, hutOpen, hutPrice, hutSell, hutSellAll, iceLeft, inHut, makeIce, hutLearnIce, HUT_DISHES } from '../src/core/beachhut';
 import { newGame } from '../src/core/state';
 import { sellPrice, seedStock } from '../src/core/shop';
 import { wildDay } from '../src/core/wild';
@@ -35,6 +35,10 @@ describe('夏日海邊小屋', () => {
     expect(makeIce(S)).toContain('用完'); expect(S.bag.ice).toBe(150); expect(S.energy).toBe(e - 5); expect(iceLeft(S)).toBe(0);
     expect(wildDay(S, M).finds).toEqual(finds);
     S.day++; expect(iceLeft(S)).toBe(5);
+    const T = ready(); T.tech = T.tech.filter((x) => x !== 'ice'); T.money = 1000; expect(hutLearnIce(T)).toBe('錢不夠');
+    T.money = 5000; expect(hutLearnIce(T)).toBeNull(); expect(T.money).toBe(3000); expect(T.tech).toContain('ice');
+    expect(HUT_DISHES).toContain('honeyice'); expect(HUT_DISHES).not.toContain('okonomi');
+    S.day += 30; expect(hutOpen(S)).toBe(false); S.energy = 50; expect(makeIce(S)).toContain('冰塊'); expect(iceLeft(S)).toBe(4);   /* 研發後不是夏天在家也能做 */
   });
   it('叫賣：收購價 ×1.5、晴天 30 位客人、下雨沒人', () => {
     const S = ready(); S.bag.h_honeyice = 50; S.bag.h_takoyaki = 1; const m = S.money;

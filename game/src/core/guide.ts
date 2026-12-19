@@ -24,6 +24,9 @@ export const GUIDES: Guide[] = [
     lines: () => [['narr', '柳如煙一早就提著空酒罈出門，路過妳家。'], ['tavern', '廣場東邊來了西域旅商，賣果樹苗、洋酒，也高價收酒。只待兩天，想逛要趁早。']] },
   { key: 'orchard', who: () => 'carpenter', when: (S) => S.day >= 10 && met(S, 'carpenter'), used: (S) => !!S.builds.orchard,
     lines: () => [['narr', '公輸妍背著墨斗，站在東南邊的雜樹林前比劃。'], ['carpenter', '這片林子整一整能種果樹，西北角還能挖個酒窖釀酒。想弄就來鋪子找我。']] },
+  /* 12-19 她以為蠶沒辦法多養：蠶房住滿那天，公輸妍上門說可以擴建 */
+  { key: 'silkmore', who: () => 'carpenter', when: (S) => !!S.builds.silkroom && S.animals.filter((a) => a.kind === 'silkworm').length >= 3 && met(S, 'carpenter'), used: (S) => !!S.builds.silkroom2,
+    lines: () => [['narr', '公輸妍探頭看了看蠶房，敲敲牆板。'], ['carpenter', '蠶架擠滿了吧？這間還能加幾層架子，3 箱變 6 箱，再擴一次能放 10 箱。來鋪子找我，「房子・設施」那頁就有。']] },
   { key: 'hive', who: () => 'ranch', when: (S) => S.day >= 9 && met(S, 'ranch'), used: (S) => S.animals.some((a) => a.kind === 'bee'),
     lines: () => [['narr', '秦牧歌牽著馬車經過，車上疊著幾個木箱。'], ['ranch', '新到的蜂箱，店裡有賣，合成書也能自己做。擺在農場草地上就釀蜜，想擺幾箱都行。']] },
   { key: 'find', who: () => 'cuiwei', when: (S) => S.day >= 12 && met(S, 'cuiwei'),
@@ -43,7 +46,7 @@ export const GUIDES: Guide[] = [
     lines: (_w, S?: GameState) => [['narr', '燕長纓曬得一身黑，從海邊那條路跑過來。'], ['hongling', '海邊開了一間夏天才有的小屋！玩水的人多，章魚燒、冰品拿去那裡叫賣，比平常賣得貴。'], ...(S && S.tech.includes('ice') ? [] : [['hongling', '就是沒有冰……大家一直問。白芷好像說過什麼硝石能讓水變涼？'] as [string, string]])] },
   /* 12-19 夏日海邊小屋：夏天白芷提醒硝石能製冰（穿越者自己想到要研發）；研發好的夏天，燕長纓來說小屋開了 */
   { key: 'ice', who: () => 'doctor', when: (S) => seasonOf(S.day) === 1 && S.day >= 8 && met(S, 'doctor'), used: (S) => S.tech.includes('ice'),
-    lines: () => [['narr', '白芷提著藥箱經過，額頭上全是汗。'], ['doctor', '這幾天好多人中暑。藥櫃裡的硝石化進水裡，那盆水會變得冰涼……可惜也就涼一下。'], ['me', '（硝石製冰！回家到研究台試試「製冰法」，夏天就能在海邊開間小屋賣冰。）']] },
+    lines: () => [['narr', '白芷提著藥箱經過，額頭上全是汗。'], ['doctor', '這幾天好多人中暑。藥櫃裡的硝石化進水裡，那盆水會變得冰涼……可惜也就涼一下。'], ['me', '（硝石製冰！海邊小屋或研究台都能研發「製冰法」，學會了家裡灶台也能做冰。）']] },
   { key: 'relic', who: (S) => (met(S, 'black') ? 'black' : 'mayor'), when: (S) => hasRelic(S),
     lines: (w) => [['narr', '聽說妳在礦坑挖到了老東西，消息傳得比風還快。'], [w, '廣場東邊的古董攤當場收。自己開珍寶閣擺著賣得更貴，只是要慢慢等識貨的客人。']] }
 ];

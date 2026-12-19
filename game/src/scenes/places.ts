@@ -3,6 +3,7 @@ import { CATS, catOf } from '../data/cats';
 import { FRUITS } from '../data/orchard';
 import { gx } from '../core/gender';
 import { isModernFood, makeMat, makeRecipe, timesCan } from '../core/workshop';
+import { hasIce, ICE_N, iceLeft, makeIce } from '../core/beachhut';
 import { built, buildFacility, canShip, collectTake, FACILITIES, leafMax, leafPut, shipPut, shipTake, shipValue, siloPut, siloMax } from '../core/idle';
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
@@ -10,7 +11,7 @@ import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, BARN_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
+import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, isBarnKind, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -150,7 +151,7 @@ export function seedShop(g: Host) {
       body.append(h('h3', {}, '買種子（這季種得活的）'));
       const g1 = h('div', { class: 'grid' });
       for (const c of seedStock(S)) {
-        const el = h('div', { class: 'item' }, icon(c), CROPS[c].name + '種子', h('br'), h('small', {}, seedPrice(S, c) + ' 文・' + CROPS[c].days + ' 天熟・有 ' + (S.bag['seed_' + c] || 0) + ' 包'));
+        const el = h('div', { class: 'item' }, icon(c), CROPS[c].name + '種子', h('br'), h('small', {}, seedPrice(S, c) + ' 文・' + CROPS[c].days + ' 天熟'), h('br'), h('small', {}, '種子 ' + (S.bag['seed_' + c] || 0) + ' 包・收成有 ' + (S.bag[c] || 0)));
         el.append(h('div', { class: 'row2' }, btn('買 1', () => { if (!buySeed(S, c, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buySeed(S, c, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
         g1.appendChild(el);
       }
@@ -170,6 +171,11 @@ export function seedShop(g: Host) {
 
 /* ---------- 牧歌商行：動物、草料、賣動物、收蛋奶毛 ---------- */
 const COOP_KINDS = ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as AnimalKind[];
+/* 住滿了要告訴玩家去哪擴建（12-19 她以為蠶房沒有新增：擴建在木匠鋪，商行沒寫找不到） */
+function moreRoom(S: GameState, k: AnimalKind): string {
+  const up = isBarnKind(k) ? (S.builds.barn3 ? '' : S.builds.barn2 ? 'barn3' : 'barn2') : ANIMALS[k].home === 'coop' ? (S.builds.coop3 ? '' : S.builds.coop2 ? 'coop3' : 'coop2') : ANIMALS[k].home === 'silk' ? (S.builds.silkroom3 ? '' : S.builds.silkroom2 ? 'silkroom3' : 'silkroom2') : '';
+  return up ? '，到公輸木匠鋪「房子・設施」蓋「' + FACILITIES[up].name + '」就能多養' : '';
+}
 export function ranchShop(g: Host) {
   const S = g.S;
   live('🐄 牧歌商行', (body, redraw) => {
@@ -180,7 +186,7 @@ export function ranchShop(g: Host) {
     if (tab === 'buy') body.append(h('h3', {}, '買動物'));
     if (tab === 'buy') for (const k of Object.keys(ANIMALS) as AnimalKind[]) {
       const d = ANIMALS[k], need = KIND_BUILD[k], nb = !!need && !S.builds[need], full = kindCount(S, k) >= kindCap(S, k), home = kindHome(k);
-      body.append(row(h('span', {}, d.name), off(S, 'ranch', d.price) + ' 文・住' + home + '・' + (d.nofeed ? '不用餵，' : k === 'silkworm' ? '吃桑葉，' : '') + '每 ' + d.every + ' 天出' + GOODS[d.product].name + (nb ? '（要先到公輸木匠鋪蓋' + (PEN_NAME[k] || HOME_NAME[d.home]) + '）' : full ? '（住滿了）' : ''),
+      body.append(row(h('span', {}, d.name), off(S, 'ranch', d.price) + ' 文・住' + home + '・' + (d.nofeed ? '不用餵，' : k === 'silkworm' ? '吃桑葉，' : '') + '每 ' + d.every + ' 天出' + GOODS[d.product].name + (nb ? '（要先到公輸木匠鋪蓋' + (PEN_NAME[k] || HOME_NAME[d.home]) + '）' : full ? '（住滿了' + moreRoom(S, k) + '）' : ''),
         btn('買', () => { const e = buyAnimal(S, k); toast(e || (k === 'bee' ? '蜂箱收進「布置」了：回農場打開布置自己擺，擺好就開始釀蜜' : d.name + '送到妳家' + home + '了')); g.updateHud(); g.save(); redraw(); }, full || nb)));
     }
     if (tab === 'feed') body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })),
@@ -297,7 +303,9 @@ function kitchenEnts(S: GameState): KEnt[] {
   });
   const MILL = { flour: ['・做包子麵點用', '麵粉是做包子、麵、蛋糕的材料'], soy: ['・大阪燒、滷肉飯用', '黃豆醬油是大阪燒、滷肉飯、照燒雞、滷豆乾的材料'], tofu: ['・豆腐湯、麻婆豆腐用', '豆腐是香煎豆腐、豆腐湯、滷豆乾、麻婆豆腐的材料'] } as const;
   const mill = (['flour', 'soy', 'tofu'] as const).map((k): KEnt => ({ key: MAT_CRAFTS[k].out, name: MAT_CRAFTS[k].name, need: MAT_CRAFTS[k].need, out: 1, cat: MAT_CAT, extra: MILL[k][0], detail: MILL[k][1], make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeMat(S, k, false); return m; } }));
-  return [...modern, ...home, ...mill];
+  /* 12-19 她：冰塊只能在夏天小屋做很難懂 → 研發製冰法後灶台四季都能做（不用材料，一天 5 次，跟小屋共用） */
+  const ice: KEnt = { key: 'ice', name: '製冰', need: {}, out: ICE_N, cat: '夏日冰品', extra: hasIce(S) ? '・一次 ' + ICE_N + ' 塊・今天還能 ' + iceLeft(S) + ' 次' : '・要先在研究台研發「製冰法」', detail: '', make: () => 0 };
+  return [...modern, ...home, ice, ...mill];
 }
 let kitchenTab = '', kitchenMode: 'home' | 'modern' = 'home';
 /* 灶台分兩頁（12-19 她）：🍳 一般料理（家常菜、補品、磨麵粉）／✨ 穿越者研究（研究台學會的現代料理＋還沒學的） */
@@ -308,6 +316,11 @@ export function kitchen(g: Host) {
     const modes = h('div', { class: 'modes two' }, ...([['home', '🍳 一般料理'], ['modern', '✨ 穿越者研究']] as const).map(([k, t]) => { const b = btn(t, () => { kitchenMode = k; redraw(); }); if (kitchenMode === k) b.className = 'main'; return b; }));
     body.append(modes);
     const card = (e: KEnt, ok: boolean) => {
+      if (e.key === 'ice') {   /* 製冰：不用材料，點一下做一次 */
+        const el = h('div', { class: 'item' + (ok ? ' tap' : ' dim') }, icon('ice'), e.name, h('br'), h('small', {}, '不用材料' + e.extra));
+        if (ok) el.onclick = () => { toast(makeIce(S)); g.updateHud(); g.save(); redraw(); };
+        return el;
+      }
       const el = h('div', { class: 'item' + (ok ? '' : ' dim') }, icon(e.key), e.name, h('br'), h('small', {}, Object.keys(e.need).map((n) => itemName(n) + e.need[n] + '（' + (S.bag[n] || 0) + '）').join('、') + e.extra));
       if (ok) { el.classList.add('tap'); el.onclick = () => qtyPick('🍳 ' + e.name, h('div', {}, icon(e.key), h('p', { class: 'pr' }, '一次要：' + Object.keys(e.need).map((n) => itemName(n) + ' ' + e.need[n] + '（有 ' + (S.bag[n] || 0) + '）').join('、') + '\n' + e.detail)),
         timesCan(S, e.need), (n) => { const m = e.make(n); g.save(); return '做好了 ' + m + ' 份' + e.name + '！'; }, () => kitchen(g), { ins: Object.keys(e.need), out: e.key, kind: 'cook' }); }
@@ -322,7 +335,8 @@ export function kitchen(g: Host) {
       if (rest.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '還沒學的（' + rest.length + '）'), h('div', { class: 'grid' }, ...rest.map((k) => h('div', { class: 'item dim' }, icon('m_' + k), RECIPES[k].name, h('br'), h('small', {}, '到研究台學'))))));
       return;
     }
-    const ents = all.filter((e) => e.cat !== MODERN_CAT), can = ents.filter((e) => canMake(S, e.need));
+    const ok = (e: KEnt) => (e.key === 'ice' ? hasIce(S) && iceLeft(S) > 0 : canMake(S, e.need));
+    const ents = all.filter((e) => e.cat !== MODERN_CAT), can = ents.filter(ok);
     const cats: [string, string][] = [...DISH_CAT.map(([n, ic]) => [n, ic] as [string, string]).reverse(), [MAT_CAT, '🌾']];
     const tab = kitchenTab && (kitchenTab === 'can' || cats.some(([n]) => n === kitchenTab)) ? kitchenTab : 'can';
     const chip = (id: string, label: string) => { const b = btn(label, () => { kitchenTab = id; redraw(); }); if (tab === id) b.className = 'main'; return b; };
