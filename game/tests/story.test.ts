@@ -18,7 +18,7 @@ describe('主線從第一章走到結局', () => {
     const S = newGame('a', 'player', 3);
     expect(storyCheck(S, 'morning')).toBeNull();            // 第 6 天前沒事
     S.day = 6; run(storyCheck(S, 'village')); expect(stepOf(S)).toBe('c1_find');
-    expect(isOut(S, 'scar')).toBe(false);
+    expect(isOut(S, 'scar')).toBe(false); expect(isOut(S, 'qianmom')).toBe(false);
     run(storyCheck(S, 'npc:tavern')); expect(stepOf(S)).toBe('c1_food');
     expect(c1Feed(S)).toBeNull(); S.bag.fish_carp = 3; S.bag.cabbage = 2;
     run(c1Feed(S)); expect(stepOf(S)).toBe('c2_debt'); expect(S.rep).toBe(10); expect(S.bag.fish_carp).toBeUndefined(); expect(isOut(S, 'scar')).toBe(true);
@@ -26,7 +26,8 @@ describe('主線從第一章走到結局', () => {
     run(storyCheck(S, 'debt')); expect(stepOf(S)).toBe('c2_shop');
     S.money = 100; expect(buyLot(S, 'lotD')).toBeTruthy();   // 大鋪不給賒
     expect(buyLot(S, 'lotA')).toBeNull(); expect(S.debt).toBe(27000); expect(S.money).toBe(100);
-    run(shopOpened(S)); expect(stepOf(S)).toBe('c3_wait');
+    run(shopOpened(S)); expect(stepOf(S)).toBe('c3_wait'); expect(isOut(S, 'qiandau')).toBe(false);
+    S.day = 8; expect(isOut(S, 'qianmom')).toBe(true);   // 第 8 天鎮長說她常在街上巡鋪子
     S.day += 2; run(storyCheck(S, 'morning')); expect(stepOf(S)).toBe('c3_tasting'); expect(storyGoal(S)).toContain('試吃會');
     S.bag.m_popcorn = 5; run(feast(S)); expect(stepOf(S)).toBe('c4_wait'); expect(isOut(S, 'qiandau')).toBe(true);
     S.day += 4; const e4 = storyCheck(S, 'morning')!; expect(e4.next).toBe('c4choose'); e4.done(); expect(stepOf(S)).toBe('c4_fight');

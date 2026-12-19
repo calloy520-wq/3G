@@ -98,7 +98,10 @@ export function isOut(S: GameState, id: string): boolean {
   const step = S.story.step || 0;
   if (id === 'scar') return step >= 3;
   if (id === 'madam') return !!S.hall?.madam;   /* 隱藏角色：三位台柱都娶回家、看過「後樓的人」才登場 */
-  if (id === 'qianmom' || id === 'qiandau') return (step >= 7 && step < 11) || !!S.story.qianFell;
+  /* 12-19 修：第 8 天鎮長就說「錢夫人白天常在街上巡鋪子」，所以錢金鈴第 8 天起就上街；寶兒第三章（她出來說新店壞話）起。
+     第五章黃金樓查封後兩人照舊先消失，酒館支線後在酒館 */
+  if (id === 'qianmom') return (S.day >= 8 && step < 11) || (step >= 7 && step < 11) || !!S.story.qianFell;
+  if (id === 'qiandau') return (step >= 6 && step < 11) || !!S.story.qianFell;
   return c.debut <= S.day;
 }
 /* 把 {名}、{稱} 換掉 */
