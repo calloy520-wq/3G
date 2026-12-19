@@ -410,14 +410,14 @@ function stockTab(g: Host, body: HTMLElement, redraw: () => void) {
 export function craftBook(g: Host) {
   const S = g.S;
   live('🧰 合成書', (body, redraw) => {
-    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣。現代手工（香皂、毛衣）要先在穿越者筆記學會。吃的（家常菜、現代料理、磨麵粉）都在家裡的灶台做。');
+    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣。現代手工（香皂、毛衣）要先在穿越者筆記學會。吃的（家常菜、現代料理、磨麵粉、醬油）都在家裡的灶台做。');
     const tile = (key: string, name: string, r: Record<string, number>, out: number, make: (all: boolean) => number) => {
       const n = timesCan(S, r), el = h('div', { class: 'item' + (n ? '' : ' dim') }, icon(key), name + (out > 1 ? ' ×' + out : ''), h('br'), h('small', {}, need(S, r)));
       if (n) { el.classList.add('tap'); el.onclick = () => qtyPick('🧰 ' + name, h('div', {}, icon(key), h('p', { class: 'pr' }, '一次要：' + need(S, r) + (out > 1 ? '\n一次做出 ' + out + ' 份' : ''))), n,
         (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: 'craft' }); }
       return { el, n };
     };
-    const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
+    const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour' && k !== 'soy').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
       ...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
       tile('beehive', '蜂箱（做好收進布置）', HIVE_CRAFT, 1, () => makeHive(S)),
       ...S.recipes.filter((k) => RECIPES[k] && !isModernFood(k)).map((k) => tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (a) => makeRecipe(S, k, a)))];

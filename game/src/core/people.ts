@@ -60,6 +60,15 @@ const FEST_CROWD: Record<string, Spot> = {
   qiandau: { map: 'village', x: 30, y: 14 }, casino: { map: 'village', x: 32, y: 14 }, xiaotao: { map: 'village', x: 23, y: 14 },
   meier: { map: 'village', x: 34, y: 14 }, lengyue: { map: 'village', x: 26, y: 11 }
 };
+/* 夏天晴天白天（11～17 點）：不用顧店的人輪流三位去海邊玩水（12-19 她：海邊有點空虛、先全力做夏天） */
+export const BEACH_FUN: Spot[] = [{ map: 'beach', x: 8, y: 13 }, { map: 'beach', x: 19, y: 13 }, { map: 'beach', x: 23, y: 12 }];
+export function beachGoers(S: GameState): string[] {
+  if (seasonOf(S.day) !== 1 || weatherOf(S.day) !== 'sun' || festDay(S.day)) return [];
+  const pool = Object.keys(FEST_CROWD).filter((id) => isOut(S, id) && !mgrLotOf(S, id) && !(S.story.qianFell && !S.story.qianHome && QIAN_TAVERN[id]));
+  const out: string[] = [];
+  for (let i = 0; out.length < 3 && i < 40 && pool.length; i++) { const id = pool[Math.floor(hash(S.day, 733 + i) * pool.length)]; if (!out.includes(id)) out.push(id); }
+  return out;
+}
 export const festDay = (day: number) => FEST_KEYS.some((k) => FESTS[k].si === seasonOf(day) && FESTS[k].day === dateOf(day));
 export function slotOf(min: number): Slot | null { return min < 11 * 60 ? 'morning' : min < 17 * 60 ? 'day' : min < 24 * 60 ? 'evening' : null; }
 export const castOf = (id: string) => CAST.find((c) => c.id === id)!;
@@ -78,6 +87,7 @@ export const homeSpot = (S: GameState, id: string, slot: Slot): Spot | undefined
 export function spotOf(S: GameState, id: string, slot: Slot): Spot | undefined {
   const lot = atMgrLot(S, id, slot); if (lot) return MGR_SPOT[lot];
   if (slot !== 'morning' && FEST_CROWD[id] && festDay(S.day)) return FEST_CROWD[id];
+  if (slot === 'day' && beachGoers(S).includes(id)) return BEACH_FUN[beachGoers(S).indexOf(id)];
   return homeSpot(S, id, slot);
 }
 /* 現在這張地圖上有誰、站在哪 */

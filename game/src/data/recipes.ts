@@ -77,7 +77,17 @@ export const HOME_DISHES: Record<string, Dish> = {
   cherrycake: { name: '櫻桃乳酪蛋糕', need: { cherry: 2, cheese: 1, flour: 1, egg: 1 }, sell: 700, stam: 60 },
   peachsoup: { name: '蜜桃甜湯', need: { peach: 2, honey: 1 }, sell: 390, stam: 40 },
   orangeduck: { name: '橙香烤鴨', need: { meat_duck: 1, orange: 2 }, sell: 620, stam: 75 },
-  fruitplate: { name: '鮮果拼盤', need: { grape: 2, apple: 1, peach: 1 }, sell: 420, stam: 45 }
+  fruitplate: { name: '鮮果拼盤', need: { grape: 2, apple: 1, peach: 1 }, sell: 420, stam: 45 },
+  /* 12-19 夏日海邊小屋：冰品要冰塊（研發製冰法、夏天海邊小屋做），醬油料理要黃豆醬油 */
+  honeyice: { name: '蜂蜜剉冰', need: { ice: 1, honey: 1 }, sell: 200, stam: 25 },
+  berryice: { name: '野莓剉冰', need: { ice: 1, berry: 2 }, sell: 140, stam: 20 },
+  peachice: { name: '蜜桃冰沙', need: { ice: 1, peach: 2 }, sell: 280, stam: 30 },
+  icecream: { name: '牛奶冰淇淋', need: { ice: 2, milk: 1, egg: 1 }, sell: 320, stam: 35 },
+  douhua: { name: '冰豆花', need: { soybean: 2, ice: 1, honey: 1 }, sell: 380, stam: 40 },
+  soymilk: { name: '冰豆漿', need: { soybean: 2, ice: 1 }, sell: 230, stam: 30 },
+  okonomi: { name: '大阪燒', need: { flour: 1, cabbage: 1, egg: 1, soy: 1 }, sell: 580, stam: 60 },
+  luroufan: { name: '滷肉飯', need: { meat_pork: 1, rice: 1, soy: 1 }, sell: 500, stam: 65 },
+  teriyaki: { name: '照燒雞', need: { meat_chicken: 1, soy: 1, honey: 1 }, sell: 620, stam: 70 }
 };
 /* 手工：成品代號 k_<key> */
 export const HANDCRAFTS: Record<string, { name: string; need: Record<string, number>; sell: number }> = {
@@ -105,6 +115,7 @@ export const MAT_CRAFTS: Record<string, { name: string; out: string; need: Recor
   flour: { name: '麵粉', out: 'flour', need: { wheat: 2 } },
   cloth_cotton: { name: '萬能布料（棉）', out: 'cloth', need: { cotton: 2 } },
   cloth_wool: { name: '萬能布料（羊毛）', out: 'cloth', need: { wool: 1 } },
+  soy: { name: '黃豆醬油', out: 'soy', need: { soybean: 2, salt: 1 } },   /* 12-19：灶台做，大阪燒、滷肉飯、照燒雞用 */
   fert_tree: { name: '果樹肥', out: 'fert_tree', need: { grass: 5 } }   /* 施在果樹上，那一季不當季也每天結 */
 };
 /* 穿越者筆記：現代料理（跟懂行的人學）；成品代號 m_<key> */
@@ -122,6 +133,7 @@ export const RECIPES: Record<string, Modern> = {
 export interface Tech { name: string; by: string; aff: number; cost: number; mat?: Record<string, number>; desc: string; }
 export const TECHS: Record<string, Tech> = {
   salt: { name: '曬鹽法', by: 'cuiwei', aff: 10, cost: 1500, desc: '海邊沙灘挖出三口曬鹽池：倒海水曬一天就收鹽（下雨天曬不乾）' },
+  ice: { name: '製冰法', by: 'doctor', aff: 10, cost: 2000, desc: '每年夏天海邊開一間海邊小屋：用硝石製冰、做冰品，擺攤賣給來玩水的人（只有夏天開）' },
   compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
   abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
   waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上整片田都澆濕，種不種都一樣' },
@@ -129,6 +141,7 @@ export const TECHS: Record<string, Tech> = {
 };
 export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
   salt: [ { who: 'cuiwei', t: '鹽都是架大鍋煮海水煮出來的，燒掉半座山的柴才得一小罐。妳說不用火？' }, { who: 'narr', t: '妳在沙灘上挖了三口淺池，倒進海水，就這樣放著給太陽曬。隔天池底結了一層白花花的。' }, { who: 'cuiwei', t: '（沾了一點放進嘴裡，愣住）……是鹽。一根柴都沒燒。' }, { who: 'crowd', t: '曬一天就有？那鹽商還賣那麼貴！姑娘，這池子怎麼挖的？' } ],
+  ice: [ { who: 'doctor', t: '硝石是藥，清熱的。妳說把它倒進水裡，旁邊的水就會結冰？大暑天的，哪來的冰。' }, { who: 'narr', t: '妳在大桶裡化開一包硝石，把裝了井水的小陶罐埋進去。過了一陣子，罐子外頭結了一層白霜。' }, { who: 'doctor', t: '（摸了一下罐子，手縮回來）……冰的。這是夏天。' }, { who: 'crowd', t: '冰！夏天的冰！姑娘，海邊那麼多人玩水，妳在那裡賣冰，一定排長龍！' } ],
   compost: [ { who: 'seed', t: '爛菜葉和雞糞堆在一起？姑娘，這會把苗燒死的。' }, { who: 'narr', t: '妳把堆了半個月的黑土鋪進田裡。隔天一早，那一畦的苗高出旁邊半個頭。' }, { who: 'seed', t: '（蹲在田邊看了很久）……我從小賣種子，沒見過一晚長這麼多的。' }, { who: 'seed', t: '這個堆法教教我好不好？我泡最好的茶等妳。' } ],
   abacus: [ { who: 'casino', t: '記帳誰不會？進多少寫多少。一筆帳寫兩遍，姑娘是嫌墨太多？' }, { who: 'me', t: '上個月的帳借我看一晚。' }, { who: 'narr', t: '第二天妳把帳本還回去，中間夾了一張紙條。' }, { who: 'casino', t: '（臉色變了）……少了三貫，是後廚採買那一筆。我查了半個月沒查出來。' }, { who: 'casino', t: '這個記法我要學。學費妳開。' } ],
   waterwheel: [ { who: 'carpenter', t: '讓水自己爬上岸？（敲了敲妳畫的圖）我做了這麼多年木工，水明明只會往低處流啊。' }, { who: 'narr', t: '輪子架進河裡。水流推著它轉，竹筒一個接一個把水倒進水渠，流進妳的田。' }, { who: 'carpenter', t: '……它真的自己在轉。' }, { who: 'crowd', t: '以後不用挑水了？姑娘，我家那塊地也能裝一個嗎？' }, { who: 'carpenter', t: '（已經拿出尺在量輪子）排隊。我先。' } ],

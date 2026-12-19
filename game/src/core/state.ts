@@ -21,7 +21,7 @@ export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay:
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
 export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; bag?: boolean; }   /* bag：蜂箱收在布置裡還沒擺（12-18） */
 /* 後山、海邊每天重生的東西（換日就整份重來） */
-export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; }
+export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; ice?: number; sold?: number; }   /* ice、sold：海邊小屋今天製冰幾次、賣了幾份（12-19，選填） */
 export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
 export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; }
 export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; id?: string; }   /* id：擺出去的蜂箱對應哪一箱蜜蜂 */

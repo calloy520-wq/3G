@@ -52,6 +52,8 @@ import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
 import { guideSign } from './scenes/guidesign';
+import { hutPanel } from './scenes/beachhut';
+import { HUT, hutOpen, inHut } from './core/beachhut';
 import { arriveGuide, guideDone, guideToday } from './core/guide';
 import { legendFx } from './scenes/legendfx';
 import { initAudio, musicKey, playMusic, setAudioPrefs, sfx, sfxForAct } from './audio';
@@ -204,6 +206,7 @@ export class Game implements SideHost {
     const t = M.tiles[y * M.w + x], d = this.debrisMap()[y * M.w + x];
     if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y) || this.westAt(x, y))) return false;
     if (M.id === 'village' && projectAt(this.S, x, y)) return false;
+    if (M.id === 'beach' && inHut(x, y) && hutOpen(this.S)) return false;   /* 夏天的海邊小屋 */
     if (M.id === 'farm' && this.farmBox(x, y)) return false;
     if (M.id === 'farm' && t === 'A') return !!this.S.spring;   /* 溫泉挖好了就能走進去泡（她 12-17） */
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
@@ -295,6 +298,7 @@ export class Game implements SideHost {
     if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
     const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
     if (tp) return toast(tp.say);
+    if (M.id === 'beach' && inHut(x, y) && hutOpen(S)) return this.goTo({ x: HUT.x + 1, y: HUT.y + 1, mode: 'on', run: () => { this.S.dir = 'up'; hutPanel(this); } });
     if ((M.id === 'house' || M.id === 'farm') && decorAt(S, M.id, x, y) && !this.walkable(x, y)) return toast(DECOR[decorAt(S, M.id, x, y)!.k].name);
     if (M.id === 'farm' && this.farmBox(x, y)) { const b = this.farmBox(x, y); return this.goTo(adj(() => (b === 'ship' ? P.shipPanel(this) : P.collectPanel(this)))); }
     if (M.id === 'farm' && inSpring(x, y, S.spring || 0)) return !S.spring || this.inPool() ? (S.spring ? spaPanel(this) : this.goTo(adj(() => spaPanel(this)))) : this.goTo({ x, y, mode: 'on' });
@@ -536,6 +540,7 @@ export class Game implements SideHost {
     const sp = spotOf(S, id, slot), mlot = mgrLotOf(S, id), also = mlot && slot !== 'evening' ? '（也替妳管著「' + LOTS[mlot].name + '」）' : '';
     if (!sp) return '不在外面';
     const M = this.maps[sp.map]; if (!M) return '';
+    if (sp.map === 'beach' && slot === 'day') return '在海邊玩水（傍晚 5 點回鎮上）';
     if (sp.map !== 'village') return M.name;
     if (sp.x >= PLAZA.x0 && sp.x <= PLAZA.x1 && sp.y >= PLAZA.y0 && sp.y <= PLAZA.y1) return '桃源鎮・廣場';
     let best = '', bd = 1e9;
@@ -924,6 +929,7 @@ export class Game implements SideHost {
     if (M.id === 'farm' && S.builds.orchard) { const tags: { x: number; y: number; t: string; c: string }[] = [];
       for (const [x, y] of TREE_SPOTS) { const tr = treeAt(S, y * M.w + x); if (!tr) continue; props.push(orchardProp(tr, S.day, x, y)); const g = treeTag(S, tr, y * M.w + x); if (g) tags.push({ x, y, ...g }); }
       SC.treeTags = tags; }
+    if (M.id === 'beach' && hutOpen(S)) props.push({ img: 'props/b_hut.webp', x: HUT.x, y: HUT.y, w: HUT.w, sc: 3.4, ic: '🏖', lab: '🏖 海邊小屋・冰品' });
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, R.w, R.w, R.w, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }

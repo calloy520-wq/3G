@@ -33,7 +33,7 @@ function genBeachFinds(day: number, M: MapData): Record<number, string> {
   const out: Record<number, string> = {}, r = lcg(day * 4421 + 7); let n = 0;
   for (let i = 0; i < 300 && n < 10; i++) {
     const x = 2 + Math.floor(r() * (M.w - 4)), y = 9 + Math.floor(r() * 8), k = y * M.w + x;
-    if (M.tiles[k] !== 'a' || out[k] || M.deco?.[k] !== undefined) continue;
+    if (M.tiles[k] !== 'a' || out[k] || M.deco?.[k] !== undefined || (x >= 27 && x <= 29 && y >= 8 && y <= 10)) continue;   /* 夏天海邊小屋和門口（core/beachhut.ts 的 HUT） */
     const w = r(); out[k] = w < 0.42 ? 'shell' : w < 0.72 ? 'seaweed' : w < 0.98 ? 'starfish' : 'coral'; n++;
   }
   return out;

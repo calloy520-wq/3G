@@ -13,6 +13,7 @@ export const CROPS = {
   chili: { name: '辣椒', seed: 30, sell: 70, days: 5, seasons: [1] },
   rice: { name: '稻米', seed: 15, sell: 70, days: 6, seasons: [0, 1, 2, 3] },
   taro: { name: '芋頭', seed: 35, sell: 95, days: 5, seasons: [2] },
+  soybean: { name: '黃豆', seed: 30, sell: 70, days: 5, seasons: [1, 2] },   /* 12-19 海邊小屋：醬油、豆花、豆漿 */
   melon: { name: '金瓜', seed: 250, sell: 650, days: 8, seasons: [0, 1, 2] }
 } satisfies Record<string, CropDef>;
 

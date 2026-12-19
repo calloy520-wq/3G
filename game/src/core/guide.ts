@@ -5,6 +5,7 @@
 import { GOODS } from '../data/goods';
 import { westDay } from '../data/orchard';
 import { helpers } from './bonds';
+import { seasonOf } from './calendar';
 import { castOf, npc } from './people';
 import type { GameState } from './state';
 
@@ -30,6 +31,11 @@ export const GUIDES: Guide[] = [
     lines: (w) => [['narr', castOf(w).name + '一早就在田邊捲好袖子。'], [w, '田裡的事分我一點吧。在選單「家人與同伴」幫我排工作，要我顧店也行。']] },
   { key: 'venture', who: () => 'qianmom', when: (S) => met(S, 'qianmom'), used: (S) => !!S.venture || !!S.stock,
     lines: () => [['narr', '錢金鈴的轎子停在門口，她掀開簾子。'], ['qianmom', '手上有閒錢就交給我跑一趟商，保證不讓妳賠。想刺激一點，也能買鎮上鋪子的股份，有漲有跌。廣場北邊的黃金樓就是我的錢莊。']] },
+  /* 12-19 夏日海邊小屋：夏天白芷提醒硝石能製冰（穿越者自己想到要研發）；研發好的夏天，燕長纓來說小屋開了 */
+  { key: 'ice', who: () => 'doctor', when: (S) => seasonOf(S.day) === 1 && S.day >= 8 && met(S, 'doctor'), used: (S) => S.tech.includes('ice'),
+    lines: () => [['narr', '白芷提著藥箱經過，額頭上全是汗。'], ['doctor', '這幾天好多人中暑。藥櫃裡的硝石化進水裡，那盆水會變得冰涼……可惜也就涼一下。'], ['me', '（硝石製冰！回家到研究台試試「製冰法」，夏天就能在海邊開間小屋賣冰。）']] },
+  { key: 'hut', who: () => 'hongling', when: (S) => seasonOf(S.day) === 1 && S.tech.includes('ice') && met(S, 'hongling'),
+    lines: () => [['narr', '燕長纓曬得一身黑，從海邊那條路跑過來。'], ['hongling', '海邊妳那間小屋開了！玩水的人一直問冰什麼時候有。冰在小屋裡做，詳細的看海邊入口的牌子。']] },
   { key: 'relic', who: (S) => (met(S, 'black') ? 'black' : 'mayor'), when: (S) => hasRelic(S),
     lines: (w) => [['narr', '聽說妳在礦坑挖到了老東西，消息傳得比風還快。'], [w, '廣場東邊的古董攤當場收。自己開珍寶閣擺著賣得更貴，只是要慢慢等識貨的客人。']] }
 ];
