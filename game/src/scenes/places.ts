@@ -67,14 +67,28 @@ export function qrow(label: string | HTMLElement, sub: string, info: string, ...
 }
 /* 標題旁邊放問號 */
 export function qhead(title: string, info: string) { const [q, box] = qmark(info); return h('div', { class: 'qhead' }, h('h3', {}, title, ' ', q), box); }
-/* 點了才選數量：－／＋／最多，按「做 N 份」；有 show 就先跑一段製作畫面再回去 */
+/* 點了才選數量：滑桿拖、直接打數字、－／＋／最多（12-19 她要滑桿或直接輸入），按「做 N 份」；有 show 就先跑一段製作畫面再回去 */
 export interface MakeShow { ins: string[]; out: string; kind: 'cook' | 'craft'; }
 export function qtyPick(title: string, info: HTMLElement | string, max: number, make: (n: number) => string | void, back: () => void, show?: MakeShow) {
-  let n = 1;
-  const num = h('b', { class: 'qtyn' }, '1'), body = h('div', {}, typeof info === 'string' ? h('p', { class: 'pr' }, info) : info, h('p', { class: 'pr' }, '最多可以做 ' + max + ' 份'));
-  const set = (v: number) => { n = Math.max(1, Math.min(max, v)); num.textContent = String(n); const b = document.querySelector('#sheet .btns button') as HTMLElement | null; if (b) b.textContent = '做 ' + n + ' 份'; };
-  body.append(h('div', { class: 'qty' }, btn('－', () => set(n - 1)), num, btn('＋', () => set(n + 1)), btn('最多', () => set(max))));
+  let n = 1; max = Math.max(1, Math.floor(max));
+  const num = h('input', { class: 'qtyn', type: 'number', inputmode: 'numeric', min: '1', max: String(max), value: '1', 'aria-label': '數量' }) as HTMLInputElement;
+  const bar = h('input', { class: 'qtybar', type: 'range', min: '1', max: String(max), step: '1', value: '1', 'aria-label': '數量滑桿' }) as HTMLInputElement;
+  if (max <= 1) bar.disabled = true;
+  const body = h('div', {}, typeof info === 'string' ? h('p', { class: 'pr' }, info) : info, h('p', { class: 'pr' }, '最多可以做 ' + max + ' 份'));
+  const label = () => { const b = document.querySelector('#sheet .btns button') as HTMLElement | null; if (b) b.textContent = '做 ' + n + ' 份'; };
+  const set = (v: number, typing = false) => {
+    n = Math.max(1, Math.min(max, Math.round(v) || 1));
+    bar.value = String(n); if (!typing || num.value !== '') num.value = String(n);
+    label();
+  };
+  bar.oninput = () => set(+bar.value);
+  num.oninput = () => { if (num.value === '') return; set(+num.value, true); };   /* 打字途中清空先不跳回 1 */
+  num.onblur = () => set(+num.value || n);
+  num.onfocus = () => num.select();
+  num.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); (document.querySelector('#sheet .btns button') as HTMLElement | null)?.click(); } };
+  body.append(h('div', { class: 'qty' }, btn('－', () => set(n - 1)), num, btn('＋', () => set(n + 1)), btn('最多', () => set(max))), bar);
   sheet(title, body, [{ text: '做 1 份', cls: 'main', onClick: () => {
+    set(+num.value || n);
     const msg = make(n);
     if (show) { makeShow(title, show, msg || '', back); return false; }
     if (msg) toast(msg);

@@ -7,7 +7,8 @@ import { canMake, cook } from '../core/craft';
 import { banner, closeSheet } from '../ui/ui';
 import type { TownHost } from './town';
 import { h, toast } from '../ui/ui';
-import { btn, icon, live, qhead, type Host } from './places';
+import { btn, icon, live, qhead, qtyPick, type Host } from './places';
+import { timesCan } from '../core/workshop';
 
 export function hutPanel(g: Host) {
   const S = g.S;
@@ -30,8 +31,8 @@ export function hutPanel(g: Host) {
       for (const k of HUT_DISHES) {
         const r = HOME_DISHES[k], ok = canMake(S, r.need);
         body.append(h('div', { class: 'row3' + (ok ? '' : ' dim') }, h('span', {}, icon('h_' + k), ' ' + r.name, h('br'), h('small', {}, Object.keys(r.need).map((n) => itemName(n) + r.need[n] + '（' + (S.bag[n] || 0) + '）').join('、'))),
-          h('span', { class: 'row2' }, btn('做 1', () => { const n = cook(S, k, 1); toast(n ? '做好 1 份' + r.name : '材料不夠'); g.save(); redraw(); }, !ok),
-            btn('全做', () => { const n = cook(S, k, true); toast(n ? '做好 ' + n + ' 份' + r.name + '！' : '材料不夠'); g.save(); redraw(); }, !ok))));
+          h('span', { class: 'row2' }, btn('做幾份…', () => qtyPick('🍧 ' + r.name, h('div', {}, icon('h_' + k), h('p', { class: 'pr' }, '一次要：' + Object.keys(r.need).map((n) => itemName(n) + ' ' + r.need[n] + '（有 ' + (S.bag[n] || 0) + '）').join('、'))),
+            timesCan(S, r.need), (q) => { const n = cook(S, k, q); g.save(); return n ? '做好了 ' + n + ' 份' + r.name + '！' : '材料不夠'; }, () => hutPanel(g)), !ok))));
       }
     }
     const left = guestsLeft(S), all = guests(S);
