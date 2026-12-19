@@ -5,22 +5,22 @@ import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
 import { LOOKS, genderOf, heroOf, type LookId } from '../data/looks';
-import { DECOR } from '../data/nature';
+import { DECOR, SMITH_Q } from '../data/nature';
 import { HANDCRAFTS, HIVE_CRAFT, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOTS, VENTURE_MIN, VENTURE_ROUTES, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
-import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
+import { MARKET_RATE, MARKET_SEEDS, MELON_WINTER, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
 import { bagFor, buyLot, clearMisfit, extendShop, extRate, SHOP_EXT, lotRate, canMgr, canStock, fits, shelfPrice, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
-import { canMake } from '../core/craft';
+import { canMake, smithOpen } from '../core/craft';
 import { castOf, eventReady, eventWait, isOut, npc } from '../core/people';
 import { CAST, ta } from '../data/cast';
 import { freeMeal } from '../core/wed';
 import { buyRing } from '../core/bonds';
 import { RING_PRICE } from '../data/bonds';
-import { hallButton, sideSection, type SideHost } from './side';
+import { hallButton, sideSection, whereRow, type SideHost } from './side';
 import { HALL_NAME, coupleScene, hallLine, hallScene } from '../core/side';
 import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter';
 import { STOCKS, buyStock, dayChange, sellStock, spark, stockOf, stockOpen } from '../core/stock';
@@ -45,6 +45,7 @@ export interface TownHost extends Host {
   warp?(w: { to: string; x: number; y: number; name: string }): void;
   whereNow?(id: string): string;
   goToPerson?(id: string): void;
+  goBuilding?(id: string): void;
 }
 const nm = (id: string) => castOf(id).name;
 const need = (S: Host['S'], r: Record<string, number>) => Object.keys(r).map((k) => itemName(k) + ' ' + (S.bag[k] || 0) + '／' + r[k]).join('、');
@@ -117,19 +118,28 @@ export function c4Choose(g: TownHost) {   /* 她 12-19：不選人，固定燕�
 export function questBook(g: Host) {
   const S = g.S, body = h('div'), goal = storyGoal(S), list = ensureQuests(S), past = storyLogOf(S).slice().reverse();
   body.append(h('h3', {}, '📜 主線'), h('p', {}, goal || '目前沒有主線任務，好好過日子吧。'));
-  body.append(qhead('📋 今日委託', '到鎮長府交付，拿報酬＋聲望（目前聲望 ' + S.rep + '）。❗ 表示背簍裡已經夠了。'));
+  body.append(qhead('📋 今日委託', '到鎮長府交付（早上 6 點到半夜 12 點都開），拿報酬＋聲望（目前聲望 ' + S.rep + '）。只會要今天拿得到的東西。❗ 表示背簍裡已經夠了。'));
   for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
+  const tg = g as TownHost;
+  if (list.some((q) => !q.done && (S.bag[q.k] || 0) >= q.n) && tg.goBuilding) body.append(btn('✨ 傳送到鎮長府門口交委託', () => { closeSheet(); setTimeout(() => tg.goBuilding!('mayor'), 0); }));
+  /* 12-19 她：鐵匠鋪開爐前的三個委託也列進任務簿 */
+  if (!smithOpen(S) && isOut(S, 'smith')) {
+    const q = SMITH_Q[S.smithQ], it = q.mat || q.ore!, have = S.bag[it] || 0;
+    body.append(qhead('🔥 鐵匠鋪的委託（' + S.smithQ + '／' + SMITH_Q.length + '）', '三個都交了，鐵匠鋪才開爐（升級工具、收礦石）。'));
+    const t = (have >= q.n ? '❗ ' : '・') + castOf('smith').name + '要 ' + itemName(it) + ' ×' + q.n + '（有 ' + have + '）：交到鐵匠鋪';
+    body.append(whereRow(tg, 'smith', t) || h('p', { class: 'pr' }, t));
+  }
   /* 她 12-19：劇情種類多（心事、戀人、香凝閣…），任務簿統一列出現在能看哪段、還要等什麼 */
-  const seen = new Set<string>(), story: string[] = [];
+  const seen = new Set<string>(), story: [string, string][] = [];
   for (const c of CAST) {
     if (!npc(S, c.id).met || !isOut(S, c.id)) continue;
     const cs = coupleScene(S, c.id);
-    if (cs) { if (!seen.has(cs.title)) { seen.add(cs.title); story.push('💕 戀人劇情「' + cs.title + '」：找' + c.name + '聊天'); } continue; }
-    if (eventReady(S, c.id)) story.push('💭 ' + c.name + '有心事想說：現在去找' + ta(c.id) + '聊天');
-    else { const w = eventWait(S, c.id); if (w) story.push('💭 ' + c.name + '好像有話想說：' + w); }
+    if (cs) { if (!seen.has(cs.title)) { seen.add(cs.title); story.push(['💕 戀人劇情「' + cs.title + '」：找' + c.name + '聊天', c.id]); } continue; }
+    if (eventReady(S, c.id)) story.push(['💭 ' + c.name + '有心事想說：現在去找' + ta(c.id) + '聊天', c.id]);
+    else { const w = eventWait(S, c.id); if (w) story.push(['💭 ' + c.name + '好像有話想說：' + w, c.id]); }
   }
-  const hk = hallScene(S); if (hk) story.push('🪕 香凝閣「' + HALL_NAME[hk] + '」：到香凝閣看');
-  if (story.length) { body.append(qhead('📖 現在能看的劇情', '好感到了就會有；心事有時要等對的時候。角色之間的小劇情，進鎮時偶爾會碰到。')); for (const t of story) body.append(h('p', { class: 'pr' }, t)); }
+  const hk = hallScene(S); if (hk) story.push(['🪕 香凝閣「' + HALL_NAME[hk] + '」：到香凝閣看', '']);
+  if (story.length) { body.append(qhead('📖 現在能看的劇情', '好感到了就會有；心事有時要等對的時候。角色之間的小劇情，進鎮時偶爾會碰到。')); for (const [t, id] of story) body.append((id && whereRow(tg, id, t)) || h('p', { class: 'pr' }, t)); }
   sideSection(g as SideHost, body);
   if (past.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '走過的路（' + past.length + '）'), ...past.map((t) => h('p', { class: 'pr' }, '✔ ' + t))));
   sheet('📒 任務簿', body, [{ text: '關閉', cls: 'ghost' }]);
@@ -264,7 +274,7 @@ export function marketPanel(g: Host) {
     for (const k of can) body.append(row(h('span', {}, icon(k), itemName(k)), priceNote(S, k, marketPrice(S, k)),
       btn('全賣', () => { const got = marketSell(S, k); toast('賣了 ' + moneyText(got)); g.updateHud(); g.save(); redraw(); })));
     body.append(h('h3', {}, '今天的稀罕貨'));
-    marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×' + MARKET_SEEDS : '')), moneyText(p) + '・有 ' + (S.bag[k] || 0),
+    marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×' + MARKET_SEEDS : '')), moneyText(p) + (k === 'melon' ? '・冬天限定，一次市集最多 ' + MELON_WINTER[0] + ' 顆' : '') + '・有 ' + (S.bag[k] || 0),
       btn(marketSoldOut(S, k) ? '賣完了' : '買', () => { const e = marketBuy(S, i); if (e) toast(e); else { toast('買到' + itemName(k)); g.save(); } g.updateHud(); redraw(); }, S.money < p || marketSoldOut(S, k)))));
   });
 }
@@ -304,7 +314,7 @@ export function lot(g: Host, id: string) {
     const sh = S.shops[id], T = SHOP_TYPES[sh.type];
     const back = clearMisfit(S, id); if (back) { toast('有 ' + back + ' 件這家店不賣的東西，退回背簍了'); g.save(); }
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
-      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
+      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.cats.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.cats.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
     const full = stockCount(sh) >= shopCap(id, sh), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
     /* 她 12-17：上架要可以挑，一樣一樣選要放幾個 */
     body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id, sh)));
@@ -484,13 +494,19 @@ export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech') {
 }
 
 /* ---------- 擺設：店裡賣的、背簍收著的、布置模式 ---------- */
+/* 12-19 她：圖文要對得上 → 清單直接放擺設本身的圖（跟擺在地上的同一張），載不到才用表情符號 */
+function decorLabel(k: string, text: string) {
+  const im = h('img', { src: ASSET_BASE + 'decor/' + k + '.webp', alt: '' }) as HTMLImageElement;
+  im.onerror = () => im.replaceWith(h('span', { class: 'ic' }, DECOR[k].ic));
+  return h('span', {}, im, text);
+}
 export function decorRows(g: Host, where: string, body: HTMLElement, redraw: () => void) {
   const S = g.S, list = Object.keys(DECOR).filter((k) => DECOR[k].where === where);
   if (!list.length) return;
   body.append(h('h3', {}, where === 'seed' ? '花木' : '家具・擺設'), h('p', { class: 'pr how' }, '擺在家裡或院子（選單 →「布置」），每 10 點雅致，每天早上體力 +5。'));
   for (const k of list) {
     const D = DECOR[k];
-    body.append(row(D.ic + ' ' + D.name, moneyText(decorPrice(S, k)) + '・' + (D.place === 'in' ? '放屋裡' : D.place === 'out' ? '放院子' : '屋裡院子都行') + '・雅致 +' + D.elegance + (S.decorBag[k] ? '・收著 ' + S.decorBag[k] : ''),
+    body.append(row(decorLabel(k, D.name), moneyText(decorPrice(S, k)) + '・' + (D.place === 'in' ? '放屋裡' : D.place === 'out' ? '放院子' : '屋裡院子都行') + '・雅致 +' + D.elegance + (S.decorBag[k] ? '・收著 ' + S.decorBag[k] : ''),
       btn('買', () => { if (!buyDecor(S, k)) toast('錢不夠'); else toast('買了' + D.name + '，到家裡用「布置」擺上去'); g.updateHud(); g.save(); redraw(); })));
   }
 }
@@ -502,7 +518,7 @@ export function decorPanel(g: TownHost) {
   else if (!keys.length) body.append(h('p', { class: 'pr' }, '還沒有收著的擺設，先去買幾件吧。'));
   else for (const k of keys) {
     const D = DECOR[k], ok = D.place === 'any' || D.place === here;
-    body.append(row(D.ic + ' ' + D.name + ' ×' + decorHave(S, k), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜，派同伴「照顧動物」會每天幫妳收' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
+    body.append(row(decorLabel(k, D.name + ' ×' + decorHave(S, k)), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜，派同伴「照顧動物」會每天幫妳收' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
   }
   const btns = [...(here === 'in' ? [{ text: '搬家具', onClick: () => { g.startPlacing('__move'); } }] : []), ...(here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [])];
   sheet('🪴 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);

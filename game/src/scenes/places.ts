@@ -1,4 +1,5 @@
 import { buySapling, kegCap, seedSaplings } from '../core/orchard';
+import { CATS, catOf } from '../data/cats';
 import { FRUITS } from '../data/orchard';
 import { gx } from '../core/gender';
 import { isModernFood, makeMat, makeRecipe, timesCan } from '../core/workshop';
@@ -28,7 +29,7 @@ function shopsFor(S: GameState, k: string): string {
   if (GOODS[k]?.kind === 'relic') return '\n古物：鎮上廣場古董攤當場收；擺自己的珍寶閣賣得更貴但很慢';
   if (!Object.keys(S.shops).length || !GOODS[k]?.sell) return '';
   const t = (Object.keys(SHOP_TYPES) as ShopType[]).filter((x) => shopTakes(x, k)).map((x) => SHOP_TYPES[x].name);
-  return '\n自己的店：' + (t.length ? t.join('、') + '收' : '沒有店收（做東西的材料）');
+  return '\n自己的店：' + (t.length ? t.join('、') + '收' : '沒有店收（食材和材料放出貨箱，或賣給鎮上店家）');
 }
 
 /* 店家、家裡各種面板。Game 只要提供這幾樣 */
@@ -349,14 +350,10 @@ export function nest(g: Host) {
 
 /* ---------- 背簍（可以吃東西）、技能、工具 ---------- */
 /* 背簍：依種類分頁（只列有東西的種類），預設全部 */
+/* 12-19：分頁＝種子＋data/cats.ts 的 14 類，跟圖鑑、店鋪同一套 */
 const BAG_GROUP: [string, string, (k: string) => boolean][] = [
   ['seed', '🌱 種子', (k) => k.startsWith('seed_')],
-  ['food', '🍱 吃的', (k) => !!GOODS[k]?.stam],
-  ['crop', '🥬 作物', (k) => GOODS[k]?.kind === 'crop'],
-  ['fish', '🐟 魚', (k) => GOODS[k]?.kind === 'fish'],
-  ['animal', '🥚 蛋奶毛', (k) => GOODS[k]?.kind === 'animal'],
-  ['wild', '🍄 採集', (k) => ['forage', 'herb', 'bug', 'ore'].includes(GOODS[k]?.kind as string)],
-  ['craft', '🧺 手工・材料', () => true]
+  ...CATS.map(([c, name]) => [c, name, (k: string) => catOf(k) === c] as [string, string, (k: string) => boolean])
 ];
 const bagGroup = (k: string) => BAG_GROUP.find(([, , f]) => f(k))![0];
 let bagTab = 'all';

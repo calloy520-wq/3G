@@ -204,9 +204,9 @@ export const GATHER: Record<string, GatherDef> = {
   pool: { name: '潮池', ic: '🦀', tool: 'net', toolName: '捕蟲網', times: 2, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'crab', alt: 'shrimp', n: [ 1, 1 ], img: 'b_pool' },
   palm: { name: '椰子樹', ic: '🥥', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'coconut', n: [ 1, 2 ], img: 'b_palm', sc: 1.8 },
   pan: { name: '曬鹽池', ic: '🧂', times: 99, cost: 0, seasons: [ 0, 1, 2, 3 ], give: 'salt', n: [ 0, 0 ], img: 'b_pan' },
-  /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水（12-19 她嫌太少：2～3 → 8～12）、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳 */
+  /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水（12-19 她嫌太少：2～3 → 8～12）、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳（12-19 她嫌太少：1～2 → 4～6） */
   spring: { name: '山泉石盆', ic: '💧', times: 1, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'spring_water', n: [ 8, 12 ], bonus: [ 'crystal', 0.08 ], sc: 1.5 },
-  stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 1, 2 ], sc: 1.5 },
+  stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 4, 6 ], sc: 1.5 },
   wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'flower', n: [ 1, 2 ], by: { 2: { give: 'chrysanth', n: [ 1, 2 ] } } },   /* 12-19 秋天開野菊 */
   /* 12-19 四季變化：秋天桂花樹、冬天梅樹（後山新點，放在隨機樹之後，舊地圖的樹不會移動） */
   osmanthus: { name: '桂花樹', ic: '🌼', times: 1, cost: 1, seasons: [ 2 ], give: 'osmanthus', n: [ 2, 3 ], sc: 2 },
@@ -234,7 +234,7 @@ export const SMITH_Q: { mat?: string; ore?: string; n: number; ask: string; done
 export interface HouseDef { name: string; w: number; h: number; door: number; wood?: number; stone?: number; money?: number; ore?: string; oreN?: number; desc: string; }
 export const HOUSES: Record<number, HouseDef> = {
   '1': { name: '小木屋', w: 3, h: 3, door: 3, desc: '遮風避雨的單間小屋。' },
-  '2': { name: '加蓋小屋', w: 4, h: 3, door: 4, wood: 15, stone: 20, money: 800, desc: '右邊加蓋一間、門口多了小門廊，屋內變大，多一個儲物箱。' },
+  '2': { name: '加蓋小屋', w: 4, h: 3, door: 4, wood: 15, stone: 20, money: 800, desc: '右邊加蓋一間、門口多了小門廊，屋內變大，多開一扇窗。' },
   '3': { name: '雙翼小屋', w: 5, h: 3, door: 4, wood: 30, stone: 50, money: 8000, desc: '左右各加蓋一間，還開了閣樓窗，屋內寬敞很多。體力上限 +10。' },
   '4': { name: '兩層小樓', w: 6, h: 4, door: 5, wood: 50, stone: 80, money: 30000, ore: 'ore_iron', oreN: 5, desc: '中間蓋上二樓、多了小陽台，佔地更大。體力上限再 +10、聲望 +5。' },
   '5': { name: '花園小宅', w: 7, h: 4, door: 5, wood: 80, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '加了小圓塔和玻璃花房，桃源鎮最漂亮的房子。體力上限再 +10、聲望 +10、人口 +50。' }
@@ -248,17 +248,17 @@ export const DECOR: Record<string, DecorDef> = {
   shelf: { name: '竹簡書架', price: 900, ic: '📚', where: 'carpenter', place: 'in', elegance: 4 },
   guqin: { name: '古琴', price: 2500, ic: '🎵', where: 'carpenter', place: 'in', elegance: 8 },
   lamp: { name: '紙燈籠', price: 400, ic: '🏮', where: 'carpenter', place: 'any', elegance: 2 },
-  incense: { name: '青銅香爐', price: 1500, ic: '🔥', where: 'carpenter', place: 'in', elegance: 6 },
-  rug: { name: '團花地毯', price: 800, ic: '🟥', where: 'carpenter', place: 'in', elegance: 3, flat: true },
-  stonelamp: { name: '石燈籠', price: 700, ic: '🗿', where: 'carpenter', place: 'out', elegance: 3 },
+  incense: { name: '青銅香爐', price: 1500, ic: '🏺', where: 'carpenter', place: 'in', elegance: 6 },
+  rug: { name: '團花地毯', price: 800, ic: '🧶', where: 'carpenter', place: 'in', elegance: 3, flat: true },
+  stonelamp: { name: '石燈籠', price: 700, ic: '🏮', where: 'carpenter', place: 'out', elegance: 3 },
   peach: { name: '桃花樹', price: 1000, ic: '🌸', where: 'seed', place: 'out', elegance: 5 },
   pond: { name: '錦鯉池', price: 3000, ic: '🐟', where: 'carpenter', place: 'out', elegance: 8, flat: true },
-  swing: { name: '庭院鞦韆', price: 1800, ic: '🎠', where: 'carpenter', place: 'out', elegance: 6 },
-  bench: { name: '石桌石凳', price: 1200, ic: '🪨', where: 'carpenter', place: 'out', elegance: 4 },
+  swing: { name: '庭院鞦韆', price: 1800, ic: '🪵', where: 'carpenter', place: 'out', elegance: 6 },
+  bench: { name: '石桌石凳', price: 1200, ic: '🍵', where: 'carpenter', place: 'out', elegance: 4 },
   /* 蜂箱（12-18 她要變擺設、自己擺、沒有上限）：在牧歌商行買蜜蜂，擺在農場哪裡都行，擺好才會釀蜜；不在店裡的擺設清單賣 */
   beehive: { name: '蜂箱', price: 0, ic: '🐝', where: '', place: 'out', elegance: 0 },
   /* 12-19 四季標本全部集齊的獎品（不在店裡賣） */
-  specframe: { name: '四季標本框', price: 0, ic: '🖼', where: '', place: 'in', elegance: 6 }
+  specframe: { name: '四季標本框', price: 0, ic: '🍁', where: '', place: 'in', elegance: 6 }
 };
 
 /* 12-19 四季標本（圖鑑新類）：後山地上每天冒出 3 樣這季的標本，走過去撿。w＝權重；snow＝下雪天才有 */

@@ -9,6 +9,7 @@ import type { GameState } from './state';
 import type { StoryEv } from './story';
 import { addRep } from './town';
 import { isRipe } from './farm';
+import { seasonNote } from './avail';
 
 interface Need { items: [string, number][]; money?: number; mine?: number; rep?: number; aff?: [string, number]; }
 interface Chap { key: string; title: string; need: (S: GameState) => Need; goal: string; reward: (S: GameState) => string; wait: number; }
@@ -45,7 +46,7 @@ export function p2Goal(S: GameState): string {
 }
 export function needText(S: GameState): string {
   const c = p2Chap(S); if (!c) return ''; const N = c.need(S), out: string[] = [];
-  for (const [k, n] of N.items) out.push(name(k) + ' ' + Math.min(n, have(S, k)) + '／' + n);
+  for (const [k, n] of N.items) { const sn = have(S, k) >= n ? '' : seasonNote(S, k, name(k), n); out.push(name(k) + ' ' + Math.min(n, have(S, k)) + '／' + n + (sn ? '（⏳ ' + sn + '）' : '')); }
   if (N.money) out.push('錢 ' + moneyText(Math.min(S.money, N.money)) + '／' + moneyText(N.money));
   if (N.mine) out.push('礦坑最深 ' + Math.min(N.mine, S.mine?.best || 0) + '／' + N.mine + ' 層');
   if (N.rep) out.push('聲望 ' + Math.min(N.rep, Math.round(S.rep || 0)) + '／' + N.rep);

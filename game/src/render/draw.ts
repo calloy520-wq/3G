@@ -382,6 +382,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (P.bath) drawLine(ctx, P.line, cx, cx, by - TS * 1.2 - 30);
     else drawLine(ctx, P.line, cx + (P.lineSide || 0) * TS * 0.35, cx, by - TS * 1.7 - (P.say === '💕' ? 62 : 40));
   }
+  for (const f of SC.folk || []) if (f.say) { const cx = f.x * TS + TS / 2; drawLine(ctx, gx(f.say), cx, cx, f.y * TS + TS - 2 - TS * 1.6 - 30); }   /* 路人講的那一句 */
   boards.forEach((f) => f());
   if (SC.bobber && M.id === 'hill' && lakeFrozen(S.day, SC.bobber.y)) { const bx = SC.bobber.x * TS + TS / 2, by = SC.bobber.y * TS + TS / 2 + 4; ctx.fillStyle = '#f4fafd'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#2d5a70'; ctx.beginPath(); ctx.ellipse(bx, by, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); }   /* 12-19 冰釣：鑿開的冰洞 */
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
@@ -428,11 +429,13 @@ function cliff(ctx: Ctx, M: MapData, x: number, y: number) {
 }
 function vein(ctx: Ctx, x: number, y: number, left: number, now: number) {
   const px = x * TS, py = y * TS;
+  if (left <= 0) ctx.globalAlpha = 0.4;   /* 12-19 她：挖空的礦脈要變淡（跟採完的採集點一樣） */
   if (!prop(ctx, 'props/h_vein.webp', px, py, 1.25) && !prop(ctx, 'props/rock.webp', px, py, 1.15)) { ctx.fillStyle = '#7d7a72'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 22, 16, 0, 0, 7); ctx.fill(); }
   for (let i = 0; i < left; i++) { ctx.fillStyle = 'rgba(255,230,140,' + (0.55 + Math.sin(now * 2 + i * 2.1 + x) * 0.35) + ')'; ctx.beginPath(); ctx.arc(px + 14 + i * 10, py + 22 + (i % 2) * 6, 2.5, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
 }
 /* 屋內 */
-const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', J: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
+const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_wardrobe', T: 'i_table', J: 'i_workbench', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
 function penSign(ctx: Ctx, p: { x0: number; x1: number; label: string; off?: boolean }) {
   const cx = (p.x0 + p.x1 + 1) / 2 * TS, cy = TS * 0.55;
   ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
@@ -472,7 +475,7 @@ function ghostPiece(ctx: Ctx, G: NonNullable<Scene['ghost']>, SC: Scene, now: nu
 }
 function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
   const px = f.x * TS, py = f.y * TS, bw = f.w * TS, bh = f.h * TS, im = img('props/' + (f.t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[f.t]) + '.webp');
-  const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : 0.4, pad = f.t === 'T' ? 2 : 6;
+  const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : f.t === 'C' ? 0.9 : f.t === 'J' ? 0.5 : 0.4,   /* 12-19 衣櫃（高）、工作台換成自己的圖 */ pad = f.t === 'T' ? 2 : 6;
   const ww = bw + pad * 2, hh = bh + TS * up;
   if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 4, py + 4, bw - 8, bh - 8); return; }
   const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
@@ -627,6 +630,14 @@ function drawFolk(ctx: Ctx, f: Folk, now: number) {
   const step = f.moving ? Math.sin(ph) : 0, bob = f.moving ? -Math.abs(Math.sin(ph)) * 2 : 0;
   ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(cx, by, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save(); ctx.translate(cx, by + bob); if (f.flip) ctx.scale(-1, 1);
+  const pic = f.img ? img(f.img) : null;
+  if (pic && pic.naturalHeight) {
+    /* 圖是 300 高的標準，照比例縮到比角色小一點；走路時左右輕輕晃 */
+    const h = TS * 1.55 * pic.naturalHeight / 300, w = h * pic.naturalWidth / pic.naturalHeight;
+    ctx.rotate(step * 0.05); ctx.drawImage(pic, -w / 2, -h, w, h);
+    if (f.umbrella) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#6b4a2e'; ctx.beginPath(); ctx.moveTo(8, -h * 0.45); ctx.lineTo(4, -h - 6); ctx.stroke(); ctx.fillStyle = 'rgba(214,92,70,.92)'; ctx.beginPath(); ctx.moveTo(-26, -h - 2); ctx.quadraticCurveTo(4, -h - 30, 34, -h - 2); ctx.quadraticCurveTo(4, -h - 8, -26, -h - 2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(120,40,30,.6)'; ctx.stroke(); }
+    ctx.restore(); return;
+  }
   const ink = 'rgba(70,45,30,.55)'; ctx.lineWidth = 1.5; ctx.strokeStyle = ink; ctx.lineJoin = 'round';
   /* 背後的東西：柴、藥簍 */
   if (f.item === 'wood') { ctx.fillStyle = '#a0784e'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.roundRect(-16 + i * 3, -50 + i * 2, 6, 30, 2); ctx.fill(); ctx.stroke(); } ctx.strokeStyle = '#6b4a2e'; ctx.beginPath(); ctx.moveTo(-17, -38); ctx.lineTo(-5, -36); ctx.stroke(); ctx.strokeStyle = ink; }

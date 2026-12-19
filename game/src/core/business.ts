@@ -2,6 +2,7 @@ import { shopMult } from './wed';
 /* 自己開店：買鋪面、選店種、定價、上架，早上自動結算；同伴可以當掌櫃 */
 import { CROPS, isCrop } from '../data/crops';
 import { GOODS } from '../data/goods';
+import { catOf } from '../data/cats';
 import { LOT_FIT, LOTS, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, type PriceLine, type ShopType } from '../data/town';
 import { seasonOf } from './calendar';
 import { npc } from './people';
@@ -45,7 +46,7 @@ export function freshRate(S: GameState, k: string): number { return isCrop(k) &&
 export function shopTakes(type: ShopType, k: string): boolean {
   const T = SHOP_TYPES[type], g = GOODS[k];
   if (!g || T.not?.includes(k)) return false;
-  return T.kinds.includes(g.kind) || !!T.items?.includes(k);
+  return T.cats.includes(catOf(k)) || !!T.items?.includes(k);
 }
 export const fits = (sh: PlayerShop, k: string) => shopTakes(sh.type, k);
 

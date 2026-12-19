@@ -6,6 +6,7 @@ import { ANIMALS, BUGS_BY_SEASON, FISH, GATHER } from '../data/nature';
 import { HAGGLE_MOVES, HAGGLE_NO, HAGGLE_OK } from '../data/recipes';
 import { DEEDS, deedBaseRent, DICE_BETS, LOAN_DAYS, MEAT_STALL, VENTURE_MIN, VENTURE_OPTS, VENTURE_ROUTES, VENTURE_TALES, type VentureTier, QUEST_WHO, RUMORS, type LotDef } from '../data/town';
 import { seasonOf } from './calendar';
+import { questable } from './avail';
 import { maxEnergy } from './farm';
 import { npc, addAff } from './people';
 import { hash } from './rng';
@@ -35,7 +36,7 @@ export function questPool(S: GameState): string[] {
   if (S.beach) pool.push('shell', 'seaweed', 'fish_croaker');
   if (s === 2) pool.push('pear');
   for (const k of Object.keys(S.stats)) if (k.startsWith('made_k_') && GOODS[k.slice(5)]) pool.push(k.slice(5));
-  return pool.filter((k) => GOODS[k]);
+  return pool.filter((k) => GOODS[k] && questable(S, k));   /* 12-19 玩家回報：只出今天真的拿得到的（不當季、剛換季還長不熟的作物不出） */
 }
 export function ensureQuests(S: GameState): Quest[] {
   if (S.quests && S.quests.day === S.day) return S.quests.list;

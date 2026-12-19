@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { catOf } from '../src/data/cats';
 import { shopTakes } from '../src/core/business';
 import { GOODS } from '../src/data/goods';
 import { SHOP_TYPES, type ShopType } from '../src/data/town';
@@ -14,21 +15,21 @@ describe('自己開的店只收對應的貨', () => {
     for (const k of ['k_jade', 'k_hairpin', 'k_teapot', 'coral', 'ore_copper', 'k_chime']) expect(shopTakes('curio', k), k).toBe(true);
     for (const k of ['wool', 'cloth', 'k_quilt', 'flour', 'egg', 'cabbage']) expect(shopTakes('curio', k), k).toBe(false);
   });
-  it('茶鋪只賣茶飲、酒和泡茶的材料；食材歸小吃攤（12-19 她定）', () => {
-    for (const k of ['m_milktea', 'h_htea', 'h_springtea', 'h_mulled', 'wine_red', 'tea', 'honey', 'milk', 'spring_water', 'flower']) expect(shopTakes('tea', k), k).toBe(true);
-    for (const k of ['egg', 'meat_pork', 'cabbage', 'flour', 'truffle', 'chestnut', 'salt', 'h_greens', 'wool', 'cotton', 'k_jade', 'bamboo', 'wood']) expect(shopTakes('tea', k), k).toBe(false);
-    for (const k of ['egg', 'meat_pork', 'cabbage', 'flour', 'truffle', 'chestnut', 'salt', 'pepper', 'h_greens']) expect(shopTakes('snack', k), k).toBe(true);
-    for (const k of ['wool', 'cotton', 'tea', 'milk', 'bamboo', 'h_htea', 'h_mulled']) expect(shopTakes('snack', k), k).toBe(false);
-    expect(shopTakes('curio', 'dragon_scale')).toBe(true);
-  });
-  it('每樣手工品都至少有一家自己的店收，蠶絲有地方放', () => {
+  it('料理和材料分開（12-19 她選）：小吃攤只賣料理、茶鋪只賣飲品，生食材自己的店都不收', () => {
     const types = Object.keys(SHOP_TYPES) as ShopType[];
-    for (const k of Object.keys(GOODS)) if (GOODS[k].kind === 'craft') expect(types.some((t) => shopTakes(t, k)), k).toBe(true);
+    for (const k of ['m_milktea', 'h_htea', 'h_springtea', 'h_mulled', 'wine_red']) expect(shopTakes('tea', k), k).toBe(true);
+    for (const k of ['h_greens', 'h_fegg', 'm_popcorn']) expect(shopTakes('snack', k), k).toBe(true);
+    for (const k of ['egg', 'meat_pork', 'cabbage', 'flour', 'truffle', 'chestnut', 'salt', 'pepper', 'tea', 'honey', 'milk', 'spring_water', 'pear', 'bamboo', 'wood']) expect(types.some((t) => shopTakes(t, k)), k).toBe(false);
+    expect(shopTakes('snack', 'h_htea')).toBe(false); expect(shopTakes('curio', 'dragon_scale')).toBe(true);
+  });
+  it('手工藝品、布料都有自己的店收，蠶絲有地方放', () => {
+    const types = Object.keys(SHOP_TYPES) as ShopType[];
+    for (const k of Object.keys(GOODS)) if (['craft', 'cloth'].includes(catOf(k))) expect(types.some((t) => shopTakes(t, k)), k).toBe(true);
     expect(shopTakes('cloth', 'silk')).toBe(true);
   });
-  it('原本能在自己店賣的種類都還有地方賣（除了被移走的布莊雜貨，茶鋪或珍寶閣接手）', () => {
+  it('成品和山野收穫都還有地方賣', () => {
     const types = Object.keys(SHOP_TYPES) as ShopType[];
-    for (const k of Object.keys(GOODS)) if (['crop', 'animal', 'fish', 'ore', 'bug', 'herb', 'craft', 'dish', 'drink'].includes(GOODS[k].kind)) expect(types.some((t) => shopTakes(t, k)), k).toBe(true);
+    for (const k of Object.keys(GOODS)) if (['fish', 'ore', 'bug', 'herb', 'dish', 'drink'].includes(catOf(k))) expect(types.some((t) => shopTakes(t, k)), k).toBe(true);
     expect(BUYERS.ranch).toContain('craft');
   });
 });

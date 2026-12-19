@@ -73,7 +73,7 @@ describe('四季標本', () => {
     const ks = Object.keys(W.finds).map(Number); expect(ks.length).toBe(3);
     for (const k of ks) { expect(M.tiles[k]).toBe('g'); expect(seasonOf(S.day)).toBe(2); expect(specOf(2)).toContain(W.finds[k]); }
     const got = W.finds[ks[0]]; expect(pickFind(S, M, ks[0])).toContain('標本'); expect(S.bag[got]).toBe(1);
-    expect(SHOP_TYPES.curio.kinds).toContain('specimen');
+    expect(SHOP_TYPES.curio.cats).toContain('specimen');
   });
   it('集滿一季給 2 貫＋聲望；四季全齊送標本框；只給一次', () => {
     const S = newGame('a', 'player', 1); S.dex = {};

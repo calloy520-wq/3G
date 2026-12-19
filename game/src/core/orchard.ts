@@ -41,12 +41,13 @@ export function offBoost(S: GameState, t: Tree, k: number): string {
   if (skillLv(S, 'farm') >= 9) return '種田 9 級';
   return '';
 }
-/* 施果樹肥：長大、不當季、還沒有其他加成的樹才需要；回傳錯誤訊息 */
-export function needFert(S: GameState, t: Tree, k: number) { return treeGrown(t) && !inSeason(t, S.day) && !offBoost(S, t, k); }
+/* 施果樹肥（12-19 她嫌沒用 → 加強）：長大的樹都能施，一包管一季；那一季不當季也每天結，而且每天多結 1 顆（跟溫室、蜂箱、種田 9 級都能疊） */
+export const fedNow = (S: GameState, t: Tree) => t.fed === seasonNo(S.day);
+export function needFert(S: GameState, t: Tree, _k: number) { return treeGrown(t) && !fedNow(S, t); }
 export function fertTree(S: GameState, k: number): string | null {
   const t = treeAt(S, k); if (!t) return '這裡沒有樹';
   if ((S.bag.fert_tree || 0) < 1) return '背簍裡沒有果樹肥（合成書用草料做）';
-  if (!needFert(S, t, k)) return '這棵樹現在不用施肥';
+  if (!needFert(S, t, k)) return treeGrown(t) ? '這一季已經施過肥了' : '樹還沒長大，長大再施肥';
   addItem(S, 'fert_tree', -1); t.fed = seasonNo(S.day); return null;
 }
 /* 整片果園需要的樹一起施（肥料夠幾棵施幾棵） */
@@ -100,7 +101,7 @@ export function treeText(S: GameState, t: Tree, k: number): string {
   if (!treeGrown(t)) return F.tree + '（還要 ' + (TREE_DAYS - t.age) + ' 天長大）';
   if (t.fruit) return F.tree + '：掛著 ' + t.fruit + ' 顆' + F.name;
   const why = inSeason(t, S.day) ? '' : offBoost(S, t, k);
-  return F.tree + '：' + (inSeason(t, S.day) ? (beeNear(S, k) ? '正當季，旁邊有蜂箱授粉，每天結兩顆' : '正當季，每天結一顆') : why ? '不是當季，靠' + why + '照樣每天結一顆' : '不是當季，兩天結一顆（' + F.seasons.map((s) => '春夏秋冬'[s]).join('、') + '天每天結）');
+  return F.tree + '：' + (fedNow(S, t) ? '🌿 這一季施過肥，每天多結一顆。' : '') + (inSeason(t, S.day) ? (beeNear(S, k) ? '正當季，旁邊有蜂箱授粉，每天結兩顆' : '正當季，每天結一顆') : why ? '不是當季，靠' + why + '照樣每天結一顆' : '不是當季，兩天結一顆（' + F.seasons.map((s) => '春夏秋冬'[s]).join('、') + '天每天結）');
 }
 
 /* 地圖上果樹腳下的小牌（她 12-18：果樹旁邊要有提示）：沒果子時才顯示 */
@@ -123,7 +124,7 @@ export function orchardMorning(S: GameState): string[] {
       if (!was && treeGrown(t)) grew++;
       if (!treeGrown(t)) continue;
       const on = inSeason(t, S.day);
-      if (on || offBoost(S, t, +k) || S.day % 2 === 0) t.fruit = Math.min(fruitMax(S), t.fruit + (on && beeNear(S, +k) ? 2 : 1));
+      if (on || offBoost(S, t, +k) || S.day % 2 === 0) t.fruit = Math.min(fruitMax(S), t.fruit + (on && beeNear(S, +k) ? 2 : 1) + (fedNow(S, t) ? 1 : 0));
       if (t.fruit) ripe++;
     }
     if (grew) out.push('🌳 果園有 ' + grew + ' 棵樹長大了。');

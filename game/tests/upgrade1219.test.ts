@@ -46,7 +46,7 @@ describe('鋪面擴建', () => {
     expect(extendShop(S, id)).toBeNull(); expect(shopCap(id, S.shops[id])).toBe(Math.round(base * 1.5)); expect(extRate(S.shops[id])).toBeCloseTo(1.1);
     expect(extendShop(S, id)).toBeNull(); expect(shopCap(id, S.shops[id])).toBe(base * 2); expect(extRate(S.shops[id])).toBeCloseTo(1.2);
     expect(extendShop(S, id)).toMatch(/最大/);
-    S.bag.cabbage = 9999; expect(stockItem(S, id, 'cabbage', 9999)).toBe(base * 2);
+    S.bag.h_greens = 9999; expect(stockItem(S, id, 'h_greens', 9999)).toBe(base * 2);
   });
   it('材料不夠不能擴建、不扣東西', () => {
     const S = newGame('測試', 'player', 1); const id = Object.keys(LOTS)[0];

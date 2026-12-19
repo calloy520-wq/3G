@@ -127,7 +127,7 @@ describe('第四段：借錢、地契、開店', () => {
     expect(notes[0]).toContain('賣出'); expect(S.money).toBeGreaterThan(m); expect(S.shops.lotA.last!.sold).toBeGreaterThan(0);
     expect(setType(S, 'lotA', 'tea')).toBe(S.shops.lotA.stock.h_fegg ? 0 : 0);
     unstockShop(S, 'lotA'); expect(Object.keys(S.shops.lotA.stock).length).toBe(0);
-    expect(SHOP_TYPES.snack.kinds).toContain('crop');
+    expect(SHOP_TYPES.snack.cats).toEqual(['dish']);
   });
 });
 

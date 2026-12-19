@@ -58,12 +58,12 @@ describe('果園', () => {
     S.bag.sap_apple = 1; plantTree(S, k, 'apple'); const t = treeAt(S, k)!; t.age = 10; S.day = 95;   /* 冬天，蘋果不當季 */
     const grow = (n: number) => { t.fruit = 0; let got = 0; for (let i = 0; i < n; i++) { nextDay(S, false); got += harvestTree(S, k); } return got; };
     expect(offBoost(S, t, k)).toBe(''); expect(grow(4)).toBe(2);
-    /* 果樹肥：合成書草料 5 做一包，施了這一季每天結，換季就沒了 */
+    /* 果樹肥：合成書草料 5 做一包，施了這一季每天結、每天多一顆，換季就沒了 */
     expect(MAT_CRAFTS.fert_tree.need).toEqual({ grass: 5 });
     S.bag.grass = 10; expect(makeMat(S, 'fert_tree', true)).toBe(2); expect(S.bag.fert_tree).toBe(2);
     expect(fertTree(S, k)).toBeNull(); expect(S.bag.fert_tree).toBe(1); expect(offBoost(S, t, k)).toBe('果樹肥');
     expect(fertTree(S, k)).toBeTruthy();   /* 已經施過，不浪費 */
-    expect(grow(4)).toBe(4);
+    expect(grow(4)).toBe(8);   /* 12-19 加強：施肥的樹每天多結一顆 */
     S.day = 120; nextDay(S, false); expect(offBoost(S, t, k)).toBe('');   /* 春天 121：上一季的肥沒了 */
     S.day = 155; expect(fertAll(S)).toBe(1); expect(S.bag.fert_tree || 0).toBe(0);
     t.fed = undefined;

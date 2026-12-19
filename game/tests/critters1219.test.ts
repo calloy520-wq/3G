@@ -76,10 +76,12 @@ describe('12-19 趕海：退潮翻礁石', () => {
   });
 });
 import { shopTakes } from '../src/core/business';
+import { catOf } from '../src/data/cats';
 describe('12-19 新東西歸哪家店', () => {
-  it('兔毛跟羊毛一樣歸布莊；鵝蛋鴿蛋、紫菜歸小吃攤；珍珠歸珍寶閣；新魚歸魚鋪', () => {
+  it('兔毛跟羊毛一樣歸布莊；鵝蛋鴿蛋、紫菜是生食材（自己的店不收）；珍珠歸珍寶閣；新魚歸魚鋪', () => {
     expect(shopTakes('cloth', 'rabbit_fur')).toBe(true); expect(shopTakes('snack', 'rabbit_fur')).toBe(false);
-    for (const k of ['goose_egg', 'pigeon_egg', 'laver']) expect(shopTakes('snack', k), k).toBe(true);
+    for (const k of ['goose_egg', 'pigeon_egg', 'laver']) expect(shopTakes('snack', k), k).toBe(false);
+    expect(catOf('laver')).toBe('food'); expect(catOf('pearl')).toBe('treasure'); expect(catOf('goose_egg')).toBe('animal');
     expect(shopTakes('curio', 'pearl')).toBe(true);
     for (const k of ['jiukong', 'abalone', 'fish_oarfish']) expect(shopTakes('fish', k), k).toBe(true);
   });

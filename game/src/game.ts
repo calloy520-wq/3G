@@ -25,7 +25,7 @@ import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
 import { BARN_PENS, buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
-const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子', J: '工作台' };
+const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '衣櫃', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
 import { drawSky, drawWorld, shootStar, TS, type Actor, type Person, type Scene, type View } from './render/draw';
@@ -48,7 +48,7 @@ function cgMedia(still: string, video?: string): HTMLElement {
 import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
-import { folk, stepFolk } from './scenes/folk';
+import { folk, folkAt, holdFolk, stepFolk, talkFolk } from './scenes/folk';
 import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs, stepWild, wildAt, holdWild, heartWild, wildSprites } from './scenes/critters';
 import { touchWild } from './core/wildlife';
 import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
@@ -295,6 +295,8 @@ export class Game implements SideHost {
     if (hw) return handPanel(this, hw.id);
     const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
+    const fk = folkAt(M.id, x, y);   /* 路人街坊：走過去講一句 */
+    if (fk) { holdFolk(fk); return this.goTo({ x: Math.round(fk.x), y: Math.round(fk.y), mode: 'near', run: () => talkFolk(S, M.id, fk, S.x) }); }
     if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => festToday(this.S) ? openFestival(this) : T.marketPanel(this)));
     if (M.id === 'village' && this.westAt(x, y)) return this.goTo(adj(() => OR.westStall(this)));
     const pj = M.id === 'village' ? projectAt(S, x, y) : null;
@@ -509,7 +511,8 @@ export class Game implements SideHost {
   openBuilding(id: string) {
     if (id === 'home' || id === 'coop' || id === 'barn' || id === 'silkroom') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
     const owner = OWNER[id];
-    if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
+    /* 鎮長府有衙役顧著（12-19 玩家回報找不到人）：鎮長出門、成親回家、去田裡幫忙時，6～24 點照樣能交委託 */
+    if (owner && !this.here(owner) && !(id === 'mayor' && slotOf(this.S.minutes) && npc(this.S, owner).met)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
     if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
     if (id === 'gold') {   /* 12-19 黃金樓：錢金鈴的錢莊（跑商＋股票）；第五章查封到重新開張之間關著 */
       if (goldSealed(this.S)) return toast('黃金樓：大門貼著官府的封條' + (this.S.story.qianFell ? '，過幾天才會有消息' : '。聽說錢家兩人去了醉月酒館'));
@@ -553,6 +556,11 @@ export class Game implements SideHost {
     let best = '', bd = 1e9;
     for (const b of M.buildings) { const d = Math.hypot(b.front.x - sp.x, b.front.y - sp.y); if (d < bd) { bd = d; best = b.label; } }
     return '桃源鎮・' + (bd <= 4 ? best + '一帶' : '街上') + also;
+  }
+  /* 傳送到鎮上某間店門口（任務簿「傳送到鎮長府門口」） */
+  goBuilding(id: string) {
+    const b = this.maps.village?.buildings.find((x) => x.id === id); if (!b) return;
+    if (this.S.map === 'village') this.jumpTo('village', b.front.x, b.front.y); else this.warp({ to: 'village', x: b.front.x, y: b.front.y, name: '桃源鎮' });
   }
   /* 傳送到某人身邊（12-18 她要，放在關係面板和「家人與同伴」）：照畫面上真的會畫出來的位置找人，站到旁邊空格 */
   probing = false;
@@ -892,6 +900,7 @@ export class Game implements SideHost {
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
     ($('energy').firstElementChild as HTMLElement).style.width = Math.min(100, 100 * S.energy / S.maxEnergy) + '%';
+    $('enum').textContent = Math.floor(S.energy) + '／' + S.maxEnergy;   /* 體力數字跟在體力條旁邊 */
     $('money').textContent = moneyText(S.money);
     $('water').textContent = '💧' + S.water;
     /* 屋裡（她 12-17：找不到搬家具、衣櫃）：底下兩顆按鈕直接換成「搬家具」「衣櫃」 */
@@ -1415,6 +1424,6 @@ export class Game implements SideHost {
 export function warmImages(look: string) {
   for (const p of ['bld/home1.webp', 'bld/coop.webp', 'bld/barn.webp', 'props/pine.webp', 'props/willow.webp', 'props/pear.webp', 'props/well.webp', 'props/sign.webp',
     'props/weed.webp', 'props/stone.webp', 'props/rock.webp', 'props/stump.webp', 'props/branch2.webp', 'props/c_sprout.webp', 'props/c_young.webp',
-    'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
+    'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'props/i_wardrobe.webp', 'props/i_workbench.webp', 'animal/chicken.webp',
     'chibi/' + look + '/walk.webp', 'chibi/bath/' + look + '.webp', heroOf(look), ...['hoe', 'water'].filter((a) => POSES.has(look + '/' + a)).map((a) => 'chibi/' + look + '/' + a + '.webp')]) img(p);
 }
