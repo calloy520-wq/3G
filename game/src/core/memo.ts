@@ -1,4 +1,5 @@
 /* 日記（每天自動記一則）、圖鑑（拿過的東西）、角色間小劇情 */
+import { CATS, catItems, type Cat } from '../data/cats';
 import { DUO, type Duo } from '../data/duo';
 import { GOODS } from '../data/goods';
 import { CAST } from '../data/cast';
@@ -26,14 +27,15 @@ export function diaryWrite(S: GameState, passedOut: boolean) {
 }
 
 /* ---------- 圖鑑：背簍裡出現過的東西都記下來 ---------- */
-export const DEX_KINDS: [string, string][] = [['crop', '作物'], ['fish', '魚'], ['bug', '蟲'], ['forage', '山海採集'], ['herb', '草藥'], ['ore', '礦石'], ['relic', '古物'], ['animal', '蛋奶毛'], ['dish', '料理'], ['drink', '飲品'], ['craft', '手工藝']];
+/* 圖鑑分類＝data/cats.ts 的 14 類（材料不列） */
+export const DEX_KINDS: [string, string][] = CATS.filter(([c]) => c !== 'mat');
 export function dexScan(S: GameState): number {
   const D = (S.dex ||= {}); let n = 0;
   for (const k of Object.keys(S.bag)) if (S.bag[k] > 0 && GOODS[k] && !D[k]) { D[k] = 1; n++; }
   return n;
 }
 export const dexHas = (S: GameState, k: string) => !!S.dex?.[k];
-export const dexOf = (kind: string) => Object.keys(GOODS).filter((k) => GOODS[k].kind === kind && !k.startsWith('seed_'));
+export const dexOf = (kind: string) => catItems(kind as Cat);
 
 /* ---------- 角色間小劇情：進鎮上時偶爾碰到（一天最多一段） ---------- */
 export function duoToday(S: GameState): Duo | null {

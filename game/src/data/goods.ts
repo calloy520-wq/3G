@@ -523,6 +523,9 @@ export const EMOJI: Record<string, string> = {
 };
 /* 物品哪裡拿得到（圖鑑、說明用） */
 export const FROM: Record<string, string> = {
+  ore_copper: '農場、後山敲大石，礦坑挖礦（十字鎬）', ore_iron: '後山敲大石，礦坑 2 層以下', ore_jade: '礦坑深層，敲大石偶爾有',
+  meat_duck: '廣場肉攤買', meat_pork: '廣場肉攤買', meat_beef: '廣場肉攤買', meat_mutton: '廣場肉攤買', meat_chicken: '廣場肉攤買',
+  m_zongzi: '節慶：端午', m_mooncake: '節慶：中秋', f_tangyuan: '節慶：元宵', f_qiaoguo: '節慶：七夕', f_laba: '節慶：臘八', f_niangao: '節慶：除夕',
   wood: '撿樹枝、砍樹樁（斧頭）',
   stone: '撿小石頭、敲大石（十字鎬）',
   grass: '拔雜草、收稻子的稻草，也能在牧歌商行買',
