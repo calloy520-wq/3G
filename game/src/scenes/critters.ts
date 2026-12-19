@@ -18,6 +18,7 @@ const inPen = (M: MapData, a: Animal, x: number, y: number) => { const P = M.pen
 function floorTiles(M: MapData): [number, number][] { const out: [number, number][] = []; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (floorOf(M, at(M, x, y))) out.push([x, y]); return out; }
 function stillTile(S: GameState, a: Animal, M: MapData, floor: [number, number][]): [number, number] {
   const same = S.animals.filter((x) => x.kind === a.kind), i = Math.max(0, same.indexOf(a));
+  if (M.slots?.length) return M.slots[Math.min(M.slots.length - 1, i)];
   const f = floor.slice().sort(M.outdoor ? (p, q) => q[0] - p[0] || p[1] - q[1] : (p, q) => p[0] - q[0] || q[1] - p[1]);
   return f[Math.min(f.length - 1, M.outdoor ? i * 2 + 1 : i)] || f[0];
 }
