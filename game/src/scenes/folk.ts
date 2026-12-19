@@ -6,7 +6,7 @@ import { FOLK_EVE, FOLK_KIND, FOLK_MAP, FOLK_PROJECT, FOLK_RAIN, FOLK_SEASON, FO
 
 /* 路人街坊（12-19 她：「增加更多的路人居民？沒臉也可以」「海邊後山也要一些」）
    不能互動、不存檔、沒有臉，只在路上走來走去讓街上熱鬧。鎮上建設蓋越多人越多。
-   每張地圖最多 10 個，只在鎮上、海邊、後山出現。外觀是 assets/npc/folk/ 的圖（render/draw.ts drawFolk），圖沒載到才用程式畫。 */
+   每張地圖最多 5 個，只在鎮上、海邊、後山出現。外觀是 assets/npc/folk/ 的圖（render/draw.ts drawFolk），圖沒載到才用程式畫。 */
 export type FolkHat = 'straw' | 'scarf' | 'cap' | 'bun' | 'none';
 export type FolkItem = 'basket' | 'pole' | 'wood' | 'rod' | 'herb' | 'fan' | 'none';
 export interface FolkLook { img?: string; hat: FolkHat; item: FolkItem; robe: string; sash: string; hair: string; skin: string; }
@@ -32,10 +32,10 @@ const FLOOR: Record<string, string> = { village: 'pqb', beach: 'ap', hill: 'pg' 
 export function folkCount(S: GameState, mapId: string): number {
   if (!LOOKS[mapId]) return 0;
   const m = S.minutes % 1440, night = m >= 21 * 60 || m < 6 * 60, eve = m >= 19 * 60;
-  let n = mapId === 'village' ? 4 + projectsDone(S) : mapId === 'beach' ? (seasonOf(S.day) === 1 ? 5 : 3) : 3;
+  let n = mapId === 'village' ? 3 + Math.floor(projectsDone(S) / 3) : mapId === 'beach' ? (seasonOf(S.day) === 1 ? 4 : 3) : 3;   /* 12-19 她嫌太多滿地跑：每張 3～5 個 */
   if (weatherOf(S.day) !== 'sun') n = Math.ceil(n * 0.6);
   if (night) n = mapId === 'village' ? Math.min(2, n) : 0; else if (eve) n = Math.ceil(n * 0.6);
-  return Math.min(10, n);
+  return Math.min(5, n);
 }
 
 let W: Walker[] = [], onMap = '', seed = 1;
@@ -66,7 +66,7 @@ export function stepFolk(S: GameState, M: MapData, dt: number, walkable: (x: num
     if (f.hold > 0) { f.hold -= dt; f.moving = false; continue; }
     f.umbrella = rain && f.item !== 'pole' && f.item !== 'wood';
     const ddx = f.tx - f.x, ddy = f.ty - f.y, dist = Math.abs(ddx) + Math.abs(ddy);
-    if (dist > 0.02) { const sp = Math.min(dist, dt * 1.5); f.x += ddx / dist * sp; f.y += ddy / dist * sp; if (Math.abs(ddx) > 0.01) f.flip = ddx < 0; f.moving = true; continue; }
+    if (dist > 0.02) { const sp = Math.min(dist, dt * 0.9); f.x += ddx / dist * sp; f.y += ddy / dist * sp; if (Math.abs(ddx) > 0.01) f.flip = ddx < 0; f.moving = true; continue; }
     f.x = f.tx; f.y = f.ty; f.moving = false;
     if ((f.wait -= dt) > 0) continue;
     /* 盡量照原方向直走，路口才轉彎；偶爾停下來站一下 */
@@ -76,7 +76,7 @@ export function stepFolk(S: GameState, M: MapData, dt: number, walkable: (x: num
     const o = fwd && rnd() < 0.8 ? fwd : back.length ? pick(back) : opts.length ? pick(opts) : null;
     if (!o) { f.wait = 1; continue; }
     f.dx = o[0]; f.dy = o[1]; f.tx = cx + o[0]; f.ty = cy + o[1];
-    f.wait = rnd() < 0.06 ? 1.5 + rnd() * 3 : 0;
+    f.wait = rnd() < 0.25 ? 2 + rnd() * 4 : 0;   /* 慢慢逛，常常停下來 */
   }
 }
 export const folk = (mapId: string): Folk[] => (onMap === mapId ? W : []);

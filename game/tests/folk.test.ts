@@ -12,13 +12,13 @@ import { existsSync } from 'node:fs';
 /* 12-19 路人街坊：不能互動、不存檔；鎮上建設越多人越多，每張圖最多 10 個 */
 const sunny = (from: number) => { let d = from; while (weatherOf(d) !== 'sun') d++; return d; };
 describe('路人街坊', () => {
-  it('人數：鎮上 4 起跳、每項建設 +1、最多 10；海邊後山也有；農場沒有', () => {
+  it('人數：鎮上 3 起跳、每 3 項建設 +1、最多 5；海邊後山也有；農場沒有', () => {
     const S = newGame('小禾', 'player', 1); S.day = sunny(5); S.minutes = 10 * 60;
-    expect(folkCount(S, 'village')).toBe(4);
+    expect(folkCount(S, 'village')).toBe(3);
     for (const p of PROJECTS.slice(0, 3)) S.story['pj_' + p.k] = 1;
-    expect(folkCount(S, 'village')).toBe(7);
+    expect(folkCount(S, 'village')).toBe(4);
     for (const p of PROJECTS) S.story['pj_' + p.k] = 1;
-    expect(folkCount(S, 'village')).toBe(10);
+    expect(folkCount(S, 'village')).toBe(5);
     expect(folkCount(S, 'hill')).toBe(3);
     expect(folkCount(S, 'beach')).toBeGreaterThanOrEqual(3);
     expect(folkCount(S, 'farm')).toBe(0);
