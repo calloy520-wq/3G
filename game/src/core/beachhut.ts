@@ -1,6 +1,6 @@
 /* 夏日海邊小屋（12-19 她：「海邊有點空虛～夏天賣冰品？只有夏天才有的海邊小屋？」）
    研究台研發「製冰法」（白芷，硝石化水吸熱結冰＝穿越者的力量）後，每年夏天海邊會開一間小屋：
-   ① 🧊 製冰：一次 1 體力 → 冰塊 12，一天 3 次（12-19 她：產量要跟得上一天約 30 位客人）
+   ① 🧊 製冰：一次 1 體力 → 冰塊 30，一天 5 次（12-19 她：12 塊×3 次還是太少）
    ② 🍧 擺攤叫賣：冰品、海邊小吃賣給來玩水的人，價錢是收購價 ×1.5；晴天一天約 30 位客人，下雨天沒人來。
    每天的次數記在 S.beach（WildDay 選填欄位 ice、sold），舊存檔不用遷移。 */
 import { GOODS } from '../data/goods';
@@ -14,7 +14,7 @@ import { buildBeach } from '../world/wildMaps';
 import type { MapData } from '../world/types';
 
 export const HUT = { x: 27, y: 9, w: 3, h: 2 };   /* 海邊地圖：x27-29、y8-9 是小屋，門口在 y10 */
-export const ICE_TIMES = 3, ICE_N = 12, HUT_MULT = 1.5, HUT_GUESTS = 30;
+export const ICE_TIMES = 5, ICE_N = 30, HUT_MULT = 1.5, HUT_GUESTS = 30;
 /* 小屋收的東西：冰品、海邊小吃、涼飲 */
 export const HUT_MENU = ['h_honeyice', 'h_berryice', 'h_peachice', 'h_icecream', 'h_douhua', 'h_soymilk', 'h_okonomi', 'h_takoyaki', 'h_squid', 'h_shrimp', 'h_razorboil', 'h_razorchili', 'h_cocoshrimp', 'h_cococake', 'h_htea', 'h_springtea', 'm_milktea', 'm_popcorn', 'coconut'];
 
