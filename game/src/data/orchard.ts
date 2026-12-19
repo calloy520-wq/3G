@@ -1,13 +1,14 @@
 /* 12-18 她要：新開的果園（種葡萄等水果）、自己釀酒、外國旅商賣酒。
    果園開在農場過河往東南那片樹林（木匠鋪「開墾果園」），附一間酒窖。果樹不用澆水，長大後當季每天多結一顆，最多掛 3 顆，點樹收。 */
-export type FruitId = 'cherry' | 'peach' | 'grape' | 'apple' | 'orange';
+export type FruitId = 'cherry' | 'peach' | 'grape' | 'apple' | 'orange' | 'persimmon';
 export interface FruitDef { name: string; tree: string; seasons: number[]; sap: number; shop: 'seed' | 'west'; vine?: boolean; }
 export const FRUITS: Record<FruitId, FruitDef> = {
   cherry: { name: '櫻桃', tree: '櫻桃樹', seasons: [0], sap: 1200, shop: 'west' },
   peach: { name: '水蜜桃', tree: '桃樹', seasons: [1], sap: 1000, shop: 'seed' },
   grape: { name: '葡萄', tree: '葡萄架', seasons: [1, 2], sap: 1500, shop: 'west', vine: true },
   apple: { name: '蘋果', tree: '蘋果樹', seasons: [2], sap: 1200, shop: 'west' },
-  orange: { name: '柑橘', tree: '柑橘樹', seasons: [3], sap: 1200, shop: 'seed' }
+  orange: { name: '柑橘', tree: '柑橘樹', seasons: [3], sap: 1200, shop: 'seed' },
+  persimmon: { name: '柿子', tree: '柿子樹', seasons: [2], sap: 1200, shop: 'seed' }   /* 12-19 秋天的果樹 */
 };
 export const FRUIT_IDS = Object.keys(FRUITS) as FruitId[];
 export const TREE_DAYS = 10;   /* 種下去 10 天長大 */
@@ -38,6 +39,7 @@ export const WINES: Record<string, WineDef> = {
   wine_peach: { name: '蜜桃酒', from: 'peach', n: 4, days: 4 },
   wine_orange: { name: '柑橘酒', from: 'orange', n: 4, days: 4 },
   wine_pear: { name: '梨子酒', from: 'pear', n: 4, days: 4 },
+  wine_persimmon: { name: '柿子酒', from: 'persimmon', n: 4, days: 4 },
   wine_rice: { name: '米酒', from: 'rice', n: 4, days: 3 },
   wine_mead: { name: '蜂蜜酒', from: 'honey', n: 2, days: 5 }
 };

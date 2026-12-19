@@ -21,7 +21,9 @@ export const DEBRIS: Record<DebrisKind, { tool: ToolId | null; cost: number; dro
 
 export function addItem(S: GameState, k: string, n: number) { S.bag[k] = (S.bag[k] || 0) + n; if (S.bag[k] <= 0) delete S.bag[k]; else if (!k.startsWith('seed_')) (S.dex ||= {})[k] = 1; }
 export const isRipe = (p: { crop?: CropId; grown: number }) => !!p.crop && p.grown >= CROPS[p.crop].days;
-export const canPlantNow = (S: GameState, c: CropId) => (CROPS[c].seasons as number[]).includes(seasonOf(S.day));
+/* 12-19 研究台「暖房育苗法」（tech greenhouse）學會後，所有作物四季都能種 */
+export const anySeason = (S: GameState) => S.tech.includes('greenhouse');
+export const canPlantNow = (S: GameState, c: CropId) => anySeason(S) || (CROPS[c].seasons as number[]).includes(seasonOf(S.day));
 export const toolLv = (S: GameState, k: ToolId) => S.tools[k] || 0;
 export const canMax = (S: GameState) => CAN_MAX + 15 * (Math.max(1, toolLv(S, 'can')) - 1);
 export function maxEnergy(S: GameState): number {
@@ -121,7 +123,7 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
   if (!p.crop) {
     const c = S.seed;
     if (!S.bag['seed_' + c]) return { ok: false, msg: '沒有' + CROPS[c].name + '種子了，點下方 🌱 換一種' };
-    if (!canPlantNow(S, c)) return { ok: false, msg: seasonOf(S.day) === 3 ? '冬天地凍，' + CROPS[c].name + '種不活（青菜、蘿蔔、稻米、小麥、茶葉冬天也能種）' : CROPS[c].name + '這個季節種不活' };
+    if (!canPlantNow(S, c)) return { ok: false, msg: seasonOf(S.day) === 3 ? '冬天地凍，' + CROPS[c].name + '種不活（青菜、蘿蔔、稻米、小麥、茶葉、白菜冬天也能種；研究台學會「暖房育苗法」就四季都能種）' : CROPS[c].name + '這個季節種不活' };
     if (!spend(S, farmCost(S, 'seed'))) return { ok: false, msg: TIRED };
     addItem(S, 'seed_' + c, -1); p.crop = c; p.grown = 0;
     return { ok: true, tool: 'seed', banner: gainXp(S, 'farm', 1), msg: '種下' + CROPS[c].name + '，每天澆水，' + CROPS[c].days + ' 天後收成' };

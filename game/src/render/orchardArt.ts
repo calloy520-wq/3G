@@ -4,7 +4,7 @@ import type { Tree } from '../core/orchard';
 import { FRUITS, TREE_DAYS } from '../data/orchard';
 import { EMOJI } from '../data/goods';
 
-export const ORCHARD_IMGS = ['o_sapling', 'o_tree', 'o_tree_bare', 'o_vine', 'o_vine_bare', 'o_vine_fruit', 'o_cherry_fruit', 'o_peach_fruit', 'o_apple_fruit', 'o_orange_fruit'];
+export const ORCHARD_IMGS = ['o_sapling', 'o_tree', 'o_tree_bare', 'o_vine', 'o_vine_bare', 'o_vine_fruit', 'o_cherry_fruit', 'o_peach_fruit', 'o_apple_fruit', 'o_orange_fruit', 'o_persimmon_fruit'];
 export function orchardImg(t: Tree, day: number): string {
   if (t.age < TREE_DAYS) return 'o_sapling';
   const winter = seasonOf(day) === 3, vine = !!FRUITS[t.k].vine;
