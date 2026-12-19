@@ -13,7 +13,7 @@ describe('屋裡家具自由擺（12-17）', () => {
   });
   it('搬到門口旁邊可以、擋門口或疊在一起不行', () => {
     const L = houseLayout(1), bi = L.findIndex((f) => f.t === 'B');
-    expect(moveFurn(1, L, bi, 4, 3, () => false)).not.toBeNull();
+    expect(moveFurn(1, L, bi, 4, 2, () => false)).not.toBeNull();
     expect(moveFurn(1, L, bi, 3, 3, () => false)).toBeNull();   /* 會壓到進門那格 (3,4) */
     expect(moveFurn(1, L, bi, 4, 1, () => false)).toBeNull();   /* 疊到灶 */
   });

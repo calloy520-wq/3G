@@ -970,12 +970,12 @@ export class Game implements SideHost {
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, R.w, R.w, R.w, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
     for (const k of S.tech) { const p = TECH_PROPS[k]; if (p && p.map === M.id) props.push({ img: 'props/' + p.k + '.webp', x: p.x, y: p.y, sc: p.sc, w: p.w, ic: p.ic }); }
-    if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k] && d.k !== 'beehive') props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].flat ? 1.05 : 1.3, ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
+    if (M.id === 'house' || M.id === 'farm') for (const d of S.decor) if (d.m === M.id && DECOR[d.k] && d.k !== 'beehive') props.push({ img: 'decor/' + d.k + '.webp', x: d.x, y: d.y, sc: DECOR[d.k].sc ?? (DECOR[d.k].flat ? 1.05 : 1.3), ic: DECOR[d.k].ic, flat: DECOR[d.k].flat });
     SC.props = props; SC.dim = !!this.placing;
     const gh = this.ghost, pk = this.placing;
     if (pk && gh && gh.m === M.id && (M.id === 'house' || M.id === 'farm')) {
       if (pk === '__move') { const f = this.moving !== null ? (M.furn || [])[this.moving] : null; if (f) SC.ghost = { x: gh.x, y: gh.y, w: f.w, h: f.h, ok: !this.furnWhy(gh.x, gh.y), furn: { ...f, x: gh.x, y: gh.y } }; }
-      else if (pk !== '__pick' && DECOR[pk]) SC.ghost = { x: gh.x, y: gh.y, w: 1, h: 1, ok: !this.placeWhy(pk, gh.x, gh.y), img: 'decor/' + pk + '.webp', sc: DECOR[pk].flat ? 1.05 : 1.3, ic: DECOR[pk].ic };
+      else if (pk !== '__pick' && DECOR[pk]) SC.ghost = { x: gh.x, y: gh.y, w: 1, h: 1, ok: !this.placeWhy(pk, gh.x, gh.y), img: 'decor/' + pk + '.webp', sc: DECOR[pk].sc ?? (DECOR[pk].flat ? 1.05 : 1.3), ic: DECOR[pk].ic };
     }
     this.syncPlaceBar();
     return SC;
