@@ -382,6 +382,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (P.bath) drawLine(ctx, P.line, cx, cx, by - TS * 1.2 - 30);
     else drawLine(ctx, P.line, cx + (P.lineSide || 0) * TS * 0.35, cx, by - TS * 1.7 - (P.say === '💕' ? 62 : 40));
   }
+  for (const f of SC.folk || []) if (f.say) { const cx = f.x * TS + TS / 2; drawLine(ctx, gx(f.say), cx, cx, f.y * TS + TS - 2 - TS * 1.6 - 30); }   /* 路人講的那一句 */
   boards.forEach((f) => f());
   if (SC.bobber && M.id === 'hill' && lakeFrozen(S.day, SC.bobber.y)) { const bx = SC.bobber.x * TS + TS / 2, by = SC.bobber.y * TS + TS / 2 + 4; ctx.fillStyle = '#f4fafd'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#2d5a70'; ctx.beginPath(); ctx.ellipse(bx, by, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); }   /* 12-19 冰釣：鑿開的冰洞 */
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);

@@ -48,7 +48,7 @@ function cgMedia(still: string, video?: string): HTMLElement {
 import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
-import { folk, stepFolk } from './scenes/folk';
+import { folk, folkAt, holdFolk, stepFolk, talkFolk } from './scenes/folk';
 import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
 import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
@@ -292,6 +292,8 @@ export class Game implements SideHost {
     if (hw) return handPanel(this, hw.id);
     const who = this.people().find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
+    const fk = folkAt(M.id, x, y);   /* 路人街坊：走過去講一句 */
+    if (fk) { holdFolk(fk); return this.goTo({ x: Math.round(fk.x), y: Math.round(fk.y), mode: 'near', run: () => talkFolk(S, M.id, fk, S.x) }); }
     if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => festToday(this.S) ? openFestival(this) : T.marketPanel(this)));
     if (M.id === 'village' && this.westAt(x, y)) return this.goTo(adj(() => OR.westStall(this)));
     const pj = M.id === 'village' ? projectAt(S, x, y) : null;
