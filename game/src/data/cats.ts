@@ -17,8 +17,8 @@ const list = (c: Cat, ks: string[]) => ks.map((k) => [k, c] as [string, Cat]);
 /* 點名：跟 kind 預設不一樣的 */
 const CAT_OF: Record<string, Cat> = Object.fromEntries([
   ...list('fruit', ['cherry', 'peach', 'grape', 'apple', 'orange', 'persimmon', 'pear', 'berry', 'coconut']),
-  ...list('food', ['flour', 'salt', 'pepper', 'soy', 'ice', 'honey', 'mushroom', 'chestnut', 'truffle', 'stone_ear', 'seaweed', 'spring_water', 'winter_shoot', 'chrysanth', 'osmanthus']),
-  ...list('drink', ['h_htea', 'h_springtea', 'h_mulled', 'h_soymilk', 'h_chrystea']),
+  ...list('food', ['flour', 'salt', 'pepper', 'soy', 'tofu', 'ice', 'honey', 'mushroom', 'chestnut', 'truffle', 'stone_ear', 'seaweed', 'spring_water', 'winter_shoot', 'chrysanth', 'osmanthus']),
+  ...list('drink', ['h_htea', 'h_springtea', 'h_mulled', 'h_soymilk', 'h_hotsoy', 'h_chrystea']),
   ...list('cloth', CLOTH_GOODS),
   ...list('treasure', ['coral', 'shell', 'starfish', 'crystal', 'turtle_shell', 'dragon_scale', 'ambergris', 'golden_scale', 'cicada_shell', 'lover_wings', 'cricket_cage', 'frost_wings'])
 ]);

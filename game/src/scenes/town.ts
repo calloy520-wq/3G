@@ -433,7 +433,7 @@ export function craftBook(g: Host) {
         (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: 'craft' }); }
       return { el, n };
     };
-    const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour' && k !== 'soy').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
+    const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour' && k !== 'soy' && k !== 'tofu').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
       ...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
       tile('beehive', '蜂箱（做好收進布置）', HIVE_CRAFT, 1, () => makeHive(S)),
       ...S.recipes.filter((k) => RECIPES[k] && !isModernFood(k)).map((k) => tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (a) => makeRecipe(S, k, a)))];

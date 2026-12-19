@@ -273,6 +273,7 @@ export function bed(g: Host) {
 const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => boolean][] = [
   ['補品', '💪', (k) => !!HOME_DISHES[k].tonic],
   ['夏日冰品', '🍧', (_k, n) => !!(n.ice)],   /* 12-19 海邊小屋 */
+  ['豆腐豆漿', '🫘', (k, n) => !!n.tofu || k === 'hotsoy'],   /* 12-19 黃豆後續 */
   ['果園與洋味', '🍷', (k) => ['redbeef', 'mulled', 'pepsteak', 'applepie', 'cherrycake', 'peachsoup', 'orangeduck', 'fruitplate'].includes(k)],
   ['甜品茶飲', '🍯', (k) => ['pearp', 'jam', 'htea', 'roastc', 'shuangpi', 'hcake', 'cococake'].includes(k)],
   ['飯麵點心', '🍚', (_k, n) => !!(n.rice || n.flour)],
@@ -280,7 +281,7 @@ const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => bo
   ['肉料理', '🍗', (_k, n) => Object.keys(n).some((x) => x.startsWith('meat_'))],
   ['家常小菜', '🥬', () => true]
 ];
-const MODERN_CAT = '現代料理', MAT_CAT = '麵粉醬油';
+const MODERN_CAT = '現代料理', MAT_CAT = '麵粉豆腐醬油';
 const dishCat = (k: string) => DISH_CAT.find(([, , f]) => f(k, HOME_DISHES[k].need))![0];
 type KEnt = { key: string; name: string; need: Record<string, number>; out: number; cat: string; extra: string; detail: string; make: (n: number) => number };
 function kitchenEnts(S: GameState): KEnt[] {
@@ -293,8 +294,8 @@ function kitchenEnts(S: GameState): KEnt[] {
     return { key: 'm_' + k, name: r.name, need: r.need, out: r.out, cat: MODERN_CAT, extra: (r.out > 1 ? '・一次 ' + r.out + ' 份' : '') + (gd?.stam ? '・體力 ' + gd.stam : ''),
       detail: (r.out > 1 ? '一次做出 ' + r.out + ' 份・' : '') + (gd?.stam ? '吃了體力 +' + gd.stam + '・' : '') + '賣 ' + (gd?.sell || r.sell) + ' 文', make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeRecipe(S, k, false); return m; } };
   });
-  const MILL = { flour: ['・做包子麵點用', '麵粉是做包子、麵、蛋糕的材料'], soy: ['・大阪燒、滷肉飯用', '黃豆醬油是大阪燒、滷肉飯、照燒雞的材料'] } as const;
-  const mill = (['flour', 'soy'] as const).map((k): KEnt => ({ key: MAT_CRAFTS[k].out, name: MAT_CRAFTS[k].name, need: MAT_CRAFTS[k].need, out: 1, cat: MAT_CAT, extra: MILL[k][0], detail: MILL[k][1], make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeMat(S, k, false); return m; } }));
+  const MILL = { flour: ['・做包子麵點用', '麵粉是做包子、麵、蛋糕的材料'], soy: ['・大阪燒、滷肉飯用', '黃豆醬油是大阪燒、滷肉飯、照燒雞、滷豆乾的材料'], tofu: ['・豆腐湯、麻婆豆腐用', '豆腐是香煎豆腐、豆腐湯、滷豆乾、麻婆豆腐的材料'] } as const;
+  const mill = (['flour', 'soy', 'tofu'] as const).map((k): KEnt => ({ key: MAT_CRAFTS[k].out, name: MAT_CRAFTS[k].name, need: MAT_CRAFTS[k].need, out: 1, cat: MAT_CAT, extra: MILL[k][0], detail: MILL[k][1], make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeMat(S, k, false); return m; } }));
   return [...modern, ...home, ...mill];
 }
 let kitchenTab = '', kitchenMode: 'home' | 'modern' = 'home';
