@@ -625,7 +625,7 @@ export class Game implements SideHost {
     const d = debutToday(this.S);
     if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
     const gd = pro() ? null : guideToday(this.S);   /* 老手模式不上門； 新功能引導：相關角色上門講兩句（core/guide.ts） */
-    if (gd) { guideDone(this.S, gd.g.key); setTimeout(() => this.playScene(gd.g.lines(gd.who).map(([who, t]) => ({ who, t })), () => { this.save(); if (e) setTimeout(() => this.runStory(e), 0); else if (this.festPending()) setTimeout(() => this.festHint(), 0); }), 0); return; }
+    if (gd) { guideDone(this.S, gd.g.key); setTimeout(() => this.playScene(gd.g.lines(gd.who, this.S).map(([who, t]) => ({ who, t })), () => { this.save(); if (e) setTimeout(() => this.runStory(e), 0); else if (this.festPending()) setTimeout(() => this.festHint(), 0); }), 0); return; }
     if (e) setTimeout(() => this.runStory(e), 0);
     else if (this.festPending()) setTimeout(() => this.festHint(), 0);
     else { const dv = dailyToday(this.S); if (dv) setTimeout(() => this.runDaily(dv), 0); }

@@ -146,7 +146,7 @@ export const RECIPES: Record<string, Modern> = {
 export interface Tech { name: string; by: string; aff: number; cost: number; mat?: Record<string, number>; desc: string; }
 export const TECHS: Record<string, Tech> = {
   salt: { name: '曬鹽法', by: 'cuiwei', aff: 10, cost: 1500, desc: '海邊沙灘挖出三口曬鹽池：倒海水曬一天就收鹽（下雨天曬不乾）' },
-  ice: { name: '製冰法', by: 'doctor', aff: 10, cost: 2000, desc: '每年夏天海邊開一間海邊小屋：用硝石製冰、做冰品，擺攤賣給來玩水的人（只有夏天開）' },
+  ice: { name: '製冰法', by: 'doctor', aff: 10, cost: 2000, desc: '夏天的海邊小屋能用硝石製冰：冰塊回家做剉冰、冰淇淋、冰豆花，拿到小屋賣給玩水的人' },
   compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
   abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
   waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上整片田都澆濕，種不種都一樣' },

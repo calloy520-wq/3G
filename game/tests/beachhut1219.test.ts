@@ -18,9 +18,11 @@ const summerDay = (rain: boolean) => { let d = 29; while (seasonOf(d) !== 1 || (
 const ready = (rain = false) => { const S = newGame('a', 'player', 3); S.tech.push('ice'); S.day = summerDay(rain); S.energy = 100; return S; };
 
 describe('夏日海邊小屋', () => {
-  it('要研發製冰法（白芷、好感 10）而且只有夏天開', () => {
-    const S = newGame('a', 'player', 3); S.money = 9000; S.day = summerDay(false);
-    expect(hutOpen(S)).toBe(false);
+  it('小屋夏天直接出現；製冰要研發製冰法（白芷、好感 10）', () => {
+    const S = newGame('a', 'player', 3); S.money = 9000; S.day = summerDay(false); S.energy = 100;
+    expect(hutOpen(S)).toBe(true); const e = S.energy;
+    expect(makeIce(S)).toContain('製冰法'); expect(S.bag.ice).toBeUndefined(); expect(S.energy).toBe(e);
+    S.bag.h_takoyaki = 1; expect(hutSell(S, 'h_takoyaki', 1)).toBeGreaterThan(0);
     expect(inventTech(S, 'ice')).not.toBeNull();
     S.npc.doctor = { ...(S.npc.doctor || {}), met: true, aff: 10 } as never;
     expect(inventTech(S, 'ice')).toBeNull(); expect(hutOpen(S)).toBe(true);

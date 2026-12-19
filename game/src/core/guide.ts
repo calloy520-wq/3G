@@ -10,7 +10,7 @@ import { castOf, npc } from './people';
 import { snowCover } from './seasons';
 import type { GameState } from './state';
 
-export interface Guide { key: string; who: (S: GameState) => string; when: (S: GameState) => boolean; used?: (S: GameState) => boolean; lines: (who: string) => [string, string][]; }
+export interface Guide { key: string; who: (S: GameState) => string; when: (S: GameState) => boolean; used?: (S: GameState) => boolean; lines: (who: string, S?: GameState) => [string, string][]; }
 
 const met = (S: GameState, id: string) => !!S.npc[id]?.met;
 const hasRelic = (S: GameState) => Object.keys(S.bag).some((k) => GOODS[k]?.kind === 'relic' && S.bag[k] > 0) || Object.keys(S.dex || {}).some((k) => GOODS[k]?.kind === 'relic');
@@ -39,11 +39,11 @@ export const GUIDES: Guide[] = [
     lines: () => [['narr', '林翠微頂著一頭雪跑過來，手裡捏著一顆雪球。'], ['cuiwei', '積雪了積雪了！妳家門口那幾堆雪，點一下就能堆雪人喔！我要看妳堆的！還有，後山潭結冰了，可以鑿洞釣魚！']] },
   { key: 'greenhouse', who: () => 'seed', when: (S) => seasonOf(S.day) === 3 && met(S, 'seed') && !S.tech.includes('greenhouse'), used: (S) => S.tech.includes('greenhouse'),
     lines: () => [['narr', '蘇青禾搓著手站在田邊，看著光禿禿的田。'], ['seed', '冬天大半的種子都種不活呢……妳點子多，要是想得出讓田過冬的法子，到研究台找我一起試試好不好？']] },
+  { key: 'hut', who: () => 'hongling', when: (S) => seasonOf(S.day) === 1 && met(S, 'hongling'),
+    lines: (_w, S?: GameState) => [['narr', '燕長纓曬得一身黑，從海邊那條路跑過來。'], ['hongling', '海邊開了一間夏天才有的小屋！玩水的人多，章魚燒、冰品拿去那裡叫賣，比平常賣得貴。'], ...(S && S.tech.includes('ice') ? [] : [['hongling', '就是沒有冰……大家一直問。白芷好像說過什麼硝石能讓水變涼？'] as [string, string]])] },
   /* 12-19 夏日海邊小屋：夏天白芷提醒硝石能製冰（穿越者自己想到要研發）；研發好的夏天，燕長纓來說小屋開了 */
   { key: 'ice', who: () => 'doctor', when: (S) => seasonOf(S.day) === 1 && S.day >= 8 && met(S, 'doctor'), used: (S) => S.tech.includes('ice'),
     lines: () => [['narr', '白芷提著藥箱經過，額頭上全是汗。'], ['doctor', '這幾天好多人中暑。藥櫃裡的硝石化進水裡，那盆水會變得冰涼……可惜也就涼一下。'], ['me', '（硝石製冰！回家到研究台試試「製冰法」，夏天就能在海邊開間小屋賣冰。）']] },
-  { key: 'hut', who: () => 'hongling', when: (S) => seasonOf(S.day) === 1 && S.tech.includes('ice') && met(S, 'hongling'),
-    lines: () => [['narr', '燕長纓曬得一身黑，從海邊那條路跑過來。'], ['hongling', '海邊妳那間小屋開了！玩水的人一直問冰什麼時候有。冰在小屋裡做，詳細的看海邊入口的牌子。']] },
   { key: 'relic', who: (S) => (met(S, 'black') ? 'black' : 'mayor'), when: (S) => hasRelic(S),
     lines: (w) => [['narr', '聽說妳在礦坑挖到了老東西，消息傳得比風還快。'], [w, '廣場東邊的古董攤當場收。自己開珍寶閣擺著賣得更貴，只是要慢慢等識貨的客人。']] }
 ];

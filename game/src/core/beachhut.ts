@@ -1,5 +1,5 @@
 /* 夏日海邊小屋（12-19 她：「海邊有點空虛～夏天賣冰品？只有夏天才有的海邊小屋？」）
-   研究台研發「製冰法」（白芷，硝石化水吸熱結冰＝穿越者的力量）後，每年夏天海邊會開一間小屋：
+   每年夏天海邊開一間小屋（12-19 她：先出現小屋，玩家才知道）；製冰要先在研究台研發「製冰法」（白芷，硝石化水吸熱結冰＝穿越者的力量）：
    ① 🧊 製冰：一次 1 體力 → 冰塊 30，一天 5 次（12-19 她：12 塊×3 次還是太少）
    ② 🍧 擺攤叫賣：冰品、海邊小吃賣給來玩水的人，價錢是收購價 ×1.5；晴天一天約 30 位客人，下雨天沒人來。
    每天的次數記在 S.beach（WildDay 選填欄位 ice、sold），舊存檔不用遷移。 */
@@ -20,7 +20,7 @@ export const HUT_MENU = ['h_honeyice', 'h_berryice', 'h_peachice', 'h_icecream',
 
 export const hasIce = (S: GameState) => S.tech.includes('ice');
 export const isSummer = (S: GameState) => seasonOf(S.day) === 1;
-export const hutOpen = (S: GameState) => hasIce(S) && isSummer(S);
+export const hutOpen = (S: GameState) => isSummer(S);   /* 12-19 她：小屋夏天直接出現（玩家才知道有這個），製冰才要研發 */
 export const inHut = (x: number, y: number) => x >= HUT.x && x < HUT.x + HUT.w && y > HUT.y - HUT.h && y <= HUT.y;
 
 let beachMap: MapData | null = null;
@@ -33,6 +33,7 @@ export const hutGoods = (S: GameState) => HUT_MENU.filter((k) => GOODS[k] && (S.
 
 export function makeIce(S: GameState): string {
   if (!hutOpen(S)) return '小屋夏天才開';
+  if (!hasIce(S)) return '🧊 冰桶是空的……要做冰，得先回家到研究台跟白芷研發「製冰法」';
   if (iceLeft(S) <= 0) return '🧊 今天的硝石水用完了，明天再來';
   if (!spend(S, 1)) return '累壞了，回家睡一覺吧';
   const W = today(S); W.ice = (W.ice || 0) + 1; addItem(S, 'ice', ICE_N);
