@@ -281,7 +281,7 @@ function chibiChain(j, keys, seed) {
     wf[n + 3] = { class_type: 'CLIPTextEncode', inputs: { text: head('two rows') + ' Top row: ' + row('A') + ' Bottom row: ' + row(k), clip: ['2', 0] } };
     wf[n + 4] = ks([String(n + 3), 0], [String(n + 2), 0], (seed + n) % 1e9);
     wf[n + 5] = { class_type: 'VAEDecode', inputs: { samples: [String(n + 4), 0], vae: ['4', 0] } };
-    wf[n + 6] = { class_type: 'ImageCrop', inputs: { image: [String(n + 5), 0], width: W, height: H, x: 0, y: H } };
+    wf[n + 6] = { class_type: 'ImageCrop', inputs: { image: [String(n + 5), 0], width: W, height: H - 8, x: 0, y: H + 8 } };   /* 往下 8 像素再切：上一排的底線不要切進來（12-19 她看到第 2、3 排每格上緣一條黑線） */
     wf[n + 7] = { class_type: 'SaveImage', inputs: { filename_prefix: 'game_chibi', images: [String(n + 6), 0] } };
   }
   return wf;

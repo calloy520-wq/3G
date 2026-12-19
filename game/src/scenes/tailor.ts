@@ -38,6 +38,27 @@ function cutWhite(c: HTMLCanvasElement, tol = 60, crop = true): { c: HTMLCanvasE
     const xx = i % W, yy = (i / W) | 0;
     if (xx > 0) st.push(i - 1); if (xx < W - 1) st.push(i + 1); if (yy > 0) st.push(i - W); if (yy < H - 1) st.push(i + W);
   }
+  /* 12-19 她：「去背不夠好」「釣竿中間都白的」——被人物、釣竿、手臂圍起來的白底連不到四邊，上面那步去不掉。
+     幾乎純白（畫師的白底是 255）又夠大塊的白洞也當背景；眼白、白衣服的亮面通常不是純白或太小，留著 */
+  const holeMin = Math.max(400, W * H * 0.0015), pure = (i: number) => p[i * 4 + 3] > 0 && 765 - p[i * 4] - p[i * 4 + 1] - p[i * 4 + 2] < 10;
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (seen[s0] || !pure(s0)) continue;
+    const blob: number[] = []; st.push(s0); seen[s0] = 2;
+    while (st.length) { const i = st.pop()!; blob.push(i); const xx = i % W, yy = (i / W) | 0; for (const j of [xx > 0 ? i - 1 : -1, xx < W - 1 ? i + 1 : -1, yy > 0 ? i - W : -1, yy < H - 1 ? i + W : -1]) if (j >= 0 && !seen[j] && pure(j)) { seen[j] = 2; st.push(j); } }
+    if (blob.length < holeMin) continue;
+    /* 分辨白洞和白衣服：白衣服的亮面旁邊是淡淡的陰影（淺灰、淺藍），背景洞旁邊是線稿、竿子、皮膚這些深一點的顏色 */
+    let light = 0, edgeN = 0;
+    for (const i of blob) { const xx = i % W, yy = (i / W) | 0; for (const j of [xx > 0 ? i - 1 : -1, xx < W - 1 ? i + 1 : -1, yy > 0 ? i - W : -1, yy < H - 1 ? i + W : -1]) if (j >= 0 && seen[j] !== 2) { edgeN++; const v = p[j * 4] + p[j * 4 + 1] + p[j * 4 + 2]; if (p[j * 4 + 3] && v > 600 && Math.max(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) - Math.min(p[j * 4], p[j * 4 + 1], p[j * 4 + 2]) < 40) light++; } }
+    if (light < edgeN * 0.3) for (const i of blob) p[i * 4 + 3] = 0;
+  }
+  /* 白邊：貼著透明的那一圈若偏白，就淡掉（線稿的反鋸齒留下的白霧） */
+  const fringe: number[] = [];
+  for (let i = 0; i < W * H; i++) {
+    if (!p[i * 4 + 3]) continue; const xx = i % W, yy = (i / W) | 0;
+    const nearT = (xx > 0 && !p[(i - 1) * 4 + 3]) || (xx < W - 1 && !p[(i + 1) * 4 + 3]) || (yy > 0 && !p[(i - W) * 4 + 3]) || (yy < H - 1 && !p[(i + W) * 4 + 3]);
+    if (nearT && 765 - p[i * 4] - p[i * 4 + 1] - p[i * 4 + 2] < 90) fringe.push(i);
+  }
+  for (const i of fringe) p[i * 4 + 3] = 0;
   if (crop) keepMain(p, W, H);
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (p[(j * W + i) * 4 + 3] > 10) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
