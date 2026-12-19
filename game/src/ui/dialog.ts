@@ -33,7 +33,9 @@ function hide() { $('talk').hidden = true; busy = false; }
 
 export function play(lines: Said[], done?: () => void) {
   if (!lines.length) { done?.(); return; }
-  busy = true; let i = 0; show(lines[0]);
+  busy = true; let i = 0;
+  for (const u of new Set(lines.map((l) => l.img).filter(Boolean))) new Image().src = u!;   /* 先載好這段要換的表情，換圖不會空白一下 */
+  show(lines[0]);
   const box = $('talk');
   box.onclick = () => {
     if ((box.querySelector('.opts') as HTMLElement).children.length) return;

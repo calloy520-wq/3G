@@ -52,6 +52,13 @@ describe('角色', () => {
       for (const m of ['smile', 'shy', 'angry', 'laugh', 'cry', 'surprised'] as const) expect(existsSync('../assets/' + portrait(c.id, m))).toBe(true);
     }
   });
+  it('每位角色每種表情都有圖，而且有表情差分的角色不是全用原圖', () => {
+    for (const c of CAST) {
+      const ps = (['smile', 'shy', 'angry', 'laugh', 'cry', 'surprised'] as const).map((m) => portrait(c.id, m));
+      for (const p of ps) expect(existsSync('../assets/' + p), p).toBe(true);
+      expect(new Set(ps).size, c.id).toBeGreaterThanOrEqual(3);
+    }
+  });
   it('第一次見面播登場、之後每天第一次 +好感、同一天再聊是短句', () => {
     const S = newGame('小禾', 'player', 2);
     const r1 = talk(S, 'hongling'); expect(r1.kind).toBe('lines'); expect(npc(S, 'hongling').met).toBe(true);
