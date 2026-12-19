@@ -15,7 +15,7 @@ import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
 import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
-import { chibi, fa, faVideo, portrait } from './data/art';
+import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
 import { STAGE_NAME, type Line } from './data/talk/types';
 import { buildFarm, fieldCells, isField, reservedLot, springRect, springWater } from './world/farmMap';
@@ -30,8 +30,7 @@ import { drawSky, drawWorld, shootStar, TS, type Actor, type Person, type Scene,
 import { ASSET_BASE, img } from './render/images';
 
 /* 章節大圖：有小動畫就靜音循環播放（先顯示原圖當封面）；播不了（舊瀏覽器、離線沒快取到）就換回原圖 */
-function cgMedia(still0: string, video0?: string): HTMLElement {
-  const still = fa(still0), video = faVideo(still0, video0);
+function cgMedia(still: string, video?: string): HTMLElement {
   if (!still) return h('span', {});
   const pic = () => h('img', { src: ASSET_BASE + still, alt: '' });
   if (!video) return pic();
@@ -77,7 +76,7 @@ import { canDelete, claimMail, deleteDoneMail, deleteMail, gift, unread } from '
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
 import { away, handHelp, livePairs, makeUp, married, pairOn, walkers, workOf } from './core/bonds';
-import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_EVENING_ONLY, PAIR_IMG, SPA_COUPLE_LINES, SPA_LINES } from './data/bonds';
+import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_IMG, SPA_COUPLE_LINES, SPA_LINES } from './data/bonds';
 import { crewSprites, crewSpot, crewTime, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
@@ -1121,12 +1120,12 @@ export class Game implements SideHost {
     const still = weatherOf(S.day) !== 'sun' || sheetOpen() || talking();
     const now = still ? (this.strollT ||= performance.now()) : (this.strollT = 0, performance.now());
     const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string; line?: string; lineSide?: number; pairImg?: string; hide?: boolean; hop?: boolean }));
-    /* 情侶（12-17 她要）：兩人在同一張地圖就一起散步、頭上跳愛心；有牽手圖的用牽手圖（原本 4 對只在傍晚），沒有的兩人並排走 */
+    /* 情侶（12-17 她要）：兩人在同一張地圖就一起散步、頭上跳愛心；有牽手圖的用牽手圖，沒有的兩人並排走 */
     for (const [a, b] of livePairs(S)) {
       const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b), img = PAIR_IMG.has(a + '_' + b);
-      if (!A || !B || married(S, a) || married(S, b) || (PAIR_EVENING_ONLY.has(a + '_' + b) && slot !== 'evening')) continue;
+      if (!A || !B || married(S, a) || married(S, b)) continue;
       B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕';
-      if (img) { A.pairImg = fa('chibi/pair/' + a + '_' + b + '.webp'); B.hide = true; } else B.say = '💕';
+      if (img) { A.pairImg = 'chibi/pair/' + a + '_' + b + '.webp'; B.hide = true; } else B.say = '💕';
       /* 對話泡泡：每 8 秒輪一句、冒 4 秒，兩人輪流講；有牽手圖的泡泡偏向說話的那一邊 */
       const t = now / 1000 + [...a].reduce((s, c) => s + c.charCodeAt(0), 0) % 8;
       if (t % 8 < 4) {
@@ -1201,7 +1200,7 @@ export class Game implements SideHost {
       const N = npc(this.S, p.id), T = TALK[p.id];
       const mark = !N.met || (!!T && !!eventReady(this.S, p.id)) || !!coupleScene(this.S, p.id) || !!sideReadyOf(this.S, p.id, this.handNow());
       const mate = (p as { pairImg?: string }).pairImg?.split('/').pop()!.replace('.webp', '').split('_')[1];
-      return { ...p, img: (p as { bath?: boolean }).bath ? fa('chibi/bath/' + p.id + '.webp') : chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
+      return { ...p, img: (p as { bath?: boolean }).bath ? 'chibi/bath/' + p.id + '.webp' : chibi(p.id), name: castOf(p.id).name + (mate ? ' ♥ ' + castOf(mate).name : ''), mark };
     });
   }
   /* 工作台（她 12-17：要有個做東西的地方）：合成書、裁縫台都從這裡進 */

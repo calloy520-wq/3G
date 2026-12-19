@@ -114,7 +114,7 @@ const SHOPS = ['seed', 'ranch', 'smith', 'carpenter', 'tavern', 'mayor', 'doctor
 for (const id of SHOPS) ENTRIES['店:' + id] = new Function(`const f = window.__farm; f.S.map = 'village'; f.openBuilding('${id}');`);
 for (const id of CAST_IDS) { ENTRIES['聊天:' + id] = new Function(`const f = window.__farm; f.S.map = 'village'; f.talkTo('${id}');`); ENTRIES['送禮:' + id] = new Function(`const f = window.__farm; f.S.map = 'village'; f.giftTo('${id}');`); }
 
-const SKIP = /回標題畫面|匯出備份|刪除|刪掉|換成全女版|換回一般版/;   /* 會離開遊戲、重新載入或下載檔案的，另外測 */
+const SKIP = /回標題畫面|匯出備份|刪除|刪掉/;   /* 會離開遊戲、重新載入或下載檔案的，另外測 */
 const problems = [], seen = new Set();
 let pressed = 0;
 

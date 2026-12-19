@@ -1,4 +1,4 @@
-/* 第 6 段收尾：小提示、玩法說明、設定（低畫質、全女版）、返回鍵防誤觸 */
+/* 第 6 段收尾：小提示、玩法說明、設定（低畫質）、返回鍵防誤觸 */
 import { CROPS } from '../data/crops';
 import { spouses } from '../core/bonds';
 import type { GameState } from '../core/state';
@@ -10,10 +10,10 @@ import { inviteCode, invState } from '../core/invite';
 import { setAudioPrefs } from '../audio';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
-export interface Settings { lowq: boolean; tips: boolean; allf?: boolean; music?: boolean; sfx?: boolean; }
+export interface Settings { lowq: boolean; tips: boolean; music?: boolean; sfx?: boolean; }
 const KEY = '3g-farm-settings';
-export function settings(): Settings { try { const o = { lowq: false, tips: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; delete o.adult; return o; } catch { return { lowq: false, tips: true }; } }
-/* 成人模式 12-18 她說拿掉：舊裝置留著的 adult 欄位讀進來就丟掉，存一次設定就清掉 */
+export function settings(): Settings { try { const o = { lowq: false, tips: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; delete o.adult; delete o.allf; return o; } catch { return { lowq: false, tips: true }; } }
+/* 成人模式（12-18）、全女版（12-19）她說拿掉：舊裝置留著的 adult、allf 欄位讀進來就丟掉，存一次設定就清掉 */
 function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無痕模式存不了就算了 */ } }
 export function settingsPanel(onChange: () => void, persist: () => Promise<unknown> = async () => {}) {
   const s = settings();
@@ -25,7 +25,6 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
     fishRow(onChange, persist),
     row('連續釣魚', '開：釣完自己在同一個地方再拋竿，一直釣到點畫面、走開或沒體力；關：一次釣一竿', fishLoop(), () => { setFishLoop(!fishLoop()); toast(fishLoop() ? '改成連續釣魚：點畫面就停' : '改成一次釣一竿'); }),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
-    allfRow(s, onChange, persist),
     inviteRow(onChange, persist)
   ), [{ text: '關閉', cls: 'ghost' }]);
 }
@@ -42,17 +41,6 @@ function inviteRow(onChange: () => void, persist: () => Promise<unknown>) {
   const st = invState(), b = h('button', st === true ? { class: 'main' } : {}, st === true ? '已解鎖' : inviteCode() ? '改' : '輸入');
   b.onclick = () => inviteSheet('', () => settingsPanel(onChange, persist));
   return h('div', { class: 'row3' }, h('span', {}, '邀請碼', h('br'), h('small', {}, '有的話再填')), h('span', { class: 'row2' }, b));
-}
-
-/* 全女版（她 12-17）：20 位角色換回原本的女生版（名字、台詞、立繪、Q 版、CP 照舊）。只存在這台裝置；切換會先存檔再重新整理 */
-function allfRow(s: Settings, onChange: () => void, persist: () => Promise<unknown>) {
-  const on = s.allf === true;
-  const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關');
-  b.onclick = () => sheet('全女版', h('div', {}, on ? '換回一般版？' : '20 位角色換成全女版？', h('br'), '會先存檔，再重新整理畫面。存檔不受影響，可以隨時切回來。'), [
-    { text: on ? '換回一般版' : '換成全女版', cls: 'main', onClick: () => { s.allf = !on; saveSettings(s); persist().finally(() => location.reload()); } },
-    { text: '取消', onClick: () => { setTimeout(() => settingsPanel(onChange, persist)); } }
-  ]);
-  return h('div', { class: 'row3' }, h('span', {}, '全女版', h('br'), h('small', {}, '20 位角色都是女生')), h('span', { class: 'row2' }, b));
 }
 
 /* ---------- 小提示：每句一輩子只出一次，彼此至少隔 9 秒 ---------- */

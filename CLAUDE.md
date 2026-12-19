@@ -15,10 +15,10 @@
 8. **規則檔要精簡**（2026-11-30 事故：CLAUDE.md 膨脹到約 105 KB，每輪都讀、白燒額度）：保持一頁以內，不留歷史紀錄、不開新規則檔，舊內容直接刪。
 
 ## 檔案
-- `game/`：TS＋Vite 純靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。可選男女主角（10 位角色永久改男生，`core/gender.ts` 的 gx 換稱呼）；設定裡有「全女版」開關（`game/allf/`，她要留著）。20 位角色有 AI 聊天（Workers AI 免費額度）。
+- `game/`：TS＋Vite 純靜態網頁，存檔在瀏覽器 IndexedDB（3 欄位＋匯出 .json）。可選男女主角（10 位角色永久改男生，`core/gender.ts` 的 gx 換稱呼）。20 位角色有 AI 聊天（Workers AI 免費額度）。
 - **功能目錄 `game/docs/features.md`**：每個功能在哪開、規則數值、對應檔案；找東西先查。
 - 人設唯一正本：專案檔 `3g/立繪/角色提示詞整理.md`；改長相要同步 `game/scripts/draw.mjs` 的 CAST。
-- `assets/`：全部美術（打包時複製進 dist）；全女版專屬圖在 `assets/f/`。
+- `assets/`：全部美術（打包時複製進 dist）。
 - 技能在 `.claude/skills/`。根目錄 `Farm.html`、`*.js`、`docs/handoff.md` 等是已退役的 GAS 舊版，留著備查（`doGet` 只回 `Moved.html`），不要改。push 到 `main` 仍會觸發舊 GAS 的 GitHub Actions（只關係到 Moved.html），跟遊戲部署無關。
 
 ## 常用指令（在 game/）

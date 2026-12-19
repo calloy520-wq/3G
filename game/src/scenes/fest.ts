@@ -5,7 +5,7 @@ import {
   type FestNow, type FestResult
 } from '../core/fest';
 import { castOf, npc } from '../core/people';
-import { fa, portrait } from '../data/art';
+import { portrait } from '../data/art';
 import { DATE_LABEL, FESTS, FEST_BRING, FEST_KEYS, FEST_WAIT, MONTHS, RIDDLES, dayName, festDateName } from '../data/fest';
 import { GOODS } from '../data/goods';
 import { ASSET_BASE } from '../render/images';
@@ -47,7 +47,7 @@ export function openFestival(g: FestHost) {
       const im = h('img', { src: ASSET_BASE + portrait(scene.who), alt: '', style: 'display:block;max-height:180px;margin:0 auto 6px' }) as HTMLImageElement;
       im.onerror = () => im.remove();
       body.append(h('h3', {}, scene.title));
-      if (scene.bg && fa(scene.bg)) { const bg = h('img', { src: ASSET_BASE + fa(scene.bg), alt: '' }) as HTMLImageElement; bg.onerror = () => bg.remove(); body.append(h('div', { class: 'cg' }, bg)); }
+      if (scene.bg) { const bg = h('img', { src: ASSET_BASE + scene.bg, alt: '' }) as HTMLImageElement; bg.onerror = () => bg.remove(); body.append(h('div', { class: 'cg' }, bg)); }
       body.append(im);
     }
     if (msg) body.append(text(msg));
