@@ -417,9 +417,10 @@ export class Game implements SideHost {
     const blend = Math.min(1, Math.min(t, 1 - t) * 8);   /* 起飛、降落時從原地慢慢接上圓圈 */
     const px = F.cx + Math.cos(a) * F.r, py = F.cy + Math.sin(a) * F.r;
     const ox = A.fx; A.fx = F.x0 + (px - F.x0) * blend; A.fy = F.y0 + (py - F.y0) * blend - lift; A.moving = true;
+    A.pose = '';   /* 12-19 她：飛的時候還拿著竿子在釣魚很好笑 → 用正常走路的樣子（她說走路節奏好） */
     const V = this.view(), sx = A.fx * TS + TS / 2 - V.cx, sy = A.fy * TS + TS - V.cy;
     F.el.style.left = sx + 'px'; F.el.style.top = sy + 'px'; F.el.style.transform = 'translate(-50%,-35%) scaleX(' + (A.fx < ox ? 1 : -1) + ')';
-    if (t >= 1) { F.el.remove(); A.fx = F.x0; A.fy = F.y0; A.moving = false; this.fly = null; F.done(); }
+    if (t >= 1) { F.el.remove(); A.fx = F.x0; A.fy = F.y0; A.moving = false; A.pose = ''; this.fly = null; F.done(); }
   }
   /* 12-18 鯨王：把人沿著海灘拖著跑一段（橫向找最遠走得到的格子，最多 9 格）
      12-19 她：農場的傳說（金鯉王、玄龜）也要「小小拉動玩家」→ 同一招，最多 3 格、用平常走路的速度，拖完才出登場特效 */
