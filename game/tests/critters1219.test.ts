@@ -164,7 +164,7 @@ describe('農場上動物分區（12-19）', () => {
     const M = farmMap(1, S.builds);
     for (let t = 0; t < 300; t++) {
       stepFarm(S, M, 0.25);
-      for (const sp of farmSprites(S, M)) expect(sp.x >= EAST_ZONE.x0 - 0.01, sp.kind + ' ' + sp.x).toBe(['cow', 'sheep', 'pig'].includes(sp.kind));
+      for (const sp of farmSprites(S, M)) expect(sp.x >= EAST_ZONE.x0 - 0.01, sp.kind + ' ' + sp.x).toBe(['cow', 'sheep', 'pig', 'rabbit'].includes(sp.kind));
     }
   });
 });
