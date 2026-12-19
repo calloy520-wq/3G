@@ -180,8 +180,8 @@ export const GATHER: Record<string, GatherDef> = {
   stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 1, 2 ], sc: 1.5 },
   wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'flower', n: [ 1, 2 ], by: { 2: { give: 'chrysanth', n: [ 1, 2 ] } } },   /* 12-19 秋天開野菊 */
   /* 12-19 四季變化：秋天桂花樹、冬天梅樹（後山新點，放在隨機樹之後，舊地圖的樹不會移動） */
-  osmanthus: { name: '桂花樹', ic: '🌼', times: 1, cost: 1, seasons: [ 2 ], give: 'osmanthus', n: [ 2, 3 ], img: 'o_tree', sc: 2 },   /* 圖之後換成桂花樹 */
-  plum: { name: '梅樹', ic: '🌺', times: 1, cost: 1, seasons: [ 3 ], give: 'plum', n: [ 1, 2 ], img: '../decor/peach', sc: 1.6 }   /* 先借桃花樹的圖，之後換梅樹 */
+  osmanthus: { name: '桂花樹', ic: '🌼', times: 1, cost: 1, seasons: [ 2 ], give: 'osmanthus', n: [ 2, 3 ], sc: 2 },
+  plum: { name: '梅樹', ic: '🌺', times: 1, cost: 1, seasons: [ 3 ], give: 'plum', n: [ 1, 2 ], sc: 2 }
 };
 /* 12-19 後山新採集點（她要加強四季變化）：隨機樹之後才放，原本的樹不會跑位 */
 export const HILL_LATE_SPOTS: [string, number, number][] = [ [ 'osmanthus', 24, 18 ], [ 'osmanthus', 27, 14 ], [ 'plum', 9, 17 ], [ 'plum', 20, 21 ] ];
