@@ -153,7 +153,7 @@ export const crewPts = (S: GameState, id: string) => JOIN[id] ? JOIN[id].pts * (
 export const isCrew = (S: GameState, id: string) => !!JOIN[id] && (joined(S, id) || married(S, id)) && !isMgr(S, id);
 /* 會在農場走來走去的（開店的人早上幫完忙就回店裡） */
 export const walkers = (S: GameState) => CAST.map((c) => c.id).filter((id) => isCrew(S, id) && !SHOPKEEPERS.includes(id) && !outing(S, id));
-/* 派去釣魚、抓蟲、砍柴、採石的人白天不在農場（冬天沒蟲，抓蟲的照常下田；砍柴採石一年四季都去） */
+/* 派去釣魚、抓蟲、砍柴、採石的人白天不在農場（冬天抓蟲的照常下田；砍柴採石一年四季都去） */
 export const outing = (S: GameState, id: string) => { const m = workOf(S, id); return m === 'fish' || m === 'wood' || m === 'stone' || (m === 'bug' && seasonOf(S.day) !== 3); };
 /* 白天真的出門去了（開店的人只是開店前順路去，人還在店裡） */
 export const away = (S: GameState, id: string) => isCrew(S, id) && !SHOPKEEPERS.includes(id) && outing(S, id) && S.minutes >= 6 * 60 && S.minutes < 17 * 60;

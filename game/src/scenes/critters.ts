@@ -6,6 +6,8 @@ import type { AnimalSprite, Bug } from '../render/draw';
 import { at, type MapData } from '../world/types';
 import { EAST } from '../world/farmMap';
 import { BARN_PENS } from '../world/interiors';
+import { WILD, wildDef } from '../data/wildlife';
+import { wildDone, wildHere } from '../core/wildlife';
 const EAST_X = EAST.x0;
 
 /* 動物在牧場／屋裡慢慢晃；位置不存檔 */
@@ -124,3 +126,51 @@ export function catchBug(b: Bug, netLv: number): boolean {
   if (Math.random() < odds) { BUGS = BUGS.filter((x) => x !== b); return true; }
   const x = b as BugX; x.vx = (Math.random() - 0.5) * 4; x.vy = -2; return false;
 }
+
+/* 12-19 野外小動物：農場、後山、海邊照季節時段出現，同時最多 2 隻，慢慢晃；位置不存檔 */
+interface Wild { id: number; k: string; x: number; y: number; tx: number; ty: number; wait: number; flip: boolean; freeze: number; heart: number; say?: string; }
+let WILDS: Wild[] = [], wildMap = '', wildTimer = 1, wildSeq = 0;
+const wildFloor = (M: MapData, x: number, y: number) => { const t = at(M, x, y); return t === 'g' || t === 'G' || (M.id === 'beach' && t === 'a'); };
+export function stepWild(S: GameState, M: MapData, dt: number, px = M.w / 2, py = M.h / 2) {
+  if (wildMap !== M.id) { WILDS = []; wildMap = M.id; wildTimer = 1; }
+  if (!['farm', 'hill', 'beach'].includes(M.id)) return;
+  const defs = wildHere(S, M.id), ks = defs.map((d) => d.k);
+  /* 走遠了（超過 14 格）就讓牠離開，下一隻會在妳附近冒出來，才看得到 */
+  WILDS = WILDS.filter((w) => ks.includes(w.k) && Math.abs(w.x - px) + Math.abs(w.y - py) < 14);
+  wildTimer -= dt;
+  if (wildTimer <= 0) {
+    wildTimer = 8;
+    const pool = defs.filter((d) => !WILDS.some((w) => w.k === d.k)), total = pool.reduce((a, d) => a + d.w, 0);
+    if (pool.length && WILDS.length < 2) for (let i = 0; i < 30; i++) {
+      const x = Math.round(px) + Math.floor(Math.random() * 13) - 6, y = Math.round(py) + Math.floor(Math.random() * 11) - 5;   /* 冒在妳附近 3～7 格 */
+      if (x < 1 || y < 1 || x >= M.w - 1 || y >= M.h - 1 || Math.abs(x - px) + Math.abs(y - py) < 3 || !wildFloor(M, x, y)) continue;
+      let r = Math.random() * total, k = pool[0].k;
+      for (const d of pool) { r -= d.w; if (r <= 0) { k = d.k; break; } }
+      WILDS.push({ id: ++wildSeq, k, x, y, tx: x, ty: y, wait: 2, flip: false, freeze: 0, heart: 0 }); break;
+    }
+  }
+  for (const w of WILDS) {
+    if (w.heart > 0) w.heart -= dt;
+    if (w.freeze > 0) { w.freeze -= dt; continue; }
+    const dx = w.tx - w.x, dy = w.ty - w.y, dist = Math.abs(dx) + Math.abs(dy);
+    if (dist > 0.02) { const sp = Math.min(dist, dt * 1.1); w.x += dx / dist * sp; w.y += dy / dist * sp; if (Math.abs(dx) > 0.01) w.flip = dx > 0; continue; }
+    w.x = w.tx; w.y = w.ty; w.wait -= dt;
+    if (w.wait <= 0) {
+      w.wait = 2 + Math.random() * 4;
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([ox, oy]) => [Math.round(w.x) + ox, Math.round(w.y) + oy]).filter(([x, y]) => wildFloor(M, x, y));
+      if (opts.length) { const o = opts[Math.floor(Math.random() * opts.length)]; w.tx = o[0]; w.ty = o[1]; }
+    }
+  }
+}
+export const wilds = () => WILDS;
+export function wildAt(x: number, y: number): Wild | undefined {
+  let best: Wild | undefined, bd = 0.7;
+  for (const w of WILDS) { const d = (w.x - x) ** 2 + (w.y - y) ** 2; if (d < bd) { bd = d; best = w; } }
+  return best;
+}
+export function holdWild(w: Wild) { w.freeze = Math.max(w.freeze, 4); w.tx = Math.round(w.x); w.ty = Math.round(w.y); }
+export function heartWild(w: Wild, say: string) { w.heart = 2.5; w.freeze = 1.5; w.say = say; }
+export function wildSprites(S: GameState): AnimalSprite[] {
+  return WILDS.map((w) => ({ x: w.x, y: w.y, kind: 'w_' + w.k, flip: w.flip, size: wildDef(w.k)?.size || 32, bubble: wildDone(S, w.k) ? '' : '❤️', say: w.heart > 0 ? w.say : undefined, moving: Math.abs(w.tx - w.x) + Math.abs(w.ty - w.y) > 0.02 }));
+}
+export const WILD_KINDS = WILD.map((w) => w.k);

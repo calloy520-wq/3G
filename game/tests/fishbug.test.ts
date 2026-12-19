@@ -15,8 +15,8 @@ describe('魚蟲資料', () => {
     for (const f of [...FISH, ...SEA_FISH]) { if (f.boss) expect(GOODS[f.boss.drop]?.sell).toBeGreaterThan(5000); else expect(GOODS[f.k]?.name, f.k).toBeTruthy(); }
     for (const b of BUGS) { if (b.legend) expect(GOODS[b.legend.drop]?.sell).toBeGreaterThan(2000); else expect(GOODS[b.k]?.kind, b.k).toBe('bug'); }
   });
-  it('委託／同伴用的一般蟲照舊每季都有（冬天沒有）', () => {
-    expect(BUGS_BY_SEASON[0]).toContain('bug_butterfly'); expect(BUGS_BY_SEASON[2]).toContain('bug_cricket'); expect(BUGS_BY_SEASON[3]).toEqual([]);
+  it('委託／同伴用的一般蟲每季都有（12-19 起冬天有越冬瓢蟲）', () => {
+    expect(BUGS_BY_SEASON[0]).toContain('bug_butterfly'); expect(BUGS_BY_SEASON[2]).toContain('bug_cricket'); expect(BUGS_BY_SEASON[3]).toEqual(['bug_winterlady']);
   });
 });
 

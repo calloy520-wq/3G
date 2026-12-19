@@ -73,6 +73,10 @@ export const HOME_DISHES: Record<string, Dish> = {
   razorboil: { name: '川燙蟶子', need: { razor: 2 }, sell: 200, stam: 30 },
   razorchili: { name: '辣炒蟶子', need: { razor: 2, chili: 1 }, sell: 300, stam: 45 },
   razorcong: { name: '蟶子粥', need: { razor: 1, rice: 1 }, sell: 220, stam: 40 },
+  /* 12-19 趕海 */
+  oysteromelet: { name: '蚵仔煎', need: { oyster: 2, egg: 1, flour: 1 }, sell: 520, stam: 55 },
+  laversoup: { name: '紫菜蛋花湯', need: { laver: 1, egg: 1 }, sell: 160, stam: 30 },
+  abalonecong: { name: '鮑魚粥', need: { abalone: 1, rice: 1 }, sell: 1300, stam: 90 },
   /* 12-18 果園、酒窖、西域旅商的新菜（她點名紅酒燉牛肉） */
   redbeef: { name: '紅酒燉牛肉', need: { wine_red: 1, meat_beef: 1, radish: 1 }, sell: 1500, stam: 95 },
   mulled: { name: '熱紅酒', need: { wine_red: 1, orange: 1, honey: 1 }, sell: 1140, stam: 50 },

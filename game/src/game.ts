@@ -11,7 +11,7 @@ import { nextDay } from './core/day';
 import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
-import { doGather, gatherLeft, hasSaltPan, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
+import { doGather, gatherLeft, hasSaltPan, lowTide, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
 import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
@@ -49,7 +49,8 @@ import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
 import { folk, folkAt, holdFolk, stepFolk, talkFolk } from './scenes/folk';
-import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
+import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs, stepWild, wildAt, holdWild, heartWild, wildSprites } from './scenes/critters';
+import { touchWild } from './core/wildlife';
 import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
@@ -287,6 +288,8 @@ export class Game implements SideHost {
     /* 1 動物 2 蟲 3 人 */
     const an = animalAt(S, M, x, y);
     if (an) { holdAnimal(an); return this.goTo({ x, y, mode: 'near', run: () => { heartAnimal(an, animalSound(an)); this.anim('crouch', 600); toast(touchAnimal(S, an)); this.updateHud(); } }); }
+    const wl = M.outdoor ? wildAt(x, y) : undefined;   /* 12-19 野外小動物：走過去摸摸、餵 */
+    if (wl) { holdWild(wl); return this.goTo({ x: Math.round(wl.x), y: Math.round(wl.y), mode: 'near', run: () => { const m = touchWild(S, wl.k); heartWild(wl, '♥'); this.anim('crouch', 600); toast(m, 4000); this.updateHud(); } }); }
     if (toolLv(S, 'net') && M.outdoor && bugNear(x + 0.5, y + 0.5, 0.9)) return this.goTo({ x, y, mode: 'near', run: () => this.swingNet(x, y) });
     const hw = (this.inPool() ? this.people().filter((p) => inHand(S, p.id)) : handSprites(S)).find((p) => Math.round(p.x) === x && (Math.round(p.y) === y || Math.round(p.y) === y + 1));
     if (hw) return handPanel(this, hw.id);
@@ -921,7 +924,7 @@ export class Game implements SideHost {
 
   scene(): Scene {
     const S = this.S, M = this.M;
-    const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M), bugs: bugs(), folk: folk(M.id), pro: pro() };
+    const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M).concat(wildSprites(S)), bugs: bugs(), folk: folk(M.id), pro: pro() };
     const F = fishing(); if (F) SC.bobber = { x: F.x, y: F.y, bite: F.phase === 'bite' };
     if (M.id === 'hill' || M.id === 'beach') {
       const W = wildDay(S, M), season = seasonOf(S.day);
@@ -930,6 +933,7 @@ export class Game implements SideHost {
       SC.herbDone = (k) => !!W.herb[k];
       SC.spotImg = (k) => {
         const kind = M.spots![k], G = GATHER[kind]; if (!G) return null;
+        if (kind === 'reef') return { img: 'props/b_rock.webp', dim: !lowTide(S) || gatherLeft(S, M, k) <= 0, scale: 1.5 };
         if (kind === 'pan') { if (!hasSaltPan(S)) return null; const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: kind !== 'palm' && (gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season)), scale: G.sc || 1.1 };
       };
@@ -1389,6 +1393,7 @@ export class Game implements SideHost {
     stepCrew(S, sec, () => this.updateHud());
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
+    stepWild(S, this.M, sec, A.fx, A.fy);
     stepFolk(S, this.M, sec, (x, y) => this.walkable(x, y), { x: S.x, y: S.y });
     const fr = stepFishing(S, sec);
     if (fr && fishLoop() && !('legend' in fr && fr.legend)) this.recastAt = performance.now() + 1100;   /* 連續釣魚：釣到或跑掉都再拋一竿；傳說先停下來看特效，看完才接著釣（上面 show 裡） */

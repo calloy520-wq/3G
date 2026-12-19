@@ -1,5 +1,5 @@
 import { GOODS } from '../data/goods';
-import { GATHER, HILL_DEB_W, SPECIMENS, SPEC_PER_DAY } from '../data/nature';
+import { GATHER, LOW_TIDE, PEARL_ODDS, REEF_POOL, HILL_DEB_W, SPECIMENS, SPEC_PER_DAY } from '../data/nature';
 import { seasonOf, SEASONS, weatherOf } from './calendar';
 import { addItem, spend, toolLv } from './farm';
 import { addStat } from './skills';
@@ -83,6 +83,7 @@ export function gatherLeft(S: GameState, M: MapData, k: number): number {
 export function doGather(S: GameState, M: MapData, k: number): { ok: boolean; msg: string; tool?: string } {
   const kind = M.spots?.[k] || '', G = GATHER[kind]; if (!G) return { ok: false, msg: '' };
   if (kind === 'pan') { const msg = saltPan(S, k); return { ok: true, msg, tool: msg.startsWith('🌊') || msg.startsWith('🧂') ? 'water' : '' }; }
+  if (kind === 'reef') return turnReef(S, M, k);
   if (!G.seasons.includes(seasonOf(S.day))) return { ok: false, msg: G.ic + ' ' + G.name + '：' + G.seasons.map((i) => SEASONS[i]).join('、') + '天才有' };
   if (G.tool && !toolLv(S, G.tool)) return { ok: false, msg: G.ic + ' ' + G.name + '要用' + G.toolName };
   const W = wildDay(S, M), used = W.gat[k] || 0;
@@ -121,4 +122,22 @@ export function pickHerb(S: GameState, M: MapData, k: number): { ok: boolean; ms
   const mush = Math.random() < 0.45; if (mush) addItem(S, 'mushroom', 1);
   const root = Math.random() < 0.03; if (root) addItem(S, 'ginseng', 1);
   return { ok: true, msg: '採到草藥' + (mush ? '，還有一朵香菇' : '') + (root ? '……底下居然挖出一根人參！' : '！') };
+}
+
+/* 12-19 趕海：退潮時翻水邊礁石 */
+export const lowTide = (S: GameState) => { const h = S.minutes / 60; return LOW_TIDE.some(([a, b]) => h >= a && h < b); };
+export function reefPick(season: number, roll: number): string {
+  const pool = REEF_POOL.filter((p) => p.s.includes(season)), tot = pool.reduce((a, p) => a + p.w, 0);
+  let w = roll * tot; for (const p of pool) { if (w < p.w) return p.k; w -= p.w; }
+  return pool[pool.length - 1].k;
+}
+export function turnReef(S: GameState, M: MapData, k: number, roll = Math.random(), pearlRoll = Math.random()): { ok: boolean; msg: string; tool?: string } {
+  if (!lowTide(S)) return { ok: false, msg: '🌊 漲潮了，礁石泡在水裡。退潮（早上 6～10 點、傍晚 4～8 點）再來翻' };
+  const W = wildDay(S, M), used = W.gat[k] || 0;
+  if (used >= GATHER.reef.times) return { ok: false, msg: '🪨 這塊礁石今天翻過了，換一塊，或明天再來' };
+  if (!spend(S, GATHER.reef.cost)) return { ok: false, msg: '累壞了，回家睡一覺吧' };
+  W.gat[k] = used + 1;
+  const got = reefPick(seasonOf(S.day), roll), pearl = got === 'oyster' && pearlRoll < PEARL_ODDS;
+  addItem(S, got, 1); addStat(S, 'forage'); if (pearl) addItem(S, 'pearl', 1);
+  return { ok: true, tool: 'hoe', msg: '🪨 翻開礁石——' + (got === 'abalone' ? '是鮑魚！' : '找到' + GOODS[got].name + '！') + (pearl ? '撬開一看，牡蠣裡還有一顆珍珠！' : '') + '（這塊今天還能翻 ' + (GATHER.reef.times - used - 1) + ' 次）' };
 }
