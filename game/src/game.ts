@@ -28,7 +28,7 @@ import { COOP_KINDS, buildBarn, buildCoop, buildGreenhouse, buildHouse, buildPen
 const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '衣櫃', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
-import { drawSky, drawWorld, shootStar, TS, type Actor, type Person, type Scene, type View } from './render/draw';
+import { boardHits, drawSky, drawWorld, shootStar, TS, type Actor, type Person, type Scene, type View } from './render/draw';
 import { ASSET_BASE, img } from './render/images';
 
 /* 章節大圖：有小動畫就靜音循環播放（先顯示原圖當封面）；播不了（舊瀏覽器、離線沒快取到）就換回原圖 */
@@ -268,7 +268,10 @@ export class Game implements SideHost {
     const p = this.press; if (!p || p.id !== e.pointerId) return;
     this.endDrag();
     if (p.drag || sheetOpen() || talking() || fishing()) return;
-    const V = this.view(), x = Math.floor((p.x + V.cx) / TS), y = Math.floor((p.y + V.cy) / TS);
+    const V = this.view(), wx = p.x + V.cx, wy = p.y + V.cy, x = Math.floor(wx / TS), y = Math.floor(wy / TS);
+    /* 點到四季飄飄牌子的字板（畫在牌子上方、蓋住小路）＝點牌子 */
+    const bh = boardHits.find((b) => this.M.signs[b.k] === '@drift' && wx >= b.x0 && wx <= b.x1 && wy >= b.y0 && wy <= b.y1);
+    if (bh) { this.tapTile(bh.k % this.M.w, Math.floor(bh.k / this.M.w)); return; }
     this.tapTile(x, y);
   };
   onCancel = (e: PointerEvent) => { if (this.press?.id === e.pointerId) this.endDrag(); };
@@ -981,7 +984,7 @@ export class Game implements SideHost {
       SC.treeTags = tags; }
     if (M.id === 'beach' && hutOpen(S)) props.push({ img: 'props/b_hut.webp', x: HUT.x, y: HUT.y, w: HUT.w, sc: 3.4, ic: '🏖', lab: '🏖 海邊小屋・冰品' });
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
-    if (M.id === 'hill' && driftReady(S)) SC.flag = { x: DRIFT_SIGN.x, y: DRIFT_SIGN.y, t: '🍃 起風了・點泡泡' };   /* 四季飄飄能玩時插旗 */
+    if (M.id === 'hill') M.posts![DRIFT_SIGN.y * M.w + DRIFT_SIGN.x] = [driftReady(S) ? '🍃 起風了・點我玩泡泡' : '🍃 四季飄飄（點我）'];   /* 能玩時牌子上的字直接換（不另插旗：旗子會飄到別的牌子上） */
     if (M.id === 'farm') { SC.snowPiles = this.snowPileList(); for (const sm of S.snowmen || []) props.push({ img: 'decor/snowman' + sm.v + '.webp', x: sm.k % M.w, y: Math.floor(sm.k / M.w), sc: 1.3, ic: '⛄' }); }   /* 12-19 積雪的雪堆、堆好的雪人 */
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, R.w, R.w, R.w, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }

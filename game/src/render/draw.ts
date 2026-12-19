@@ -266,7 +266,9 @@ function sign(ctx: Ctx, x: number, y: number) {
 
 /* 路標牌：牌子上方一直顯示方向和店名 */
 /* 12-18：牌子畫在房子、樹的上面（不會被蓋掉一半），左右不超出畫面（手機窄螢幕字會被切掉）；人走到牌子後面時牌子變淡 */
-function postBoard(ctx: Ctx, x: number, y: number, lines: string[], V: View, A: Actor) {
+/* 這一格畫出來的告示牌字板範圍（世界座標），點字板＝點牌子（game.ts 的 onUp 用） */
+export const boardHits: { k: number; x0: number; y0: number; x1: number; y1: number }[] = [];
+function postBoard(ctx: Ctx, x: number, y: number, lines: string[], V: View, A: Actor, k = -1) {
   ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
   const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 17 + 8, top = y * TS - h + 6;
   let cx = x * TS + TS / 2;
@@ -274,6 +276,7 @@ function postBoard(ctx: Ctx, x: number, y: number, lines: string[], V: View, A: 
   const pxc = A.fx * TS + TS / 2, pyb = A.fy * TS + TS;
   ctx.save();
   if (pxc > cx - w / 2 - TS / 2 && pxc < cx + w / 2 + TS / 2 && pyb > top && pyb - TS * 1.6 < top + h) ctx.globalAlpha = 0.45;
+  if (k >= 0) boardHits.push({ k, x0: cx - w / 2, y0: top, x1: cx + w / 2, y1: top + h });
   ctx.fillStyle = 'rgba(92,58,30,.92)'; ctx.fillRect(cx - w / 2, top, w, h);
   ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 2; ctx.strokeRect(cx - w / 2 + 1, top + 1, w - 2, h - 2);
   ctx.fillStyle = '#fff3cf'; lines.forEach((l, i) => ctx.fillText(l, cx, top + 18 + i * 17));
@@ -341,7 +344,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (t === 'y') tall.push({ y, draw: () => { if (!prop(ctx, 'props/willow.webp', x * TS, y * TS, 1.35)) { ctx.fillStyle = '#7fa25a'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 16, 18, 14, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'V') tall.push({ y, draw: () => { if (!prop(ctx, 'decor/peach.webp', x * TS, y * TS, 1.7)) { ctx.fillStyle = '#f2b8c6'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 12, 20, 16, 0, 0, Math.PI * 2); ctx.fill(); } } });
     if (t === 'P') tall.push({ y, draw: () => { if (!prop(ctx, 'props/pear.webp', x * TS, y * TS, 2.2)) { ctx.fillStyle = '#f4f2ea'; ctx.beginPath(); ctx.ellipse(x * TS + 24, y * TS + 6, 30, 22, 0, 0, Math.PI * 2); ctx.fill(); } } });
-    if (t === 'n') { const ps = M.posts?.[k]; tall.push({ y, draw: () => sign(ctx, x, y) }); if (ps) boards.push(() => postBoard(ctx, x, y, ps, V, A)); }
+    if (t === 'n') { const ps = M.posts?.[k]; tall.push({ y, draw: () => sign(ctx, x, y) }); if (ps) boards.push(() => postBoard(ctx, x, y, ps, V, A, k)); }
     if (t === 's' && S.plots[k]?.crop && !SC.debris[k]) { const p = S.plots[k]; tall.push({ y, draw: () => crop(ctx, x, y, p, now) }); }
     const d = SC.debris[k];
     if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
@@ -385,7 +388,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     else drawLine(ctx, P.line, cx + (P.lineSide || 0) * TS * 0.35, cx, by - TS * 1.7 - (P.say === '💕' ? 62 : 40));
   }
   for (const f of SC.folk || []) if (f.say) { const cx = f.x * TS + TS / 2; drawLine(ctx, gx(f.say), cx, cx, f.y * TS + TS - 2 - TS * 1.6 - 30); }   /* 路人講的那一句 */
-  boards.forEach((f) => f());
+  boardHits.length = 0; boards.forEach((f) => f());
   if (SC.bobber && M.id === 'hill' && lakeFrozen(S.day, SC.bobber.y)) { const bx = SC.bobber.x * TS + TS / 2, by = SC.bobber.y * TS + TS / 2 + 4; ctx.fillStyle = '#f4fafd'; ctx.beginPath(); ctx.ellipse(bx, by, 15, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#2d5a70'; ctx.beginPath(); ctx.ellipse(bx, by, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); }   /* 12-19 冰釣：鑿開的冰洞 */
   if (SC.bobber) drawBobber(ctx, SC.bobber, A, now);
   if (SC.treeTags) { ctx.textAlign = 'center'; ctx.font = 'bold 11px sans-serif';
