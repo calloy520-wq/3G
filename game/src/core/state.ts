@@ -64,6 +64,7 @@ export interface GameState {
   nest: number; duckNest?: number; hatch: number[]; animalsIn: number;
   houseLv: number; upgradeDay: number;   /* upgradeDay：哪天早上蓋好（0＝沒在蓋） */
   hill: WildDay | null; beach: WildDay | null; saltpans: Record<number, number>;
+  iceMade?: { day: number; n: number };   /* 12-19 選填：今天製冰幾次（家裡灶台和海邊小屋共用） */
   mine?: MineState;   /* 後山礦坑：現在在第幾層、這層的石頭（12-16 新增，舊存檔沒有也沒關係） */
   tonic: string[];
   keep: Record<string, number>;
