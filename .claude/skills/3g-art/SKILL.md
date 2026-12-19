@@ -1,6 +1,6 @@
 ---
 name: 3g-art
-description: 3G 專案的出圖流程（她電腦 ComfyUI 的 WAI／Anima，加上 Gemini、Google Flow、Google AI Studio）：照使用者要的畫風、構圖、角色出圖，每輪都給她看、照回饋改。使用者要任何圖（立繪、劇情大圖、Q 版、道具、建築、圖示、小動畫、試畫風）時使用。
+description: 3G 專案的出圖流程（她電腦 ComfyUI 的 Anima，加上 Gemini、Google Flow、Google AI Studio）：照使用者要的畫風、構圖、角色出圖，每輪都給她看、照回饋改。使用者要任何圖（立繪、劇情大圖、Q 版、道具、建築、圖示、小動畫、試畫風）時使用。
 ---
 
 # 3G 出圖技能
@@ -10,26 +10,24 @@ description: 3G 專案的出圖流程（她電腦 ComfyUI 的 WAI／Anima，加�
 ## 用什麼畫
 | 要畫的 | 用什麼 |
 |---|---|
-| 單人立繪、單人劇情大圖 | 她電腦 ComfyUI＋**WAI**；有 LoRA 的角色一定掛（白芷 baizhi_v4、尹玲瓏 linglong、司徒雪 situxue） |
-| 多人同框大圖 | ComfyUI＋**Anima**（WAI 多人會歪）；盡量調得貼近 WAI 畫風。左右兩人可用 ConditioningSetArea 分區，基底加 `anime coloring, bright vivid colors` |
-| Q 版小人物姿勢 | ComfyUI＋WAI＋IPAdapter（參考圖＝該套 walk.webp 貼白底，style transfer 0.5） |
+| 立繪、劇情大圖、Q 版 | 她電腦 ComfyUI＋**Anima**（12-19 她說以後只用 Anima，WAI 又慢又不聽話；Turbo 8 步、CFG 1）。舊的 WAI LoRA（白芷、玲瓏、司徒）掛 Anima 無效 |
 | 建築、場景小圖、家具、圖鑑圖示 | Gemini 網頁版／Google AI Studio（Nano Banana 3）／Google Flow，都在她電腦 Claude 內建瀏覽器（已登入），不扣錢 |
 | 劇情大圖小動畫 | Google Flow 影片（開始＋結束影格同一張＝無縫循環） |
 
 - 她電腦 ComfyUI：直接畫，不用湊批。閘道網址與 token 不寫進檔案；ComfyUI 沒開就遠端叫閘道開，訓練中（busy）不要硬開。
 - 雲端 RunPod 會花錢：每次開之前都要她點頭。
-- 透明圖：Gemini／Flow／AI Studio 提示寫 `real transparent background (alpha channel PNG)` 直接出真透明；白底圖才用 rembg 或 flood-fill 去背。
+- 透明圖：Gemini／Flow／AI Studio 提示寫 `real transparent background (alpha channel PNG)` 直接出真透明；**不准白底再自己去背**（她 12-18 強調）。
 
 ## 做法
 1. 她是美術總監：要什麼樣式就畫；需求模糊就挑最合理的解讀先畫，說明「我把 X 解讀成 Y」。
 2. 角色長相一律照人設正本（專案檔 `3g/立繪/角色提示詞整理.md`），不要從舊程式或 git 歷史抄。身材照人設，不自己加 adult／mature 之類的詞；防幼態只用負面詞 `child, loli, childlike`。
 3. **每一輪都給她看，失敗的也要**；改提示前先讓她看過，不要悶頭重畫。每張的提示、種子、參數都存 json，「這張好，只改 X」就沿用種子只改一項。
 4. 劇情大圖不畫主角、不畫角色配件（髮飾、項圈…），只留手上有用途的（扇子、琵琶、劍）。角色描寫不要疤痕、不要繭。
-5. 圖先放工作區，定案才轉 webp（quality 82）放 `assets/`；全女版專屬圖放 `assets/f/` 並登記 `game/src/data/art.ts` 的 F_ART。
+5. 圖先放工作區，定案才轉 webp（quality 82）放 `assets/`。
 6. 成人範圍的圖照專案指示，只限內部，不進 repo、不進遊戲。
 
 ## 年輕感角色
-- **年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，正面最多寫中性 `adult`、不加身材詞，防幼態用負面詞 `child, loli, childlike`；比這四位更幼的不畫。
+- （這條是女版時期定的；現在蘇青禾、秦牧歌已改男生、小桃改成小松，只剩錢寶兒適用。）**年輕感角色的基準（2026-11-29 使用者定案）**：蘇青禾、秦牧歌、小桃、錢寶兒現在的立繪（`assets/npc/seed|ranch|xiaotao|qiandau.webp`）就是「年輕感成年女性」的樣子：臉圓、眼睛大可以。**不要再建議把這四位改成熟或重畫。**之後要畫年輕感的角色就照這四位的程度，正面最多寫中性 `adult`、不加身材詞，防幼態用負面詞 `child, loli, childlike`；比這四位更幼的不畫。
 - 角色設定是成熟女性時，照角色設定寫臉部特徵（例如 `sharp elegant features`），負面詞加 `round face, childish, blunt bangs`；**不加 mature female 或任何身材詞**（2026-12-02 定案：她明說才加）。畫出來偏稚氣就重畫，登場人物一律成年。
 
 ## 交圖前自我檢查清單（2026-11-29 使用者抓到漏看後補）
