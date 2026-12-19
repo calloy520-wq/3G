@@ -1383,7 +1383,7 @@ export class Game implements SideHost {
     stepCrew(S, sec, () => this.updateHud());
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
-    stepWild(S, this.M, sec);
+    stepWild(S, this.M, sec, A.fx, A.fy);
     stepFolk(S, this.M, sec, (x, y) => this.walkable(x, y), { x: S.x, y: S.y });
     const fr = stepFishing(S, sec);
     if (fr && fishLoop() && !('legend' in fr && fr.legend)) this.recastAt = performance.now() + 1100;   /* 連續釣魚：釣到或跑掉都再拋一竿；傳說先停下來看特效，看完才接著釣（上面 show 裡） */

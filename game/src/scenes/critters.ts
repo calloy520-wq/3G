@@ -131,18 +131,19 @@ export function catchBug(b: Bug, netLv: number): boolean {
 interface Wild { id: number; k: string; x: number; y: number; tx: number; ty: number; wait: number; flip: boolean; freeze: number; heart: number; say?: string; }
 let WILDS: Wild[] = [], wildMap = '', wildTimer = 1, wildSeq = 0;
 const wildFloor = (M: MapData, x: number, y: number) => { const t = at(M, x, y); return t === 'g' || t === 'G' || (M.id === 'beach' && t === 'a'); };
-export function stepWild(S: GameState, M: MapData, dt: number) {
+export function stepWild(S: GameState, M: MapData, dt: number, px = M.w / 2, py = M.h / 2) {
   if (wildMap !== M.id) { WILDS = []; wildMap = M.id; wildTimer = 1; }
   if (!['farm', 'hill', 'beach'].includes(M.id)) return;
   const defs = wildHere(S, M.id), ks = defs.map((d) => d.k);
-  WILDS = WILDS.filter((w) => ks.includes(w.k));
+  /* 走遠了（超過 14 格）就讓牠離開，下一隻會在妳附近冒出來，才看得到 */
+  WILDS = WILDS.filter((w) => ks.includes(w.k) && Math.abs(w.x - px) + Math.abs(w.y - py) < 14);
   wildTimer -= dt;
   if (wildTimer <= 0) {
-    wildTimer = 10;
+    wildTimer = 8;
     const pool = defs.filter((d) => !WILDS.some((w) => w.k === d.k)), total = pool.reduce((a, d) => a + d.w, 0);
     if (pool.length && WILDS.length < 2) for (let i = 0; i < 30; i++) {
-      const x = 1 + Math.floor(Math.random() * (M.w - 2)), y = 1 + Math.floor(Math.random() * (M.h - 2));
-      if (!wildFloor(M, x, y)) continue;
+      const x = Math.round(px) + Math.floor(Math.random() * 13) - 6, y = Math.round(py) + Math.floor(Math.random() * 11) - 5;   /* 冒在妳附近 3～7 格 */
+      if (x < 1 || y < 1 || x >= M.w - 1 || y >= M.h - 1 || Math.abs(x - px) + Math.abs(y - py) < 3 || !wildFloor(M, x, y)) continue;
       let r = Math.random() * total, k = pool[0].k;
       for (const d of pool) { r -= d.w; if (r <= 0) { k = d.k; break; } }
       WILDS.push({ id: ++wildSeq, k, x, y, tx: x, ty: y, wait: 2, flip: false, freeze: 0, heart: 0 }); break;
