@@ -240,27 +240,57 @@ function prompt(j, k, seed) {
     const neg = NEG + NO_SHOW + (j.g === 'm' ? ', 1girl, female' : '');
     return wf(bare ? pos.replace(', (simple white background', ', ' + COVER + ', (simple white background') : pos, neg, 832, 1216, seed);
   }
-  /* Q 版：不論模式一律穿衣服；三格各一個姿勢，同一個人。
-     Anima 8 步 CFG 1 時負面詞不起作用，所以要的東西都寫在正面（12-18：鋤頭畫成十字鎬、釣竿掛白布、某排赤腳、某格變真人比例、瀏海每排不同） */
-  const clothes = j.outfit.split(',').filter((t) => !NSFW.test(t)).join(',') || 'chinese clothes, hanfu';
-  const [l, m, r] = STRIPS[k].map((p) => PANEL[p]);
-  const pos = `masterpiece, best quality, three panels side by side separated by thin black vertical lines, the exact same chibi character in all three panels (same hairstyle, same bangs, same outfit, same shoes), super deformed chibi, 2.5 heads tall, big head, short stubby limbs, cute chibi proportions in every panel, ${one}, ${j.look}, ${clothes}, fully clothed, wearing shoes, plain white background, full body, whole body visible, nothing cut off. Left panel: ${l}. Middle panel: ${m}. Right panel: ${r}.`;
-  const neg = NEG + ', nsfw, nude, naked, nipples, underwear, swimsuit, text, scenery, background, cropped, extra panels, grid' + (j.g === 'm' ? ', 1girl, female' : '');
-  /* 三格圖一律用 Anima：WAI（SDXL）看不懂「三格並排、左中右各一個動作」，12-17 實測畫成 6 個一樣的小人、沒有分隔線 */
-  return anima(pos, neg, 1536, 640, seed);
+  return chibiChain(j, [k], seed);
 }
+/* Q 版：不論模式一律穿衣服；三格一張，共 3 張（A 走路歡呼蹲下、B 鋤地澆水捕蟲、C 三種釣魚）。
+   12-19 她：分 3 張畫會變 3 個不同人 → 改成同一個流程裡「接著畫」：先畫 A，B、C 各自把 A 貼在上面、只畫下面那一排，
+   畫師看得到 A 的樣子就會照著畫同一個人（實測 3 組都同一人、動作也對；9 格一張畫同一人但動作常放錯格、分區提示畫質變差，都不用）。
+   A 用 j.sa 這個固定種子，重畫 B 或 C 時 A 會畫出一模一樣的，所以單張重畫也還是同一個人。
+   存圖節點：A＝14、B＝27、C＝37（outOf 照 NODE 找）。Anima 8 步 CFG 1 時負面詞不起作用，要的東西都寫在正面 */
+function chibiChain(j, keys, seed) {
+  const one = j.g === 'm' ? '1boy, male focus' : '1girl';
+  const clothes = j.outfit.split(',').filter((t) => !NSFW.test(t)).join(',') || 'chinese clothes, hanfu';
+  const head = (rows) => `masterpiece, best quality, character sheet, ${rows} of three panels separated by thin black lines, the exact same chibi character in every panel (same hairstyle, same hair color, same bangs, same outfit, same shoes), super deformed chibi, 2.5 heads tall, big head, short stubby limbs, cute chibi proportions in every panel, ${one}, ${j.look}, ${clothes}, fully clothed, wearing shoes, plain white background, full body, whole body visible, nothing cut off.`;
+  const row = (k) => STRIPS[k].map((p, i) => ['Left', 'Middle', 'Right'][i] + ' panel: ' + PANEL[p] + '.').join(' ');
+  const neg = NEG + ', nsfw, nude, naked, nipples, underwear, swimsuit, text, scenery, background, cropped' + (j.g === 'm' ? ', 1girl, female' : '');
+  const W = 1536, H = 640, sa = keys.includes('A') ? seed : (j.sa ?? seed); j.sa = sa;
+  const ks = (pos, lat, sd) => ({ class_type: 'KSampler', inputs: { seed: sd, steps: 12, cfg: 1, sampler_name: 'er_sde', scheduler: 'simple', denoise: 1, model: ['1', 0], positive: pos, negative: ['7', 0], latent_image: lat } });
+  const wf = {
+    1: { class_type: 'UNETLoader', inputs: { unet_name: 'oneobsession_anima_v5.safetensors', weight_dtype: 'default' } },
+    2: { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen_3_06b_base.safetensors', type: 'stable_diffusion' } },
+    4: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_vae.safetensors' } },
+    7: { class_type: 'CLIPTextEncode', inputs: { text: neg, clip: ['2', 0] } },
+    10: { class_type: 'EmptyLatentImage', inputs: { width: W, height: H, batch_size: 1 } },
+    11: { class_type: 'CLIPTextEncode', inputs: { text: head('one row') + ' ' + row('A'), clip: ['2', 0] } },
+    12: ks(['11', 0], ['10', 0], sa),
+    13: { class_type: 'VAEDecode', inputs: { samples: ['12', 0], vae: ['4', 0] } },
+    14: { class_type: 'SaveImage', inputs: { filename_prefix: 'game_chibi', images: ['13', 0] } }
+  };
+  for (const [k, n] of [['B', 20], ['C', 30]]) {
+    if (!keys.includes(k)) continue;
+    wf[n] = { class_type: 'ImagePadForOutpaint', inputs: { image: ['13', 0], left: 0, top: 0, right: 0, bottom: H, feathering: 0 } };
+    wf[n + 1] = { class_type: 'VAEEncode', inputs: { pixels: [String(n), 0], vae: ['4', 0] } };
+    wf[n + 2] = { class_type: 'SetLatentNoiseMask', inputs: { samples: [String(n + 1), 0], mask: [String(n), 1] } };
+    wf[n + 3] = { class_type: 'CLIPTextEncode', inputs: { text: head('two rows') + ' Top row: ' + row('A') + ' Bottom row: ' + row(k), clip: ['2', 0] } };
+    wf[n + 4] = ks([String(n + 3), 0], [String(n + 2), 0], (seed + n) % 1e9);
+    wf[n + 5] = { class_type: 'VAEDecode', inputs: { samples: [String(n + 4), 0], vae: ['4', 0] } };
+    wf[n + 6] = { class_type: 'ImageCrop', inputs: { image: [String(n + 5), 0], width: W, height: H, x: 0, y: H } };
+    wf[n + 7] = { class_type: 'SaveImage', inputs: { filename_prefix: 'game_chibi', images: [String(n + 6), 0] } };
+  }
+  return wf;
+}
+const NODE = { hero: '9', scene: '9', A: '14', B: '27', C: '37' };
 async function submit(env, j) {
   const seed = Math.floor(Math.random() * 1e9); j.ids = {};
-  for (const k of j.want) {
-    const r = await gw(env, '/prompt', { method: 'POST', body: JSON.stringify({ prompt: prompt(j, k, seed) }) });
-    if (!r.ok) throw new Error('submit ' + r.status);
-    j.ids[k] = (await r.json()).prompt_id;
-  }
+  const strips = j.want.filter((k) => STRIPS[k]), rest = j.want.filter((k) => !STRIPS[k]);
+  const send = async (wf) => { const r = await gw(env, '/prompt', { method: 'POST', body: JSON.stringify({ prompt: wf }) }); if (!r.ok) throw new Error('submit ' + r.status); return (await r.json()).prompt_id; };
+  for (const k of rest) j.ids[k] = await send(prompt(j, k, seed));
+  if (strips.length) { const id = await send(chibiChain(j, strips, seed)); for (const k of strips) j.ids[k] = id; }   /* Q 版三張在同一個流程裡接著畫 */
   delete j.want;
 }
-async function outOf(env, id) {
+async function outOf(env, id, k) {
   const r = await gw(env, '/history/' + id); if (!r.ok) return null;
-  const h = await r.json(), im = h?.[id]?.outputs?.['9']?.images?.[0];
+  const h = await r.json(), im = h?.[id]?.outputs?.[NODE[k] || '9']?.images?.[0];
   return im ? '/view?filename=' + encodeURIComponent(im.filename) + '&subfolder=' + encodeURIComponent(im.subfolder || '') + '&type=' + im.type : null;
 }
 
@@ -306,7 +336,7 @@ export async function aiDraw(req, env) {
     }
     const j = await unsign(env, u.searchParams.get('job')); if (!j) return json({ ok: false, err: 'job', why: '這次的畫已經過期了，再畫一次吧' }, 400);
     if (u.pathname.endsWith('/img')) {
-      const k = u.searchParams.get('k'), v = j.ids && j.ids[k] && await outOf(env, j.ids[k]);
+      const k = u.searchParams.get('k'), v = j.ids && j.ids[k] && await outOf(env, j.ids[k], k);
       if (!v) return json({ ok: false }, 404);
       const r = await gw(env, v); return new Response(r.body, { status: r.status, headers: { 'content-type': 'image/png', 'cache-control': 'no-store' } });
     }
@@ -316,7 +346,7 @@ export async function aiDraw(req, env) {
       if (!up) return json({ ok: true, state: 'waking', job: u.searchParams.get('job') });
       await submit(env, j); return json({ ok: true, state: 'drawing', job: await sign(env, j) });
     }
-    const outs = await Promise.all(Object.values(j.ids).map((id) => outOf(env, id)));
+    const outs = await Promise.all(Object.entries(j.ids).map(([k, id]) => outOf(env, id, k)));
     return json({ ok: true, state: outs.every(Boolean) ? 'done' : 'drawing', job: u.searchParams.get('job'), keys: Object.keys(j.ids) });
   } catch (e) {
     const s = String(e);
