@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { DAY1_HI, STEPS, stepOf, storyCheck, storyGoal } from '../src/core/story';
 import { talk } from '../src/core/people';
+import { legendOmen } from '../src/core/craft';
+import { STORY } from '../src/data/story';
 import { buyLot } from '../src/core/business';
 
 describe('12-19 試玩：劇情卡關', () => {
@@ -29,5 +31,13 @@ describe('12-19 試玩：劇情卡關', () => {
     expect(g).toContain('物產會'); expect(g.startsWith('📜')).toBe(false);
     S.story.p2 = 2; S.story.p2at = S.day + 3;
     expect(storyGoal(S)).toContain('還清鎮長府的帳');
+  });
+  it('傳說預兆不會整季天天跳：不挑天氣的只在第 1、15 天說', () => {
+    const S = newGame('a', 'player', 1);
+    S.day = 2; expect(legendOmen(S)).toEqual([]);
+    S.day = 15; expect(legendOmen(S).length).toBe(1);
+  });
+  it('第一部終章最後預告州府還有事', () => {
+    expect(STORY.ending[STORY.ending.length - 1].t).toContain('州府');
   });
 });
