@@ -12,7 +12,7 @@ export type Tool = 'hand' | 'hoe' | 'can' | 'axe' | 'pick' | 'seed';
 export interface ActResult { ok: boolean; msg?: string; tool?: Tool; cost?: number; banner?: string | null; }
 
 export const DEBRIS: Record<DebrisKind, { tool: ToolId | null; cost: number; drop: [string, number]; name: string }> = {
-  weed: { tool: null, cost: 1, drop: ['grass', 1], name: '雜草' },
+  weed: { tool: null, cost: 1, drop: ['grass', 2], name: '雜草' },
   branch: { tool: 'axe', cost: 1, drop: ['wood', 3], name: '樹枝' },
   stone: { tool: 'pick', cost: 2, drop: ['stone', 1], name: '石頭' },
   stump: { tool: 'axe', cost: 3, drop: ['wood', 10], name: '樹樁' },
@@ -92,6 +92,8 @@ export function growText(p: Plot): string {
   return !p.wet ? '還要澆 ' + n + ' 天水才能收成' : n <= 1 ? '明天就能收成！' : n + ' 天後收成';
 }
 /* 一株收幾個（12-17 她定：種田賺太少，收成加倍；金瓜本來就貴，維持 1 顆） */
+/* 收一株稻子附帶幾份稻草（12-19 動物變多：2 → 5） */
+export const STRAW = 5;
 export const cropYield = (c: CropId) => (c === 'melon' ? 1 : 2);
 /* 農耕熟手（12-19 她同意的種田小補）：4 級起每株固定多收 1 個、8 級起多收 2 個（金瓜不算），再疊上豐收／極品的機率 */
 export const farmSure = (lv: number) => (lv >= 8 ? 2 : lv >= 4 ? 1 : 0);
@@ -100,7 +102,7 @@ function harvest(S: GameState, p: Plot): { n: number; extra: number; c: CropId; 
   let extra = 0;
   const sure = c === 'melon' ? 0 : farmSure(lv);
   if (lv >= 6 && r < (lv - 5) * 0.03) extra = 2; else if (lv >= 3 && r < (lv >= 10 ? 0.5 : lv * 0.04)) extra = 1;
-  addItem(S, c, cropYield(c) + sure + extra); if (c === 'rice') addItem(S, 'grass', 2);
+  addItem(S, c, cropYield(c) + sure + extra); if (c === 'rice') addItem(S, 'grass', STRAW);
   addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = autoWet(S);
   return { n: cropYield(c) + sure + extra, extra, c, banner: gainXp(S, 'farm', 3) };
 }
@@ -112,7 +114,7 @@ export function actOn(S: GameState, x: number, y: number): ActResult {
   if (S.debris[k]) return clearDebris(S, S.debris, k, false);
   if (p.crop && isRipe(p)) {
     const h = harvest(S, p), nm = CROPS[h.c].name;
-    return { ok: true, tool: 'hand', banner: h.banner, msg: h.extra === 2 ? '✨ 極品！' + nm + ' ×' + h.n : h.extra === 1 ? '豐收！' + nm + ' ×' + h.n : '收成 ' + nm + ' +' + h.n + (h.c === 'rice' ? '・稻草 +2' : '') };
+    return { ok: true, tool: 'hand', banner: h.banner, msg: h.extra === 2 ? '✨ 極品！' + nm + ' ×' + h.n : h.extra === 1 ? '豐收！' + nm + ' ×' + h.n : '收成 ' + nm + ' +' + h.n + (h.c === 'rice' ? '・稻草 +' + STRAW : '') };
   }
   if (!p.till) {
     const c = farmCost(S, 'hoe');
