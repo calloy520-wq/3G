@@ -26,6 +26,9 @@ export const FISH: FishDef[] = [
   { k: 'fish_sturgeon', seasons: [ 3 ], w: 1.2, diff: 1.85, lv: 7, at: [ 'river' ] },
   { k: 'fish_zacco', seasons: [ 0, 1, 2 ], w: 28, diff: 0.65, at: [ 'lake' ] },
   { k: 'fish_icefish', seasons: [ 3 ], w: 3, diff: 1.7, lv: 5, wx: 'snow', at: [ 'lake' ] },
+  /* 12-19 冬天後山潭結冰：冰釣才有的魚 */
+  { k: 'fish_bighead', seasons: [ 3 ], w: 22, diff: 0.8, at: [ 'lake' ] },
+  { k: 'fish_icewhite', seasons: [ 3 ], w: 9, diff: 1.3, lv: 3, at: [ 'lake' ] },
   { k: 'fish_salamander', seasons: [ 1, 2 ], w: 2, diff: 1.75, lv: 6, hours: [ 19, 26 ], at: [ 'lake' ] },
   /* 礦坑第 5 層地下暗河（她 12-18：暗河要加，也要有稀有的）。rod＝要幾級竿 */
   { k: 'fish_blind', seasons: [ 0, 1, 2, 3 ], w: 30, diff: 1.1, at: [ 'cave' ] },
@@ -160,9 +163,9 @@ export const SKILL_PERKS: Record<SkillId, Record<number, string>> = {
   trade: { '2': '賣價 +3%', '4': '賣價 +9%', '6': '賣價 +15%', '8': '賣價 +21%', '10': '富甲一方：賣價 +27%' },
   craft: { '2': '巧手：做東西更熟練', '5': '做東西更快更省材料', '10': '天工開物' }
 };
-export interface GatherDef { name: string; ic: string; tool?: ToolId; toolName?: string; times: number; cost: number; seasons: number[]; give: string; alt?: string; n: [number, number]; img?: string; sc?: number; bonus?: [string, number]; }
+export interface GatherDef { name: string; ic: string; tool?: ToolId; toolName?: string; times: number; cost: number; seasons: number[]; give: string; alt?: string; n: [number, number]; img?: string; sc?: number; bonus?: [string, number]; by?: Record<number, { give: string; n: [number, number] }>; plus?: { s: number; give: string; n: [number, number] }; }
 export const GATHER: Record<string, GatherDef> = {
-  bamboo: { name: '竹叢', ic: '🎋', tool: 'axe', toolName: '斧頭', times: 1, cost: 3, seasons: [ 0, 1, 2, 3 ], give: 'bamboo', n: [ 2, 3 ] },
+  bamboo: { name: '竹叢', ic: '🎋', tool: 'axe', toolName: '斧頭', times: 1, cost: 3, seasons: [ 0, 1, 2, 3 ], give: 'bamboo', n: [ 2, 3 ], plus: { s: 3, give: 'winter_shoot', n: [ 1, 2 ] } },   /* 冬天順手挖到冬筍 */
   clay: { name: '陶土坑', ic: '🟫', tool: 'pick', toolName: '十字鎬', times: 3, cost: 3, seasons: [ 0, 1, 2, 3 ], give: 'clay', n: [ 1, 2 ] },
   hive: { name: '蜂巢', ic: '🐝', tool: 'net', toolName: '捕蟲網', times: 1, cost: 2, seasons: [ 0, 1, 2 ], give: 'honey', n: [ 1, 2 ] },
   mulberry: { name: '桑樹', ic: '🌳', times: 1, cost: 2, seasons: [ 0, 1, 2 ], give: 'mulberry_leaf', n: [ 3, 5 ], bonus: [ 'silk', 0.25 ] },
@@ -175,8 +178,13 @@ export const GATHER: Record<string, GatherDef> = {
   /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水（12-19 她嫌太少：2～3 → 8～12）、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳 */
   spring: { name: '山泉石盆', ic: '💧', times: 1, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'spring_water', n: [ 8, 12 ], bonus: [ 'crystal', 0.08 ], sc: 1.5 },
   stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 1, 2 ], sc: 1.5 },
-  wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1 ], give: 'flower', n: [ 1, 2 ] }
+  wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'flower', n: [ 1, 2 ], by: { 2: { give: 'chrysanth', n: [ 1, 2 ] } } },   /* 12-19 秋天開野菊 */
+  /* 12-19 四季變化：秋天桂花樹、冬天梅樹（後山新點，放在隨機樹之後，舊地圖的樹不會移動） */
+  osmanthus: { name: '桂花樹', ic: '🌼', times: 1, cost: 1, seasons: [ 2 ], give: 'osmanthus', n: [ 2, 3 ], img: 'o_tree', sc: 2 },   /* 圖之後換成桂花樹 */
+  plum: { name: '梅樹', ic: '🌺', times: 1, cost: 1, seasons: [ 3 ], give: 'plum', n: [ 1, 2 ], img: '../decor/peach', sc: 1.6 }   /* 先借桃花樹的圖，之後換梅樹 */
 };
+/* 12-19 後山新採集點（她要加強四季變化）：隨機樹之後才放，原本的樹不會跑位 */
+export const HILL_LATE_SPOTS: [string, number, number][] = [ [ 'osmanthus', 24, 18 ], [ 'osmanthus', 27, 14 ], [ 'plum', 9, 17 ], [ 'plum', 20, 21 ] ];
 export const HILL_SPOTS: [string, number, number][] = [ [ 'bamboo', 2, 6 ], [ 'bamboo', 3, 17 ], [ 'bamboo', 7, 22 ], [ 'bamboo', 12, 9 ], [ 'clay', 8, 3 ], [ 'clay', 12, 3 ], [ 'clay', 6, 9 ], [ 'hive', 17, 6 ], [ 'hive', 31, 15 ], [ 'mulberry', 6, 15 ], [ 'mulberry', 11, 19 ], [ 'berry', 13, 6 ], [ 'berry', 17, 10 ], [ 'berry', 18, 21 ], [ 'chestnut', 4, 4 ], [ 'chestnut', 29, 22 ], [ 'reed', 18, 9 ], [ 'reed', 21, 11 ], [ 'reed', 30, 11 ], [ 'wildflower', 7, 10 ], [ 'wildflower', 14, 15 ], [ 'wildflower', 31, 12 ], [ 'spring', 20, 6 ], [ 'stoneear', 32, 6 ] ];
 export const BEACH_SPOTS: [string, number, number][] = [ [ 'pan', 12, 8 ], [ 'pan', 15, 8 ], [ 'pan', 18, 8 ], [ 'pool', 26, 15 ], [ 'pool', 31, 14 ], [ 'palm', 6, 7 ], [ 'palm', 23, 7 ], [ 'palm', 33, 9 ] ];
 export const BEACH_DECO: { k: string; x: number; y: number; sc: number }[] = [ { k: 'b_rock', x: 9, y: 16, sc: 1.4 }, { k: 'b_rock', x: 21, y: 16, sc: 1.2 }, { k: 'b_rock', x: 29, y: 16, sc: 1.3 } ];
@@ -208,5 +216,16 @@ export const DECOR: Record<string, DecorDef> = {
   swing: { name: '庭院鞦韆', price: 1800, ic: '🎠', where: 'carpenter', place: 'out', elegance: 6 },
   bench: { name: '石桌石凳', price: 1200, ic: '🪨', where: 'carpenter', place: 'out', elegance: 4 },
   /* 蜂箱（12-18 她要變擺設、自己擺、沒有上限）：在牧歌商行買蜜蜂，擺在農場哪裡都行，擺好才會釀蜜；不在店裡的擺設清單賣 */
-  beehive: { name: '蜂箱', price: 0, ic: '🐝', where: '', place: 'out', elegance: 0 }
+  beehive: { name: '蜂箱', price: 0, ic: '🐝', where: '', place: 'out', elegance: 0 },
+  /* 12-19 四季標本全部集齊的獎品（不在店裡賣） */
+  specframe: { name: '四季標本框', price: 0, ic: '🖼', where: '', place: 'in', elegance: 6 }
 };
+
+/* 12-19 四季標本（圖鑑新類）：後山地上每天冒出 3 樣這季的標本，走過去撿。w＝權重；snow＝下雪天才有 */
+export const SPECIMENS: Record<number, { k: string; w: number; snow?: boolean }[]> = {
+  0: [ { k: 'spec_peach', w: 10 }, { k: 'spec_dandelion', w: 10 }, { k: 'spec_clover', w: 2 } ],
+  1: [ { k: 'spec_cicada', w: 10 }, { k: 'spec_lotus', w: 8 }, { k: 'spec_flame', w: 6 } ],
+  2: [ { k: 'spec_maple', w: 10 }, { k: 'spec_ginkgo', w: 10 }, { k: 'spec_pinecone', w: 8 } ],
+  3: [ { k: 'spec_frost', w: 10 }, { k: 'spec_icicle', w: 8 }, { k: 'spec_snow', w: 4, snow: true } ]
+};
+export const SPEC_PER_DAY = 3, SPEC_SEASON_PRIZE = 2000;

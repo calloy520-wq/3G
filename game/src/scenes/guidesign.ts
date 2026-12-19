@@ -40,7 +40,9 @@ function orchard(S: GameState) {
 /* 後山、海邊入口的說明牌（她 12-18：後山海邊的訊息不夠明白）：分類寫，採集點標這季有沒有 */
 function spot(S: GameState, k: string): string {
   const g = GATHER[k], now = g.seasons.includes(seasonOf(S.day));
-  return g.ic + ' ' + g.name + '→' + (GOODS[g.give]?.name || g.give) + (g.toolName ? '（' + g.toolName + '）' : '') + (g.seasons.length === 4 ? '' : now ? '・這季有' : '・' + g.seasons.map((x) => SEASONS[x]).join('') + '天才有');
+  const by = g.by ? '（' + Object.entries(g.by).map(([x, v]) => SEASONS[+x] + '天是' + (GOODS[v.give]?.name || v.give)).join('、') + '）' : '';
+  const plus = g.plus ? '；' + SEASONS[g.plus.s] + '天順手挖到' + (GOODS[g.plus.give]?.name || g.plus.give) : '';
+  return g.ic + ' ' + g.name + '→' + (GOODS[g.give]?.name || g.give) + by + (g.toolName ? '（' + g.toolName + '）' : '') + plus + (g.seasons.length === 4 ? '' : now ? '・這季有' : '・' + g.seasons.map((x) => SEASONS[x]).join('') + '天才有');
 }
 const odds = (k: string) => ORE_ODDS[k].map(([o, p]) => (GOODS[o]?.name || o) + ' ' + p + '%').join('、');
 function hill(S: GameState) {
@@ -48,8 +50,9 @@ function hill(S: GameState) {
     h('h3', {}, '⛏ 礦坑'), ul(['西北角石壁上的洞口（往左上走）。共 5 層，越深礦越好。', '鬆土用鋤頭挖，偶爾挖到古物；第 5 層有地下暗河能釣魚。']),
     h('h3', {}, '🪨 礦石、石料（十字鎬）'), ul(['北邊石壁的礦脈直接敲出礦石。', '大石頭：' + odds('rock') + '。', '小石頭：' + odds('stone') + '。', spot(S, 'clay')]),
     h('h3', {}, '🪓 木料'), ul(['樹枝撿起來、樹樁用斧頭砍。', spot(S, 'bamboo'), '樹枝石頭每天會重新長。']),
-    h('h3', {}, '🌿 採集'), ul(['mulberry', 'berry', 'chestnut', 'wildflower', 'reed', 'hive'].map((k) => spot(S, k)).concat(['藥草（地上的小草藥，直接採）'])),
-    h('h3', {}, '🌊 東北角瀑布'), ul(['潭邊釣魚（有瀑布潭才有的香魚），潭邊另一塊牌子寫這季釣得到什麼。', spot(S, 'spring') + '，偶爾撿到水晶。', spot(S, 'stoneear')]),
+    h('h3', {}, '🌿 採集'), ul(['mulberry', 'berry', 'chestnut', 'wildflower', 'osmanthus', 'plum', 'reed', 'hive'].map((k) => spot(S, k)).concat(['藥草（地上的小草藥，直接採）'])),
+    h('h3', {}, '📚 四季標本'), ul(['草地上閃閃發亮的小東西是這季的標本（春：桃花瓣、蒲公英、四葉草；夏：蟬蛻、荷花瓣、鳳凰花；秋：楓葉、銀杏葉、松果；冬：霜葉、冰凌、下雪天的雪晶），每天 3 樣。', '一季的三樣都撿過：鎮長府送 2 貫、聲望 +2。四季 12 樣全齊：送「四季標本框」擺設。圖鑑「四季標本」看收了哪些。']),
+    h('h3', {}, '🌊 東北角瀑布'), ul(['潭邊釣魚（有瀑布潭才有的香魚），潭邊另一塊牌子寫這季釣得到什麼。', '冬天潭面結冰（瀑布底下兩排不結）：照樣點冰面下竿，會自己鑿冰洞，冰下有胖頭魚、冰下白魚。', spot(S, 'spring') + '，偶爾撿到水晶。', spot(S, 'stoneear')]),
     h('h3', {}, '🦋 抓蟲'), ul(['草地上看到蟲，用捕蟲網撲。'])
   ), [{ text: '好', cls: 'ghost' }]);
 }

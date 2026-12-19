@@ -1,15 +1,17 @@
 /* 節慶資料（照舊版 Farm.html 搬過來，文字與數字不變）。年份一律用第幾年（1 起算）。 */
 import type { Good } from './goods';
 
-export type FestKey = 'newyear' | 'lantern' | 'dragon' | 'qixi' | 'moon' | 'laba' | 'eve';
+export type FestKey = 'newyear' | 'lantern' | 'dragon' | 'qixi' | 'chongyang' | 'moon' | 'solstice' | 'laba' | 'eve';
 export interface Fest { si: number; day: number; name: string; desc: string; }
 export const FESTS: Record<FestKey, Fest> = {
   newyear: { si: 0, day: 1, name: '新春', desc: '鎮上家家戶戶貼春聯，鎮長在發紅包，到處拜年吧！' },
   lantern: { si: 0, day: 15, name: '元宵燈會', desc: '晚上廣場有花燈和燈謎，約心儀的人一起賞燈吧。' },
   dragon: { si: 1, day: 5, name: '端午', desc: '河邊有龍舟賽，家家戶戶包粽子。' },
   qixi: { si: 1, day: 20, name: '七夕', desc: '牛郎織女相會的日子，適合向心儀的人表白。' },
+  chongyang: { si: 2, day: 9, name: '重陽', desc: '九九重陽，大家結伴登後山賞秋景、喝菊花酒，祈求長長久久。' },   /* 12-19 新節慶 */
   moon: { si: 2, day: 15, name: '中秋', desc: '月圓人團圓，約人賞月吃月餅吧。' },
   laba: { si: 3, day: 8, name: '臘八', desc: '醫館白芷熬了一大鍋臘八粥，免費請大家喝。' },
+  solstice: { si: 3, day: 22, name: '冬至', desc: '冬至大如年，廣場上大家圍著大鍋一起搓湯圓、吃湯圓暖身子。' },   /* 12-19 新節慶 */
   eve: { si: 3, day: 30, name: '除夕', desc: '一年的最後一天，回家和家人吃年夜飯。' }
 };
 export const FEST_KEYS = Object.keys(FESTS) as FestKey[];
@@ -38,6 +40,8 @@ export const FEST_BRING: Record<FestKey, Bring> = {
   dragon: { h: '🫔 帶吃的給龍舟隊加油', who: 'smith', ok: (g) => { return g.kind === 'dish'; }, best: ['m_zongzi', 'h_dragontonic', 'h_hongshao', 'h_mutpot'], say: ['划手們吃完拍拍肚子：「有力氣了！」', '划手們吃得一乾二淨，嗓門都大了。', '划手們捧著碗大喊：「吃了這個，今天非拿頭名不可！」'] },
   qixi: { h: '🧵 帶手工參加乞巧比巧', who: 'seed', ok: (g, k) => { return g.kind === 'craft' || k === 'silk'; }, best: ['k_sachet', 'k_hanky', 'k_quilt', 'silk', 'k_hairpin'], say: ['姑娘們傳著看：「手真巧呢。」', '大家圍過來看妳的手工，直說要拜妳為師。', '比巧的姑娘們全都服了，織女娘娘也要誇妳一句巧手！'] },
   moon: { h: '🌾 帶收成參加豐收評比', who: 'ranch', ok: (g, k) => { return g.kind === 'crop' || g.kind === 'animal' || ['honey', 'chestnut', 'pear', 'm_mooncake'].indexOf(k) >= 0; }, best: ['melon', 'm_mooncake', 'honey', 'rice', 'chestnut'], say: ['評審掂了掂：「不錯，今年辛苦了。」', '評審嚐了一口直點頭：「這收成，看得出用心。」', '評審舉起來給大家看：「今年的豐收頭名，就是這一位！」'] },
+  chongyang: { h: '🌼 帶東西參加重陽賞菊會', who: 'xue', ok: (g, k) => { return g.kind === 'forage' || g.kind === 'dish' || g.kind === 'drink' || g.kind === 'specimen' || k === 'flower'; }, best: ['chrysanth', 'h_chrystea', 'h_osmcake', 'spec_maple', 'h_driedpers'], say: ['司徒霽收下，點點頭：「有心。」', '司徒霽細細看了，提筆在詩箋上記了一句。', '司徒霽看了好久，笑著說：「今年的頭名，非妳莫屬。」'] },
+  solstice: { h: '🍲 帶一道暖身的菜去冬至宴', who: 'scar', ok: (g) => { return g.kind === 'dish' || g.kind === 'drink'; }, best: ['h_gduck', 'h_mutpot', 'h_napaball', 'h_shootpork', 'f_tangyuan'], say: ['狄三郎嚐了一口：「能吃。」', '狄三郎一口氣喝完一碗：「好！冬天就要吃這個！」', '狄三郎拍桌大笑：「這才叫冬至！今年最暖的一道菜！」'] },
   laba: { h: '🥣 帶食材加進臘八粥', who: 'doctor', ok: (g, k) => { return ['rice', 'chestnut', 'taro', 'berry', 'honey', 'corn', 'wheat', 'pear', 'herb', 'flour'].indexOf(k) >= 0; }, best: ['chestnut', 'honey', 'berry', 'rice'], say: ['白芷把它倒進大鍋：「多一樣，就多一分暖。」', '白芷攪了攪大鍋：「這樣熬出來更香了，謝謝妳。」', '白芷嚐了一口，難得笑開了：「今年的臘八粥，是我熬過最好的一鍋。」'] },
   eve: { h: '🍲 帶一道菜上年夜飯', who: '', ok: (g) => { return g.kind === 'dish'; }, best: ['f_niangao', 'h_dumpling', 'h_hongshao', 'h_dongpo', 'h_crab'], say: ['菜一上桌，大家就動筷子了。', '大家吃得直說好，盤子很快就見底了。', '這道菜一端上桌，全桌都叫好：「年年有餘、步步高升！」'] }
 };
@@ -115,6 +119,8 @@ export const MISS_LETTER: Record<FestKey, MissLetter> = {
   dragon: { who: '程硯之', say: '昨天龍舟賽好精彩！家家戶戶包的粽子，分妳幾顆。', item: ['m_zongzi', 3] },
   qixi: { who: '蘇青禾', say: '七夕的巧果做多了，分妳一些～', love: '昨晚等了妳一晚上，星星好多……下次記得陪我看，好嗎？', item: ['f_qiaoguo', 2] },
   moon: { who: '程硯之', say: '中秋月圓人團圓，妳一個人也要記得吃月餅喔。', love: '昨晚的月亮好圓，我一直在想妳。月餅留了兩塊，一起吃才甜。', item: ['m_mooncake', 2] },
+  chongyang: { who: '司徒霽', say: '重陽登高，大家在山上等了妳一會兒。菊花酒留了一壺給妳，天涼了，多添件衣服。', item: ['f_juhuajiu', 1] },
+  solstice: { who: '狄三郎', say: '冬至的湯圓煮了一大鍋，妳沒來，老子替妳留了幾顆。趁熱吃！', item: ['f_tangyuan', 3] },
   laba: { who: '白芷', say: '臘八粥熬了一大鍋，妳沒來喝，我盛了一碗託人送去。天冷，要愛惜身子。', item: ['f_laba', 1] },
   eve: { who: '程硯之', say: '除夕沒見到妳，年糕留了一些，新年快樂。', love: '年夜飯少了妳，大家都在念著妳。新的一年，一定要一起過。', item: ['f_niangao', 2] }
 };
@@ -124,5 +130,6 @@ export const INV_LETTER = (festName: string) => '說好的' + festName + '，妳
 export const FEST_AT = { x: 28, y: 10 };
 export const FEST_PROP: Record<FestKey, string> = {
   newyear: 'props/f_newyear.webp', lantern: 'props/t_riddle.webp', dragon: 'props/f_dragon.webp', qixi: 'props/f_qixi.webp',
-  moon: 'props/f_moon.webp', laba: 'props/f_laba.webp', eve: 'props/f_eve.webp'
+  moon: 'props/f_moon.webp', laba: 'props/f_laba.webp', eve: 'props/f_eve.webp',
+  chongyang: 'props/f_moon.webp', solstice: 'props/f_laba.webp'   /* 12-19 重陽、冬至先借中秋、臘八的攤子，之後補自己的圖 */
 };
