@@ -29,7 +29,8 @@ function cutWhite(c: HTMLCanvasElement, tol = 60, crop = true): { c: HTMLCanvasE
   /* 背景色取四邊像素的中位數（應該是白底，偶爾畫成灰底也能去；角落剛好壓到線也不會錯） */
   const edge: number[] = []; for (let i = 0; i < W; i += 4) edge.push(i, (H - 1) * W + i); for (let j = 0; j < H; j += 4) edge.push(j * W, j * W + W - 1);
   const bg = [0, 1, 2].map((k) => edge.map((i) => p[i * 4 + k]).sort((x, y) => x - y)[edge.length >> 1]);
-  const white = (i: number) => Math.abs(p[i * 4] - bg[0]) + Math.abs(p[i * 4 + 1] - bg[1]) + Math.abs(p[i * 4 + 2] - bg[2]) < tol;
+  /* 背景＝跟四邊顏色接近，或接近純白（12-19 正式版實測：第 3 張外圍畫了一圈淺灰框，只認四邊顏色的話裡面白底就去不掉） */
+  const white = (i: number) => Math.abs(p[i * 4] - bg[0]) + Math.abs(p[i * 4 + 1] - bg[1]) + Math.abs(p[i * 4 + 2] - bg[2]) < tol || (crop && 765 - p[i * 4] - p[i * 4 + 1] - p[i * 4 + 2] < tol);
   for (let i = 0; i < W; i++) st.push(i, (H - 1) * W + i);
   for (let j = 0; j < H; j++) st.push(j * W, j * W + W - 1);
   while (st.length) {
