@@ -9,16 +9,33 @@ import { addStat, gainXp, skillLv } from './skills';
 import type { GameState, PlayerShop } from './state';
 import { hasTech, popRate } from './town';
 import { firstShopOk, lotCredit, storyShopRate } from './story';
+import { addItem } from './farm';
 
 export const FRESH_RATE = 1.5;
 /* 古物（她 12-18：自己的店也能賣，很貴但賣很慢）：只有珍寶閣收；不跟一般客人搶，每天另外來「識貨的客人」，
    平均一天 RELIC_PACE × 鋪面 × 定價客人倍率 × 掌櫃 位（公道價東街鋪面約 0.7 位），每位買一件，價錢是一般上架價再 ×RELIC_RATE */
 export const RELIC_PACE = 0.35, RELIC_RATE = 1.4;
 export const isRelic = (k: string) => GOODS[k]?.kind === 'relic';
-export const relicBuyers = (id: string, sh: PlayerShop) => RELIC_PACE * lotRate(id, sh.type) * (SHOP_PRICE[sh.price] || SHOP_PRICE.fair).c * mgrBonus(sh);
+export const relicBuyers = (id: string, sh: PlayerShop) => RELIC_PACE * lotRate(id, sh.type) * (SHOP_PRICE[sh.price] || SHOP_PRICE.fair).c * mgrBonus(sh) * extRate(sh);
 /* 鋪面帶來的客人倍率：大小 × 地段 ×（開對店種 1.3） */
 export const lotRate = (id: string, type: string) => { const L = LOTS[id]; return L.size * L.spot * (L.fit.includes(type) ? LOT_FIT : 1); };
-export const shopCap = (id: string) => Math.round(100 * LOTS[id].size);
+/* 鋪面擴建（12-19 她：能蓋的都要能升級）：每擴建一次放貨 +50%（1 次 ×1.5、2 次 ×2） */
+export const SHOP_EXT: { wood: number; stone: number; money: number; ore?: string; oreN?: number }[] = [
+  { wood: 20, stone: 30, money: 10000 },
+  { wood: 40, stone: 60, money: 25000, ore: 'ore_iron', oreN: 3 }
+];
+export const shopCap = (id: string, sh?: PlayerShop) => Math.round(100 * LOTS[id].size * (1 + 0.5 * (sh?.ext || 0)));
+/* 擴建也讓客人多一點（她：不用真的很快，強一點點）：每次 +10% */
+export const extRate = (sh: PlayerShop) => 1 + 0.1 * (sh.ext || 0);
+export function extendShop(S: GameState, id: string): string | null {
+  const sh = S.shops[id]; if (!sh) return '還沒買這間鋪面';
+  const C = SHOP_EXT[sh.ext || 0]; if (!C) return '已經擴建到最大了';
+  if ((S.bag.wood || 0) < C.wood || (S.bag.stone || 0) < C.stone) return '木料或石料不夠';
+  if (C.ore && (S.bag[C.ore] || 0) < (C.oreN || 0)) return GOODS[C.ore].name + '不夠';
+  if (S.money < C.money) return '錢不夠';
+  addItem(S, 'wood', -C.wood); addItem(S, 'stone', -C.stone); if (C.ore) addItem(S, C.ore, -(C.oreN || 0)); S.money -= C.money;
+  sh.ext = (sh.ext || 0) + 1; return null;
+}
 export const stockCount = (sh: PlayerShop) => Object.values(sh.stock).reduce((a, b) => a + (b || 0), 0);
 export const canMgr = (S: GameState, id: string) => !!(npc(S, id).joined || npc(S, id).married);
 export const isMgr = (S: GameState, id: string) => Object.values(S.shops).some((sh) => sh.mgr === id);
@@ -67,7 +84,7 @@ export const bagFor = (S: GameState, id: string) => Object.keys(S.bag).filter((k
 /* 上架：背簍裡這家店收的全放上去（會留下「每樣留幾個」） */
 export function stockShop(S: GameState, id: string): number {
   const sh = S.shops[id]; if (!sh) return 0;
-  let room = shopCap(id) - stockCount(sh), moved = 0;
+  let room = shopCap(id, sh) - stockCount(sh), moved = 0;
   for (const k of Object.keys(S.bag)) {
     if (room <= 0 || !fits(sh, k)) continue;
     const q = Math.min((S.bag[k] || 0) - Math.min(S.bag[k] || 0, S.keep[k] || 0), room); if (q <= 0) continue;
@@ -81,7 +98,7 @@ export const canStock = (S: GameState, id: string, k: string) => S.shops[id] && 
 /* 挑一樣上架 n 個（她 12-17：上架要可以選，不要一次全上） */
 export function stockItem(S: GameState, id: string, k: string, n: number): number {
   const sh = S.shops[id]; if (!sh) return 0;
-  const q = Math.min(n, canStock(S, id, k), shopCap(id) - stockCount(sh)); if (q <= 0) return 0;
+  const q = Math.min(n, canStock(S, id, k), shopCap(id, sh) - stockCount(sh)); if (q <= 0) return 0;
   S.bag[k] -= q; if (!S.bag[k]) delete S.bag[k];
   sh.stock[k] = (sh.stock[k] || 0) + q; return q;
 }
@@ -118,7 +135,7 @@ export function shopsMorning(S: GameState, rand: () => number = Math.random): st
     if (sh.mgr && !canMgr(S, sh.mgr)) sh.mgr = '';
     const back = clearMisfit(S, id); if (back) notes.push(T.ic + ' ' + LOTS[id].name + T.name + '：有 ' + back + ' 件這家店不賣的東西，掌櫃幫妳退回背簍了');
     const novel = Object.keys(sh.stock).some((k) => k.startsWith('m_') && sh.stock[k] > 0) ? 1.3 : 1;
-    let cust = Math.round(T.base * lotRate(id, sh.type) * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S) * storyShopRate(S));
+    let cust = Math.round(T.base * lotRate(id, sh.type) * P.c * (1 + (S.rep || 0) / 200) * (1 + 0.06 * (skillLv(S, 'trade') - 1)) * mgrBonus(sh) * extRate(sh) * novel * (hasTech(S, 'ad') ? 1.25 : 1) * (0.8 + rand() * 0.4) * popRate(S) * storyShopRate(S));
     let keys = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0 && !isRelic(k)), sold = 0, income = 0, freshN = 0, relicN = 0;
     while (cust > 0 && keys.length) {
       const k = keys[Math.floor(rand() * keys.length)], fr = freshRate(S, k);
