@@ -202,7 +202,7 @@ export function migrate(raw: unknown): GameState {
   if (S.spring) {
     const R = springRect(S.spring);
     for (let y = R.y0 - 1; y <= R.y1 + 1; y++) for (let x = R.x0 - 1; x <= R.x1 + 1; x++) delete S.debris[idx(x, y)];
-    S.decor = (S.decor || []).filter((d) => { if (d.m !== 'farm' || d.x < R.x0 - 1 || d.x > R.x1 + 1 || d.y < R.y0 - 1 || d.y > R.y1 + 1) return true; stowDecor(S, d); return false; });
+    S.decor = (S.decor || []).filter((d) => { if (d.m !== 'farm' || d.x < R.x0 || d.x > R.x1 || d.y < R.y0 || d.y > R.y1) return true; stowDecor(S, d); return false; });   /* 12-19 只收池子裡的：池邊一圈本來就能擺，以前連池邊也收，害玩家擺好每次讀檔又回背包 */
   }
   if (!isLook(S.look)) S.look = 'player';
   if (S.v < 5) {
