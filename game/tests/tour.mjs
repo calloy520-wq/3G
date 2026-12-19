@@ -62,7 +62,8 @@ async function session(male, design) {
   const t = await page.locator('#sheet').innerText().catch(() => '');
   ok(t.includes('裁縫台'), '選自己設計：開場演完自動開裁縫台');
   ok(t.includes('黑短髮') && !t.includes('雙丸子頭'), '男主角的選項是男生的');
-  const rows = await page.locator('.merow').count(); ok(rows === 6, '六格輸入（' + rows + '）');
+  const rows = await page.locator('.merow:not(.mecolor)').count(); ok(rows === 6, '六格輸入（' + rows + '）');
+  const crow = await page.locator('.merow.mecolor').count(); ok(crow === 4 && await page.locator('.mecany.on').count() === 4, '四排顏色色塊、預設隨便（' + crow + '）');
   await page.screenshot({ path: 'test-results/tour-m-tailor.png', fullPage: false });
   await page.getByRole('button', { name: '請畫師畫立繪' }).click(); await page.waitForTimeout(300);
   ok((await page.locator('#toast, .toast').allInnerTexts()).join().includes('至少寫一格') || posts.length === 0, '空白不能送出');
@@ -71,10 +72,13 @@ async function session(male, design) {
   await page.locator('.mechip', { hasText: '玉佩' }).click();
   await page.locator('.mechip', { hasText: '玉佩' }).click();   /* 再點拿掉 */
   await page.locator('.merow input').nth(5).fill('背著一把劍');
-  ok(await page.locator('.mechip.on').count() === 2, '選項點一下變色、再點拿掉');
+  ok(await page.locator('.mechip.on:not(.mecany)').count() === 2, '選項點一下變色、再點拿掉');
+  await page.locator('.merow.mecolor').nth(0).locator('.medot[title=紅色]').click();
+  await page.locator('.merow.mecolor').nth(2).locator('.medot[title=白色]').click();
+  ok(await page.locator('.medot.on').count() === 2 && await page.locator('.mecany.on').count() === 2, '點色塊會選起來、那排的隨便取消');
   await page.getByRole('button', { name: '請畫師畫立繪' }).click();
   await page.waitForFunction(() => document.getElementById("sheet").innerText.includes("立繪畫好了"), null, { timeout: 12000 }).catch(async () => { await page.screenshot({ path: "test-results/tour-dbg.png" }); console.log("DBG", await page.locator("#sheet").innerText(), JSON.stringify(posts), errors); });
-  ok(posts[0] && posts[0].g === 'm' && posts[0].text.includes('外觀：銀白長髮') && posts[0].text.includes('衣服：深藍勁裝') && posts[0].text.includes('補充：背著一把劍') && !posts[0].text.includes('玉佩'), '送出的文字分格正確：' + (posts[0] && posts[0].text));
+  ok(posts[0] && posts[0].g === 'm' && posts[0].text.includes('外觀：銀白長髮') && posts[0].text.includes('衣服：深藍勁裝') && posts[0].text.includes('補充：背著一把劍') && !posts[0].text.includes('玉佩') && posts[0].text.includes('紅色頭髮') && posts[0].text.includes('白色上衣') && !posts[0].text.includes('眼睛'), '送出的文字分格正確：' + (posts[0] && posts[0].text));
   await page.screenshot({ path: 'test-results/tour-m-hero.png' });
   await page.getByRole('button', { name: '重畫立繪' }).click();
   await page.waitForFunction(() => document.getElementById('sheet').innerText.includes('立繪畫好了') && !document.getElementById('sheet').innerText.includes('重畫立繪中'), null, { timeout: 20000 });

@@ -48,6 +48,13 @@ function lostColor(text, o) {
     if (z === '白' && /月白/.test(zh) && !/白(?!色?[髮衣裙鞋褲袍])/.test(zh.replace(/月白/g, ''))) { if (!/\b(white|pale blue|light blue|moon white)\b/i.test(tags)) out.push('月白 (pale moon-white) in ' + what); continue; }
     if (!new RegExp('\\b(' + en + ')\\b', 'i').test(tags)) out.push(z.split('|')[0] + ' (' + en.split('|')[0] + ') in ' + what);
   }
+  /* 裁縫台色塊點的「X色頭髮／眼睛／上衣／裙子或褲子」要落在那一件上 */
+  const part = { 頭髮: [look, /\bhair\b/i, 'hair'], 眼睛: [look, /\beyes\b/i, 'eyes'], 上衣: [String(o.outfit?.top || ''), /./, 'top'], 裙子或褲子: [String(o.outfit?.bottom || ''), /./, 'bottom'] };
+  for (const m of String(text).matchAll(/([^\s、；：，,]{1,2}?)色(頭髮|眼睛|上衣|裙子或褲子)/g)) {
+    const c = ZH_COLOR.find(([z]) => new RegExp('^(' + z + ')$').test(m[1])); if (!c) continue;
+    const [tags, on, what] = part[m[2]], re = new RegExp('\\b(' + c[1] + ')\\b', 'i');
+    if (!tags.split(',').some((t) => on.test(t) && re.test(t)) && !(m[2] === '裙子或褲子' && /\bsame\b/i.test(tags))) out.push(m[1] + ' (' + c[1].split('|')[0] + ') ' + what);
+  }
   return out;
 }
 /* 立繪一律站著（12-19 她看到跪坐、坐著全身入鏡）：AI 轉出來的姿勢詞刪掉 */

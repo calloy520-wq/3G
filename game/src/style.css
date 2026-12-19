@@ -206,6 +206,11 @@ button.q.on { background: #d9573b; color: #fff; }
 .mechips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .mechips .mechip { padding: 6px 10px; font-size: 14px; min-height: 34px; background: #f1e2c4; color: #6d5536; box-shadow: none; }
 .mechips .mechip.on { background: #d9573b; color: #fff; }
+.mecolor { margin: 4px 0 6px; }
+.mecolor .mechips { gap: 3px; align-items: center; flex-wrap: nowrap; margin-top: 2px; }
+.mecolor .mechip { padding: 3px 6px; min-height: 24px; font-size: 13px; flex: none; }
+.medot { width: 22px; height: 22px; min-height: 0; min-width: 0; padding: 0; flex: none; border-radius: 50%; border: 2px solid #cdb68e; box-shadow: none; }
+.medot.on { border: 3px solid #d9573b; transform: scale(1.12); }
 #talk .box .snap { position: absolute; top: 6px; right: 6px; padding: 2px 8px; font-size: 18px; min-height: 0; background: rgba(255,248,232,.9); box-shadow: none; }
 .snappic { display: block; width: 100%; border-radius: 8px; margin-bottom: 6px; }
 #sheet .body > div > img.snappic { width: 100%; height: auto; }
