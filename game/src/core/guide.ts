@@ -24,6 +24,9 @@ export const GUIDES: Guide[] = [
     lines: () => [['narr', '柳如煙一早就提著空酒罈出門，路過妳家。'], ['tavern', '廣場東邊來了西域旅商，賣果樹苗、洋酒，也高價收酒。只待兩天，想逛要趁早。']] },
   { key: 'orchard', who: () => 'carpenter', when: (S) => S.day >= 10 && met(S, 'carpenter'), used: (S) => !!S.builds.orchard,
     lines: () => [['narr', '公輸妍背著墨斗，站在東南邊的雜樹林前比劃。'], ['carpenter', '這片林子整一整能種果樹，西北角還能挖個酒窖釀酒。想弄就來鋪子找我。']] },
+  /* 12-19 她以為蠶沒辦法多養：蠶房住滿那天，公輸妍上門說可以擴建 */
+  { key: 'silkmore', who: () => 'carpenter', when: (S) => !!S.builds.silkroom && S.animals.filter((a) => a.kind === 'silkworm').length >= 3 && met(S, 'carpenter'), used: (S) => !!S.builds.silkroom2,
+    lines: () => [['narr', '公輸妍探頭看了看蠶房，敲敲牆板。'], ['carpenter', '蠶架擠滿了吧？這間還能加幾層架子，3 箱變 6 箱，再擴一次能放 10 箱。來鋪子找我，「房子・設施」那頁就有。']] },
   { key: 'hive', who: () => 'ranch', when: (S) => S.day >= 9 && met(S, 'ranch'), used: (S) => S.animals.some((a) => a.kind === 'bee'),
     lines: () => [['narr', '秦牧歌牽著馬車經過，車上疊著幾個木箱。'], ['ranch', '新到的蜂箱，店裡有賣，合成書也能自己做。擺在農場草地上就釀蜜，想擺幾箱都行。']] },
   { key: 'find', who: () => 'cuiwei', when: (S) => S.day >= 12 && met(S, 'cuiwei'),
