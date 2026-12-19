@@ -284,7 +284,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     if (d) tall.push({ y, draw: () => debris(ctx, x, y, d) });
     if (SC.dirt?.includes(k)) dirtMound(ctx, x, y);
     const fd = SC.finds?.[k];
-    if (fd) prop(ctx, 'props/find_' + fd + '.webp', x * TS, y * TS, 0.7);
+    if (fd) prop(ctx, 'props/find_' + fd + '.webp', x * TS, y * TS, fd === 'razor' ? 1 : 0.7);
     if (t === 'I') tall.push({ y, draw: () => vein(ctx, x, y, SC.veinLeft ? SC.veinLeft(k) : 3, now) });
     if (t === 'Y') tall.push({ y, draw: () => { const done = SC.herbDone?.(k); if (done) ctx.globalAlpha = 0.35; if (!prop(ctx, 'props/h_herb.webp', x * TS, y * TS, 1.05)) { ctx.fillStyle = '#4f8f3c'; ctx.beginPath(); ctx.arc(x * TS + 24, y * TS + 30, 12, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
     if (t === 'Z' && M.spots?.[k]) tall.push({ y, draw: () => { const sp = SC.spotImg?.(k); if (!sp) return; if (sp.dim) ctx.globalAlpha = 0.45; if (!prop(ctx, sp.img, x * TS, y * TS, sp.scale)) { ctx.fillStyle = '#9a8a5a'; ctx.beginPath(); ctx.arc(x * TS + 24, y * TS + 30, 12, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
