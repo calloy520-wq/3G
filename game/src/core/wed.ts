@@ -13,7 +13,7 @@ export const houseMult = (S: GameState) => (wed(S, 'carpenter') ? 0.5 : 1);
 export const toolMult = (S: GameState) => (wed(S, 'smith') ? 0.7 : 1);
 export const toolOreLess = (S: GameState) => (wed(S, 'smith') ? 1 : 0);
 export const shopMult = (S: GameState) => (wed(S, 'qianmom') ? 1.2 : 1);
-export const energyBonus = (S: GameState) => (wed(S, 'doctor') ? 20 : 0);
+export const energyBonus = (S: GameState) => (wed(S, 'doctor') ? 50 : 0);
 export const freeClear = (S: GameState) => wed(S, 'lengyue');
 export const freeMeal = (S: GameState) => wed(S, 'tavern');
 export const haggleBonus = (S: GameState) => (wed(S, 'qiandau') ? 0.1 : 0);
