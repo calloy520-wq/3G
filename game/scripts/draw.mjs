@@ -124,6 +124,7 @@ Rules:
 - Follow the player's words as closely as possible: keep every item, color and detail they wrote, never drop or change them. Do not invent body-size words they did not write. Keep it under 45 tags total.
 - "outfit" is shared by the portrait and the full-body chibi sprites. Fill top, sash, bottom and shoes every time, each with a color (a one-piece dress goes in "top" and "bottom" says "long skirt of the same dress"). Use what the player wrote; when a piece is missing, pick a plain fitting one in the player's colors. Do not add frills, extra layers, armor or jewelry they did not ask for.
 - Write colors with plain color words an anime image model knows: translate fancy Chinese color names, e.g. 奶茶色 → light brown, 月白 → pale blue-white, 藕色 → pale pink, 杏色 → beige.
+- The game is set in ancient China. Unless the player clearly asks for modern clothes (e.g. 現代, 西式, T恤, 牛仔褲), draw every garment as its ancient Chinese hanfu-style version: 短袖上衣 → short sleeve cross-collar hanfu top, 短裙 → short ruqun skirt, 短褲 → short loose hanfu trousers. 古著 means vintage-looking traditional clothing, not modern vintage fashion. Start "top" with "chinese clothes".
 - If the player wrote a skin tone, put it in "look" (e.g. "tan skin"); if not, leave skin out.
 - "look" always has a hair color tag (e.g. "black hair"), a hair style and an eye color tag (e.g. "brown eyes"). If the player did not write one, pick a fitting one; never write "unknown".
 - Every piece in "outfit" (top, sash, bottom, shoes) starts with a color word (e.g. "white short sleeve shirt", "pink pleated skirt"). The chibi sprites are drawn separately from these words alone, so a piece without a color comes out a different color every time.
@@ -144,6 +145,8 @@ Rules:
   if (miss.length) o = (await ask(text + '\n\n(Your last answer had no color for: ' + miss.join(', ') + '. Give every one of them a color: use the color the player wrote, or pick one that fits if they wrote none.)')) || o;
   /* 重轉還是漏（12-19 正式版實測：Gemma 重問一次仍只給「long hair」沒髮色）→ 程式自己補一個顏色，至少立繪和 Q 版是同一份 */
   if (o && o.ok) fillColor(o, text);
+  /* 古裝感（她 12-19：「不夠古裝感」，古著風短袖短裙被畫成現代襯衫百褶裙）：沒寫現代衣服就一定帶 chinese clothes */
+  if (o && o.ok && o.outfit && typeof o.outfit === 'object' && !/\b(chinese|hanfu|ruqun|china dress|qipao|cheongsam|kimono|modern|t-shirt|jeans|hoodie|suit)\b/i.test(Object.values(o.outfit).join(' ')) && !/現代|西式|T恤|牛仔/.test(text)) o.outfit.top = 'chinese clothes, ' + String(o.outfit.top || '');
   /* 膚色（她 12-19：「要膚白吧」，沒寫時畫師常畫成小麥色）：玩家沒寫膚色就固定白皙，立繪和 Q 版同一份 */
   if (o && o.ok && !/\b(skin|tan|tanned|dark-skinned)\b/i.test(String(o.look || '') + ' ' + String(o.body || ''))) o.look = String(o.look || '') + ', fair skin';
   /* 太短（例如只寫「可愛」）AI 有時還是拒絕（12-18 測試版實測）：再問一次，請它自己搭一套；違反底線的照樣會被拒 */
