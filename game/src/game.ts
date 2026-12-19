@@ -889,7 +889,7 @@ export class Game implements SideHost {
   updateHud(fromFrame = false) {
     if (!fromFrame) this.saveSoon();
     const S = this.S, w = weatherOf(S.day);
-    const ups = takeUps(); if (ups.length) { for (const u of ups) banner(u); S.maxEnergy = Math.max(S.maxEnergy, maxEnergy(S)); }   /* 技能升級橫幅（經商、巧藝等也會跳）；農耕 5、10 級體力上限當場跟上 */
+    const ups = takeUps(); for (const u of ups) banner(u); S.maxEnergy = Math.max(S.maxEnergy, maxEnergy(S));   /* 上限一律當場跟上：技能升級、強身散、房子升級、成親都不用等睡覺 */   /* 技能升級橫幅（經商、巧藝等也會跳）；農耕 5、10 級體力上限當場跟上 */
     const goal = this.goalText();   /* 目標條也算進快取：做菜、收東西後進度（例：試吃會 0／5）要馬上跟著變（12-19 玩家回報一直 0／5） */
     const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);

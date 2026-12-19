@@ -141,7 +141,7 @@ export function clinic(S: GameState, what: 'acu' | 'soup' | 'vigor' | 'herb' | '
   if (what === 'vigor') {
     if ((S.vigor || 0) >= VIGOR_MAX) return '底子已經補足了，再吃也沒用。';
     if (S.money < VIGOR_PRICE) return '錢不夠';
-    S.money -= VIGOR_PRICE; S.vigor = (S.vigor || 0) + 1; S.energy += 10;
+    S.money -= VIGOR_PRICE; S.vigor = (S.vigor || 0) + 1; S.maxEnergy = maxEnergy(S); S.energy += 10;   /* 上限當場跟上（12-19 她：吃了上限沒變，原本要睡一覺才算進去） */
     return '強身散服下，體力上限 +10（' + S.vigor + '／' + VIGOR_MAX + '）。';
   }
   const n = S.bag.herb || 0; if (!n) return '妳沒有草藥。';
