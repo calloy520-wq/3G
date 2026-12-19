@@ -131,6 +131,6 @@ export const xue: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['melon', 'taro'], like: ['tea', 'cotton', 'wheat'], hate: [] },
+  gifts: { love: ['melon', 'taro', 'fl_orchid'], like: ['tea', 'cotton', 'wheat'], hate: [] },
   giftLines: { love: '……這是我最喜歡的。妳怎麼會知道？', like: '多謝。我收下了。', normal: '費心了。', hate: '……這個，我用不上。' }
 };

@@ -102,6 +102,6 @@ export const meier: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['melon', 'bug_butterfly', 'k_rouge', 'k_chime'], like: ['egg', 'flower', 'shell', 'honey'], hate: ['fish_carp'] },
+  gifts: { love: ['melon', 'bug_butterfly', 'k_rouge', 'k_chime'], like: ['egg', 'flower', 'shell', 'honey', 'fl_peony'], hate: ['fish_carp'] },
   giftLines: { love: '哇～是人家最喜歡的！{名}最好了～', like: '嘻嘻，謝謝～人家收下囉。', normal: '送人家的？那就不客氣啦～', hate: '嗚……這個人家不要啦，妳故意的對不對！' }
 };
