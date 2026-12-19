@@ -52,6 +52,7 @@ describe('求婚', () => {
     const S = newGame('a', 'player', 1);
     S.ring = 1; S.smithQ = 99; S.rep = 10; S.story.guards = 1;
     aff(S, 'scar', 100); aff(S, 'smith', 80);
+    S.story['cp_smith+scar'] = 1;   /* 12-19：牽了紅線才是一對（舊存檔 migrate 會補） */
     expect(canWed(S, 'scar').ok).toBe(false); expect(canWed(S, 'scar').couple).toBe(true);
     aff(S, 'smith', 100); expect(canWed(S, 'scar').ok).toBe(true);
     const r = propose(S, 'scar')!; expect(r.lines[0].title).toBe('雙喜臨門'); expect(r.lines.some((l) => l.t.includes('兩位新人'))).toBe(true);

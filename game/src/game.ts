@@ -76,7 +76,7 @@ import { makeWish, starMinute, WISHES } from './core/surprise';
 import { canDelete, claimMail, deleteDoneMail, deleteMail, gift, unread } from './core/mail';
 import { MINE_ENTRY, buildMine, canDescend, digDirt, enterFloor, lifts, mineRock, openChest } from './core/mine';
 import { FEST_AT, FEST_PROP } from './data/fest';
-import { away, handHelp, makeUp, married, walkers, workOf } from './core/bonds';
+import { away, handHelp, livePairs, makeUp, married, pairOn, walkers, workOf } from './core/bonds';
 import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_EVENING_ONLY, PAIR_IMG, SPA_COUPLE_LINES, SPA_LINES } from './data/bonds';
 import { crewSprites, crewSpot, crewTime, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
@@ -1055,7 +1055,7 @@ export class Game implements SideHost {
       const order: string[] = [], pairOf: Record<string, string> = {};
       for (const id of spa) {
         if (order.includes(id)) continue; order.push(id);
-        const c = COUPLES.find((c) => c.includes(id)), mate = c && (c[0] === id ? c[1] : c[0]);
+        const c = COUPLES.find((c) => c.includes(id) && pairOn(this.S, c)), mate = c && (c[0] === id ? c[1] : c[0]);
         if (mate && spa.includes(mate) && !order.includes(mate)) { order.push(mate); pairOf[c![0]] = c![1]; }
       }
       /* 一次只冒一個泡泡，輪流：情侶連講兩句（一來一往），其他人各一句；每 4.5 秒換人、冒 3.5 秒 */
@@ -1122,7 +1122,7 @@ export class Game implements SideHost {
     const now = still ? (this.strollT ||= performance.now()) : (this.strollT = 0, performance.now());
     const out = list.map((p) => ({ ...p } as { id: string; x: number; y: number; say?: string; line?: string; lineSide?: number; pairImg?: string; hide?: boolean; hop?: boolean }));
     /* 情侶（12-17 她要）：兩人在同一張地圖就一起散步、頭上跳愛心；有牽手圖的用牽手圖（原本 4 對只在傍晚），沒有的兩人並排走 */
-    for (const [a, b] of COUPLES) {
+    for (const [a, b] of livePairs(S)) {
       const A = out.find((p) => p.id === a), B = out.find((p) => p.id === b), img = PAIR_IMG.has(a + '_' + b);
       if (!A || !B || married(S, a) || married(S, b) || (PAIR_EVENING_ONLY.has(a + '_' + b) && slot !== 'evening')) continue;
       B.x = A.x + 1; B.y = A.y; (B as { pair?: string }).pair = a; A.say = '💕';

@@ -1,6 +1,6 @@
 /* 💞 關係面板（同伴、求婚、工作安排）＋家人與同伴總覽 */
 import { JOIN, JOIN_AFF, RING_PRICE, SHOPKEEPERS, SKILL_NAME, WED, WED_AFF, WORK_NAME, type WorkMode } from '../data/bonds';
-import { canJoin, canWed, crewPts, heartText, isCrew, isHeartWed, join, partnerOf, propose, setWork, spouses, workOf } from '../core/bonds';
+import { canJoin, canMatch, canWed, matchUp, mateOf, crewPts, heartText, isCrew, isHeartWed, join, propose, setWork, spouses, workOf } from '../core/bonds';
 import { isMgr, mgrShop, setMgr } from '../core/business';
 import { LOTS, SHOP_FAN, SHOP_TYPES } from '../data/town';
 import { castOf, npc } from '../core/people';
@@ -39,8 +39,12 @@ export function bondPanel(g: TownHost, id: string, back?: () => void) {
       body.append(h('h3', {}, '💍 成親'));
       if (N.married) body.append(h('p', { class: 'pr' }, '婚後加成：' + W.bonus));
       else {
-        const p = partnerOf(id), c = canWed(S, id);
+        const p = mateOf(S, id), c = canWed(S, id), mt = canMatch(S, id);
         body.append(h('p', { class: 'pr' }, '條件：好感 ' + WED_AFF + '、' + W.text + '。\n婚後加成：' + W.bonus + (isHeartWed(id) ? '\n真心：' + heartText(S, id) : '') + (c.couple ? '\n' + ta(id) + '和' + nm(p) + '原本就是一對，要兩個一起娶（' + nm(p) + '：好感 ' + npc(S, p).aff + '、' + WED[p].text + '）。' : '')));
+        if (mt.show) body.append(row('💞 幫' + ta(id) + '和' + nm(mt.mate) + '牽紅線', (mt.ok ? '兩人會變成一對' : mt.why) + '。牽了之後兩人會牽手散步、有戀人劇情，要娶就得兩個一起娶（多一份加成）；不牽就各自單身、可以單獨娶。', btn('牽紅線', () => {
+          const L = matchUp(S, id); if (!L) return;
+          g.save(); closeSheet(); setTimeout(() => g.playScene(L, () => bondPanel(g, id)), 0);
+        }, !mt.ok)));
         body.append(row('拿出同心結求婚', '手上同心結 ' + (S.ring || 0) + ' 個・' + (c.ok ? ta(id) + '一定會答應' : c.why), btn(c.couple ? '向兩人求婚' : '求婚', () => {
           const r = propose(S, id); if (!r) return;
           g.save(); closeSheet();

@@ -4,7 +4,7 @@ import { GOODS } from '../data/goods';
 import { CAST, MALE_IN_M, ta } from '../data/cast';
 import { DEBRIS, addItem, autoWet, cropYield, isRipe } from './farm';
 import { memoNote } from './memo';
-import { castOf, npc, TALK } from './people';
+import { addAff, castOf, npc, TALK } from './people';
 import { addStat, st } from './skills';
 import { smithOpen } from './craft';
 import { isMgr } from './business';
@@ -20,6 +20,29 @@ export const married = (S: GameState, id: string) => !!S.npc[id]?.married;
 export const joined = (S: GameState, id: string) => !!S.npc[id]?.joined;
 export const spouses = (S: GameState) => CAST.map((c) => c.id).filter((id) => married(S, id));
 export const partnerOf = (id: string) => { const c = COUPLES.find((c) => c.includes(id)); return c ? c[0] === id ? c[1] : c[0] : ''; };
+/* 12-19 她定：預設沒有 CP（大家單身、各自可以娶），想湊合的玩家自己牽紅線；舊存檔原本那幾對照舊（migrate 補記）。
+   只記 S.story['cp_<a>+<b>']。牽了線才算一對：牽手散步、戀人劇情、要娶兩個一起娶 */
+export const pairOn = (S: GameState, c: [string, string] | readonly string[]) => !!S.story['cp_' + c[0] + '+' + c[1]];
+export const livePairs = (S: GameState) => COUPLES.filter((c) => pairOn(S, c));
+export const mateOf = (S: GameState, id: string) => { const c = COUPLES.find((c) => c.includes(id)); return c && pairOn(S, c) ? (c[0] === id ? c[1] : c[0]) : ''; };
+export const MATCH_AFF = 40;
+export function canMatch(S: GameState, id: string): { show: boolean; ok: boolean; why: string; mate: string } {
+  const c = COUPLES.find((c) => c.includes(id)), p = c ? (c[0] === id ? c[1] : c[0]) : '';
+  if (!c || pairOn(S, c) || npc(S, id).married || npc(S, p).married) return { show: false, ok: false, why: '', mate: p };
+  if (!npc(S, p).met) return { show: true, ok: false, why: '要先認識' + nm(p), mate: p };
+  for (const w of [id, p]) if (npc(S, w).aff < MATCH_AFF) return { show: true, ok: false, why: nm(w) + '好感要到 ' + MATCH_AFF + '（現在 ' + npc(S, w).aff + '）', mate: p };
+  return { show: true, ok: true, why: '', mate: p };
+}
+export function matchUp(S: GameState, id: string): { who: string; t: string; title?: string }[] | null {
+  const m = canMatch(S, id); if (!m.ok) return null;
+  const c = COUPLES.find((c) => c.includes(id))!, key = c.join('+');
+  S.story['cp_' + key] = S.day; addAff(S, c[0], 3); addAff(S, c[1], 3); memoNote(S, '幫' + nm(c[0]) + '和' + nm(c[1]) + '牽了紅線');
+  return [
+    { who: 'narr', title: '牽紅線　' + (COUPLE_INFO[key]?.name || ''), t: '妳找了個藉口，把' + nm(c[0]) + '和' + nm(c[1]) + '約到醉月酒館同一張桌子，自己說要去催菜，就再也沒回來。' },
+    { who: 'narr', t: '躲在門簾後面偷看：兩個人先是誰也不看誰，後來不知道誰先笑了出來。那壺酒，一直喝到打烊。' },
+    { who: 'narr', t: '隔天傍晚，鎮上的人看見兩人並肩走過街口。' + nm(c[0]) + '和' + nm(c[1]) + '，成了一對。' }
+  ];
+}
 export const coupleKey = (id: string) => COUPLES.find((c) => c.includes(id))?.join('+') || '';
 const family = (a: string, b: string) => FAMILY_PAIRS.some((p) => p.includes(a) && p.includes(b));
 
@@ -91,7 +114,7 @@ export const maleLead = (S: GameState) => genderOf(S.look) === 'm';
 export const oldNoWed = (S: GameState, id: string) => maleLead(S) && MALE_IN_M.has(id);   /* 用固定名單：切全女版也不會讓香凝閣進度卡住 */
 /* 一個人能不能娶：好感 100、條件、同心結；原本一對的要等兩人都準備好一起娶 */
 export function canWed(S: GameState, id: string): { ok: boolean; why: string; couple: boolean } {
-  const N = npc(S, id), p = partnerOf(id);
+  const N = npc(S, id), p = mateOf(S, id);
   if (!WED[id] || N.married) return { ok: false, why: '', couple: false };
   const couple = !!p && !married(S, p);
   const whos = couple ? [id, p] : [id];
@@ -108,7 +131,7 @@ export function propose(S: GameState, id: string): { lines: { who: string; t: st
   const c = canWed(S, id); if (!c.ok) return null;
   S.ring = (S.ring || 0) - 1;
   if (c.couple) {
-    const p = partnerOf(id), key = coupleKey(id), info = COUPLE_INFO[key];
+    const p = mateOf(S, id), key = coupleKey(id), info = COUPLE_INFO[key];
     for (const w of [id, p]) { const N = npc(S, w); N.married = true; N.wedDay = S.day; } memoNote(S, '和' + castOf(id).name + '、' + castOf(p).name + '成親');
     const vows: [string, string][] = COUPLE_VOWS[key] || [[id, WED[id].yes], [p, WED[p].yes]];
     return {

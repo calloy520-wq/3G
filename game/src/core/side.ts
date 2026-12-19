@@ -82,7 +82,7 @@ export function sidePlay(S: GameState, k: string, H: HandNow): { lines: L[]; pri
 /* ---------- 原本一對的戀人：另一半（60）、一起（兩人 80）、支線（兩人 70） ---------- */
 export interface Scene { title: string; lines: L[]; done: () => void; }
 export function coupleScene(S: GameState, id: string): Scene | null {
-  const c = COUPLES.find((x) => x.includes(id)); if (!c) return null;
+  const c = COUPLES.find((x) => x.includes(id)); if (!c || !S.story['cp_' + c.join('+')]) return null;   /* 12-19：牽了紅線才是一對 */
   const p = c[0] === id ? c[1] : c[0], k = c.join('+'), H = ((S.coupleH ||= {})[k] ||= {}), a = npc(S, id), b = npc(S, p), info = COUPLE_INFO[k];
   if (!b.met) return null;
   if (!H[60] && a.aff >= 60) return { title: info.name + '・另一半', lines: toLines(COUPLE_HEART[k][60]), done: () => { H[60] = S.day; addAff(S, id, 3); addAff(S, p, 3); } };
