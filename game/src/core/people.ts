@@ -177,12 +177,23 @@ export function talk(S: GameState, id: string, where: TalkWhere = 'home'): TalkR
     const pool = [...T.again, ...(where === 'home' ? T.againHome || [] : []), ...(where === 'hand' ? T.hand || [] : [])];
     return { kind: 'lines', lines: [{ t: pool.length ? pool[Math.floor(hash(S.minutes, S.day) * pool.length)] : '嗯？' }], gain: 0 };
   }
+  if (id === 'mayor' && S.day === 1) {   /* 她 12-19：第一天鎮長別出題，叫玩家回家好好休息，順便說明天做什麼 */
+    const g = 2 + chatBonus(S); N.talkDay = S.day; addAff(S, id, g);
+    return { kind: 'lines', lines: MAYOR_DAY1, gain: g, up: gainXp(S, 'talk', TALK_XP.chat) };
+  }
   const st = stageOf(N.aff), order: Stage[] = ['new', 'friend', 'close', 'lover'];
   const ch = T.choices.find((c) => !N.seen.includes(c.id) && order.indexOf(st) >= order.indexOf(c.minStage || 'new'));
   if (ch && hash(S.day, id.charCodeAt(0)) < 0.4) { N.talkDay = S.day; return { kind: 'choice', choice: ch }; }
   const g = 2 + chatBonus(S); N.talkDay = S.day; addAff(S, id, g);
   return { kind: 'lines', lines: [pickDaily(S, id, T, where)], gain: g, up: gainXp(S, 'talk', TALK_XP.chat) };
 }
+
+const MAYOR_DAY1: Line[] = [
+  { t: '{名}？妳才剛醒，怎麼就跑出來了。', mood: 'surprised' },
+  { t: '今天新春，鎮上熱鬧，紅包領了就好。其他的事都不急。' },
+  { t: '先回家好好休息，睡飽了再說。明天一早，把田裡的雜草清一清，背簍裡的種子種下去就行。', mood: 'smile' },
+  { t: '安家錢慢慢還，委託板也等妳安頓好再看。……回去吧，路上小心。' }
+];
 
 function pickDaily(S: GameState, id: string, T: CharTalk, where: TalkWhere = 'home'): Line {
   if (where === 'hand' && T.hand?.length && hash(S.day, id.length * 5) < 0.5) return { t: T.hand[Math.floor(hash(S.day, id.length * 17) * T.hand.length)], mood: 'shy' };

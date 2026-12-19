@@ -1,6 +1,7 @@
 /* 主線：第一章不速之客 → 第二章第一桶金 → 第三章大小姐的醋意 → 第四章夜襲 → 第五章縣令的算盤 → 第六章收地契 → 終章桃源鎮主。
    這裡只管「現在走到哪、該觸發什麼、做完給什麼」；台詞在 data/story.ts，播放交給 game。 */
 import { GOODS } from '../data/goods';
+import { CROPS } from '../data/crops';
 import { C4_STYLE, STORY, type SL } from '../data/story';
 import { DEEDS, LOTS } from '../data/town';
 import { castOf, npc, addAff } from './people';
@@ -29,7 +30,10 @@ const left6 = (S: GameState) => Math.max(1, (S.story.c6at || 0) - S.day);
 /* 畫面上方的 📜 目標 */
 export function storyGoal(S: GameState): string {
   switch (stepOf(S)) {
-    case 'c1_wait': return S.debt > 0 ? '種田賺錢，到鎮長府還安家錢（還欠 ' + S.debt + ' 文，不急）' : '';
+    case 'c1_wait':   /* 她 12-19：第一天玩家不知道要幹嘛 → 先給一件具體的事 */
+      if (S.day === 1) return '剛來的第一天：鎮上逛逛，回家好好休息（明天開始種田）';
+      if (S.day <= 3 && !Object.values(S.plots).some((p) => p.crop) && !Object.keys(S.bag).some((k) => k in CROPS)) return '回田裡種菜：點雜草清掉 → 點泥土翻土、播種、澆水（種子在背簍）';
+      return S.debt > 0 ? '種田賺錢，到鎮長府還安家錢（還欠 ' + S.debt + ' 文，不急）' : '';
     case 'c1_find': return '去醉月酒館打聽消息';
     case 'c1_food': return '燕長纓要的：魚 ' + Math.min(3, fishCount(S)) + '／3、青菜 ' + Math.min(2, S.bag.cabbage || 0) + '／2（交到醉月酒館）';
     case 'c2_debt': return '到鎮長府先還 3 貫安家錢，表示妳想留下（已還 ' + Math.min(DEBT_C2, 10000 - S.debt) + '／' + DEBT_C2 + ' 文）';
