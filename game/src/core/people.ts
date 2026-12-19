@@ -228,6 +228,12 @@ export function answer(S: GameState, id: string, ch: Choice, i: number): { lines
 /* 送禮：一人一天一次 */
 export function canGift(S: GameState, id: string) { return !!TALK[id] && npc(S, id).met && npc(S, id).giftDay !== S.day; }
 export function giftables(S: GameState): string[] { return Object.keys(S.bag).filter((k) => S.bag[k] > 0 && !k.startsWith('seed_') && !k.startsWith('sap_') && !k.startsWith('fseed_')); }
+/* 送禮清單先列她喜歡的：送過的最愛標「最愛」；還沒送過的最愛和喜歡的一律標「喜歡」（不洩漏哪樣是最愛） */
+export function giftTag(S: GameState, id: string, item: string): 'love' | 'like' | '' {
+  const g = TALK[id]?.gifts; if (!g) return '';
+  if (g.love.includes(item)) return (npc(S, id).know || []).includes(item) ? 'love' : 'like';
+  return g.like.includes(item) ? 'like' : '';
+}
 export function give(S: GameState, id: string, item: string): { line: string; gain: number; up: string | null } {
   const T = TALK[id], N = npc(S, id);
   S.bag[item]--; if (!S.bag[item]) delete S.bag[item];
