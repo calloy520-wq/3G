@@ -4,7 +4,9 @@ import { LOTS, SHOP_TYPES } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { shopCap, stockShop } from '../core/business';
 import { closeSheet, h, toast } from '../ui/ui';
-import { btn, live, shopTabs, type Host } from './places';
+import { btn, live, type Host } from './places';
+
+let ledgerAt = '';
 
 export function ledger(g: Host, openShop: (id: string, back: () => void) => void, stocks?: (back: () => void) => void) {
   const S = g.S, ids = Object.keys(S.shops);
@@ -15,7 +17,10 @@ export function ledger(g: Host, openShop: (id: string, back: () => void) => void
     if (!ids.length) { body.append(h('p', { class: 'pr' }, '還沒有自己的店。到鎮上找空鋪面買下來，開店之後就能在這裡遠遠上架。')); return; }
     const total = ids.reduce((a, id) => a + (S.shops[id].last?.income || 0), 0);
     body.append(h('p', { class: 'pr how' }, '昨天所有店一共進帳 ' + moneyText(total) + '。一家店一頁，不用跑去店裡也能上架。'));
-    const id = ids.length > 1 ? shopTabs('ledger', ids.map((k) => [k, SHOP_TYPES[S.shops[k].type].ic + LOTS[k].name.slice(0, 2)] as [string, string]), body, redraw) : ids[0];
+    /* 一家店一頁；從店裡回來還停在同一家（ledgerAt 記著） */
+    if (!ids.includes(ledgerAt)) ledgerAt = ids[0];
+    if (ids.length > 1) body.append(h('div', { class: 'modes ' + (ids.length === 2 ? 'two' : 'three') }, ...ids.map((k) => { const b = btn(SHOP_TYPES[S.shops[k].type].ic + LOTS[k].name.slice(0, 2), () => { ledgerAt = k; redraw(); }); if (k === ledgerAt) b.className = 'main'; return b; })));
+    const id = ledgerAt;
     const sh = S.shops[id], T = SHOP_TYPES[sh.type];
     const cnt = Object.values(sh.stock).reduce((a, b) => a + (b || 0), 0);
     body.append(h('h3', {}, T.ic + ' ' + LOTS[id].name + T.name),

@@ -296,7 +296,7 @@ function barterStall(g: Host) {
 }
 
 /* ---------- 自己的店 ---------- */
-export function lot(g: Host, id: string, back?: () => void) {
+export function lot(g: Host, id: string, goBack?: () => void) {
   const S = g.S, L = LOTS[id];
   if (!S.shops[id]) {
     const lock = lotLocked(S, id);
@@ -347,18 +347,18 @@ export function lot(g: Host, id: string, back?: () => void) {
     if (mgrs.length) body.append(h('div', { class: 'row2' }, ...mgrs.map((m) => btn(nm(m) + ((SHOP_FAN[m] || []).includes(sh.type) ? '★' : ''), () => { const from = isMgr(S, m); setMgr(S, id, m); if (from) toast(nm(m) + '從別間店調過來顧了'); g.save(); redraw(); }, sh.mgr === m)),
       ...(sh.mgr ? [btn('不用掌櫃', () => { setMgr(S, id, ''); g.save(); redraw(); })] : [])));
     else body.append(h('p', { class: 'pr' }, '還沒有同伴。'));
-    body.append(btn('改店種', () => { closeSheet(); setTimeout(() => pickType(g, id), 0); }));
-  }, back ? [{ text: '← 上一頁（家計簿）', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }] : []);   /* 12-19 她：家計簿要有上一頁 */
+    body.append(btn('改店種', () => { closeSheet(); setTimeout(() => pickType(g, id, goBack), 0); }));
+  }, [], goBack);   /* 12-19 她：從家計簿進來的，底下是「← 回家計簿」 */
 }
-function pickType(g: Host, id: string) {
+function pickType(g: Host, id: string, back?: () => void) {
   const S = g.S, body = h('div');
   for (const t of Object.keys(SHOP_TYPES) as ShopType[]) {
     const T = SHOP_TYPES[t];
     const good = LOTS[id].fit.includes(t);
     body.append(row((good ? '👍 ' : '') + T.ic + ' ' + T.name, '收' + T.desc + '・每天約 ' + Math.round(T.base * lotRate(id, t)) + ' 位客人起跳' + (good ? '・這個地段合適' : ''),
-      btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = shopOpened(S);   /* 不管是不是第一次選：選店種的面板被關掉、之後從「改店種」再開，主線也要接得上（12-19 試玩卡關） */ setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
+      btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = shopOpened(S);   /* 不管是不是第一次選：選店種的面板被關掉、之後從「改店種」再開，主線也要接得上（12-19 試玩卡關） */ setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id, back)) : lot(g, id, back), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
   }
-  sheet('🏪 要開什麼店？', body, [{ text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
+  sheet('🏪 要開什麼店？', body, [{ text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id, back), 0); } }]);
 }
 
 /* ---------- 錢家投資跑商（12-18 取代借錢）：錢交給錢金鈴跑商，幾天後帶回賺賠＋路上見聞 ---------- */
@@ -396,7 +396,7 @@ export function loanPanel(g: Host, tab?: 'venture' | 'stock', back?: () => void)
     const opts = ventureOpts(S);
     if (!opts.length) body.append(h('p', {}, npc(S, 'qianmom').met ? '好感 20 以上她才肯帶妳的錢上路。' : '還不認識錢夫人。'));
     else body.append(h('div', { class: 'row2' }, ...opts.map((v) => btn('投 ' + moneyText(v), () => { if (invest(S, v, route)) toast('（啪地展開金扇）好，' + VENTURE_ROUTES[route].days + ' 天後見。'); else toast('錢不夠'); g.updateHud(); g.save(); redraw(); }, S.money < v))));
-  }, back ? [{ text: '← 上一頁（家計簿）', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }] : []);
+  }, [], back);
 }
 
 /* 黃金樓錢莊的股票（12-19 她選「有漲有跌像真的」）：紅漲綠跌 */

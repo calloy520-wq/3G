@@ -656,7 +656,7 @@
 - 上架可以挑（12-17）：店裡的面板分「店裡的貨」（每樣可「取 1／全取」）和「背簍裡可以上架的」（每樣可「上 1／上 10／全上」，設定「留著」的不算），最下面還有「全部上架／全部取回」。函式 `stockItem`、`unstockItem`、`canStock`。
 - 掌櫃要是同伴或伴侶，顧擅長的店客人 1.6 倍，其他 1.3 倍。對話時名字後面會標「・🏪顧（哪間）」（12-19 她要，`game.ts` 的 `said`）。有掌櫃的店每天早上會自己從背簍拿標了「🏷」的貨上架。
 - 店鋪夥計與原料櫃：12-19 上線過一版，同一天她說「店鋪的自動料理可以不要了」整個拿掉。舊存檔請過夥計的，讀檔時夥計費、研發費全退、原料櫃的東西退回，寄一封「夥計的退款」信領（`core/shophand.ts` 的 `refundHands`，在 `migrate` 裡跑，`S.shops[id].hand` 刪掉）。測試 `tests/shophand.test.ts`。不要再加回。
-- 📒 家計簿（12-19 她：放在上方狀態列日期和時間中間的空白；「保留遠距離上架就好」「要有上一頁」）：有店才出現，一家店一頁（分頁），看架上件數、昨天收入；「🏪 上架・取貨」開那間店的面板（跟走到店裡一樣），下面有「← 上一頁（家計簿）」；「📦 全部上架」一鍵上。家裡的桌子點了也會開。`scenes/shophand.ts` 的 `ledger`、`game.ts` 的 `openLedger`、`index.html` 的 `#ledgerBtn`、`scenes/town.ts` 的 `lot(g, id, back)`。
+- 📒 家計簿（12-19 她：放在上方狀態列日期和時間中間的空白；「保留遠距離上架就好」「要有上一頁」）：有店才出現，一家店一頁（分頁），看架上件數、昨天收入；「🏪 上架・取貨」開那間店的面板（跟走到店裡一樣），底下只有「← 回家計簿」（12-19 她：設定完要回主頁，不要整個關掉；改店種、股票頁也一樣，回來停在同一家店）；「📦 全部上架」一鍵上。家裡的桌子點了也會開。`scenes/shophand.ts` 的 `ledger`、`game.ts` 的 `openLedger`、`index.html` 的 `#ledgerBtn`、`scenes/town.ts` 的 `lot(g, id, back)`。
 - 檔案：`core/business.ts`、`core/idle.ts`（`restockMorning`）、`data/town.ts`（`LOTS`、`SHOP_TYPES`、`SHOP_PRICE`、`SHOP_FAN`）、`scenes/town.ts`（`lot`）。
 
 ### 地契與收租

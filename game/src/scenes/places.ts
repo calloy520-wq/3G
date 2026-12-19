@@ -101,12 +101,13 @@ export function makeShow(title: string, show: MakeShow, msg: string, back: () =>
   sheet(title, body, [{ text: '略過', cls: 'ghost', onClick: () => { finish(); return false; } }]);
 }
 /* 同一個面板重畫：按鈕按了不關掉 */
-export function live(title: string, draw: (body: HTMLElement, redraw: () => void) => void, extra: SheetBtn[] = []) {
+/* back：從家計簿進來的（12-19 她：設定完要回家計簿主頁，不要整個關掉）→ 底下只有「← 回家計簿」 */
+export function live(title: string, draw: (body: HTMLElement, redraw: () => void) => void, extra: SheetBtn[] = [], back?: () => void) {
   const body = h('div');
   for (const k in tabAt) delete tabAt[k];   /* 新打開的店從第一頁開始；在店裡按來按去（重畫）才留在同一頁 */
   const redraw = () => { body.innerHTML = ''; draw(body, redraw); };
   redraw();
-  sheet(title, body, extra.concat([{ text: '關閉', cls: 'ghost' }]));
+  sheet(title, body, back ? [{ text: '← 回家計簿', cls: 'main', onClick: () => { setTimeout(back, 0); } }] : extra.concat([{ text: '關閉', cls: 'ghost' }]));
 }
 
 /* 長面板分頁（12-18 整理）：重畫時留在同一頁 */
