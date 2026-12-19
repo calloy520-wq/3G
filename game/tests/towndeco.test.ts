@@ -22,6 +22,10 @@ describe('鎮上小擺設', () => {
       for (const s of Object.values(PROJECT_SITES)) for (const p of s.props) expect(p.x === d.x && p.y === d.y).toBe(false);
     }
   });
+  it('拱門房子穿得過去：南街兩棟通到大街、南岸一棟', () => {
+    for (const x of [8, 41]) for (let y = 14; y <= 20; y++) expect(M.tiles[y * M.w + x], x + ',' + y).toBe('p');
+    for (let y = 25; y <= 27; y++) expect(M.tiles[y * M.w + 38]).toBe('p');
+  });
   it('橋、大路、兩條街照樣走得通', () => {
     for (const [x, y] of [[28, 21], [28, 23], [10, 24], [46, 23], [28, 28], [29, 28], [14, 21], [42, 21]]) expect('pbE'.includes(M.tiles[y * M.w + x]), x + ',' + y).toBe(true);
   });

@@ -74,6 +74,8 @@ export function buildVillage(): MapData {
   set(W - 1, 12, 'E'); set(W - 1, 13, 'E');
   warps[12 * W + W - 1] = warps[13 * W + W - 1] = { to: 'beach', x: 1, y: 11, name: '海邊' };
   const homes: Home[] = HOMES.map(([x, y, w, h, v]) => { box(x, y, x + w - 1, y + h - 1, 'o'); return { x, y, w, h, img: v === 3 ? 'props/town_gate.webp' : 'props/town_house' + (v + 1) + '.webp' }; });
+  /* 12-19 她：「看起來是拱門但不能穿過」→ 走得到的拱門房子中間開一條通道。南街兩棟順便打通到大街（矮籬開口），南岸那棟直接穿過 */
+  for (const [x, y, w, h, v] of HOMES) if (v === 3 && y >= 17) box(x + (w >> 1), y === 17 ? 14 : y, x + (w >> 1), y + h - 1, 'p');
   const buildings: Building[] = SHOPS.map((b) => {
     box(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, 'Q');
     return { ...b, img: isLot(b.id) ? 'bld/lot_empty.webp' : 'bld/' + b.id + '.webp', front: { x: b.x + Math.floor(b.w / 2), y: b.y + b.h } };
