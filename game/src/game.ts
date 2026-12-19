@@ -704,8 +704,7 @@ export class Game implements SideHost {
     const tile = (ic: string, name: string, on: () => void, sub = '') => { const b = h('button', { class: 'tile' }, h('span', { class: 'ti' }, ic), ' ' + name, ...(sub ? [h('small', {}, sub)] : [])); b.onclick = on; return b; };
     /* 12-18 整理：常用（移動、信箱、任務、人、布置）排前面，查資料的（技能、合成書、回憶錄、節慶）排後面；釣魚自動／手動移到設定 */
     const main = h('div', { class: 'tiles' },
-      tile('🧭', '前往', later(() => this.travelMenu()), '鎮上・地圖・後山・海邊・礦坑'),
-      ...(this.S.map === 'house' ? [] : [tile('🏠', '回家', later(() => this.goHome()), this.S.minutes >= 18 * 60 ? '回到屋裡床邊' : '直接回到家門口')]),
+      tile('🧭', '前往・回家', later(() => this.travelMenu()), '回家・鎮上・地圖・後山・海邊・礦坑'),
       tile('📮', '信箱', later(() => this.mailbox()), unread(this.S) ? '有 ' + unread(this.S) + ' 封新信' : ''),
       tile('📒', '任務簿', later(() => T.questBook(this)), '主線・委託・心願'),
       tile('💞', '家人與同伴', later(() => familyPanel(this, () => this.showMenu())), '大家在哪・傳送'),
@@ -790,10 +789,11 @@ export class Game implements SideHost {
       .find((p) => p.x >= 0 && p.y >= 0 && p.x < H.w && p.y < H.h && !SOLID.has(H.tiles[p.y * H.w + p.x]) && H.tiles[p.y * H.w + p.x] !== 'B');
     this.warp({ to: 'house', x: near ? near.x : 0, y: near ? near.y : 0, name: H.name });
   }
-  /* 選單「前往」（12-18 她要方便、不要太亂）：一鍵到鎮口、鎮上地圖（哪裡都能開，點店直接到門口）、後山、海邊、礦坑入口 */
+  /* 選單「前往・回家」（12-18 她要方便、不要太亂；12-19 她要回家和前往放一起，回家排第一）：回家、一鍵到鎮口、鎮上地圖（哪裡都能開，點店直接到門口）、後山、海邊、礦坑入口 */
   travelMenu() {
     const S = this.S, go = (w: { to: string; x: number; y: number; name: string }) => () => { this.stopJob(''); setTimeout(() => this.warp(w), 0); };
     const opts = [
+      ...(S.map !== 'house' ? [{ text: S.minutes >= 18 * 60 ? '🏠 回家（直接到床邊）' : '🏠 回家（到家門口）', cls: 'main', onClick: () => { setTimeout(() => this.goHome(), 0); } }] : []),
       ...(S.map !== 'village' ? [{ text: '🏘 去鎮上（鎮口）', onClick: go({ to: 'village', x: 28, y: 28, name: '桃源鎮' }) }] : []),
       ...(this.maps.village ? [{ text: '🗺 鎮上地圖（點店直接到門口）', onClick: () => { setTimeout(() => T.townMap(this, this.maps.village), 0); } }] : []),
       ...(S.map !== 'hill' ? [{ text: '⛰ 去後山', onClick: go({ to: 'hill', x: 1, y: 12, name: '後山' }) }] : []),
