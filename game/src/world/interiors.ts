@@ -105,7 +105,27 @@ export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1:
   sheep: { x0: 6, x1: 8, y0: 1, y1: 4 },
   pig: { x0: 10, x1: 12, y0: 1, y1: 4 }
 };
-export const buildBarn = (lv = 1) => { const M = interior('barn', '大穀倉', ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'], { x: barnRect(lv).door.x, y: barnRect(lv).door.y + 1 }); M.pens = BARN_PENS; return M; };
+/* 12-19 真玩家回報「牛棚買過又縮水」：以前大穀倉擴建只有外觀和欄位上限變大，屋裡永遠 14×8，
+   雞舍屋裡卻跟著變大 → 擴建後屋裡也跟著變大：每欄寬 牛 4／5／6、羊豬 3／4／5，欄深 4／4／5 */
+const BARN_W: Record<number, number[]> = { 1: [4, 3, 3], 2: [5, 4, 4], 3: [6, 5, 5] }, BARN_H = [0, 4, 4, 5];
+export function barnPens(lv = 1): Record<string, { x0: number; x1: number; y0: number; y1: number }> {
+  lv = Math.max(1, Math.min(3, lv)); const out: Record<string, { x0: number; x1: number; y0: number; y1: number }> = {};
+  let x = 1; ['cow', 'sheep', 'pig'].forEach((k, i) => { const w = BARN_W[lv][i]; out[k] = { x0: x, x1: x + w - 1, y0: 1, y1: BARN_H[lv] }; x += w + 1; });
+  return out;
+}
+function barnRows(lv: number): string[] {
+  if (lv <= 1) return ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'];
+  const P = barnPens(lv), ws = BARN_W[lv], inner = ws.reduce((a, b) => a + b, 0) + 2, W = inner + 2, mid = Math.floor(W / 2) - 1;
+  const top = Array.from({ length: W }, (_, x) => (Object.values(P).some((p) => x === Math.floor((p.x0 + p.x1) / 2) + 1) ? 'M' : 'W')).join('');
+  const pen = 'W' + ws.map((w) => 'F'.repeat(w)).join('f') + 'W', rows = [top];
+  for (let y = 1; y <= BARN_H[lv]; y++) rows.push(pen);
+  const tr = lv + 1, hay = lv + 1;
+  rows.push('W' + 'R'.repeat(tr) + 'F'.repeat(inner - tr - hay) + 'Z'.repeat(hay) + 'W');
+  rows.push('W' + 'F'.repeat(inner) + 'W');
+  rows.push('W'.repeat(mid) + 'O' + 'W'.repeat(W - mid - 1));
+  return rows;
+}
+export const buildBarn = (lv = 1) => { lv = Math.max(1, Math.min(3, lv)); const M = interior('barn', '大穀倉', barnRows(lv), { x: barnRect(lv).door.x, y: barnRect(lv).door.y + 1 }); M.pens = barnPens(lv); return M; };
 /* 蠶房（家和雞舍中間） */
 export const buildPen = (_id: 'silkroom' = 'silkroom') => interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });
 /* 12-19 溫室裡面（她：溫室很漂亮，不能進去種花嗎）：v＝花盆，照「左到右、上到下」編號，對 S.blooms[i]（core/flowers.ts）。

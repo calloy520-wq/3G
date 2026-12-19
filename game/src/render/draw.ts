@@ -515,13 +515,13 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
   let w = 1, h = 1;
   if (t !== 'N' && t !== 'Z') { while (at(M, x + w, y) === t) w++; while (at(M, x, y + h) === t) h++; }
   const px = x * TS, py = y * TS, bw = w * TS, bh = h * TS, im = img('props/' + (t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[t]) + '.webp');
-  const fit = (dx: number, dy: number, ww: number, hh: number) => { if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(dx + 4, dy + 4, ww - 8, hh - 8); return; } const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s; ctx.drawImage(im, dx + (ww - iw) / 2, dy + hh - ih, iw, ih); };
+  let fw = bw; const fit = (dx: number, dy: number, ww: number, hh: number) => { if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(dx + 4, dy + 4, ww - 8, hh - 8); return; } const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s; fw = iw; ctx.drawImage(im, dx + (ww - iw) / 2, dy + hh - ih, iw, ih); };
   if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
   else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);
   else fit(px + 2, py + 2, bw - 4, bh - 4);
   if (t === 'C' && !SC.pro && M.id === 'house' && at(M, x - 1, y) !== 'C') bubble(ctx, px + TS / 2, py + 4, '🪞');
   if (t === 'J' && !SC.pro) bubble(ctx, px + TS / 2, py + 4, '🔨');   /* 衣櫃：一看就知道點這裡換外形 */
-  if (t === 'R' && SC.trough) { ctx.fillStyle = '#d6b36b'; ctx.fillRect(px + 8, py + 18, bw - 16, 8); }
+  if (t === 'R' && SC.trough) { const tw = Math.min(bw - 16, fw * 0.8); ctx.fillStyle = '#d6b36b'; ctx.fillRect(px + (bw - tw) / 2, py + 18, tw, 8); }   /* 飼料條跟著槽的圖寬，不會凸出去 */
   if (t === 'N' && SC.nest) {
     const c = Math.min(4, SC.nest);
     for (let e = 0; e < c; e++) { ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = '#c9b48a'; ctx.beginPath(); ctx.ellipse(px + 13 + (e % 2) * 13 + (e > 1 ? 6 : 0), py + 28 - (e > 1 ? 7 : 0), 6, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); }

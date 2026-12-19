@@ -148,7 +148,7 @@ describe('全面測試後的平衡修正', () => {
 /* 12-17 牛棚＋羊圈＋豬圈合成大穀倉、蠶改吃桑葉 */
 import { barnLv, kindCap, touchAnimal } from '../src/core/animals';
 import { feederNight, leafPut, siloPut } from '../src/core/idle';
-import { buildBarn, BARN_PENS } from '../src/world/interiors';
+import { buildBarn } from '../src/world/interiors';
 import { buildCoop } from '../src/world/interiors';
 import { coopLv } from '../src/core/animals';
 import { BARN, PASTURE, PASTURE2 } from '../src/world/farmMap';
@@ -223,12 +223,14 @@ describe('大穀倉與桑葉（12-17）', () => {
   it('大穀倉裡牛羊豬只在自己的欄裡走；門口和三欄都走得到', () => {
     const S = newGame('a', 'player', 3); S.minutes = 20 * 60;
     S.animals = [mkA('c1', 'cow'), mkA('s1', 'sheep'), mkA('p1', 'pig')] as never;
-    const B = buildBarn(), ok = walk(B);
+    for (const lv of [1, 2, 3]) {
+    const B = buildBarn(lv), ok = walk(B);
     for (let t = 0; t < 400; t++) {
       stepAnimals(S, B, 0.25);
-      for (const sp of animalSprites(S, B)) { const P = BARN_PENS[sp.kind]; expect(sp.x >= P.x0 - 0.01 && sp.x <= P.x1 + 0.01 && sp.y >= P.y0 - 0.01 && sp.y <= P.y1 + 0.01, sp.kind + ' ' + sp.x + ',' + sp.y).toBe(true); }
+      for (const sp of animalSprites(S, B)) { const P = B.pens![sp.kind]; expect(sp.x >= P.x0 - 0.01 && sp.x <= P.x1 + 0.01 && sp.y >= P.y0 - 0.01 && sp.y <= P.y1 + 0.01, sp.kind + ' ' + sp.x + ',' + sp.y).toBe(true); }
     }
-    for (const P of Object.values(BARN_PENS)) expect(findPath(B.w, B.h, ok, B.entry!.x, B.entry!.y, goal(P.x0, P.y0))).not.toBeNull();
+      for (const P of Object.values(B.pens!)) expect(findPath(B.w, B.h, ok, B.entry!.x, B.entry!.y, goal(P.x0, P.y0))).not.toBeNull();
+    }
     const F = buildFarm(1, ALL), fok = walk(F);
     expect(F.warps[idx(BARN.door.x, BARN.door.y)]?.to).toBe('barn');
     expect(findPath(F.w, F.h, fok, START.x, START.y, goal(BARN.door.x, BARN.door.y + 1))).not.toBeNull();

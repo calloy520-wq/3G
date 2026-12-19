@@ -24,7 +24,7 @@ import { buildSnowman, snowPiles } from './core/seasons';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill, DRIFT_SIGN } from './world/wildMaps';
-import { BARN_PENS, COOP_KINDS, buildBarn, buildCoop, buildGreenhouse, buildHouse, buildPen, moveFurn, potIndex } from './world/interiors';
+import { COOP_KINDS, buildBarn, buildCoop, buildGreenhouse, buildHouse, buildPen, moveFurn, potIndex } from './world/interiors';
 const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '衣櫃', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
@@ -951,7 +951,7 @@ export class Game implements SideHost {
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: kind !== 'palm' && (gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season)), scale: G.sc || 1.1 };
       };
     }
-    if (M.id === 'barn') SC.pens = BARN_KINDS.map((k) => ({ ...BARN_PENS[k], label: PEN_NAME[k] + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '（還沒蓋）' : ''), off: !!KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] }));
+    if (M.id === 'barn') SC.pens = BARN_KINDS.map((k) => ({ ...M.pens![k], label: PEN_NAME[k] + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '（還沒蓋）' : ''), off: !!KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] }));
     if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => hasFeed(S, a) && !ANIMALS[a.kind].nofeed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length; SC.pens = COOP_KINDS.map((k) => ({ ...M.pens![k], label: ANIMALS[k].name })); } }
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'farm' && S.builds.orchard) SC.dirt = TREE_SPOTS.map(([x, y]) => y * M.w + x).filter((k) => !treeAt(S, k));

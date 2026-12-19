@@ -129,3 +129,26 @@ describe('雞舍分欄與孵蛋（12-19 第二批）', () => {
     }
   });
 });
+
+/* 12-19 真玩家回報「牛棚買過又縮水」：擴建等級和上限讀檔後都在，屋裡也跟著變大 */
+import { migrate } from '../src/core/state';
+import { barnLv } from '../src/core/animals';
+import { buildBarn as barnMap } from '../src/world/interiors';
+describe('大穀倉擴建後屋裡跟著變大（12-19）', () => {
+  it('存檔讀回來 barn2／barn3 都在、每欄上限照舊', () => {
+    for (const lv of [2, 3]) {
+      const S = newGame('a', 'player', 3); S.builds.barn2 = 1; if (lv === 3) S.builds.barn3 = 1;
+      const T = migrate(JSON.parse(JSON.stringify(S)));
+      expect(barnLv(T)).toBe(lv); expect(kindCap(T, 'cow')).toBe([0, 4, 6, 8][lv]);
+    }
+  });
+  it('每升一級屋裡和每一欄都變大，不會比上一級小', () => {
+    let prev = barnMap(1);
+    for (const lv of [2, 3]) {
+      const M = barnMap(lv);
+      expect(M.w).toBeGreaterThan(prev.w); expect(M.h).toBeGreaterThanOrEqual(prev.h);
+      for (const k of ['cow', 'sheep', 'pig']) { const a = (P: { x0: number; x1: number; y0: number; y1: number }) => (P.x1 - P.x0 + 1) * (P.y1 - P.y0 + 1); expect(a(M.pens![k])).toBeGreaterThan(a(prev.pens![k])); }
+      prev = M;
+    }
+  });
+});
