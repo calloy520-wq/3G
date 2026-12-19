@@ -12,11 +12,11 @@ export function treeTap(g: Host, k: number, act?: (a: string) => void) {
   if (t && t.fruit) { const n = harvestTree(S, k); act?.('crouch'); toast((FRUITS[t.k].vine ? '🍇 剪下了 ' : '🧺 摘了 ') + n + ' 顆' + FRUITS[t.k].name); g.updateHud(); return; }
   if (t) {
     const fert = needFert(S, t, k) ? [
-      { text: '🌿 施果樹肥（這一季每天結，有 ' + (S.bag.fert_tree || 0) + ' 包）', cls: 'main', onClick: () => { const e = fertTree(S, k); if (e) { toast(e); return; } act?.('crouch'); toast('🌿 施好肥了，這一季每天都會結果'); g.updateHud(); g.save(); } },
+      { text: '🌿 施果樹肥（這一季每天多結一顆，有 ' + (S.bag.fert_tree || 0) + ' 包）', cls: 'main', onClick: () => { const e = fertTree(S, k); if (e) { toast(e); return; } act?.('crouch'); toast('🌿 施好肥了，這一季每天多結一顆'); g.updateHud(); g.save(); } },
       ...((S.bag.fert_tree || 0) > 1 ? [{ text: '🌿 整片果園需要的都施', onClick: () => { const n = fertAll(S); toast(n ? '🌿 施了 ' + n + ' 棵樹' : '沒有樹需要施肥'); g.updateHud(); g.save(); } }] : [])
     ] : [];
     sheet(FRUITS[t.k].tree, h('div', {}, h('p', {}, treeText(S, t, k) + '。' + (treeGrown(t) ? '' : '果樹不用澆水，時間到就長大。')),
-      fert.length ? h('p', { class: 'pr' }, '不當季想每天結，任選一種：施果樹肥（合成書用草料做）、到木匠鋪蓋溫室、在樹旁 4 格內擺蜂箱（當季還會每天多結一顆），或種田練到 9 級。') : ''), [
+      fert.length ? h('p', { class: 'pr how' }, '果樹肥（合成書用草料 5 做）：一包管一季，每天多結一顆，不當季也照常結。不當季想每天結還可以：到木匠鋪蓋溫室、在樹旁 4 格內擺蜂箱（當季還會每天多結一顆），或種田練到 9 級。') : ''), [
       ...fert,
       { text: '挖起來（樹苗收回背簍）', onClick: () => { setTimeout(() => sheet('真的要挖起來嗎？', '挖起來樹苗會回到背簍，重新種要再長 10 天。', [
         { text: '挖起來', cls: 'main', onClick: () => { digTree(S, k); toast('挖起來了，' + itemName('sap_' + t.k) + '放回背簍'); g.updateHud(); g.save(); g.rebuild(); } }, { text: '取消', cls: 'ghost' }]), 0); } },

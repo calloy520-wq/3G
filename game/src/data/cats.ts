@@ -10,7 +10,7 @@ export const CATS: [Cat, string][] = [
 ];
 export const CAT_NAME = Object.fromEntries(CATS) as Record<Cat, string>;
 /* 布料衣物：原料（棉花、羊毛、蠶絲）和做出來的布、衣物 */
-export const CLOTH_GOODS = ['wool', 'cotton', 'silk', 'cloth', 'm_sweater', 'k_hanky', 'k_quilt', 'k_sachet', 'k_sandal'];
+export const CLOTH_GOODS = ['wool', 'rabbit_fur', 'cotton', 'silk', 'cloth', 'm_sweater', 'k_hanky', 'k_quilt', 'k_sachet', 'k_sandal'];
 /* kind 預設歸哪一類；山海採集（forage）東西太雜，沒點名的一律當材料 */
 const KIND_CAT: Record<string, Cat> = { crop: 'crop', animal: 'animal', fish: 'fish', ore: 'ore', bug: 'bug', herb: 'herb', relic: 'treasure', specimen: 'specimen', dish: 'dish', drink: 'drink', craft: 'craft', mat: 'mat', forage: 'mat' };
 const list = (c: Cat, ks: string[]) => ks.map((k) => [k, c] as [string, Cat]);
