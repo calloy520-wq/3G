@@ -322,7 +322,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   for (const f of M.furn || []) tall.push({ y: f.y + f.h - 1.5, draw: () => furnPiece(ctx, f, SC) });
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * M.w + x, t = M.tiles[k];
-    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (t === 'f') tall.push({ y, draw: () => fence(ctx, M, x, y) }); if (y === 0 && SC.pens) for (const pn of SC.pens) if (pn.x0 === x) tall.push({ y: 0.2, draw: () => penSign(ctx, pn) }); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
+    if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (t === 'f') tall.push({ y, draw: () => fence(ctx, M, x, y) }); if (y === 0 && SC.pens) for (const pn of SC.pens) if (pn.x0 === x) tall.push({ y: 0.2, draw: () => penSign(ctx, pn) }); if (FURN[t] && !(M.furn && 'BkCTJ'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
     else if (t === 'a' || (t === 'o' && M.id === 'beach' && M.deco?.[k] !== undefined) || ((t === 'Z' || t === 'n') && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
@@ -475,7 +475,7 @@ function ghostPiece(ctx: Ctx, G: NonNullable<Scene['ghost']>, SC: Scene, now: nu
 }
 function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
   const px = f.x * TS, py = f.y * TS, bw = f.w * TS, bh = f.h * TS, im = img('props/' + (f.t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[f.t]) + '.webp');
-  const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : f.t === 'C' ? 0.9 : f.t === 'J' ? 0.5 : 0.4,   /* 12-19 衣櫃（高）、工作台換成自己的圖 */ pad = f.t === 'T' ? 2 : 6;
+  const up = f.t === 'k' ? 0.5 : f.t === 'C' ? 0.6 : 0.3,   /* 12-19 她選 C：家具改從上往下看、貼齊格子，只留一小條往上 */ pad = 4;
   const ww = bw + pad * 2, hh = bh + TS * up;
   if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 4, py + 4, bw - 8, bh - 8); return; }
   const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
