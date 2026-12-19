@@ -4,7 +4,7 @@ import { spouses } from '../core/bonds';
 import type { GameState } from '../core/state';
 import { h, sheet, sheetOpen, toast } from '../ui/ui';
 import { talking } from '../ui/dialog';
-import { autoFish, setAutoFish } from './fishing';
+import { autoFish, fishLoop, setAutoFish, setFishLoop } from './fishing';
 import { inviteSheet } from './invite';
 import { inviteCode, invState } from '../core/invite';
 
@@ -20,6 +20,7 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
   sheet('⚙ 設定', h('div', {},
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
     fishRow(onChange, persist),
+    row('連續釣魚', '開：釣完自己在同一個地方再拋竿，一直釣到點畫面、走開或沒體力；關：一次釣一竿', fishLoop(), () => { setFishLoop(!fishLoop()); toast(fishLoop() ? '改成連續釣魚：點畫面就停' : '改成一次釣一竿'); }),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
     allfRow(s, onChange, persist),
     inviteRow(onChange, persist)
