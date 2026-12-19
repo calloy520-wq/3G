@@ -91,13 +91,16 @@ export function growText(p: Plot): string {
 }
 /* 一株收幾個（12-17 她定：種田賺太少，收成加倍；金瓜本來就貴，維持 1 顆） */
 export const cropYield = (c: CropId) => (c === 'melon' ? 1 : 2);
+/* 農耕熟手（12-19 她同意的種田小補）：4 級起每株固定多收 1 個、8 級起多收 2 個（金瓜不算），再疊上豐收／極品的機率 */
+export const farmSure = (lv: number) => (lv >= 8 ? 2 : lv >= 4 ? 1 : 0);
 function harvest(S: GameState, p: Plot): { n: number; extra: number; c: CropId; banner: string | null } {
   const c = p.crop!, lv = skillLv(S, 'farm'), r = Math.random();
   let extra = 0;
+  const sure = c === 'melon' ? 0 : farmSure(lv);
   if (lv >= 6 && r < (lv - 5) * 0.03) extra = 2; else if (lv >= 3 && r < (lv >= 10 ? 0.5 : lv * 0.04)) extra = 1;
-  addItem(S, c, cropYield(c) + extra); if (c === 'rice') addItem(S, 'grass', 2);
+  addItem(S, c, cropYield(c) + sure + extra); if (c === 'rice') addItem(S, 'grass', 2);
   addStat(S, 'harvest'); p.crop = undefined; p.grown = 0; p.wet = autoWet(S);
-  return { n: cropYield(c) + extra, extra, c, banner: gainXp(S, 'farm', 3) };
+  return { n: cropYield(c) + sure + extra, extra, c, banner: gainXp(S, 'farm', 3) };
 }
 
 /* 點一格田（或田上的雜物）：自動判斷要做什麼、用什麼工具 */

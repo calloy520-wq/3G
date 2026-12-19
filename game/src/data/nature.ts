@@ -154,7 +154,7 @@ export const SKILLS: Record<SkillId, { name: string; ic: string }> = {
 };
 export const XP_NEED = [ 0, 0, 30, 80, 160, 280, 450, 680, 1000, 1450, 2050 ];
 export const SKILL_PERKS: Record<SkillId, Record<number, string>> = {
-  farm: { '2': '播種不花體力', '3': '收成有機會豐收（多收一個）', '5': '鋤地只要 1 體力；體力上限 +10', '6': '有機會收到極品（多收兩個）', '8': '澆水不花體力', '9': '果樹不當季也每天結果', '10': '神農再世：豐收機率大增；體力上限 +10' },
+  farm: { '2': '播種不花體力', '3': '收成有機會豐收（多收一個）', '4': '熟手：每株作物固定多收 1 個', '5': '鋤地只要 1 體力；體力上限 +10', '6': '有機會收到極品（多收兩個）', '8': '澆水不花體力；每株作物固定多收 2 個', '9': '果樹不當季也每天結果', '10': '神農再世：豐收機率大增；體力上限 +10' },
   fish: { '2': '農場河裡釣得到鰻魚（夏秋冬，280 文）', '3': '春夏河裡釣得到鰣魚（320 文）', '5': '拋竿只要 1 體力', '6': '夏秋河裡釣得到河豚（680 文）', '8': '後山潭裡釣得到錦鯉（1 貫 500 文）', '10': '傳說中的龍鬚鯉（5 貫）在後山潭出沒！' },
   talk: { '2': '殺價成功率提升', '4': '解鎖殺價招式「現代話術」', '5': '聊天好感多 +1', '7': '殺價最多砍到四成', '10': '舌燦蓮花：殺價幾乎必成' },
   trade: { '2': '賣價 +3%', '4': '賣價 +9%', '6': '賣價 +15%', '8': '賣價 +21%', '10': '富甲一方：賣價 +27%' },
@@ -172,8 +172,8 @@ export const GATHER: Record<string, GatherDef> = {
   pool: { name: '潮池', ic: '🦀', tool: 'net', toolName: '捕蟲網', times: 2, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'crab', alt: 'shrimp', n: [ 1, 1 ], img: 'b_pool' },
   palm: { name: '椰子樹', ic: '🥥', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'coconut', n: [ 1, 2 ], img: 'b_palm', sc: 1.8 },
   pan: { name: '曬鹽池', ic: '🧂', times: 99, cost: 0, seasons: [ 0, 1, 2, 3 ], give: 'salt', n: [ 0, 0 ], img: 'b_pan' },
-  /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳 */
-  spring: { name: '山泉石盆', ic: '💧', times: 1, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'spring_water', n: [ 2, 3 ], bonus: [ 'crystal', 0.08 ], sc: 1.5 },
+  /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水（12-19 她嫌太少：2～3 → 8～12）、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳 */
+  spring: { name: '山泉石盆', ic: '💧', times: 1, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'spring_water', n: [ 8, 12 ], bonus: [ 'crystal', 0.08 ], sc: 1.5 },
   stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 1, 2 ], sc: 1.5 },
   wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1 ], give: 'flower', n: [ 1, 2 ] }
 };
