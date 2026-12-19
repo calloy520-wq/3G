@@ -40,7 +40,9 @@ export const availNow = (S: GameState, k: string) => seasonsOf(k).includes(seaso
 export function seasonNote(S: GameState, k: string, name: string, need = 1): string {
   if ((S.bag[k] || 0) >= need || availNow(S, k)) return '';
   const s = seasonsOf(k);
-  return s.length ? name + s.map((x) => SEASON[x]).join('、') + '天才有' : name + '現在拿不到';
+  const when = s.map((x) => SEASON[x]).join('、') + '天';
+  if (!s.length) return name + '現在拿不到';
+  return RAW[k] ? name + when + '才有' : name + '的材料' + when + '才採得齊';
 }
 /* 每日委託用：今天收得到嗎（作物要這季開始夠久、或上一季就能種，才來得及長熟） */
 export function questable(S: GameState, k: string): boolean {
