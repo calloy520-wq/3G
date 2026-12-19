@@ -8,6 +8,5 @@ export function setInviteCode(v: string) { try { if (v) localStorage.setItem(KEY
 export const invHeaders = (): Record<string, string> => { const c = inviteCode().trim(); return c ? { 'x-invite': encodeURIComponent(c) } : {}; };
 /* 伺服器說過這組碼對不對（null＝還沒問過或問不到） */
 let ok: boolean | null = null;
-export const invited = () => ok === true;
 export const invState = () => ok;
 export function setInvited(v: boolean | null) { ok = v; }

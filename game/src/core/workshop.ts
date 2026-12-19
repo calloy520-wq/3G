@@ -47,10 +47,6 @@ export const isModernFood = (k: string) => GOODS['m_' + k]?.kind === 'dish' || G
 
 /* ---------- 穿越者筆記：要找懂行的熟人一起試（認識她、好感夠），成功她好感 +5 ---------- */
 export function researchOk(S: GameState, r: Modern | Tech): boolean { const st = npc(S, r.by); return st.met && st.aff >= r.aff; }
-export function researchNeed(S: GameState, r: Modern | Tech, name: string): string {
-  const st = npc(S, r.by);
-  return st.met ? '跟' + name + '一起試・好感 ' + st.aff + '／' + r.aff : '要找懂這個的人一起試（還沒認識）';
-}
 export function learnRecipe(S: GameState, k: string): boolean {
   const r = RECIPES[k];
   if (!r || S.recipes.includes(k) || !researchOk(S, r) || S.money < r.cost) return false;

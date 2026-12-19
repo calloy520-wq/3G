@@ -4,7 +4,6 @@ import { CAST } from '../data/cast';
 import { SHOPKEEPERS } from '../data/bonds';
 import { FESTS, FEST_KEYS } from '../data/fest';
 import { GOODS } from '../data/goods';
-import { itemName } from '../data/items';
 import { cuiwei } from '../data/talk/cuiwei';
 import { doctor } from '../data/talk/doctor';
 import { hongling } from '../data/talk/hongling';
@@ -229,4 +228,3 @@ export function give(S: GameState, id: string, item: string): { line: string; ga
   addAff(S, id, gain);
   return { line: T.giftLines[kind], gain, up: gainXp(S, 'talk', TALK_XP.gift) };
 }
-export const giftName = itemName;

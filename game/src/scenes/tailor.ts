@@ -237,4 +237,3 @@ function setSheet(g: Host, w: Work) {
 function jobTags(job: string) {
   try { const o = JSON.parse(decodeURIComponent(escape(atob(job.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))))); return { look: String(o.look || ''), outfit: String(o.outfit || ''), body: String(o.body || '') }; } catch { return undefined; }
 }
-export const closeTailor = closeSheet;

@@ -13,4 +13,3 @@ export function itemIcon(k: string): string | null {
   return ICONS.has(c) ? 'icons/i_' + c + '.webp' : null;
 }
 export const itemEmoji = (k: string) => EMOJI[k.startsWith('seed_') ? k.slice(5) : k] || (k.startsWith('h_') ? '🍲' : k.startsWith('k_') ? '🧺' : k.startsWith('m_') ? '✨' : '📦');
-export const sellOf = (k: string) => GOODS[k]?.sell ?? 0;

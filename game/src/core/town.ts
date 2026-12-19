@@ -104,7 +104,6 @@ export function rollDice(S: GameState, pick: string, bet: number, rand: Rand = R
 }
 
 /* ---------- 黑街：蟲和魚高價收（1.8 倍，殺價再加），也賣金瓜種子 ---------- */
-export const BLACK_RATE = 1.8;
 export const blackGoods = (S: GameState) => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && (GOODS[k]?.kind === 'bug' || GOODS[k]?.kind === 'fish'));
 export const blackPrice = (S: GameState, k: string) => Math.round(GOODS[k].sell * blackRate(S) * (1 + dealRate(S, 'black')));
 export function blackSell(S: GameState, k: string): number {

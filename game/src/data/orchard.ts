@@ -10,7 +10,6 @@ export const FRUITS: Record<FruitId, FruitDef> = {
   orange: { name: '柑橘', tree: '柑橘樹', seasons: [3], sap: 1200, shop: 'seed' }
 };
 export const FRUIT_IDS = Object.keys(FRUITS) as FruitId[];
-export const isFruit = (k: string): k is FruitId => k in FRUITS;
 export const TREE_DAYS = 10;   /* 種下去 10 天長大 */
 export const FRUIT_MAX = 3;    /* 樹上最多掛幾顆 */
 

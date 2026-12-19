@@ -95,7 +95,6 @@ export function coupleScene(S: GameState, id: string): Scene | null {
 /* 舊規則時男主角不能娶沈清弦，清弦當同伴就算數（12-17 起男主角也能娶，舊進度照算） */
 const xDone = (S: GameState) => married(S, 'xiangning') || (oldNoWed(S, 'xiangning') && joined(S, 'xiangning'));
 const madamHome = (S: GameState) => married(S, 'madam') || (oldNoWed(S, 'madam') && joined(S, 'madam'));
-export const madamOpen = (S: GameState) => xDone(S) && married(S, 'lengyue') && married(S, 'meier');
 export function hallScene(S: GameState): string {
   const H = S.hall || {}, x = xDone(S), t = married(S, 'lengyue') && married(S, 'meier');
   if (x && t && !H.last) return 'last';

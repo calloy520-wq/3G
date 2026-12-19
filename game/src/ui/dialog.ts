@@ -9,7 +9,6 @@ export const talking = () => busy;
 const recent: Said[] = [];
 let onSnap: ((lines: Said[]) => void) | null = null;
 export function setSnap(f: (lines: Said[]) => void) { onSnap = f; }
-export const recentLines = () => recent.slice();
 function snapBtn() {
   const box = $('talk').querySelector('.box') as HTMLElement;
   let b = box.querySelector('.snap') as HTMLButtonElement | null;

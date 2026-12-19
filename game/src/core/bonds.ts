@@ -19,7 +19,6 @@ const nm = (id: string) => castOf(id).name;
 export const married = (S: GameState, id: string) => !!S.npc[id]?.married;
 export const joined = (S: GameState, id: string) => !!S.npc[id]?.joined;
 export const spouses = (S: GameState) => CAST.map((c) => c.id).filter((id) => married(S, id));
-export const partnerOf = (id: string) => { const c = COUPLES.find((c) => c.includes(id)); return c ? c[0] === id ? c[1] : c[0] : ''; };
 /* 12-19 她定：預設沒有 CP（大家單身、各自可以娶），想湊合的玩家自己牽紅線；舊存檔原本那幾對照舊（migrate 補記）。
    只記 S.story['cp_<a>+<b>']。牽了線才算一對：牽手散步、戀人劇情、要娶兩個一起娶 */
 export const pairOn = (S: GameState, c: [string, string] | readonly string[]) => !!S.story['cp_' + c[0] + '+' + c[1]];
@@ -373,6 +372,4 @@ export function makeUp(S: GameState, id: string): string | null {
   L.made = 1; const N = npc(S, id); N.aff = Math.min(100, N.aff + 2);
   return LOVE_DAILY[id].make;
 }
-export const ringPrice = RING_PRICE;
-export const wedBonusText = (id: string) => WED[id]?.bonus || '';
 export const isHeartWed = (id: string) => HEART_WED.includes(id);

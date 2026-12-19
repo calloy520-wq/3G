@@ -188,9 +188,6 @@ button.q.on { background: #d9573b; color: #fff; }
 .mail p { margin: 4px 0; }
 .mail button { width: 100%; }
 .mail button.del { width: auto; display: block; margin: 6px 0 0 auto; padding: 4px 12px; font-size: 13px; }
-.mepv { display: flex; gap: 8px; align-items: flex-end; justify-content: center; }
-.mepv .heropic { max-height: 46vh; margin: 0; }
-.mepv .mechibi { height: 120px; }
 .megrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
 .mecell { display: flex; flex-direction: column; align-items: center; background: #fbf1dc; border-radius: 8px; padding: 4px; }
 .mecell img { height: 84px; max-width: 100%; object-fit: contain; }

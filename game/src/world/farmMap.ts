@@ -51,7 +51,6 @@ export function springWater(lv = 0) { const l = Math.max(0, Math.min(SPRING_MAX,
 export const inSpringLot = (x: number, y: number) => x >= SPRING_LOT.x0 && x <= SPRING_LOT.x1 && y >= SPRING_LOT.y0 && y <= SPRING_LOT.y1;
 export const PASTURE = { x0: 24, y0: 1, x1: 38, y1: 12 };
 export const FOREST = { x0: 24, y0: 15, x1: 38, y1: 25 };
-export const HOUSE = { x: 2, y: 2, w: 3, h: 3, door: { x: 3, y: 4 } };
 /* 房子五個等級佔地不同：每級寬一格（3～7），門永遠在 y=4，往右、往上長。
    HOME_LOT 是府邸的大小，一開始就留空（她 12-17）：不長樹、不能放擺設 */
 export const HOME_LOT = { x0: 2, y0: 1, x1: 8, y1: 5 };
