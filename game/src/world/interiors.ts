@@ -1,5 +1,5 @@
 import type { Furn, MapData, Warp } from './types';
-import { SILKROOM, barnRect, coopRect, houseRect } from './farmMap';
+import { SILKROOM, barnRect, coopRect, greenRect, houseRect } from './farmMap';
 
 /* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 衣櫃（點了換外形；12-17 小木屋也有）、J 工作台（合成、裁縫台）、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
 const HOUSE_ROWS: Record<number, string[]> = {
@@ -93,3 +93,16 @@ export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1:
 export const buildBarn = (lv = 1) => interior('barn', '大穀倉', ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'], { x: barnRect(lv).door.x, y: barnRect(lv).door.y + 1 });
 /* 蠶房（家和雞舍中間） */
 export const buildPen = (_id: 'silkroom' = 'silkroom') => interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });
+/* 12-19 溫室裡面（她：溫室很漂亮，不能進去種花嗎）：v＝花盆，照「左到右、上到下」編號，對 S.blooms[i]（core/flowers.ts）。
+   一級 12 盆、加蓋 30 盆（data/flowers.ts 的 POTS 要一樣）。牆是玻璃（render/draw.ts 照 M.id 畫） */
+const GREEN_ROWS: Record<number, string[]> = {
+  1: ['WMMWMWMMW', 'WvvvFvvvW', 'WFFFFFFFW', 'WvvvFvvvW', 'WFFFFFFFW', 'WWWWOWWWW'],
+  2: ['WMMWMMWMMWMMW', 'WvvvvvFvvvvvW', 'WFFFFFFFFFFFW', 'WvvvvvFvvvvvW', 'WFFFFFFFFFFFW', 'WvvvvvFvvvvvW', 'WFFFFFFFFFFFW', 'WWWWWWOWWWWWW']
+};
+export const buildGreenhouse = (lv = 1) => { const R = greenRect(lv); return interior('greenhouse', '溫室', GREEN_ROWS[Math.max(1, Math.min(2, lv))], { x: R.door.x, y: R.door.y }); };
+/* 第幾個花盆（不是花盆回傳 -1） */
+export function potIndex(M: { w: number; tiles: string[] }, k: number): number {
+  if (M.tiles[k] !== 'v') return -1;
+  let n = 0; for (let j = 0; j < k; j++) if (M.tiles[j] === 'v') n++;
+  return n;
+}

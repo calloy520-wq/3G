@@ -31,7 +31,7 @@ export function stowDecor(S: GameState, d: Placed) {
   if (d.k === 'beehive') { const a = S.animals.find((x) => x.id === d.id); if (a) a.bag = true; return; }
   S.decorBag[d.k] = (S.decorBag[d.k] || 0) + 1;
 }
-export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'silkroom' | 'mine';
+export type MapId = 'farm' | 'village' | 'hill' | 'beach' | 'house' | 'coop' | 'barn' | 'silkroom' | 'mine' | 'greenhouse';
 
 export interface GameState {
   v: number;
@@ -105,6 +105,7 @@ export interface GameState {
   dex?: Record<string, 1>;
   wildDay?: Record<string, number>;   /* 12-19 野外小動物：每種今天摸過／餵過是哪一天（一天一次） */
   orchard?: import('./orchard').OrchardState;   /* 12-18 果園的樹、酒窖的酒桶（開墾果園才有） */
+  blooms?: (import('./flowers').Bloom | null)[];   /* 12-19 溫室花盆（照編號；選填，沒蓋溫室或舊存檔沒有＝全空） */
   snowmen?: import('./seasons').Snowman[];   /* 12-19 農場上堆的雪人（冬天結束就化，選填） */
   legendYear?: Record<string, number>;   /* 12-18 傳說神獸／傳說蟲：哪一年拿過（每年最多一次） */              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };

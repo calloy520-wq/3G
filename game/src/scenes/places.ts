@@ -1,4 +1,5 @@
 import { buySapling, kegCap, seedSaplings } from '../core/orchard';
+import { flowerSeedRows } from './greenhouse';
 import { CATS, catOf } from '../data/cats';
 import { FRUITS } from '../data/orchard';
 import { gx } from '../core/gender';
@@ -162,6 +163,7 @@ export function seedShop(g: Host) {
       if (saps.length) { body.append(h('h3', {}, '果樹苗（種在果園）')); for (const f of saps) body.append(row(h('span', {}, icon('sap_' + f), itemName('sap_' + f)), moneyText(FRUITS[f].sap) + '・' + FRUITS[f].seasons.map((x) => '春夏秋冬'[x]).join('、') + '天結果・有 ' + (S.bag['sap_' + f] || 0),
         btn('買 1', () => { if (!buySapling(S, f, 1)) toast('錢不夠'); g.updateHud(); redraw(); }, S.money < FRUITS[f].sap))); }
       else body.append(h('p', { class: 'pr' }, '果樹苗要等公輸木匠鋪開墾果園以後才有賣。'));
+      flowerSeedRows(g, body, redraw);
       decorRows(g, 'seed', body, redraw);
     }
     if (tab === 'sell') buyBlock(g, 'seed', body, redraw);
@@ -354,7 +356,7 @@ export function nest(g: Host) {
 /* 背簍：依種類分頁（只列有東西的種類），預設全部 */
 /* 12-19：分頁＝種子＋data/cats.ts 的 14 類，跟圖鑑、店鋪同一套 */
 const BAG_GROUP: [string, string, (k: string) => boolean][] = [
-  ['seed', '🌱 種子', (k) => k.startsWith('seed_')],
+  ['seed', '🌱 種子', (k) => k.startsWith('seed_') || k.startsWith('fseed_')],
   ...CATS.map(([c, name]) => [c, name, (k: string) => catOf(k) === c] as [string, string, (k: string) => boolean])
 ];
 const bagGroup = (k: string) => BAG_GROUP.find(([, , f]) => f(k))![0];
@@ -447,7 +449,7 @@ export function facilityRows(g: Host, body: HTMLElement, redraw: () => void) {
     const F = FACILITIES[k];
     if (locked.includes(k)) { body.append(qrow(F.ic + ' ' + F.name, '先蓋好「' + FACILITIES[F.need!].name + '」', F.desc)); continue; }
     body.append(qrow(F.ic + ' ' + F.name, '木料 ' + (S.bag.wood || 0) + '／' + F.wood + '・石料 ' + (S.bag.stone || 0) + '／' + F.stone + (F.ore ? '・' + GOODS[F.ore].name + ' ' + (S.bag[F.ore] || 0) + '／' + F.oreN : '') + '・' + moneyText(F.money), F.desc,
-      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' || k === 'cellar3' ? '酒窖擴建好了，現在有 ' + kegCap(S) + ' 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。' : k === 'greenhouse2' ? '溫室加蓋好了！每棵果樹最多能掛 5 顆。' : k === 'feeder2' ? '草料倉擴建好了！草料能存 400 份、桑葉 200 片。' : k === 'collector2' ? '接好了！明天早上起，果園的果子也會收進牧場門口的收集箱。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'silkroom2' || k === 'silkroom3' ? '擴建好了！蠶房現在放得下 ' + silkCap(S) + ' 箱蠶，到牧歌商行再買吧。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
+      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' || k === 'cellar3' ? '酒窖擴建好了，現在有 ' + kegCap(S) + ' 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。走進溫室還有 12 個花盆能種花。' : k === 'greenhouse2' ? '溫室加蓋好了！每棵果樹最多能掛 5 顆，溫室裡的花盆變成 30 個。' : k === 'feeder2' ? '草料倉擴建好了！草料能存 400 份、桑葉 200 片。' : k === 'collector2' ? '接好了！明天早上起，果園的果子也會收進牧場門口的收集箱。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'silkroom2' || k === 'silkroom3' ? '擴建好了！蠶房現在放得下 ' + silkCap(S) + ' 箱蠶，到牧歌商行再買吧。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
   }
   if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經蓋好的（' + done.length + '）'), h('p', { class: 'pr' }, done.map((k) => FACILITIES[k].ic + ' ' + FACILITIES[k].name).join('、'))));
 }

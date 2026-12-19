@@ -92,6 +92,7 @@ export const HOME_DISHES: Record<string, Dish> = {
   driedpers: { name: '柿餅', need: { persimmon: 2 }, sell: 260, stam: 30 },
   osmcake: { name: '桂花糕', need: { osmanthus: 2, rice: 1, honey: 1 }, sell: 380, stam: 45 },
   chrystea: { name: '菊花茶', need: { chrysanth: 2, tea: 1 }, sell: 200, stam: 30 },
+  jasminetea: { name: '茉莉花茶', need: { fl_jasmine: 2, tea: 1 }, sell: 360, stam: 35 },   /* 12-19 溫室種的茉莉 */
   napaball: { name: '白菜獅子頭', need: { napa: 1, meat_pork: 1 }, sell: 300, stam: 50 },
   shootpork: { name: '冬筍炒肉', need: { winter_shoot: 1, meat_pork: 1 }, sell: 320, stam: 50 },
   /* 12-19 夏日海邊小屋：冰品要冰塊（研發製冰法、夏天海邊小屋做），醬油料理要黃豆醬油 */
@@ -129,7 +130,8 @@ export const HANDCRAFTS: Record<string, { name: string; need: Record<string, num
   hairpin: { name: '珊瑚髮簪', need: { coral: 1, silk: 1 }, sell: 900 },
   quilt: { name: '蠶絲被', need: { silk: 2, cotton: 2 }, sell: 980 },
   jade: { name: '玉佩', need: { ore_jade: 1, silk: 1 }, sell: 1000 },
-  plumvase: { name: '梅花插瓶', need: { plum: 2, clay: 1 }, sell: 200 }
+  plumvase: { name: '梅花插瓶', need: { plum: 2, clay: 1 }, sell: 200 },
+  bouquet: { name: '四季花束', need: { fl_peony: 1, fl_jasmine: 1, fl_hibiscus: 1, fl_narcissus: 1 }, sell: 600 }   /* 12-19 溫室四季的花各一朵 */
 };
 /* 合成材料：做出來的是材料本身（麵粉、布料），給別的配方用 */
 /* 自己做蜂箱（12-18 她問「不能自己做？」）：做好收進布置，跟商行買的一樣，沒有上限 */
