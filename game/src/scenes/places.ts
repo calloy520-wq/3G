@@ -10,7 +10,7 @@ import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, BARN_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
+import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, isBarnKind, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -170,6 +170,11 @@ export function seedShop(g: Host) {
 
 /* ---------- 牧歌商行：動物、草料、賣動物、收蛋奶毛 ---------- */
 const COOP_KINDS = ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as AnimalKind[];
+/* 住滿了要告訴玩家去哪擴建（12-19 她以為蠶房沒有新增：擴建在木匠鋪，商行沒寫找不到） */
+function moreRoom(S: GameState, k: AnimalKind): string {
+  const up = isBarnKind(k) ? (S.builds.barn3 ? '' : S.builds.barn2 ? 'barn3' : 'barn2') : ANIMALS[k].home === 'coop' ? (S.builds.coop3 ? '' : S.builds.coop2 ? 'coop3' : 'coop2') : ANIMALS[k].home === 'silk' ? (S.builds.silkroom3 ? '' : S.builds.silkroom2 ? 'silkroom3' : 'silkroom2') : '';
+  return up ? '，到公輸木匠鋪「房子・設施」蓋「' + FACILITIES[up].name + '」就能多養' : '';
+}
 export function ranchShop(g: Host) {
   const S = g.S;
   live('🐄 牧歌商行', (body, redraw) => {
@@ -180,7 +185,7 @@ export function ranchShop(g: Host) {
     if (tab === 'buy') body.append(h('h3', {}, '買動物'));
     if (tab === 'buy') for (const k of Object.keys(ANIMALS) as AnimalKind[]) {
       const d = ANIMALS[k], need = KIND_BUILD[k], nb = !!need && !S.builds[need], full = kindCount(S, k) >= kindCap(S, k), home = kindHome(k);
-      body.append(row(h('span', {}, d.name), off(S, 'ranch', d.price) + ' 文・住' + home + '・' + (d.nofeed ? '不用餵，' : k === 'silkworm' ? '吃桑葉，' : '') + '每 ' + d.every + ' 天出' + GOODS[d.product].name + (nb ? '（要先到公輸木匠鋪蓋' + (PEN_NAME[k] || HOME_NAME[d.home]) + '）' : full ? '（住滿了）' : ''),
+      body.append(row(h('span', {}, d.name), off(S, 'ranch', d.price) + ' 文・住' + home + '・' + (d.nofeed ? '不用餵，' : k === 'silkworm' ? '吃桑葉，' : '') + '每 ' + d.every + ' 天出' + GOODS[d.product].name + (nb ? '（要先到公輸木匠鋪蓋' + (PEN_NAME[k] || HOME_NAME[d.home]) + '）' : full ? '（住滿了' + moreRoom(S, k) + '）' : ''),
         btn('買', () => { const e = buyAnimal(S, k); toast(e || (k === 'bee' ? '蜂箱收進「布置」了：回農場打開布置自己擺，擺好就開始釀蜜' : d.name + '送到妳家' + home + '了')); g.updateHud(); g.save(); redraw(); }, full || nb)));
     }
     if (tab === 'feed') body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })),
