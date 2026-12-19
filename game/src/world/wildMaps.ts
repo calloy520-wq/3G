@@ -1,5 +1,5 @@
 import { rng } from '../core/rng';
-import { BEACH_DECO, BEACH_SPOTS, HILL_SPOTS } from '../data/nature';
+import { BEACH_DECO, BEACH_SPOTS, HILL_LATE_SPOTS, HILL_SPOTS } from '../data/nature';
 import type { MapData, Warp } from './types';
 
 /* 後山 34×24（從農場樹林東邊出去）：北邊石壁有礦脈 I、林子裡有藥草 Y、採集點 Z。
@@ -32,6 +32,7 @@ export function buildHill(): MapData {
   const spots: Record<number, string> = {};
   for (const [k, sx, sy] of HILL_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (get(x, y) === 'g' && r() < 0.17 && !(x < 4 && y > 9 && y < 16) && !(x >= 17 && y <= 14)) set(x, y, r() < 0.2 ? 'y' : 't');
+  for (const [k, sx, sy] of HILL_LATE_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   set(2, 2, 'g'); set(2, 3, 'g'); set(2, 1, 'E'); warps[1 * W + 2] = { to: 'mine', x: 0, y: 0, name: '礦坑' };   /* 西北角石壁的礦坑洞口（12-16），洞口前清空 */
   return { id: 'hill', name: '後山', w: W, h: H, tiles: t, signs, posts, warps, buildings: [], homes: [], bldAt: {}, spots, outdoor: true, entry: { x: 1, y: 12 } };
 }

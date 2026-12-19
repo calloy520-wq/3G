@@ -7,7 +7,7 @@ import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { openField2 } from './idle';
 import { orchardBusy } from './orchard';
-import { BARN, FIELD, SILKROOM, barnLvOf, barnRect, coopLvOf, coopRect, FW, springRect, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
+import { BARN, FIELD, barnLvOf, cellarLvOf, cellarRect, greenLvOf, greenRect, silkLvOf, silkRect, barnRect, coopLvOf, coopRect, FW, springRect, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
 export const SAVE_VERSION = 7;
@@ -103,6 +103,7 @@ export interface GameState {
   me?: { text: string; fields?: Record<string, string>; tags?: { look: string; outfit: string; body: string }; zh?: string; hero: string; chibi: string; poses?: Record<string, string>; on: boolean; made: number; face?: 'L' | 'R' };   /* 自訂外觀（裁縫台當場畫的立繪＋Q 版，dataURL；12-17）。face：走路、釣魚側面圖臉朝哪邊，沒寫＝朝左（Anima 幾乎都畫朝左，12-18） */
   dex?: Record<string, 1>;
   orchard?: import('./orchard').OrchardState;   /* 12-18 果園的樹、酒窖的酒桶（開墾果園才有） */
+  snowmen?: import('./seasons').Snowman[];   /* 12-19 農場上堆的雪人（冬天結束就化，選填） */
   legendYear?: Record<string, number>;   /* 12-18 傳說神獸／傳說蟲：哪一年拿過（每年最多一次） */              /* 圖鑑：拿過的東西 */
   love?: { jeal?: string; jealDay?: number; made?: number; gift?: Record<string, number>; bfDay?: number; with?: string; withDay?: number };
 }
@@ -184,7 +185,7 @@ export function migrate(raw: unknown): GameState {
   /* 蜂箱擺設對不到蜜蜂（賣掉了）就拿掉 */
   S.decor = S.decor.filter((d) => d.k !== 'beehive' || S.animals.some((a) => a.id === d.id && a.kind === 'bee' && !a.bag));
   /* 12-18 雞舍、大穀倉照等級變大：人剛好站在變大的房子底下，就移到門口 */
-  if (S.map === 'farm') for (const B of [coopRect(coopLvOf(S.builds)), barnRect(barnLvOf(S.builds)), ...(S.builds.silkroom ? [SILKROOM] : [])]) {
+  if (S.map === 'farm') for (const B of [coopRect(coopLvOf(S.builds)), barnRect(barnLvOf(S.builds)), ...(S.builds.silkroom ? [silkRect(silkLvOf(S.builds))] : []), ...(S.builds.orchard ? [cellarRect(cellarLvOf(S.builds))] : []), ...(S.builds.greenhouse ? [greenRect(greenLvOf(S.builds))] : [])]) {
     if (S.x >= B.x && S.x < B.x + B.w && S.y >= B.y && S.y < B.y + B.h && !(S.x === B.door.x && S.y === B.door.y)) { S.x = B.door.x; S.y = B.door.y + 1; }
   }
   /* 12-18 溫泉 1～3 級池子變大（水面大的新圖）：舊存檔新池子蓋到的雜物清掉、擺設收回擺設背包（每次讀檔都檢查，沒東西就不動） */

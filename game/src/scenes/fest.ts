@@ -1,7 +1,7 @@
 import { dateOf, dateText, moneyText, seasonOf } from '../core/calendar';
 import {
   bringTitle, datable, dragonPower, dragonRace, eveDinner, festBring, festBringList, festBringTier, festBringTip, festDate, festDone, festEve, festInv, festInvAhead,
-  festLogLines, festToday, giveHongbao, giveHongbaoCost, laba, newYearHongbao, riddleAnswer, riddleFinish, riddleNight, riddleOrder, riddlePick,
+  festLogLines, festToday, giveHongbao, giveHongbaoCost, laba, chongyang, solstice, newYearHongbao, riddleAnswer, riddleFinish, riddleNight, riddleOrder, riddlePick,
   type FestNow, type FestResult
 } from '../core/fest';
 import { castOf, npc } from '../core/people';
@@ -83,6 +83,11 @@ export function openFestival(g: FestHost) {
       body.append(wrap(mainBtn('組隊參加龍舟賽', () => { rowing = true; redraw(); })), h('p', { class: 'pr' }, '鼓聲一響就拚命點「划！」，點得越快船越快；同伴越多、出發前帶吃的給龍舟隊加油，也會划得更快。拿名次有賞金，參加還送粽子。'));
     } else if (f.key === 'qixi') invite();
     else if (f.key === 'moon') { body.append(h('p', { class: 'pr' }, '鎮上送每戶月餅 3 個。')); invite(); }
+    else if (f.key === 'chongyang') {
+      body.append(wrap(mainBtn('一個人登後山（花 1.5 小時）', () => act(chongyang(S)))), h('p', { class: 'pr' }, '登高：體力 +30、菊花酒 ×2；一個人去聲望 +1，約人一起去對方好感 +8。'));
+      const ids = datable(S); if (ids.length) body.append(h('h3', {}, '約誰一起登高？'), wrap(...ids.map((id) => btn(name(id) + (npc(S, id).married ? '♥' : ''), () => act(chongyang(S, id))))));
+    }
+    else if (f.key === 'solstice') body.append(wrap(mainBtn('去廣場搓湯圓（花 1 小時）', () => act(solstice(S)))), h('p', { class: 'pr' }, '家裡的伴侶和同伴都一起，大家好感 +3；體力 +40、湯圓 ×4。'));
     else if (f.key === 'laba') body.append(wrap(mainBtn('去醫館喝臘八粥', () => act(laba(S))), btn('幫白芷分粥（花 1 小時）', () => act(laba(S, true)))), h('p', { class: 'pr' }, '幫忙分粥：聲望 +2，白芷好感多 +3。'));
     else if (f.key === 'eve') body.append(wrap(mainBtn('回家吃年夜飯', () => act(eveDinner(S)))), h('p', { class: 'pr' }, '家裡的伴侶和同伴都會一起，大家好感 +5。'));
 

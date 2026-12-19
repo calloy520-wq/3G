@@ -307,7 +307,7 @@ export function lot(g: Host, id: string) {
     const sh = S.shops[id], T = SHOP_TYPES[sh.type];
     const back = clearMisfit(S, id); if (back) { toast('有 ' + back + ' 件這家店不賣的東西，退回背簍了'); g.save(); }
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
-      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
+      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.cats.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.cats.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
     const full = stockCount(sh) >= shopCap(id, sh), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
     /* 她 12-17：上架要可以挑，一樣一樣選要放幾個 */
     body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id, sh)));

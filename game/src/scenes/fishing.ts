@@ -12,6 +12,7 @@ import { skillLv } from '../core/skills';
 import { toolLv } from '../core/farm';
 import type { GameState } from '../core/state';
 import { toast } from '../ui/ui';
+import { lakeFrozen } from '../core/seasons';
 import { shake } from './legendfx';
 import { sfx } from '../audio';
 
@@ -35,7 +36,8 @@ export function startFishing(S: GameState, x: number, y: number, water: Water, a
   const auto = autoFish();
   F = { phase: 'wait', auto, t: auto ? Math.max(1.5, 3.5 - skillLv(S, 'fish') * 0.2) : 1.2 + Math.random() * 2.3, x, y, water, fish: null, pos: 0.5, target: 0.5, tt: 0, zone: 0.3, prog: 0.4 };
   if (again) { toast('🎣 再拋一竿……（點畫面就停）', 1500); return; }
-  toast(auto ? '往' + WATER_NAME[water] + '拋竿……🎣 自動釣魚中' : '往' + WATER_NAME[water] + '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
+  if (water === 'lake' && lakeFrozen(S.day, y)) toast(auto ? '⛏ 鑿開冰洞，往冰下放線……🎣 自動冰釣中' : '⛏ 鑿開冰洞，往冰下放線……冰下的魚上鉤後按住拉竿條，綠框往右；放開往左');
+  else toast(auto ? '往' + WATER_NAME[water] + '拋竿……🎣 自動釣魚中' : '往' + WATER_NAME[water] + '拋竿……等魚上鉤。上鉤後按住拉竿條，綠框往右；放開往左');
 }
 let endedAt = 0;
 export function cancelFishing() { if (F) endedAt = performance.now(); F = null; $('reel').hidden = true; $('reel').classList.remove('boss'); }

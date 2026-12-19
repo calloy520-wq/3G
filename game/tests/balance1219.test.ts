@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GOODS } from '../src/data/goods';
 import { HANDCRAFTS, HOME_DISHES, MAT_CRAFTS, RECIPES } from '../src/data/recipes';
+import { catOf } from '../src/data/cats';
 import { SHOP_TYPES, type ShopType } from '../src/data/town';
 import { clearMisfit, shopCap, shopTakes, shopsMorning } from '../src/core/business';
 import { newGame } from '../src/core/state';
@@ -18,13 +19,12 @@ describe('12-19 整體平衡', () => {
     for (const d of Object.values(MAT_CRAFTS)) expect(GOODS[d.out].sell, d.name).toBeGreaterThanOrEqual(cost(d.need));
     expect(MAT_CRAFTS.cloth_cotton.need).toEqual({ cotton: 2 }); expect(MAT_CRAFTS.cloth_wool.need).toEqual({ wool: 1 });
   });
-  it('材料以外的東西都至少有一種店收', () => {
-    const mats = ['bamboo', 'clay', 'resin', 'reed'], types = Object.keys(SHOP_TYPES) as ShopType[];
-    const orphan = Object.keys(GOODS).filter((k) => GOODS[k].kind !== 'mat' && !mats.includes(k) && !types.some((t) => shopTakes(t, k)));
-    expect(orphan).toEqual([]);
-    /* 她 12-19：該賣什麼就只能賣什麼 → 每樣東西只歸一種店 */
-    expect(Object.keys(GOODS).filter((k) => types.filter((t) => shopTakes(t, k)).length > 1)).toEqual([]);
-    expect(shopTakes('snack', 'pepper')).toBe(true);
+  it('分類正本：材料以外每樣東西剛好歸一種店，材料沒有店收（她 12-19：該賣什麼就只能賣什麼）', () => {
+    const types = Object.keys(SHOP_TYPES) as ShopType[];
+    for (const k of Object.keys(GOODS)) expect(types.filter((t) => shopTakes(t, k)).length, k + ' ' + catOf(k)).toBe(catOf(k) === 'mat' ? 0 : 1);
+    expect(shopTakes('snack', 'pepper')).toBe(true); expect(shopTakes('snack', 'soy')).toBe(true);
+    expect(shopTakes('tea', 'h_soymilk')).toBe(true); expect(shopTakes('snack', 'h_soymilk')).toBe(false);
+    expect([catOf('honey'), catOf('mushroom'), catOf('flour'), catOf('silk'), catOf('pear'), catOf('h_htea'), catOf('coral'), catOf('flower')]).toEqual(['food', 'food', 'food', 'cloth', 'fruit', 'drink', 'treasure', 'mat']);
   });
   it('鋪面放得下 100×大小；農耕 4 級多收 1、8 級多收 2', () => {
     expect(shopCap('lotB')).toBe(80); expect(shopCap('lotD')).toBe(180);
