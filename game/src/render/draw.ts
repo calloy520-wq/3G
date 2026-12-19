@@ -624,6 +624,14 @@ function drawFolk(ctx: Ctx, f: Folk, now: number) {
   const step = f.moving ? Math.sin(ph) : 0, bob = f.moving ? -Math.abs(Math.sin(ph)) * 2 : 0;
   ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(cx, by, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save(); ctx.translate(cx, by + bob); if (f.flip) ctx.scale(-1, 1);
+  const pic = f.img ? img(f.img) : null;
+  if (pic && pic.naturalHeight) {
+    /* 圖是 300 高的標準，照比例縮到比角色小一點；走路時左右輕輕晃 */
+    const h = TS * 1.55 * pic.naturalHeight / 300, w = h * pic.naturalWidth / pic.naturalHeight;
+    ctx.rotate(step * 0.05); ctx.drawImage(pic, -w / 2, -h, w, h);
+    if (f.umbrella) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#6b4a2e'; ctx.beginPath(); ctx.moveTo(8, -h * 0.45); ctx.lineTo(4, -h - 6); ctx.stroke(); ctx.fillStyle = 'rgba(214,92,70,.92)'; ctx.beginPath(); ctx.moveTo(-26, -h - 2); ctx.quadraticCurveTo(4, -h - 30, 34, -h - 2); ctx.quadraticCurveTo(4, -h - 8, -26, -h - 2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(120,40,30,.6)'; ctx.stroke(); }
+    ctx.restore(); return;
+  }
   const ink = 'rgba(70,45,30,.55)'; ctx.lineWidth = 1.5; ctx.strokeStyle = ink; ctx.lineJoin = 'round';
   /* 背後的東西：柴、藥簍 */
   if (f.item === 'wood') { ctx.fillStyle = '#a0784e'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.roundRect(-16 + i * 3, -50 + i * 2, 6, 30, 2); ctx.fill(); ctx.stroke(); } ctx.strokeStyle = '#6b4a2e'; ctx.beginPath(); ctx.moveTo(-17, -38); ctx.lineTo(-5, -36); ctx.stroke(); ctx.strokeStyle = ink; }

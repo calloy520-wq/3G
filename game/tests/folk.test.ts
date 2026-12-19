@@ -6,6 +6,7 @@ import { weatherOf } from '../src/core/calendar';
 import { buildVillage } from '../src/world/villageMap';
 import { buildBeach, buildHill } from '../src/world/wildMaps';
 import { at, SOLID } from '../src/world/types';
+import { existsSync } from 'node:fs';
 
 /* 12-19 路人街坊：不能互動、不存檔；鎮上建設越多人越多，每張圖最多 10 個 */
 const sunny = (from: number) => { let d = from; while (weatherOf(d) !== 'sun') d++; return d; };
@@ -36,6 +37,7 @@ describe('路人街坊', () => {
       }
       expect(folk(M.id).length).toBe(folkCount(S, M.id));
       expect(JSON.stringify(S)).toBe(before);
+      for (const f of folk(M.id)) expect(existsSync('../assets/' + f.img), f.img).toBe(true);
     }
   });
 });

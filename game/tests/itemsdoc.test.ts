@@ -42,7 +42,7 @@ function build(): string {
     '這份文件由 `tests/itemsdoc.test.ts` 從遊戲資料自動產生，不要手改。背簍分頁、圖鑑、自己店鋪收貨都用同一套 14 類（`src/data/cats.ts`）。', '',
     '## 規則', '',
     '- 每樣東西只屬於一個種類；每個種類只歸一種店；材料類沒有店收，只能放出貨箱。',
-    '- 小吃攤：料理、作物、水果、蛋奶肉、食材調味。茶鋪：飲品，另收泡茶材料（' + TEA_EXTRA.map((k) => GOODS[k].name).join('、') + '，這幾樣小吃攤不收）。魚鋪：魚蝦蟹。布莊：布料衣物。珍寶閣：手工藝品、礦石、蟲、草藥、寶物。',
+    '- 小吃攤：料理、作物、水果、蛋奶肉、食材調味。茶鋪：飲品，另收泡茶材料（' + TEA_EXTRA.map((k) => GOODS[k].name).join('、') + '，這幾樣小吃攤不收）。魚鋪：魚蝦蟹。布莊：布料衣物。珍寶閣：手工藝品、礦石、蟲、草藥、寶物、四季標本。',
     '- 加新東西：①在 `data/goods.ts` 加物品和 `FROM`（怎麼來）；②種類跟 kind 預設不同就在 `data/cats.ts` 的 `CAT_OF` 點名；③跑 `UPDATE_DOC=1 npx vitest run tests/itemsdoc.test.ts` 更新這份文件，看一眼歸類對不對。',
     '- 加工品定價：賣價至少是材料總價的 1.3 倍（`tests/balance1219.test.ts`）。', ''];
   for (const [c, name] of CATS) {
