@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { newGame } from '../src/core/state';
+import { FROM, GOODS } from '../src/data/goods';
+import { ANIMALS, ANIMAL_SELL, BUGS, FISH, PRODUCT_EMOJI, SEA_FISH } from '../src/data/nature';
+import { ICONS } from '../src/data/icons';
+import { WILD } from '../src/data/wildlife';
+import { touchWild, wildHere, wildMet } from '../src/core/wildlife';
+import { animalsMorning, buyAnimal, touchAnimal } from '../src/core/animals';
+import { ANIMAL_HARVEST, ANIMAL_HUNGRY, ANIMAL_PET, ANIMAL_SOUND } from '../src/data/animalTalk';
+
+const NEW_FISH = ['fish_bitterling', 'fish_snakehead', 'fish_burbot', 'fish_rivershrimp', 'fish_anchovy', 'fish_cuttle', 'fish_saury', 'fish_mullet', 'seacucumber', 'fish_oarfish'];
+const NEW_BUGS = ['bug_bumblebee', 'bug_inchworm', 'bug_tigerbeetle', 'bug_mayfly', 'bug_shieldbug', 'bug_bellcricket', 'bug_bagworm', 'bug_winterlady', 'bug_springtail', 'bug_snowfly', 'bug_sandhopper', 'bug_seaangel'];
+const NEW_PETS = ['goose', 'rabbit', 'pigeon'] as const;
+const asset = (p: string) => existsSync(new URL('../../assets/' + p, import.meta.url));
+
+describe('12-19 更多蟲、魚、動物', () => {
+  it('新魚新蟲都有名字、價錢、哪裡拿、圖示', () => {
+    const all = [...FISH, ...SEA_FISH].map((f) => f.k), bugs = BUGS.map((b) => b.k);
+    for (const k of NEW_FISH) { expect(all, k).toContain(k); expect(GOODS[k].kind, k).toBe('fish'); }
+    for (const k of NEW_BUGS) { expect(bugs, k).toContain(k); expect(GOODS[k].kind, k).toBe('bug'); }
+    for (const k of [...NEW_FISH, ...NEW_BUGS, 'goose_egg', 'rabbit_fur', 'pigeon_egg']) {
+      expect(GOODS[k].sell, k).toBeGreaterThan(0); expect(FROM[k], k).toBeTruthy(); expect(ICONS.has(k), k).toBe(true); expect(asset('icons/i_' + k + '.webp'), k).toBe(true);
+    }
+  });
+  it('冬天、春天的蟲補起來了：每季至少 10 種', () => {
+    for (const s of [0, 1, 2, 3]) expect(BUGS.filter((b) => b.seasons.includes(s)).length, '季 ' + s).toBeGreaterThanOrEqual(10);
+  });
+  it('新牲畜住雞舍、會出產物，台詞都有', () => {
+    for (const k of NEW_PETS) {
+      const d = ANIMALS[k]; expect(d.home).toBe('coop'); expect(GOODS[d.product].kind).toBe('animal'); expect(PRODUCT_EMOJI[d.product]).toBeTruthy(); expect(ANIMAL_SELL[k]).toBeGreaterThan(0);
+      expect(ANIMAL_SOUND[k]).toBeTruthy(); expect(ANIMAL_PET[k]).toBeTruthy(); expect(ANIMAL_HUNGRY[k]).toBeTruthy(); expect(ANIMAL_HARVEST[k]).toBeTruthy();
+      expect(asset('animal/' + k + '.webp'), k).toBe(true);
+    }
+    const S = newGame('a', 'player', 1); S.money = 99999;
+    expect(buyAnimal(S, 'rabbit')).toBeNull();
+    const r = S.animals.find((a) => a.kind === 'rabbit')!;
+    for (let i = 0; i < 2; i++) { r.fed = true; animalsMorning(S); }
+    expect(r.ready).toBe(true);
+    touchAnimal(S, r); expect(S.bag.rabbit_fur).toBeGreaterThanOrEqual(1);
+  });
+  it('野外小動物：四季都有、愛吃的和回禮都是真的東西、有圖', () => {
+    for (const s of [0, 1, 2, 3]) expect(WILD.filter((w) => w.seasons.includes(s)).length, '季 ' + s).toBeGreaterThanOrEqual(3);
+    for (const w of WILD) { expect(GOODS[w.likes], w.k).toBeTruthy(); expect(GOODS[w.gift[0]], w.k).toBeTruthy(); expect(asset('animal/w_' + w.k + '.webp'), w.k).toBe(true); }
+  });
+  it('摸摸記圖鑑、有愛吃的就餵一次換回禮、一天一次', () => {
+    const S = newGame('a', 'player', 1); S.day = 2; S.minutes = 600;   /* 春天早上 */
+    expect(wildHere(S, 'hill').map((w) => w.k)).toContain('hare');
+    const m1 = touchWild(S, 'hare'); expect(m1).toContain('圖鑑'); expect(wildMet(S, 'hare')).toBe(true);
+    expect(m1).toContain('蘿蔔');
+    S.bag.radish = 2; const m2 = touchWild(S, 'hare'); expect(m2).toContain('今天已經');
+    S.day++; const f0 = S.bag.flower || 0; touchWild(S, 'hare'); expect(S.bag.radish).toBe(1); expect(S.bag.flower).toBe(f0 + 2);
+  });
+});
+
+import { turnReef, lowTide, reefPick } from '../src/core/wild';
+import { buildBeach } from '../src/world/wildMaps';
+import { HOME_DISHES as RECIPES } from '../src/data/recipes';
+describe('12-19 趕海：退潮翻礁石', () => {
+  it('漲潮翻不了、退潮每塊每天 2 次、四季都有九孔', () => {
+    const S = newGame('a', 'player', 1); S.day = 5; S.energy = 99; const M = buildBeach();
+    const k = Number(Object.keys(M.spots!).find((x) => M.spots![+x] === 'reef'));
+    S.minutes = 12 * 60; expect(lowTide(S)).toBe(false); expect(turnReef(S, M, k).ok).toBe(false);
+    S.minutes = 7 * 60; expect(turnReef(S, M, k, 0).ok).toBe(true); expect(turnReef(S, M, k, 0).ok).toBe(true); expect(turnReef(S, M, k, 0).ok).toBe(false);
+    expect(S.bag.jiukong).toBe(2);
+    for (const s of [0, 1, 2, 3]) expect(reefPick(s, 0)).toBe('jiukong');
+    expect(Object.values(M.spots!).filter((v) => v === 'reef').length).toBe(4);
+  });
+  it('牡蠣偶爾有珍珠；新東西都有圖示、哪裡拿；三道菜賣價至少材料 1.3 倍', () => {
+    const S = newGame('a', 'player', 1); S.day = 70; S.energy = 99; S.minutes = 17 * 60; const M = buildBeach();   /* 秋天 */
+    const k = Number(Object.keys(M.spots!).find((x) => M.spots![+x] === 'reef'));
+    let r = 0; while (reefPick(2, r) !== 'oyster') r += 0.01;
+    turnReef(S, M, k, r, 0); expect(S.bag.oyster).toBe(1); expect(S.bag.pearl).toBe(1);
+    for (const it of ['jiukong', 'abalone', 'oyster', 'conch', 'laver', 'pearl', 'h_oysteromelet', 'h_laversoup', 'h_abalonecong']) { expect(ICONS.has(it), it).toBe(true); expect(FROM[it], it).toBeTruthy(); }
+    for (const id of ['oysteromelet', 'laversoup', 'abalonecong']) { const R = RECIPES[id]; const cost = Object.entries(R.need).reduce((a, [kk, n]) => a + GOODS[kk].sell * n, 0); expect(R.sell, id).toBeGreaterThanOrEqual(cost * 1.3); }
+  });
+});
+import { shopTakes } from '../src/core/business';
+import { catOf } from '../src/data/cats';
+describe('12-19 新東西歸哪家店', () => {
+  it('兔毛跟羊毛一樣歸布莊；鵝蛋鴿蛋、紫菜是生食材（自己的店不收）；珍珠歸珍寶閣；新魚歸魚鋪', () => {
+    expect(shopTakes('cloth', 'rabbit_fur')).toBe(true); expect(shopTakes('snack', 'rabbit_fur')).toBe(false);
+    for (const k of ['goose_egg', 'pigeon_egg', 'laver']) expect(shopTakes('snack', k), k).toBe(false);
+    expect(catOf('laver')).toBe('food'); expect(catOf('pearl')).toBe('treasure'); expect(catOf('goose_egg')).toBe('animal');
+    expect(shopTakes('curio', 'pearl')).toBe(true);
+    for (const k of ['jiukong', 'abalone', 'fish_oarfish']) expect(shopTakes('fish', k), k).toBe(true);
+  });
+});
