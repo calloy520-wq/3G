@@ -662,7 +662,7 @@ export class Game implements SideHost {
     const now = list.filter((c) => canPlantNow(S, c)), later = list.filter((c) => !now.includes(c));
     const cell = (c: CropId, ok: boolean) => {
       const el = h('div', { class: 'item' + (c === S.seed && ok ? ' on' : '') + (ok ? '' : ' dim') }, P.icon(c), CROPS[c].name + ' ×' + S.bag['seed_' + c], h('br'),
-        h('small', {}, ok ? CROPS[c].days + ' 天熟' : (CROPS[c].seasons as number[]).map((x) => '春夏秋冬'[x]).join('、') + '天才能種'));
+        h('small', {}, ok ? CROPS[c].days + ' 天熟' : (CROPS[c].seasons as number[]).map((x) => '春夏秋冬'[x]).join('、') + '天才能種'), h('br'), h('small', {}, '收成有 ' + (S.bag[c] || 0)));
       if (ok) el.onclick = () => { S.seed = c as CropId; closeSheet(); this.updateHud(); };
       return el;
     };
@@ -898,7 +898,7 @@ export class Game implements SideHost {
     const S = this.S, w = weatherOf(S.day);
     const ups = takeUps(); for (const u of ups) banner(u); S.maxEnergy = Math.max(S.maxEnergy, maxEnergy(S));   /* 上限一律當場跟上：技能升級、強身散、房子升級、成親都不用等睡覺 */   /* 技能升級橫幅（經商、巧藝等也會跳）；農耕 5、10 級體力上限當場跟上 */
     const goal = this.goalText();   /* 目標條也算進快取：做菜、收東西後進度（例：試吃會 0／5）要馬上跟著變（12-19 玩家回報一直 0／5） */
-    const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + Object.keys(S.shops).length + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
+    const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + (S.bag[S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + Object.keys(S.shops).length + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
     if (S.money > this.lastMoney) sfx('coin'); this.lastMoney = S.money;   /* 進帳「叮叮」 */
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
@@ -910,7 +910,9 @@ export class Game implements SideHost {
     $('water').textContent = '💧' + S.water;
     /* 屋裡（她 12-17：找不到搬家具、衣櫃）：底下兩顆按鈕直接換成「搬家具」「衣櫃」 */
     const inHouse = S.map === 'house';
-    $('b-seed').textContent = inHouse ? '🪑 搬家具' : '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
+    /* 12-19 她：種田時也要知道收成品手上有幾個 → 第二行小字「收成有 N」 */
+    if (inHouse) $('b-seed').textContent = '🪑 搬家具';
+    else $('b-seed').replaceChildren('🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0), h('small', {}, '收成有 ' + (S.bag[S.seed] || 0)));
     if (!this.job) $('b-auto').textContent = inHouse ? '🪞 衣櫃' : '一鍵農事';
     $('goal').hidden = !goal; $('goal').textContent = gx(goal); $('goal').classList.toggle('fest', goal.startsWith('🏮'));
   }
