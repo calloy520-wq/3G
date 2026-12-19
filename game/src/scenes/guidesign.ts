@@ -8,6 +8,7 @@ import { GOODS } from '../data/goods';
 import { h, sheet } from '../ui/ui';
 import { GATHER, ORE_ODDS } from '../data/nature';
 import { seasonOf } from '../core/calendar';
+import { DRIFT_GAP, DRIFT_SEC, driftNext, driftReady } from '../core/drift';
 
 const ul = (items: string[]) => h('ul', { style: 'padding-left:18px;margin:4px 0' }, ...items.map((t) => h('li', {}, t)));
 
@@ -55,7 +56,8 @@ function hill(S: GameState) {
     h('h3', {}, '🌿 採集'), ul(['mulberry', 'berry', 'chestnut', 'wildflower', 'osmanthus', 'plum', 'reed', 'hive'].map((k) => spot(S, k)).concat(['藥草（地上的小草藥，直接採）'])),
     h('h3', {}, '📚 四季標本'), ul(['草地上閃閃發亮的小東西是這季的標本（春：桃花瓣、蒲公英、四葉草；夏：蟬蛻、荷花瓣、鳳凰花；秋：楓葉、銀杏葉、松果；冬：霜葉、冰凌、下雪天的雪晶），每天 3 樣。', '一季的三樣都撿過：鎮長府送 2 貫、聲望 +2。四季 12 樣全齊：送「四季標本框」擺設。圖鑑「四季標本」看收了哪些。']),
     h('h3', {}, '🌊 東北角瀑布'), ul(['潭邊釣魚（有瀑布潭才有的香魚），潭邊另一塊牌子寫這季釣得到什麼。', '冬天潭面結冰（瀑布底下兩排不結）：照樣點冰面下竿，會自己鑿冰洞，冰下有胖頭魚、冰下白魚。', spot(S, 'spring') + '，偶爾撿到水晶。', spot(S, 'stoneear')]),
-    h('h3', {}, '🦋 抓蟲'), ul(['草地上看到蟲，用捕蟲網撲。'])
+    h('h3', {}, '🦋 抓蟲'), ul(['草地上看到蟲，用捕蟲網撲。']),
+    h('h3', {}, '🍃 四季飄飄'), ul(['入口旁的牌子：風起的日子點了開始，' + DRIFT_SEC + ' 秒內點破飄上來的泡泡。普通的是文錢，藍光稀有的是這季標本，金光珍稀的是這季最少見的標本加賞錢。', '玩過要等 ' + DRIFT_GAP + ' 天才會再起風，不來也沒關係。' + (driftReady(S) ? '今天就起風了！' : '下次：' + dateText(driftNext(S)) + '。')])
   ), [{ text: '好', cls: 'ghost' }]);
 }
 function beach(S: GameState) {

@@ -15,7 +15,10 @@ export function wildDay(S: GameState, M: MapData): WildDay {
     W = { day: S.day, gat: {}, mine: {}, herb: {}, deb: {}, finds: {} };
     if (key === 'hill') { W.deb = genHillDebris(S.day, M); W.finds = genHillFinds(S.day, M, W.deb); } else W.finds = genBeachFinds(S.day, M);
     S[key] = W;
-  } else if (key === 'hill') for (const k of Object.keys(W.deb)) if (M.tiles[+k] !== 'g') delete W.deb[+k];   /* 12-18 瀑布搬到東北角：舊存檔當天的雜物落在新潭、岩壁上的拿掉 */
+  } else if (key === 'hill') {   /* 12-18 瀑布搬到東北角：舊存檔當天的雜物落在新潭、岩壁上的拿掉；12-19 四季飄飄牌子那格的標本也拿掉 */
+    for (const k of Object.keys(W.deb)) if (M.tiles[+k] !== 'g') delete W.deb[+k];
+    for (const k of Object.keys(W.finds || {})) if (M.tiles[+k] !== 'g') delete W.finds[+k];
+  }
   return W;
 }
 function genHillDebris(day: number, M: MapData): Record<number, DebrisKind> {

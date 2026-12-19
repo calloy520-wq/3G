@@ -23,7 +23,7 @@ import { buildFarm, fieldCells, houseRect, isField, reservedLot, springRect, spr
 import { buildSnowman, snowPiles } from './core/seasons';
 import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
-import { buildBeach, buildHill } from './world/wildMaps';
+import { buildBeach, buildHill, DRIFT_SIGN } from './world/wildMaps';
 import { BARN_PENS, buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
 const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '衣櫃', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
@@ -55,6 +55,8 @@ import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
 import { guideSign } from './scenes/guidesign';
+import { driftSign } from './scenes/drift';
+import { driftReady } from './core/drift';
 import { hutPanel } from './scenes/beachhut';
 import { HUT, hutOpen, inHut } from './core/beachhut';
 import { arriveGuide, guideDone, guideToday } from './core/guide';
@@ -328,7 +330,7 @@ export class Game implements SideHost {
     }
     if (t === 'E' || t === 'O') return this.goTo({ x, y, mode: 'on', run: () => this.warp(this.M.warps[k]) });
     /* 東西 */
-    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : (guideSign(this.S, M.signs[k] || '') ? 0 : signText(M.signs[k] || '') ? wildSign(this.S, signText(M.signs[k])!) : sheet('告示牌', M.signs[k] || '')))));
+    if (t === 'n') return this.goTo(adj(() => (M.id === 'farm' && x === 23 && y === 5 ? this.pastureSign() : (M.signs[k] === '@drift' ? driftSign(this.S, () => this.updateHud()) : guideSign(this.S, M.signs[k] || '') ? 0 : signText(M.signs[k] || '') ? wildSign(this.S, signText(M.signs[k])!) : sheet('告示牌', M.signs[k] || '')))));
     if (t === 'w') return this.fishTo(x, y);
     if (t === 'L') return this.goTo(adj(() => this.fillCan()));
     if (t === 'Z' && M.spots?.[k]) return this.goTo(adj(() => { const r = doGather(S, this.M, k); if (r.tool) this.anim(r.tool); toast(r.msg); this.updateHud(); }));
@@ -966,6 +968,7 @@ export class Game implements SideHost {
       SC.treeTags = tags; }
     if (M.id === 'beach' && hutOpen(S)) props.push({ img: 'props/b_hut.webp', x: HUT.x, y: HUT.y, w: HUT.w, sc: 3.4, ic: '🏖', lab: '🏖 海邊小屋・冰品' });
     if (M.id === 'hill') props.push({ img: 'props/mine_door.webp', x: 2, y: 1, sc: 1.2, ic: '⛏' });
+    if (M.id === 'hill' && driftReady(S)) SC.flag = { x: DRIFT_SIGN.x, y: DRIFT_SIGN.y, t: '🍃 起風了・點泡泡' };   /* 四季飄飄能玩時插旗 */
     if (M.id === 'farm') { SC.snowPiles = this.snowPileList(); for (const sm of S.snowmen || []) props.push({ img: 'decor/snowman' + sm.v + '.webp', x: sm.k % M.w, y: Math.floor(sm.k / M.w), sc: 1.3, ic: '⛄' }); }   /* 12-19 積雪的雪堆、堆好的雪人 */
     if (M.id === 'farm') { props.push({ img: 'props/i_chest.webp', x: SHIP_AT.x, y: SHIP_AT.y, sc: 1, ic: '📦' }); if (built(S, 'collector')) props.push({ img: 'props/i_chest.webp', x: COLLECT_AT.x, y: COLLECT_AT.y, sc: 1, ic: '📥' }); }
     if (M.id === 'farm') { const lv = Math.min(5, S.spring || 0), R = springRect(lv); props.push({ img: 'props/sp' + lv + '.webp', x: R.x0, y: R.y1, w: R.w, sc: [3.3, R.w, R.w, R.w, 15.8, 17.9][lv], ic: '♨', flat: lv > 0 }); }
