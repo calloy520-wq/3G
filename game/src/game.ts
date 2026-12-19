@@ -25,7 +25,7 @@ import { buildVillage } from './world/villageMap';
 import { RIVAL_NAME, rivalPhase } from './data/drama';
 import { buildBeach, buildHill } from './world/wildMaps';
 import { BARN_PENS, buildBarn, buildCoop, buildHouse, buildPen, moveFurn } from './world/interiors';
-const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '儲物箱', T: '桌子', J: '工作台' };
+const FURN_NAME: Record<string, string> = { B: '床', k: '灶台', C: '衣櫃', T: '桌子', J: '工作台' };
 import { SOLID, type MapData } from './world/types';
 import { findPath } from './world/path';
 import { drawSky, drawWorld, shootStar, TS, type Actor, type Person, type Scene, type View } from './render/draw';
@@ -1416,6 +1416,6 @@ export class Game implements SideHost {
 export function warmImages(look: string) {
   for (const p of ['bld/home1.webp', 'bld/coop.webp', 'bld/barn.webp', 'props/pine.webp', 'props/willow.webp', 'props/pear.webp', 'props/well.webp', 'props/sign.webp',
     'props/weed.webp', 'props/stone.webp', 'props/rock.webp', 'props/stump.webp', 'props/branch2.webp', 'props/c_sprout.webp', 'props/c_young.webp',
-    'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'animal/chicken.webp',
+    'props/i_bed1.webp', 'props/i_stove.webp', 'props/i_table.webp', 'props/i_wardrobe.webp', 'props/i_workbench.webp', 'animal/chicken.webp',
     'chibi/' + look + '/walk.webp', 'chibi/bath/' + look + '.webp', heroOf(look), ...['hoe', 'water'].filter((a) => POSES.has(look + '/' + a)).map((a) => 'chibi/' + look + '/' + a + '.webp')]) img(p);
 }

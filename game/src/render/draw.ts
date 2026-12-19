@@ -434,7 +434,7 @@ function vein(ctx: Ctx, x: number, y: number, left: number, now: number) {
   ctx.globalAlpha = 1;
 }
 /* 屋內 */
-const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', J: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
+const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_wardrobe', T: 'i_table', J: 'i_workbench', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
 function penSign(ctx: Ctx, p: { x0: number; x1: number; label: string; off?: boolean }) {
   const cx = (p.x0 + p.x1 + 1) / 2 * TS, cy = TS * 0.55;
   ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
@@ -474,7 +474,7 @@ function ghostPiece(ctx: Ctx, G: NonNullable<Scene['ghost']>, SC: Scene, now: nu
 }
 function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
   const px = f.x * TS, py = f.y * TS, bw = f.w * TS, bh = f.h * TS, im = img('props/' + (f.t === 'B' ? 'i_bed' + (SC.bed || 1) : FURN[f.t]) + '.webp');
-  const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : 0.4, pad = f.t === 'T' ? 2 : 6;
+  const up = f.t === 'k' ? 1.1 : f.t === 'T' ? 0.8 : f.t === 'B' ? 0.6 : f.t === 'C' ? 0.9 : f.t === 'J' ? 0.5 : 0.4,   /* 12-19 衣櫃（高）、工作台換成自己的圖 */ pad = f.t === 'T' ? 2 : 6;
   const ww = bw + pad * 2, hh = bh + TS * up;
   if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 4, py + 4, bw - 8, bh - 8); return; }
   const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
