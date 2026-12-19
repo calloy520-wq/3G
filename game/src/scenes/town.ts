@@ -22,6 +22,7 @@ import { RING_PRICE } from '../data/bonds';
 import { hallButton, sideSection, type SideHost } from './side';
 import { hallLine } from '../core/side';
 import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter';
+import { STOCKS, buyStock, dayChange, sellStock, spark, stockOf, stockOpen } from '../core/stock';
 import { antiqueGoods, antiquePrice, antiqueSell, buySeed, seedPrice } from '../core/shop';
 import { ASSET_BASE } from '../render/images';
 import {
@@ -334,10 +335,14 @@ function pickType(g: Host, id: string, first = false) {
 }
 
 /* ---------- 錢家投資跑商（12-18 取代借錢）：錢交給錢金鈴跑商，幾天後帶回賺賠＋路上見聞 ---------- */
-export function loanPanel(g: Host) {
+let bankTab: 'venture' | 'stock' = 'venture';
+export function loanPanel(g: Host, tab?: 'venture' | 'stock') {
   const S = g.S;
   let route = 'near';
-  live('💰 錢家投資', (body, redraw) => {
+  if (tab) bankTab = tab;
+  live('🏦 黃金樓錢莊', (body, redraw) => {
+    body.append(h('div', { class: 'row2' }, btn((bankTab === 'venture' ? '✔ ' : '') + '🐫 跑商投資', () => { bankTab = 'venture'; redraw(); }), btn((bankTab === 'stock' ? '✔ ' : '') + '📈 股票', () => { bankTab = 'stock'; redraw(); })));
+    if (bankTab === 'stock') { stockTab(g, body, redraw); return; }
     if (S.loan) {   /* 舊存檔還沒還完的借款：照舊可以還 */
       const left = loanLeft(S);
       body.append(h('p', {}, '以前跟錢夫人借的，還欠 ' + moneyText(S.loan.owe) + (left >= 0 ? '（還剩 ' + left + ' 天）' : '（已經過期 ' + -left + ' 天，她說不急）')),
@@ -365,6 +370,30 @@ export function loanPanel(g: Host) {
     if (!opts.length) body.append(h('p', {}, npc(S, 'qianmom').met ? '好感 20 以上她才肯帶妳的錢上路。' : '還不認識錢夫人。'));
     else body.append(h('div', { class: 'row2' }, ...opts.map((v) => btn('投 ' + moneyText(v), () => { if (invest(S, v, route)) toast('（啪地展開金扇）好，' + VENTURE_ROUTES[route].days + ' 天後見。'); else toast('錢不夠'); g.updateHud(); g.save(); redraw(); }, S.money < v))));
   });
+}
+
+/* 黃金樓錢莊的股票（12-19 她選「有漲有跌像真的」）：紅漲綠跌 */
+function stockTab(g: Host, body: HTMLElement, redraw: () => void) {
+  const S = g.S;
+  if (!stockOpen(S)) { body.append(h('p', {}, '還不認識錢夫人。')); return; }
+  const T = stockOf(S);
+  body.append(h('p', { class: 'pr' }, '鎮上和外地鋪子的股份，每天早上股價變一次，有漲有跌。低買高賣就賺，賣在低點就賠。底下的小圖是最近 14 天的走勢。'));
+  if (T.news) body.append(h('p', {}, '今日消息：' + T.news));
+  let own = 0, cost = 0;
+  for (const d of STOCKS) {
+    const p = T.p[d.id], ch = dayChange(T, d.id), o = T.own[d.id];
+    const pct = (ch >= 0 ? '▲' : '▼') + Math.abs(Math.round(ch * 1000) / 10) + '%';
+    const hold = o ? '・持有 ' + o.n + ' 股（成本均價 ' + Math.round(o.cost / o.n) + '，' + (o.n * p - o.cost >= 0 ? '賺 ' : '賠 ') + Math.abs(o.n * p - o.cost) + ' 文）' : '';
+    if (o) { own += o.n * p; cost += o.cost; }
+    const head = h('span', {}, d.ic + ' ' + d.name + '　' + p + ' 文 ', h('b', { style: 'color:' + (ch >= 0 ? '#c0392b' : '#1e8449') }, pct));
+    const can = Math.floor(S.money / p);
+    body.append(h('div', {}, head, h('br'), h('small', {}, spark(T.h[d.id]) + '・' + d.tip + hold)), h('div', { class: 'row2' },
+      btn('買 1', () => { if (buyStock(S, d.id, 1)) toast('買進 ' + d.name + ' 1 股'); g.updateHud(); g.save(); redraw(); }, can < 1),
+      btn('買 10', () => { if (buyStock(S, d.id, 10)) toast('買進 ' + d.name + ' 10 股'); g.updateHud(); g.save(); redraw(); }, can < 10),
+      btn('賣 1', () => { const m = sellStock(S, d.id, 1); if (m) toast('賣出 1 股，拿回 ' + moneyText(m)); g.updateHud(); g.save(); redraw(); }, !o),
+      btn('全賣', () => { const m = sellStock(S, d.id, o ? o.n : 0); if (m) toast('全部賣出，拿回 ' + moneyText(m)); g.updateHud(); g.save(); redraw(); }, !o)), h('hr'));
+  }
+  if (cost) body.append(h('p', {}, '股票現值 ' + moneyText(own) + '（本錢 ' + moneyText(cost) + '，' + (own >= cost ? '賺 ' : '賠 ') + moneyText(Math.abs(own - cost)) + '）'));
 }
 
 /* ---------- 合成書：手工藝、現代料理（學會的） ---------- */
