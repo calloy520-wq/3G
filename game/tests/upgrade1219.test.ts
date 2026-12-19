@@ -19,12 +19,12 @@ describe('農場設施再升級', () => {
     buildFacility(S, 'cellar2'); expect(buildFacility(S, 'cellar3')).toBeNull();
     expect(kegCap(S)).toBe(20); expect(orch(S).kegs.length).toBe(20);
   });
-  it('草料倉 200/100 → 400/200', () => {
-    const S = fresh();
+  it('草料倉 600/100 → 1500/200（12-19 加大）', () => {
+    const S = fresh(); S.bag.grass = 3000;
     expect(buildFacility(S, 'feeder2')).toMatch(/先蓋好/);
-    buildFacility(S, 'feeder'); expect(siloPut(S, 999)).toBe(200); expect(leafPut(S, 999)).toBe(100);
-    buildFacility(S, 'feeder2'); expect(siloMax(S)).toBe(400); expect(leafMax(S)).toBe(200);
-    expect(siloPut(S, 999)).toBe(200); expect(S.silo).toBe(400);
+    buildFacility(S, 'feeder'); expect(siloPut(S, 999)).toBe(600); expect(leafPut(S, 999)).toBe(100);
+    buildFacility(S, 'feeder2'); expect(siloMax(S)).toBe(1500); expect(leafMax(S)).toBe(200);
+    expect(siloPut(S, 999)).toBe(900); expect(S.silo).toBe(1500);
   });
   it('溫室加蓋：果樹最多掛 5 顆；收集箱加果園：早上果子收進箱子', () => {
     const S = fresh(); buildFacility(S, 'orchard'); buildFacility(S, 'greenhouse');
