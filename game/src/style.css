@@ -136,7 +136,10 @@ button.q.on { background: #d9573b; color: #fff; }
 .item.tap:active { transform: scale(.97); }
 .qty { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0; }
 .qty button { flex: none; min-width: 48px; padding: 8px 12px; font-size: 18px; }
-.qty .qtyn { min-width: 44px; text-align: center; font-size: 24px; }
+.qty .qtyn { width: 72px; min-width: 0; text-align: center; font: inherit; font-size: 22px; font-weight: bold; padding: 6px 4px; border-radius: 10px; border: 2px solid #d8c8a8; background: #fff; }
+.qty .qtyn::-webkit-inner-spin-button, .qty .qtyn::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.qty .qtyn { -moz-appearance: textfield; appearance: textfield; }
+.qtybar { display: block; width: 100%; height: 32px; margin: 4px 0 8px; accent-color: #c0803a; touch-action: pan-x; }
 #sheet .body > div > img { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto; }
 /* 多聊幾句（AI 聊天，測試網址才有） */
 .aichat { max-height: 46vh; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
