@@ -210,13 +210,24 @@ export const GATHER: Record<string, GatherDef> = {
   wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'flower', n: [ 1, 2 ], by: { 2: { give: 'chrysanth', n: [ 1, 2 ] } } },   /* 12-19 秋天開野菊 */
   /* 12-19 四季變化：秋天桂花樹、冬天梅樹（後山新點，放在隨機樹之後，舊地圖的樹不會移動） */
   osmanthus: { name: '桂花樹', ic: '🌼', times: 1, cost: 1, seasons: [ 2 ], give: 'osmanthus', n: [ 2, 3 ], sc: 2 },
-  plum: { name: '梅樹', ic: '🌺', times: 1, cost: 1, seasons: [ 3 ], give: 'plum', n: [ 1, 2 ], sc: 2 }
+  plum: { name: '梅樹', ic: '🌺', times: 1, cost: 1, seasons: [ 3 ], give: 'plum', n: [ 1, 2 ], sc: 2 },
+  /* 12-19 她：海邊要有趕海人的採法（九孔、鮑魚）→ 水邊礁石，退潮時（早上 6～10、傍晚 16～20 點）翻，每塊每天 2 次，抽到什麼看 REEF_POOL */
+  reef: { name: '礁石', ic: '🪨', times: 2, cost: 2, seasons: [ 0, 1, 2, 3 ], give: 'jiukong', n: [ 1, 1 ], img: 'b_rock', sc: 1.5 }
 };
 /* 12-19 後山新採集點（她要加強四季變化）：隨機樹之後才放，原本的樹不會跑位 */
 export const HILL_LATE_SPOTS: [string, number, number][] = [ [ 'osmanthus', 24, 18 ], [ 'osmanthus', 27, 14 ], [ 'plum', 9, 17 ], [ 'plum', 20, 21 ] ];
 export const HILL_SPOTS: [string, number, number][] = [ [ 'bamboo', 2, 6 ], [ 'bamboo', 3, 17 ], [ 'bamboo', 7, 22 ], [ 'bamboo', 12, 9 ], [ 'clay', 8, 3 ], [ 'clay', 12, 3 ], [ 'clay', 6, 9 ], [ 'hive', 17, 6 ], [ 'hive', 31, 15 ], [ 'mulberry', 6, 15 ], [ 'mulberry', 11, 19 ], [ 'berry', 13, 6 ], [ 'berry', 17, 10 ], [ 'berry', 18, 21 ], [ 'chestnut', 4, 4 ], [ 'chestnut', 29, 22 ], [ 'reed', 18, 9 ], [ 'reed', 21, 11 ], [ 'reed', 30, 11 ], [ 'wildflower', 7, 10 ], [ 'wildflower', 14, 15 ], [ 'wildflower', 31, 12 ], [ 'spring', 20, 6 ], [ 'stoneear', 32, 6 ] ];
 export const BEACH_SPOTS: [string, number, number][] = [ [ 'pan', 12, 8 ], [ 'pan', 15, 8 ], [ 'pan', 18, 8 ], [ 'pool', 26, 15 ], [ 'pool', 31, 14 ], [ 'palm', 6, 7 ], [ 'palm', 23, 7 ], [ 'palm', 33, 9 ] ];
-export const BEACH_DECO: { k: string; x: number; y: number; sc: number }[] = [ { k: 'b_rock', x: 9, y: 16, sc: 1.4 }, { k: 'b_rock', x: 21, y: 16, sc: 1.2 }, { k: 'b_rock', x: 29, y: 16, sc: 1.3 } ];
+/* 12-19 趕海：沙灘最下排水邊的礁石（原本三塊擺設石頭改成能翻的礁石，再多一塊；擺設本來就不存檔） */
+export const BEACH_REEFS: [string, number, number][] = [ [ 'reef', 9, 16 ], [ 'reef', 21, 16 ], [ 'reef', 29, 16 ], [ 'reef', 4, 16 ] ];
+export const LOW_TIDE: [number, number][] = [ [ 6, 10 ], [ 16, 20 ] ];
+/* 翻礁石抽到什麼（w＝權重、s＝哪幾季有）；牡蠣有 3% 順便開出珍珠 */
+export const REEF_POOL: { k: string; w: number; s: number[] }[] = [
+  { k: 'jiukong', w: 40, s: [ 0, 1, 2, 3 ] }, { k: 'oyster', w: 35, s: [ 2, 3, 0 ] }, { k: 'conch', w: 30, s: [ 0, 1, 2 ] },
+  { k: 'laver', w: 30, s: [ 3, 0 ] }, { k: 'urchin', w: 8, s: [ 0, 3 ] }, { k: 'abalone', w: 5, s: [ 0, 1, 2, 3 ] }
+];
+export const PEARL_ODDS = 0.03;
+export const BEACH_DECO: { k: string; x: number; y: number; sc: number }[] = [];
 export const HILL_DEB_W: [string, number][] = [ [ 'branch', 30 ], [ 'weed', 18 ], [ 'stone', 27 ], [ 'stump', 10 ], [ 'rock', 15 ] ];
 export const ORE_ODDS: Record<string, [string, number][]> = { rock: [ [ 'ore_copper', 34 ], [ 'coal', 25 ], [ 'ore_iron', 22 ], [ 'ore_jade', 2 ] ], stone: [ [ 'ore_copper', 20 ], [ 'coal', 15 ], [ 'ore_iron', 5 ] ] };
 export const SMITH_Q: { mat?: string; ore?: string; n: number; ask: string; done: string }[] = [ { mat: 'stone', n: 10, ask: '爐子冷了好幾年，裂了好幾道縫……能幫我找 10 塊石料補爐子嗎？', done: '好石頭！爐子補好了！' }, { mat: 'wood', n: 8, ask: '爐子補好了，可是沒柴燒呀。8 塊木料，拜託啦！', done: '柴火夠了！今晚就生火！' }, { ore: 'ore_copper', n: 3, ask: '最後一步！給我 3 塊銅礦，我試打一把，看看手藝生疏了沒。', done: '' } ];

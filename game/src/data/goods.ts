@@ -741,3 +741,22 @@ Object.assign(GOODS, {
 } satisfies Record<string, Good>);
 Object.assign(EMOJI, { goose_egg: '🥚', rabbit_fur: '🐇', pigeon_egg: '🥚' });
 Object.assign(FROM, { goose_egg: '雞舍養鵝（兩天一顆）', rabbit_fur: '雞舍養兔（兩天一次）', pigeon_egg: '雞舍養鴿（每天）' });
+
+/* 12-19 趕海（她：海邊要有趕海人的採法，九孔、鮑魚） */
+Object.assign(GOODS, {
+  jiukong: { name: '九孔', sell: 160, kind: 'fish' },
+  abalone: { name: '鮑魚', sell: 900, kind: 'fish' },
+  oyster: { name: '牡蠣', sell: 90, kind: 'fish' },
+  conch: { name: '海螺', sell: 110, kind: 'fish' },
+  laver: { name: '紫菜', sell: 60, kind: 'forage' },
+  pearl: { name: '珍珠', sell: 1500, kind: 'forage' },
+  h_oysteromelet: { name: '蚵仔煎', sell: 520, kind: 'dish', stam: 55 },
+  h_laversoup: { name: '紫菜蛋花湯', sell: 160, kind: 'dish', stam: 30 },
+  h_abalonecong: { name: '鮑魚粥', sell: 1300, kind: 'dish', stam: 90 }
+} satisfies Record<string, Good>);
+Object.assign(EMOJI, { jiukong: '🐚', abalone: '🐚', oyster: '🦪', conch: '🐚', laver: '🌿', pearl: '⚪', h_oysteromelet: '🍳', h_laversoup: '🥣', h_abalonecong: '🥣' });
+Object.assign(FROM, {
+  jiukong: '海邊水邊礁石，退潮時翻（四季）', abalone: '海邊水邊礁石，退潮時翻（四季，少見）', oyster: '海邊水邊礁石，退潮時翻（秋冬春）', conch: '海邊水邊礁石，退潮時翻（春夏秋）',
+  laver: '海邊水邊礁石，退潮時翻（冬春）', pearl: '翻礁石撬開牡蠣，偶爾有珍珠',
+  h_oysteromelet: '🍳 灶台：牡蠣 2＋雞蛋＋麵粉', h_laversoup: '🍳 灶台：紫菜＋雞蛋', h_abalonecong: '🍳 灶台：鮑魚＋稻米'
+});

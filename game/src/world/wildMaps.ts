@@ -1,5 +1,5 @@
 import { rng } from '../core/rng';
-import { BEACH_DECO, BEACH_SPOTS, HILL_LATE_SPOTS, HILL_SPOTS } from '../data/nature';
+import { BEACH_DECO, BEACH_REEFS, BEACH_SPOTS, HILL_LATE_SPOTS, HILL_SPOTS } from '../data/nature';
 import type { MapData, Warp } from './types';
 
 /* 後山 34×24（從農場樹林東邊出去）：北邊石壁有礦脈 I、林子裡有藥草 Y、採集點 Z。
@@ -51,7 +51,7 @@ export function buildBeach(): MapData {
   set(3, 10, 'n'); signs[10 * W + 3] = '@beach'; posts[10 * W + 3] = ['📋 海邊說明（點我）'];
   set(SEA_SIGN.x, SEA_SIGN.y, 'n'); signs[SEA_SIGN.y * W + SEA_SIGN.x] = '@sea'; posts[SEA_SIGN.y * W + SEA_SIGN.x] = ['🎣 這裡釣什麼（點我）'];   /* 12-18 海邊釣魚告示牌 */
   const spots: Record<number, string> = {};
-  for (const [k, sx, sy] of BEACH_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
+  for (const [k, sx, sy] of [ ...BEACH_SPOTS, ...BEACH_REEFS ]) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   const deco: Record<number, number> = {}, decoList = BEACH_DECO.slice();
   decoList.forEach((d, i) => { deco[d.y * W + d.x] = i; set(d.x, d.y, 'o'); });
   return { id: 'beach', name: '海邊', w: W, h: H, tiles: t, signs, posts, warps, buildings: [], homes: [], bldAt: {}, spots, deco, decoList, outdoor: true, entry: { x: 1, y: 11 } };

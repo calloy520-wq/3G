@@ -11,7 +11,7 @@ import { nextDay } from './core/day';
 import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
-import { doGather, gatherLeft, hasSaltPan, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
+import { doGather, gatherLeft, hasSaltPan, lowTide, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
 import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
@@ -924,6 +924,7 @@ export class Game implements SideHost {
       SC.herbDone = (k) => !!W.herb[k];
       SC.spotImg = (k) => {
         const kind = M.spots![k], G = GATHER[kind]; if (!G) return null;
+        if (kind === 'reef') return { img: 'props/b_rock.webp', dim: !lowTide(S) || gatherLeft(S, M, k) <= 0, scale: 1.5 };
         if (kind === 'pan') { if (!hasSaltPan(S)) return null; const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: kind !== 'palm' && (gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season)), scale: G.sc || 1.1 };
       };

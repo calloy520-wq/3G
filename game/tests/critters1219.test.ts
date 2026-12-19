@@ -52,3 +52,35 @@ describe('12-19 更多蟲、魚、動物', () => {
     S.day++; const f0 = S.bag.flower || 0; touchWild(S, 'hare'); expect(S.bag.radish).toBe(1); expect(S.bag.flower).toBe(f0 + 2);
   });
 });
+
+import { turnReef, lowTide, reefPick } from '../src/core/wild';
+import { buildBeach } from '../src/world/wildMaps';
+import { HOME_DISHES as RECIPES } from '../src/data/recipes';
+describe('12-19 趕海：退潮翻礁石', () => {
+  it('漲潮翻不了、退潮每塊每天 2 次、四季都有九孔', () => {
+    const S = newGame('a', 'player', 1); S.day = 5; S.energy = 99; const M = buildBeach();
+    const k = Number(Object.keys(M.spots!).find((x) => M.spots![+x] === 'reef'));
+    S.minutes = 12 * 60; expect(lowTide(S)).toBe(false); expect(turnReef(S, M, k).ok).toBe(false);
+    S.minutes = 7 * 60; expect(turnReef(S, M, k, 0).ok).toBe(true); expect(turnReef(S, M, k, 0).ok).toBe(true); expect(turnReef(S, M, k, 0).ok).toBe(false);
+    expect(S.bag.jiukong).toBe(2);
+    for (const s of [0, 1, 2, 3]) expect(reefPick(s, 0)).toBe('jiukong');
+    expect(Object.values(M.spots!).filter((v) => v === 'reef').length).toBe(4);
+  });
+  it('牡蠣偶爾有珍珠；新東西都有圖示、哪裡拿；三道菜賣價至少材料 1.3 倍', () => {
+    const S = newGame('a', 'player', 1); S.day = 70; S.energy = 99; S.minutes = 17 * 60; const M = buildBeach();   /* 秋天 */
+    const k = Number(Object.keys(M.spots!).find((x) => M.spots![+x] === 'reef'));
+    let r = 0; while (reefPick(2, r) !== 'oyster') r += 0.01;
+    turnReef(S, M, k, r, 0); expect(S.bag.oyster).toBe(1); expect(S.bag.pearl).toBe(1);
+    for (const it of ['jiukong', 'abalone', 'oyster', 'conch', 'laver', 'pearl', 'h_oysteromelet', 'h_laversoup', 'h_abalonecong']) { expect(ICONS.has(it), it).toBe(true); expect(FROM[it], it).toBeTruthy(); }
+    for (const id of ['oysteromelet', 'laversoup', 'abalonecong']) { const R = RECIPES[id]; const cost = Object.entries(R.need).reduce((a, [kk, n]) => a + GOODS[kk].sell * n, 0); expect(R.sell, id).toBeGreaterThanOrEqual(cost * 1.3); }
+  });
+});
+import { shopTakes } from '../src/core/business';
+describe('12-19 新東西歸哪家店', () => {
+  it('兔毛跟羊毛一樣歸布莊；鵝蛋鴿蛋、紫菜歸小吃攤；珍珠歸珍寶閣；新魚歸魚鋪', () => {
+    expect(shopTakes('cloth', 'rabbit_fur')).toBe(true); expect(shopTakes('snack', 'rabbit_fur')).toBe(false);
+    for (const k of ['goose_egg', 'pigeon_egg', 'laver']) expect(shopTakes('snack', k), k).toBe(true);
+    expect(shopTakes('curio', 'pearl')).toBe(true);
+    for (const k of ['jiukong', 'abalone', 'fish_oarfish']) expect(shopTakes('fish', k), k).toBe(true);
+  });
+});
