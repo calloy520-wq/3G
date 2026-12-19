@@ -168,7 +168,7 @@ export function tailor(g: Host) {
     ['補充', '其他想加的', []]];
   const ins: Record<string, HTMLInputElement> = {};
   const rows = FIELDS.map(([k, ph, opts]) => {
-    const inp = h('input', { type: 'text', maxlength: '50', placeholder: ph, class: 'mein' }) as HTMLInputElement; inp.value = old[k] || ''; ins[k] = inp;
+    const inp = h('input', { type: 'text', maxlength: '100', placeholder: ph, class: 'mein' }) as HTMLInputElement; inp.value = old[k] || ''; ins[k] = inp;
     /* 點一下加進去、再點一下拿掉；選到的選項會變色 */
     const parts = () => inp.value.split(/[、，,\s]+/).filter(Boolean);
     const chips = opts.map((o) => { const c = h('button', { class: 'mechip' }, o); c.onclick = () => { const v = parts(); inp.value = (v.includes(o) ? v.filter((x) => x !== o) : [...v, o]).join('、'); mark(); }; return c; });
@@ -176,7 +176,13 @@ export function tailor(g: Host) {
     inp.oninput = mark; mark();
     return h('div', { class: 'merow' }, h('label', {}, k), inp, ...(chips.length ? [h('div', { class: 'mechips' }, ...chips)] : []));
   });
-  if (!S.me?.fields && S.me?.text) ins['補充'].value = S.me.text.slice(0, 50);
+  if (!S.me?.fields && S.me?.text) ins['補充'].value = S.me.text.slice(0, 100);
+  /* 範例（她 12-19 給的真實玩家描述當第一個）：點一下把各格填好、色塊回到隨便，之後可以再改 */
+  const presetRow = h('div', { class: 'merow mepreset' }, h('label', {}, '範例（點一下填好，可再改）'), h('div', { class: 'mechips' }, ...(m ? PRESETS_M : PRESETS_F).map(([name, f]) => {
+    const b = h('button', { class: 'mechip' }, name);
+    b.onclick = () => { for (const [k] of FIELDS) { ins[k].value = f[k] || ''; ins[k].dispatchEvent(new Event('input')); } for (const [k] of COLOR_PARTS) { pick[k] = ''; } colorRows.forEach((r) => r.querySelectorAll('button').forEach((x) => x.classList.toggle('on', !(x as HTMLElement).dataset.c))); };
+    return b;
+  })));
   /* 顏色色塊（她 12-19：玩家不會打很細，Q 版才會每張顏色不同）：預設「隨便」＝畫師挑一次、立繪和 Q 版都用同一份；點了色塊就照那個顏色 */
   const pick: Record<string, string> = {};
   const colorRows = COLOR_PARTS.map(([k]) => {
@@ -189,7 +195,7 @@ export function tailor(g: Host) {
     mark();
     return h('div', { class: 'merow mecolor' }, h('label', {}, k), h('div', { class: 'mechips' }, ...btns));
   });
-  const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...colorRows, ...rows,
+  const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), presetRow, ...colorRows, ...rows,
     h('p', { class: 'pr' }, free ? '第一次免費。' : '換上時用 1 匹萬能布料（手上 ' + cloth + ' 匹）；重畫不扣。'),
     h('p', { class: 'pr' }, '立繪可以畫得性感，但不露點，會用頭髮、布料、蒸氣之類自然遮住；Q 版一律穿衣服。不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
@@ -210,6 +216,15 @@ export function tailor(g: Host) {
     { text: '關閉', cls: 'ghost' }]);
 }
 
+/* 裁縫台範例：[按鈕名, 各格內容] */
+const PRESETS_F: [string, Record<string, string>][] = [
+  ['奶茶色古著少女', { 外觀: '淺奶茶色長髮及腰、內卷瀏海、大眼睛、長睫毛', 身材: '纖細勻稱、胸不要太大', 衣服: '粉嫩淺色系古著風短袖上衣、短褲或短裙', 配件: '珍珠髮夾、金色手鍊、腰掛玉佩', 表情: '迷人親切的微笑' }],
+  ['月白仙子', { 外觀: '銀白長髮、半紮髮、淡藍色眼睛', 身材: '高挑修長', 衣服: '月白色漢服長裙、淡藍腰帶、寬袖', 配件: '白玉髮簪', 表情: '溫柔' }],
+  ['紅衣俠女', { 外觀: '黑色高馬尾、琥珀色眼睛', 身材: '勻稱', 衣服: '紅色短打上衣、黑色腰帶、黑色長褲、棕色長靴', 配件: '紅色髮帶', 表情: '自信' }]];
+const PRESETS_M: [string, Record<string, string>][] = [
+  ['白衣書生', { 外觀: '黑色長髮半紮、黑眼睛', 身材: '清瘦', 衣服: '白色書生袍、淡藍腰帶、黑布鞋', 配件: '摺扇、玉佩', 表情: '溫柔微笑' }],
+  ['黑衣俠客', { 外觀: '黑短髮、琥珀色眼睛', 身材: '結實', 衣服: '黑色勁裝、紅色腰帶、黑色長靴', 配件: '斗笠', 表情: '自信' }],
+  ['粗布農家郎', { 外觀: '棕色短髮、棕色眼睛', 身材: '壯碩', 衣服: '灰藍粗布短打、捲起袖子、棕色長褲、草鞋', 配件: '白色頭巾', 表情: '開朗大笑' }]];
 /* 色塊：名字直接用中文顏色（伺服器照格子檢查有沒有照用），色票只是給人看的 */
 const COLORS: [string, string][] = [['黑色', '#2b2b2b'], ['白色', '#ffffff'], ['銀色', '#c9ccd3'], ['棕色', '#7a4b2a'], ['金色', '#e3b23c'], ['紅色', '#d0342c'], ['粉色', '#f4a3c0'], ['橙色', '#f08a24'], ['綠色', '#3f9a4c'], ['藍色', '#3a6fd1'], ['紫色', '#8a55c4']];
 /* [格子, 加進哪一格, 說法] */

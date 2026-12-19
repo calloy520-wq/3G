@@ -25,7 +25,7 @@ const EXPLICIT = /\b(nipples?|areolae?|pussy|vagina|penis|genitals?|testicles|an
 const NO_SHOW = ', nipples, areolae, pussy, penis, genitals, sex, cum, explicit, uncensored';
 const COVER = 'convenient censoring, hair censor, steam censor, strategically placed fabric';
 /* 顏色字：髮色、眼睛、每件衣服都要有一個（沒有的話 Q 版各張會畫成不同顏色） */
-const COLOR = '(?:black|white|red|blue|green|pink|purple|yellow|orange|brown|grey|gray|silver|gold|golden|blonde?|navy|beige|cream|lavender|violet|crimson|scarlet|aqua|teal|cyan|amber|ivory|khaki|maroon|magenta|indigo|turquoise|platinum|tan|rose|peach|mint|emerald|jade|azure|sky|coral|burgundy|olive|ash|chestnut|auburn|copper|bronze|multicolored|two-tone|gradient|streaked)';
+const COLOR = '(?:black|white|red|blue|green|pink|purple|yellow|orange|brown|grey|gray|silver|gold|golden|blonde?|navy|beige|cream|lavender|violet|crimson|scarlet|aqua|teal|cyan|amber|ivory|khaki|maroon|magenta|indigo|turquoise|platinum|tan|rose|peach|mint|emerald|jade|azure|sky|coral|burgundy|olive|ash|chestnut|auburn|copper|bronze|multicolored|two-tone|gradient|streaked|milk tea)';
 const HAS_COLOR = new RegExp('\\b' + COLOR + '\\b', 'i');
 function noColor(o) {
   const out = [], look = String(o.look || '');
@@ -37,7 +37,7 @@ function noColor(o) {
 }
 /* 玩家自己寫的顏色一定要出現在標籤裡（她 12-19：有寫的照用、沒寫的才讓 AI 挑，要確實分辨）。
    照格子比：「外觀」寫的顏色要在 look 裡，「衣服」「配件」寫的要在 outfit 裡；「補充」寫的在哪都算。漏了就回傳漏掉的顏色名 */
-const ZH_COLOR = [['黑', 'black'], ['白', 'white|silver'], ['紅|赤|緋', 'red|crimson|scarlet|maroon|burgundy'], ['藍', 'blue|navy|azure|sky|indigo'], ['青', 'blue|green|cyan|teal|aqua|azure|jade'], ['綠|翠', 'green|emerald|jade|mint|olive'], ['粉', 'pink|rose|peach'], ['紫', 'purple|violet|lavender|indigo|magenta'], ['黃', 'yellow|gold|golden|blonde?'], ['金', 'gold|golden|blonde?|yellow'], ['銀', 'silver|white|grey|gray|platinum'], ['灰', 'grey|gray|silver|ash'], ['棕|褐|咖啡|栗', 'brown|chestnut|auburn|tan'], ['橙|橘', 'orange|peach|coral'], ['琥珀', 'amber'], ['米|杏', 'beige|cream|ivory']];
+const ZH_COLOR = [['奶茶', 'light brown|beige|ash brown'], ['黑', 'black'], ['白', 'white|silver'], ['紅|赤|緋', 'red|crimson|scarlet|maroon|burgundy'], ['藍', 'blue|navy|azure|sky|indigo'], ['青', 'blue|green|cyan|teal|aqua|azure|jade'], ['綠|翠', 'green|emerald|jade|mint|olive'], ['粉', 'pink|rose|peach'], ['紫', 'purple|violet|lavender|indigo|magenta'], ['黃', 'yellow|gold|golden|blonde?'], ['金', 'gold|golden|blonde?|yellow'], ['銀', 'silver|white|grey|gray|platinum'], ['灰', 'grey|gray|silver|ash'], ['棕|褐|咖啡|栗', 'brown|chestnut|auburn|tan'], ['橙|橘', 'orange|peach|coral'], ['琥珀', 'amber'], ['米|杏', 'beige|cream|ivory']];
 function lostColor(text, o) {
   const f = {}; for (const part of String(text).split('；')) { const i = part.indexOf('：'); if (i > 0) f[part.slice(0, i)] = part.slice(i + 1); }
   const look = String(o.look || ''), fit = o.outfit && typeof o.outfit === 'object' ? Object.values(o.outfit).join(', ') : String(o.outfit || '');
@@ -121,8 +121,9 @@ async function toTags(env, text, g) {
 The avatar is ${who} living in an ancient Chinese farm town. Output ONLY JSON: {"ok":true,"look":"hair and eye tags","body":"build/figure tags (only if the player wrote any)","outfit":{"hair_ornament":"tags or empty","top":"color + garment tags","sash":"color + sash/belt tags","bottom":"color + skirt/trousers tags","shoes":"color + footwear tags","extra":"other accessories the player wrote, or empty"},"face":"expression tags","zh":"short Traditional Chinese summary"} or {"ok":false,"why":"reason in Traditional Chinese"}.
 The description may come in labeled fields: 外觀 (hair, eyes) → look; 身材 → body; 衣服 and 配件 → outfit; 表情 → face; 補充 → put each detail where it fits. A field may be empty.
 Rules:
-- Follow the player's words as closely as possible: keep every item, color and detail they wrote, never drop or change them. Do not invent body-size words they did not write. Keep it under 35 tags total.
+- Follow the player's words as closely as possible: keep every item, color and detail they wrote, never drop or change them. Do not invent body-size words they did not write. Keep it under 45 tags total.
 - "outfit" is shared by the portrait and the full-body chibi sprites. Fill top, sash, bottom and shoes every time, each with a color (a one-piece dress goes in "top" and "bottom" says "long skirt of the same dress"). Use what the player wrote; when a piece is missing, pick a plain fitting one in the player's colors. Do not add frills, extra layers, armor or jewelry they did not ask for.
+- Write colors with plain color words an anime image model knows: translate fancy Chinese color names, e.g. 奶茶色 → light brown, 月白 → pale blue-white, 藕色 → pale pink, 杏色 → beige.
 - "look" always has a hair color tag (e.g. "black hair"), a hair style and an eye color tag (e.g. "brown eyes"). If the player did not write one, pick a fitting one; never write "unknown".
 - Every piece in "outfit" (top, sash, bottom, shoes) starts with a color word (e.g. "white short sleeve shirt", "pink pleated skirt"). The chibi sprites are drawn separately from these words alone, so a piece without a color comes out a different color every time.
 - No pose, posture or camera tags anywhere (no sitting, kneeling, lying, squatting, leaning): the game always draws the avatar standing.
@@ -321,7 +322,7 @@ export async function aiDraw(req, env) {
         if (await over(req, 'img', want.length)) return json({ ok: false, err: 'limit', why: '今天畫太多次了，明天再來吧' });
         j = { ...o, model, want, t: Date.now() }; delete j.ids;   /* 帶著上次的標籤（立繪、Q 版或這一幕）重畫 */
       } else {
-        const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!text) return json({ ok: false, why: '先寫一點描述吧' });
+        const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 600); if (!text) return json({ ok: false, why: '先寫一點描述吧' });
         const g = b.g === 'm' ? 'm' : 'f';
         if ((await over(req, 'txt')) || (await over(req, 'img'))) return json({ ok: false, err: 'limit', why: '今天畫太多次了，明天再來吧' });
         const t = await toTags(env, text, g); if (!t.ok) return json(t);

@@ -62,9 +62,13 @@ async function session(male, design) {
   const t = await page.locator('#sheet').innerText().catch(() => '');
   ok(t.includes('裁縫台'), '選自己設計：開場演完自動開裁縫台');
   ok(t.includes('黑短髮') && !t.includes('雙丸子頭'), '男主角的選項是男生的');
-  const rows = await page.locator('.merow:not(.mecolor)').count(); ok(rows === 6, '六格輸入（' + rows + '）');
+  const rows = await page.locator('.merow:not(.mecolor):not(.mepreset)').count(); ok(rows === 6, '六格輸入（' + rows + '）');
   const crow = await page.locator('.merow.mecolor').count(); ok(crow === 4 && await page.locator('.mecany.on').count() === 4, '四排顏色色塊、預設隨便（' + crow + '）');
   await page.screenshot({ path: 'test-results/tour-m-tailor.png', fullPage: false });
+  await page.locator('.mepreset .mechip', { hasText: '白衣書生' }).click();
+  ok((await page.locator('.merow input').nth(2).inputValue()).includes('白色書生袍'), '點範例會把各格填好');
+  for (let i = 0; i < 6; i++) await page.locator('.merow input').nth(i).fill('');
+  await page.evaluate(() => document.querySelectorAll('.merow input').forEach((i) => i.dispatchEvent(new Event('input'))));
   await page.getByRole('button', { name: '請畫師畫立繪' }).click(); await page.waitForTimeout(300);
   ok((await page.locator('#toast, .toast').allInnerTexts()).join().includes('至少寫一格') || posts.length === 0, '空白不能送出');
   await page.locator('.mechip', { hasText: '銀白長髮' }).click();
