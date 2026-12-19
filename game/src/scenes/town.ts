@@ -5,16 +5,16 @@ import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemName } from '../data/items';
 import { LOOKS, genderOf, heroOf, type LookId } from '../data/looks';
-import { DECOR } from '../data/nature';
+import { DECOR, SMITH_Q } from '../data/nature';
 import { HANDCRAFTS, HIVE_CRAFT, MAT_CRAFTS, RECIPES, RESEARCH_SCENE, TECHS } from '../data/recipes';
 import { DRAMA, dramaLines } from '../data/drama';
 import { memoNote } from '../core/memo';
 import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOTS, VENTURE_MIN, VENTURE_ROUTES, MEAT_STALL, SHOP_FAN, SHOP_PRICE, SHOP_TYPES, STALL_TALK, type PriceLine, type ShopType } from '../data/town';
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
-import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
+import { MARKET_RATE, MARKET_SEEDS, MELON_WINTER, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
 import { bagFor, buyLot, clearMisfit, extendShop, extRate, SHOP_EXT, lotRate, canMgr, canStock, fits, shelfPrice, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
-import { canMake } from '../core/craft';
+import { canMake, smithOpen } from '../core/craft';
 import { castOf, eventReady, eventWait, isOut, npc } from '../core/people';
 import { CAST, ta } from '../data/cast';
 import { freeMeal } from '../core/wed';
@@ -122,6 +122,13 @@ export function questBook(g: Host) {
   for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
   const tg = g as TownHost;
   if (list.some((q) => !q.done && (S.bag[q.k] || 0) >= q.n) && tg.goBuilding) body.append(btn('✨ 傳送到鎮長府門口交委託', () => { closeSheet(); setTimeout(() => tg.goBuilding!('mayor'), 0); }));
+  /* 12-19 她：鐵匠鋪開爐前的三個委託也列進任務簿 */
+  if (!smithOpen(S) && isOut(S, 'smith')) {
+    const q = SMITH_Q[S.smithQ], it = q.mat || q.ore!, have = S.bag[it] || 0;
+    body.append(qhead('🔥 鐵匠鋪的委託（' + S.smithQ + '／' + SMITH_Q.length + '）', '三個都交了，鐵匠鋪才開爐（升級工具、收礦石）。'));
+    const t = (have >= q.n ? '❗ ' : '・') + castOf('smith').name + '要 ' + itemName(it) + ' ×' + q.n + '（有 ' + have + '）：交到鐵匠鋪';
+    body.append(whereRow(tg, 'smith', t) || h('p', { class: 'pr' }, t));
+  }
   /* 她 12-19：劇情種類多（心事、戀人、香凝閣…），任務簿統一列出現在能看哪段、還要等什麼 */
   const seen = new Set<string>(), story: [string, string][] = [];
   for (const c of CAST) {
@@ -267,7 +274,7 @@ export function marketPanel(g: Host) {
     for (const k of can) body.append(row(h('span', {}, icon(k), itemName(k)), priceNote(S, k, marketPrice(S, k)),
       btn('全賣', () => { const got = marketSell(S, k); toast('賣了 ' + moneyText(got)); g.updateHud(); g.save(); redraw(); })));
     body.append(h('h3', {}, '今天的稀罕貨'));
-    marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×' + MARKET_SEEDS : '')), moneyText(p) + '・有 ' + (S.bag[k] || 0),
+    marketGoods(S.day).forEach(([k, p], i) => body.append(row(h('span', {}, icon(k), itemName(k) + (k.startsWith('seed_') ? '×' + MARKET_SEEDS : '')), moneyText(p) + (k === 'melon' ? '・冬天限定，一次市集最多 ' + MELON_WINTER[0] + ' 顆' : '') + '・有 ' + (S.bag[k] || 0),
       btn(marketSoldOut(S, k) ? '賣完了' : '買', () => { const e = marketBuy(S, i); if (e) toast(e); else { toast('買到' + itemName(k)); g.save(); } g.updateHud(); redraw(); }, S.money < p || marketSoldOut(S, k)))));
   });
 }

@@ -208,6 +208,7 @@ export function marketGoods(day: number): [string, number][] {
   const all: [string, number][] = [['seed_melon', 230], ['ginseng', 520], ['silk', 160], ['honey', 90], ['coral', 900], ['ore_jade', 950], ['truffle', 800], ['k_lantern', 300], ['k_fan', 260], ['seed_chili', 35]];
   const r = rng(day * 101); const out: [string, number][] = [];
   while (out.length < 4) { const x = all[Math.floor(r() * all.length)]; if (!out.includes(x)) out.push(x); }
+  if (seasonOf(day) === 3) out.push(['melon', MELON_WINTER[1]]);   /* 12-19 她：冬天種不了金瓜，市集冬天賣（第二部第七章不卡） */
   return out;
 }
 export const marketBuyable = (S: GameState) => Object.keys(S.bag).filter((k) => GOODS[k]?.kind === 'crop' && CROPS[k as keyof typeof CROPS]?.seasons.includes(seasonOf(S.day)) && S.bag[k] > (S.keep[k] || 0));
@@ -218,12 +219,13 @@ export function marketSell(S: GameState, k: string): number {
 }
 /* 稀有貨每次市集每樣只賣 1 個（12-17 她定：稀有的不能有錢就無限買）；金瓜種子一次 2 包 */
 export const MARKET_RARE = ['ore_jade', 'coral', 'truffle', 'ginseng'];
+export const MELON_WINTER: [number, number] = [3, 950];   /* 冬天市集的金瓜：每次最多 3 顆、一顆 950 文 */
 export const MARKET_SEEDS = 2;
-export const marketSoldOut = (S: GameState, k: string) => MARKET_RARE.includes(k) && S.limit?.day === S.day && !!S.limit.got['mk_' + k];
+export const marketSoldOut = (S: GameState, k: string) => S.limit?.day === S.day && (k === 'melon' ? (S.limit.got.mk_melon || 0) >= MELON_WINTER[0] : MARKET_RARE.includes(k) && !!S.limit.got['mk_' + k]);
 export function marketBuy(S: GameState, i: number): string {
   const g = marketGoods(S.day)[i]; if (!g) return '';
   if (marketSoldOut(S, g[0])) return '這個今天賣完了，下次市集再來';
   if (!pay(S, g[1])) return '錢不夠';
-  if (MARKET_RARE.includes(g[0])) { if (S.limit?.day !== S.day) S.limit = { day: S.day, got: {} }; S.limit.got['mk_' + g[0]] = 1; }
+  if (MARKET_RARE.includes(g[0]) || g[0] === 'melon') { if (S.limit?.day !== S.day) S.limit = { day: S.day, got: {} }; S.limit.got['mk_' + g[0]] = (S.limit.got['mk_' + g[0]] || 0) + 1; }
   addItem(S, g[0], g[0].startsWith('seed_') ? MARKET_SEEDS : 1); return '';
 }

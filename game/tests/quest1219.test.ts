@@ -4,6 +4,7 @@ import { DAYS_PER_SEASON, seasonOf } from '../src/core/calendar';
 import { ensureQuests, questPool } from '../src/core/town';
 import { sideNeed } from '../src/core/side';
 import { newGame } from '../src/core/state';
+import { isMarket, marketBuy, marketGoods, marketSoldOut } from '../src/core/daily';
 
 /* 12-19 玩家回報：委託、心願要的東西不是當季拿得到 */
 describe('任務只要當季拿得到的東西', () => {
@@ -29,5 +30,14 @@ describe('任務只要當季拿得到的東西', () => {
     expect(seasonNote(S, 'pear', '梨子')).toBe('梨子秋天才有');
     expect(sideNeed(S, 'tavern_2', { ids: [], spot: '' })).toContain('梨子秋天才有');
     S.bag.pear = 3; expect(sideNeed(S, 'tavern_2', { ids: [], spot: '' })).not.toContain('梨子秋天才有');
+  });
+  it('冬天市集賣金瓜（一次最多 3 顆），第二部提示改說去市集買', () => {
+    let d = DAYS_PER_SEASON * 3 + 1; while (!isMarket(d)) d++;
+    const S = newGame('a', 'player', 3); S.day = d; S.money = 99999;
+    const i = marketGoods(d).findIndex(([k]) => k === 'melon'); expect(i).toBeGreaterThanOrEqual(0);
+    for (let n = 0; n < 3; n++) expect(marketBuy(S, i)).toBe('');
+    expect(S.bag.melon).toBe(3); expect(marketSoldOut(S, 'melon')).toBe(true); expect(marketBuy(S, i)).not.toBe('');
+    S.bag.melon = 0; expect(seasonNote(S, 'melon', '金瓜', 3)).toContain('市集');
+    expect(marketGoods(7).some(([k]) => k === 'melon')).toBe(false);
   });
 });

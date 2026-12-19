@@ -39,6 +39,7 @@ export const availNow = (S: GameState, k: string) => seasonsOf(k).includes(seaso
 /* 現在拿不到的話，回傳「梨子秋天才有」之類的提醒；拿得到或身上已經夠了回空字串 */
 export function seasonNote(S: GameState, k: string, name: string, need = 1): string {
   if ((S.bag[k] || 0) >= need || availNow(S, k)) return '';
+  if (k === 'melon' && seasonOf(S.day) === 3) return name + '冬天種不了，到市集買（每 7 天一次）';   /* core/daily.ts 的 MELON_WINTER */
   const s = seasonsOf(k);
   const when = s.map((x) => SEASON[x]).join('、') + '天';
   if (!s.length) return name + '現在拿不到';
