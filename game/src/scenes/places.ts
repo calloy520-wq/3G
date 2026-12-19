@@ -18,6 +18,7 @@ import { skillLv } from '../core/skills';
 import type { GameState } from '../core/state';
 import { ASSET_BASE } from '../render/images';
 import { banner, closeSheet, h, sheet, toast, type SheetBtn } from '../ui/ui';
+import { spendPanel } from './spend';
 import { decorRows, haggleRow, mayorBoard, research, type TownHost } from './town';
 import { seedPrice } from '../core/shop';
 import { fits, shopTakes } from '../core/business';
@@ -255,7 +256,7 @@ export function mayorOffice(g: Host) {
     if (S.debt > 0) body.append(h('div', { class: 'row2' }, btn('還 1 貫', () => repay(Math.min(1000, S.debt)), S.money < Math.min(1000, S.debt)), btn('還 5 貫', () => repay(Math.min(5000, S.debt)), S.money < Math.min(5000, S.debt)),
       ...(S.money >= S.debt ? [btn('一次還清 ' + moneyText(S.debt), () => repay(S.debt))] : [])));
     mayorBoard(g, body, redraw);
-  }, [{ text: '和鎮長說話', onClick: () => { setTimeout(() => g.talkTo('mayor'), 0); } }]);
+  }, [{ text: '🏮 建設與請客（花錢的地方）', onClick: () => { setTimeout(() => spendPanel(g), 0); } }, { text: '和鎮長說話', onClick: () => { setTimeout(() => g.talkTo('mayor'), 0); } }]);
 }
 
 /* ---------- 家裡：床、灶台、匾額（擴建說明） ---------- */

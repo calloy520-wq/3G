@@ -1,4 +1,5 @@
 /* 第 4 段的面板：殺價、委託、金骰坊、黑街、香凝閣、醫館、酒館、攤子、開店、地契、借錢、合成書、研究台、布置、鎮上地圖、換外形 */
+import { spendPanel } from './spend';
 import { tailor } from './tailor';
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
@@ -199,7 +200,7 @@ export function tavern(g: Host) {
     const meal = freeMeal(S) ? 0 : Math.round(80 * (1 - dealRate(S, 'tavern')));
     body.append(row('家常飯菜', meal + ' 文・體力 +40', btn('點一份', () => { if (!refresh(S, meal, 40)) { toast('錢不夠'); return; } g.updateHud(); toast('熱騰騰的飯菜下肚，體力 +40。隔壁桌在聊：「' + rumorOf(S) + '」', 5000); redraw(); })));
     buyBlock(g, 'tavern', body, redraw);
-  }, [{ text: '和柳如煙聊天', onClick: () => { setTimeout(() => g.talkTo('tavern'), 0); } }]);
+  }, [{ text: '🍶 包場請客', onClick: () => { setTimeout(() => spendPanel(g, 'feast'), 0); } }, { text: '和柳如煙聊天', onClick: () => { setTimeout(() => g.talkTo('tavern'), 0); } }]);
 }
 
 /* ---------- 廣場攤子 ---------- */
