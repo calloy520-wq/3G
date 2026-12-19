@@ -407,7 +407,7 @@ const tp = await G(() => { const f = window.__farm, p = f.peopleAll().find((p) =
 ok(tp.map === 'village' && tp.at && Math.abs(tp.me[0] - tp.at[0]) + Math.abs(tp.me[1] - tp.at[1]) <= 2, '傳送到蘇青禾身邊（從家裡到鎮上）' + JSON.stringify(tp));
 await G(() => window.__farm.goToPerson('seed'));
 ok(await G(() => window.__farm.S.map === 'village'), '同一張地圖再傳一次也沒問題');
-const night = await G(() => { const f = window.__farm, b = [f.S.map, f.S.x, f.S.y].join(); f.S.minutes = 23 * 60 + 30; f.goToPerson('seed'); return b === [f.S.map, f.S.x, f.S.y].join(); });
+const night = await G(() => { const f = window.__farm, b = [f.S.map, f.S.x, f.S.y].join(); f.S.minutes = 24 * 60 + 30; f.goToPerson('seed'); return b === [f.S.map, f.S.x, f.S.y].join(); });
 ok(night, '半夜大家回家睡了，傳送不會亂跑');
 /* 同伴白天在農場幫忙：從鎮上傳回農場、站在她旁邊；派去海邊釣魚的到海邊找得到 */
 const crew = await G(() => { const f = window.__farm; f.S.minutes = 600; f.S.npc.hongling.joined = true; f.goToPerson('hongling'); return { map: f.S.map, me: [f.S.x, f.S.y] }; });

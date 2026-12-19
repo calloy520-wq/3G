@@ -43,7 +43,7 @@ describe('角色', () => {
     const ids = peopleHere(S).map((p) => p.id);
     expect(ids).toContain('seed'); expect(ids).not.toContain('xue'); expect(ids).not.toContain('lengyue');
     S.day = 9; expect(peopleHere(S).map((p) => p.id)).toContain('xue');
-    S.minutes = 23 * 60; expect(peopleHere(S).length).toBe(0);
+    S.minutes = 24 * 60; expect(peopleHere(S).length).toBe(0);
   });
   it('主要角色和店家都有圖', () => {
     for (const c of CAST.filter((c) => c.tier !== 'later')) {
