@@ -321,11 +321,13 @@ function waterSome(S: GameState, n: number): number {
 export function wedMorning(S: GameState, passedOut: boolean, rand: () => number = Math.random): string[] {
   const out: string[] = [], W = spouses(S); if (!W.length) return out;
   if (married(S, 'seed')) { const n = waterSome(S, 6); if (n) out.push('🌱 蘇青禾一早幫妳澆了 ' + n + ' 株。'); }
-  if (married(S, 'xiaotao')) { const n = waterSome(S, 6); addItem(S, 'grass', 3); if (!passedOut) S.energy = Math.max(S.energy, 120); out.push('🍵 小松天沒亮就起來：澆了 ' + n + ' 株、割了 3 份草料，還做了早餐（體力至少 120）。'); }
+  if (married(S, 'xiaotao')) { const n = waterSome(S, 6); addItem(S, 'grass', 3); if (!passedOut) S.energy += 25; out.push('🍵 小松天沒亮就起來：澆了 ' + n + ' 株、割了 3 份草料' + (passedOut ? '。' : '，還做了早餐（體力 +25）。')); }   /* 12-19 她：原本「至少 120」後期上限早就超過、等於沒用，改成直接加 */
   if (married(S, 'ranch')) { addItem(S, 'grass', 5); out.push('🐮 秦牧歌從商行帶回 5 份草料。'); }
   if (married(S, 'cuiwei')) { addItem(S, 'grass', 6); out.push('🏹 林翠微從後山割回 6 份草料。'); }
   if (married(S, 'carpenter')) { addItem(S, 'wood', 6); addItem(S, 'stone', 2); out.push('🪚 公輸妍送來木料 6、石料 2。'); }
-  if (married(S, 'xiangning') && !passedOut) { S.energy = Math.max(S.energy, 150); out.push('🎵 沈清弦昨晚彈了一夜琴，妳睡得很沉（體力至少 150）。'); }
+  if (married(S, 'xiangning') && !passedOut) { S.energy += 50; out.push('🎵 沈清弦昨晚彈了一夜琴，妳睡得很沉（體力 +50）。'); }   /* 12-19：原本「至少 150」後期沒用，改成直接加、可超過上限 */
+  if (married(S, 'smith')) { addItem(S, 'ore_copper', 2); addItem(S, 'ore_iron', 1); out.push('⚒️ 劉鐵英從礦坑口順手帶回銅礦 2、鐵礦 1。'); }   /* 12-19：工具升滿後原本就沒好處了 */
+  if (married(S, 'casino')) { S.money += 300; out.push('🎲 尹玲瓏把骰坊今天的分紅塞給妳：300 文。'); }   /* 12-19：不賭骰的人原本沒好處 */
   if (married(S, 'madam')) { S.energy += 30; out.push('🪭 清弦、媚兒、冷月一早回閣裡表演，溫晚舟看完才放他們回家（體力 +30）。'); }
   for (const c of ALL_COUPLES) {   /* 舊存檔已經雙人成親的（一般版拿掉的那 4 對）加成照給 */
     if (!married(S, c[0]) || !married(S, c[1])) continue;
