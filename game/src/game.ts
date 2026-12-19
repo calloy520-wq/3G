@@ -48,7 +48,7 @@ import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
 import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
-import { cancelFishing, fishing, justFished, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
+import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
 import { guideSign } from './scenes/guidesign';
@@ -228,7 +228,8 @@ export class Game implements SideHost {
   press: { id: number; x: number; y: number; dx: number; dy: number; drag: boolean } | null = null;
   onPointer = (e: PointerEvent) => {
     if (sheetOpen() || talking()) return;
-    if (fishing()) { if (fishing()!.phase !== 'reel') { cancelFishing(); toast('收竿了'); } return; }
+    if (fishing()) { if (fishing()!.phase !== 'reel') { cancelFishing(); this.recastAt = 0; toast('收竿了'); } return; }
+    if (this.recastAt) { this.recastAt = 0; toast('不釣了'); return; }
     if (justFished()) return;
     if (this.job) this.stopJob('停下來了');
     this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, drag: false };
@@ -394,10 +395,13 @@ export class Game implements SideHost {
     this.feedback(r);
   }
   fillCan() { this.S.water = canMax(this.S); toast('水壺裝滿了（' + this.S.water + '）'); this.updateHud(); }
-  waterAt(x: number, y: number) {
+  /* 連續釣魚：上一竿在哪、什麼時候再拋（0＝不再拋） */
+  lastCast: { map: string; x: number; y: number; px: number; py: number } | null = null; recastAt = 0;
+  waterAt(x: number, y: number, again = false) {
     if (toolLv(this.S, 'rod')) {
-      if (!castLine(this.S)) { toast('累壞了，回家睡一覺吧'); return; }
-      startFishing(this.S, x, y, waterOfMap(this.S.map)); this.updateHud(); return;
+      if (!castLine(this.S)) { this.recastAt = 0; toast(again ? '累壞了，不釣了。回家睡一覺吧' : '累壞了，回家睡一覺吧'); return; }
+      this.lastCast = { map: this.S.map, x, y, px: this.S.x, py: this.S.y };
+      startFishing(this.S, x, y, waterOfMap(this.S.map), again); this.updateHud(); return;
     }
     /* 她 12-17：水只有水井能裝；河、池塘是釣魚的地方 */
     toast('這裡可以釣魚（要有釣竿）。澆水壺請到水井裝水');
@@ -1319,9 +1323,14 @@ export class Game implements SideHost {
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
     const fr = stepFishing(S, sec);
+    if (fr && fishLoop() && !('legend' in fr && fr.legend)) this.recastAt = performance.now() + 1100;   /* 連續釣魚：釣到或跑掉都再拋一竿；傳說先停下來看特效，看完才接著釣（上面 show 裡） */
+    if (this.recastAt && !fishing() && performance.now() >= this.recastAt && !sheetOpen() && !talking()) {
+      const L = this.lastCast; this.recastAt = 0;
+      if (L && L.map === S.map && L.px === S.x && L.py === S.y && !this.route.length && !this.job) this.waterAt(L.x, L.y, true);
+    }
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
-      else if (fr.legend) { const L = fr.legend, show = () => legendFx(L.k, L.name, L.drop, L.got, () => { toast('得到' + GOODS[L.drop].name + '（' + GOODS[L.drop].sell + ' 文），放進背簍了', 3500); if (fr.banner) banner(fr.banner); }); if (L.k === 'leg_dragon') { toast('🐉 青龍一扭身——把妳整個人帶上了天！', 3000); this.dragonRide(show); } else { if (L.k === 'leg_whale') { this.tow(); setTimeout(show, 1200); } else { toast('牠猛地一扯——連人帶竿被拖著走了好幾步！', 2500); this.tow(3, 1); setTimeout(show, 1200); } }   /* 鯨王、農場傳說：先看到被拖著走，再出登場特效（12-19 改，以前特效會蓋住拖人） */ }
+      else if (fr.legend) { const L = fr.legend, show = () => legendFx(L.k, L.name, L.drop, L.got, () => { toast('得到' + GOODS[L.drop].name + '（' + GOODS[L.drop].sell + ' 文），放進背簍了', 3500); if (fr.banner) banner(fr.banner); const C = this.lastCast; if (fishLoop() && C && C.map === this.S.map) setTimeout(() => { if (!fishing() && !this.route.length && !this.fly) this.fishTo(C.x, C.y); }, 1200); });   /* 連續釣魚：傳說拉上來、特效看完，走回岸邊接著釣 */ if (L.k === 'leg_dragon') { toast('🐉 青龍一扭身——把妳整個人帶上了天！', 3000); this.dragonRide(show); } else { if (L.k === 'leg_whale') { this.tow(); setTimeout(show, 1200); } else { toast('牠猛地一扯——連人帶竿被拖著走了好幾步！', 2500); this.tow(3, 1); setTimeout(show, 1200); } }   /* 鯨王、農場傳說：先看到被拖著走，再出登場特效（12-19 改，以前特效會蓋住拖人） */ }
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
