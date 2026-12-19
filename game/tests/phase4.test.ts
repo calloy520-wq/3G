@@ -197,3 +197,16 @@ describe('強身散上限當場生效（12-19 她回報吃了上限沒變）', (
     expect(S.maxEnergy).toBe(maxEnergy(S));
   });
 });
+
+describe('補品吃過沒（12-19 她要看得出來）', () => {
+  it('吃過顯示 ✅，沒吃過顯示還沒吃，一般菜不顯示', async () => {
+    const { eat, tonicTag, TONICS } = await import('../src/core/craft');
+    const S = G();
+    expect(TONICS.every((k) => GOODS[k]?.tonic)).toBe(true);
+    expect(tonicTag(S, 'h_lobtonic')).toContain('未吃');
+    S.bag.h_lobtonic = 1; eat(S, 'h_lobtonic');
+    expect(tonicTag(S, 'h_lobtonic')).toContain('✅');
+    expect(tonicTag(S, 'h_truftonic')).toContain('未吃');
+    expect(tonicTag(S, 'h_hongshao')).toBe('');
+  });
+});
