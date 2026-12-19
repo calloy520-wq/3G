@@ -208,11 +208,11 @@ export function handHelp(S: GameState, ids: string[], x: number, y: number): { i
    份數看力氣：約 力氣÷4（12～14 力氣＝3 份，成親 1.5 倍＝4～5 份）。照魚、蟲本身的權重抽，傳說魚和胖鴨不會有；
    值錢的（賣價 ≥ 150 的魚、螢火蟲）一天最多 1 份 */
 export type OutKind = 'fish' | 'bug' | 'wood' | 'stone';
-/* 砍柴、採石（她 12-18）：在後山樹林砍柴、北邊石壁採石。份數約「力氣×0.8」（力氣 7＝6 份、14＝11 份；砍柴 12-18 加倍成×1.6），擅長開墾的再多 25%，成親力氣 1.5 倍；
+/* 砍柴、採石（她 12-18）：在後山樹林砍柴、北邊石壁採石。份數約「力氣×0.8」（力氣 7＝6 份、14＝11 份；砍柴 12-18 加倍成×1.6，採石 12-19 她也要多一些，一樣×1.6），擅長開墾的再多 25%，成親力氣 1.5 倍；
    砍柴 25% 順手帶回松脂 1、採石 20% 敲出 1 塊礦（銅 6 成、煤 3 成、鐵 1 成） */
 function matHaul(S: GameState, id: string, kind: 'wood' | 'stone', rand: () => number): Record<string, number> {
   const good = ((JOIN[id]?.skill as string[]) || []).includes('clear');
-  const n = Math.max(1, Math.round(crewPts(S, id) * (kind === 'wood' ? 1.6 : 0.8) * (good ? 1.25 : 1))), got: Record<string, number> = { [kind]: n };
+  const n = Math.max(1, Math.round(crewPts(S, id) * 1.6 * (good ? 1.25 : 1))), got: Record<string, number> = { [kind]: n };
   if (kind === 'wood' && rand() < 0.25) got.resin = 1;
   if (kind === 'stone' && rand() < 0.2) { const r = rand(); got[r < 0.6 ? 'ore_copper' : r < 0.9 ? 'coal' : 'ore_iron'] = 1; }
   for (const k of Object.keys(got)) addItem(S, k, got[k]);
