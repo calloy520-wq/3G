@@ -152,3 +152,19 @@ describe('大穀倉擴建後屋裡跟著變大（12-19）', () => {
     }
   });
 });
+
+/* 12-19 她：「牛要和羊豬一起」：農場上牛羊豬在東牧區，雞鴨鵝兔鴿在原本牧場 */
+import { buildFarm as farmMap, EAST as EAST_ZONE } from '../src/world/farmMap';
+import { animalSprites as farmSprites, stepAnimals as stepFarm } from '../src/scenes/critters';
+describe('農場上動物分區（12-19）', () => {
+  it('白天牛羊豬在東邊、雞舍那群在西邊，走一陣子也不會跑過去', () => {
+    const S = newGame('a', 'player', 3); S.minutes = 10 * 60; S.builds.fold = 1; S.builds.sty = 1;
+    const mk = (id: string, kind: string) => ({ id, kind, name: id, love: 0, fed: true, petted: false, ready: false, days: 3, baby: 0 });
+    S.animals = ['cow', 'sheep', 'pig', 'chicken', 'duck', 'goose', 'rabbit', 'pigeon'].map((k, i) => mk('z' + i, k)) as never;
+    const M = farmMap(1, S.builds);
+    for (let t = 0; t < 300; t++) {
+      stepFarm(S, M, 0.25);
+      for (const sp of farmSprites(S, M)) expect(sp.x >= EAST_ZONE.x0 - 0.01, sp.kind + ' ' + sp.x).toBe(['cow', 'sheep', 'pig'].includes(sp.kind));
+    }
+  });
+});

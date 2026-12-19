@@ -14,7 +14,10 @@ interface Pos { map: string; x: number; y: number; tx: number; ty: number; wait:
 const POS: Record<string, Pos> = {};
 const floorOf = (M: MapData, t: string) => (M.outdoor ? t === 'G' : t === 'F');
 /* 大穀倉、雞舍裡每種動物只在自己的欄裡走（12-17 她要分開種類；雞舍 12-19） */
-const inPen = (M: MapData, a: Animal, x: number, y: number) => { const P = M.pens?.[a.kind]; return !P || (x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1); };
+/* 12-19 她：「牛要和羊豬一起」→ 農場上牛羊豬（大穀倉那群）在東牧區，雞鴨鵝兔鴿在原本的牧場，不混在一起 */
+const eastKind = (a: Animal) => ANIMALS[a.kind].home === 'barn';
+const inZone = (M: MapData, a: Animal, x: number) => M.id !== 'farm' || (x >= EAST_X) === eastKind(a);
+const inPen = (M: MapData, a: Animal, x: number, y: number) => { if (!inZone(M, a, x)) return false; const P = M.pens?.[a.kind]; return !P || (x >= P.x0 && x <= P.x1 && y >= P.y0 && y <= P.y1); };
 function floorTiles(M: MapData): [number, number][] { const out: [number, number][] = []; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (floorOf(M, at(M, x, y))) out.push([x, y]); return out; }
 function stillTile(S: GameState, a: Animal, M: MapData, floor: [number, number][]): [number, number] {
   const same = S.animals.filter((x) => x.kind === a.kind), i = Math.max(0, same.indexOf(a));
@@ -39,8 +42,7 @@ export function stepAnimals(S: GameState, M: MapData, dt: number) {
     if (!q || q.map !== M.id) {
       floor ||= floorTiles(M); if (!floor.length) return;
       /* 農場上：羊、豬在東牧區吃草，其他在原本的牧場（12-17 擴建） */
-      const east = M.id === 'farm' && (a.kind === 'sheep' || a.kind === 'pig');
-      const zone = M.id === 'farm' ? floor.filter(([fx]) => (fx >= EAST_X) === east) : floor.filter(([fx, fy]) => inPen(M, a, fx, fy)), pool = zone.length ? zone : floor;
+      const zone = floor.filter(([fx, fy]) => inPen(M, a, fx, fy)), pool = zone.length ? zone : floor;
       const f = ANIMALS[a.kind].still ? stillTile(S, a, M, pool) : pool[Math.floor(Math.random() * pool.length)];
       q = POS[a.id] = { map: M.id, x: f[0], y: f[1], tx: f[0], ty: f[1], wait: Math.random() * 3, heart: 0, freeze: 0, flip: false };
     }
