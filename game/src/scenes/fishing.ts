@@ -13,6 +13,7 @@ import { toolLv } from '../core/farm';
 import type { GameState } from '../core/state';
 import { toast } from '../ui/ui';
 import { shake } from './legendfx';
+import { sfx } from '../audio';
 
 /* 釣魚：拋竿 → 等上鉤 → 自動（預設）或手動拉竿（按住讓綠框往右、放開往左，蓋住魚就累積） */
 interface Fishing { phase: 'wait' | 'bite' | 'reel'; auto: boolean; t: number; x: number; y: number; water: Water; fish: FishDef | null; pos: number; target: number; tt: number; zone: number; prog: number; }
@@ -48,7 +49,7 @@ function wire() {
 /* 每幀推進；釣到或跑掉時回傳結果 */
 export function stepFishing(S: GameState, dt: number): { done: true; k: string; msg: string; big: boolean; banner: string | null; duck: boolean; legend?: { k: string; name: string; drop: string; got: string } } | { done: true; lost: string } | null {
   if (!F) return null;
-  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pendingBoss && pendingBoss.water === F.water && !legendDone(S, pendingBoss.k) ? pendingBoss.fish : pickFish(S, F.water, !F.auto); if (F.fish.boss) pendingBoss = { k: F.fish.k, water: F.water, fish: F.fish }; toast(F.fish.boss ? '‼ 竿子差點被扯斷——有個大傢伙上鉤了！' : '魚上鉤了！'); if (F.fish.boss) shake(); } return null; }
+  if (F.phase === 'wait') { F.t -= dt; if (F.t <= 0) { F.phase = 'bite'; F.t = F.auto ? 0.4 : 0.8; F.fish = pendingBoss && pendingBoss.water === F.water && !legendDone(S, pendingBoss.k) ? pendingBoss.fish : pickFish(S, F.water, !F.auto); if (F.fish.boss) pendingBoss = { k: F.fish.k, water: F.water, fish: F.fish }; sfx(F.fish.boss ? 'bigbite' : 'bite'); toast(F.fish.boss ? '‼ 竿子差點被扯斷——有個大傢伙上鉤了！' : '魚上鉤了！'); if (F.fish.boss) shake(); } return null; }
   if (F.phase === 'bite') {
     F.t -= dt; if (F.t > 0) return null;
     if (F.auto && F.fish?.boss) { F.auto = false; toast('🎣 自動拉不動！換妳親手拉——按住綠框往右、放開往左', 4000); }   /* 她 12-18：神獸上鉤自動切手動 */

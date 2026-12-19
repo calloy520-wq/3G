@@ -6,6 +6,10 @@ import { newGame, type GameState } from './core/state';
 import { Game, warmImages } from './game';
 import { h, sheet, toast } from './ui/ui';
 import { takeResume } from './update';
+import { initAudio, setAudioPrefs } from './audio';
+import { settings } from './scenes/extra';
+
+initAudio(); setAudioPrefs(settings());   /* 標題畫面第一次點擊就解鎖聲音 */
 
 const title = document.getElementById('title')!;
 let game: Game | null = null;

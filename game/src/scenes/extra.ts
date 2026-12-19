@@ -7,9 +7,10 @@ import { talking } from '../ui/dialog';
 import { autoFish, setAutoFish } from './fishing';
 import { inviteSheet } from './invite';
 import { inviteCode, invState } from '../core/invite';
+import { setAudioPrefs } from '../audio';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
-export interface Settings { lowq: boolean; tips: boolean; allf?: boolean; }
+export interface Settings { lowq: boolean; tips: boolean; allf?: boolean; music?: boolean; sfx?: boolean; }
 const KEY = '3g-farm-settings';
 export function settings(): Settings { try { const o = { lowq: false, tips: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; delete o.adult; return o; } catch { return { lowq: false, tips: true }; } }
 /* 成人模式 12-18 她說拿掉：舊裝置留著的 adult 欄位讀進來就丟掉，存一次設定就清掉 */
@@ -18,6 +19,8 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
   const s = settings();
   const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange, persist); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
   sheet('⚙ 設定', h('div', {},
+    row('背景音樂', '家裡、農場、鎮上、野外、晚上各有曲子；切到別的 App 會自動停', s.music !== false, () => { s.music = s.music === false; setAudioPrefs(s); }),
+    row('音效', '按鈕、鋤地、澆水、收成、釣魚、進帳的聲音', s.sfx !== false, () => { s.sfx = s.sfx === false; setAudioPrefs(s); }),
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
     fishRow(onChange, persist),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
