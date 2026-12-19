@@ -3,7 +3,7 @@ import { off } from './town';
 import { GOODS } from '../data/goods';
 import { BUGS, FISH, HOUSES, SEA_FISH, SMITH_Q, TOOL_TIER, TOOL_UP, TOOLS, type FishDef, type ToolId, type Water } from '../data/nature';
 import { HOME_DISHES } from '../data/recipes';
-import { seasonOf, weatherOf, yearOf } from './calendar';
+import { dateOf, seasonOf, weatherOf, yearOf } from './calendar';
 import { addItem, maxEnergy, spend, toolLv } from './farm';
 import { addStat, gainXp, skillLv } from './skills';
 import type { GameState } from './state';
@@ -157,8 +157,10 @@ export const netR = (S: GameState) => 1.3 + 0.3 * (Math.max(1, toolLv(S, 'net'))
 export function legendOmen(S: GameState): string[] {
   const day = { ...S, minutes: 12 * 60 } as GameState, w = weatherOf(S.day), s = seasonOf(S.day);
   const fits = (d: { seasons: number[]; wx?: string }) => d.seasons.includes(s) && (!d.wx || d.wx === w);
-  for (const f of [...FISH, ...SEA_FISH]) if (f.boss && fits(f) && !legendDone(day, f.k) && (f.at?.includes('lake') ? S.hill : f.at ? true : S.beach)) return [f.boss.omen];
-  for (const b of BUGS) if (b.legend && fits(b) && !legendDone(day, b.k) && S.hill) return [b.legend.omen];
+  /* 她 12-19：預兆不要整季天天跳。只在換季第 1 天、月中第 15 天，或要下雨、下雪才出來的傳說遇到那種天氣才說 */
+  const dd = dateOf(S.day), any = dd === 1 || dd === 15, ok = (d: { seasons: number[]; wx?: string }) => fits(d) && (any || (!!d.wx && d.wx !== 'sun'));   /* 晴天太常見，不算特別天氣 */
+  for (const f of [...FISH, ...SEA_FISH]) if (f.boss && ok(f) && !legendDone(day, f.k) && (f.at?.includes('lake') ? S.hill : f.at ? true : S.beach)) return [f.boss.omen];
+  for (const b of BUGS) if (b.legend && ok(b) && !legendDone(day, b.k) && S.hill) return [b.legend.omen];
   return [];
 }
 export function craftMorning(S: GameState): string[] { return toolMorning(S).concat(houseMorning(S), legendOmen(S)); }

@@ -15,13 +15,13 @@ import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
 import { bagFor, buyLot, lotRate, canMgr, canStock, fits, shelfPrice, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
-import { castOf, eventWait, npc } from '../core/people';
-import { CAST } from '../data/cast';
+import { castOf, eventReady, eventWait, isOut, npc } from '../core/people';
+import { CAST, ta } from '../data/cast';
 import { freeMeal } from '../core/wed';
 import { buyRing } from '../core/bonds';
 import { RING_PRICE } from '../data/bonds';
 import { hallButton, sideSection, type SideHost } from './side';
-import { hallLine } from '../core/side';
+import { HALL_NAME, coupleScene, hallLine, hallScene } from '../core/side';
 import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter';
 import { STOCKS, buyStock, dayChange, sellStock, spark, stockOf, stockOpen } from '../core/stock';
 import { antiqueGoods, antiquePrice, antiqueSell, buySeed, seedPrice } from '../core/shop';
@@ -34,7 +34,7 @@ import {
 import type { GameState } from '../core/state';
 import { buyDecor, decorHave, isModernFood, makeHive, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
-import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
+import { afterDeed, c1Feed, c1FeedOk, c4Fight, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
 import { btn, buyBlock, icon, live, priceNote, qhead, qrow, qtyPick, row, type Host } from './places';
 
 export interface TownHost extends Host {
@@ -84,7 +84,7 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
   const S = g.S, list = ensureQuests(S), th = g as TownHost, st = stepOf(S);
   const story = (mk: () => StoryEv | null) => { const e = mk(); if (!e) return; closeSheet(); setTimeout(() => th.runStory(e), 0); };
   if (st === 'c3_tasting') body.append(btn('📜 舉辦試吃會（現代料理／飲品 ' + modernFood(S) + '／5）', () => story(() => feast(S)), !feastOk(S)));
-  if (st === 'c4_fight') body.append(btn('📜 帶同伴去守店！', () => { closeSheet(); setTimeout(() => c4Choose(th), 0); }));
+  if (st === 'c4_fight') body.append(btn('📜 跟燕長纓去守店！', () => { closeSheet(); setTimeout(() => c4Choose(th), 0); }));
   if (st === 'c5_case') body.append(btn('📜 繳 5 貫保證金（結案退還），請鎮長寫信（好感 ' + npc(S, 'mayor').aff + '／40）', () => story(() => caseWin(S)), !caseOk(S)));
   if (p2Open(S)) body.append(btn('📜 ' + p2Chap(S).title.replace('　', ' ') + '：交差（' + needText(S) + '）', () => story(() => p2Deliver(S)), !p2Ok(S)));
   body.append(h('h3', {}, '委託'), h('p', { class: 'pr' }, '每天都有新的委託，完成能拿報酬，也會提高聲望（目前 ' + S.rep + '：鎮上的人越信任妳，店裡客人越多）。'));
@@ -110,9 +110,8 @@ export function mayorBoard(g: Host, body: HTMLElement, redraw: () => void) {
 
 const DEED_NAME: Record<string, string> = { seed: '青禾種子鋪', ranch: '牧歌商行', carpenter: '公輸木匠鋪', tavern: '醉月酒館', black: '黑街', casino: '金骰坊', courtesan: '香凝閣' };
 /* 第四章：帶誰去守店 */
-export function c4Choose(g: TownHost) {
-  const S = g.S, body = h('div', {}, h('p', {}, '挑一位陪妳去，守店的人好感 +15。每個人的打法都不一樣。'));
-  sheet('⚔ 帶誰去守店？', body, [...c4Ids(S).map((id) => ({ text: nm(id), onClick: () => { const e = c4Fight(S, id); if (e) setTimeout(() => g.runStory(e), 0); } })), { text: '再想想', cls: 'ghost' }]);
+export function c4Choose(g: TownHost) {   /* 她 12-19：不選人，固定燕長纓和三郎一起守店（原本能選的人太多、只差一張立繪） */
+  const e = c4Fight(g.S, 'hongling'); if (e) setTimeout(() => g.runStory(e), 0);
 }
 /* 📒 任務簿：主線、今日委託、走過的路 */
 export function questBook(g: Host) {
@@ -120,8 +119,17 @@ export function questBook(g: Host) {
   body.append(h('h3', {}, '📜 主線'), h('p', {}, goal || '目前沒有主線任務，好好過日子吧。'));
   body.append(qhead('📋 今日委託', '到鎮長府交付，拿報酬＋聲望（目前聲望 ' + S.rep + '）。❗ 表示背簍裡已經夠了。'));
   for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
-  const waits = CAST.map((c) => [c.name, eventWait(S, c.id)]).filter((w) => w[1]);
-  if (waits.length) { body.append(qhead('💭 有話想說', '好感到了、心事要等對的時候才會說。')); for (const [n, w] of waits) body.append(h('p', { class: 'pr' }, '・' + n + '好像有話想說：' + w)); }
+  /* 她 12-19：劇情種類多（心事、戀人、香凝閣…），任務簿統一列出現在能看哪段、還要等什麼 */
+  const seen = new Set<string>(), story: string[] = [];
+  for (const c of CAST) {
+    if (!npc(S, c.id).met || !isOut(S, c.id)) continue;
+    const cs = coupleScene(S, c.id);
+    if (cs) { if (!seen.has(cs.title)) { seen.add(cs.title); story.push('💕 戀人劇情「' + cs.title + '」：找' + c.name + '聊天'); } continue; }
+    if (eventReady(S, c.id)) story.push('💭 ' + c.name + '有心事想說：現在去找' + ta(c.id) + '聊天');
+    else { const w = eventWait(S, c.id); if (w) story.push('💭 ' + c.name + '好像有話想說：' + w); }
+  }
+  const hk = hallScene(S); if (hk) story.push('🪕 香凝閣「' + HALL_NAME[hk] + '」：到香凝閣看');
+  if (story.length) { body.append(qhead('📖 現在能看的劇情', '好感到了就會有；心事有時要等對的時候。角色之間的小劇情，進鎮時偶爾會碰到。')); for (const t of story) body.append(h('p', { class: 'pr' }, t)); }
   sideSection(g as SideHost, body);
   if (past.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '走過的路（' + past.length + '）'), ...past.map((t) => h('p', { class: 'pr' }, '✔ ' + t))));
   sheet('📒 任務簿', body, [{ text: '關閉', cls: 'ghost' }]);
