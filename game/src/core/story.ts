@@ -7,7 +7,7 @@ import { DEEDS, LOTS } from '../data/town';
 import { castOf, npc, addAff } from './people';
 import type { GameState } from './state';
 import { deedCount, addRep } from './town';
-import { p2Goal, p2Morning } from './story2';
+import { p2Goal, p2Morning, p2Open } from './story2';
 
 export const STEPS = ['c1_wait', 'c1_find', 'c1_food', 'c2_debt', 'c2_shop', 'c3_wait', 'c3_tasting', 'c4_wait', 'c4_fight', 'c5_wait', 'c5_case', 'c6_deeds', 'end'] as const;
 export type Step = (typeof STEPS)[number];
@@ -51,7 +51,8 @@ export function storyGoal(S: GameState): string {
     case 'c5_wait': return '三郎成了自己人，去找他聊聊吧（約 ' + left(S) + ' 天後縣衙有動靜）';
     case 'c5_case': return '到鎮長府：繳 5 貫保證金（身上 ' + S.money + ' 文），鎮長好感 40 以上（' + npc(S, 'mayor').aff + '／40）';
     case 'c6_deeds': return '到鎮長府收購鎮上的地契（' + deedCount(S) + '／' + Object.keys(DEEDS).length + '）' + (S.story.qianFell ? '' : S.day >= (S.story.c6at || 0) ? '・聽說酒館來了熟面孔' : deedCount(S) >= Object.keys(DEEDS).length - 1 ? '・最後一張先等錢家的事（約 ' + left6(S) + ' 天後）' : '');
-    default: return S.debt > 0 ? '還清鎮長府的帳（還欠 ' + S.debt + ' 文' + (S.story.credit ? '：安家錢＋賒的鋪面錢' : '') + '）' : p2Goal(S);
+    default: if (p2Open(S) || !S.debt) return p2Goal(S);   /* 第二部的章節優先（12-19 試玩：還欠著帳時第七章的目標被蓋掉，玩家不知道要幹嘛） */
+      return '還清鎮長府的帳（還欠 ' + S.debt + ' 文' + (S.story.credit ? '：安家錢＋賒的鋪面錢' : '') + '）';
   }
 }
 

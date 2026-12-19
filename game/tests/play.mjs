@@ -249,7 +249,7 @@ await closeAll();
 await G(() => { const f = window.__farm; f.S.day = 6; f.S.story.step = 0; f.warp({ to: 'village', x: 28, y: 12, name: '鎮' }); });
 await page.waitForSelector('#talk:not([hidden])', { timeout: 5000 }); await shot('17-story'); await clickThrough();
 ok(await G(() => window.__farm.S.story.step === 1 && window.__farm.S.npc.scar?.met), '第 6 天進鎮：第一章劇情播完，去酒館打聽');
-await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 5; f.S.story.at = 9999; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });   /* 已經開了店：停在第二章完成、第三章還沒到（12-19 起第二章有店就會自動接下去） */
 
 /* 節慶：第 1 天新春，廣場中間的節慶攤 */
 await closeAll();
@@ -314,7 +314,7 @@ await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.h
 await bedOpen(); await page.waitForSelector('#sheet:not([hidden])'); await page.getByRole('button', { name: /燕長纓/ }).first().click();
 ok(await page.getByRole('button', { name: /共度良宵/ }).count() === 0, '成人模式拿掉：不會出現「共度良宵」');
 await closeAll(); await G(() => { window.__farm.S.npc.hongling.married = false; window.__farm.S.npc.hongling.aff = 50; });
-await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 5; f.S.story.at = 9999; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 同伴：燕長纓加入後白天在農場自己走去澆水；選單看得到家人與同伴 */
 await G(() => { const f = window.__farm, S = f.S; S.npc.hongling = { ...(S.npc.hongling || { seen: [], giftDay: 0, talkDay: 0 }), met: true, aff: 50, joined: true, work: 'field', used: 0 }; S.minutes = 9 * 60; S.plots[11 * 60 + 9] = { till: true, wet: false, crop: 'cabbage', grown: 0 }; delete S.debris[11 * 60 + 9]; f.warp({ to: 'farm', x: 3, y: 5, name: '農場' }); });
@@ -353,7 +353,7 @@ await page.evaluate(() => window.__farm.tapTile(35, 18)); await page.waitForFunc
 ok(await G(() => window.__farm.A.bath === true), '走進溫泉就換泡湯樣子');
 ok(await G(() => { const S = window.__farm.S; return S.spaDay === S.day && S.spaN === 1 && S.energy >= 70; }), '泡溫泉回 60 體力（一天一次）'); await shot('21b-spa-evening');
 ok(await G(() => { const f = window.__farm; if (!f.handNow().ids.includes('hongling')) f.toggleHand('hongling'); const p = f.people().filter((q) => q.id === 'hongling'); return p.length === 1 && p[0].bath && p[0].img === 'chibi/bath/hongling.webp'; }), '牽著手的人跟著一起泡（用泡湯圖、不會站在池子裡）'); await shot('21c-spa-hand');
-await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 4; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
+await closeAll(); await G(() => { const f = window.__farm; f.S.day = 3; f.S.story.step = 5; f.S.story.at = 9999; f.S.npc.hongling.joined = false; f.warp({ to: 'house', x: 0, y: 0, name: '家' }); });
 
 /* 回憶錄：日記、圖鑑 */
 await closeAll(); await page.click('#b-menu'); await page.getByRole('button', { name: /回憶錄/ }).click();

@@ -41,7 +41,7 @@ export function p2Goal(S: GameState): string {
   const n = p2(S);
   if (n >= CHAPS.length * 2) return '';
   if (n % 2 === 0) { const d = Math.max(1, (S.story.p2at || S.day + 3) - S.day); return n === 0 ? '桃源鎮越來越熱鬧了（約 ' + d + ' 天後州府來信）' : '休息一下，好好過日子（約 ' + d + ' 天後鎮上有事）'; }
-  const c = p2Chap(S); return c ? '📜 ' + c.goal + '（' + needText(S) + '）' : '';
+  const c = p2Chap(S); return c ? c.goal + '（' + needText(S) + '）' : '';
 }
 export function needText(S: GameState): string {
   const c = p2Chap(S); if (!c) return ''; const N = c.need(S), out: string[] = [];

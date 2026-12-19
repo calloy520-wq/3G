@@ -23,4 +23,11 @@ describe('12-19 試玩：劇情卡關', () => {
     expect(storyGoal(S)).toContain('回家，點屋裡的床睡覺');
     S.day = 2; expect(storyGoal(S)).not.toContain('打招呼');
   });
+  it('第二部章節開著時，就算還欠鎮長府的帳，上方條也寫章節目標（而且不會兩個📜）', () => {
+    const S = newGame('a', 'player', 1); S.story.step = STEPS.indexOf('end'); S.story.lord = 1; S.story.p2 = 1; S.debt = 19000;
+    const g = storyGoal(S);
+    expect(g).toContain('物產會'); expect(g.startsWith('📜')).toBe(false);
+    S.story.p2 = 2; S.story.p2at = S.day + 3;
+    expect(storyGoal(S)).toContain('還清鎮長府的帳');
+  });
 });

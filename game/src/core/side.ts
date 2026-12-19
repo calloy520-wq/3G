@@ -74,9 +74,9 @@ export function sidePlay(S: GameState, k: string, H: HandNow): { lines: L[]; pri
   S.side![k].done = S.day; addAff(S, id, 5); if (q.with) addAff(S, q.with, 3); addRep(S, q.rep || 1);
   if (q.gift) addItem(S, q.gift[0], q.gift[1]);
   if (q.money) S.money += q.money;
-  (S.storyLog ||= []).push('支線　' + q.name + '（' + nm(id) + '）');
+  (S.storyLog ||= []).push('心願　' + q.name + '（' + nm(id) + '）');
   const prize = nm(id) + '好感 +5' + (q.with ? '、' + nm(q.with) + '好感 +3' : '') + '、聲望 +' + (q.rep || 1) + (q.gift ? '、' + GOODS[q.gift[0]].name + ' ×' + q.gift[1] : '') + (q.money ? '、' + q.money + ' 文' : '');
-  return { lines: [{ title: '支線　' + q.name, t: '（' + nm(id) + '）' + q.ask }, ...toLines(q.lines)], prize };
+  return { lines: [{ title: '心願　' + q.name, t: '（' + nm(id) + '）' + q.ask }, ...toLines(q.lines)], prize };
 }
 
 /* ---------- 原本一對的戀人：另一半（60）、一起（兩人 80）、支線（兩人 70） ---------- */
@@ -87,7 +87,7 @@ export function coupleScene(S: GameState, id: string): Scene | null {
   if (!b.met) return null;
   if (!H[60] && a.aff >= 60) return { title: info.name + '・另一半', lines: toLines(COUPLE_HEART[k][60]), done: () => { H[60] = S.day; addAff(S, id, 3); addAff(S, p, 3); } };
   if (H[60] && !H[80] && a.aff >= 80 && b.aff >= 80) return { title: info.name + '・一起', lines: toLines(COUPLE_HEART[k][80]), done: () => { H[80] = S.day; addAff(S, id, 3); addAff(S, p, 3); } };
-  if (H[60] && !H.side && a.aff >= 70 && b.aff >= 70 && COUPLE_SIDE[k]) return { title: '支線　' + COUPLE_SIDE[k][0], lines: toLines(COUPLE_SIDE[k][1]), done: () => { H.side = S.day; addAff(S, id, 3); addAff(S, p, 3); addRep(S, 2); (S.storyLog ||= []).push('支線　' + COUPLE_SIDE[k][0]); } };
+  if (H[60] && !H.side && a.aff >= 70 && b.aff >= 70 && COUPLE_SIDE[k]) return { title: '戀人劇情　' + COUPLE_SIDE[k][0], lines: toLines(COUPLE_SIDE[k][1]), done: () => { H.side = S.day; addAff(S, id, 3); addAff(S, p, 3); addRep(S, 2); (S.storyLog ||= []).push('戀人劇情　' + COUPLE_SIDE[k][0]); } };
   return null;
 }
 
