@@ -17,10 +17,10 @@ describe('12-18 修正', () => {
   });
   it('雞窩跟著雞舍擴建變大：16 隻雞每天收不會少蛋', () => {
     const S = newGame('a', 'player', 1); S.builds = { coop2: 1, coop3: 1 };
-    expect(nestMax(S)).toBe(36);
+    expect(nestMax(S)).toBe(50);
     for (let i = 0; i < 16; i++) S.animals.push({ id: 'h' + i, kind: 'chicken', name: '雞', love: 0, fed: true, petted: false, ready: false, days: 0, baby: 0 });
     animalsMorning(S); expect(S.nest).toBe(16);
-    const T = newGame('a', 'player', 1); expect(nestMax(T)).toBe(20);
+    const T = newGame('a', 'player', 1); expect(nestMax(T)).toBe(22);
   });
   it('收集箱收豬的產物也會有松露', () => {
     expect(prodOf({ kind: 'pig' } as never, 0.01)).toBe('truffle');

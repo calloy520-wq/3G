@@ -7,7 +7,7 @@ import { built, buildFacility, canShip, collectTake, FACILITIES, leafMax, leafPu
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemEmoji, itemIcon, itemName } from '../data/items';
-import { ANIMALS, BARN_KINDS, COOP_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
+import { ANIMALS, BARN_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
 import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
@@ -169,11 +169,12 @@ export function seedShop(g: Host) {
 }
 
 /* ---------- 牧歌商行：動物、草料、賣動物、收蛋奶毛 ---------- */
+const COOP_KINDS = ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as AnimalKind[];
 export function ranchShop(g: Host) {
   const S = g.S;
   live('🐄 牧歌商行', (body, redraw) => {
     const pens = BARN_KINDS.map((k) => PEN_NAME[k] + ' ' + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '還沒蓋' : kindCount(S, k) + '／' + kindCap(S, k))).join('、');
-    body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。雞舍（' + coopLv(S) + ' 級）' + COOP_KINDS.map((k) => PEN_NAME[k] + ' ' + kindCount(S, k) + '／' + kindCap(S, k)).join('、') + '；大穀倉（' + barnLv(S) + ' 級）' + pens + '；蠶房 ' + (S.builds.silkroom ? homeCount(S, 'silk') + '／' + silkCap(S) : '還沒蓋') + '。'));
+    body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。雞舍（' + coopLv(S) + ' 級，每種各 ' + coopCap(S) + ' 隻）' + COOP_KINDS.filter((k) => kindCount(S, k)).map((k) => ANIMALS[k].name + ' ' + kindCount(S, k)).join('、') + '；大穀倉（' + barnLv(S) + ' 級）' + pens + '；蠶房 ' + (S.builds.silkroom ? homeCount(S, 'silk') + '／' + silkCap(S) : '還沒蓋') + '。'));
     const tab = shopTabs('ranch', [['buy', '🐣 買動物'], ['feed', '🌾 草料・賣動物'], ['sell', '💰 收購']], body, redraw);
     if (tab !== 'sell') haggleRow(g, 'ranch', false, () => ranchShop(g), body);
     if (tab === 'buy') body.append(h('h3', {}, '買動物'));
@@ -273,6 +274,7 @@ export function bed(g: Host) {
 const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => boolean][] = [
   ['補品', '💪', (k) => !!HOME_DISHES[k].tonic],
   ['夏日冰品', '🍧', (_k, n) => !!(n.ice)],   /* 12-19 海邊小屋 */
+  ['豆腐豆漿', '🫘', (k, n) => !!n.tofu || k === 'hotsoy'],   /* 12-19 黃豆後續 */
   ['果園與洋味', '🍷', (k) => ['redbeef', 'mulled', 'pepsteak', 'applepie', 'cherrycake', 'peachsoup', 'orangeduck', 'fruitplate'].includes(k)],
   ['甜品茶飲', '🍯', (k) => ['pearp', 'jam', 'htea', 'roastc', 'shuangpi', 'hcake', 'cococake'].includes(k)],
   ['飯麵點心', '🍚', (_k, n) => !!(n.rice || n.flour)],
@@ -280,7 +282,7 @@ const DISH_CAT: [string, string, (k: string, need: Record<string, number>) => bo
   ['肉料理', '🍗', (_k, n) => Object.keys(n).some((x) => x.startsWith('meat_'))],
   ['家常小菜', '🥬', () => true]
 ];
-const MODERN_CAT = '現代料理', MAT_CAT = '麵粉醬油';
+const MODERN_CAT = '現代料理', MAT_CAT = '麵粉豆腐醬油';
 const dishCat = (k: string) => DISH_CAT.find(([, , f]) => f(k, HOME_DISHES[k].need))![0];
 type KEnt = { key: string; name: string; need: Record<string, number>; out: number; cat: string; extra: string; detail: string; make: (n: number) => number };
 function kitchenEnts(S: GameState): KEnt[] {
@@ -293,8 +295,8 @@ function kitchenEnts(S: GameState): KEnt[] {
     return { key: 'm_' + k, name: r.name, need: r.need, out: r.out, cat: MODERN_CAT, extra: (r.out > 1 ? '・一次 ' + r.out + ' 份' : '') + (gd?.stam ? '・體力 ' + gd.stam : ''),
       detail: (r.out > 1 ? '一次做出 ' + r.out + ' 份・' : '') + (gd?.stam ? '吃了體力 +' + gd.stam + '・' : '') + '賣 ' + (gd?.sell || r.sell) + ' 文', make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeRecipe(S, k, false); return m; } };
   });
-  const MILL = { flour: ['・做包子麵點用', '麵粉是做包子、麵、蛋糕的材料'], soy: ['・大阪燒、滷肉飯用', '黃豆醬油是大阪燒、滷肉飯、照燒雞的材料'] } as const;
-  const mill = (['flour', 'soy'] as const).map((k): KEnt => ({ key: MAT_CRAFTS[k].out, name: MAT_CRAFTS[k].name, need: MAT_CRAFTS[k].need, out: 1, cat: MAT_CAT, extra: MILL[k][0], detail: MILL[k][1], make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeMat(S, k, false); return m; } }));
+  const MILL = { flour: ['・做包子麵點用', '麵粉是做包子、麵、蛋糕的材料'], soy: ['・大阪燒、滷肉飯用', '黃豆醬油是大阪燒、滷肉飯、照燒雞、滷豆乾的材料'], tofu: ['・豆腐湯、麻婆豆腐用', '豆腐是香煎豆腐、豆腐湯、滷豆乾、麻婆豆腐的材料'] } as const;
+  const mill = (['flour', 'soy', 'tofu'] as const).map((k): KEnt => ({ key: MAT_CRAFTS[k].out, name: MAT_CRAFTS[k].name, need: MAT_CRAFTS[k].need, out: 1, cat: MAT_CAT, extra: MILL[k][0], detail: MILL[k][1], make: (n) => { let m = 0; for (let i = 0; i < n; i++) m += makeMat(S, k, false); return m; } }));
   return [...modern, ...home, ...mill];
 }
 let kitchenTab = '', kitchenMode: 'home' | 'modern' = 'home';
@@ -445,7 +447,7 @@ export function facilityRows(g: Host, body: HTMLElement, redraw: () => void) {
     const F = FACILITIES[k];
     if (locked.includes(k)) { body.append(qrow(F.ic + ' ' + F.name, '先蓋好「' + FACILITIES[F.need!].name + '」', F.desc)); continue; }
     body.append(qrow(F.ic + ' ' + F.name, '木料 ' + (S.bag.wood || 0) + '／' + F.wood + '・石料 ' + (S.bag.stone || 0) + '／' + F.stone + (F.ore ? '・' + GOODS[F.ore].name + ' ' + (S.bag[F.ore] || 0) + '／' + F.oreN : '') + '・' + moneyText(F.money), F.desc,
-      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' || k === 'cellar3' ? '酒窖擴建好了，現在有 ' + kegCap(S) + ' 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。' : k === 'greenhouse2' ? '溫室加蓋好了！每棵果樹最多能掛 5 顆。' : k === 'feeder2' ? '草料倉擴建好了！草料能存 400 份、桑葉 200 片。' : k === 'collector2' ? '接好了！明天早上起，果園的果子也會收進牧場門口的收集箱。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'silkroom2' || k === 'silkroom3' ? '擴建好了！蠶房現在放得下 ' + silkCap(S) + ' 箱蠶，到牧歌商行再買吧。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞、鴨、鵝、兔、鴿每一欄現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
+      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' || k === 'cellar3' ? '酒窖擴建好了，現在有 ' + kegCap(S) + ' 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。' : k === 'greenhouse2' ? '溫室加蓋好了！每棵果樹最多能掛 5 顆。' : k === 'feeder2' ? '草料倉擴建好了！草料能存 400 份、桑葉 200 片。' : k === 'collector2' ? '接好了！明天早上起，果園的果子也會收進牧場門口的收集箱。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'silkroom2' || k === 'silkroom3' ? '擴建好了！蠶房現在放得下 ' + silkCap(S) + ' 箱蠶，到牧歌商行再買吧。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
   }
   if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經蓋好的（' + done.length + '）'), h('p', { class: 'pr' }, done.map((k) => FACILITIES[k].ic + ' ' + FACILITIES[k].name).join('、'))));
 }

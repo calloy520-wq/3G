@@ -19,12 +19,12 @@ const fresh = () => { const S = newGame('測試', 'player', 1); rich(S); return 
 describe('雞舍、大穀倉升級', () => {
   it('雞舍 1→2→3 級：住得下、雞窩、屋裡都跟著變大', () => {
     const S = fresh();
-    expect(coopCap(S)).toBe(8); expect(nestMax(S)).toBe(20);
+    expect(coopCap(S)).toBe(10); expect(nestMax(S)).toBe(22);
     expect(buildFacility(S, 'coop3')).toMatch(/先蓋好/);
-    expect(buildFacility(S, 'coop2')).toBeNull(); expect(coopCap(S)).toBe(12); expect(nestMax(S)).toBe(28);
-    expect(buildFacility(S, 'coop3')).toBeNull(); expect(coopCap(S)).toBe(16); expect(nestMax(S)).toBe(36);
-    for (let i = 0; i < 20; i++) buyAnimal(S, 'chicken');
-    expect(homeCount(S, 'coop')).toBe(16);
+    expect(buildFacility(S, 'coop2')).toBeNull(); expect(coopCap(S)).toBe(16); expect(nestMax(S)).toBe(34);
+    expect(buildFacility(S, 'coop3')).toBeNull(); expect(coopCap(S)).toBe(24); expect(nestMax(S)).toBe(50);
+    for (let i = 0; i < 30; i++) buyAnimal(S, 'chicken');
+    expect(homeCount(S, 'coop')).toBe(24);
     const M = buildCoop(3); expect(M.tiles.filter((t) => t === 'N').length).toBe(4); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
   });
   it('大穀倉每一欄 4→6→8', () => {

@@ -103,7 +103,13 @@ export const HOME_DISHES: Record<string, Dish> = {
   soymilk: { name: '冰豆漿', need: { soybean: 2, ice: 1 }, sell: 230, stam: 30 },
   okonomi: { name: '大阪燒', need: { flour: 1, cabbage: 1, egg: 1, soy: 1 }, sell: 580, stam: 60 },
   luroufan: { name: '滷肉飯', need: { meat_pork: 1, rice: 1, soy: 1 }, sell: 500, stam: 65 },
-  teriyaki: { name: '照燒雞', need: { meat_chicken: 1, soy: 1, honey: 1 }, sell: 620, stam: 70 }
+  teriyaki: { name: '照燒雞', need: { meat_chicken: 1, soy: 1, honey: 1 }, sell: 620, stam: 70 },
+  /* 12-19 她：黃豆要有後續（豆漿豆腐）→ 豆腐在灶台磨，下面這幾道四季都能做 */
+  hotsoy: { name: '熱豆漿', need: { soybean: 2 }, sell: 190, stam: 30 },
+  friedtofu: { name: '香煎豆腐', need: { tofu: 1, salt: 1 }, sell: 250, stam: 35 },
+  tofusoup: { name: '豆腐湯', need: { tofu: 1, cabbage: 1 }, sell: 260, stam: 40 },
+  dougan: { name: '滷豆乾', need: { tofu: 1, soy: 1 }, sell: 450, stam: 45 },
+  mapo: { name: '麻婆豆腐', need: { tofu: 1, meat_pork: 1, chili: 1 }, sell: 460, stam: 60 }
 };
 /* 手工：成品代號 k_<key> */
 export const HANDCRAFTS: Record<string, { name: string; need: Record<string, number>; sell: number }> = {
@@ -133,6 +139,7 @@ export const MAT_CRAFTS: Record<string, { name: string; out: string; need: Recor
   cloth_cotton: { name: '萬能布料（棉）', out: 'cloth', need: { cotton: 2 } },
   cloth_wool: { name: '萬能布料（羊毛）', out: 'cloth', need: { wool: 1 } },
   soy: { name: '黃豆醬油', out: 'soy', need: { soybean: 2, salt: 1 } },   /* 12-19：灶台做，大阪燒、滷肉飯、照燒雞用 */
+  tofu: { name: '豆腐', out: 'tofu', need: { soybean: 2 } },   /* 12-19：灶台磨，豆腐湯、麻婆豆腐、滷豆乾用 */
   fert_tree: { name: '果樹肥', out: 'fert_tree', need: { grass: 5 } }   /* 施在果樹上，那一季不當季也每天結 */
 };
 /* 穿越者筆記：現代料理（跟懂行的人學）；成品代號 m_<key> */

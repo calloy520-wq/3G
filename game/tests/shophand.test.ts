@@ -1,10 +1,8 @@
-/* 12-19 她：店鋪請夥計用原料櫃自動做貨、店內研發菜單和產量；雞舍分欄加大 */
+/* 12-19 她：店鋪請夥計用原料櫃自動做貨、店內研發菜單和產量 */
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { buyLot, shopCap } from '../src/core/business';
 import { HAND_LV, fillPantry, handMorning, hireHand, learnMenu, menuFor, putPantry, takePantry, toggleMenu, upHand } from '../src/core/shophand';
-import { buyAnimal, kindCap, kindCount, homeCount, nestMax, releaseDuck } from '../src/core/animals';
-import { buildFacility } from '../src/core/idle';
 import { nextDay } from '../src/core/day';
 
 const shop = () => { const S = newGame('測試', 'player', 1); S.debt = 0; S.money = 1_000_000; buyLot(S, 'lotD'); return S; };
@@ -66,17 +64,4 @@ describe('店鋪夥計', () => {
     expect(S.bag.egg).toBe(2); expect(S.bag.rice).toBeUndefined(); expect(S.bag.cabbage).toBe(7);
   });
   it('舊店沒有夥計照常', () => { const S = shop(); expect(handMorning(S)).toEqual([]); });
-});
-
-describe('雞舍分欄', () => {
-  it('雞、鴨各自 8／12／16，雞窩跟著變大', () => {
-    const S = newGame('測試', 'player', 1); S.money = 10_000_000; Object.assign(S.bag, { wood: 999, stone: 999, ore_iron: 9 });
-    for (let i = 0; i < 12; i++) { buyAnimal(S, 'chicken'); buyAnimal(S, 'duck'); }
-    expect(kindCount(S, 'chicken')).toBe(8); expect(kindCount(S, 'duck')).toBe(8); expect(homeCount(S, 'coop')).toBe(16);
-    expect(buyAnimal(S, 'duck')).toMatch(/鴨欄最多 8/);
-    buildFacility(S, 'coop2'); buildFacility(S, 'coop3');
-    expect(kindCap(S, 'goose')).toBe(16); expect(nestMax(S)).toBe(36);
-    S.bag.duck_fat = 20; releaseDuck(S);
-    expect(kindCount(S, 'duck')).toBe(16); expect(S.bag.duck_fat).toBe(12);
-  });
 });

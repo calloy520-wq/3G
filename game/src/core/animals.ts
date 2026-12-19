@@ -1,6 +1,6 @@
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { ANIMALS, ANIMAL_SELL, BARN_CAP, COOP_CAP, CHICK_DAYS, FOOD_OF, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, SILK_CAP, HOME_NAME, KIND_BUILD, NEST_MAX, PEN_NAME, type AnimalKind } from '../data/nature';
+import { ANIMALS, ANIMAL_SELL, BARN_CAP, COOP_CAP, CHICK_DAYS, FOOD_OF, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, SILK_CAP, HOME_NAME, KIND_BUILD, PEN_NAME, type AnimalKind } from '../data/nature';
 export type PenId = 'coop' | 'barn' | 'silkroom';
 import { seasonOf } from './calendar';
 import { addItem } from './farm';
@@ -28,20 +28,20 @@ export const barnLv = (S: GameState) => (S.builds?.barn3 ? 3 : S.builds?.barn2 ?
 /* 雞舍等級（木匠鋪升級 coop2、coop3）與住得下幾隻；舊存檔沒蓋過就是 1 級 8 隻，跟以前一樣 */
 export const coopLv = (S: GameState) => (S.builds?.coop3 ? 3 : S.builds?.coop2 ? 2 : 1);
 export const coopCap = (S: GameState) => COOP_CAP[coopLv(S)];
-/* 雞窩最多放幾顆蛋：跟著雞舍擴建變大（12、16、20），不然 16 隻雞每天收也會少 4 顆 */
-/* 12-19 她「雞舍分類加大」：雞、鴨各自一欄住滿也放得下 → 雞窩 20／28／36 顆（只會比以前多） */
-export const nestMax = (S: GameState) => NEST_MAX + 2 * coopCap(S) - COOP_CAP[1];
+/* 雞窩最多放幾顆蛋：跟著雞舍擴建變大（22、34、50），不然雞鴨各 24 隻雞每天收也會少 4 顆 */
+/* 12-19 雞舍分類（雞、鴨各自算上限）→ 雞窩也加大：雞 24＋鴨 24 每天收不會少蛋（只增不減：12／16／20 → 22／34／50） */
+export const nestMax = (S: GameState) => 2 * coopCap(S) + 2;
 /* 蠶房等級（木匠鋪升級 silkroom2、silkroom3）與住得下幾隻；舊存檔沒升級就是 3 隻，跟以前一樣 */
 export const silkLv = (S: GameState) => (S.builds?.silkroom3 ? 3 : S.builds?.silkroom2 ? 2 : 1);
 export const silkCap = (S: GameState) => SILK_CAP[silkLv(S)];
 export const isBarnKind = (k: string) => k === 'cow' || k === 'sheep' || k === 'pig';
 /* 這種動物最多養幾隻、現在養幾隻：大穀倉每一欄分開算，其他看整間 */
 export const kindCap = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? BARN_CAP[barnLv(S)] : ANIMALS[k].home === 'coop' ? coopCap(S) : ANIMALS[k].home === 'silk' ? silkCap(S) : HOME_CAP[ANIMALS[k].home]);
-/* 12-19 她「雞舍也分類加大」：雞舍跟大穀倉一樣分欄，雞、鴨、鵝、兔、鴿各自 8／12／16 隻（孵蛋箱裡的蛋算雞） */
-export const isCoopKind = (k: string) => ANIMALS[k as AnimalKind]?.home === 'coop';
-export const kindCount = (S: GameState, k: AnimalKind) => (isBarnKind(k) || isCoopKind(k) ? S.animals.filter((a) => a.kind === k).length + (k === 'chicken' ? S.hatch.length : 0) : homeCount(S, ANIMALS[k].home));
+/* 12-19 她：「雞舍也分類加大」→ 雞舍跟大穀倉一樣每種分開算（雞、鴨、鵝、兔、鴿各自最多 10／16／24），孵蛋箱的蛋算雞 */
+export const coopKindCount = (S: GameState, k: string) => S.animals.filter((a) => a.kind === k).length + (k === 'chicken' ? S.hatch.length : 0);
+export const kindCount = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? S.animals.filter((a) => a.kind === k).length : ANIMALS[k].home === 'coop' ? coopKindCount(S, k) : homeCount(S, ANIMALS[k].home));
 /* 住哪：大穀倉的寫到哪一欄 */
-export const kindHome = (k: AnimalKind) => (isBarnKind(k) || isCoopKind(k) ? HOME_NAME[ANIMALS[k].home] + '的' + PEN_NAME[k] : HOME_NAME[ANIMALS[k].home]);
+export const kindHome = (k: AnimalKind) => (isBarnKind(k) ? HOME_NAME.barn + '的' + PEN_NAME[k] : HOME_NAME[ANIMALS[k].home]);
 let seq = 0;
 export function newAnimal(kind: AnimalKind, name: string, baby = 0): Animal {
   return { id: 'a' + Date.now().toString(36) + (seq++), kind, name, love: 10, fed: false, petted: false, ready: false, days: 0, baby };
@@ -53,7 +53,7 @@ export function buyAnimal(S: GameState, kind: AnimalKind): string | null {
   const d = ANIMALS[kind];
   const need = KIND_BUILD[kind];
   if (need && !S.builds?.[need]) return '要先到桃源鎮公輸木匠鋪蓋' + (PEN_NAME[kind] || HOME_NAME[d.home]);
-  if (kindCount(S, kind) >= kindCap(S, kind)) return '住不下了（' + (PEN_NAME[kind] || HOME_NAME[d.home]) + '最多 ' + kindCap(S, kind) + (isBarnKind(kind) && barnLv(S) < 3 ? '，可以到公輸木匠鋪擴建大穀倉' : d.home === 'coop' && coopLv(S) < 3 ? '，可以到公輸木匠鋪擴建雞舍' : '') + '）';
+  if (kindCount(S, kind) >= kindCap(S, kind)) return '住不下了（' + (PEN_NAME[kind] || HOME_NAME[d.home]) + (d.home === 'coop' ? '的' + d.name : '') + '最多 ' + kindCap(S, kind) + (isBarnKind(kind) && barnLv(S) < 3 ? '，可以到公輸木匠鋪擴建大穀倉' : d.home === 'coop' && coopLv(S) < 3 ? '，可以到公輸木匠鋪擴建雞舍' : '') + '）';
   const price = off(S, 'ranch', d.price);
   if (S.money < price) return '錢不夠';
   S.money -= price; const a = newAnimal(kind, nextName(S, kind)); if (kind === 'bee') a.bag = true; S.animals.push(a);
@@ -72,12 +72,12 @@ export const isGift = (a: { id: string }) => a.id === 'a_hen1';
 /* 釣到的胖鴨放進雞舍養：背簍裡的一次全放（雞舍放得下的話），回傳要顯示的話（試玩 12-17：一次只放一隻，背簍還有鴨，像沒放進去） */
 export function releaseDuck(S: GameState): string {
   const have = S.bag.duck_fat || 0; if (!have) return '背簍裡沒有胖鴨';
-  const room = kindCap(S, 'duck') - kindCount(S, 'duck');
-  if (room <= 0) return '鴨欄滿了（' + kindCap(S, 'duck') + ' 隻），胖鴨還在背簍裡';
+  const room = coopCap(S) - coopKindCount(S, 'duck');
+  if (room <= 0) return '雞舍的鴨住滿了（' + coopCap(S) + ' 隻），胖鴨還在背簍裡';
   const n = Math.min(have, room);
   addItem(S, 'duck_fat', -n);
   for (let i = 0; i < n; i++) S.animals.push(newAnimal('duck', '胖鴨' + (S.animals.filter((a) => a.kind === 'duck').length + 1)));
-  return n + ' 隻胖鴨住進雞舍了！' + (have > n ? '鴨欄滿了，背簍還剩 ' + (have - n) + ' 隻' : '');
+  return n + ' 隻胖鴨住進雞舍了！' + (have > n ? '鴨住滿了，背簍還剩 ' + (have - n) + ' 隻' : '');
 }
 /* 放養的胖鴨收回背簍（她 12-17：放到農場就不在背簍，收回背簍才能拿去賣或送人）；釣來的鴨名字都叫「胖鴨N」 */
 export const fatDucks = (S: GameState) => S.animals.filter((a) => a.kind === 'duck' && a.name.startsWith('胖鴨'));
@@ -149,7 +149,7 @@ export function hatchEgg(S: GameState): string | null {
   if (adultHens(S) < 2) return '至少要兩隻大雞才孵得出小雞';
   if (!((S.bag.egg || 0) > 0)) return '背簍裡沒有雞蛋';
   if (S.hatch.length >= HATCH_SLOTS) return '孵蛋箱滿了（一次 ' + HATCH_SLOTS + ' 顆）';
-  if (kindCount(S, 'chicken') >= kindCap(S, 'chicken')) return '雞欄住滿了（' + kindCap(S, 'chicken') + ' 隻）';
+  if (coopKindCount(S, 'chicken') >= coopCap(S)) return '雞舍的雞住滿了（' + coopCap(S) + ' 隻）';
   addItem(S, 'egg', -1); S.hatch.push(HATCH_DAYS); return null;
 }
 /* 牧歌商行賣草料、桑葉 */

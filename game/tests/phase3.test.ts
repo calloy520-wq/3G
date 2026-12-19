@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { SAVE_VERSION, newGame, migrate } from '../src/core/state';
 import { nextDay } from '../src/core/day';
-import { buyAnimal, feedHome, hatchEgg, takeEggs, touchAnimal, homeCount, kindCount, releaseDuck, takeDucks } from '../src/core/animals';
+import { buyAnimal, feedHome, hatchEgg, takeEggs, touchAnimal, homeCount, coopKindCount, releaseDuck, takeDucks } from '../src/core/animals';
 import { cook, eat, orderHouse, orderTool, pickFish, smithOpen, smithTurnIn, landFish } from '../src/core/craft';
 import { clearDebris, maxEnergy } from '../src/core/farm';
 import { doGather, mineVein, pickHerb, saltPan, wildDay } from '../src/core/wild';
@@ -116,7 +116,7 @@ describe('第三段：牧場', () => {
     const cow = S.animals[0]; expect(cow.ready).toBe(true);
     expect(touchAnimal(S, cow)).toContain('牛奶'); expect(S.bag.milk).toBe(1);
   });
-  it('雞舍住滿就不能再買', () => { const S = G(); for (let i = 0; i < 8; i++) buyAnimal(S, 'chicken'); expect(buyAnimal(S, 'chicken')).toContain('住不下'); });
+  it('雞舍住滿就不能再買', () => { const S = G(); for (let i = 0; i < 10; i++) buyAnimal(S, 'chicken'); expect(buyAnimal(S, 'chicken')).toContain('住不下'); });
 });
 
 describe('第三段：野外、釣魚、灶台、賣東西', () => {
@@ -186,8 +186,8 @@ describe('胖鴨', () => {
     expect(releaseDuck(S)).toContain('3 隻胖鴨');
     expect(S.bag.duck_fat).toBeUndefined(); expect(homeCount(S, 'coop')).toBe(before + 3);
     S.bag.duck_fat = 10; const r = releaseDuck(S);
-    expect(r).toContain('背簍還剩'); expect(kindCount(S, 'duck')).toBe(8); expect(S.bag.duck_fat).toBe(10 - (8 - 3));   /* 12-19 雞舍分欄：鴨欄自己 8 隻 */
-    expect(releaseDuck(S)).toContain('鴨欄滿了');
+    expect(r).toContain('背簍還剩'); expect(coopKindCount(S, 'duck')).toBe(10); expect(S.bag.duck_fat).toBe(3);   /* 12-19 雞舍分類：鴨自己算上限 */
+    expect(releaseDuck(S)).toContain('鴨住滿了');
     const left = S.bag.duck_fat; expect(takeDucks(S)).toContain('收回背簍'); expect(S.bag.duck_fat).toBe(13);
     expect(S.animals.some((a) => a.name.startsWith('胖鴨'))).toBe(false); expect(left).toBeGreaterThan(0);
   });

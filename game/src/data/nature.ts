@@ -150,11 +150,10 @@ export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hiv
    牛欄本來就有；羊欄、豬欄到木匠鋪蓋（設施代號沿用舊的 fold、sty，舊存檔蓋好的直接算開好）；
    大穀倉升級 barn2、barn3：每一欄 4→6→8 隻 */
 export const BARN_KINDS = ['cow', 'sheep', 'pig'] as const;
-export const COOP_KINDS = ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as const;
-export const PEN_NAME: Record<string, string> = { cow: '牛欄', sheep: '羊欄', pig: '豬欄', chicken: '雞欄', duck: '鴨欄', goose: '鵝欄', rabbit: '兔欄', pigeon: '鴿籠' };
+export const PEN_NAME: Record<string, string> = { cow: '牛欄', sheep: '羊欄', pig: '豬欄' };
 export const BARN_CAP = [0, 4, 6, 8];
-/* 雞舍升級（12-17 她要）：木匠鋪蓋 coop2、coop3，12-19 改成分欄：雞、鴨、鵝、兔、鴿各自 8→12→16 隻，屋裡也跟著變大 */
-export const COOP_CAP = [0, 8, 12, 16];
+/* 雞舍升級（12-17 她要）：木匠鋪蓋 coop2、coop3，雞鴨鵝兔鴿各自算（12-19 起每種 10→16→24 隻），屋裡也跟著變大 */
+export const COOP_CAP = [0, 10, 16, 24];   /* 12-19 加了鵝兔鴿：從雞鴨共用 8／12／16 改成每種各自這麼多 */
 /* 蠶房升級（12-19 她：「蠶太少了，要可以增加」）：木匠鋪蓋 silkroom2、silkroom3，3→6→10 箱 */
 export const SILK_CAP = [0, 3, 6, 10];
 /* 要先到木匠鋪蓋才能養的：羊欄、豬欄、蠶房 */
@@ -241,21 +240,21 @@ export const HOUSES: Record<number, HouseDef> = {
   '5': { name: '花園小宅', w: 7, h: 4, door: 5, wood: 80, stone: 120, money: 100000, ore: 'ore_jade', oreN: 3, desc: '加了小圓塔和玻璃花房，桃源鎮最漂亮的房子。體力上限再 +10、聲望 +10、人口 +50。' }
 };
 export const SPRING_COST: Record<number, { stone: number; wood: number; pick: number; bag?: Record<string, number> }> = { '1': { stone: 15, wood: 5, pick: 1 }, '2': { stone: 30, wood: 20, pick: 1 }, '3': { stone: 80, wood: 40, pick: 2, bag: { clay: 20, bamboo: 20 } } };
-export interface DecorDef { name: string; price: number; ic: string; where: string; place: 'in' | 'out' | 'any'; elegance: number; flat?: boolean; }
+export interface DecorDef { name: string; price: number; ic: string; where: string; place: 'in' | 'out' | 'any'; elegance: number; flat?: boolean; sc?: number; }  /* sc：畫在地圖上的寬（格），沒寫＝平的 1.05、立的 1.3 */
 export const DECOR: Record<string, DecorDef> = {
-  bonsai: { name: '松樹盆栽', price: 300, ic: '🪴', where: 'seed', place: 'any', elegance: 2 },
-  vase: { name: '青花梅瓶', price: 600, ic: '🏺', where: 'carpenter', place: 'in', elegance: 3 },
-  screen: { name: '山水屏風', price: 1200, ic: '🖼', where: 'carpenter', place: 'in', elegance: 5 },
-  shelf: { name: '竹簡書架', price: 900, ic: '📚', where: 'carpenter', place: 'in', elegance: 4 },
-  guqin: { name: '古琴', price: 2500, ic: '🎵', where: 'carpenter', place: 'in', elegance: 8 },
-  lamp: { name: '紙燈籠', price: 400, ic: '🏮', where: 'carpenter', place: 'any', elegance: 2 },
-  incense: { name: '青銅香爐', price: 1500, ic: '🏺', where: 'carpenter', place: 'in', elegance: 6 },
-  rug: { name: '團花地毯', price: 800, ic: '🧶', where: 'carpenter', place: 'in', elegance: 3, flat: true },
-  stonelamp: { name: '石燈籠', price: 700, ic: '🏮', where: 'carpenter', place: 'out', elegance: 3 },
+  bonsai: { name: '松樹盆栽', price: 300, ic: '🪴', where: 'seed', place: 'any', elegance: 2, sc: 1.1 },
+  vase: { name: '青花梅瓶', price: 600, ic: '🏺', where: 'carpenter', place: 'in', elegance: 3, sc: 1.0 },
+  screen: { name: '山水屏風', price: 1200, ic: '🖼', where: 'carpenter', place: 'in', elegance: 5, sc: 1.5 },
+  shelf: { name: '竹簡書架', price: 900, ic: '📚', where: 'carpenter', place: 'in', elegance: 4, sc: 1.25 },
+  guqin: { name: '古琴', price: 2500, ic: '🎵', where: 'carpenter', place: 'in', elegance: 8, sc: 1.4 },
+  lamp: { name: '紙燈籠', price: 400, ic: '🏮', where: 'carpenter', place: 'any', elegance: 2, sc: 0.75 },
+  incense: { name: '青銅香爐', price: 1500, ic: '🏺', where: 'carpenter', place: 'in', elegance: 6, sc: 1.05 },
+  rug: { name: '團花地毯', price: 800, ic: '🧶', where: 'carpenter', place: 'in', elegance: 3, flat: true, sc: 1.3 },
+  stonelamp: { name: '石燈籠', price: 700, ic: '🏮', where: 'carpenter', place: 'out', elegance: 3, sc: 1.1 },
   peach: { name: '桃花樹', price: 1000, ic: '🌸', where: 'seed', place: 'out', elegance: 5 },
-  pond: { name: '錦鯉池', price: 3000, ic: '🐟', where: 'carpenter', place: 'out', elegance: 8, flat: true },
-  swing: { name: '庭院鞦韆', price: 1800, ic: '🪵', where: 'carpenter', place: 'out', elegance: 6 },
-  bench: { name: '石桌石凳', price: 1200, ic: '🍵', where: 'carpenter', place: 'out', elegance: 4 },
+  pond: { name: '錦鯉池', price: 3000, ic: '🐟', where: 'carpenter', place: 'out', elegance: 8, flat: true, sc: 1.3 },
+  swing: { name: '庭院鞦韆', price: 1800, ic: '🪵', where: 'carpenter', place: 'out', elegance: 6, sc: 1.4 },
+  bench: { name: '石桌石凳', price: 1200, ic: '🍵', where: 'carpenter', place: 'out', elegance: 4, sc: 1.35 },
   /* 蜂箱（12-18 她要變擺設、自己擺、沒有上限）：在牧歌商行買蜜蜂，擺在農場哪裡都行，擺好才會釀蜜；不在店裡的擺設清單賣 */
   beehive: { name: '蜂箱', price: 0, ic: '🐝', where: '', place: 'out', elegance: 0 },
   /* 12-19 四季標本全部集齊的獎品（不在店裡賣） */

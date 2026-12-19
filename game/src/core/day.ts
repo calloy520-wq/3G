@@ -1,6 +1,6 @@
 import { orchardMorning } from './orchard';
 import { DAY_START, SEASONS, seasonOf, weatherOf } from './calendar';
-import { animalsMorning, kindCap, kindCount } from './animals';
+import { animalsMorning, coopCap, coopKindCount } from './animals';
 import { craftMorning } from './craft';
 import { fieldMorning, maxEnergy } from './farm';
 import { shopsMorning } from './business';
@@ -29,7 +29,7 @@ function gifts(S: GameState): string[] {
   if (S.day >= 4 && !S.story.giftRod) { S.story.giftRod = 1; if (!S.tools.rod || !S.tools.net) out.push('🎣 林翠微送妳釣竿和捕蟲網：在河邊點水面釣魚，看到蟲點一下就能抓。'); S.tools.rod ||= 1; S.tools.net ||= 1; }
   if (S.day >= 7 && !S.story.giftHen) {
     S.story.giftHen = 1;
-    if (kindCount(S, 'chicken') < kindCap(S, 'chicken')) { S.animals.push({ id: 'a_hen1', kind: 'chicken', name: '小花', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); out.push('🐔 牧歌商行的秦牧歌送來一隻母雞「小花」，住進雞舍了。到雞舍的飼料槽放草料，牠每天會下蛋。'); }
+    if (coopKindCount(S, 'chicken') < coopCap(S)) { S.animals.push({ id: 'a_hen1', kind: 'chicken', name: '小花', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); out.push('🐔 牧歌商行的秦牧歌送來一隻母雞「小花」，住進雞舍了。到雞舍的飼料槽放草料，牠每天會下蛋。'); }
   }
   return out;
 }
