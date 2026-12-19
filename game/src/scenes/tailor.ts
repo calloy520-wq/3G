@@ -156,14 +156,27 @@ export function tailor(g: Host) {
     return h('div', { class: 'merow' }, h('label', {}, k), inp, ...(chips.length ? [h('div', { class: 'mechips' }, ...chips)] : []));
   });
   if (!S.me?.fields && S.me?.text) ins['補充'].value = S.me.text.slice(0, 50);
-  const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...rows,
+  /* 顏色色塊（她 12-19：玩家不會打很細，Q 版才會每張顏色不同）：預設「隨便」＝畫師挑一次、立繪和 Q 版都用同一份；點了色塊就照那個顏色 */
+  const pick: Record<string, string> = {};
+  const colorRows = COLOR_PARTS.map(([k]) => {
+    pick[k] = COLORS.some(([n]) => n === old[k]) ? old[k] : '';
+    const btns: HTMLElement[] = [];
+    const mark = () => btns.forEach((b) => b.classList.toggle('on', (b.dataset.c || '') === pick[k]));
+    btns.push(h('button', { class: 'mechip mecany', 'data-c': '' }, '隨便'));
+    for (const [n, hex] of COLORS) btns.push(h('button', { class: 'medot', 'data-c': n, title: n, 'aria-label': n, style: 'background:' + hex }));
+    btns.forEach((b) => { b.onclick = () => { pick[k] = b.dataset.c || ''; mark(); }; });
+    mark();
+    return h('div', { class: 'merow mecolor' }, h('label', {}, k), h('div', { class: 'mechips' }, ...btns));
+  });
+  const body = h('div', {}, h('p', {}, '每一格寫一點，或點下面的選項；空著的格子畫師會自己搭。先畫立繪，滿意了再畫 9 個 Q 版動作（Q 版只照外觀、衣服、配件，一律穿著衣服）。'), ...colorRows, ...rows,
     h('p', { class: 'pr' }, free ? '第一次免費。' : '換上時用 1 匹萬能布料（手上 ' + cloth + ' 匹）；重畫不扣。'),
     h('p', { class: 'pr' }, '立繪可以畫得性感，但不露點，會用頭髮、布料、蒸氣之類自然遮住；Q 版一律穿衣服。不畫未成年、幼態、真人或強迫的內容。畫師休息時畫不了，可以先用內建的樣子，之後到衣櫃的裁縫台再設計。'));
   sheet('🧵 裁縫台・自己設計', body, [
     { text: '請畫師畫立繪', cls: 'main', onClick: () => {
       const fields: Record<string, string> = {}; for (const [k] of FIELDS) { const v = ins[k].value.trim(); if (v) fields[k] = v; }
+      for (const [k] of COLOR_PARTS) if (pick[k]) fields[k] = pick[k];
       if (!Object.keys(fields).length) { toast('至少寫一格，或點一個選項'); return false; }
-      const text = FIELDS.map(([k]) => k + '：' + (fields[k] || '')).join('；');
+      const text = colorText(FIELDS.map(([k]) => k), fields);
       if (!free && cloth < 1) { toast('要 1 匹萬能布料（棉花或羊毛合成）'); return false; }
       run(async () => {
         const note = waiting('🧵 畫立繪中', '送去給畫師了…');
@@ -174,6 +187,17 @@ export function tailor(g: Host) {
       return true;
     } },
     { text: '關閉', cls: 'ghost' }]);
+}
+
+/* 色塊：名字直接用中文顏色（伺服器照格子檢查有沒有照用），色票只是給人看的 */
+const COLORS: [string, string][] = [['黑色', '#2b2b2b'], ['白色', '#ffffff'], ['銀色', '#c9ccd3'], ['棕色', '#7a4b2a'], ['金色', '#e3b23c'], ['紅色', '#d0342c'], ['粉色', '#f4a3c0'], ['橙色', '#f08a24'], ['綠色', '#3f9a4c'], ['藍色', '#3a6fd1'], ['紫色', '#8a55c4']];
+/* [格子, 加進哪一格, 說法] */
+const COLOR_PARTS: [string, string, string][] = [['髮色', '外觀', '頭髮'], ['眼睛顏色', '外觀', '眼睛'], ['上衣顏色', '衣服', '上衣'], ['下身顏色', '衣服', '裙子或褲子']];
+/* 送給畫師的描述：點的顏色接到「外觀」「衣服」那格後面 */
+export function colorText(keys: string[], fields: Record<string, string>): string {
+  const add: Record<string, string[]> = {};
+  for (const [k, to, what] of COLOR_PARTS) if (fields[k]) (add[to] = add[to] || []).push(fields[k] + what);
+  return keys.map((k) => k + '：' + [fields[k] || '', ...(add[k] || [])].filter(Boolean).join('、')).join('；');
 }
 
 async function heroStep(w: Work, r: { ok: boolean }, note: (t: string) => void) {
