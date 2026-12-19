@@ -52,6 +52,12 @@ describe('夏日海邊小屋', () => {
     for (const k of ['soybean', 'ice', 'soy', ...['honeyice', 'berryice', 'peachice', 'icecream', 'douhua', 'soymilk', 'okonomi', 'luroufan', 'teriyaki'].map((x) => 'h_' + x)]) { expect(GOODS[k], k).toBeTruthy(); expect(ICONS.has(k), k).toBe(true); }
     expect(HOME_DISHES.okonomi.need.soy).toBe(1);
   });
+  it('黃豆後續：灶台磨豆腐，豆腐料理和熱豆漿四季都能做', () => {
+    const S = ready(); S.bag.soybean = 6; expect(makeMat(S, 'tofu', true)).toBe(3); expect(S.bag.tofu).toBe(3);
+    S.bag.meat_pork = 1; S.bag.chili = 1; expect(cook(S, 'mapo', 1)).toBe(1); expect(S.bag.h_mapo).toBe(1);
+    for (const k of ['tofu', ...['hotsoy', 'friedtofu', 'tofusoup', 'dougan', 'mapo'].map((x) => 'h_' + x)]) { expect(GOODS[k], k).toBeTruthy(); expect(ICONS.has(k), k).toBe(true); }
+    for (const k of ['hotsoy', 'friedtofu', 'tofusoup', 'dougan', 'mapo']) expect(HOME_DISHES[k].need.ice, k).toBeUndefined();
+  });
   it('小屋擋路、不跟採集點重疊；有上門引導', () => {
     const M = buildBeach();
     for (let x = HUT.x; x < HUT.x + HUT.w; x++) for (const y of [HUT.y - 1, HUT.y]) { expect(inHut(x, y)).toBe(true); expect(M.tiles[y * M.w + x]).toBe('a'); expect(M.spots?.[y * M.w + x]).toBeUndefined(); }
