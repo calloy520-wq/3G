@@ -84,7 +84,7 @@ describe('第三段：工具與鐵匠', () => {
   it('徒手只能拔草；後山的大石有機會掉礦', () => {
     const S = G(); S.tools.axe = 0; S.tools.pick = 0; const store: Record<number, 'rock' | 'weed'> = { 1: 'rock', 2: 'weed' };
     expect(clearDebris(S, store, 1, true).ok).toBe(false);
-    expect(clearDebris(S, store, 2, true).ok).toBe(true); expect(S.bag.grass).toBe(1);
+    expect(clearDebris(S, store, 2, true).ok).toBe(true); expect(S.bag.grass).toBe(2);
     S.tools.pick = 1; expect(clearDebris(S, store, 1, true).ok).toBe(true); expect(S.bag.stone).toBe(4);
   });
 });

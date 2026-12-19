@@ -8,7 +8,7 @@ import { ANIMALS, BARN_KINDS, GATHER, KIND_BUILD, PEN_NAME, TOOL_TIER } from './
 import { DAY_END, WEATHER_TEXT, clockText, dateText, moneyText, seasonOf, weatherOf, yearOf } from './core/calendar';
 import { actOn, canMax, canPlantNow, clearDebris, isRipe, maxEnergy, seedChoices, soakField, toolLv } from './core/farm';
 import { nextDay } from './core/day';
-import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
+import { animalSound, barnLv, coopLv, silkLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
 import { doGather, gatherLeft, hasSaltPan, lowTide, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
@@ -136,7 +136,7 @@ export class Game implements SideHost {
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
   buildMaps(): Record<string, MapData> {
-    return { farm: buildFarm(this.S.houseLv, this.S.builds, this.S.spring || 0), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(coopLv(this.S)), barn: buildBarn(barnLv(this.S)), silkroom: buildPen('silkroom'), greenhouse: buildGreenhouse(greenLvOf(this.S.builds)), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
+    return { farm: buildFarm(this.S.houseLv, this.S.builds, this.S.spring || 0), village: buildVillage(), hill: buildHill(), beach: buildBeach(), house: buildHouse(this.S.houseLv, this.S.furn), coop: buildCoop(coopLv(this.S)), barn: buildBarn(barnLv(this.S)), silkroom: buildPen(silkLv(this.S)), greenhouse: buildGreenhouse(greenLvOf(this.S.builds)), mine: buildMine(this.S.mine?.floor || 1, this.S.mine?.day || this.S.day) };
   }
   rebuild() { this.maps = this.buildMaps(); }
 
@@ -953,6 +953,7 @@ export class Game implements SideHost {
     }
     if (M.id === 'barn') SC.pens = BARN_KINDS.map((k) => ({ ...M.pens![k], label: PEN_NAME[k] + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '（還沒蓋）' : ''), off: !!KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] }));
     if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => hasFeed(S, a) && !ANIMALS[a.kind].nofeed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length; SC.pens = COOP_KINDS.map((k) => ({ ...M.pens![k], label: ANIMALS[k].name })); } }
+    if (M.id === 'silkroom' && M.slots) SC.trays = M.slots.slice(S.animals.filter((a) => a.kind === 'silkworm' && !a.bag).length);
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'farm' && S.builds.orchard) SC.dirt = TREE_SPOTS.map(([x, y]) => y * M.w + x).filter((k) => !treeAt(S, k));
     if (M.id === 'greenhouse') { SC.pots = {}; for (let k = 0; k < M.tiles.length; k++) { if (M.tiles[k] !== 'v') continue; const b = bloomAt(S, potIndex(M, k)); SC.pots[k] = b ? { ic: FLOWERS[b.k].ic, k: b.k, ripe: bloomRipe(b), stage: Math.min(1, b.d / FLOWERS[b.k].days) } : null; } }

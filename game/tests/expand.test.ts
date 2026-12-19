@@ -20,7 +20,7 @@ describe('農場擴建（12-17）', () => {
     for (let y = FIELD2.y0; y <= FIELD2.y1; y++) for (let x = FIELD2.x0; x <= FIELD2.x1; x++) if (isField(x, y)) expect(findPath(M.w, M.h, ok, START.x, START.y, goal(x, y)), x + ',' + y).not.toBeNull();
     expect(findPath(M.w, M.h, ok, START.x, START.y, goal(FW - 1, 21))).not.toBeNull();
     expect(findPath(M.w, M.h, ok, START.x, START.y, goal(49, 14))).not.toBeNull();   /* 東牧區裡面 */
-    for (const E of EAST_BLD) { const w = M.warps[idx(E.B.door.x, E.B.door.y)]; expect(w?.to).toBe(E.id); const P = buildPen(E.id); expect(ok(w.x, w.y) || walk(P)(P.entry!.x, P.entry!.y)).toBe(true); }
+    for (const E of EAST_BLD) { const w = M.warps[idx(E.B.door.x, E.B.door.y)]; expect(w?.to).toBe(E.id); const P = buildPen(); expect(ok(w.x, w.y) || walk(P)(P.entry!.x, P.entry!.y)).toBe(true); }
     const H = buildHill(); for (const w of Object.values(H.warps)) if (w.to === 'farm') expect(ok(w.x, w.y)).toBe(true);
   });
   it('還沒蓋：沒有門、南田是荒地', () => {

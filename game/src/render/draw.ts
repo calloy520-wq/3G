@@ -300,7 +300,7 @@ export interface Scene {
   folk?: Folk[];                                               /* 沒有臉的路人街坊（scenes/folk.ts），不能互動 */
   bobber?: { x: number; y: number; bite: boolean } | null;
   bldEggs?: Record<string, number>;                            /* 農場上雞舍頂冒「🥚N」 */
-  trough?: boolean; nest?: number; hatching?: number; plaster?: boolean; bed?: number;
+  trough?: boolean; trays?: [number, number][]; nest?: number; hatching?: number; plaster?: boolean; bed?: number;
   pens?: { x0: number; x1: number; label: string; off?: boolean }[];  /* 大穀倉牆上的「牛欄／羊欄／豬欄」牌子 */
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
@@ -372,6 +372,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   }
   for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
   for (const P of people) if (!P.hide) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
+  for (const [tx, ty] of SC.trays || []) tall.push({ y: ty, draw: () => emptyTray(ctx, tx, ty) });
   for (const a of SC.animals || []) tall.push({ y: a.y, draw: () => drawAnimal(ctx, a, now) });
   for (const f of SC.folk || []) if (f.x >= x0 - 1 && f.x <= x1 + 1 && f.y >= y0 - 1 && f.y <= y1 + 2) tall.push({ y: f.y, draw: () => drawFolk(ctx, f, now) });
   for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
@@ -545,6 +546,16 @@ function eggSign(ctx: Ctx, x: number, y: number, n: number, t: number) {
 function bubble(ctx: Ctx, x: number, y: number, s: string) {
   ctx.fillStyle = 'rgba(255,252,242,.95)'; ctx.beginPath(); ctx.ellipse(x, y - 12, 15, 13, 0, 0, 7); ctx.fill();
   ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s, x, y - 6); ctx.textAlign = 'left';
+}
+/* 蠶房空的蠶箱（竹編圓匾，還沒放蠶）：擴建後就看得到多出來的位置 */
+function emptyTray(ctx: Ctx, x: number, y: number) {
+  const bx = x * TS + TS / 2, by = y * TS + TS - 10;
+  ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(bx, by + 4, 19, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c99a5a'; ctx.strokeStyle = '#8a6236'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(bx, by - 4, 19, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e0c08a'; ctx.beginPath(); ctx.ellipse(bx, by - 5, 14, 6.5, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(138,98,54,.45)'; ctx.lineWidth = 1;
+  for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(bx + i * 5, by - 10); ctx.lineTo(bx + i * 5, by); ctx.stroke(); }
 }
 function drawAnimal(ctx: Ctx, a: AnimalSprite, now: number) {
   const im = img('animal/' + a.kind + '.webp'), bx = a.x * TS + TS / 2, by = a.y * TS + TS - 4, sz = a.size;
