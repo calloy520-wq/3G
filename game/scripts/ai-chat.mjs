@@ -35,7 +35,9 @@ const S2T = { 么: '麼', 这: '這', 说: '說', 们: '們', 个: '個', 来: '
 const trad = (t) => t.replace(/./gu, (ch) => S2T[ch] || ch);
 const cut = (t, n) => String(t || '').replace(/\s+/g, ' ').slice(0, n);
 const price = (u) => Math.round(((u.prompt_tokens || 0) * PRICE[0] / 1e6 + (u.completion_tokens || 0) * PRICE[1] / 1e6) * 100) / 100;
-const clean = (r) => trad(String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim());
+/* 模型偶爾混進韓文字、日文假名（例：「땔頭」），直接拿掉 */
+const noForeign = (t) => t.replace(/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u3040-\u309F\u30A0-\u30FA\u30FC-\u30FF]/gu, '');
+const clean = (r) => noForeign(trad(String(r?.response ?? r?.choices?.[0]?.message?.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, ''))).trim();
 
 export async function aiChat(req, env) {
   const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
