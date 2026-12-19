@@ -187,3 +187,13 @@ describe('第四段：地圖、圖、存檔', () => {
     expect(unstockItem(S, 'lotA', 'm_pickle', 9)).toBe(3); expect(S.shops.lotA.stock.m_pickle).toBeUndefined();
   });
 });
+
+describe('強身散上限當場生效（12-19 她回報吃了上限沒變）', () => {
+  it('吃一包，S.maxEnergy 馬上 +10，不用等睡覺', () => {
+    const S = G(); S.money = 1e7;
+    const before = S.maxEnergy;
+    expect(clinic(S, 'vigor')).toContain('上限 +10');
+    expect(S.maxEnergy).toBe(before + 10);
+    expect(S.maxEnergy).toBe(maxEnergy(S));
+  });
+});
