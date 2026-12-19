@@ -9,7 +9,7 @@ export const CROPS = {
   cucumber: { name: '胡瓜', seed: 25, sell: 60, days: 4, seasons: [1] },
   eggplant: { name: '茄子', seed: 35, sell: 90, days: 5, seasons: [1] },
   corn: { name: '玉米', seed: 30, sell: 75, days: 5, seasons: [1] },
-  cotton: { name: '棉花', seed: 35, sell: 95, days: 6, seasons: [1] },
+  cotton: { name: '棉花', seed: 35, sell: 95, days: 6, seasons: [1, 2] },
   chili: { name: '辣椒', seed: 30, sell: 70, days: 5, seasons: [1] },
   rice: { name: '稻米', seed: 15, sell: 70, days: 6, seasons: [2] },
   taro: { name: '芋頭', seed: 35, sell: 95, days: 5, seasons: [2] },

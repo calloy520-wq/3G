@@ -33,6 +33,18 @@ describe('雞舍、大穀倉升級', () => {
     buildFacility(S, 'barn2'); expect(kindCap(S, 'cow')).toBe(6);
     buildFacility(S, 'barn3'); expect(kindCap(S, 'pig')).toBe(8);
   });
+  it('蠶房 3→6→10（12-19 她：蠶太少了），要先蓋蠶房', () => {
+    const S = fresh();
+    expect(buildFacility(S, 'silkroom2')).toMatch(/先蓋好/);
+    buildFacility(S, 'silkroom'); expect(kindCap(S, 'silkworm')).toBe(3);
+    for (let i = 0; i < 5; i++) buyAnimal(S, 'silkworm');
+    expect(homeCount(S, 'silk')).toBe(3);
+    expect(buildFacility(S, 'silkroom3')).toMatch(/先蓋好/);
+    expect(buildFacility(S, 'silkroom2')).toBeNull(); expect(kindCap(S, 'silkworm')).toBe(6);
+    expect(buildFacility(S, 'silkroom3')).toBeNull(); expect(kindCap(S, 'silkworm')).toBe(10);
+    for (let i = 0; i < 12; i++) buyAnimal(S, 'silkworm');
+    expect(homeCount(S, 'silk')).toBe(10);
+  });
 });
 
 describe('自動飼料槽、收集箱', () => {

@@ -1,6 +1,6 @@
 import { off } from './town';
 import { GOODS } from '../data/goods';
-import { ANIMALS, ANIMAL_SELL, BARN_CAP, COOP_CAP, CHICK_DAYS, FOOD_OF, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, HOME_NAME, KIND_BUILD, NEST_MAX, PEN_NAME, type AnimalKind } from '../data/nature';
+import { ANIMALS, ANIMAL_SELL, BARN_CAP, COOP_CAP, CHICK_DAYS, FOOD_OF, HATCH_DAYS, HATCH_SLOTS, HOME_CAP, SILK_CAP, HOME_NAME, KIND_BUILD, NEST_MAX, PEN_NAME, type AnimalKind } from '../data/nature';
 export type PenId = 'coop' | 'barn' | 'silkroom';
 import { seasonOf } from './calendar';
 import { addItem } from './farm';
@@ -30,9 +30,12 @@ export const coopLv = (S: GameState) => (S.builds?.coop3 ? 3 : S.builds?.coop2 ?
 export const coopCap = (S: GameState) => COOP_CAP[coopLv(S)];
 /* 雞窩最多放幾顆蛋：跟著雞舍擴建變大（12、16、20），不然 16 隻雞每天收也會少 4 顆 */
 export const nestMax = (S: GameState) => NEST_MAX + coopCap(S) - COOP_CAP[1];
+/* 蠶房等級（木匠鋪升級 silkroom2、silkroom3）與住得下幾隻；舊存檔沒升級就是 3 隻，跟以前一樣 */
+export const silkLv = (S: GameState) => (S.builds?.silkroom3 ? 3 : S.builds?.silkroom2 ? 2 : 1);
+export const silkCap = (S: GameState) => SILK_CAP[silkLv(S)];
 export const isBarnKind = (k: string) => k === 'cow' || k === 'sheep' || k === 'pig';
 /* 這種動物最多養幾隻、現在養幾隻：大穀倉每一欄分開算，其他看整間 */
-export const kindCap = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? BARN_CAP[barnLv(S)] : ANIMALS[k].home === 'coop' ? coopCap(S) : HOME_CAP[ANIMALS[k].home]);
+export const kindCap = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? BARN_CAP[barnLv(S)] : ANIMALS[k].home === 'coop' ? coopCap(S) : ANIMALS[k].home === 'silk' ? silkCap(S) : HOME_CAP[ANIMALS[k].home]);
 export const kindCount = (S: GameState, k: AnimalKind) => (isBarnKind(k) ? S.animals.filter((a) => a.kind === k).length : homeCount(S, ANIMALS[k].home));
 /* 住哪：大穀倉的寫到哪一欄 */
 export const kindHome = (k: AnimalKind) => (isBarnKind(k) ? HOME_NAME.barn + '的' + PEN_NAME[k] : HOME_NAME[ANIMALS[k].home]);

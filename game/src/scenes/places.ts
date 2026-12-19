@@ -6,10 +6,10 @@ import { built, buildFacility, canShip, collectTake, FACILITIES, LEAF_MAX, leafP
 import { CROPS } from '../data/crops';
 import { GOODS } from '../data/goods';
 import { itemEmoji, itemIcon, itemName } from '../data/items';
-import { ANIMALS, BARN_KINDS, HOME_CAP, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
+import { ANIMALS, BARN_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
+import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -172,7 +172,7 @@ export function ranchShop(g: Host) {
   const S = g.S;
   live('🐄 牧歌商行', (body, redraw) => {
     const pens = BARN_KINDS.map((k) => PEN_NAME[k] + ' ' + (KIND_BUILD[k] && !S.builds[KIND_BUILD[k]] ? '還沒蓋' : kindCount(S, k) + '／' + kindCap(S, k))).join('、');
-    body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。雞舍（' + coopLv(S) + ' 級）' + homeCount(S, 'coop') + '／' + coopCap(S) + '；大穀倉（' + barnLv(S) + ' 級）' + pens + '；蠶房 ' + (S.builds.silkroom ? homeCount(S, 'silk') + '／' + HOME_CAP.silk : '還沒蓋') + '。'));
+    body.append(h('p', {}, '手上有 ' + moneyText(S.money) + '。雞舍（' + coopLv(S) + ' 級）' + homeCount(S, 'coop') + '／' + coopCap(S) + '；大穀倉（' + barnLv(S) + ' 級）' + pens + '；蠶房 ' + (S.builds.silkroom ? homeCount(S, 'silk') + '／' + silkCap(S) : '還沒蓋') + '。'));
     const tab = shopTabs('ranch', [['buy', '🐣 買動物'], ['feed', '🌾 草料・賣動物'], ['sell', '💰 收購']], body, redraw);
     if (tab !== 'sell') haggleRow(g, 'ranch', false, () => ranchShop(g), body);
     if (tab === 'buy') body.append(h('h3', {}, '買動物'));
@@ -446,7 +446,7 @@ export function facilityRows(g: Host, body: HTMLElement, redraw: () => void) {
     const F = FACILITIES[k];
     if (locked.includes(k)) { body.append(qrow(F.ic + ' ' + F.name, '先蓋好「' + FACILITIES[F.need!].name + '」', F.desc)); continue; }
     body.append(qrow(F.ic + ' ' + F.name, '木料 ' + (S.bag.wood || 0) + '／' + F.wood + '・石料 ' + (S.bag.stone || 0) + '／' + F.stone + (F.ore ? '・' + GOODS[F.ore].name + ' ' + (S.bag[F.ore] || 0) + '／' + F.oreN : '') + '・' + moneyText(F.money), F.desc,
-      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' ? '酒窖擴建好了，現在有 12 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
+      btn('請她蓋', () => { const e = buildFacility(S, k); toast(e || (k === 'orchard' ? '果園開墾好了！過橋往東南就是：24 個果樹位、西北角有酒窖。樹苗跟西域旅商或種子鋪買。' : k === 'cellar2' ? '酒窖擴建好了，現在有 12 個酒桶。' : k === 'greenhouse' ? '溫室蓋好了！果樹不是當季也照常每天結果。' : k === 'field2' ? '南田開墾好了！過橋往南就是，記得先清雜草石頭。' : k === 'fold' || k === 'sty' ? '蓋好了！大穀倉裡的' + PEN_NAME[k === 'fold' ? 'sheep' : 'pig'] + '可以用了，到牧歌商行買吧。' : k === 'silkroom' ? '蓋好了！蠶房在家和雞舍中間，現在可以到牧歌商行買蠶了。' : k === 'barn2' || k === 'barn3' ? '擴建好了！大穀倉每一欄現在住得下 ' + (k === 'barn2' ? 6 : 8) + ' 隻。' : k === 'silkroom2' || k === 'silkroom3' ? '擴建好了！蠶房現在放得下 ' + silkCap(S) + ' 箱蠶，到牧歌商行再買吧。' : k === 'coop2' || k === 'coop3' ? '擴建好了！雞舍變大了，雞鴨現在住得下 ' + coopCap(S) + ' 隻。' : '蓋好了！' + F.name + '今晚就開始用。')); g.updateHud(); g.save(); g.rebuild(); redraw(); })));
   }
   if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經蓋好的（' + done.length + '）'), h('p', { class: 'pr' }, done.map((k) => FACILITIES[k].ic + ' ' + FACILITIES[k].name).join('、'))));
 }

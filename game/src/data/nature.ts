@@ -105,11 +105,12 @@ export type AnimalKind = 'chicken' | 'cow' | 'sheep' | 'duck' | 'pig' | 'silkwor
 export interface AnimalDef { name: string; price: number; home: 'coop' | 'barn' | 'silk' | 'hive'; product: string; every: number; size: number; still?: string; nofeed?: boolean; seasons?: number[]; }
 export const ANIMALS: Record<AnimalKind, AnimalDef> = {
   chicken: { name: '雞', price: 600, home: 'coop', product: 'egg', every: 1, size: 42 },
+/* 12-19 她：布莊一直缺貨、布料太少 → 羊 3→2 天、蠶 2→1 天出一次（棉花也改夏秋都能種，見 crops.ts） */
   cow: { name: '牛', price: 1500, home: 'barn', product: 'milk', every: 1, size: 72 },
-  sheep: { name: '羊', price: 1100, home: 'barn', product: 'wool', every: 3, size: 62 },
+  sheep: { name: '羊', price: 1100, home: 'barn', product: 'wool', every: 2, size: 62 },
   duck: { name: '鴨', price: 800, home: 'coop', product: 'duck_egg', every: 1, size: 40 },
   pig: { name: '豬', price: 1200, home: 'barn', product: 'mushroom', every: 1, size: 58 },
-  silkworm: { name: '蠶', price: 1200, home: 'silk', product: 'silk', every: 2, size: 40, still: 'silkroom' },
+  silkworm: { name: '蠶', price: 1200, home: 'silk', product: 'silk', every: 1, size: 40, still: 'silkroom' },
   bee: { name: '蜂箱', price: 1000, home: 'hive', product: 'honey', every: 2, size: 46, still: 'farm', nofeed: true, seasons: [ 0, 1, 2 ] }
 };
 export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hive: Infinity };
@@ -121,6 +122,8 @@ export const PEN_NAME: Record<string, string> = { cow: '牛欄', sheep: '羊欄'
 export const BARN_CAP = [0, 4, 6, 8];
 /* 雞舍升級（12-17 她要）：木匠鋪蓋 coop2、coop3，雞鴨共用 8→12→16 隻，屋裡也跟著變大 */
 export const COOP_CAP = [0, 8, 12, 16];
+/* 蠶房升級（12-19 她：「蠶太少了，要可以增加」）：木匠鋪蓋 silkroom2、silkroom3，3→6→10 箱 */
+export const SILK_CAP = [0, 3, 6, 10];
 /* 要先到木匠鋪蓋才能養的：羊欄、豬欄、蠶房 */
 export const KIND_BUILD: Record<string, string> = { sheep: 'fold', pig: 'sty', silkworm: 'silkroom' };
 export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '大穀倉', silk: '蠶房', hive: '農場（自己擺）' };
