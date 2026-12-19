@@ -5,10 +5,10 @@ import { at, type MapData } from '../world/types';
 
 /* 路人街坊（12-19 她：「增加更多的路人居民？沒臉也可以」「海邊後山也要一些」）
    不能互動、不存檔、沒有臉，只在路上走來走去讓街上熱鬧。鎮上建設蓋越多人越多。
-   每張地圖最多 10 個，只在鎮上、海邊、後山出現。外觀在 render/draw.ts 的 drawFolk 用畫的，不吃圖。 */
+   每張地圖最多 10 個，只在鎮上、海邊、後山出現。外觀是 assets/npc/folk/ 的圖（render/draw.ts drawFolk），圖沒載到才用程式畫。 */
 export type FolkHat = 'straw' | 'scarf' | 'cap' | 'bun' | 'none';
 export type FolkItem = 'basket' | 'pole' | 'wood' | 'rod' | 'herb' | 'fan' | 'none';
-export interface FolkLook { hat: FolkHat; item: FolkItem; robe: string; sash: string; hair: string; skin: string; }
+export interface FolkLook { img?: string; hat: FolkHat; item: FolkItem; robe: string; sash: string; hair: string; skin: string; }
 export interface Folk extends FolkLook { x: number; y: number; flip: boolean; moving: boolean; umbrella: boolean; }
 interface Walker extends Folk { tx: number; ty: number; dx: number; dy: number; wait: number; }
 
@@ -18,10 +18,11 @@ const HAIR = ['#2b2220', '#3a2a22', '#4a3a30', '#5a4a40', '#6b5a50'];
 const SKIN = ['#f6dcc4', '#efcfb2', '#e6c09f'];
 
 /* 每張地圖會出現哪些打扮：鎮上是街坊小販，海邊是漁夫拾貝的，後山是樵夫採藥的 */
-const LOOKS: Record<string, [FolkHat, FolkItem][]> = {
-  village: [['straw', 'pole'], ['scarf', 'basket'], ['cap', 'fan'], ['bun', 'basket'], ['none', 'none'], ['scarf', 'none'], ['cap', 'none'], ['bun', 'fan'], ['straw', 'basket'], ['none', 'pole']],
-  beach: [['straw', 'rod'], ['scarf', 'basket'], ['straw', 'pole'], ['bun', 'basket'], ['none', 'rod']],
-  hill: [['straw', 'wood'], ['scarf', 'herb'], ['none', 'wood'], ['bun', 'herb'], ['cap', 'none']]
+/* 第三欄＝Gemini 畫的圖 assets/npc/folk/<名>.webp（12-19，沒臉 Q 版、朝右走）；圖還沒載到時用前兩欄程式畫 */
+const LOOKS: Record<string, [FolkHat, FolkItem, string][]> = {
+  village: [['straw', 'pole', 'pole'], ['scarf', 'basket', 'basket'], ['cap', 'fan', 'scholar'], ['bun', 'basket', 'flower'], ['none', 'none', 'elder']],
+  beach: [['straw', 'rod', 'fisher'], ['scarf', 'basket', 'shell'], ['none', 'none', 'traveler'], ['straw', 'pole', 'pole']],
+  hill: [['straw', 'wood', 'wood'], ['scarf', 'herb', 'herb'], ['none', 'none', 'traveler'], ['none', 'none', 'elder']]
 };
 /* 走哪種格子：鎮上走路和廣場、橋；海邊走沙灘；後山走小路 */
 const FLOOR: Record<string, string> = { village: 'pqb', beach: 'ap', hill: 'pg' };
@@ -45,9 +46,9 @@ function spawn(M: MapData, ok: (x: number, y: number) => boolean, i: number, avo
   for (let t = 0; t < 60; t++) {
     const x = 1 + Math.floor(rnd() * (M.w - 2)), y = 1 + Math.floor(rnd() * (M.h - 2));
     if (!floorOk(M, ok, x, y) || (avoid && Math.abs(avoid.x - x) + Math.abs(avoid.y - y) < 3)) continue;
-    const [hat, item] = LOOKS[M.id][(i + Math.floor(rnd() * 3)) % LOOKS[M.id].length];
+    const [hat, item, im] = LOOKS[M.id][(i + Math.floor(rnd() * 3)) % LOOKS[M.id].length];
     return { x, y, tx: x, ty: y, dx: 0, dy: 0, wait: rnd() * 2, flip: rnd() < 0.5, moving: false, umbrella: false,
-      hat, item, robe: pick(ROBES), sash: pick(SASH), hair: pick(HAIR), skin: pick(SKIN) };
+      img: 'npc/folk/' + im + '.webp', hat, item, robe: pick(ROBES), sash: pick(SASH), hair: pick(HAIR), skin: pick(SKIN) };
   }
   return null;
 }

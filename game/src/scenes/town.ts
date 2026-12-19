@@ -20,7 +20,7 @@ import { CAST, ta } from '../data/cast';
 import { freeMeal } from '../core/wed';
 import { buyRing } from '../core/bonds';
 import { RING_PRICE } from '../data/bonds';
-import { hallButton, sideSection, type SideHost } from './side';
+import { hallButton, sideSection, whereRow, type SideHost } from './side';
 import { HALL_NAME, coupleScene, hallLine, hallScene } from '../core/side';
 import { BARTER_TIMES, barterLeft, barterOffers, doBarter } from '../core/barter';
 import { STOCKS, buyStock, dayChange, sellStock, spark, stockOf, stockOpen } from '../core/stock';
@@ -45,6 +45,7 @@ export interface TownHost extends Host {
   warp?(w: { to: string; x: number; y: number; name: string }): void;
   whereNow?(id: string): string;
   goToPerson?(id: string): void;
+  goBuilding?(id: string): void;
 }
 const nm = (id: string) => castOf(id).name;
 const need = (S: Host['S'], r: Record<string, number>) => Object.keys(r).map((k) => itemName(k) + ' ' + (S.bag[k] || 0) + '／' + r[k]).join('、');
@@ -117,19 +118,21 @@ export function c4Choose(g: TownHost) {   /* 她 12-19：不選人，固定燕�
 export function questBook(g: Host) {
   const S = g.S, body = h('div'), goal = storyGoal(S), list = ensureQuests(S), past = storyLogOf(S).slice().reverse();
   body.append(h('h3', {}, '📜 主線'), h('p', {}, goal || '目前沒有主線任務，好好過日子吧。'));
-  body.append(qhead('📋 今日委託', '到鎮長府交付，拿報酬＋聲望（目前聲望 ' + S.rep + '）。❗ 表示背簍裡已經夠了。'));
+  body.append(qhead('📋 今日委託', '到鎮長府交付（早上 6 點到半夜 12 點都開），拿報酬＋聲望（目前聲望 ' + S.rep + '）。只會要今天拿得到的東西。❗ 表示背簍裡已經夠了。'));
   for (const q of list) body.append(h('p', { class: 'pr' }, (q.done ? '✓ ' : (S.bag[q.k] || 0) >= q.n ? '❗ ' : '・') + q.who + '要 ' + itemName(q.k) + ' ×' + q.n + (q.done ? '（交過了）' : '（有 ' + (S.bag[q.k] || 0) + '・' + q.reward + ' 文）')));
+  const tg = g as TownHost;
+  if (list.some((q) => !q.done && (S.bag[q.k] || 0) >= q.n) && tg.goBuilding) body.append(btn('✨ 傳送到鎮長府門口交委託', () => { closeSheet(); setTimeout(() => tg.goBuilding!('mayor'), 0); }));
   /* 她 12-19：劇情種類多（心事、戀人、香凝閣…），任務簿統一列出現在能看哪段、還要等什麼 */
-  const seen = new Set<string>(), story: string[] = [];
+  const seen = new Set<string>(), story: [string, string][] = [];
   for (const c of CAST) {
     if (!npc(S, c.id).met || !isOut(S, c.id)) continue;
     const cs = coupleScene(S, c.id);
-    if (cs) { if (!seen.has(cs.title)) { seen.add(cs.title); story.push('💕 戀人劇情「' + cs.title + '」：找' + c.name + '聊天'); } continue; }
-    if (eventReady(S, c.id)) story.push('💭 ' + c.name + '有心事想說：現在去找' + ta(c.id) + '聊天');
-    else { const w = eventWait(S, c.id); if (w) story.push('💭 ' + c.name + '好像有話想說：' + w); }
+    if (cs) { if (!seen.has(cs.title)) { seen.add(cs.title); story.push(['💕 戀人劇情「' + cs.title + '」：找' + c.name + '聊天', c.id]); } continue; }
+    if (eventReady(S, c.id)) story.push(['💭 ' + c.name + '有心事想說：現在去找' + ta(c.id) + '聊天', c.id]);
+    else { const w = eventWait(S, c.id); if (w) story.push(['💭 ' + c.name + '好像有話想說：' + w, c.id]); }
   }
-  const hk = hallScene(S); if (hk) story.push('🪕 香凝閣「' + HALL_NAME[hk] + '」：到香凝閣看');
-  if (story.length) { body.append(qhead('📖 現在能看的劇情', '好感到了就會有；心事有時要等對的時候。角色之間的小劇情，進鎮時偶爾會碰到。')); for (const t of story) body.append(h('p', { class: 'pr' }, t)); }
+  const hk = hallScene(S); if (hk) story.push(['🪕 香凝閣「' + HALL_NAME[hk] + '」：到香凝閣看', '']);
+  if (story.length) { body.append(qhead('📖 現在能看的劇情', '好感到了就會有；心事有時要等對的時候。角色之間的小劇情，進鎮時偶爾會碰到。')); for (const [t, id] of story) body.append((id && whereRow(tg, id, t)) || h('p', { class: 'pr' }, t)); }
   sideSection(g as SideHost, body);
   if (past.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '走過的路（' + past.length + '）'), ...past.map((t) => h('p', { class: 'pr' }, '✔ ' + t))));
   sheet('📒 任務簿', body, [{ text: '關閉', cls: 'ghost' }]);

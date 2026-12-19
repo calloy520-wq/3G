@@ -22,7 +22,7 @@ export const SHOP_TYPES: Record<ShopType, ShopTypeDef> = {
   tea: { name: '茶鋪', ic: '🍵', cats: ['drink'], items: TEA_EXTRA, desc: '飲品（珍珠奶茶、蜂蜜茶、山泉清茶、菊花茶、熱紅酒、冰豆漿、各種酒），加上泡茶的材料：茶葉、蜂蜜、牛奶、山泉、野菊、桂花', base: 8 },
   fish: { name: '魚鋪', ic: '🐟', cats: ['fish'], desc: '魚蝦蟹', base: 9 },
   cloth: { name: '布莊', ic: '🧵', cats: ['cloth'], desc: '布料衣物（羊毛、棉花、蠶絲、布料、毛衣、絲帕、蠶絲被、香包、草鞋）', base: 6 },
-  curio: { name: '珍寶閣', ic: '💎', cats: ['craft', 'ore', 'bug', 'herb', 'treasure'], desc: '手工藝品、礦石、蟲、草藥、寶物（珊瑚貝殼海星、水晶、傳說寶物）；礦坑古物也能擺（賣得貴，但要等識貨的客人，很慢）', base: 5 }
+  curio: { name: '珍寶閣', ic: '💎', cats: ['craft', 'ore', 'bug', 'herb', 'treasure', 'specimen'], desc: '手工藝品、礦石、蟲、草藥、寶物（珊瑚貝殼海星、水晶、傳說寶物）、四季標本；礦坑古物也能擺（賣得貴，但要等識貨的客人，很慢）', base: 5 }
 };
 export type PriceLine = 'cheap' | 'fair' | 'high';
 export const SHOP_PRICE: Record<PriceLine, { name: string; m: number; c: number }> = {
