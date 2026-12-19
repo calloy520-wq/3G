@@ -13,6 +13,7 @@ import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
 import { doGather, gatherLeft, hasSaltPan, lowTide, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
+import { cloudAfterSave, cloudPanel } from './scenes/cloud';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
 import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, giftTag, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
@@ -186,7 +187,7 @@ export class Game implements SideHost {
   };
 
   save(quiet = true): Promise<void> {
-    return saveSlot(this.slot, this.S).then(() => { if (!quiet) toast('存好了'); }).catch(() => toast('存檔失敗：手機空間可能不夠'));
+    return saveSlot(this.slot, this.S).then(() => { if (!quiet) { toast('存好了'); cloudAfterSave(this, true); } }).catch(() => toast('存檔失敗：手機空間可能不夠'));
   }
   /* 換地圖時無感更新（update.ts）：忙著就等下次換地圖 */
   busy() { return !this.running || sheetOpen() || talking() || fishing() || !!this.job || !!this.placing || this.route.length > 0; }
@@ -619,7 +620,7 @@ export class Game implements SideHost {
     const r = nextDay(this.S, passedOut);
     if (r.houseChanged) this.rebuild();
     this.A.fx = this.S.x; this.A.fy = this.S.y;
-    this.save();
+    this.save().then(() => cloudAfterSave(this, false));   /* 雲端存檔：睡覺換天自動上傳（scenes/cloud.ts） */
     const w = weatherOf(this.S.day);
     const news = CAST.filter((c) => c.debut > 0 && c.debut === this.S.day && c.id !== 'mayor').map((c) => '聽說' + c.name + '（' + c.role.split('，')[0] + '）今天會出現在鎮上或田邊。');
     const fresh = sideScan(this.S).map((k) => '🌸 ' + castOf(k.split('_')[0]).name + '有個小心願：' + SIDE_Q[k].ask + '（任務簿）');
@@ -779,6 +780,7 @@ export class Game implements SideHost {
       sys('存檔', () => { this.save(false); closeSheet(); }),
       sys('❓ 玩法說明', later(() => helpPanel())),
       sys('⚙ 設定', later(() => settingsPanel(() => { this.lowq = settings().lowq; this.resize(); }, () => this.save()))),
+      sys('☁ 雲端存檔', later(() => cloudPanel(this))),
       sys('匯出備份', later(() => this.exportBackup())),
       sys('回標題畫面', () => { closeSheet(); this.save().then(() => { this.stop(); this.onQuit(); }); }));
     sheet('選單', h('div', {}, h('p', { class: 'pr' }, this.S.name + '・' + dateText(this.S.day)), main, foot), [{ text: '關閉', cls: 'ghost' }]);

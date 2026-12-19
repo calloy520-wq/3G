@@ -1,7 +1,9 @@
 import { LOOKS, genderOf, type Gender, type LookId } from './data/looks';
 import { setGender } from './core/gender';
 import { dateText, moneyText } from './core/calendar';
-import { askPersist, deleteSlot, importText, listSlots, loadSlot, saveSlot, type Slot, SLOTS } from './core/save';
+import { askPersist, deleteSlot, importText, listSlots, loadSlot, saveBak, saveSlot, type Slot, SLOTS } from './core/save';
+import { cloudGet, cloudNewer, cloudPush } from './core/cloud';
+import { openChoice, titleJoin } from './scenes/cloud';
 import { newGame, type GameState } from './core/state';
 import { Game, warmImages } from './game';
 import { h, sheet, toast } from './ui/ui';
@@ -33,7 +35,7 @@ async function showTitle() {
     const row = h('div', { class: 'slot' });
     if (info) {
       row.append(h('div', { class: 'info' }, h('b', {}, info.name), h('br'), dateText(info.day) + '・' + moneyText(info.money)));
-      const go = h('button', { class: 'main' }, '繼續'); go.onclick = async () => { const S = await loadSlot(slot); if (S) play(S, slot); };
+      const go = h('button', { class: 'main' }, '繼續'); go.onclick = async () => { const S = await loadSlot(slot); if (S) openWithCloud(S, slot); };
       const del = h('button', { class: 'ghost' }, '刪除'); del.onclick = () => sheet('刪除存檔 ' + slot, '確定要刪掉「' + info.name + '」的存檔嗎？刪了就救不回來（除非妳有匯出備份）。', [
         { text: '刪除', cls: 'main', onClick: () => { deleteSlot(slot).then(showTitle); } }, { text: '取消', cls: 'ghost' }]);
       row.append(go, del);
@@ -45,7 +47,22 @@ async function showTitle() {
     title.append(row);
   });
   const imp = h('button', { class: 'ghost' }, '匯入備份'); imp.onclick = () => importForm(slots);
-  title.append(h('div', { class: 'links' }, imp));
+  const cl = h('button', { class: 'ghost' }, '☁ 用鑰匙讀雲端存檔'); cl.onclick = () => { const t = (SLOTS.find((s, i) => !slots[i]) ?? 3) as Slot; titleJoin(t, !!slots[t - 1], showTitle); };
+  title.append(h('div', { class: 'links' }, imp, cl));
+}
+
+/* 雲端存檔（她 12-19）：有鑰匙的存檔，打開前看雲端有沒有別台後來存的；連不上就直接玩 */
+let opening = false;
+async function openWithCloud(S: GameState, slot: Slot) {
+  if (opening) return; opening = true;
+  try {
+    const c = S.cloud ? await cloudNewer(S).catch(() => null) : null;
+    if (!c) return play(S, slot);
+    openChoice(S, c, () => { cloudGet(S.cloud!).then(async (r) => {
+      if (!r.ok) { toast('下載失敗：' + (r.why || '先用這台的')); return play(S, slot); }
+      await saveBak(slot, S); await saveSlot(slot, r.state); play(r.state, slot);
+    }); }, () => { cloudPush(S, true).then((r) => { if (!r.ok) toast('雲端這次沒換成這台的：' + (r.why || '晚點再試')); }); play(S, slot); });
+  } finally { opening = false; }
 }
 
 function newGameForm(slot: Slot) {
