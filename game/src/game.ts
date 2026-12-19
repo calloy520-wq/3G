@@ -421,13 +421,14 @@ export class Game implements SideHost {
     F.el.style.left = sx + 'px'; F.el.style.top = sy + 'px'; F.el.style.transform = 'translate(-50%,-35%) scaleX(' + (A.fx < ox ? 1 : -1) + ')';
     if (t >= 1) { F.el.remove(); A.fx = F.x0; A.fy = F.y0; A.moving = false; this.fly = null; F.done(); }
   }
-  /* 12-18 鯨王：把人沿著海灘拖著跑一段（橫向找最遠走得到的格子，最多 9 格） */
-  towUntil = 0;
-  tow() {
+  /* 12-18 鯨王：把人沿著海灘拖著跑一段（橫向找最遠走得到的格子，最多 9 格）
+     12-19 她：農場的傳說（金鯉王、玄龜）也要「小小拉動玩家」→ 同一招，最多 3 格、用平常走路的速度，拖完才出登場特效 */
+  towUntil = 0; towFast = 3;
+  tow(max = 9, fast = 3) {
     const S = this.S, dir = S.x < this.M.w / 2 ? 1 : -1, path: [number, number][] = [];
-    for (let i = 1; i <= 9 && this.walkable(S.x + dir * i, S.y); i++) path.push([S.x + dir * i, S.y]);
+    for (let i = 1; i <= max && this.walkable(S.x + dir * i, S.y); i++) path.push([S.x + dir * i, S.y]);
     if (!path.length) return;
-    this.route = path; this.goal = null; this.towUntil = performance.now() + 2500;
+    this.route = path; this.goal = null; this.towFast = fast; this.towUntil = performance.now() + 2500;
   }
   swingNet(x: number, y: number) {
     if (this.S.energy < 1) { toast('累壞了，回家睡一覺吧'); return; }
@@ -1298,7 +1299,7 @@ export class Game implements SideHost {
       if (!this.walkable(nx, ny)) { this.route = []; this.goal = null; A.moving = false; }
       else {
         this.face(nx, ny);
-        const dx = nx - A.fx, dy = ny - A.fy, dist = Math.hypot(dx, dy), stepLen = SPEED * dt / 1000 * (this.towUntil > performance.now() ? 3 : 1);
+        const dx = nx - A.fx, dy = ny - A.fy, dist = Math.hypot(dx, dy), stepLen = SPEED * dt / 1000 * (this.towUntil > performance.now() ? this.towFast : 1);
         A.moving = true;
         if (dist <= stepLen) { const fromExit = this.isExit(S.x, S.y); A.fx = nx; A.fy = ny; S.x = nx; S.y = ny; this.route.shift(); if (!this.route.length) { A.moving = false; if (!this.goal && !fromExit && this.isExit(nx, ny)) { this.warp(this.M.warps[ny * this.M.w + nx]); return; } this.arrive(); } }
         else { A.fx += dx / dist * stepLen; A.fy += dy / dist * stepLen; }
@@ -1314,7 +1315,7 @@ export class Game implements SideHost {
     const fr = stepFishing(S, sec);
     if (fr) {
       if ('lost' in fr) toast(fr.lost);
-      else if (fr.legend) { const L = fr.legend, show = () => legendFx(L.k, L.name, L.drop, L.got, () => { toast('得到' + GOODS[L.drop].name + '（' + GOODS[L.drop].sell + ' 文），放進背簍了', 3500); if (fr.banner) banner(fr.banner); }); if (L.k === 'leg_dragon') { toast('🐉 青龍一扭身——把妳整個人帶上了天！', 3000); this.dragonRide(show); } else { show(); if (L.k === 'leg_whale') this.tow(); } }
+      else if (fr.legend) { const L = fr.legend, show = () => legendFx(L.k, L.name, L.drop, L.got, () => { toast('得到' + GOODS[L.drop].name + '（' + GOODS[L.drop].sell + ' 文），放進背簍了', 3500); if (fr.banner) banner(fr.banner); }); if (L.k === 'leg_dragon') { toast('🐉 青龍一扭身——把妳整個人帶上了天！', 3000); this.dragonRide(show); } else { if (L.k === 'leg_whale') { this.tow(); setTimeout(show, 1200); } else { toast('牠猛地一扯——連人帶竿被拖著走了好幾步！', 2500); this.tow(3, 1); setTimeout(show, 1200); } }   /* 鯨王、農場傳說：先看到被拖著走，再出登場特效（12-19 改，以前特效會蓋住拖人） */ }
       else { A.show = { k: fr.k, t0: performance.now(), until: performance.now() + 1800 }; if (fr.big) banner(fr.msg); else toast(fr.msg); if (fr.banner) banner(fr.banner); if (fr.duck) toast('胖鴨放進背簍了：可以賣、送人，或到牧場告示牌放進雞舍養', 4000); }
       this.updateHud();
     }
