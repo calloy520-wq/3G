@@ -37,6 +37,7 @@ function cutWhite(c: HTMLCanvasElement, tol = 60, crop = true): { c: HTMLCanvasE
     const xx = i % W, yy = (i / W) | 0;
     if (xx > 0) st.push(i - 1); if (xx < W - 1) st.push(i + 1); if (yy > 0) st.push(i - W); if (yy < H - 1) st.push(i + W);
   }
+  if (crop) keepMain(p, W, H);
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (p[(j * W + i) * 4 + 3] > 10) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
   x.putImageData(d, 0, 0);
@@ -45,6 +46,25 @@ function cutWhite(c: HTMLCanvasElement, tol = 60, crop = true): { c: HTMLCanvasE
   const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
   o.getContext('2d')!.drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
   return { c: o, ch: o.height };
+}
+/* 只留人物本身（12-19 她截圖：蹲下那格穿進一條大腿、走路腳邊多一隻腳）：去背後找出一塊塊連在一起的圖，
+   留最大的那塊（人＋手上的工具），旁邊的小碎塊（水花、汗滴）只要整個在人物外框附近就留，其他刪掉 */
+function keepMain(p: Uint8ClampedArray, W: number, H: number) {
+  const lab = new Int32Array(W * H), st: number[] = [], comps: { n: number; x0: number; y0: number; x1: number; y1: number }[] = [];
+  for (let s = 0; s < W * H; s++) {
+    if (lab[s] || p[s * 4 + 3] <= 10) continue;
+    const id = comps.length + 1, c = { n: 0, x0: W, y0: H, x1: 0, y1: 0 }; comps.push(c); lab[s] = id; st.push(s);
+    while (st.length) {
+      const i = st.pop()!, x = i % W, y = (i / W) | 0; c.n++;
+      if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && !lab[j] && p[j * 4 + 3] > 10) { lab[j] = id; st.push(j); }
+    }
+  }
+  if (comps.length < 2) return;
+  let b = 0; comps.forEach((c, i) => { if (c.n > comps[b].n) b = i; });
+  const m = comps[b], mx = (m.x1 - m.x0) * 0.2, my = (m.y1 - m.y0) * 0.2;
+  const keep = comps.map((c, i) => i === b || (c.n < m.n * 0.25 && c.x0 >= m.x0 - mx && c.x1 <= m.x1 + mx && c.y0 >= m.y0 - my && c.y1 <= m.y1 + my));
+  for (let i = 0; i < W * H; i++) if (lab[i] && !keep[lab[i] - 1]) p[i * 4 + 3] = 0;
 }
 /* 一張橫的三格圖切成三格：找出整條都是深色的分隔線，切在線的兩邊；找不到就平均切三等分、各內縮一點 */
 function split3(im: HTMLImageElement): HTMLCanvasElement[] {
