@@ -9,6 +9,10 @@ on:
       - '.claude/**'
       - 'tools/**'
       - 'tests/**'
+      # 單機版遊戲、美術、workflow 本身改動跟舊 GAS 無關（2026-12-19 main 同步正式版時加）
+      - 'game/**'
+      - 'assets/**'
+      - '.github/**'
   workflow_dispatch:
 jobs:
   deploy:
