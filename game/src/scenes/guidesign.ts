@@ -2,7 +2,8 @@
    告示牌文字是「@plaza」（廣場東邊：古董攤＋西域旅商）、「@orchard」（果園入口）時由這裡畫。 */
 import { dateText, SEASONS } from '../core/calendar';
 import type { GameState } from '../core/state';
-import { FRUITS, FRUIT_IDS, KEGS, KEGS2, TREE_DAYS, WINES, westDay } from '../data/orchard';
+import { fruitMax, kegCap } from '../core/orchard';
+import { FRUITS, FRUIT_IDS, KEGS2, KEGS3, TREE_DAYS, WINES, westDay } from '../data/orchard';
 import { GOODS } from '../data/goods';
 import { h, sheet } from '../ui/ui';
 import { GATHER, ORE_ODDS } from '../data/nature';
@@ -29,10 +30,11 @@ function orchard(S: GameState) {
   sheet('📋 果園・酒窖', h('div', {},
     h('h3', {}, '🌳 果樹'),
     ul(['點空位（X）挑樹苗種。不用澆水，' + TREE_DAYS + ' 天長大。', '樹苗：' + fruit.join('、') + '。',
-      '長大後四季都結，最多掛 3 顆，點樹就收。當季每天一顆，不當季兩天一顆。',
+      '長大後四季都結，最多掛 ' + fruitMax(S) + ' 顆，點樹就收。當季每天一顆，不當季兩天一顆。' + (S.builds.greenhouse2 ? '' : '木匠鋪「溫室加蓋」能掛到 5 顆。'),
+      ...(S.builds.collector2 ? ['收集箱接了果園：每天早上果子自動收到牧場門口的收集箱。'] : ['木匠鋪「收集箱加果園」：每天早上果子自動收進收集箱（要先有收集箱）。']),
       '不當季也想每天結：蓋溫室、施果樹肥、蜂箱擺在 4 格內、種田 9 級，任一樣就行。', '一鍵農事也會順便摘。']),
-    h('h3', {}, '🍷 酒窖（' + (S.builds.cellar2 ? KEGS2 : KEGS) + ' 桶）'),
-    ul(['點酒窖把材料裝桶，好了按「取出」。' + (S.builds.cellar2 ? '' : '木匠鋪可以擴建成 ' + KEGS2 + ' 桶。'), ...wines, '酒能喝回體力，酒館、茶鋪收，西域旅商收得更好。'])
+    h('h3', {}, '🍷 酒窖（' + kegCap(S) + ' 桶）'),
+    ul(['點酒窖把材料裝桶，好了按「取出」。' + (S.builds.cellar3 ? '' : '木匠鋪可以擴建成 ' + (S.builds.cellar2 ? KEGS3 : KEGS2) + ' 桶。'), ...wines, '酒能喝回體力，酒館、茶鋪收，西域旅商收得更好。'])
   ), [{ text: '好', cls: 'ghost' }]);
 }
 
@@ -59,6 +61,7 @@ function hill(S: GameState) {
 function beach(S: GameState) {
   sheet('📋 海邊說明', h('div', {},
     h('h3', {}, '🧂 曬鹽'), ul(S.tech.includes('salt') ? ['曬鹽池點一下倒海水，隔天來收鹽。', '下雨天曬不乾：不能倒也不能收，等放晴（鹽不會不見）。'] : ['這片沙灘又平又曬得到太陽。回家到研究台研發「曬鹽法」，這裡就會多三口曬鹽池。']),
+    h('h3', {}, '🏖 海邊小屋（只有夏天）'), ul(S.tech.includes('ice') ? ['夏天沙灘東邊會開一間小屋：🧊 製冰一次 1 體力換 12 塊冰，一天 3 次（夠一整天的客人）。', '冰品、章魚燒、大阪燒這類海邊吃的拿來叫賣，收購價 ×1.5，晴天一天約 30 位客人，下雨天沒人。', '冰塊回家灶台做剉冰、冰淇淋、冰豆花；黃豆（種子鋪夏秋賣）加鹽能做醬油。'] : ['回家到研究台研發「製冰法」（白芷），每年夏天這裡會開一間賣冰的海邊小屋。']),
     h('h3', {}, '🐚 沙灘撿東西'), ul(['每天會沖上貝殼、海帶、海星，偶爾有珊瑚，點一下就撿。', '沙上冒泡的小孔底下躲著蟶子，點一下挖，一次 2 隻（每天 4 個孔）。灶台能做川燙蟶子、辣炒蟶子、蟶子粥。']),
     h('h3', {}, '🌴 採集'), ul([spot(S, 'palm'), spot(S, 'pool') + '，也會撈到蝦子']),
     h('h3', {}, '🎣 海釣'), ul(['有釣竿就能在海邊釣，海裡的魚跟河裡不一樣。', '沙灘上另一塊牌子寫這季釣得到什麼、抓得到什麼。'])

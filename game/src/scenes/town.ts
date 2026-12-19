@@ -13,7 +13,7 @@ import { DEEDS, DEED_SAY, TRADE_NAME, deedBaseRent, DICE_BETS, DICE_CHIPS, LOTS,
 import { moneyText } from '../core/calendar';
 import { needText, p2Chap, p2Deliver, p2Ok, p2Open } from '../core/story2';
 import { MARKET_RATE, MARKET_SEEDS, marketBuy, marketBuyable, marketGoods, marketPrice, marketSell, marketSoldOut } from '../core/daily';
-import { bagFor, buyLot, clearMisfit, lotRate, canMgr, canStock, fits, shelfPrice, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
+import { bagFor, buyLot, clearMisfit, extendShop, extRate, SHOP_EXT, lotRate, canMgr, canStock, fits, shelfPrice, stockItem, unstockItem, isMgr, lotLocked, mgrBonus, setMgr, setPrice, setType, shopCap, stockCount, stockShop, unstockShop } from '../core/business';
 import { canMake } from '../core/craft';
 import { castOf, eventReady, eventWait, isOut, npc } from '../core/people';
 import { CAST, ta } from '../data/cast';
@@ -305,9 +305,9 @@ export function lot(g: Host, id: string) {
     const back = clearMisfit(S, id); if (back) { toast('有 ' + back + ' 件這家店不賣的東西，退回背簍了'); g.save(); }
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
       h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.kinds.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.kinds.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
-    const full = stockCount(sh) >= shopCap(id), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
+    const full = stockCount(sh) >= shopCap(id, sh), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
     /* 她 12-17：上架要可以挑，一樣一樣選要放幾個 */
-    body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id)));
+    body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id, sh)));
     const inShop = Object.keys(sh.stock).filter((k) => sh.stock[k] > 0);
     if (!inShop.length) body.append(h('p', { class: 'pr' }, '架上空空的，從下面挑背簍裡的東西放上來。'));
     for (const k of inShop) body.append(row(h('span', {}, icon(k), itemName(k)), '架上 ' + sh.stock[k] + ' 個・一個約 ' + shelfPrice(S, sh, k) + ' 文',
@@ -323,6 +323,12 @@ export function lot(g: Host, id: string) {
     body.append(h('div', { class: 'row2' },
       btn('全部上架', () => { const n = stockShop(S, id); toast(n ? '上架了 ' + n + ' 件' : full ? '店裡放滿了' : '背簍裡沒有這家店收的東西（或都設定要留著）'); g.save(); redraw(); }, !bagFor(S, id) || full),
       btn('全部取回', () => { toast('取回 ' + unstockShop(S, id) + ' 件'); g.save(); redraw(); }, !stockCount(sh))));
+    /* 12-19 她：店鋪也能擴充（放貨上限＋客人多一點） */
+    const X = SHOP_EXT[sh.ext || 0];
+    body.append(h('h3', {}, '鋪面擴建' + (sh.ext ? '（已擴建 ' + sh.ext + ' 次）' : '')), h('p', { class: 'pr' }, X
+      ? '再擴建一次：放貨 ' + shopCap(id, sh) + ' → ' + shopCap(id, { ...sh, ext: (sh.ext || 0) + 1 }) + ' 件、客人 ×' + extRate({ ...sh, ext: (sh.ext || 0) + 1 }).toFixed(1) + '。要木料 ' + X.wood + '、石料 ' + X.stone + (X.ore ? '、' + GOODS[X.ore].name + ' ' + X.oreN : '') + '、' + moneyText(X.money) + '。'
+      : '已經擴建到最大：放貨 ' + shopCap(id, sh) + ' 件、客人 ×' + extRate(sh).toFixed(1) + '。'));
+    if (X) body.append(h('div', { class: 'row2' }, btn('擴建鋪面', () => { const e = extendShop(S, id); toast(e || '擴建好了！現在能放 ' + shopCap(id, sh) + ' 件貨，客人也多了一點。'); if (!e) { g.updateHud(); g.save(); } redraw(); })));
     body.append(h('h3', {}, '定價'), h('div', { class: 'row2' }, ...(Object.keys(SHOP_PRICE) as PriceLine[]).map((p) => btn(SHOP_PRICE[p].name, () => { setPrice(S, id, p); g.save(); redraw(); }, sh.price === p))),
       h('p', { class: 'pr' }, '薄利多銷：客人多、利潤薄。高檔路線：客人少、一件賺很多。現在：' + SHOP_PRICE[sh.price].name + '。'));
     const mgrs = Object.keys(S.npc).filter((k) => canMgr(S, k));
@@ -410,14 +416,14 @@ function stockTab(g: Host, body: HTMLElement, redraw: () => void) {
 export function craftBook(g: Host) {
   const S = g.S;
   live('🧰 合成書', (body, redraw) => {
-    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣。現代手工（香皂、毛衣）要先在穿越者筆記學會。吃的（家常菜、現代料理、磨麵粉）都在家裡的灶台做。');
+    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣。現代手工（香皂、毛衣）要先在穿越者筆記學會。吃的（家常菜、現代料理、磨麵粉、醬油）都在家裡的灶台做。');
     const tile = (key: string, name: string, r: Record<string, number>, out: number, make: (all: boolean) => number) => {
       const n = timesCan(S, r), el = h('div', { class: 'item' + (n ? '' : ' dim') }, icon(key), name + (out > 1 ? ' ×' + out : ''), h('br'), h('small', {}, need(S, r)));
       if (n) { el.classList.add('tap'); el.onclick = () => qtyPick('🧰 ' + name, h('div', {}, icon(key), h('p', { class: 'pr' }, '一次要：' + need(S, r) + (out > 1 ? '\n一次做出 ' + out + ' 份' : ''))), n,
         (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: 'craft' }); }
       return { el, n };
     };
-    const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
+    const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour' && k !== 'soy').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
       ...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
       tile('beehive', '蜂箱（做好收進布置）', HIVE_CRAFT, 1, () => makeHive(S)),
       ...S.recipes.filter((k) => RECIPES[k] && !isModernFood(k)).map((k) => tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (a) => makeRecipe(S, k, a)))];

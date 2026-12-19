@@ -12,7 +12,7 @@ export const FRUITS: Record<FruitId, FruitDef> = {
 };
 export const FRUIT_IDS = Object.keys(FRUITS) as FruitId[];
 export const TREE_DAYS = 10;   /* 種下去 10 天長大 */
-export const FRUIT_MAX = 3;    /* 樹上最多掛幾顆 */
+export const FRUIT_MAX = 3, FRUIT_MAX2 = 5;    /* 樹上最多掛幾顆；溫室加蓋（greenhouse2）變 5 顆 */
 
 /* 果樹四季都結：當季每天一顆，其他季兩天一顆（她 12-18 嫌只有那季收不方便） */
 /* 果園的位置（農場格子）：過橋往東南、河的南邊。開墾前是雜樹林 */
@@ -43,7 +43,7 @@ export const WINES: Record<string, WineDef> = {
   wine_rice: { name: '米酒', from: 'rice', n: 4, days: 3 },
   wine_mead: { name: '蜂蜜酒', from: 'honey', n: 2, days: 5 }
 };
-export const KEGS = 6, KEGS2 = 12;   /* 酒窖 6 桶，擴建 12 桶 */
+export const KEGS = 6, KEGS2 = 12, KEGS3 = 20;   /* 酒窖 6 桶，擴建 12 桶，再擴建 20 桶（12-19 她：酒窖也要能擴充） */
 
 /* 西域旅商：每 5 天來一次、在廣場待兩天（第 8 天起） */
 export const WEST_AT = { x: 34, y: 13 };
