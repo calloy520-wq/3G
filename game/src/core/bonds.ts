@@ -248,13 +248,13 @@ const OUT_SAY: Record<OutKind, (n: string) => string> = {
    摸摸（隔天加好感，跟妳摸的一樣）、收產物和雞窩的蛋放進背簍（蓋了收集箱的話收集箱早就收好了）。
    每隻動物花 0.5 力氣，擅長照顧動物的（林翠微、秦牧歌）只花一半；派「照顧動物」的先做，「看著辦」的用剩下的力氣順手做 */
 export const CARE_COST = 0.5;
-export interface CareLog { id: string; fed: number; petted: number; got: Record<string, number>; cut: Record<string, number>; }
+export interface CareLog { id: string; fed: number; petted: number; hives: number; got: Record<string, number>; cut: Record<string, number>; }
 const cutMax = (S: GameState, id: string) => (((JOIN[id]?.skill as string[]) || []).includes('animal') ? 8 : 4) * (married(S, id) ? 1.5 : 1);
 export function careAnimals(S: GameState, id: string): CareLog | null {
   const m = workOf(S, id);
   if ((m !== 'animal' && m !== 'auto') || !canWork(S, id)) return null;
   const N = npc(S, id), cost = ((JOIN[id]?.skill as string[]) || []).includes('animal') ? CARE_COST / 2 : CARE_COST;
-  const log: CareLog = { id, fed: 0, petted: 0, got: {}, cut: {} };
+  const log: CareLog = { id, fed: 0, petted: 0, hives: 0, got: {}, cut: {} };
   const take = (k: string, n: number) => { addItem(S, k, n); log.got[k] = (log.got[k] || 0) + n; };
   let did = false, cuts = 0;
   if (!S.builds?.collector && (S.nest || S.duckNest) && canWork(S, id)) {
@@ -273,7 +273,7 @@ export function careAnimals(S: GameState, id: string): CareLog | null {
       if (!((S.bag[food] || 0) > 0) && cuts < cutMax(S, id) && (food === 'grass' || !winter)) { addItem(S, food, 1); log.cut[food] = (log.cut[food] || 0) + 1; cuts++; }
       if ((S.bag[food] || 0) > 0) { addItem(S, food, -1); a.fed = true; log.fed++; work = true; }
     }
-    if (!a.petted) { a.petted = true; log.petted++; work = true; }
+    if (!a.petted) { a.petted = true; if (a.kind === 'bee') log.hives++; else log.petted++; work = true; }   /* 蜂箱（她 12-19：蜂箱也要照顧）：看看蜂群、清清箱口，早報另外寫幾箱 */
     if (work) { N.used = (N.used || 0) + cost; did = true; }
   }
   return did ? log : null;
@@ -285,7 +285,7 @@ export function crewAnimals(S: GameState): string[] {
   for (const id of order) {
     const L = careAnimals(S, id); if (!L) continue;
     const got = Object.keys(L.got).map((k) => GOODS[k].name + ' ×' + L.got[k]);
-    const parts = [L.fed ? '餵了 ' + L.fed + ' 隻' : '', L.petted ? '摸了 ' + L.petted + ' 隻' : '', got.length ? '收了' + got.join('、') + '（放進妳的背簍）' : ''].filter(Boolean);
+    const parts = [L.fed ? '餵了 ' + L.fed + ' 隻' : '', L.petted ? '摸了 ' + L.petted + ' 隻' : '', L.hives ? '顧了 ' + L.hives + ' 箱蜂箱' : '', got.length ? '收了' + got.join('、') + '（放進妳的背簍）' : ''].filter(Boolean);
     const cut = Object.keys(L.cut).map((k) => (k === 'grass' ? '割了 ' : '摘了 ') + L.cut[k] + ' 份' + GOODS[k].name);
     out.push('🐮 ' + nm(id) + (SHOPKEEPERS.includes(id) ? '開店前先去照顧動物：' : '一早去照顧動物：') + parts.join('、') + '。' + (cut.length ? '飼料不夠，自己去' + cut.join('、') + '來餵。' : ''));
   }

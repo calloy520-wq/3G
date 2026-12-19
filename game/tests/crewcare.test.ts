@@ -70,4 +70,11 @@ describe('換地圖同伴照樣做（12-18）', () => {
     for (let i = 0; i < 10; i++) stepCrew(S, 0.5, () => {});
     expect(cells.every(([x, y]) => S.plots[idx(x, y)].wet)).toBe(true);
   });
+  it('蜂箱也照顧：擺好的收蜜、早報寫幾箱；收著沒擺的不算（12-19）', () => {
+    const S = newGame('a', 'player', 1); crew(S, 'doctor', 'animal');
+    const b1 = newAnimal('bee', '蜂1'), b2 = newAnimal('bee', '蜂2'); b1.ready = true; b2.bag = true; S.animals.push(b1, b2);
+    const lines = crewAnimals(S);
+    expect(S.bag.honey).toBeGreaterThanOrEqual(1); expect(b1.ready).toBe(false); expect(b1.petted).toBe(true); expect(b2.petted).toBe(false);
+    expect(lines[0]).toContain('顧了 1 箱蜂箱'); expect(lines[0]).not.toContain('摸了');
+  });
 });

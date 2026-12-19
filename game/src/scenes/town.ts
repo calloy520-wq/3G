@@ -496,7 +496,7 @@ export function decorPanel(g: TownHost) {
   else if (!keys.length) body.append(h('p', { class: 'pr' }, '還沒有收著的擺設，先去買幾件吧。'));
   else for (const k of keys) {
     const D = DECOR[k], ok = D.place === 'any' || D.place === here;
-    body.append(row(D.ic + ' ' + D.name + ' ×' + decorHave(S, k), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
+    body.append(row(D.ic + ' ' + D.name + ' ×' + decorHave(S, k), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜，派同伴「照顧動物」會每天幫妳收' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
   }
   const btns = [...(here === 'in' ? [{ text: '搬家具', onClick: () => { g.startPlacing('__move'); } }] : []), ...(here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [])];
   sheet('🪴 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);
