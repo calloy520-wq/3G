@@ -18,6 +18,7 @@ describe('水車／下雨弄濕整片田', () => {
     const S = newGame('a', 'player', 1); S.day = dayWith('rain');
     const [a, b] = cells(); S.plots[a].till = true; delete S.debris[b]; S.plots[b].till = false;
     fieldMorning(S, true); expect(S.plots[a].wet).toBe(true);
+    delete S.debris[b];   /* 早上那格可能剛好長出雜草（隨機），那樣點下去是清草不是翻土；清掉才測得到翻土 */
     S.energy = 999; const r = actOn(S, fieldCells(false)[1][0], fieldCells(false)[1][1]);
     expect(r.ok).toBe(true); expect(S.plots[b].till).toBe(true); expect(S.plots[b].wet).toBe(true);
   });
