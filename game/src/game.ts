@@ -895,6 +895,7 @@ export class Game implements SideHost {
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
     ($('energy').firstElementChild as HTMLElement).style.width = Math.min(100, 100 * S.energy / S.maxEnergy) + '%';
+    $('enum').textContent = Math.floor(S.energy) + '／' + S.maxEnergy;   /* 體力數字跟在體力條旁邊 */
     $('money').textContent = moneyText(S.money);
     $('water').textContent = '💧' + S.water;
     /* 屋裡（她 12-17：找不到搬家具、衣櫃）：底下兩顆按鈕直接換成「搬家具」「衣櫃」 */
