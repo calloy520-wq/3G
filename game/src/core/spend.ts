@@ -8,16 +8,18 @@ import { addStat } from './skills';
 import type { GameState } from './state';
 import { addRep } from './town';
 
-export interface Project { k: string; name: string; ic: string; cost: number; rep: number; pop: number; desc: string; done: string; }
+export interface Project { k: string; name: string; ic: string; cost: number; rep: number; pop: number; desc: string; done: string; scene: string; }
 export const PROJECTS: Project[] = [
-  { k: 'bridge', name: '重修鎮口石橋', ic: '🌉', cost: 30000, rep: 2, pop: 8, desc: '木橋換成石橋，牛車也過得去', done: '石橋落成那天，趕集的牛車排到了鎮外。' },
-  { k: 'lantern', name: '沿街掛紅燈籠', ic: '🏮', cost: 50000, rep: 2, pop: 10, desc: '入夜整條街都亮著，晚上也有人逛', done: '天一黑，整條街的燈籠一盞一盞亮起來，孩子們追著燈影跑。' },
-  { k: 'well', name: '廣場打一口新井', ic: '⛲', cost: 80000, rep: 3, pop: 12, desc: '街坊不用再到河邊挑水', done: '第一桶井水打上來，清得見底。街坊排隊來嚐一口。' },
-  { k: 'stage', name: '蓋戲台', ic: '🎭', cost: 150000, rep: 4, pop: 18, desc: '逢年過節有戲班子來唱戲', done: '戲台開鑼，鑼鼓聲傳到鎮外，鄰村的人都趕來看。' },
-  { k: 'school', name: '辦書院', ic: '📚', cost: 300000, rep: 6, pop: 25, desc: '鎮上的孩子有地方念書', done: '書院掛匾那天，朗朗讀書聲從窗子裡飄出來。' },
-  { k: 'temple', name: '翻修土地廟', ic: '⛩', cost: 500000, rep: 8, pop: 35, desc: '香火鼎盛，外地香客都來拜', done: '新廟落成，香客把廟口擠得水洩不通。' },
-  { k: 'gate', name: '起造鎮門樓', ic: '🏯', cost: 1000000, rep: 12, pop: 50, desc: '桃源鎮有了像樣的門面，商隊都願意繞過來', done: '三層高的門樓立在鎮口，「桃源」兩個大字是鎮長親手寫的。' }
+  { k: 'bridge', name: '重修鎮口石橋', ic: '🌉', cost: 30000, rep: 2, pop: 8, desc: '木橋換成石橋，牛車也過得去', done: '石橋落成那天，趕集的牛車排到了鎮外。', scene: '公輸妍把木槌往橋欄上一擱，兩手叉腰：「石頭是我一塊一塊量的，牛車來十輛也壓不垮。」橋頭繫著的大紅花，被河風吹得一晃一晃。' },
+  { k: 'lantern', name: '沿街掛紅燈籠', ic: '🏮', cost: 50000, rep: 2, pop: 10, desc: '入夜整條街都亮著，晚上也有人逛', done: '天一黑，整條街的燈籠一盞一盞亮起來，孩子們追著燈影跑。', scene: '天快黑了，柳如煙踮起腳，把最後一盞燈籠掛上屋簷。整條街一盞接一盞亮起來，她回頭一笑：「這下晚上也有客人上門了。」' },
+  { k: 'well', name: '廣場打一口新井', ic: '⛲', cost: 80000, rep: 3, pop: 12, desc: '街坊不用再到河邊挑水', done: '第一桶井水打上來，清得見底。街坊排隊來嚐一口。', scene: '林翠微捧著第一桶井水，清得見底。「不用再跑河邊挑水了！」街坊排著隊，等著嚐一口。' },
+  { k: 'stage', name: '蓋戲台', ic: '🎭', cost: 150000, rep: 4, pop: 18, desc: '逢年過節有戲班子來唱戲', done: '戲台開鑼，鑼鼓聲傳到鎮外，鄰村的人都趕來看。', scene: '戲台開鑼第一天，蘇媚兒上去跳了開場舞。綵帶在紅柱子之間飛，台下叫好的聲音傳到了鎮外。' },
+  { k: 'school', name: '辦書院', ic: '📚', cost: 300000, rep: 6, pop: 25, desc: '鎮上的孩子有地方念書', done: '書院掛匾那天，朗朗讀書聲從窗子裡飄出來。', scene: '書院開課的第一個早上，司徒霽捧著書站在窗邊，銀杏的影子落在一排排新書桌上。朗朗讀書聲，從窗子裡飄了出去。' },
+  { k: 'temple', name: '翻修土地廟', ic: '⛩', cost: 500000, rep: 8, pop: 35, desc: '香火鼎盛，外地香客都來拜', done: '新廟落成，香客把廟口擠得水洩不通。', scene: '新廟落成那天，白芷在香爐前合起雙手，替全鎮的人求了一句平安。香煙慢慢繞上了新鋪的黃瓦。' },
+  { k: 'gate', name: '起造鎮門樓', ic: '🏯', cost: 1000000, rep: 12, pop: 50, desc: '桃源鎮有了像樣的門面，商隊都願意繞過來', done: '三層高的門樓立在鎮口，商隊遠遠就看得見。', scene: '三層高的門樓立在鎮口。程硯之站在底下抬頭看了很久，才輕聲說：「桃源鎮，總算有個像樣的門面了。」' }
 ];
+/* 完工大圖（12-19 她：每項完工要有劇情大圖、每張一位相關角色）：assets/cg/pj_<代號>.webp */
+export const projectCg = (k: string) => 'cg/pj_' + k + '.webp';
 export const projectDone = (S: GameState, k: string) => !!S.story['pj_' + k];
 export const projectsDone = (S: GameState) => PROJECTS.filter((p) => projectDone(S, p.k)).length;
 export const nextProject = (S: GameState): Project | null => PROJECTS.find((p) => !projectDone(S, p.k)) || null;

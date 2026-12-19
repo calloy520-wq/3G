@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FEASTS, PROJECTS, feastToday, fundProject, holdFeast, nextProject, projectsDone } from '../src/core/spend';
 import { migrate, newGame } from '../src/core/state';
@@ -26,5 +27,9 @@ describe('包場請客', () => {
     expect(S.money).toBe(100000 - FEASTS[2].cost); expect(feastToday(S)).toBe(true);
     expect(typeof holdFeast(S, 'small')).toBe('string'); expect(S.money).toBe(100000 - FEASTS[2].cost);
     S.day++; S.money = 10; expect(holdFeast(S, 'small')).toBe('錢不夠'); S.money = 3000; expect(holdFeast(S, 'small')).toBe(2);
+  });
+  it('每項建設都有完工大圖和一段話', async () => {
+    const { PROJECTS, projectCg } = await import('../src/core/spend');
+    for (const p of PROJECTS) { expect(existsSync('../assets/' + projectCg(p.k)), p.k).toBe(true); expect(p.scene.length).toBeGreaterThan(20); }
   });
 });

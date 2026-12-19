@@ -1,9 +1,16 @@
 /* 🏮 建設與請客：花錢的地方都收在這一個面板（規則在 core/spend.ts）。鎮長府、醉月酒館都從這裡開 */
 import { moneyText } from '../core/calendar';
 import { memoNote } from '../core/memo';
-import { FEASTS, PROJECTS, feastToday, fundProject, holdFeast, metCount, nextProject, projectDone, projectsDone } from '../core/spend';
-import { banner, h, toast } from '../ui/ui';
+import { FEASTS, PROJECTS, feastToday, fundProject, holdFeast, metCount, nextProject, projectCg, projectDone, projectsDone } from '../core/spend';
+import { ASSET_BASE } from '../render/images';
+import { banner, h, sheet, toast } from '../ui/ui';
 import { btn, live, row, type Host } from './places';
+import type { Project } from '../core/spend';
+
+/* 完工大圖：剛蓋好時自動播一次，之後在清單按「🖼 看」可以再看 */
+function showProject(g: Host, p: Project) {
+  sheet(p.ic + ' ' + p.name + '・落成', h('div', { class: 'cg' }, h('img', { src: ASSET_BASE + projectCg(p.k), alt: '' }), h('p', {}, p.scene)), [{ text: '好', cls: 'main' }], () => setTimeout(() => spendPanel(g), 0));
+}
 
 export function spendPanel(g: Host, tab = 'build') {
   const S = g.S; let cur = tab;
@@ -17,10 +24,10 @@ export function spendPanel(g: Host, tab = 'build') {
       for (const p of PROJECTS) {
         const done = projectDone(S, p.k), isNext = nx?.k === p.k;
         body.append(row(p.ic + ' ' + p.name + (done ? '　✅' : ''), (done ? '已落成・' : moneyText(p.cost) + '・') + p.desc + '（聲望 +' + p.rep + '、人口 +' + p.pop + '）',
-          ...(done ? [] : [btn(isNext ? '捐錢蓋' : '🔒', () => {
+          ...(done ? [btn('🖼 看', () => showProject(g, p))] : [btn(isNext ? '捐錢蓋' : '🔒', () => {
             const e = fundProject(S); if (e) { toast(e); return; }
-            memoNote(S, '捐錢' + p.name); g.updateHud(); g.save(); redraw();
-            banner(p.ic + ' ' + p.name + '完工！' + p.done);
+            memoNote(S, '捐錢' + p.name); g.updateHud(); g.save();
+            banner(p.ic + ' ' + p.name + '完工！' + p.done); showProject(g, p);
           }, !isNext || S.money < p.cost)])));
       }
       if (!nx) body.append(h('p', {}, '🎉 該蓋的都蓋了。鎮口立了一塊功德碑，第一個名字就是妳。'));
