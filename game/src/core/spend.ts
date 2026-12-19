@@ -52,3 +52,28 @@ export function holdFeast(S: GameState, k: string): number | string {
   return n;
 }
 export const metCount = (S: GameState) => CAST.filter((c) => npc(S, c.id).met).length;
+
+/* 蓋好的建設長在鎮上地圖（12-19 她要）：圖 assets/props/pj_<代號>.webp（Gemini 直接出透明，歐陸童話風，跟鎮上房子同一套）。
+   只看 S.story.pj_*，所以舊存檔已經蓋好的進鎮上就看得到。solid＝擋路的格子 [x0,y0,x1,y1]；石橋是平貼的、可以走。
+   南岸這幾塊（戲台、書院、廟、門樓）在 world/villageMap.ts 留空不長樹，之後別放別的東西。 */
+export interface SiteProp { x: number; y: number; w: number; sc: number; flat?: boolean; }
+export const PROJECT_SITES: Record<string, { props: SiteProp[]; solid: [number, number, number, number][] }> = {
+  bridge: { props: [{ x: 28, y: 25, w: 2, sc: 2.2, flat: true }], solid: [] },
+  lantern: { props: [4, 11, 18, 39, 46, 53].map((x) => ({ x, y: 14, w: 1, sc: 1 })), solid: [] },
+  well: { props: [{ x: 22, y: 10, w: 1, sc: 1.5 }], solid: [[22, 10, 22, 10]] },
+  stage: { props: [{ x: 41, y: 27, w: 4, sc: 4.3 }], solid: [[41, 26, 44, 27]] },
+  school: { props: [{ x: 32, y: 27, w: 4, sc: 4.3 }], solid: [[32, 26, 35, 27]] },
+  temple: { props: [{ x: 20, y: 27, w: 3, sc: 3.5 }], solid: [[20, 26, 22, 27]] },
+  gate: { props: [{ x: 27, y: 28, w: 4, sc: 5 }], solid: [[26, 28, 27, 28], [30, 28, 31, 28]] }
+};
+export const SITE_KEEP: [number, number, number, number][] = [[40, 25, 45, 27], [31, 25, 36, 27], [19, 25, 23, 27], [25, 25, 32, 28]];
+export function projectProps(S: GameState): (SiteProp & { img: string; ic: string })[] {
+  const out: (SiteProp & { img: string; ic: string })[] = [];
+  for (const p of PROJECTS) if (projectDone(S, p.k)) for (const q of PROJECT_SITES[p.k].props) out.push({ ...q, img: 'props/pj_' + p.k + '.webp', ic: p.ic });
+  return out;
+}
+/* 這一格是不是蓋好的建設（擋路、點了會說是什麼） */
+export function projectAt(S: GameState, x: number, y: number): Project | null {
+  for (const p of PROJECTS) if (projectDone(S, p.k) && PROJECT_SITES[p.k].solid.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)) return p;
+  return null;
+}

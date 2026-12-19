@@ -1,4 +1,5 @@
 import { rng } from '../core/rng';
+import { SITE_KEEP } from '../core/spend';
 import { withBldAt, type Building, type Home, type MapData, type Warp } from './types';
 
 /* 桃源鎮 58×30：東西大街＋南北大街交叉，十字路口是節慶廣場；北排、南排是店家，南邊有小河。
@@ -76,11 +77,13 @@ export function buildVillage(): MapData {
   post(P.x0, 15, ['← 西街：種子鋪・牧歌商行', '↑ 鎮長府（每天有委託）', '→ 東街：鐵匠・木匠・海邊']);
   post(W - 2, 11, ['→ 海邊']);
   post(AX + 2, 20, ['← 南街：酒館・醫館・金骰坊', '→ 南街：香凝閣・黑街', '↑ 廣場・北街']);
-  post(AX - 1, 26, ['↑ 過橋就是桃源鎮', '↓ 回農場；後山在農場東邊', '選單「鎮上地圖」看全鎮']);
+  post(AX - 3, 25, ['↑ 過橋就是桃源鎮', '↓ 回農場；後山在農場東邊', '選單「鎮上地圖」看全鎮']);
   post(PLAZA_SIGN.x, PLAZA_SIGN.y, ['📋 廣場說明（點我）', '古董攤・西域旅商 →'], '@plaza');   /* 12-18 立牌放廣場正中間大路旁（她：手機小，放邊邊看不到） */
   const r = rng(31);
   set(26, 7, 'V'); set(31, 7, 'V');   /* 鎮長府前兩棵桃花樹 */
   for (const [x, y] of [[23, 16], [34, 16], [26, 19], [31, 19], [1, 26], [9, 26], [20, 26], [25, 27], [33, 27], [44, 26], [55, 26]]) if (t[y * W + x] === 'g') set(x, y, y >= 25 && x % 2 ? 't' : 'y');
   for (let y = 25; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (t[y * W + x] === 'g' && r() < 0.08) set(x, y, 't');
+  /* 南岸留給建設（戲台、書院、廟、鎮門樓）的空地不長樹（core/spend.ts SITE_KEEP） */
+  for (const [x0, y0, x1, y1] of SITE_KEEP) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (t[y * W + x] === 't' || t[y * W + x] === 'y') set(x, y, 'g');
   return withBldAt({ id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs, posts, warps, buildings, homes, bldAt: {}, outdoor: true });
 }

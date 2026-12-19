@@ -32,4 +32,19 @@ describe('包場請客', () => {
     const { PROJECTS, projectCg } = await import('../src/core/spend');
     for (const p of PROJECTS) { expect(existsSync('../assets/' + projectCg(p.k)), p.k).toBe(true); expect(p.scene.length).toBeGreaterThan(20); }
   });
+  it('蓋好的建設長在鎮上：有圖、蓋好才擋路、不壓到房子和大路', async () => {
+    const { PROJECTS, PROJECT_SITES, projectAt, projectProps } = await import('../src/core/spend');
+    const { buildVillage } = await import('../src/world/villageMap');
+    const { newGame } = await import('../src/core/state');
+    const M = buildVillage(), S = newGame('a', 'player', 1);
+    expect(projectProps(S)).toEqual([]); expect(projectAt(S, 42, 27)).toBeNull();
+    for (const p of PROJECTS) {
+      expect(existsSync('../assets/props/pj_' + p.k + '.webp'), p.k).toBe(true);
+      for (const [x0, y0, x1, y1] of PROJECT_SITES[p.k].solid) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const t = M.tiles[y * M.w + x]; expect(['g', 'q', 't', 'y'].includes(t), p.k + ' ' + x + ',' + y + ' ' + t).toBe(true); expect(M.bldAt[y * M.w + x]).toBeUndefined();
+      }
+      S.story['pj_' + p.k] = 1;
+    }
+    expect(projectProps(S).length).toBe(12); expect(projectAt(S, 42, 27)?.k).toBe('stage'); expect(projectAt(S, 28, 28)).toBeNull();   /* 門樓中間可以走 */
+  });
 });

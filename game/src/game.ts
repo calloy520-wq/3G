@@ -1,4 +1,5 @@
 import { gx } from './core/gender';
+import { projectAt, projectProps } from './core/spend';
 import { heroOf, POSES } from './data/looks';
 import { CROPS, type CropId } from './data/crops';
 import { aiCan, aiChat } from './scenes/aichat';
@@ -201,6 +202,7 @@ export class Game implements SideHost {
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return false;
     const t = M.tiles[y * M.w + x], d = this.debrisMap()[y * M.w + x];
     if (M.id === 'village' && (this.stallAt(x, y) || this.festAt(x, y) || this.westAt(x, y))) return false;
+    if (M.id === 'village' && projectAt(this.S, x, y)) return false;
     if (M.id === 'farm' && this.farmBox(x, y)) return false;
     if (M.id === 'farm' && t === 'A') return !!this.S.spring;   /* 溫泉挖好了就能走進去泡（她 12-17） */
     return !SOLID.has(t) && t !== 'D' && t !== 'o' && d !== 'stump' && d !== 'rock';   /* 小雜物踩得過去，樹樁大石要先清 */
@@ -286,6 +288,8 @@ export class Game implements SideHost {
     if (who) return this.goTo({ x: Math.round(who.x), y: Math.round(who.y), mode: 'near', run: () => this.talkTo(who.id) });
     if (M.id === 'village' && this.festAt(x, y)) return this.goTo(adj(() => festToday(this.S) ? openFestival(this) : T.marketPanel(this)));
     if (M.id === 'village' && this.westAt(x, y)) return this.goTo(adj(() => OR.westStall(this)));
+    const pj = M.id === 'village' ? projectAt(S, x, y) : null;
+    if (pj) return toast(pj.ic + ' ' + pj.name.replace(/^(重修|沿街掛|廣場打一口|蓋|辦|翻修|起造)/, '') + '：妳捐錢蓋的。' + pj.done);
     const st = M.id === 'village' ? this.stallAt(x, y) : null;
     if (st) return this.goTo(adj(() => T.stall(this, st.stall)));
     const tp = Object.values(TECH_PROPS).find((p, i) => p.map === M.id && S.tech.includes(Object.keys(TECH_PROPS)[i]) && x >= p.x && x < p.x + p.w && y === p.y);
@@ -903,6 +907,7 @@ export class Game implements SideHost {
       else if (isMarket(S.day) && stallOpen(S)) { props.push({ img: 'props/t_cart.webp', x: FEST_AT.x, y: FEST_AT.y, sc: 2.3, w: 2, ic: '🛍' }); SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: '市集日・點我' }; }
       const fp = this.festPending(); if (fp) SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: fp.name + (fp.key === 'newyear' ? '・領紅包' : '・點我') };
       if (westHere(S)) { props.push({ img: 'props/t_west.webp', x: WEST_AT.x, y: WEST_AT.y, sc: 2.4, w: 2, ic: '🐪', lab: '🐪 西域旅商・樹苗收酒' }); if (!SC.flag) SC.flag = { x: WEST_AT.x + 1, y: WEST_AT.y, t: '西域旅商' }; }
+      for (const q of projectProps(S)) props.push(q);
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2, lab: STALL_LABEL[st.stall] });
       SC.bld = (id) => { if (id === 'gold') return goldSealed(S) ? { img: 'bld/gold_off.webp', label: '黃金樓・查封中' } : { img: 'bld/gold.webp', label: '🏦 黃金樓錢莊' }; if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
