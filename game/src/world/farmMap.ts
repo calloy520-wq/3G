@@ -21,7 +21,7 @@ export function reservedLot(x: number, y: number): boolean {
   if (Object.values(FARM_POSTS).some((p) => p.x === x && p.y === y)) return true;
   { const R = springRect(SPRING_MAX); if (x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1) return true; }   /* 溫泉 4、5 級往西長（12-18 她問擴充預留都要禁止放） */
   if (x >= 1 && x <= 20 && y >= 29 && y <= FH - 2) return true;
-  if (inLot(COOP_LOT, x, y) || inLot(BARN_LOT, x, y)) return true;   /* 雞舍、大穀倉升到最大的那塊地和門口 */
+  if (inLot(COOP_LOT, x, y) || inLot(BARN_LOT, x, y) || inLot(SILK_LOT, x, y) || inLot(ORCH_LOT, x, y)) return true;   /* 雞舍、大穀倉升到最大的那塊地和門口 */
   return EAST_BLD.some(({ B }) => x >= B.x && x < B.x + B.w && y >= B.y && y <= B.y + B.h);
 }
 /* 溫泉每階寬 +2、高 +1（3×3→5×4→7×5→9×6），在預留地裡置中、貼著下緣；
@@ -78,6 +78,19 @@ const inLot = (L: { x0: number; y0: number; x1: number; y1: number }, x: number,
 /* 蠶房（木匠鋪蓋了才出現）：12-18 她嫌東牧區太遠，搬到家和雞舍中間（北邊那條路上，出門走幾步就到）。
    舊存檔蓋過的直接出現在新位置；這塊地上原本的擺設在 migrate 收回背簍，人站在上面移到門口 */
 export const SILKROOM = { x: 18, y: 2, w: 3, h: 3, door: { x: 19, y: 4 } };
+/* 12-19 她：農場上的房子升級要有佔地變化。蠶房 3×3 → 4×3 → 5×4（門永遠在 19,4）；酒窖 3×3 → 4×3 → 5×3、溫室 3×3 → 5×3（左上角不動，往右長；圖比較寬扁）。
+   最大那塊地（含門口一排）一開始就留空，舊存檔在上面的擺設讀檔時收回 */
+const SILKS: Record<number, Bld> = { 1: SILKROOM, 2: { x: 18, y: 2, w: 4, h: 3, door: { x: 19, y: 4 } }, 3: { x: 17, y: 1, w: 5, h: 4, door: { x: 19, y: 4 } } };
+export const silkLvOf = (b: Record<string, 1> = {}) => (b.silkroom3 ? 3 : b.silkroom2 ? 2 : 1);
+export const silkRect = (lv = 1) => SILKS[lv3(lv)];
+const CELLARS: Record<number, Bld> = { 1: { ...CELLAR_B, door: CELLAR_B.front }, 2: { x: 23, y: 31, w: 4, h: 3, door: { x: 24, y: 34 } }, 3: { x: 23, y: 31, w: 5, h: 3, door: { x: 24, y: 34 } } };
+export const cellarLvOf = (b: Record<string, 1> = {}) => (b.cellar3 ? 3 : b.cellar2 ? 2 : 1);
+export const cellarRect = (lv = 1) => CELLARS[lv3(lv)];
+const GREENS: Record<number, Bld> = { 1: { ...GREEN_B, door: GREEN_B.front }, 2: { x: 23, y: 36, w: 5, h: 3, door: { x: 24, y: 39 } } };
+export const greenLvOf = (b: Record<string, 1> = {}) => (b.greenhouse2 ? 2 : 1);
+export const greenRect = (lv = 1) => GREENS[Math.max(1, Math.min(2, lv || 1))];
+const SILK_LOT = { x0: 17, y0: 1, x1: 21, y1: 5 }, ORCH_LOT = { x0: 22, y0: 31, x1: 27, y1: 39 };   /* 酒窖、溫室最大那塊（含果園立牌） */
+const bldImg = (base: string, lv: number) => 'bld/' + base + (lv > 1 ? lv : '') + '.webp';
 export const EAST_BLD = [
   { id: 'silkroom', B: SILKROOM, label: '蠶房', img: 'bld/silkroom.webp' }
 ] as const;
@@ -87,12 +100,13 @@ export const START = { x: 3, y: 5 };
 
 import { withBldAt, type MapData, type Warp } from './types';
 import { HOUSES } from '../data/nature';
-import { BRIDGE_Y0, GREENHOUSE, CELLAR, ORCHARD, ORCHARD_SIGN, ORCHARD_BRIDGES, ORCHARD_PATH_Y, TREE_SPOTS } from '../data/orchard';
+import { BRIDGE_Y0, GREENHOUSE as GREEN_B, CELLAR as CELLAR_B, ORCHARD, ORCHARD_SIGN, ORCHARD_BRIDGES, ORCHARD_PATH_Y, TREE_SPOTS } from '../data/orchard';
 export { SOLID } from './types';
 export const idx = (x: number, y: number) => y * FW + x;
 
 export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv = 0): MapData {
   const HO = houseRect(houseLv), CO = coopRect(coopLvOf(builds)), BA = barnRect(barnLvOf(builds));
+  const CE = cellarRect(cellarLvOf(builds)), GR = greenRect(greenLvOf(builds));
   const t: string[] = new Array(FW * FH).fill('g');
   const signs: Record<number, string> = {}, warps: Record<number, Warp> = {}, posts: Record<number, string[]> = {};
   const set = (x: number, y: number, v: string) => { t[idx(x, y)] = v; };
@@ -157,7 +171,7 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   }
   set(PASTURE2.x0, 12, 'p'); set(PASTURE2.x0, 13, 'p');
   for (const E of EAST_BLD) {
-    const B = E.B;
+    const B = E.id === 'silkroom' ? silkRect(silkLvOf(builds)) : E.B;
     if (!builds[E.id]) { set(B.door.x, B.door.y, 'n'); signs[idx(B.door.x, B.door.y)] = E.label + '預定地：到桃源鎮公輸木匠鋪請她蓋'; continue; }
     for (y = B.y; y < B.y + B.h; y++) for (x = B.x; x < B.x + B.w; x++) set(x, y, 'K');
     set(B.door.x, B.door.y, 'D'); set(B.door.x, B.door.y + 1, 'p');
@@ -183,17 +197,17 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
     for (x = 22; x <= ORCHARD.x1; x++) set(x, ORCHARD_PATH_Y, 'p');
     for (const [tx, ty] of TREE_SPOTS) set(tx, ty, 'X');
     for (const bx of ORCHARD_BRIDGES) for (const xx of [bx, bx + 1]) for (y = BRIDGE_Y0; y <= ORCHARD_PATH_Y; y++) set(xx, y, y === 27 || y === 28 ? 'b' : 'p');
-    for (y = CELLAR.y; y < CELLAR.y + CELLAR.h; y++) for (x = CELLAR.x; x < CELLAR.x + CELLAR.w; x++) set(x, y, 'K');
+    for (y = CE.y; y < CE.y + CE.h; y++) for (x = CE.x; x < CE.x + CE.w; x++) set(x, y, 'K');
     set(ORCHARD_SIGN.x, ORCHARD_SIGN.y, 'n'); signs[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = '@orchard'; posts[idx(ORCHARD_SIGN.x, ORCHARD_SIGN.y)] = ['📋 果園說明（點我）'];   /* 12-18 果園立牌（scenes/guidesign.ts） */
-    if (builds.greenhouse) for (y = GREENHOUSE.y; y < GREENHOUSE.y + GREENHOUSE.h; y++) for (x = GREENHOUSE.x; x < GREENHOUSE.x + GREENHOUSE.w; x++) set(x, y, 'K');
+    if (builds.greenhouse) for (y = GR.y; y < GR.y + GR.h; y++) for (x = GR.x; x < GR.x + GR.w; x++) set(x, y, 'K');
   } else { set(23, 30, 'n'); signs[idx(23, 30)] = '東南邊的雜樹林：到桃源鎮公輸木匠鋪「開墾果園」，就能種葡萄、蘋果這些果樹，還附一間釀酒的酒窖'; }
   const buildings = [
     { id: 'home', ...HO, label: '家', img: 'bld/home' + Math.max(1, Math.min(5, houseLv)) + '.webp', front: { x: HO.door.x, y: HO.door.y + 1 } },
     { id: 'coop', ...CO, label: '雞舍', img: 'bld/coop' + (CO === COOP ? '' : coopLvOf(builds)) + '.webp', front: { x: CO.door.x, y: CO.door.y + 1 } },
     { id: 'barn', ...BA, label: '大穀倉', img: 'bld/barn' + (BA === BARN ? '' : barnLvOf(builds)) + '.webp', front: { x: BA.door.x, y: BA.door.y + 1 } },
-    ...(builds.orchard ? [{ id: 'cellar', x: CELLAR.x, y: CELLAR.y, w: CELLAR.w, h: CELLAR.h, door: CELLAR.front, label: '酒窖', img: 'bld/cellar.webp', front: CELLAR.front }] : []),
-    ...(builds.orchard && builds.greenhouse ? [{ id: 'greenhouse', x: GREENHOUSE.x, y: GREENHOUSE.y, w: GREENHOUSE.w, h: GREENHOUSE.h, door: GREENHOUSE.front, label: '溫室', img: 'bld/greenhouse.webp', front: GREENHOUSE.front }] : []),
-    ...EAST_BLD.filter((E) => builds[E.id]).map((E) => ({ id: E.id, ...E.B, label: E.label, img: E.img, front: { x: E.B.door.x, y: E.B.door.y + 1 } }))
+    ...(builds.orchard ? [{ id: 'cellar', ...CE, label: '酒窖', img: bldImg('cellar', cellarLvOf(builds)), front: CE.door }] : []),
+    ...(builds.orchard && builds.greenhouse ? [{ id: 'greenhouse', ...GR, label: '溫室', img: bldImg('greenhouse', greenLvOf(builds)), front: GR.door }] : []),
+    ...EAST_BLD.filter((E) => builds[E.id]).map((E) => { const B = E.id === 'silkroom' ? silkRect(silkLvOf(builds)) : E.B; return { id: E.id, ...B, label: E.label, img: E.id === 'silkroom' ? bldImg('silkroom', silkLvOf(builds)) : E.img, front: { x: B.door.x, y: B.door.y + 1 } }; })
   ].map(({ door: _d, ...b }) => b);
   return withBldAt({ id: 'farm', name: '自家農場', w: FW, h: FH, tiles: t, signs, posts, warps, buildings, homes: [], bldAt: {}, outdoor: true });
 }
