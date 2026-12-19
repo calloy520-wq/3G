@@ -64,6 +64,7 @@ import { legendFx } from './scenes/legendfx';
 import { initAudio, musicKey, playMusic, setAudioPrefs, sfx, sfxForAct } from './audio';
 import * as T from './scenes/town';
 import { ledger } from './scenes/shophand';
+import { stockOpen } from './core/stock';
 import * as OR from './scenes/orchard';
 import * as GH from './scenes/greenhouse';
 import { bloomAt, bloomRipe } from './core/flowers';
@@ -754,7 +755,7 @@ export class Game implements SideHost {
     } });
   }
   bankOk() { return !!(this.S.loan || this.S.venture || npc(this.S, 'qianmom').met); }
-  openLedger() { ledger(this, (id) => T.lot(this, id), this.bankOk() ? () => T.loanPanel(this) : undefined); }
+  openLedger() { ledger(this, (id, back) => T.lot(this, id, back), stockOpen(this.S) ? (back) => T.loanPanel(this, 'stock', back) : undefined); }
   /* 選單：常用的排成圖示格子，存檔、設定這些系統的收在最下面一排小按鈕 */
   showMenu() {
     const later = (f: () => void) => () => { closeSheet(); setTimeout(f, 0); };
@@ -907,12 +908,12 @@ export class Game implements SideHost {
     const S = this.S, w = weatherOf(S.day);
     const ups = takeUps(); for (const u of ups) banner(u); S.maxEnergy = Math.max(S.maxEnergy, maxEnergy(S));   /* 上限一律當場跟上：技能升級、強身散、房子升級、成親都不用等睡覺 */   /* 技能升級橫幅（經商、巧藝等也會跳）；農耕 5、10 級體力上限當場跟上 */
     const goal = this.goalText();   /* 目標條也算進快取：做菜、收東西後進度（例：試吃會 0／5）要馬上跟著變（12-19 玩家回報一直 0／5） */
-    const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + (S.bag[S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + Object.keys(S.shops).length + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
+    const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + (S.bag[S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + Object.keys(S.shops).length + (stockOpen(S) ? 's' : '') + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
     if (S.money > this.lastMoney) sfx('coin'); this.lastMoney = S.money;   /* 進帳「叮叮」 */
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
-    $('ledgerBtn').hidden = !Object.keys(S.shops).length;
+    $('ledgerBtn').hidden = !Object.keys(S.shops).length && !stockOpen(S);   /* 有店或能買股票才出現 */
     ($('energy').firstElementChild as HTMLElement).style.width = Math.min(100, 100 * S.energy / S.maxEnergy) + '%';
     $('enum').textContent = Math.floor(S.energy) + '／' + S.maxEnergy;   /* 體力數字跟在體力條旁邊 */
     $('money').textContent = moneyText(S.money);
