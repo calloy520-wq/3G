@@ -30,3 +30,17 @@ describe('鎮上小擺設', () => {
     for (const [x, y] of [[28, 21], [28, 23], [10, 24], [46, 23], [28, 28], [29, 28], [14, 21], [42, 21]]) expect('pbE'.includes(M.tiles[y * M.w + x]), x + ',' + y).toBe(true);
   });
 });
+
+/* 12-19 屋裡預設擺法改了：舊存檔的擺設剛好壓在桌子新位置，要收回背包不能不見 */
+import { migrate, newGame } from '../src/core/state';
+import { buildHouse } from '../src/world/interiors';
+describe('屋裡預設擺法換位置', () => {
+  it('壓到家具的擺設收回背包、人移到門口', () => {
+    const S = newGame('a', 'player', 1), T = buildHouse(S.houseLv, null).furn!.find((f) => f.t === 'T')!;
+    const k = 'lantern'; S.decor.push({ k, m: 'house', x: T.x, y: T.y } as never); S.map = 'house'; S.x = T.x; S.y = T.y;
+    const before = S.decorBag[k] || 0; migrate(S);
+    expect(S.decor.some((d) => d.m === 'house' && d.x === T.x && d.y === T.y)).toBe(false);
+    expect(S.decorBag[k]).toBe(before + 1);
+    expect(S.x === T.x && S.y === T.y).toBe(false);
+  });
+});

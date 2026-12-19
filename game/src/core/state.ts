@@ -7,6 +7,7 @@ import { DAY_START } from './calendar';
 import { rng } from './rng';
 import { openField2 } from './idle';
 import { orchardBusy } from './orchard';
+import { buildHouse } from '../world/interiors';
 import { BARN, FIELD, barnLvOf, cellarLvOf, cellarRect, greenLvOf, greenRect, silkLvOf, silkRect, barnRect, coopLvOf, coopRect, FW, springRect, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
@@ -183,6 +184,10 @@ export function migrate(raw: unknown): GameState {
     if (d.m !== 'farm' || !reservedLot(d.x, d.y)) return true;
     stowDecor(S, d); return false;
   });
+  /* 12-19 屋裡預設擺法改了（灶台右上、桌子右下）：擺設剛好壓在家具底下的收回背包；人站在家具格就移到門口 */
+  { const HM = buildHouse(S.houseLv, S.furn), onFurn = (x: number, y: number) => (HM.furn || []).some((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+    S.decor = S.decor.filter((d) => { if (d.m !== 'house' || !onFurn(d.x, d.y)) return true; stowDecor(S, d); return false; });
+    if (S.map === 'house' && onFurn(S.x, S.y) && HM.entry) { S.x = HM.entry.x; S.y = HM.entry.y; } }
   /* 蜂箱擺設對不到蜜蜂（賣掉了）就拿掉 */
   S.decor = S.decor.filter((d) => d.k !== 'beehive' || S.animals.some((a) => a.id === d.id && a.kind === 'bee' && !a.bag));
   /* 12-18 雞舍、大穀倉照等級變大：人剛好站在變大的房子底下，就移到門口 */
