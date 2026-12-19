@@ -175,9 +175,9 @@ export const GATHER: Record<string, GatherDef> = {
   pool: { name: '潮池', ic: '🦀', tool: 'net', toolName: '捕蟲網', times: 2, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'crab', alt: 'shrimp', n: [ 1, 1 ], img: 'b_pool' },
   palm: { name: '椰子樹', ic: '🥥', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'coconut', n: [ 1, 2 ], img: 'b_palm', sc: 1.8 },
   pan: { name: '曬鹽池', ic: '🧂', times: 99, cost: 0, seasons: [ 0, 1, 2, 3 ], give: 'salt', n: [ 0, 0 ], img: 'b_pan' },
-  /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水（12-19 她嫌太少：2～3 → 8～12）、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳 */
+  /* 瀑布特產（12-18）：山泉石盆每天接一次山泉水（12-19 她嫌太少：2～3 → 8～12）、偶爾在石縫撿到水晶；右岸濕岩夏秋長石耳（12-19 她嫌太少：1～2 → 4～6） */
   spring: { name: '山泉石盆', ic: '💧', times: 1, cost: 1, seasons: [ 0, 1, 2, 3 ], give: 'spring_water', n: [ 8, 12 ], bonus: [ 'crystal', 0.08 ], sc: 1.5 },
-  stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 1, 2 ], sc: 1.5 },
+  stoneear: { name: '濕岩石耳', ic: '🍄', times: 1, cost: 2, seasons: [ 1, 2 ], give: 'stone_ear', n: [ 4, 6 ], sc: 1.5 },
   wildflower: { name: '野花', ic: '🌼', times: 1, cost: 1, seasons: [ 0, 1, 2 ], give: 'flower', n: [ 1, 2 ], by: { 2: { give: 'chrysanth', n: [ 1, 2 ] } } },   /* 12-19 秋天開野菊 */
   /* 12-19 四季變化：秋天桂花樹、冬天梅樹（後山新點，放在隨機樹之後，舊地圖的樹不會移動） */
   osmanthus: { name: '桂花樹', ic: '🌼', times: 1, cost: 1, seasons: [ 2 ], give: 'osmanthus', n: [ 2, 3 ], sc: 2 },

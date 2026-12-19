@@ -428,8 +428,10 @@ function cliff(ctx: Ctx, M: MapData, x: number, y: number) {
 }
 function vein(ctx: Ctx, x: number, y: number, left: number, now: number) {
   const px = x * TS, py = y * TS;
+  if (left <= 0) ctx.globalAlpha = 0.4;   /* 12-19 她：挖空的礦脈要變淡（跟採完的採集點一樣） */
   if (!prop(ctx, 'props/h_vein.webp', px, py, 1.25) && !prop(ctx, 'props/rock.webp', px, py, 1.15)) { ctx.fillStyle = '#7d7a72'; ctx.beginPath(); ctx.ellipse(px + 24, py + 30, 22, 16, 0, 0, 7); ctx.fill(); }
   for (let i = 0; i < left; i++) { ctx.fillStyle = 'rgba(255,230,140,' + (0.55 + Math.sin(now * 2 + i * 2.1 + x) * 0.35) + ')'; ctx.beginPath(); ctx.arc(px + 14 + i * 10, py + 22 + (i % 2) * 6, 2.5, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
 }
 /* 屋內 */
 const FURN: Record<string, string> = { B: 'i_bed', k: 'i_stove', C: 'i_chest', T: 'i_table', J: 'i_table', N: 'i_nest', R: 'i_trough', Z: 'i_hay' };
