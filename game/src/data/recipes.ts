@@ -121,12 +121,14 @@ export const RECIPES: Record<string, Modern> = {
 };
 export interface Tech { name: string; by: string; aff: number; cost: number; mat?: Record<string, number>; desc: string; }
 export const TECHS: Record<string, Tech> = {
+  salt: { name: '曬鹽法', by: 'cuiwei', aff: 10, cost: 1500, desc: '海邊沙灘挖出三口曬鹽池：倒海水曬一天就收鹽（下雨天曬不乾）' },
   compost: { name: '堆肥法', by: 'seed', aff: 20, cost: 3000, desc: '澆過水的作物有三成機會一晚長兩天' },
   abacus: { name: '複式記帳', by: 'casino', aff: 30, cost: 6000, desc: '所有店鋪收入 +10%、賣價 +5%' },
   waterwheel: { name: '水車', by: 'carpenter', aff: 40, cost: 8000, mat: { wood: 15, stone: 20 }, desc: '每天早上整片田都澆濕，種不種都一樣' },
   ad: { name: '招牌與傳單', by: 'tavern', aff: 40, cost: 10000, desc: '所有店鋪客人 +25%' }
 };
 export const RESEARCH_SCENE: Record<string, { who: string; t: string }[]> = {
+  salt: [ { who: 'cuiwei', t: '鹽都是架大鍋煮海水煮出來的，燒掉半座山的柴才得一小罐。妳說不用火？' }, { who: 'narr', t: '妳在沙灘上挖了三口淺池，倒進海水，就這樣放著給太陽曬。隔天池底結了一層白花花的。' }, { who: 'cuiwei', t: '（沾了一點放進嘴裡，愣住）……是鹽。一根柴都沒燒。' }, { who: 'crowd', t: '曬一天就有？那鹽商還賣那麼貴！姑娘，這池子怎麼挖的？' } ],
   compost: [ { who: 'seed', t: '爛菜葉和雞糞堆在一起？姑娘，這會把苗燒死的。' }, { who: 'narr', t: '妳把堆了半個月的黑土鋪進田裡。隔天一早，那一畦的苗高出旁邊半個頭。' }, { who: 'seed', t: '（蹲在田邊看了很久）……我從小賣種子，沒見過一晚長這麼多的。' }, { who: 'seed', t: '這個堆法教教我好不好？我泡最好的茶等妳。' } ],
   abacus: [ { who: 'casino', t: '記帳誰不會？進多少寫多少。一筆帳寫兩遍，姑娘是嫌墨太多？' }, { who: 'me', t: '上個月的帳借我看一晚。' }, { who: 'narr', t: '第二天妳把帳本還回去，中間夾了一張紙條。' }, { who: 'casino', t: '（臉色變了）……少了三貫，是後廚採買那一筆。我查了半個月沒查出來。' }, { who: 'casino', t: '這個記法我要學。學費妳開。' } ],
   waterwheel: [ { who: 'carpenter', t: '讓水自己爬上岸？（敲了敲妳畫的圖）我做了這麼多年木工，水明明只會往低處流啊。' }, { who: 'narr', t: '輪子架進河裡。水流推著它轉，竹筒一個接一個把水倒進水渠，流進妳的田。' }, { who: 'carpenter', t: '……它真的自己在轉。' }, { who: 'crowd', t: '以後不用挑水了？姑娘，我家那塊地也能裝一個嗎？' }, { who: 'carpenter', t: '（已經拿出尺在量輪子）排隊。我先。' } ],

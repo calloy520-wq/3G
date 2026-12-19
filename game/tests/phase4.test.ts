@@ -174,7 +174,7 @@ describe('第四段：地圖、圖、存檔', () => {
   });
   it('第 3 版存檔升級補上第 4 段欄位', () => {
     const S = G() as unknown as Record<string, unknown>; for (const k of ['rep', 'quests', 'deals', 'loan', 'shops', 'deeds', 'decor', 'decorBag', 'recipes', 'tech', 'vigor']) delete S[k]; S.v = 3;
-    const m = migrate(S); expect(m.v).toBe(SAVE_VERSION); expect(m.rep).toBe(0); expect(m.shops).toEqual({}); expect(m.tech).toEqual([]);
+    const m = migrate(S); expect(m.v).toBe(SAVE_VERSION); expect(m.rep).toBe(0); expect(m.shops).toEqual({}); expect(m.tech).toEqual(['salt']);   /* 12-19 舊存檔一律當作會曬鹽 */
     expect(idx(0, 0)).toBe(0);
   });
   it('上架可以一樣一樣挑：只上選的、照數量、扣掉留著的、取回也能挑', () => {

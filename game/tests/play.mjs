@@ -134,6 +134,11 @@ await page.getByRole('button', { name: '關閉', exact: true }).click();
 await G(() => { const f = window.__farm; f.warp({ to: 'farm', x: 57, y: 21, name: '農場' }); });
 await page.evaluate(() => window.__farm.tapTile(59, 21)); await page.waitForFunction(() => window.__farm.S.map === 'hill', null, { timeout: 15000 });
 ok(true, '從農場東邊走到後山');
+/* 12-19 第一次到後山有人引導：講完就能照常玩；海邊、礦坑另外在 tests/salt1219.test.ts 測，這裡先記成看過免得擋住後面步驟 */
+await page.waitForSelector('#talk:not([hidden])', { timeout: 3000 });
+ok((await page.locator('#talk .tx').textContent()).length > 0, '第一次到後山有人出來引導');
+for (let i = 0; i < 10 && await page.locator('#talk').isVisible(); i++) { await page.locator('#talk').click(); await page.waitForTimeout(150); }
+await G(() => { const S = window.__farm.S; S.story.ar_beach = 1; S.story.ar_mine = 1; });
 await page.waitForTimeout(400); await shot('11-hill');
 const ore0 = await G(() => Object.keys(window.__farm.S.bag).filter((k) => /ore_|coal|stone/.test(k)).reduce((a, k) => a + window.__farm.S.bag[k], 0));
 await page.evaluate(() => window.__farm.tapTile(6, 2)); await waitIdle(); await page.waitForTimeout(200);

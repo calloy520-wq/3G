@@ -10,7 +10,7 @@ import { nextDay } from './core/day';
 import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
-import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
+import { doGather, gatherLeft, hasSaltPan, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
 import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
@@ -52,7 +52,7 @@ import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
 import { guideSign } from './scenes/guidesign';
-import { guideDone, guideToday } from './core/guide';
+import { arriveGuide, guideDone, guideToday } from './core/guide';
 import { legendFx } from './scenes/legendfx';
 import { initAudio, musicKey, playMusic, setAudioPrefs, sfx, sfxForAct } from './audio';
 import * as T from './scenes/town';
@@ -478,11 +478,17 @@ export class Game implements SideHost {
     this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null; handArrive(at.x, at.y);
     toast(T.name);
     this.checkUpdate();
+    if (w.to === 'hill' || w.to === 'beach') this.firstVisit(w.to);
     if (w.to === 'village') {
       const e = storyCheck(this.S, 'village');
       if (e) setTimeout(() => this.runStory(e), 200);
       else { const d = this.S.minutes < 21 * 60 ? duoToday(this.S) : null; if (d) { duoDone(this.S, d); memoNote(this.S, '看到' + d.ids.map((x) => castOf(x).name).join('和') + '「' + d.title + '」'); setTimeout(() => this.playScene([{ title: '小劇情　' + d.title, t: '（' + d.ids.map((x) => castOf(x).name).join('、') + '）' }, ...d.lines.map(([who, t]) => ({ who, t }))], () => this.save()), 300); } }
     }
+  }
+  /* 第一次到後山、海邊、礦坑：有人出來講兩句這裡能做什麼（core/guide.ts 的 ARRIVE） */
+  firstVisit(map: string, fresh = true) {
+    const L = arriveGuide(this.S, map, fresh); if (!L) return;
+    setTimeout(() => this.playScene(L.map(([who, t]) => ({ who, t })), () => this.save()), 250);
   }
   openBuilding(id: string) {
     if (id === 'home' || id === 'coop' || id === 'barn' || id === 'silkroom') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
@@ -758,9 +764,11 @@ export class Game implements SideHost {
     sheet('⛏ 礦坑入口', '洞口旁掛著一個升降籃。要下到第幾層？（最深到過第 ' + (this.S.mine?.best || 1) + ' 層）', [...L.map((f) => ({ text: '第 ' + f + ' 層', cls: f === L[L.length - 1] ? 'main' : '', onClick: () => { setTimeout(() => this.mineFloor(f), 0); } })), { text: '不進去了', cls: 'ghost' }]);
   }
   mineFloor(f: number) {
+    const fresh = !this.S.mine;
     this.maps.mine = buildMine(f, this.S.day);
     enterFloor(this.S, f, this.maps.mine);
     this.warp({ to: 'mine', x: MINE_ENTRY.x, y: MINE_ENTRY.y, name: '礦坑・第 ' + f + ' 層' });
+    this.firstVisit('mine', fresh);
     if (f > 1 && f % 5 === 0 && f === this.S.mine!.best) banner('⛏ 到了第 ' + f + ' 層！這層有升降籃，下次可以直接下來');
     this.save();
   }
@@ -842,7 +850,8 @@ export class Game implements SideHost {
     if (!fromFrame) this.saveSoon();
     const S = this.S, w = weatherOf(S.day);
     const ups = takeUps(); if (ups.length) { for (const u of ups) banner(u); S.maxEnergy = Math.max(S.maxEnergy, maxEnergy(S)); }   /* 技能升級橫幅（經商、巧藝等也會跳）；農耕 5、10 級體力上限當場跟上 */
-    const key = S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
+    const goal = this.goalText();   /* 目標條也算進快取：做菜、收東西後進度（例：試吃會 0／5）要馬上跟著變（12-19 玩家回報一直 0／5） */
+    const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
     if (S.money > this.lastMoney) sfx('coin'); this.lastMoney = S.money;   /* 進帳「叮叮」 */
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
@@ -854,7 +863,7 @@ export class Game implements SideHost {
     const inHouse = S.map === 'house';
     $('b-seed').textContent = inHouse ? '🪑 搬家具' : '🌱 ' + CROPS[S.seed].name + ' ×' + (S.bag['seed_' + S.seed] || 0);
     if (!this.job) $('b-auto').textContent = inHouse ? '🪞 衣櫃' : '一鍵農事';
-    const goal = this.goalText(); $('goal').hidden = !goal; $('goal').textContent = gx(goal); $('goal').classList.toggle('fest', goal.startsWith('🏮'));
+    $('goal').hidden = !goal; $('goal').textContent = gx(goal); $('goal').classList.toggle('fest', goal.startsWith('🏮'));
   }
   /* 節慶當天還沒去過攤子：上方條一直提醒（她 12-15：節慶要明顯） */
   festPending() { const f = festToday(this.S); return f && (this.S.festGo || {})[f.key] !== yearOf(this.S.day) ? f : null; }
@@ -880,7 +889,7 @@ export class Game implements SideHost {
       SC.herbDone = (k) => !!W.herb[k];
       SC.spotImg = (k) => {
         const kind = M.spots![k], G = GATHER[kind]; if (!G) return null;
-        if (kind === 'pan') { const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
+        if (kind === 'pan') { if (!hasSaltPan(S)) return null; const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: kind !== 'palm' && (gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season)), scale: G.sc || 1.1 };
       };
     }
@@ -1197,12 +1206,14 @@ export class Game implements SideHost {
   }
   /* 工作台（她 12-17：要有個做東西的地方）：合成書、裁縫台都從這裡進 */
   workbench() {
-    sheet('🔨 工作台', '在這裡做東西：手工藝、學會的現代料理，或是到裁縫台自己設計外觀。', [
+    sheet('🔨 工作台', '在這裡做東西：手工藝、布料、果樹肥、蜂箱、學會的現代手工；研究現代手工和發明，或是到裁縫台自己設計外觀。吃的都在灶台做。', [
       { text: '🧰 合成書', cls: 'main', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
+      { text: '📒 穿越者筆記（手工・發明）', onClick: () => { setTimeout(() => T.research(this, 'hand'), 0); } },
       { text: '🧵 裁縫台', onClick: () => { setTimeout(() => tailor(this), 0); } },
       { text: '關閉', cls: 'ghost' }]);
   }
-  openWardrobe() { T.wardrobe(this); }   /* 衣櫃（測試也從這裡開） */
+  openWardrobe() { T.wardrobe(this); }
+  openKitchen() { P.kitchen(this); }   /* 灶台（測試也從這裡開） */   /* 衣櫃（測試也從這裡開） */
   said(defaultWho: string, l: Line): Said {
     const who = l.who || defaultWho;
     if (who === 'narr') return { name: '', img: null, t: fill(this.S, defaultWho, l.t) };

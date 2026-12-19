@@ -4,9 +4,9 @@ import { RECIPES, TECHS } from '../src/data/recipes';
 import { CAST } from '../src/data/cast';
 
 describe('發明短劇', () => {
-  it('12 個發明都有短劇、說話的人都存在、有打賭獎勵', () => {
+  it('13 個發明都有短劇、說話的人都存在、有打賭獎勵', () => {
     const keys = [...Object.keys(RECIPES), ...Object.keys(TECHS)];
-    expect(keys.length).toBe(12);
+    expect(keys.length).toBe(13);
     const ok = new Set([...CAST.map((c) => c.id), 'me', 'narr', 'crowd', 'rival']);
     for (const k of keys) {
       const d = DRAMA[k]; expect(d, k).toBeTruthy();
