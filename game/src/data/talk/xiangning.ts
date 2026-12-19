@@ -105,6 +105,6 @@ export const xiangning: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['melon', 'bug_firefly', 'k_hanky'], like: ['wool', 'ore_jade', 'flower', 'tea'], hate: ['fish_crucian'] },
+  gifts: { love: ['melon', 'bug_firefly', 'k_hanky'], like: ['wool', 'ore_jade', 'flower', 'tea', 'fl_jasmine'], hate: ['fish_crucian'] },
   giftLines: { love: '這個……清弦很喜歡。妳記得我說過的話。', like: '謝謝，清弦會好好收著。', normal: '姑娘費心了。', hate: '……心意清弦收下了，這個就請帶回去吧。' }
 };

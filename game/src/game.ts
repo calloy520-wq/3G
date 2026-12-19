@@ -955,7 +955,7 @@ export class Game implements SideHost {
     if (M.id === 'coop' || M.id === 'barn' || M.id === 'silkroom') { SC.trough = S.animals.some((a) => hasFeed(S, a) && !ANIMALS[a.kind].nofeed && (ANIMALS[a.kind].home === M.id || ANIMALS[a.kind].still === M.id)); if (M.id === 'coop') { SC.nest = S.nest + (S.duckNest || 0); SC.hatching = S.hatch.length; SC.pens = COOP_KINDS.map((k) => ({ ...M.pens![k], label: ANIMALS[k].name })); } }
     if (M.id === 'farm') { const e = S.nest + (S.duckNest || 0); if (e) SC.bldEggs = { coop: e }; }
     if (M.id === 'farm' && S.builds.orchard) SC.dirt = TREE_SPOTS.map(([x, y]) => y * M.w + x).filter((k) => !treeAt(S, k));
-    if (M.id === 'greenhouse') { SC.pots = {}; for (let k = 0; k < M.tiles.length; k++) { if (M.tiles[k] !== 'v') continue; const b = bloomAt(S, potIndex(M, k)); SC.pots[k] = b ? { ic: FLOWERS[b.k].ic, ripe: bloomRipe(b), stage: Math.min(1, b.d / FLOWERS[b.k].days) } : null; } }
+    if (M.id === 'greenhouse') { SC.pots = {}; for (let k = 0; k < M.tiles.length; k++) { if (M.tiles[k] !== 'v') continue; const b = bloomAt(S, potIndex(M, k)); SC.pots[k] = b ? { ic: FLOWERS[b.k].ic, k: b.k, ripe: bloomRipe(b), stage: Math.min(1, b.d / FLOWERS[b.k].days) } : null; } }
     if (M.id === 'house') { SC.plaster = S.houseLv >= 2; SC.bed = S.houseLv >= 5 ? 3 : S.houseLv >= 3 ? 2 : 1; }
     const props: NonNullable<Scene['props']> = [];
     if (M.id === 'village') {

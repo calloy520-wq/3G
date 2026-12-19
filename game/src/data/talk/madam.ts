@@ -105,6 +105,6 @@ export const madam: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['tea', 'k_fan', 'k_candle'], like: ['bug_firefly', 'ore_jade', 'k_teapot'], hate: ['fish_carp'] },
+  gifts: { love: ['tea', 'k_fan', 'k_candle'], like: ['bug_firefly', 'ore_jade', 'k_teapot', 'fl_peony'], hate: ['fish_carp'] },
   giftLines: { love: '……誰告訴妳我喜歡這個的。放下吧。', like: '還行。我收了。', normal: '嗯。擱著。', hate: '拿回去。我這裡不缺這個。' }
 };

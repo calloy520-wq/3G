@@ -106,6 +106,6 @@ export const xiaotao: CharTalk = {
       ]
     }
   ],
-  gifts: { love: ['shell', 'k_sachet', 'egg'], like: ['cucumber', 'cabbage', 'flower', 'starfish'], hate: ['fish_gold'] },
+  gifts: { love: ['shell', 'k_sachet', 'egg'], like: ['cucumber', 'cabbage', 'flower', 'starfish', 'fl_jasmine'], hate: ['fish_gold'] },
   giftLines: { love: '這、這是給小松的嗎？小松會當成寶貝的！', like: '謝謝姑娘！小松好高興！', normal: '謝、謝謝您，小松收下了。', hate: '這個太、太貴重了……小松不敢收……' }
 };

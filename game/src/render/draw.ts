@@ -305,7 +305,7 @@ export interface Scene {
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;
-  pots?: Record<number, { ic: string; ripe: boolean; stage: number } | null>;   /* 12-19 溫室花盆：格子 → 種了什麼 */
+  pots?: Record<number, { ic: string; k: string; ripe: boolean; stage: number } | null>;   /* 12-19 溫室花盆：格子 → 種了什麼 */
   treeTags?: { x: number; y: number; t: string; c: string }[];  /* 果樹腳下的小牌：當季／兩天一顆／靠什麼每天結（她 12-18 問果樹旁有沒有提示） */           /* 節慶攤上方跳動的大燈籠＋字 */
   pro?: boolean;                                               /* 老手模式：不畫建築名牌、家具小泡泡 */
   dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
@@ -466,7 +466,7 @@ function interiorTile(ctx: Ctx, M: MapData, x: number, y: number, SC: Scene) {
   if (t === 'O') { ctx.fillStyle = '#8a3a2c'; ctx.fillRect(px + 6, py + 20, TS - 12, 24); ctx.fillStyle = '#c9973b'; ctx.fillRect(px + 10, py + 24, TS - 20, 2); }
 }
 /* 12-19 溫室花盆：陶盆＋土；在長畫小苗，開了畫花（還沒畫圖，先用表情符號）＋閃光 */
-function flowerPot(ctx: Ctx, x: number, y: number, p: { ic: string; ripe: boolean; stage: number } | null, now: number) {
+function flowerPot(ctx: Ctx, x: number, y: number, p: { ic: string; k: string; ripe: boolean; stage: number } | null, now: number) {
   const px = x * TS, py = y * TS;
   ctx.fillStyle = '#a8552f'; ctx.beginPath(); ctx.moveTo(px + 9, py + 26); ctx.lineTo(px + 39, py + 26); ctx.lineTo(px + 34, py + 44); ctx.lineTo(px + 14, py + 44); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#c56a3e'; ctx.fillRect(px + 7, py + 23, 34, 6);
@@ -478,7 +478,9 @@ function flowerPot(ctx: Ctx, x: number, y: number, p: { ic: string; ripe: boolea
     ctx.fillStyle = '#6fb34f'; ctx.beginPath(); ctx.ellipse(px + 24 - 6 * s, py + 25 - 10 * s, 6 * s, 3 * s, -0.5, 0, 7); ctx.ellipse(px + 24 + 6 * s, py + 25 - 12 * s, 6 * s, 3 * s, 0.5, 0, 7); ctx.fill(); ctx.lineWidth = 1;
     return;
   }
-  ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.ic, px + 24, py + 20); ctx.textAlign = 'left';
+  const im = img('icons/i_fl_' + p.k + '.webp');   /* 開了：用圖鑑那張花的圖，裁成圓的放在盆上 */
+  if (im) { ctx.save(); ctx.beginPath(); ctx.arc(px + 24, py + 10, 17, 0, 7); ctx.clip(); ctx.drawImage(im, px + 3, py - 11, 42, 42); ctx.restore(); ctx.strokeStyle = 'rgba(255,250,235,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px + 24, py + 10, 17, 0, 7); ctx.stroke(); ctx.lineWidth = 1; }
+  else { ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.ic, px + 24, py + 20); ctx.textAlign = 'left'; }
   ctx.fillStyle = 'rgba(255,240,170,' + (0.5 + Math.sin(now * 4 + x) * 0.3) + ')'; ctx.beginPath(); ctx.arc(px + 40, py + 2, 3, 0, Math.PI * 2); ctx.fill();
 }
 /* 屋裡可搬的家具（正面圖）：底部貼齊佔地格，往上長一點 */
