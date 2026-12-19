@@ -728,7 +728,7 @@ export class Game implements SideHost {
     const tile = (ic: string, name: string, on: () => void, sub = '') => { const b = h('button', { class: 'tile' }, h('span', { class: 'ti' }, ic), ' ' + name, ...(sub ? [h('small', {}, sub)] : [])); b.onclick = on; return b; };
     /* 12-18 整理：常用（移動、信箱、任務、人、布置）排前面，查資料的（技能、合成書、回憶錄、節慶）排後面；釣魚自動／手動移到設定 */
     const main = h('div', { class: 'tiles' },
-      tile('🧭', '前往・回家', later(() => this.travelMenu()), '回家・鎮上・地圖・後山・海邊・礦坑'),
+      tile('🧭', '前往・回家', later(() => this.travelMenu()), '回家・鎮上・地圖・後山・海邊・溫泉・礦坑'),
       tile('📮', '信箱', later(() => this.mailbox()), unread(this.S) ? '有 ' + unread(this.S) + ' 封新信' : ''),
       tile('📒', '任務簿', later(() => T.questBook(this)), '主線・委託・心願'),
       tile('💞', '家人與同伴', later(() => familyPanel(this, () => this.showMenu())), '大家在哪・傳送'),
@@ -815,7 +815,7 @@ export class Game implements SideHost {
       .find((p) => p.x >= 0 && p.y >= 0 && p.x < H.w && p.y < H.h && !SOLID.has(H.tiles[p.y * H.w + p.x]) && H.tiles[p.y * H.w + p.x] !== 'B');
     this.warp({ to: 'house', x: near ? near.x : 0, y: near ? near.y : 0, name: H.name });
   }
-  /* 選單「前往・回家」（12-18 她要方便、不要太亂；12-19 她要回家和前往放一起，回家排第一）：回家、一鍵到鎮口、鎮上地圖（哪裡都能開，點店直接到門口）、後山、海邊、礦坑入口 */
+  /* 選單「前往・回家」（12-18 她要方便、不要太亂；12-19 她要回家和前往放一起，回家排第一）：回家、一鍵到鎮口、鎮上地圖（哪裡都能開，點店直接到門口）、後山、海邊、溫泉、礦坑入口 */
   travelMenu() {
     const S = this.S, go = (w: { to: string; x: number; y: number; name: string }) => () => { this.stopJob(''); setTimeout(() => this.warp(w), 0); };
     const opts = [
@@ -824,11 +824,29 @@ export class Game implements SideHost {
       ...(this.maps.village ? [{ text: '🗺 鎮上地圖（點店直接到門口）', onClick: () => { setTimeout(() => T.townMap(this, this.maps.village), 0); } }] : []),
       ...(S.map !== 'hill' ? [{ text: '⛰ 去後山', onClick: go({ to: 'hill', x: 1, y: 12, name: '後山' }) }] : []),
       ...(S.map !== 'beach' ? [{ text: '🌊 去海邊', onClick: go({ to: 'beach', x: 1, y: 11, name: '海邊' }) }] : []),
+      { text: S.spring ? '♨ 溫泉（直接下池）' : '♨ 溫泉（去挖溫泉）', onClick: () => { setTimeout(() => this.spaGo(), 0); } },
       ...(S.builds.orchard ? [{ text: '🍇 果園・酒窖', onClick: go({ to: 'farm', x: 24, y: 34, name: '果園' }) }] : []),
       ...(this.maps.hill ? [{ text: '⛏ 礦坑入口', onClick: () => { this.stopJob(''); setTimeout(() => this.mineGate(), 0); } }] : []),
       { text: '關閉', cls: 'ghost' }
     ];
     sheet('🧭 前往・回家', '想去哪裡？一按就到。', opts);
+  }
+  /* 選單「前往」的溫泉（12-19 她要）：挖好了直接站進池子中間、打開泡湯面板（可以叫人來泡）；還沒挖就站到石縫旁邊、打開挖溫泉面板 */
+  spaGo() {
+    this.stopJob('');
+    const S = this.S, lv = S.spring || 0;
+    let at = { x: 0, y: 0 };
+    if (lv) { const W = springWater(lv); at = { x: Math.round((W.x0 + W.x1) / 2), y: Math.round((W.y0 + W.y1) / 2) }; }
+    else {
+      const R = springRect(0), cx = (R.x0 + R.x1) / 2, old = S.map, cand: { x: number; y: number }[] = [];
+      S.map = 'farm';
+      for (let y = R.y0 - 2; y <= R.y1 + 2; y++) for (let x = R.x0 - 2; x <= R.x1 + 2; x++) if (this.walkable(x, y)) cand.push({ x, y });
+      S.map = old;
+      cand.sort((a, b) => (a.y > R.y1 ? 0 : 1) - (b.y > R.y1 ? 0 : 1) || Math.hypot(a.x - cx, a.y - R.y1) - Math.hypot(b.x - cx, b.y - R.y1));
+      at = cand[0] || { x: Math.round(cx), y: R.y1 + 1 };
+    }
+    this.warp({ to: 'farm', x: at.x, y: at.y, name: '溫泉' });
+    setTimeout(() => spaPanel(this), 250);
   }
   exportBackup() {
     const text = exportText(this.S);
