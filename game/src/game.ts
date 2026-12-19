@@ -808,7 +808,7 @@ export class Game implements SideHost {
       ...(this.maps.hill ? [{ text: '⛏ 礦坑入口', onClick: () => { this.stopJob(''); setTimeout(() => this.mineGate(), 0); } }] : []),
       { text: '關閉', cls: 'ghost' }
     ];
-    sheet('🧭 前往', '想去哪裡？一按就到。', opts);
+    sheet('🧭 前往・回家', '想去哪裡？一按就到。', opts);
   }
   exportBackup() {
     const text = exportText(this.S);
