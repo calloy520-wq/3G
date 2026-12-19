@@ -189,16 +189,16 @@ describe('大穀倉與桑葉（12-17）', () => {
     expect(buildFacility(S, 'barn3')).toContain('鐵礦'); S.bag.ore_iron = 5;
     expect(buildFacility(S, 'barn3')).toBeNull(); expect(kindCap(S, 'pig')).toBe(8); expect(S.bag.ore_iron || 0).toBe(0);
   });
-  it('雞舍擴建 8→12→16（雞鴨共用）、屋裡變大；舊存檔沒蓋過維持 8', () => {
+  it('雞舍擴建 8→12→16（12-19 起每一欄分開算）、屋裡變大；舊存檔沒蓋過維持 8', () => {
     const S = newGame('a', 'player', 3); S.money = 1e7; S.bag.wood = 999; S.bag.stone = 999;
     expect(kindCap(S, 'chicken')).toBe(8); expect(buildCoop(coopLv(S)).w).toBe(8);
-    for (let i = 0; i < 8; i++) expect(buyAnimal(S, i % 2 ? 'duck' : 'chicken')).toBeNull();
-    expect(buyAnimal(S, 'duck')).toContain('擴建雞舍');
+    for (let i = 0; i < 8; i++) expect(buyAnimal(S, 'duck')).toBeNull();
+    expect(buyAnimal(S, 'duck')).toContain('擴建雞舍'); expect(buyAnimal(S, 'chicken')).toBeNull();
     expect(buildFacility(S, 'coop3')).toContain('先蓋好');
     expect(buildFacility(S, 'coop2')).toBeNull(); expect(kindCap(S, 'duck')).toBe(12); expect(buildCoop(coopLv(S)).w).toBe(10);
     expect(buyAnimal(S, 'chicken')).toBeNull();
     expect(buildFacility(S, 'coop3')).toContain('鐵礦'); S.bag.ore_iron = 3;
-    expect(buildFacility(S, 'coop3')).toBeNull(); expect(kindCap(S, 'chicken')).toBe(16); expect(S.animals.length).toBe(9);
+    expect(buildFacility(S, 'coop3')).toBeNull(); expect(kindCap(S, 'chicken')).toBe(16); expect(S.animals.length).toBe(10);
     const M = buildCoop(3); expect(M.w).toBe(12); expect(M.h).toBe(8); expect(Object.keys(M.warps).length).toBe(1);
     expect(M.tiles.filter((t) => t === 'N').length).toBe(4); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
   });

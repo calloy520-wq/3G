@@ -1,9 +1,10 @@
 import { orchardMorning } from './orchard';
 import { DAY_START, SEASONS, seasonOf, weatherOf } from './calendar';
-import { animalsMorning, coopCap, homeCount } from './animals';
+import { animalsMorning, kindCap, kindCount } from './animals';
 import { craftMorning } from './craft';
 import { fieldMorning, maxEnergy } from './farm';
 import { shopsMorning } from './business';
+import { handMorning } from './shophand';
 import { collectMorning, feederNight, restockMorning, shipMorning } from './idle';
 import { loanMorning, rentMorning, ventureMorning } from './town';
 import { eleganceBonus } from './workshop';
@@ -28,7 +29,7 @@ function gifts(S: GameState): string[] {
   if (S.day >= 4 && !S.story.giftRod) { S.story.giftRod = 1; if (!S.tools.rod || !S.tools.net) out.push('🎣 林翠微送妳釣竿和捕蟲網：在河邊點水面釣魚，看到蟲點一下就能抓。'); S.tools.rod ||= 1; S.tools.net ||= 1; }
   if (S.day >= 7 && !S.story.giftHen) {
     S.story.giftHen = 1;
-    if (homeCount(S, 'coop') < coopCap(S)) { S.animals.push({ id: 'a_hen1', kind: 'chicken', name: '小花', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); out.push('🐔 牧歌商行的秦牧歌送來一隻母雞「小花」，住進雞舍了。到雞舍的飼料槽放草料，牠每天會下蛋。'); }
+    if (kindCount(S, 'chicken') < kindCap(S, 'chicken')) { S.animals.push({ id: 'a_hen1', kind: 'chicken', name: '小花', love: 0, fed: false, petted: false, ready: false, days: 0, baby: 0 }); out.push('🐔 牧歌商行的秦牧歌送來一隻母雞「小花」，住進雞舍了。到雞舍的飼料槽放草料，牠每天會下蛋。'); }
   }
   return out;
 }
@@ -56,7 +57,7 @@ export function nextDay(S: GameState, passedOut: boolean): MorningReport {
   else if (S.tech.includes('waterwheel') && Object.values(S.plots).some((p) => p.till)) lines.push('🎡 水車轉了一整晚，田都澆好了。');
   if (weather === 'snow') lines.push('外面下雪了。');
   if (f.ripe) lines.push('🧺 田裡有 ' + f.ripe + ' 株可以收成。');
-  lines.push(...animalLines, ...gifts(S), ...shipMorning(S), ...restockMorning(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...ventureMorning(S), ...stockMorning(S), ...crewMorning(S), ...dailyMorning(S), ...surpriseMorning(S), ...canalMorning(S), ...orchardMorning(S), ...seasonMorning(S));
+  lines.push(...animalLines, ...gifts(S), ...shipMorning(S), ...restockMorning(S), ...handMorning(S), ...shopsMorning(S), ...rentMorning(S), ...loanMorning(S), ...ventureMorning(S), ...stockMorning(S), ...crewMorning(S), ...dailyMorning(S), ...surpriseMorning(S), ...canalMorning(S), ...orchardMorning(S), ...seasonMorning(S));
   S.maxEnergy = maxEnergy(S);
   const el = eleganceBonus(S);
   const doc = passedOut && married(S, 'doctor');   /* 娶了白芷：在外面睡著也有人扛回家 */

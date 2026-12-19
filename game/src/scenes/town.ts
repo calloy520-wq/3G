@@ -35,6 +35,8 @@ import type { GameState } from '../core/state';
 import { buyDecor, decorHave, isModernFood, makeHive, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
+import { handPanel } from './shophand';
+import { handDaily } from '../core/shophand';
 import { btn, buyBlock, icon, live, priceNote, qhead, qrow, qtyPick, row, type Host } from './places';
 
 export interface TownHost extends Host {
@@ -314,7 +316,9 @@ export function lot(g: Host, id: string) {
     const sh = S.shops[id], T = SHOP_TYPES[sh.type];
     const back = clearMisfit(S, id); if (back) { toast('有 ' + back + ' 件這家店不賣的東西，退回背簍了'); g.save(); }
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
-      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.cats.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.cats.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。'));
+      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.cats.includes('dish') ? '（料理在家裡的灶台做，或請夥計用原料櫃做）' : '') + '。' + (T.cats.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。在家點桌子打開「📒 家計簿」，所有店不用跑來也能管。'));
+    /* 12-19 她：店鋪是把原料換成錢的地方 → 夥計用原料櫃自動做貨 */
+    body.append(h('div', { class: 'row2' }, btn('🧑‍🍳 夥計・原料櫃' + (sh.hand ? '（一天 ' + handDaily(sh) + ' 份・菜單 ' + sh.hand.menu.length + ' 樣）' : '（還沒請）'), () => { closeSheet(); setTimeout(() => handPanel(g, id, () => lot(g, id)), 0); })));
     const full = stockCount(sh) >= shopCap(id, sh), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
     /* 她 12-17：上架要可以挑，一樣一樣選要放幾個 */
     body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id, sh)));

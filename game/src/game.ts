@@ -61,6 +61,7 @@ import { arriveGuide, guideDone, guideToday } from './core/guide';
 import { legendFx } from './scenes/legendfx';
 import { initAudio, musicKey, playMusic, setAudioPrefs, sfx, sfxForAct } from './audio';
 import * as T from './scenes/town';
+import { ledger } from './scenes/shophand';
 import * as OR from './scenes/orchard';
 import { harvestTree, treeAt, treeTag, westHere } from './core/orchard';
 import { orchardProp } from './render/orchardArt';
@@ -148,6 +149,7 @@ export class Game implements SideHost {
     $('b-auto').onclick = () => { if (this.S.map === 'house' && !this.job) T.wardrobe(this); else this.doAuto(); };
     $('b-bag').onclick = () => P.bag(this);
     $('b-menu').onclick = () => this.showMenu();
+    $('ledgerBtn').onclick = () => { if (!sheetOpen() && !talking()) this.openLedger(); };   /* 12-19 她：上方狀態列日期和時間中間的空白放家計簿 */
     $('pb-ok').onclick = () => this.confirmPlace();
     $('pb-end').onclick = () => this.endPlacing('不擺了');
     $('goal').onclick = () => { if (this.festPending() && !sheetOpen() && !talking()) { this.festHint(); return; } const ids = handIds(this.S); if (ids.length && !sheetOpen() && !talking()) handPanel(this, ids[0]); };
@@ -344,7 +346,7 @@ export class Game implements SideHost {
     if (t === 'R') return this.goTo(adj(() => { const hm = M.id as PenId; if (built(S, 'feeder')) { P.troughPanel(this, hm); return; } toast(feedHome(S, hm)); this.anim('water'); this.updateHud(); }));
     if (t === 'C') return this.goTo(adj(() => T.wardrobe(this)));
     if (t === 'J') return this.goTo(adj(() => this.workbench()));
-    if (t === 'T') return this.goTo(adj(() => toast('桌上有一壺熱茶')));
+    if (t === 'T') return this.goTo(adj(() => (M.id === 'house' ? this.openLedger() : toast('桌上有一壺熱茶'))));   /* 12-19 她：家裡的桌子當家計簿書桌 */
     if (t === 'M') return toast(M.id === 'house' ? '窗外是自家的田地' : '窗外是牧場');
     if (t === 'Z') return this.goTo(adj(() => toast('乾草堆：在飼料槽放草料就能餵動物')));
     if (this.walkable(x, y)) return this.goTo({ x, y, mode: 'on' });
@@ -742,6 +744,8 @@ export class Game implements SideHost {
       setTimeout(() => this.nextJob(), 150);
     } });
   }
+  bankOk() { return !!(this.S.loan || this.S.venture || npc(this.S, 'qianmom').met); }
+  openLedger() { ledger(this, (id) => T.lot(this, id), this.bankOk() ? () => T.loanPanel(this) : undefined); }
   /* 選單：常用的排成圖示格子，存檔、設定這些系統的收在最下面一排小按鈕 */
   showMenu() {
     const later = (f: () => void) => () => { closeSheet(); setTimeout(f, 0); };
@@ -754,7 +758,7 @@ export class Game implements SideHost {
       tile('💞', '家人與同伴', later(() => familyPanel(this, () => this.showMenu())), '大家在哪・傳送'),
       ...(this.S.map === 'house' || this.S.map === 'farm' ? [tile('🪴', '布置', later(() => T.decorPanel(this)))] : []),
       ...(this.S.map === 'house' ? [tile('🪞', '衣櫃・換外形', later(() => T.wardrobe(this)))] : []),
-      ...(this.S.loan || this.S.venture || npc(this.S, 'qianmom').met ? [tile('🏦', '黃金樓錢莊', later(() => T.loanPanel(this)), this.S.venture?.back != null ? '她跑商回來了！' : '跑商・股票')] : []),
+      ...(this.bankOk() ? [tile('🏦', '黃金樓錢莊', later(() => T.loanPanel(this)), this.S.venture?.back != null ? '她跑商回來了！' : '跑商・股票')] : []),
       tile('📈', '技能・工具', later(() => P.skills(this))),
       tile('🧰', '合成書', later(() => T.craftBook(this))),
       tile('📔', '回憶錄', later(() => memoPanel(this)), '日記・劇情・圖鑑'),
@@ -894,11 +898,12 @@ export class Game implements SideHost {
     const S = this.S, w = weatherOf(S.day);
     const ups = takeUps(); for (const u of ups) banner(u); S.maxEnergy = Math.max(S.maxEnergy, maxEnergy(S));   /* 上限一律當場跟上：技能升級、強身散、房子升級、成親都不用等睡覺 */   /* 技能升級橫幅（經商、巧藝等也會跳）；農耕 5、10 級體力上限當場跟上 */
     const goal = this.goalText();   /* 目標條也算進快取：做菜、收東西後進度（例：試吃會 0／5）要馬上跟著變（12-19 玩家回報一直 0／5） */
-    const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
+    const key = goal + '|' + S.day + '|' + Math.floor(S.minutes / 10) + '|' + S.energy + '|' + S.maxEnergy + '|' + S.money + '|' + S.water + '|' + S.seed + '|' + (S.bag['seed_' + S.seed] || 0) + '|' + S.debt + '|' + S.story.step + '|' + S.rep + '|' + S.map + '|' + Object.keys(S.shops).length + '|' + (handIds(S).length ? S.map + S.x + ',' + S.y + handIds(S).join() : '');
     if (key === this.hudCache) return; this.hudCache = key; dexScan(S);
     if (S.money > this.lastMoney) sfx('coin'); this.lastMoney = S.money;   /* 進帳「叮叮」 */
     $('date').textContent = dateText(S.day) + '・' + WEATHER_TEXT[w];
     $('clock').textContent = clockText(Math.floor(S.minutes / 10) * 10);
+    $('ledgerBtn').hidden = !Object.keys(S.shops).length;
     ($('energy').firstElementChild as HTMLElement).style.width = Math.min(100, 100 * S.energy / S.maxEnergy) + '%';
     $('enum').textContent = Math.floor(S.energy) + '／' + S.maxEnergy;   /* 體力數字跟在體力條旁邊 */
     $('money').textContent = moneyText(S.money);

@@ -150,9 +150,10 @@ export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hiv
    牛欄本來就有；羊欄、豬欄到木匠鋪蓋（設施代號沿用舊的 fold、sty，舊存檔蓋好的直接算開好）；
    大穀倉升級 barn2、barn3：每一欄 4→6→8 隻 */
 export const BARN_KINDS = ['cow', 'sheep', 'pig'] as const;
-export const PEN_NAME: Record<string, string> = { cow: '牛欄', sheep: '羊欄', pig: '豬欄' };
+export const COOP_KINDS = ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as const;
+export const PEN_NAME: Record<string, string> = { cow: '牛欄', sheep: '羊欄', pig: '豬欄', chicken: '雞欄', duck: '鴨欄', goose: '鵝欄', rabbit: '兔欄', pigeon: '鴿籠' };
 export const BARN_CAP = [0, 4, 6, 8];
-/* 雞舍升級（12-17 她要）：木匠鋪蓋 coop2、coop3，雞鴨共用 8→12→16 隻，屋裡也跟著變大 */
+/* 雞舍升級（12-17 她要）：木匠鋪蓋 coop2、coop3，12-19 改成分欄：雞、鴨、鵝、兔、鴿各自 8→12→16 隻，屋裡也跟著變大 */
 export const COOP_CAP = [0, 8, 12, 16];
 /* 蠶房升級（12-19 她：「蠶太少了，要可以增加」）：木匠鋪蓋 silkroom2、silkroom3，3→6→10 箱 */
 export const SILK_CAP = [0, 3, 6, 10];
