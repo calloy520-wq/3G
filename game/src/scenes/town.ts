@@ -31,7 +31,7 @@ import {
   addRep
 } from '../core/town';
 import type { GameState } from '../core/state';
-import { buyDecor, decorHave, makeHive, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
+import { buyDecor, decorHave, isModernFood, makeHive, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, c4Ids, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
 import { btn, buyBlock, icon, live, priceNote, qhead, qrow, qtyPick, row, type Host } from './places';
@@ -396,21 +396,21 @@ function stockTab(g: Host, body: HTMLElement, redraw: () => void) {
   if (cost) body.append(h('p', {}, '股票現值 ' + moneyText(own) + '（本錢 ' + moneyText(cost) + '，' + (own >= cost ? '賺 ' : '賠 ') + moneyText(Math.abs(own - cost)) + '）'));
 }
 
-/* ---------- 合成書：手工藝、現代料理（學會的） ---------- */
+/* ---------- 合成書：手工藝、材料、現代手工（學會的）；吃的都在家裡灶台（12-19 她） ---------- */
 export function craftBook(g: Host) {
   const S = g.S;
   live('🧰 合成書', (body, redraw) => {
-    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣；現代料理、現代手工要先在家裡灶台旁的研究台（穿越者筆記）學會。');
+    const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣。現代手工（香皂、毛衣）要先在穿越者筆記學會。吃的（家常菜、現代料理、磨麵粉）都在家裡的灶台做。');
     const tile = (key: string, name: string, r: Record<string, number>, out: number, make: (all: boolean) => number) => {
       const n = timesCan(S, r), el = h('div', { class: 'item' + (n ? '' : ' dim') }, icon(key), name + (out > 1 ? ' ×' + out : ''), h('br'), h('small', {}, need(S, r)));
       if (n) { el.classList.add('tap'); el.onclick = () => qtyPick('🧰 ' + name, h('div', {}, icon(key), h('p', { class: 'pr' }, '一次要：' + need(S, r) + (out > 1 ? '\n一次做出 ' + out + ' 份' : ''))), n,
-        (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: isFood(key) ? 'cook' : 'craft' }); }
+        (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: 'craft' }); }
       return { el, n };
     };
-    const all = [...Object.keys(MAT_CRAFTS).map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
+    const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
       ...Object.keys(HANDCRAFTS).map((k) => tile('k_' + k, HANDCRAFTS[k].name, HANDCRAFTS[k].need, 1, (a) => makeHand(S, k, a))),
       tile('beehive', '蜂箱（做好收進布置）', HIVE_CRAFT, 1, () => makeHive(S)),
-      ...S.recipes.map((k) => tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (a) => makeRecipe(S, k, a)))];
+      ...S.recipes.filter((k) => RECIPES[k] && !isModernFood(k)).map((k) => tile('m_' + k, RECIPES[k].name, RECIPES[k].need, RECIPES[k].out, (a) => makeRecipe(S, k, a)))];
     const can = all.filter((t) => t.n), rest = all.filter((t) => !t.n);
     body.append(qhead('現在做得出來（' + can.length + '）', info), can.length ? h('div', { class: 'grid' }, ...can.map((t) => t.el)) : h('p', { class: 'pr' }, '材料還不夠做任何一樣，點下面看要什麼材料。'));
     if (rest.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '還差材料的（' + rest.length + '）'), h('div', { class: 'grid' }, ...rest.map((t) => t.el))));
@@ -427,18 +427,19 @@ function winBet(S: GameState, k: string): string {
    分「料理／手工／發明」三頁（香皂、毛衣這類不能吃的現代東西放手工，12-18 她說香皂不是料理）；每頁分成：可以研究、還差一點（列出缺什麼）、還沒認識的人（摺起來）、已完成（摺起來） */
 let researchTab: 'dish' | 'hand' | 'tech' = 'dish';
 const isFood = (key: string) => GOODS[key]?.kind === 'dish' || GOODS[key]?.kind === 'drink';
-export function research(g: TownHost) {
+export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech') {
   const S = g.S;
+  if (tab) researchTab = tab;
   live('📒 穿越者筆記', (body, redraw) => {
     const tabs = h('div', { class: 'modes three' }, ...([['dish', '🍳 現代料理'], ['hand', '🧶 現代手工'], ['tech', '⚙️ 發明']] as const).map(([k, t]) => { const b = btn(t, () => { researchTab = k; redraw(); }); if (researchTab === k) b.className = 'main'; return b; }));
     body.append(tabs);
-    const info = ('現代的記憶，光靠妳一個人做不出來，要找懂行的熟人一起試。條件三個：認識對方、跟對方夠熟（好感）、付研究費' + (researchTab === 'tech' ? '，有些還要材料' : '') + '。做成了她也會更喜歡妳。' + (researchTab === 'tech' ? '發明做成就一直有效。' : '學會的' + (researchTab === 'dish' ? '料理' : '手工') + '到「選單 → 合成書」做。'));
+    const info = ('現代的記憶，光靠妳一個人做不出來，要找懂行的熟人一起試。條件三個：認識對方、跟對方夠熟（好感）、付研究費' + (researchTab === 'tech' ? '，有些還要材料' : '') + '。做成了她也會更喜歡妳。' + (researchTab === 'tech' ? '發明做成就一直有效。' : (researchTab === 'dish' ? '學會的料理到家裡灶台的「🍿 現代料理」做。' : '學會的手工到工作台（或選單）的「合成書」做。')));
     type Ent = { name: string; ic: HTMLElement | string; by: string; ok: boolean; met: boolean; done: boolean; checks: [boolean, string][]; info: string; go: () => void; doneSub: string };
     const ents: Ent[] = researchTab !== 'tech' ? Object.keys(RECIPES).filter((k) => isFood('m_' + k) === (researchTab === 'dish')).map((k) => {
       const r = RECIPES[k], st = npc(S, r.by);
       return { name: r.name, ic: icon('m_' + k), by: r.by, met: st.met, done: S.recipes.includes(k), ok: researchOk(S, r) && S.money >= r.cost,
         checks: [[st.aff >= r.aff, '好感 ' + st.aff + '／' + r.aff], [S.money >= r.cost, moneyText(r.cost)]],
-        info: '材料：' + need(S, r.need) + '・一次做 ' + r.out + ' 份・每份賣 ' + GOODS['m_' + k].sell + ' 文', doneSub: '到合成書做（' + need(S, r.need) + '）',
+        info: '材料：' + need(S, r.need) + '・一次做 ' + r.out + ' 份・每份賣 ' + GOODS['m_' + k].sell + ' 文', doneSub: (researchTab === 'dish' ? '到灶台做（' : '到合成書做（') + need(S, r.need) + '）',
         go: () => {
           if (!learnRecipe(S, k)) { toast('還不行'); return; }
           const won = winBet(S, k); g.updateHud(); g.save(); closeSheet();
