@@ -14,9 +14,11 @@ describe('自己開的店只收對應的貨', () => {
     for (const k of ['k_jade', 'k_hairpin', 'k_teapot', 'coral', 'ore_copper', 'k_chime']) expect(shopTakes('curio', k), k).toBe(true);
     for (const k of ['wool', 'cloth', 'k_quilt', 'flour', 'egg', 'cabbage']) expect(shopTakes('curio', k), k).toBe(false);
   });
-  it('茶鋪收吃的，不收羊毛棉花；採集吃食都有店收', () => {
-    for (const k of ['egg', 'meat_pork', 'cabbage', 'honey', 'flour', 'truffle', 'chestnut', 'm_milktea']) expect(shopTakes('tea', k), k).toBe(true);
-    for (const k of ['wool', 'cotton', 'k_jade', 'bamboo', 'wood']) expect(shopTakes('tea', k), k).toBe(false);
+  it('茶鋪只賣茶飲、酒和泡茶的材料；食材歸小吃攤（12-19 她定）', () => {
+    for (const k of ['m_milktea', 'h_htea', 'h_springtea', 'h_mulled', 'wine_red', 'tea', 'honey', 'milk', 'spring_water', 'flower']) expect(shopTakes('tea', k), k).toBe(true);
+    for (const k of ['egg', 'meat_pork', 'cabbage', 'flour', 'truffle', 'chestnut', 'salt', 'h_greens', 'wool', 'cotton', 'k_jade', 'bamboo', 'wood']) expect(shopTakes('tea', k), k).toBe(false);
+    for (const k of ['egg', 'meat_pork', 'cabbage', 'flour', 'truffle', 'chestnut', 'salt', 'pepper', 'h_greens', 'h_htea']) expect(shopTakes('snack', k), k).toBe(true);
+    for (const k of ['wool', 'cotton', 'tea', 'milk', 'bamboo']) expect(shopTakes('snack', k), k).toBe(false);
     expect(shopTakes('curio', 'dragon_scale')).toBe(true);
   });
   it('每樣手工品都至少有一家自己的店收，蠶絲有地方放', () => {

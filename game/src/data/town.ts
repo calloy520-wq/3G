@@ -11,13 +11,14 @@ export const LOTS: Record<string, LotDef> = {
   lotD: { name: '南街大鋪', price: 50000, size: 1.8, spot: 1.25, where: '南街，金骰坊、香凝閣旁，靠著小河', fit: ['fish', 'snack'] }
 };
 export type ShopType = 'snack' | 'tea' | 'fish' | 'cloth' | 'curio';
-/* 店種收什麼（她 12-18：布莊怎麼都可以賣？→ 照店名分清楚）。
+/* 12-19 她：茶鋪不該擺料理食材 → 茶鋪只賣茶飲、酒和泡茶的材料，食材全搬去小吃攤。
+   店種收什麼（她 12-18：布莊怎麼都可以賣？→ 照店名分清楚）。
    kinds＝整類都收；items＝另外點名收的單品；not＝那類裡不收的。手工品分兩邊：布料衣物去布莊，其他去珍寶閣。竹子、陶土、松脂、蘆葦、木石草料是做東西的材料，店不收（放出貨箱）。 */
 export const CLOTH_GOODS = ['wool', 'cotton', 'silk', 'cloth', 'm_sweater', 'k_hanky', 'k_quilt', 'k_sachet', 'k_sandal'];
 export interface ShopTypeDef { name: string; ic: string; kinds: Kind[]; items?: string[]; not?: string[]; desc: string; base: number; }
 export const SHOP_TYPES: Record<ShopType, ShopTypeDef> = {
-  snack: { name: '小吃攤', ic: '🥟', kinds: ['dish'], desc: '料理', base: 10 },
-  tea: { name: '茶鋪', ic: '🍵', kinds: ['drink', 'animal', 'crop'], not: ['wool', 'cotton'], items: ['h_htea', 'h_springtea', 'h_mulled', 'honey', 'flour', 'mushroom', 'pear', 'berry', 'chestnut', 'truffle', 'stone_ear', 'coconut', 'seaweed', 'salt', 'spring_water', 'flower', 'pepper'], desc: '飲品（珍珠奶茶、蜂蜜茶、山泉清茶、熱紅酒、各種酒）、作物（棉花除外）、蛋奶肉、蜂蜜、麵粉，和山海採集的吃食（梨子、野莓、栗子、松露、香菇、石耳、椰子、海帶、鹽、山泉、野花、胡椒）', base: 8 },
+  snack: { name: '小吃攤', ic: '🥟', kinds: ['dish', 'crop', 'animal'], not: ['wool', 'cotton', 'tea', 'milk'], items: ['flour', 'mushroom', 'pear', 'berry', 'chestnut', 'truffle', 'stone_ear', 'coconut', 'seaweed', 'salt', 'pepper'], desc: '料理，和做菜的食材：作物（棉花、茶葉除外）、蛋和肉、麵粉、山海採集的吃食（梨子、野莓、栗子、松露、香菇、石耳、椰子、海帶、鹽、胡椒）', base: 10 },
+  tea: { name: '茶鋪', ic: '🍵', kinds: ['drink'], items: ['h_htea', 'h_springtea', 'h_mulled', 'tea', 'honey', 'milk', 'spring_water', 'flower'], desc: '茶飲和酒（珍珠奶茶、蜂蜜茶、山泉清茶、熱紅酒、各種酒），加上泡茶的材料：茶葉、蜂蜜、牛奶、山泉、野花', base: 8 },
   fish: { name: '魚鋪', ic: '🐟', kinds: ['fish'], desc: '魚蝦蟹', base: 9 },
   cloth: { name: '布莊', ic: '🧵', kinds: [], items: CLOTH_GOODS, desc: '布料衣物（羊毛、棉花、蠶絲、布料、毛衣、絲帕、蠶絲被、香包、草鞋）', base: 6 },
   curio: { name: '珍寶閣', ic: '💎', kinds: ['ore', 'bug', 'herb', 'craft', 'relic'], items: ['coral', 'shell', 'starfish', 'turtle_shell', 'dragon_scale', 'ambergris', 'golden_scale'], not: [...CLOTH_GOODS, 'flour'], desc: '礦石、蟲、草藥、珊瑚貝殼海星、傳說寶物（玄龜甲、青龍鱗、龍涎香、龍門金鱗）、布料以外的手工品；礦坑古物也能擺（賣得貴，但要等識貨的客人，很慢）', base: 5 }
