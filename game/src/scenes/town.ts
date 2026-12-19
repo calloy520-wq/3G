@@ -35,8 +35,6 @@ import type { GameState } from '../core/state';
 import { buyDecor, decorHave, isModernFood, makeHive, decorKeys, decorPrice, elegance, eleganceBonus, inventTech, learnRecipe, makeHand, makeMat, makeRecipe, researchOk, timesCan } from '../core/workshop';
 import { banner, closeSheet, h, sheet, toast } from '../ui/ui';
 import { afterDeed, c1Feed, c1FeedOk, c4Fight, caseOk, caseWin, deedWait, feast, feastOk, fishCount, lotCredit, modernFood, shopOpened, stepOf, storyGoal, storyLogOf, type StoryEv } from '../core/story';
-import { handPanel } from './shophand';
-import { handDaily } from '../core/shophand';
 import { btn, buyBlock, icon, live, priceNote, qhead, qrow, qtyPick, row, type Host } from './places';
 
 export interface TownHost extends Host {
@@ -297,7 +295,7 @@ function barterStall(g: Host) {
 }
 
 /* ---------- 自己的店 ---------- */
-export function lot(g: Host, id: string) {
+export function lot(g: Host, id: string, back?: () => void) {
   const S = g.S, L = LOTS[id];
   if (!S.shops[id]) {
     const lock = lotLocked(S, id);
@@ -316,9 +314,7 @@ export function lot(g: Host, id: string) {
     const sh = S.shops[id], T = SHOP_TYPES[sh.type];
     const back = clearMisfit(S, id); if (back) { toast('有 ' + back + ' 件這家店不賣的東西，退回背簍了'); g.save(); }
     body.append(h('p', {}, sh.last ? '昨天賣出 ' + sh.last.sold + ' 件，進帳 ' + moneyText(sh.last.income) + '。' : '明天早上開始營業。'),
-      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.cats.includes('dish') ? '（料理在家裡的灶台做，或請夥計用原料櫃做）' : '') + '。' + (T.cats.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。在家點桌子打開「📒 家計簿」，所有店不用跑來也能管。'));
-    /* 12-19 她：店鋪是把原料換成錢的地方 → 夥計用原料櫃自動做貨 */
-    body.append(h('div', { class: 'row2' }, btn('🧑‍🍳 夥計・原料櫃' + (sh.hand ? '（一天 ' + handDaily(sh) + ' 份・菜單 ' + sh.hand.menu.length + ' 樣）' : '（還沒請）'), () => { closeSheet(); setTimeout(() => handPanel(g, id, () => lot(g, id)), 0); })));
+      h('p', { class: 'pr how' }, '這家店收：' + T.desc + (T.cats.includes('dish') ? '（料理在家裡的灶台做）' : '') + '。' + (T.cats.includes('crop') ? '自己種的當季作物賣 1.5 倍；' : '') + '店裡擺著研究台做的現代新奇貨，客人多三成。上方狀態列的「📒 家計簿」可以不用跑來就管所有店。'));
     const full = stockCount(sh) >= shopCap(id, sh), done = (n: number, w: string) => { if (n) { toast(w + ' ' + n + ' 件'); g.save(); redraw(); } else toast(full ? '店裡放滿了' : '沒有可以動的'); };
     /* 她 12-17：上架要可以挑，一樣一樣選要放幾個 */
     body.append(h('h3', {}, '店裡的貨 ' + stockCount(sh) + '／' + shopCap(id, sh)));
@@ -351,7 +347,7 @@ export function lot(g: Host, id: string) {
       ...(sh.mgr ? [btn('不用掌櫃', () => { setMgr(S, id, ''); g.save(); redraw(); })] : [])));
     else body.append(h('p', { class: 'pr' }, '還沒有同伴。'));
     body.append(btn('改店種', () => { closeSheet(); setTimeout(() => pickType(g, id), 0); }));
-  });
+  }, back ? [{ text: '← 上一頁（家計簿）', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }] : []);   /* 12-19 她：家計簿要有上一頁 */
 }
 function pickType(g: Host, id: string) {
   const S = g.S, body = h('div');
@@ -366,7 +362,7 @@ function pickType(g: Host, id: string) {
 
 /* ---------- 錢家投資跑商（12-18 取代借錢）：錢交給錢金鈴跑商，幾天後帶回賺賠＋路上見聞 ---------- */
 let bankTab: 'venture' | 'stock' = 'venture';
-export function loanPanel(g: Host, tab?: 'venture' | 'stock') {
+export function loanPanel(g: Host, tab?: 'venture' | 'stock', back?: () => void) {
   const S = g.S;
   let route = 'near';
   if (tab) bankTab = tab;
@@ -399,7 +395,7 @@ export function loanPanel(g: Host, tab?: 'venture' | 'stock') {
     const opts = ventureOpts(S);
     if (!opts.length) body.append(h('p', {}, npc(S, 'qianmom').met ? '好感 20 以上她才肯帶妳的錢上路。' : '還不認識錢夫人。'));
     else body.append(h('div', { class: 'row2' }, ...opts.map((v) => btn('投 ' + moneyText(v), () => { if (invest(S, v, route)) toast('（啪地展開金扇）好，' + VENTURE_ROUTES[route].days + ' 天後見。'); else toast('錢不夠'); g.updateHud(); g.save(); redraw(); }, S.money < v))));
-  });
+  }, back ? [{ text: '← 上一頁（家計簿）', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }] : []);
 }
 
 /* 黃金樓錢莊的股票（12-19 她選「有漲有跌像真的」）：紅漲綠跌 */

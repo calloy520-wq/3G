@@ -1,4 +1,5 @@
 import { NEW_GAME_MAIL, deliverSystemMail } from './mail';
+import { refundHands } from './shophand';
 import { LAKE_SIGN, SEA_SIGN } from '../world/wildMaps';
 import { CAVE_SIGN, MINE_MAX, MH, MW, RIVER_Y, type MineState } from './mine';
 import type { CropId } from '../data/crops';
@@ -24,7 +25,7 @@ export interface Animal { id: string; kind: AnimalKind; name: string; love: numb
 /* 後山、海邊每天重生的東西（換日就整份重來） */
 export interface WildDay { day: number; gat: Record<number, number>; mine: Record<number, number>; herb: Record<number, 1>; deb: Record<number, DebrisKind>; finds: Record<number, string>; ice?: number; sold?: number; }   /* ice、sold：海邊小屋今天製冰幾次、賣了幾份（12-19，選填） */
 export interface Quest { k: string; n: number; reward: number; done: boolean; who: string; }
-export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; ext?: number; hand?: { lv: number; menu: string[]; pantry: Record<string, number>; off?: Record<string, 1> }; }   /* hand：店裡的夥計（12-19，core/shophand.ts）；ext：鋪面擴建幾次（12-19，0～2） */
+export interface PlayerShop { type: import('../data/town').ShopType; price: import('../data/town').PriceLine; stock: Record<string, number>; mgr: string; opened: number; last: { sold: number; income: number; day: number } | null; ext?: number; hand?: { lv: number; menu: string[]; pantry: Record<string, number>; off?: Record<string, 1> }; }   /* hand：12-19 短暫上線的店鋪夥計，已拿掉，讀檔時退費刪除（core/shophand.ts）；ext：鋪面擴建幾次（12-19，0～2） */
 export interface Placed { m: 'house' | 'farm'; x: number; y: number; k: string; id?: string; }   /* id：擺出去的蜂箱對應哪一箱蜜蜂 */
 /* 擺設收回：一般擺設回布置的收納；蜂箱是活的蜜蜂，標成「收著」（12-18 她要蜂箱變擺設、自己擺） */
 export function stowDecor(S: GameState, d: Placed) {
@@ -236,6 +237,7 @@ export function migrate(raw: unknown): GameState {
   /* 12-18 果園多了兩座橋：開墾過的存檔，橋和橋頭路上的擺設收回布置 */
   if (S.builds?.orchard) S.decor = S.decor.filter((d) => { if (d.m !== 'farm' || !orchardBusy(d.x, d.y)) return true; stowDecor(S, d); return false; });
   deliverSystemMail(S);   /* 舊存檔補發系統信（補償等），發過不再發 */
+  refundHands(S);   /* 12-19 店鋪夥計拿掉：請過的退費、原料櫃退回（寄信領） */
   S.v = SAVE_VERSION;
   return S;
 }
