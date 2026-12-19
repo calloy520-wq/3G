@@ -8,6 +8,7 @@ import type { MapData, Warp } from './types';
    格子代號另有：c 石壁、I 礦脈、Y 藥草、Z 採集點 */
 /* 12-18 釣魚告示牌位置（舊存檔當天落在這格的雜物、沙灘撿拾物在 migrate 拿掉） */
 export const LAKE_SIGN = { x: 25, y: 12 }, SEA_SIGN = { x: 15, y: 16 };
+export const DRIFT_SIGN = { x: 4, y: 14 };   /* 後山入口旁「四季飄飄」牌子 */
 export const FALL = { x0: 20, x1: 32, y0: 1, y1: 5 };   /* 瀑布岩壁 */
 export function buildHill(): MapData {
   const W = 34, H = 24, t: string[] = [], signs: Record<number, string> = {}, posts: Record<number, string[]> = {}, warps: Record<number, Warp> = {}, r = rng(4242);
@@ -33,6 +34,7 @@ export function buildHill(): MapData {
   for (const [k, sx, sy] of HILL_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (get(x, y) === 'g' && r() < 0.17 && !(x < 4 && y > 9 && y < 16) && !(x >= 17 && y <= 14)) set(x, y, r() < 0.2 ? 'y' : 't');
   for (const [k, sx, sy] of HILL_LATE_SPOTS) { set(sx, sy, 'Z'); spots[sy * W + sx] = k; }
+  set(DRIFT_SIGN.x, DRIFT_SIGN.y, 'n'); signs[DRIFT_SIGN.y * W + DRIFT_SIGN.x] = '@drift'; posts[DRIFT_SIGN.y * W + DRIFT_SIGN.x] = ['🍃 四季飄飄（點我）'];   /* 點泡泡小遊戲（scenes/drift.ts）；放在隨機樹之後，原本的樹不會跑位 */
   set(2, 2, 'g'); set(2, 3, 'g'); set(2, 1, 'E'); warps[1 * W + 2] = { to: 'mine', x: 0, y: 0, name: '礦坑' };   /* 西北角石壁的礦坑洞口（12-16），洞口前清空 */
   return { id: 'hill', name: '後山', w: W, h: H, tiles: t, signs, posts, warps, buildings: [], homes: [], bldAt: {}, spots, outdoor: true, entry: { x: 1, y: 12 } };
 }
