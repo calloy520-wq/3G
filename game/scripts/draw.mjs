@@ -57,6 +57,19 @@ function lostColor(text, o) {
   }
   return out;
 }
+/* 漏掉的顏色程式補：照描述算一個固定的數挑（同一段描述永遠挑同一個）；衣服沒色先沿用身上已有的顏色 */
+function fillColor(o, text) {
+  let n = 0; for (const ch of String(text)) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+  const at = (a, k) => a[(n >>> k) % a.length];
+  const miss = noColor(o);
+  if (miss.includes('hair')) o.look = at(['black', 'dark brown', 'brown', 'chestnut brown'], 0) + ' hair, ' + String(o.look || '');
+  if (miss.includes('eyes')) o.look = String(o.look || '') + ', ' + at(['brown', 'amber', 'dark brown', 'black'], 3) + ' eyes';
+  if (o.outfit && typeof o.outfit === 'object') {
+    const have = Object.values(o.outfit).join(' ').match(HAS_COLOR)?.[0];
+    const cloth = have || at(['white', 'light blue', 'pink', 'beige', 'navy blue'], 6);
+    for (const k of ['top', 'bottom', 'shoes']) if (miss.includes(k)) o.outfit[k] = (k === 'shoes' ? at(['brown', 'black', 'white'], 9) : cloth) + ' ' + String(o.outfit[k] || '').trim();
+  }
+}
 /* 立繪一律站著（12-19 她看到跪坐、坐著全身入鏡）：AI 轉出來的姿勢詞刪掉 */
 const POSE = /\b(sitting|sits|seated|seiza|wariza|kneeling|kneel|squatting|squat|crouching|crouch|lying|lie down|on back|on stomach|on side|reclining|all fours|bent over|leaning( forward| back)?|spread legs|legs up|knees up|knees together|crossed legs|legs crossed|on one knee|on knees|full body|from below|from above|from side|from behind|dutch angle|pose|posing)\b/i;
 const noPose = (tags) => tags.split(',').map((t) => t.trim()).filter((t) => t && !POSE.test(t)).join(', ');
@@ -127,6 +140,8 @@ Rules:
   /* 12-19 她回報 Q 版三排三種髮色三種衣服：AI 轉出來只有「長捲髮、短袖上衣、短裙」沒有顏色，每張 Q 版就各配各的。漏了顏色就叫它補 */
   const miss = o && o.ok ? [...noColor(o), ...lostColor(text, o)] : [];
   if (miss.length) o = (await ask(text + '\n\n(Your last answer had no color for: ' + miss.join(', ') + '. Give every one of them a color: use the color the player wrote, or pick one that fits if they wrote none.)')) || o;
+  /* 重轉還是漏（12-19 正式版實測：Gemma 重問一次仍只給「long hair」沒髮色）→ 程式自己補一個顏色，至少立繪和 Q 版是同一份 */
+  if (o && o.ok) fillColor(o, text);
   /* 太短（例如只寫「可愛」）AI 有時還是拒絕（12-18 測試版實測）：再問一次，請它自己搭一套；違反底線的照樣會被拒 */
   if (!o || !o.ok) o = (await ask('The player only wrote the following. It is too short, so design a complete fitting look from its mood yourself (still follow every safety rule):\n' + text)) || o;
   if (!o) return { ok: false, why: '看不懂描述，換個說法試試' };
