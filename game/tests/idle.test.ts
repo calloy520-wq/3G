@@ -18,7 +18,7 @@ describe('後期放置', () => {
     expect(S.money - m0).toBeGreaterThanOrEqual(want); expect(S.ship).toEqual({});
   });
   it('掌櫃只搬標了「給掌櫃賣」的貨，扣掉留著的數量', () => {
-    const S = G(); buyLot(S, 'lotA'); setType(S, 'lotA', 'tea');
+    const S = G(); buyLot(S, 'lotA'); setType(S, 'lotA', 'snack');
     S.npc.seed = { ...(S.npc.seed || {}), met: true, aff: 100, joined: true } as never; S.shops.lotA.mgr = 'seed';
     S.bag.radish = 10; S.bag.cabbage = 10; S.forSale.radish = 1; S.keep.radish = 4;
     nextDay(S, false);

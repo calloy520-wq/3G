@@ -60,7 +60,7 @@ export function guideDone(S: GameState, key: string) { S.story['gd_' + key] = S.
    只記 S.story['ar_<地圖>']；舊存檔去過的（S.hill、S.beach、S.mine 已經有資料）默默記成看過。 */
 export const ARRIVE: Record<string, (S: GameState) => [string, string][]> = {
   hill: () => [['narr', castOf('cuiwei').name + '背著弓從林子裡走出來，看見妳，停下腳步。'], ['cuiwei', '第一次上後山？樹枝石頭隨便撿，竹子、野莓、草藥點一下就採。東北角瀑布能釣魚，西北角是礦坑。'], ['cuiwei', '入口那塊牌子寫了這季有什麼。天黑前下山。']],
-  beach: (S) => [['narr', castOf('hongling').name + '在沙灘上練槍，看見妳就收了架式。'], ['hongling', '這裡是海邊！沙灘上的貝殼海帶直接撿，椰子樹搖一搖，潮池能撈蝦蟹，有釣竿還能海釣。詳細的看入口那塊牌子。'],
+  beach: (S) => [['narr', castOf('hongling').name + '在沙灘上練槍，看見妳就收了架式。'], ['hongling', '這裡是海邊！沙灘上的貝殼海帶直接撿，冒泡的小孔底下有蟶子能挖，椰子樹搖一搖，潮池能撈蝦蟹，有釣竿還能海釣。詳細的看入口那塊牌子。'],
     ...(S.tech.includes('salt') ? [] : [['me', '（這片沙灘又平又曬得到太陽……要是挖幾口池子曬海水，不就有鹽了？回家到研究台試試。）'] as [string, string]])],
   mine: () => [['narr', castOf('smith').name + '揹著一簍礦石正要出洞，跟妳打了個照面。'], ['smith', '頭一回下礦？石頭用十字鎬敲，鬆土用鋤頭挖，找到梯子就能往下，一共五層，越深礦越好。'], ['smith', '挖到的梯子會一直留著，累了就回家，別硬撐。']]
 };

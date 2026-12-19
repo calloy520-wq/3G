@@ -69,6 +69,10 @@ export const HOME_DISHES: Record<string, Dish> = {
   zaccofry: { name: '酥炸溪哥', need: { fish_zacco: 3, flour: 1, salt: 1 }, sell: 430, stam: 45 },
   crabsteam: { name: '清蒸大閘蟹', need: { fish_hairycrab: 1, salt: 1 }, sell: 820, stam: 60 },
   takoyaki: { name: '章魚燒', need: { octopus: 1, flour: 1, egg: 1 }, sell: 600, stam: 50 },
+  /* 12-19 她：海灘加蟶子 */
+  razorboil: { name: '川燙蟶子', need: { razor: 2 }, sell: 200, stam: 30 },
+  razorchili: { name: '辣炒蟶子', need: { razor: 2, chili: 1 }, sell: 300, stam: 45 },
+  razorcong: { name: '蟶子粥', need: { razor: 1, rice: 1 }, sell: 220, stam: 40 },
   /* 12-18 果園、酒窖、西域旅商的新菜（她點名紅酒燉牛肉） */
   redbeef: { name: '紅酒燉牛肉', need: { wine_red: 1, meat_beef: 1, radish: 1 }, sell: 1500, stam: 95 },
   mulled: { name: '熱紅酒', need: { wine_red: 1, orange: 1, honey: 1 }, sell: 1140, stam: 50 },
