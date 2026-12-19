@@ -1,5 +1,5 @@
 import { gx } from './core/gender';
-import { projectAt, projectProps } from './core/spend';
+import { projectAt, projectDone, projectProps } from './core/spend';
 import { heroOf, POSES } from './data/looks';
 import { CROPS, type CropId } from './data/crops';
 import { aiCan, aiChat } from './scenes/aichat';
@@ -65,7 +65,7 @@ import { DECOR } from './data/nature';
 import { TECH_PROPS } from './data/recipes';
 import { built, COLLECT_AT, SHIP_AT } from './core/idle';
 import { LOTS, SHOP_TYPES, STALLS, STALL_LABEL } from './data/town';
-import { PLAZA, isLot } from './world/villageMap';
+import { AX, PLAZA, WOOD_BRIDGES, isLot } from './world/villageMap';
 import { canPlaceKind, pickDecor, placeDecor, decorAt, decorHave } from './core/workshop';
 import { stallOpen } from './core/town';
 import { goldSealed, storyCheck, storyGoal, type StoryEv } from './core/story';
@@ -120,6 +120,7 @@ export class Game implements SideHost {
     this.maps = this.buildMaps();
     if (!this.maps[S.map]) S.map = 'farm';
     if (S.map === 'hill' && !this.walkable(S.x, S.y)) { S.x = 1; S.y = 12; }
+    if (S.map === 'village' && this.maps.village.deco?.[S.y * this.maps.village.w + S.x] !== undefined) { S.x = AX; S.y = 21; }   /* 12-19 鎮上多了擺設：舊存檔剛好站在那格就移到南街路口 */
     if (S.map === 'beach' && !this.walkable(S.x, S.y)) { S.x = 1; S.y = 11; }   /* 12-18 海邊加了釣魚告示牌 */   /* 12-18 後山瀑布搬家：舊存檔站在現在的潭或岩壁上，移回入口 */
     this.A = { fx: S.x, fy: S.y, moving: false, act: '', actUntil: 0 };
   }
@@ -907,6 +908,7 @@ export class Game implements SideHost {
       else if (isMarket(S.day) && stallOpen(S)) { props.push({ img: 'props/t_cart.webp', x: FEST_AT.x, y: FEST_AT.y, sc: 2.3, w: 2, ic: '🛍' }); SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: '市集日・點我' }; }
       const fp = this.festPending(); if (fp) SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: fp.name + (fp.key === 'newyear' ? '・領紅包' : '・點我') };
       if (westHere(S)) { props.push({ img: 'props/t_west.webp', x: WEST_AT.x, y: WEST_AT.y, sc: 2.4, w: 2, ic: '🐪', lab: '🐪 西域旅商・樹苗收酒' }); if (!SC.flag) SC.flag = { x: WEST_AT.x + 1, y: WEST_AT.y, t: '西域旅商' }; }
+      for (const bx of WOOD_BRIDGES) if (bx !== AX || !projectDone(S, 'bridge')) props.push({ img: 'props/v_woodbridge.webp', x: bx, y: 24, w: 2, sc: 2.15, flat: true });
       for (const q of projectProps(S)) props.push(q);
       if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2, lab: STALL_LABEL[st.stall] });
       SC.bld = (id) => { if (id === 'gold') return goldSealed(S) ? { img: 'bld/gold_off.webp', label: '黃金樓・查封中' } : { img: 'bld/gold.webp', label: '🏦 黃金樓錢莊' }; if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };

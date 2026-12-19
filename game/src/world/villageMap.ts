@@ -36,6 +36,18 @@ const HOMES: [number, number, number, number, number][] = [
   [3, 25, 4, 3, 2], [15, 25, 3, 3, 0], [37, 25, 3, 3, 3], [50, 25, 4, 3, 0]
 ];
 
+/* 街燈、長椅、花圃、木桶、花車、噴水池：避開角色站位（core/people.ts）、建設空地（SITE_KEEP）和店門口 */
+const DECO_SC: Record<string, number> = { v_lamp: 0.85, v_bench: 1.3, v_flowerbed: 1.25, v_barrels: 1.15, v_cart: 1.5, v_fountain: 1.5 };
+export const TOWN_DECO: [string, number, number][] = [
+  ['v_barrels', 7, 22], ['v_lamp', 16, 22], ['v_bench', 17, 22], ['v_lamp', 22, 22], ['v_flowerbed', 24, 22], ['v_cart', 31, 22],
+  ['v_bench', 35, 22], ['v_lamp', 36, 22], ['v_flowerbed', 40, 22], ['v_lamp', 41, 22], ['v_bench', 49, 22], ['v_lamp', 53, 22],
+  ['v_fountain', 22, 17], ['v_bench', 35, 17], ['v_lamp', 27, 17], ['v_lamp', 30, 17], ['v_flowerbed', 27, 19], ['v_flowerbed', 30, 19],
+  ['v_flowerbed', 25, 8], ['v_flowerbed', 32, 8],
+  ['v_bench', 8, 26], ['v_barrels', 12, 26], ['v_barrels', 13, 25], ['v_lamp', 27, 26], ['v_lamp', 30, 26], ['v_bench', 48, 25], ['v_flowerbed', 49, 26]
+];
+/* 三座橋：兩邊是木橋；中間那座捐了「石拱橋」才換成石橋 */
+export const WOOD_BRIDGES = [10, AX, 46];
+
 export function buildVillage(): MapData {
   const W = VW, H = VH, t: string[] = new Array(W * H).fill('g');
   const signs: Record<number, string> = {}, warps: Record<number, Warp> = {};
@@ -85,5 +97,8 @@ export function buildVillage(): MapData {
   for (let y = 25; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (t[y * W + x] === 'g' && r() < 0.08) set(x, y, 't');
   /* 南岸留給建設（戲台、書院、廟、鎮門樓）的空地不長樹（core/spend.ts SITE_KEEP） */
   for (const [x0, y0, x1, y1] of SITE_KEEP) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (t[y * W + x] === 't' || t[y * W + x] === 'y') set(x, y, 'g');
-  return withBldAt({ id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs, posts, warps, buildings, homes, bldAt: {}, outdoor: true });
+  /* 街上的小擺設（12-19）：只放在空草地上，放了那格就不能走。排在長樹之後，樹的位置才不會變 */
+  const deco: Record<number, number> = {}, decoList: NonNullable<MapData['decoList']> = [];
+  for (const [k, x, y] of TOWN_DECO) if (t[y * W + x] === 'g') { deco[y * W + x] = decoList.length; decoList.push({ k, x, y, sc: DECO_SC[k] }); set(x, y, 'o'); }
+  return withBldAt({ id: 'village', name: '桃源鎮', w: W, h: H, tiles: t, signs, posts, warps, buildings, homes, bldAt: {}, deco, decoList, outdoor: true });
 }

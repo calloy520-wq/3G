@@ -119,6 +119,7 @@ function bridge(ctx: Ctx, M: MapData, x: number, y: number) {
   const px = x * TS, py = y * TS;
   ctx.fillStyle = '#9b7046'; ctx.fillRect(px, py, TS, TS);
   ctx.fillStyle = '#7c5432'; for (let j = 0; j < 5; j++) ctx.fillRect(px, py + j * 10, TS, 2);
+  if (M.id === 'village') return;   /* 鎮上的橋有整張橋的圖蓋在上面，不畫紅欄杆 */
   ctx.fillStyle = '#a8342a';
   if (at(M, x - 1, y) !== 'b') ctx.fillRect(px, py, 5, TS);
   if (at(M, x + 1, y) !== 'b') ctx.fillRect(px + TS - 5, py, 5, TS);
@@ -138,8 +139,8 @@ function plaza(ctx: Ctx, x: number, y: number) {
   ctx.fillStyle = (x + y) % 2 ? '#dcd2b8' : '#d5caae'; ctx.fillRect(px + 1, py + 1, TS - 2, TS - 2);
 }
 function townWall(ctx: Ctx, x: number, y: number) {
-  const px = x * TS, py = y * TS, im = img('props/town_wall_h.webp');
-  if (im) { const wh = TS * 1.15; ctx.drawImage(im, px - 0.5, py + TS - wh + 2, TS + 1, wh); return; }
+  const px = x * TS, py = y * TS;
+  if (prop(ctx, 'props/v_hedge.webp', px, py - 2, 1.12)) return;   /* 12-19 灰白圍牆換成花叢矮籬 */
   ctx.fillStyle = '#f1ece1'; ctx.fillRect(px, py + 10, TS, TS - 12); ctx.fillStyle = '#4b525b'; ctx.fillRect(px - 1, py + 2, TS + 2, 10);
 }
 /* 房子、店家：圖寬比格子寬一點，底部對齊 */
@@ -260,7 +261,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
     const k = y * M.w + x, t = M.tiles[k];
     if (!M.outdoor) { interiorTile(ctx, M, x, y, SC); if (t === 'f') tall.push({ y, draw: () => fence(ctx, M, x, y) }); if (y === 0 && SC.pens) for (const pn of SC.pens) if (pn.x0 === x) tall.push({ y: 0.2, draw: () => penSign(ctx, pn) }); if (FURN[t] && !(M.furn && 'BkCT'.includes(t))) tall.push({ y: y - 0.5, draw: () => furniture(ctx, M, x, y, t, SC) }); continue; }
     if (t === 'p' || t === 'E' || t === 'D') path(ctx, x, y);
-    else if (t === 'a' || (t === 'o' && M.deco?.[k] !== undefined) || ((t === 'Z' || t === 'n') && M.id === 'beach')) sand(ctx, x, y);
+    else if (t === 'a' || (t === 'o' && M.id === 'beach' && M.deco?.[k] !== undefined) || ((t === 'Z' || t === 'n') && M.id === 'beach')) sand(ctx, x, y);
     else if (t === 'm') caveFloor(ctx, x, y);
     else if (t === 'c' && M.id === 'mine') caveWall(ctx, x, y);
     else if (t === 'c') cliff(ctx, M, x, y);
