@@ -30,6 +30,14 @@ export function handPanel(g: SideHost, id: string) {
   ]);
 }
 
+/* 任務簿：要找的人現在在哪＋一鍵傳送（12-19 玩家回報找不到人） */
+export function whereRow(g: TownHost, id: string, text?: string): HTMLElement | null {
+  if (!g.whereNow || !g.goToPerson) return null;
+  const where = g.whereNow(id), lead = (text ? text + '\n' : '') + '　📍 ' + nm(id) + '：' + where;
+  if (where === '跟妳牽著手') return h('p', { class: 'pr' }, lead);
+  return row(lead, '', btn('✨ 傳送', () => { closeSheet(); setTimeout(() => g.goToPerson!(id), 0); }));
+}
+
 /* 任務簿裡的心願一節 */
 export function sideSection(g: SideHost, body: HTMLElement) {
   const S = g.S, H = g.handNow();
@@ -38,7 +46,7 @@ export function sideSection(g: SideHost, body: HTMLElement) {
   body.append(h('h3', {}, '🌸 心願（' + done.length + '／' + Object.keys(SIDE_Q).length + '）'));
   if (!open.length) body.append(h('p', { class: 'pr' }, '跟認識的人好感 40 以上，對方就會說出一個小心願。'));
   /* 條件湊齊（❗）的放外面，其餘進行中的、還沒出現的摺起來 */
-  const line = (k: string, ready: boolean) => { const q = SIDE_Q[k], id = k.split('_')[0]; return h('p', { class: 'pr' }, (ready ? '❗ ' : '🌸 ') + nm(id) + '：' + q.name + '\n　' + q.hint + '（' + sideNeed(S, k, H) + '）'); };
+  const line = (k: string, ready: boolean) => { const q = SIDE_Q[k], id = k.split('_')[0], t = (ready ? '❗ ' : '🌸 ') + nm(id) + '：' + q.name + '\n　' + q.hint + '（' + sideNeed(S, k, H) + '）'; return whereRow(g, id, t) || h('p', { class: 'pr' }, t); };
   const ready = open.filter((k) => sideReadyOf(S, k.split('_')[0], H) === k), going = open.filter((k) => !ready.includes(k));
   for (const k of ready) body.append(line(k, true));
   if (going.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '進行中的心願（' + going.length + '）'), ...going.map((k) => line(k, false))));

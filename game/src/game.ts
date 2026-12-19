@@ -502,7 +502,8 @@ export class Game implements SideHost {
   openBuilding(id: string) {
     if (id === 'home' || id === 'coop' || id === 'barn' || id === 'silkroom') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
     const owner = OWNER[id];
-    if (owner && !this.here(owner)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
+    /* 鎮長府有衙役顧著（12-19 玩家回報找不到人）：鎮長出門、成親回家、去田裡幫忙時，6～24 點照樣能交委託 */
+    if (owner && !this.here(owner) && !(id === 'mayor' && slotOf(this.S.minutes) && npc(this.S, owner).met)) { const b = this.M.buildings.find((b) => b.id === id); toast((b?.label || '') + '：' + (castOf(owner).debut <= this.S.day ? '老闆不在，晚點再來' : '還沒開門')); return; }
     if (owner && !npc(this.S, owner).met) { this.talkTo(owner); return; }
     if (id === 'gold') {   /* 12-19 黃金樓：錢金鈴的錢莊（跑商＋股票）；第五章查封到重新開張之間關著 */
       if (goldSealed(this.S)) return toast('黃金樓：大門貼著官府的封條' + (this.S.story.qianFell ? '，過幾天才會有消息' : '。聽說錢家兩人去了醉月酒館'));
@@ -546,6 +547,11 @@ export class Game implements SideHost {
     let best = '', bd = 1e9;
     for (const b of M.buildings) { const d = Math.hypot(b.front.x - sp.x, b.front.y - sp.y); if (d < bd) { bd = d; best = b.label; } }
     return '桃源鎮・' + (bd <= 4 ? best + '一帶' : '街上') + also;
+  }
+  /* 傳送到鎮上某間店門口（任務簿「傳送到鎮長府門口」） */
+  goBuilding(id: string) {
+    const b = this.maps.village?.buildings.find((x) => x.id === id); if (!b) return;
+    if (this.S.map === 'village') this.jumpTo('village', b.front.x, b.front.y); else this.warp({ to: 'village', x: b.front.x, y: b.front.y, name: '桃源鎮' });
   }
   /* 傳送到某人身邊（12-18 她要，放在關係面板和「家人與同伴」）：照畫面上真的會畫出來的位置找人，站到旁邊空格 */
   probing = false;
