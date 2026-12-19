@@ -1,0 +1,26 @@
+/* 12-19 全面試玩找到的劇情卡關 */
+import { describe, expect, it } from 'vitest';
+import { newGame } from '../src/core/state';
+import { DAY1_HI, STEPS, stepOf, storyCheck, storyGoal } from '../src/core/story';
+import { talk } from '../src/core/people';
+import { buyLot } from '../src/core/business';
+
+describe('12-19 試玩：劇情卡關', () => {
+  it('買了鋪面卻把「要開什麼店」關掉，隔天早上主線照樣接到第三章', () => {
+    const S = newGame('a', 'player', 1); S.story.step = STEPS.indexOf('c2_shop'); S.day = 9;
+    expect(buyLot(S, 'lotB')).toBeNull();
+    expect(stepOf(S)).toBe('c2_shop');
+    const e = storyCheck(S, 'morning');
+    expect(e?.key).toBe('c2done');
+    expect(stepOf(S)).toBe('c3_wait');
+  });
+  it('第一天：上方條帶玩家跟鎮長、青禾、錢夫人打招呼，打完叫玩家回家睡覺', () => {
+    const S = newGame('a', 'player', 1);
+    expect(storyGoal(S)).toContain('打招呼（0／3');
+    talk(S, 'seed'); talk(S, 'qianmom');
+    expect(storyGoal(S)).toContain('還有程硯之');
+    for (const id of DAY1_HI) talk(S, id);
+    expect(storyGoal(S)).toContain('回家，點屋裡的床睡覺');
+    S.day = 2; expect(storyGoal(S)).not.toContain('打招呼');
+  });
+});

@@ -286,7 +286,7 @@ export function lot(g: Host, id: string) {
     const cred = lotCredit(S, id);
     if (cred) body.append(h('p', { class: 'pr' }, '鎮長府的空鋪：鋪面錢先記在帳上，跟安家錢一起慢慢還（不收利息）。'));
     sheet(L.name, body, [
-      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner(cred ? '🏮 賒下' + L.name + '！鋪面錢 ' + moneyText(L.price) + ' 記在鎮長府帳上（現在共欠 ' + moneyText(S.debt) + '）' : '🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id, true), 0); } },
+      { text: cred ? '賒下鋪面開店' : '買下鋪面', cls: 'main', onClick: () => { const e = buyLot(S, id); if (e) { toast(e); return false; } g.updateHud(); g.save(); banner(cred ? '🏮 賒下' + L.name + '！鋪面錢 ' + moneyText(L.price) + ' 記在鎮長府帳上（現在共欠 ' + moneyText(S.debt) + '）' : '🏮 買下' + L.name + '！選一種店開張吧'); setTimeout(() => pickType(g, id), 0); } },
       { text: '關閉', cls: 'ghost' }
     ]);
     return;
@@ -323,13 +323,13 @@ export function lot(g: Host, id: string) {
     body.append(btn('改店種', () => { closeSheet(); setTimeout(() => pickType(g, id), 0); }));
   });
 }
-function pickType(g: Host, id: string, first = false) {
+function pickType(g: Host, id: string) {
   const S = g.S, body = h('div');
   for (const t of Object.keys(SHOP_TYPES) as ShopType[]) {
     const T = SHOP_TYPES[t];
     const good = LOTS[id].fit.includes(t);
     body.append(row((good ? '👍 ' : '') + T.ic + ' ' + T.name, '收' + T.desc + '・每天約 ' + Math.round(T.base * lotRate(id, t)) + ' 位客人起跳' + (good ? '・這個地段合適' : ''),
-      btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = first ? shopOpened(S) : null; setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
+      btn('開這個', () => { const n = setType(S, id, t); closeSheet(); toast(T.name + '開張了！' + (n ? '不收的 ' + n + ' 件退回背簍。' : '')); g.save(); const e = shopOpened(S);   /* 不管是不是第一次選：選店種的面板被關掉、之後從「改店種」再開，主線也要接得上（12-19 試玩卡關） */ setTimeout(() => e ? (g as TownHost).runStory(e, () => lot(g, id)) : lot(g, id), 0); }, S.shops[id].type === t && !!S.shops[id].last)));
   }
   sheet('🏪 要開什麼店？', body, [{ text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(() => lot(g, id), 0); } }]);
 }
