@@ -26,7 +26,7 @@ export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, 
 for (const id of Object.keys(ROOTS)) if (TALK[id] && !TALK[id].events.some((e) => e.id === ROOTS[id].id)) TALK[id].events.push(ROOTS[id]);   /* 來歷（12-19） */
 for (const T of Object.values(TALK)) T.events.sort((a, b) => a.aff - b.aff);   /* 心事件照好感排，新加的低好感事件會先演 */
 
-/* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–22；晚上 10 點後都回家了 */
+/* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–24；半夜 12 點後都回家了（12-19 她：傍晚才出現的心事來不及，傍晚拉長到半夜） */
 export interface Spot { map: string; x: number; y: number; }
 export const SCHEDULE: Record<string, Partial<Record<Slot, Spot>>> = {
   hongling: { morning: { map: 'farm', x: 17, y: 5 }, day: { map: 'village', x: 27, y: 11 }, evening: { map: 'village', x: 4, y: 22 } },
@@ -61,7 +61,7 @@ const FEST_CROWD: Record<string, Spot> = {
   meier: { map: 'village', x: 34, y: 14 }, lengyue: { map: 'village', x: 26, y: 11 }
 };
 export const festDay = (day: number) => FEST_KEYS.some((k) => FESTS[k].si === seasonOf(day) && FESTS[k].day === dateOf(day));
-export function slotOf(min: number): Slot | null { return min < 11 * 60 ? 'morning' : min < 17 * 60 ? 'day' : min < 22 * 60 ? 'evening' : null; }
+export function slotOf(min: number): Slot | null { return min < 11 * 60 ? 'morning' : min < 17 * 60 ? 'day' : min < 24 * 60 ? 'evening' : null; }
 export const castOf = (id: string) => CAST.find((c) => c.id === id)!;
 export function stageOf(aff: number): Stage { return aff >= STAGE_AT.lover ? 'lover' : aff >= STAGE_AT.close ? 'close' : aff >= STAGE_AT.friend ? 'friend' : 'new'; }
 export function npc(S: GameState, id: string): NpcState { return (S.npc[id] ||= { aff: 0, met: false, talkDay: 0, giftDay: 0, seen: [] }); }

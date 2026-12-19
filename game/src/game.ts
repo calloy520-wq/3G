@@ -92,7 +92,7 @@ import { markResume, newVersion, updateReady } from './update';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SPEED = 5.5;             /* 每秒走幾格 */
-const MS_PER_MIN = 1000;       /* 現實 1 秒＝遊戲 1 分鐘（一天約 20 分鐘） */
+const MS_PER_MIN = 1500;       /* 現實 1.5 秒＝遊戲 1 分鐘（一天約 30 分鐘；12-19 她要時間跑慢點） */
 const AUTOSAVE_MS = 60000;
 
 /* 點了某格：走到那裡（on）或旁邊（adj），到了做 run */
