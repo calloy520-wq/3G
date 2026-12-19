@@ -157,6 +157,12 @@ function bldImage(ctx: Ctx, tx: number, ty: number, tw: number, th: number, pic:
     ctx.fillStyle = '#ffe9b8'; ctx.fillText(label, x + w / 2, y + h + 14); ctx.textAlign = 'left';
   }
 }
+/* 攤子腳下的小說明牌：比店名牌小一號 */
+function propLabel(ctx: Ctx, cx: number, y: number, t: string) {
+  ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; const lw = ctx.measureText(t).width + 12;
+  ctx.fillStyle = 'rgba(60,35,20,.8)'; ctx.fillRect(cx - lw / 2, y, lw, 19);
+  ctx.fillStyle = '#ffe9b8'; ctx.fillText(t, cx, y + 14); ctx.textAlign = 'left';
+}
 function soil(ctx: Ctx, x: number, y: number, p: Plot) {
   const px = x * TS, py = y * TS;
   ctx.fillStyle = p.till ? (p.wet ? '#3f2a1a' : '#7a5433') : p.wet ? '#7a5a3a' : '#a78558'; ctx.fillRect(px, py, TS, TS);
@@ -241,7 +247,7 @@ export interface Scene {
   dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
   ghost?: { x: number; y: number; w: number; h: number; ok: boolean; img?: string; sc?: number; ic?: string; furn?: Furn } | null;  /* 擺東西前的半透明預覽（綠能放、紅不能放） */
 }
-export interface ScenePropItem { img: string; x: number; y: number; sc: number; ic?: string; flat?: boolean; w?: number; }
+export interface ScenePropItem { img: string; x: number; y: number; sc: number; ic?: string; flat?: boolean; w?: number; lab?: string; }  /* lab：攤子腳下的小說明牌（她 12-19 要） */
 
 export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor, now: number, people: Person[] = [], SC: Scene = { debris: {} }) {
   const season = seasonOf(S.day);
@@ -294,6 +300,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
       const px = (D.x + ((D.w || 1) - 1) / 2) * TS, py = D.y * TS;
       if (!D.flat) { ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.ellipse(px + TS / 2, py + TS - 4, TS * D.sc * 0.36, 6, 0, 0, Math.PI * 2); ctx.fill(); }
       if (!prop(ctx, D.img, px, py, D.sc) && D.ic) { ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.ic, px + TS / 2, py + TS / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+      if (D.lab) propLabel(ctx, px + TS / 2, py + TS + 2, D.lab);
     };
     if (D.flat) draw(); else tall.push({ y: D.y, draw });
   }

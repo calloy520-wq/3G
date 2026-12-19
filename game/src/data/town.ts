@@ -67,6 +67,8 @@ export const STALLS: { k: string; x: number; y: number; stall: 'veg' | 'cloth' |
   { k: 't_tea', x: 24, y: 15, stall: 'tea' }, { k: 't_meat', x: 32, y: 15, stall: 'meat' }, { k: 't_candy', x: 27, y: 20, stall: 'candy' },
   { k: 't_antique', x: 34, y: 10, stall: 'antique' }   /* 12-18 古董攤：收礦坑挖到的古物，當場付錢 */
 ];
+/* 攤子腳下的小說明（她 12-19：攤販要有小說明） */
+export const STALL_LABEL: Record<string, string> = { veg: '🥬 菜攤・聊聊天', cloth: '🔄 行腳商・以物易物', tea: '🍵 茶攤・體力+10', meat: '🥩 肉攤・買生肉', candy: '🍡 糖葫蘆・體力+15', antique: '🏺 古董攤・收古物' };
 /* 古董攤收古物：照賣價再 ×ANTIQUE_RATE（比出貨箱好一點，但比自己珍寶閣慢慢賣便宜） */
 export const ANTIQUE_RATE = 1.2;
 export const STALL_TALK: Record<string, string[]> = {

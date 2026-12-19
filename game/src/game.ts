@@ -63,7 +63,7 @@ import { tailor } from './scenes/tailor';
 import { DECOR } from './data/nature';
 import { TECH_PROPS } from './data/recipes';
 import { built, COLLECT_AT, SHIP_AT } from './core/idle';
-import { LOTS, SHOP_TYPES, STALLS } from './data/town';
+import { LOTS, SHOP_TYPES, STALLS, STALL_LABEL } from './data/town';
 import { PLAZA, isLot } from './world/villageMap';
 import { canPlaceKind, pickDecor, placeDecor, decorAt, decorHave } from './core/workshop';
 import { stallOpen } from './core/town';
@@ -879,8 +879,8 @@ export class Game implements SideHost {
       const fe = festToday(S); if (fe) props.push({ img: FEST_PROP[fe.key], x: FEST_AT.x, y: FEST_AT.y, sc: 2.4, w: 2, ic: '🏮' });
       else if (isMarket(S.day) && stallOpen(S)) { props.push({ img: 'props/t_cart.webp', x: FEST_AT.x, y: FEST_AT.y, sc: 2.3, w: 2, ic: '🛍' }); SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: '市集日・點我' }; }
       const fp = this.festPending(); if (fp) SC.flag = { x: FEST_AT.x + 1, y: FEST_AT.y, t: fp.name + (fp.key === 'newyear' ? '・領紅包' : '・點我') };
-      if (westHere(S)) { props.push({ img: 'props/t_west.webp', x: WEST_AT.x, y: WEST_AT.y, sc: 2.4, w: 2, ic: '🐪' }); if (!SC.flag) SC.flag = { x: WEST_AT.x + 1, y: WEST_AT.y, t: '西域旅商' }; }
-      if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2 });
+      if (westHere(S)) { props.push({ img: 'props/t_west.webp', x: WEST_AT.x, y: WEST_AT.y, sc: 2.4, w: 2, ic: '🐪', lab: '🐪 西域旅商・樹苗收酒' }); if (!SC.flag) SC.flag = { x: WEST_AT.x + 1, y: WEST_AT.y, t: '西域旅商' }; }
+      if (stallOpen(S)) for (const st of STALLS) props.push({ img: 'props/' + st.k + '.webp', x: st.x, y: st.y, sc: st.stall === 'candy' ? 1.9 : 2.3, w: st.stall === 'candy' ? 1 : 2, lab: STALL_LABEL[st.stall] });
       SC.bld = (id) => { if (!isLot(id)) return null; const sh = S.shops[id]; return sh ? { img: 'bld/shop_' + sh.type + '.webp', label: SHOP_TYPES[sh.type].ic + ' 我的' + SHOP_TYPES[sh.type].name } : { img: 'bld/lot_empty.webp', label: LOTS[id].name + '・待售' }; };
     }
     if (M.id === 'mine' && S.mine) {
