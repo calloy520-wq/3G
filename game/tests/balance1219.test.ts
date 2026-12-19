@@ -22,6 +22,8 @@ describe('12-19 整體平衡', () => {
     const mats = ['bamboo', 'clay', 'resin', 'reed'], types = Object.keys(SHOP_TYPES) as ShopType[];
     const orphan = Object.keys(GOODS).filter((k) => GOODS[k].kind !== 'mat' && !mats.includes(k) && !types.some((t) => shopTakes(t, k)));
     expect(orphan).toEqual([]);
+    /* 她 12-19：該賣什麼就只能賣什麼 → 每樣東西只歸一種店 */
+    expect(Object.keys(GOODS).filter((k) => types.filter((t) => shopTakes(t, k)).length > 1)).toEqual([]);
     expect(shopTakes('snack', 'pepper')).toBe(true);
   });
   it('鋪面放得下 100×大小；農耕 4 級多收 1、8 級多收 2', () => {
