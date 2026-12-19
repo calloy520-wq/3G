@@ -14,7 +14,7 @@ import { addStat, takeUps } from './core/skills';
 import { doGather, gatherLeft, hasSaltPan, lowTide, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
-import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
+import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, giftTag, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
 import { CAST } from './data/cast';
 import { chibi, portrait } from './data/art';
 import { OPENING } from './data/talk/minor';
@@ -1341,17 +1341,35 @@ export class Game implements SideHost {
     ask(last, opts, (i) => { const o = opts[i]; if (o.startsWith('💰')) P.mayorOffice(this); if (o === '送禮物') this.giftTo(id); if (o === '💞 關係') bondPanel(this, id); if (o.startsWith('🌸')) playSide(this, sk); if (o.startsWith('🤝')) this.toggleHand(id); if (o === '💬 多聊幾句') { aiChat(this.S, id, this.M.name, () => this.afterTalk()); return; } this.afterTalk(); });
   }
   giftTo(id: string) {
-    const box = h('div', { class: 'grid' });
-    for (const k of giftables(this.S)) {
-      const el = h('div', { class: 'item' }, P.icon(k), GOODS[k]?.name + ' ×' + this.S.bag[k]);
+    /* 她 12-19：預設只列她喜歡的，其他收在「全部」 */
+    const all = giftables(this.S), rank = { love: 0, like: 1, '': 2 } as const;
+    const tag = (k: string) => giftTag(this.S, id, k);
+    const fav = all.filter((k) => tag(k)).sort((a, b) => rank[tag(a)] - rank[tag(b)]);
+    const card = (k: string) => {
+      const t = tag(k);
+      const el = h('div', { class: 'item tap' + (t ? ' fav' : '') }, P.icon(k), GOODS[k]?.name + ' ×' + this.S.bag[k], t ? h('div', { class: 'favtag' }, t === 'love' ? '❤️ 最愛' : '💗 喜歡') : '');
       el.onclick = () => {
         closeSheet();
         const before = npc(this.S, id).aff, r = give(this.S, id, k);
         play([this.said(id, { t: r.line, mood: r.gain >= 8 ? 'laugh' : r.gain > 0 ? 'smile' : 'angry' })], () => { this.gainToast(id, r.gain, before); if (r.up) banner(r.up); });
       };
-      box.appendChild(el);
+      return el;
+    };
+    const box = h('div', { class: 'grid' }), wrap = h('div', {});
+    const show = (list: string[]) => { box.replaceChildren(...list.map(card)); };
+    const nm = castOf(id).name;
+    if (fav.length) {
+      show(fav);
+      const more = h('button', { class: 'ghost giftmore' }, '看全部（' + all.length + ' 樣）');
+      more.onclick = () => { show([...fav, ...all.filter((k) => !tag(k))]); more.remove(); };
+      wrap.append(box, all.length > fav.length ? more : '');
+    } else {
+      const tip = h('p', { class: 'gifttip' }, '背簍裡沒有' + nm + '特別喜歡的東西。');
+      const more = h('button', { class: 'ghost giftmore' }, '看全部（' + all.length + ' 樣）');
+      more.onclick = () => { show(all); more.remove(); };
+      wrap.append(tip, box, more);
     }
-    sheet('送什麼給' + castOf(id).name + '？', box, [{ text: '關閉', cls: 'ghost' }]);
+    sheet('送什麼給' + nm + '？', wrap, [{ text: '關閉', cls: 'ghost' }]);
   }
   /* 聊完：好感變了可能冒出新心願 */
   afterTalk() { const f = sideScan(this.S); if (f.length) banner('🌸 新心願：' + f.map((k) => castOf(k.split('_')[0]).name + '「' + SIDE_Q[k].name + '」').join('、') + '（選單 → 任務簿）'); }

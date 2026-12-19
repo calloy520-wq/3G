@@ -49,6 +49,10 @@ body.pro .how { display: none; }   /* 老手模式：收起講規則的說明字
 .item img { width: 44px; height: 44px; object-fit: contain; display: block; margin: 0 auto 2px; }
 .item.on { border-color: #d9573b; }
 .item.dim { opacity: .5; filter: grayscale(.6); }   /* 材料不夠、做不出來 */
+.item.fav { border-color: #f2a7b5; background: #fff6f8; }   /* 送禮：她喜歡的 */
+.favtag { font-size: 11px; color: #c4456a; margin-top: 2px; }
+.giftmore { display: block; width: 100%; margin-top: 10px; }
+.gifttip { margin: 0 0 8px; color: #7a6040; }
 #title { position: fixed; inset: 0; z-index: 5; background: linear-gradient(#f6e7c8, #cfe0b3); overflow: auto; padding: calc(24px + env(safe-area-inset-top)) 16px 24px; }
 #title h1 { text-align: center; font-size: 34px; margin: 10px 0 2px; color: #7a3b1d; letter-spacing: 4px; }
 #title .sub { text-align: center; color: #6b5a40; margin-bottom: 20px; }
