@@ -7,6 +7,7 @@ import { addAff, castOf, isOut, npc, TALK } from './people';
 import { ta } from '../data/cast';
 import { smithOpen } from './craft';
 import { addRep } from './town';
+import { seasonNote } from './avail';
 import { st } from './skills';
 import { joined, married, oldNoWed } from './bonds';
 import { stowDecor, type GameState } from './state';
@@ -54,7 +55,7 @@ export function sideReady(S: GameState, k: string, H: HandNow): boolean {
 export const sideReadyOf = (S: GameState, id: string, H: HandNow) => [id, id + '_2'].find((k) => SIDE_Q[k] && sideReady(S, k, H)) || '';
 export function sideNeed(S: GameState, k: string, H: HandNow): string {
   const q = SIDE_Q[k], id = sideWho(k), out: string[] = [];
-  if (q.give) for (const g of Object.keys(q.give)) out.push((GOODS[g]?.name || g) + ' ' + Math.min(q.give[g], S.bag[g] || 0) + '／' + q.give[g]);
+  if (q.give) for (const g of Object.keys(q.give)) { const nm = GOODS[g]?.name || g, sn = seasonNote(S, g, nm, q.give[g]); out.push(nm + ' ' + Math.min(q.give[g], S.bag[g] || 0) + '／' + q.give[g] + (sn ? '（⏳ ' + sn + '）' : '')); }
   if (q.stat) out.push((q.statName || '') + ' ' + Math.min(q.stat[1], statGot(S, k)) + '／' + q.stat[1] + ' 把');
   if (q.hand) out.push(!H.ids.includes(id) ? '還沒牽手' : q.with && !H.ids.includes(q.with) ? '還要牽' + nm(q.with) : H.spot === q.hand ? (q.night && !sideNight(S) ? '等到晚上 7 點' : '到了') : '帶去' + HAND_SPOTS[q.hand][1]);
   return out.join('、');
