@@ -300,7 +300,7 @@ export interface Scene {
   folk?: Folk[];                                               /* 沒有臉的路人街坊（scenes/folk.ts），不能互動 */
   bobber?: { x: number; y: number; bite: boolean } | null;
   bldEggs?: Record<string, number>;                            /* 農場上雞舍頂冒「🥚N」 */
-  trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
+  trough?: boolean; nest?: number; hatching?: number; plaster?: boolean; bed?: number;
   pens?: { x0: number; x1: number; label: string; off?: boolean }[];  /* 大穀倉牆上的「牛欄／羊欄／豬欄」牌子 */
   props?: ScenePropItem[];                                     /* 擺設、發明、攤子：圖不在就畫 emoji */
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
@@ -500,7 +500,12 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
     const c = Math.min(4, SC.nest);
     for (let e = 0; e < c; e++) { ctx.fillStyle = '#fff8ea'; ctx.strokeStyle = '#c9b48a'; ctx.beginPath(); ctx.ellipse(px + 13 + (e % 2) * 13 + (e > 1 ? 6 : 0), py + 28 - (e > 1 ? 7 : 0), 6, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); }
   }
-  if (t === 'N' && SC.hatching && at(M, x + 1, y) !== 'N' && !SC.nest) bubble(ctx, px + TS / 2, py - 2, '🐣');
+  /* 孵蛋（12-19 她：4 個窩只顯示 1 個在孵）：一窩孵 2 顆，從左邊的窩排起，每個在孵的窩都冒小雞 */
+  if (t === 'N' && SC.hatching) {
+    let i = 0; while (at(M, x - 1 - i, y) === 'N') i++;
+    const n = Math.max(0, Math.min(2, SC.hatching - i * 2));
+    if (n) { ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,214,120,.85)'; ctx.beginPath(); ctx.ellipse(px + TS - 11, py + TS - 11, n > 1 ? 18 : 10, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#7a3e00'; ctx.fillText(n > 1 ? '🐣🐣' : '🐣', px + TS - 11, py + TS - 5); ctx.textAlign = 'left'; }
+  }
   if (t === 'N' && SC.nest && at(M, x - 1, y) !== 'N') eggSign(ctx, px + TS, py - 4, SC.nest, performance.now() / 1000);
 }
 /* 有蛋要明顯（她 12-17）：上下跳的大泡泡＋數字 */

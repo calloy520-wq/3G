@@ -25,7 +25,7 @@ describe('雞舍、大穀倉升級', () => {
     expect(buildFacility(S, 'coop3')).toBeNull(); expect(coopCap(S)).toBe(24); expect(nestMax(S)).toBe(50);
     for (let i = 0; i < 30; i++) buyAnimal(S, 'chicken');
     expect(homeCount(S, 'coop')).toBe(24);
-    const M = buildCoop(3); expect(M.tiles.filter((t) => t === 'N').length).toBe(4); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
+    const M = buildCoop(3); expect(M.tiles.filter((t) => t === 'N').length).toBe(5); expect(M.tiles.filter((t) => t === 'R').length).toBe(3);
   });
   it('大穀倉每一欄 4→6→8', () => {
     const S = fresh();

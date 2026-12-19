@@ -12,6 +12,7 @@ export interface MapData {
   spots?: Record<number, string>;                 /* 採集點：格子 → GATHER 種類 */
   deco?: Record<number, number>; decoList?: { k: string; x: number; y: number; sc: number }[];
   entry?: { x: number; y: number };               /* 從別張地圖進來站哪 */
+  pens?: Record<string, { x0: number; x1: number; y0: number; y1: number }>;   /* 大穀倉、雞舍：每種動物只在自己的欄裡走 */
   furn?: Furn[];                                  /* 屋裡可搬動的家具（床、灶、箱、桌），一件一塊 */
 }
 /* 走不過去的格子 */
