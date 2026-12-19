@@ -150,7 +150,7 @@ export function seedShop(g: Host) {
       body.append(h('h3', {}, '買種子（這季種得活的）'));
       const g1 = h('div', { class: 'grid' });
       for (const c of seedStock(S)) {
-        const el = h('div', { class: 'item' }, icon(c), CROPS[c].name + '種子', h('br'), h('small', {}, seedPrice(S, c) + ' 文・' + CROPS[c].days + ' 天熟'));
+        const el = h('div', { class: 'item' }, icon(c), CROPS[c].name + '種子', h('br'), h('small', {}, seedPrice(S, c) + ' 文・' + CROPS[c].days + ' 天熟・有 ' + (S.bag['seed_' + c] || 0) + ' 包'));
         el.append(h('div', { class: 'row2' }, btn('買 1', () => { if (!buySeed(S, c, 1)) toast('錢不夠'); g.updateHud(); redraw(); }), btn('買 5', () => { if (!buySeed(S, c, 5)) toast('錢不夠'); g.updateHud(); redraw(); })));
         g1.appendChild(el);
       }
