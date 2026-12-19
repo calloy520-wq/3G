@@ -234,7 +234,7 @@ function prompt(j, k, seed) {
   if (k === 'scene') return scenePrompt(j, seed);
   const one = j.g === 'm' ? '1boy, male focus' : '1girl', wf = j.model === 'wai' ? wai : anima;
   if (k === 'hero') {
-    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, standing, front view, facing viewer, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}${j.face ? ', ' + j.face : ''}, (simple white background:1.2)`;   /* 固定詞只留畫質、取景、站姿、白底（她 12-17：不要多設提示影響玩家寫的；12-19 她看到跪坐全身，加站姿） */
+    const pos = `masterpiece, best quality, amazing quality, ${one}, solo, standing straight, upright posture, arms at sides, front view, facing viewer, cowboy shot, looking at viewer, ${j.look}, ${j.body ? j.body + ', ' : ''}${j.outfit}${j.face ? ', ' + j.face : ''}, (simple white background:1.2)`;   /* 固定詞只留畫質、取景、站姿、白底（她 12-17：不要多設提示影響玩家寫的；12-19 她看到跪坐全身，加站姿） */
     /* 寫了裸：可以，但自然遮住（她 12-18：可以色、不露點） */
     const bare = /\b(nude|naked|topless|bottomless)\b/.test(j.outfit);
     const neg = NEG + NO_SHOW + (j.g === 'm' ? ', 1girl, female' : '');
