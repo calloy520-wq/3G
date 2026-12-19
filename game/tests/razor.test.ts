@@ -18,6 +18,6 @@ describe('海灘蟶子（12-19 她要的）', () => {
     const before = S.bag.razor || 0; expect(pickFind(S, M, k)).toContain('蟶子'); expect(S.bag.razor).toBe(before + RAZOR_N);
     S.bag.razor = 5; S.bag.chili = 1; S.bag.rice = 1;
     expect(cook(S, 'razorboil', false)).toBe(1); expect(cook(S, 'razorchili', false)).toBe(1); expect(cook(S, 'razorcong', false)).toBe(1);
-    expect(GOODS.razor.kind).toBe('fish'); expect(SHOP_TYPES.fish.kinds).toContain('fish');
+    expect(GOODS.razor.kind).toBe('fish'); expect(SHOP_TYPES.fish.cats).toContain('fish');
   });
 });
