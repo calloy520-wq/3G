@@ -27,8 +27,9 @@ async function open(noFs) {
   await row.getByRole('button', { name: '關' }).click(); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !!document.fullscreenElement), '按下去進入全螢幕');
   ok(await page.locator('#sheet .row3').filter({ hasText: '全螢幕' }).getByRole('button', { name: '開' }).count() === 1, '按鈕變成「開」');
+  ok(await page.evaluate(() => document.body.classList.contains('fs') && parseFloat(getComputedStyle(document.querySelector('#hud .row')).paddingLeft) > 40), '全螢幕時日期往右讓開左上角的 X');
   await page.locator('#sheet .row3').filter({ hasText: '全螢幕' }).getByRole('button', { name: '開' }).click(); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => !document.fullscreenElement), '再按一次離開全螢幕');
+  ok(await page.evaluate(() => !document.fullscreenElement && !document.body.classList.contains('fs')), '再按一次離開全螢幕、日期回原位');
   ok(!errors.length, '沒有程式錯誤 ' + errors.join(' | ')); await page.close(); }
 { const { page, errors, row } = await open(true);
   await row.getByRole('button', { name: '怎麼做' }).click(); await page.waitForTimeout(200);

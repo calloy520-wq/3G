@@ -51,6 +51,8 @@ type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void
 export const isFull = () => { const d = document as FsDoc; return !!(d.fullscreenElement || d.webkitFullscreenElement); };
 export const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true; } catch { return false; } };
 export const canFull = () => { const d = document as FsDoc, e = document.documentElement as FsEl; return !!((d.fullscreenEnabled || d.webkitFullscreenEnabled) && (e.requestFullscreen || e.webkitRequestFullscreen)); };
+/* 12-19 她的安卓平板：全螢幕時瀏覽器在左上角浮一顆「X」（離開全螢幕）蓋住日期，網頁關不掉它 → 全螢幕時 body 加 fs，HUD 第一排往右讓開（style.css） */
+try { const fs = () => document.body.classList.toggle('fs', isFull()); document.addEventListener('fullscreenchange', fs); document.addEventListener('webkitfullscreenchange', fs); } catch { /* 測試環境沒有 document */ }
 export async function toggleFull(): Promise<boolean> {
   const d = document as FsDoc, e = document.documentElement as FsEl;
   try {
