@@ -116,6 +116,8 @@ export function buildFarm(houseLv = 1, builds: Record<string, 1> = {}, springLv 
   for (x = 2; x <= 19; x++) { set(x, 8, 'f'); set(x, 21, 'f'); }
   for (y = 8; y <= 21; y++) { set(2, y, 'f'); set(19, y, 'f'); }
   set(8, 8, 'p'); set(9, 8, 'p');
+  set(8, 21, 'p'); set(9, 21, 'p');   /* 12-19 她要田的柵欄上、下、右都有開口，好走 */
+  for (y = 14; y <= 15; y++) { set(19, y, 'p'); set(20, y, 'p'); }   /* 右邊開口接到東邊的路 */
   for (y = FIELD.y0; y <= FIELD.y1; y++) for (x = FIELD.x0; x <= FIELD.x1; x++) set(x, y, isField(x, y) ? 's' : 'p');
   set(5, 7, 'L');
   for (y = PASTURE.y0; y <= PASTURE.y1; y++) for (x = PASTURE.x0; x <= PASTURE.x1; x++) {
