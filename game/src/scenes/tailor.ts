@@ -7,6 +7,8 @@ import { isMale } from '../core/gender';
 import type { GameState } from '../core/state';
 import { genderOf } from '../data/looks';
 import { closeSheet, h, sheet, toast } from '../ui/ui';
+import { invHeaders, invState } from '../core/invite';
+import { inviteSheet } from './invite';
 
 interface Host { S: GameState; save(): Promise<void> | void; }
 type Strip = 'A' | 'B' | 'C';
@@ -85,23 +87,25 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const 
 const on = (b: HTMLElement, f: () => void) => { b.onclick = f; return b; };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class Fail extends Error {}
-export const post = async (b: object) => (await fetch('./api/draw', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
+class Locked extends Error {}   /* 伺服器說沒有正確邀請碼 */
+export const post = async (b: object) => (await fetch('./api/draw', { method: 'POST', headers: { 'content-type': 'application/json', ...invHeaders() }, body: JSON.stringify(b) })).json();
 /* 送出後一直問到畫好，回傳最新的工作號碼 */
-export async function until(r: { ok: boolean; state?: string; job?: string; why?: string }, note: (t: string) => void): Promise<string> {
+export async function until(r: { ok: boolean; state?: string; job?: string; why?: string; err?: string }, note: (t: string) => void): Promise<string> {
+  if (!r.ok && r.err === 'invite') throw new Locked();
   if (!r.ok) throw new Fail(r.why || '畫師那邊連不上，等一下再試');
   if (r.state === 'waking') note('畫師剛起床，等一下喔…');
   const t0 = Date.now();
   while (r.state !== 'done') {
     if (Date.now() - t0 > 6 * 60e3) throw new Fail('畫太久了，畫師可能在忙別的，等一下再試');
     await wait(3000);
-    r = await (await fetch('./api/draw?job=' + encodeURIComponent(r.job!))).json();
+    r = await (await fetch('./api/draw?job=' + encodeURIComponent(r.job!), { headers: invHeaders() })).json();
     if (!r.ok) throw new Fail(r.why || '畫師那邊連不上，等一下再試');
     if (r.state === 'drawing') note('畫畫中…（' + Math.round((Date.now() - t0) / 1000) + ' 秒）');
   }
   return r.job!;
 }
 export async function fetchImg(job: string, k: string) {
-  const res = await fetch('./api/draw/img?k=' + k + '&job=' + encodeURIComponent(job));
+  const res = await fetch('./api/draw/img?k=' + k + '&job=' + encodeURIComponent(job), { headers: invHeaders() });
   if (!res.ok) throw new Fail('圖拿不回來，再試一次');
   const u = URL.createObjectURL(await res.blob());
   try { return await load(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
@@ -119,6 +123,7 @@ export function run(f: () => Promise<void>) {
 }
 async function go(f: () => Promise<void>) {
   try { await f(); } catch (e) {
+    if (e instanceof Locked) { closeSheet(); setTimeout(() => inviteSheet('畫師只幫有邀請碼的玩家畫。'), 0); return; }
     console.warn('tailor', e);
     sheet('🎨 沒畫成', e instanceof Fail ? e.message : '畫師那邊連不上（可能是電腦沒開，或這個網址沒有畫師），晚點再試。', [{ text: '好' }]);
   } finally { busy = false; }
@@ -127,6 +132,7 @@ async function go(f: () => Promise<void>) {
 export function tailor(g: Host) {
   const S = g.S, free = !S.me?.made, cloth = S.bag.cloth || 0;
   if (busy) { toast('畫師還在畫，畫好會自己跳出來'); return; }
+  if (invState() === false) { inviteSheet('裁縫台的畫師只幫有邀請碼的玩家畫；沒有的話可以先用內建的樣子（選單「衣櫃」換）。', () => tailor(g)); return; }
   /* 分格輸入（她 12-17：照內建人設表的分法比較準；手機要好按）：每格一行輸入＋常用選項，點選項會加進那一格；空著的格子 AI 自己補 */
   const m = isMale(), old = S.me?.fields || {};
   const FIELDS: [string, string, string[]][] = [

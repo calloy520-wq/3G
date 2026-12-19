@@ -5,6 +5,8 @@ import type { GameState } from '../core/state';
 import { h, sheet, sheetOpen, toast } from '../ui/ui';
 import { talking } from '../ui/dialog';
 import { autoFish, setAutoFish } from './fishing';
+import { inviteSheet } from './invite';
+import { inviteCode, invState } from '../core/invite';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
 export interface Settings { lowq: boolean; tips: boolean; allf?: boolean; }
@@ -19,7 +21,8 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
     fishRow(onChange, persist),
     row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
-    allfRow(s, onChange, persist)
+    allfRow(s, onChange, persist),
+    inviteRow(onChange, persist)
   ), [{ text: '關閉', cls: 'ghost' }]);
 }
 
@@ -28,6 +31,13 @@ function fishRow(onChange: () => void, persist: () => Promise<unknown>) {
   const on = autoFish(), b = h('button', on ? { class: 'main' } : {}, on ? '自動' : '手動');
   b.onclick = () => { setAutoFish(!on); toast(!on ? '改成自動釣魚' : '改成手動拉竿：稀有魚比較容易上鉤'); settingsPanel(onChange, persist); };
   return h('div', { class: 'row3' }, h('span', {}, '釣魚方式', h('br'), h('small', {}, '自動：魚上鉤自己拉；手動：自己拉竿，稀有魚比較容易上鉤')), h('span', { class: 'row2' }, b));
+}
+
+/* 邀請碼（她 12-19）：有碼才能用 AI 聊天和畫師 */
+function inviteRow(onChange: () => void, persist: () => Promise<unknown>) {
+  const st = invState(), b = h('button', st === true ? { class: 'main' } : {}, st === true ? '已解鎖' : inviteCode() ? '改' : '輸入');
+  b.onclick = () => inviteSheet('', () => settingsPanel(onChange, persist));
+  return h('div', { class: 'row3' }, h('span', {}, '邀請碼', h('br'), h('small', {}, '有的話再填')), h('span', { class: 'row2' }, b));
 }
 
 /* 全女版（她 12-17）：20 位角色換回原本的女生版（名字、台詞、立繪、Q 版、CP 照舊）。只存在這台裝置；切換會先存檔再重新整理 */

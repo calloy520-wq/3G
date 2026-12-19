@@ -18,12 +18,13 @@ const files = [];
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', webm: 'video/webm', json: 'application/json', webmanifest: 'application/manifest+json' };
 const lines = files.map((f, i) => `import f${i} from './site/${f}';`);
 if (AI) lines.push('const AI_CHARS = ' + JSON.stringify(buildChars()) + ';', 'const AI_CHARS_F = ' + JSON.stringify(buildChars('src', true)) + ';', 'const LORE = ' + JSON.stringify(LORE) + ';', readFileSync('scripts/ai-chat.mjs', 'utf8').replace(/^export /m, ''));   /* 直接貼進 worker.js（no_bundle 不會帶其他模組） */
+lines.push(readFileSync('scripts/invite.mjs', 'utf8').replace(/^export /gm, ''));   /* 邀請碼閘門（她 12-19）：機密 INVITE 放 Cloudflare */
 lines.push(readFileSync('scripts/draw.mjs', 'utf8').replace(/^export /m, ''));   /* 裁縫台當場畫（她 12-17：測試和正式都開；機密 GW_URL／GW_HEADER／GW_TOKEN 放在 Cloudflare） */
 lines.push('const F = {' + files.map((f, i) => `${JSON.stringify('/' + f)}: f${i}`).join(',') + '};');
 lines.push('const T = ' + JSON.stringify(TYPES) + ';');
-lines.push(`export default { fetch(req, env) {
-  ${AI ? "if (new URL(req.url).pathname === '/api/chat') return aiChat(req, env);" : ''}
-  if (new URL(req.url).pathname.startsWith('/api/draw')) return aiDraw(req, env);
+lines.push(`export default { async fetch(req, env) {
+  ${AI ? "if (new URL(req.url).pathname === '/api/chat') return invOk(req, env) ? aiChat(req, env) : invLocked(req, 'chat');" : ''}
+  if (new URL(req.url).pathname.startsWith('/api/draw')) return invOk(req, env) ? aiDraw(req, env) : invLocked(req, 'draw');
   let p = decodeURIComponent(new URL(req.url).pathname); if (p.endsWith('/')) p += 'index.html';
   const body = F[p] ?? F['/index.html']; const ext = (F[p] ? p : '/index.html').split('.').pop();
   return new Response(body, { headers: { 'content-type': T[ext] || 'application/octet-stream', 'cache-control': p.startsWith('/assets/') ? 'public, max-age=86400' : 'no-cache' } });

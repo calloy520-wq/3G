@@ -11,15 +11,22 @@ import { h, sheet, toast } from '../ui/ui';
 import { inHand } from './hand';
 import { FEM } from '../core/allf';
 import { spouses } from '../core/bonds';
+import { invHeaders, invState, setInvited } from '../core/invite';
 
 let ready: Promise<string[]> | null = null;
-/* 問一次伺服器有沒有 AI、有哪些角色（用 POST，不會被離線快取存起來） */
+/* 問一次伺服器有沒有 AI、有哪些角色（用 POST，不會被離線快取存起來）。沒有正確邀請碼，伺服器回空名單，按鈕就不出現 */
 function probe(): Promise<string[]> {
-  if (!ready) ready = fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"ping":1}' })
+  if (!ready) ready = fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json', ...invHeaders() }, body: '{"ping":1}' })
     .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('json') ? r.json() : null))
-    .then((j) => (j && j.ok && Array.isArray(j.who) ? j.who as string[] : []))
+    .then((j) => { if (j && typeof j.inv === 'boolean') setInvited(j.inv); return j && j.ok && Array.isArray(j.who) ? j.who as string[] : []; })
     .catch(() => { ready = null; return []; });
   return ready;
+}
+/* 設定裡改了邀請碼：重新問一次。回傳 true＝伺服器說碼對、false＝不對、null＝問不到（沒網路或這個網址沒有 AI） */
+export async function recheck(): Promise<boolean | null> {
+  ready = null; setInvited(null); known = [];
+  known = await probe();
+  return invState();
 }
 let known: string[] = [];
 if (typeof window !== 'undefined' && typeof location !== 'undefined' && location.protocol.startsWith('http') && (!/^(localhost|127\.)/.test(location.hostname) || location.search.includes('ai'))) void probe().then((w) => { known = w; });
@@ -27,7 +34,7 @@ export const aiCan = (id: string) => known.includes(id);
 
 type Msg = AiMsg;
 const SUM_EVERY = 10;   /* 聊滿 10 句濃縮一次回憶筆記 */
-const post = (body: object) => fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, fem: FEM }) }).then((r) => r.json());
+const post = (body: object) => fetch('./api/chat', { method: 'POST', headers: { 'content-type': 'application/json', ...invHeaders() }, body: JSON.stringify({ ...body, fem: FEM }) }).then((r) => r.json());
 
 function state(S: GameState, id: string, place: string) {
   const N = npc(S, id), f = festToday(S), c = TALK[id]?.call[stageOf(N.aff)];
@@ -61,7 +68,7 @@ export function aiChat(S: GameState, id: string, place: string, done: () => void
       const j = await post({ who: id, state: state(S, id, place), history: log.slice(-7, -1), msg });
       wait.remove();
       if (j.ok) { const m = { me: false, t: j.t as string }; log.push(m); line(m); list.appendChild(h('div', { class: 'tip' }, (j.ms / 1000).toFixed(1) + ' 秒・約 ' + Math.max(1, Math.round(j.n)) + ' 點（每天共 1 萬點）')); list.scrollTop = list.scrollHeight; mem.pend.push(me, m); if (log.length > 6) log.splice(0, log.length - 6); if (mem.pend.length >= SUM_EVERY) remember(S, id, mem); }
-      else { log.pop(); toast(j.err === 'quota' ? '今天的聊天額度用完了，明天早上 8 點再來吧' : nm + '好像在忙，等一下再試試'); }
+      else { log.pop(); toast(j.err === 'invite' ? '要邀請碼才能和角色自由聊天：到選單「⚙ 設定」輸入' : j.err === 'quota' ? '今天的聊天額度用完了，明天早上 8 點再來吧' : nm + '好像在忙，等一下再試試'); }
     } catch { wait.remove(); log.pop(); toast('連不上，可能沒網路'); }
     busy = false; send.disabled = false; inp.focus();
   };

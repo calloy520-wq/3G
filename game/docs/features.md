@@ -690,7 +690,7 @@
 - 檔案：`game.ts`（`tapTile`、`goTo`、`dragStep`、`warp`）、`world/path.ts`（找路）、`scenes/extra.ts`（`backGuard`）。
 
 ### 設定、小提示、玩法說明
-- 設定四項：低畫質、釣魚方式（自動／手動，存在這台裝置）、新手小提示、全女版。
+- 設定五項：低畫質、釣魚方式（自動／手動，存在這台裝置）、新手小提示、全女版、邀請碼（低調一行「有的話再填」）。
 - 玩法說明是一排可點開的標題（12-18 整理，補了果園、西域旅商、錢家投資、移動）。
 - 12-18 整理慣例：關面板的按鈕一律叫「關閉」、回上一層叫「← 上一頁」、確認框的取消叫「取消」；面板標題都有圖示。長的店分頁（`places.ts` 的 `shopTabs`）：種子鋪「種子／樹苗・花木／收購」、牧歌商行「買動物／草料・賣動物／收購」、木匠鋪「房子・設施／工具／家具」；新打開的店從第一頁開始。木匠鋪蓋好的設施收成最下面一行「✓ 已經蓋好的」。
 - 小提示每句一輩子只出一次，彼此隔 9 秒。
@@ -708,6 +708,13 @@
 - 世界書 `scripts/ai-lore.mjs`：聊天提到關鍵字（縣令、錢莊、錢家、黃金樓、地契、穿越、溫泉、香凝閣、情侶…）或其他角色名字才帶入，最多 4 條。改劇情時要對一下。
 - 記憶存在存檔 `npc[id].ai`，留最近 6 句＋回憶筆記（150 字內）；每聊 10 句背景濃縮一次。舊存檔的 `aix`（以前的悄悄話）留著不讀。
 - 檔案：`scenes/aichat.ts`、`scripts/ai-chat.mjs`、`scripts/ai-chars.mjs`、`scripts/ai-lore.mjs`；`embed-deploy.mjs` 把三者貼進 worker（測試、正式都接）。
+
+### 邀請碼（12-19 她選：AI 聊天和畫師要邀請碼）
+- 有正確邀請碼才能用「💬 多聊幾句」和畫師（裁縫台當場畫、📷 畫這一幕）；沒有碼其他照常玩。她說不用太明顯：沒碼時聊天按鈕、相機直接不出現；裁縫台（含開局選「自己設計」）跳邀請碼面板，可當場輸入。
+- 在哪輸入：選單 →「設定」→ 邀請碼。碼存在這台裝置（localStorage `3g-farm-invite`），不進存檔。
+- 檢查在伺服器：瀏覽器每次呼叫 `./api/chat`、`./api/draw` 都帶 header `x-invite`；worker 先過 `scripts/invite.mjs` 的 `invOk`（大小寫、前後空白不分），碼不對就不叫 AI、不碰她電腦。聊天 ping 回空名單＋`inv:false`。
+- 正確的碼放 Cloudflare Worker 機密 `INVITE`（測試、正式各設一次；逗號分隔可放好幾組；沒設＝全部擋）。**碼不寫進任何檔案或記憶**。換碼：`npx wrangler secret put INVITE --name 3g-farm`（從雲端用 dummy 金鑰，代理會換）。
+- 測試：`tests/invite.test.ts`（伺服器閘門）、`node tests/invite.mjs`（實玩：沒碼看不到、打錯說不對、打對進裁縫台）。
 
 ### 測試與部署
 - 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。按鈕巡邏在 `tests/buttons.mjs`，新功能巡邏（裁縫台用假畫師、男主角、同伴釣魚抓蟲）在 `tests/tour.mjs`，兩年長跑在 `tests/soak.test.ts`。

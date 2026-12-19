@@ -9,12 +9,15 @@ import { genderOf } from '../data/looks';
 import { SEASONS, seasonOf } from '../core/calendar';
 import { fetchImg, post, run, until, waiting } from './tailor';
 import { h, sheet, toast } from '../ui/ui';
+import { invState } from '../core/invite';
+import { inviteSheet } from './invite';
 
 interface Host { S: GameState; }
 const PLACE: Record<string, string> = { farm: 'farm field in the countryside', house: 'inside a cozy wooden farmhouse', town: 'ancient chinese town street', beach: 'seaside beach', mine: 'mountain cave', forest: 'forest' };
 const model = () => 'anima';   /* 12-18 她拿掉 WAI：一個人也用 Anima */
 
 export function snap(g: Host, lines: Said[]) {
+  if (invState() === false) { inviteSheet('畫這一幕要邀請碼。', () => snap(g, lines)); return; }
   const S = g.S, ids = [...new Set(lines.map((l) => l.id).filter((x): x is string => !!x && x !== 'me'))];
   const wish = h('input', { type: 'text', maxlength: '60', placeholder: '可以空著，例如：一起看夕陽', class: 'mein' }) as HTMLInputElement;
   const shown = lines.slice(-4).map((l) => h('p', { class: 'pr' }, (l.name ? l.name + '：' : '') + l.t.slice(0, 40)));

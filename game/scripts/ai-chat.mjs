@@ -41,7 +41,7 @@ export async function aiChat(req, env) {
   const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   if (req.method !== 'POST') return json({ ok: false }, 405);
   let b; try { b = await req.json(); } catch { return json({ ok: false }, 400); }
-  if (b.ping) return json({ ok: true, who: Object.keys(AI_CHARS) });
+  if (b.ping) return json({ ok: true, who: Object.keys(AI_CHARS), inv: true });   /* 走到這裡＝邀請碼已經對了（embed-deploy 的 invOk） */
   const fem = b.fem === true, c = (fem ? AI_CHARS_F : AI_CHARS)[b.who]; if (!c) return json({ ok: false, err: 'who' }, 400);
   const s = b.state || {}; s.note = cut(s.note, 200);
   const run = (messages, max) => env.AI.run(MODEL, { messages, max_tokens: max, temperature: 0.7, chat_template_kwargs: { enable_thinking: false } });
