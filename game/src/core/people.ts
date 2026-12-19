@@ -199,7 +199,18 @@ export function talk(S: GameState, id: string, where: TalkWhere = 'home'): TalkR
   const ch = T.choices.find((c) => !N.seen.includes(c.id) && order.indexOf(st) >= order.indexOf(c.minStage || 'new'));
   if (ch && hash(S.day, id.charCodeAt(0)) < 0.4) { N.talkDay = S.day; return { kind: 'choice', choice: ch }; }
   const g = 2 + chatBonus(S); N.talkDay = S.day; addAff(S, id, g);
-  return { kind: 'lines', lines: [pickDaily(S, id, T, where)], gain: g, up: gainXp(S, 'talk', TALK_XP.chat) };
+  const lines = [pickDaily(S, id, T, where)], tip = loveHint(S, id); if (tip) lines.push({ t: tip });
+  return { kind: 'lines', lines, gain: g, up: gainXp(S, 'talk', TALK_XP.chat) };
+}
+
+/* 她 12-19：最愛的東西不直接標，聊天時偶爾透露線索；聽過的記在 N.hint，送禮面板標「💡 聽說最想要」 */
+const HINT_T = ['說起來……我最近一直很想要{}。', '要是有人送我{}，我大概會高興一整天吧。', '不知道為什麼，一看到{}心情就變好。', '{}啊……那可是我的心頭好，別說出去喔。'];
+export function loveHint(S: GameState, id: string): string {
+  const T = TALK[id], N = npc(S, id); if (!T) return '';
+  const left = T.gifts.love.filter((k) => !(N.know || []).includes(k) && !(N.hint || []).includes(k) && GOODS[k]);
+  if (!left.length || hash(S.day, id.charCodeAt(1) * 13 + 5) >= 0.3) return '';
+  const k = left[0]; (N.hint ||= []).push(k);
+  return HINT_T[Math.floor(hash(S.day, id.length * 3 + 1) * HINT_T.length)].replace('{}', GOODS[k].name);
 }
 
 const MAYOR_DAY1: Line[] = [
@@ -228,10 +239,11 @@ export function answer(S: GameState, id: string, ch: Choice, i: number): { lines
 /* 送禮：一人一天一次 */
 export function canGift(S: GameState, id: string) { return !!TALK[id] && npc(S, id).met && npc(S, id).giftDay !== S.day; }
 export function giftables(S: GameState): string[] { return Object.keys(S.bag).filter((k) => S.bag[k] > 0 && !k.startsWith('seed_') && !k.startsWith('sap_') && !k.startsWith('fseed_')); }
-/* 送禮清單先列她喜歡的：送過的最愛標「最愛」；還沒送過的最愛和喜歡的一律標「喜歡」（不洩漏哪樣是最愛） */
-export function giftTag(S: GameState, id: string, item: string): 'love' | 'like' | '' {
+/* 送禮清單先列她喜歡的：送過的最愛標「最愛」、聊天聽過線索的標「聽說最想要」，其他最愛和喜歡的一律標「喜歡」 */
+export function giftTag(S: GameState, id: string, item: string): 'love' | 'hint' | 'like' | '' {
   const g = TALK[id]?.gifts; if (!g) return '';
-  if (g.love.includes(item)) return (npc(S, id).know || []).includes(item) ? 'love' : 'like';
+  const N = npc(S, id);
+  if (g.love.includes(item)) return (N.know || []).includes(item) ? 'love' : (N.hint || []).includes(item) ? 'hint' : 'like';
   return g.like.includes(item) ? 'like' : '';
 }
 export function give(S: GameState, id: string, item: string): { line: string; gain: number; up: string | null } {

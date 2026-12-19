@@ -53,7 +53,7 @@ export function heartWed(S: GameState, id: string): boolean {
 export function heartText(S: GameState, id: string): string {
   const N = npc(S, id), T = TALK[id]; if (!T) return '';
   const ev = T.events.filter((e) => N.seen.includes(e.id)).length, kn = N.know || [];
-  return '心事 ' + ev + '／' + T.events.length + '・最喜歡的東西 ' + T.gifts.love.map((k) => kn.includes(k) ? '✓' + (GOODS[k]?.name || k) : '❓').join(' ');
+  return '心事 ' + ev + '／' + T.events.length + '・最喜歡的東西 ' + T.gifts.love.map((k) => kn.includes(k) ? '✓' + (GOODS[k]?.name || k) : (N.hint || []).includes(k) ? '💡' + (GOODS[k]?.name || k) : '❓').join(' ');
 }
 
 /* ---------- 邀請當同伴 ---------- */

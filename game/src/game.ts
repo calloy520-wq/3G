@@ -1342,12 +1342,12 @@ export class Game implements SideHost {
   }
   giftTo(id: string) {
     /* 她 12-19：預設只列她喜歡的，其他收在「全部」 */
-    const all = giftables(this.S), rank = { love: 0, like: 1, '': 2 } as const;
+    const all = giftables(this.S), rank = { love: 0, hint: 1, like: 2, '': 3 } as const;
     const tag = (k: string) => giftTag(this.S, id, k);
     const fav = all.filter((k) => tag(k)).sort((a, b) => rank[tag(a)] - rank[tag(b)]);
     const card = (k: string) => {
       const t = tag(k);
-      const el = h('div', { class: 'item tap' + (t ? ' fav' : '') }, P.icon(k), GOODS[k]?.name + ' ×' + this.S.bag[k], t ? h('div', { class: 'favtag' }, t === 'love' ? '❤️ 最愛' : '💗 喜歡') : '');
+      const el = h('div', { class: 'item tap' + (t ? ' fav' : '') }, P.icon(k), GOODS[k]?.name + ' ×' + this.S.bag[k], t ? h('div', { class: 'favtag' }, t === 'love' ? '❤️ 最愛' : t === 'hint' ? '💡 聽說最想要' : '💗 喜歡') : '');
       el.onclick = () => {
         closeSheet();
         const before = npc(this.S, id).aff, r = give(this.S, id, k);
