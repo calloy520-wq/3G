@@ -22,6 +22,7 @@
 | 礦坑 | `core/mine.ts` | `game.ts`（`mineGate`、`mineFloor`） |
 | 裁縫台、衣櫃 | `data/looks.ts`、`core/gender.ts` | `scenes/tailor.ts`、`scenes/town.ts`（`wardrobe`）、`scripts/draw.mjs` |
 | 設定、玩法說明、小提示 | | `scenes/extra.ts` |
+| 老手模式（12-19 她：玩久的人不需要的指引要能關）：設定裡一個總開關，預設關、存在這台裝置。開了收起：地圖上的建築名牌和攤子名牌、屋裡衣櫃工作台的 🪞🔨、面板裡講規則的灰字（class `how`）、角色上門介紹功能、第一次到後山海邊礦坑的介紹（主角自己想到的話照留，例如曬鹽）、新手小提示。頭上「！」和下方目標條照舊 | | `scenes/extra.ts`（`pro`）、`render/draw.ts`（`SC.pro`）、`game.ts`（`morning`、`firstVisit`）、`style.css`（`body.pro .how`） |
 | 果園、酒窖、西域旅商 | `core/orchard.ts`、`data/orchard.ts` | `scenes/orchard.ts` |
 | 存檔、匯出匯入 | `core/save.ts`、`core/state.ts`（`migrate`） | `main.ts`（標題畫面） |
 | 無感更新（12-18）：換地圖（一分鐘最多看一次）、睡醒按掉早上那張時看線上有沒有新版；有就存檔重載、直接回原地接著玩（牽著的手、早上劇情接上），忙著（對話、面板、釣魚、一鍵農事、布置、走路）就等下次 | `update.ts` | `game.ts`（`checkUpdate`、`morning`）、`main.ts`；測試 `tests/update.mjs` |

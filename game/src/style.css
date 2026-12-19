@@ -22,6 +22,7 @@ button:disabled { opacity: .45; }
 .row3 button { flex: none; min-width: 56px; padding: 9px 12px; }   /* 「買」「交付」一個字的按鈕也要好按 */
 h3 { margin: 12px 0 4px; font-size: 16px; }
 .pr { color: #7a6a55; font-size: 13px; margin: 4px 0; }
+body.pro .how { display: none; }   /* 老手模式：收起講規則的說明字（scenes/extra.ts） */
 #water { font-size: 13px; color: #3c6f8a; }
 #reel { position: fixed; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(340px, 90vw); background: rgba(246,238,219,.96); border: 2px solid #8b6a43; border-radius: 12px; padding: 10px; text-align: center; font-size: 14px; touch-action: none; user-select: none; }
 #reel[hidden] { display: none; }

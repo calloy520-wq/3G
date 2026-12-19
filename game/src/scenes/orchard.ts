@@ -59,7 +59,7 @@ export function westStall(g: Host) {
   const S = g.S;
   live('🐪 西域旅商', (body, redraw) => {
     body.append(h('p', {}, '捲鬍子、戴尖帽的胡商笑著拱手：「從西域一路走來，駱駝背上全是好東西！葡萄藤苗、蘋果樹苗、西域的美酒……姑娘要是會釀酒，我出高價收！」'),
-      h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。他每 5 天來一次，在廣場待兩天。背簍裡設定「留著」的不會賣。'));
+      h('p', { class: 'pr' }, '手上有 ' + moneyText(S.money) + '。', h('span', { class: 'how' }, '他每 5 天來一次，在廣場待兩天。背簍裡設定「留著」的不會賣。')));
     body.append(h('h3', {}, '駱駝背上的貨'));
     for (const [k, p] of WEST_GOODS) body.append(row(h('span', {}, icon(k), itemName(k)), moneyText(p) + '・有 ' + (S.bag[k] || 0),
       btn('買 1', () => { const e = westBuy(S, k, 1); toast(e || '買到' + itemName(k)); g.updateHud(); g.save(); redraw(); }, S.money < p),

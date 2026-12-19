@@ -81,7 +81,7 @@ import { COUPLE_LINES, COUPLE_LINES_ANY, COUPLES, PAIR_IMG, SPA_COUPLE_LINES, SP
 import { crewSprites, crewSpot, crewTime, resetCrew, stepCrew } from './scenes/crew';
 import { bondPanel, familyPanel } from './scenes/bonds';
 import { memoPanel } from './scenes/memo';
-import { backGuard, helpPanel, settings, settingsPanel, tipTick } from './scenes/extra';
+import { backGuard, helpPanel, pro, settings, settingsPanel, tipTick } from './scenes/extra';
 import { dexScan, duoDone, duoToday, memoNote } from './core/memo';
 import { canHand, handArrive, handIds, handSpot, handSprites, inHand, releaseAll, restoreHand, stepHand, toggleHand } from './scenes/hand';
 import { bedPanel, handPanel, playSide, spaPanel, type SideHost } from './scenes/side';
@@ -151,7 +151,7 @@ export class Game implements SideHost {
     if (!this.S.story.opening) {
       this.S.story.opening = 1;
       setTimeout(() => this.playScene(OPENING, () => { this.S.tips.farm = 1; toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000); this.save(); if (this.S.tips.design) { delete this.S.tips.design; setTimeout(() => tailor(this), 400); } }), 300);
-    } else if (!this.S.tips.farm) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000), 600); }
+    } else if (!this.S.tips.farm && !pro()) { this.S.tips.farm = 1; setTimeout(() => toast('點田裡的雜草、石頭就會清掉；點泥土一下做一步：翻土 → 播種 → 澆水', 5000), 600); }
     npc(this.S, 'mayor').met = true;   /* 開場就見過鎮長了 */
     backGuard(() => this.save());
     (window as unknown as { __farm: Game }).__farm = this;
@@ -385,7 +385,7 @@ export class Game implements SideHost {
     if (r.tool === 'can') this.anim('water', 380);
     if (r.ok && r.tool === 'hand' && /收成|豐收|極品/.test(r.msg || '')) sfx('harvest');
     if (r.ok && (r.tool === 'hand' || r.tool === 'seed')) this.anim('crouch', 450);
-    if (r.ok && r.tool === 'seed' && !this.S.tips.plant) { this.S.tips.plant = 1; toast('種好了！每天澆水，熟了再點一下就收成', 4000); }
+    if (r.ok && r.tool === 'seed' && !this.S.tips.plant && !pro()) { this.S.tips.plant = 1; toast('種好了！每天澆水，熟了再點一下就收成', 4000); }
     this.feedback(r);
     if (r.ok) { const n = this.helpHand(x, y); if (n && !r.msg) toast(n); }
   }
@@ -491,7 +491,8 @@ export class Game implements SideHost {
   }
   /* 第一次到後山、海邊、礦坑：有人出來講兩句這裡能做什麼（core/guide.ts 的 ARRIVE） */
   firstVisit(map: string, fresh = true) {
-    const L = arriveGuide(this.S, map, fresh); if (!L) return;
+    let L = arriveGuide(this.S, map, fresh); if (L && pro()) L = L.filter(([w]) => w === 'me');   /* 老手模式：介紹收起來，只留主角自己的念頭（例：海邊想到曬鹽） */
+    if (!L?.length) return;
     setTimeout(() => this.playScene(L.map(([who, t]) => ({ who, t })), () => this.save()), 250);
   }
   openBuilding(id: string) {
@@ -606,7 +607,7 @@ export class Game implements SideHost {
     const e = storyCheck(this.S, 'morning');
     const d = debutToday(this.S);
     if (d) { memoNote(this.S, d.ids.map((x) => castOf(x).name).join('、') + '來找我'); const g = debutDone(this.S, d); setTimeout(() => this.playScene(d.lines.map(([who, t]) => ({ who, t })), () => { this.save(); this.updateHud(); if (g) banner('🎁 ' + g); if (e) setTimeout(() => this.runStory(e), 0); }), 0); return; }
-    const gd = guideToday(this.S);   /* 新功能引導：相關角色上門講兩句（core/guide.ts） */
+    const gd = pro() ? null : guideToday(this.S);   /* 老手模式不上門； 新功能引導：相關角色上門講兩句（core/guide.ts） */
     if (gd) { guideDone(this.S, gd.g.key); setTimeout(() => this.playScene(gd.g.lines(gd.who).map(([who, t]) => ({ who, t })), () => { this.save(); if (e) setTimeout(() => this.runStory(e), 0); else if (this.festPending()) setTimeout(() => this.festHint(), 0); }), 0); return; }
     if (e) setTimeout(() => this.runStory(e), 0);
     else if (this.festPending()) setTimeout(() => this.festHint(), 0);
@@ -884,7 +885,7 @@ export class Game implements SideHost {
 
   scene(): Scene {
     const S = this.S, M = this.M;
-    const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M), bugs: bugs() };
+    const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M), bugs: bugs(), pro: pro() };
     const F = fishing(); if (F) SC.bobber = { x: F.x, y: F.y, bite: F.phase === 'bite' };
     if (M.id === 'hill' || M.id === 'beach') {
       const W = wildDay(S, M), season = seasonOf(S.day);
@@ -1360,7 +1361,7 @@ export class Game implements SideHost {
     this.minAcc += dt; this.saveAcc += dt;
     while (this.minAcc >= MS_PER_MIN) {
       this.minAcc -= MS_PER_MIN; S.minutes++;
-      if (S.minutes === 18 * 60 && !S.tips.night) { S.tips.night = 1; toast('天黑了。回家點床就能睡覺、存檔', 5000); }
+      if (S.minutes === 18 * 60 && !S.tips.night && !pro()) { S.tips.night = 1; toast('天黑了。回家點床就能睡覺、存檔', 5000); }
       if (S.minutes >= DAY_END) { this.sleep(true); break; }
       if (this.M.outdoor && this.M.id !== 'mine' && S.story.starSeen !== S.day) { const sm = starMinute(S); if (sm > 0 && S.minutes >= sm && S.minutes < sm + 90) { S.story.starSeen = S.day; this.starWish(); break; } }
     }

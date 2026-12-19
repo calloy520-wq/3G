@@ -184,7 +184,7 @@ export function ranchShop(g: Host) {
     if (tab === 'feed') body.append(h('h3', {}, '草料・桑葉'), row('草料 10 份', off(S, 'ranch', 80) + ' 文・放進飼料槽餵動物（有 ' + (S.bag.grass || 0) + '）', btn('買', () => { if (!buyGrass(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })),
       row('桑葉 10 片', off(S, 'ranch', LEAF_PRICE * 10) + ' 文・蠶吃的，後山桑樹春夏秋也採得到（有 ' + (S.bag.mulberry_leaf || 0) + '）', btn('買', () => { if (!buyLeaf(S, 10)) toast('錢不夠'); g.updateHud(); redraw(); })));
     if (tab === 'feed' && S.animals.length) {
-      body.append(h('h3', {}, '賣動物'), h('p', { class: 'pr' }, '越親的動物賣越好（好感每 20 點 +10%）。賣回商行，秦牧歌會幫牠找個好人家。'));
+      body.append(h('h3', {}, '賣動物'), h('p', { class: 'pr how' }, '越親的動物賣越好（好感每 20 點 +10%）。賣回商行，秦牧歌會幫牠找個好人家。'));
       for (const a of S.animals) body.append(isGift(a) ? row(a.name + '（見面禮）', '好感 ' + a.love + '・秦牧歌送的，不賣') : row(a.name + (isChick(a) ? '（小雞，還要 ' + a.baby + ' 天）' : a.bag ? '（收著還沒擺）' : ''), '好感 ' + a.love + '・賣 ' + animalPrice(a) + ' 文',
         btn('賣', () => { if (confirmTwice('sell' + a.id)) { toast('收下了，' + moneyText(sellAnimal(S, a.id)) + '。牠會過得很好的。'); g.updateHud(); g.save(); } else toast('再按一次確定賣掉' + a.name); redraw(); })));
     }
@@ -197,7 +197,7 @@ export function confirmTwice(key: string): boolean { const now = Date.now(); if 
 /* ---------- 工具升級列（鐵匠：鋤頭水壺斧頭十字鎬；木匠：釣竿捕蟲網） ---------- */
 function toolRows(g: Host, who: 'smith' | 'carpenter', body: HTMLElement, redraw: () => void) {
   const S = g.S, nm = who === 'carpenter' ? '公輸妍' : '鐵英姊';
-  body.append(h('h3', {}, '升級工具'), h('p', { class: 'pr' }, who === 'carpenter' ? '材料夠就當場做好。' : '交給' + nm + '後今天照常用舊的，明天早上送到。一次一把。'));
+  body.append(h('h3', {}, '升級工具'), h('p', { class: 'pr how' }, who === 'carpenter' ? '材料夠就當場做好。' : '交給' + nm + '後今天照常用舊的，明天早上送到。一次一把。'));
   for (const k of (Object.keys(TOOLS) as ToolId[]).filter((k) => toolBy(k) === who)) {
     const lv = toolLv(S, k), T = TOOLS[k];
     if (S.toolSend?.k === k) { body.append(row(T.ic + ' ' + TOOL_TIER[S.toolSend.lv] + T.name, nm + '打造中，明天早上送到')); continue; }
@@ -337,9 +337,9 @@ export function nest(g: Host) {
   live('🥚 雞窩', (body, redraw) => {
     const all = nestEggs(S);
     body.append(h('p', {}, '雞窩裡有' + nestText(S) + '（' + all + '／' + nestMax(S) + '）。' + (all >= nestMax(S) ? '滿了，不會再多下了！' : '')),
-      h('p', { class: 'pr' }, '吃飽的大雞、鴨每天各下 1 顆蛋到雞窩（雞沒餵也有三成機會，鴨要吃飽才下），滿 ' + nestMax(S) + ' 顆就停（雞舍擴建會變大）。'),
+      h('p', { class: 'pr how' }, '吃飽的大雞、鴨每天各下 1 顆蛋到雞窩（雞沒餵也有三成機會，鴨要吃飽才下），滿 ' + nestMax(S) + ' 顆就停（雞舍擴建會變大）。'),
       btn('全部收走', () => { const t = nestText(S); takeEggs(S); toast('收了' + t + '！'); g.updateHud(); g.save(); redraw(); }, !all),
-      h('h3', {}, '🐣 孵蛋箱'), h('p', { class: 'pr' }, '放 1 顆雞蛋，' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞。'),
+      h('h3', {}, '🐣 孵蛋箱'), h('p', { class: 'pr how' }, '放 1 顆雞蛋，' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞。'),
       h('p', {}, S.hatch.length ? S.hatch.map((d) => '🥚 還要 ' + d + ' 天').join('　') : '孵蛋箱是空的。'),
       btn('放一顆蛋孵化', () => { const e = hatchEgg(S); toast(e || '把蛋放進溫暖的稻草裡……' + HATCH_DAYS + ' 天後見！'); g.save(); redraw(); }));
   });

@@ -81,7 +81,7 @@ export function bedPanel(g: SideHost) {
   live('🛏 床', (body, redraw) => {
     body.append(h('p', {}, '要睡了嗎？睡覺會到明天早上、自動存檔。'));
     if (W.length) {
-      body.append(h('h3', {}, '🕯 今晚找誰一起度過睡前時光？'), h('p', { class: 'pr' }, '勾 1～3 位。每人好感 +3，早上體力 +20。'));
+      body.append(h('h3', {}, '🕯 今晚找誰一起度過睡前時光？'), h('p', { class: 'pr how' }, '勾 1～3 位。每人好感 +3，早上體力 +20。'));
       body.append(h('div', { class: 'modes' }, ...W.map((id) => { const b = btn((pick.includes(id) ? '☑ ' : '☐ ') + nm(id), () => { const i = pick.indexOf(id); if (i >= 0) pick.splice(i, 1); else if (pick.length < 3) pick.push(id); redraw(); }); if (pick.includes(id)) b.className = 'main'; return b; })));
       if (pick.length) body.append(btn('和' + pick.map(nm).join('、') + '一起睡', () => {
         bedWith(S, pick); closeSheet();

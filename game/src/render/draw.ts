@@ -245,6 +245,7 @@ export interface Scene {
   bld?: (id: string) => { img: string; label: string } | null;  /* 鋪面這種會變的建築 */
   flag?: { x: number; y: number; t: string } | null;
   treeTags?: { x: number; y: number; t: string; c: string }[];  /* 果樹腳下的小牌：當季／兩天一顆／靠什麼每天結（她 12-18 問果樹旁有沒有提示） */           /* 節慶攤上方跳動的大燈籠＋字 */
+  pro?: boolean;                                               /* 老手模式：不畫建築名牌、家具小泡泡 */
   dim?: boolean;                                               /* 布置模式：整張地圖蒙一層淡黃 */
   ghost?: { x: number; y: number; w: number; h: number; ok: boolean; img?: string; sc?: number; ic?: string; furn?: Furn } | null;  /* 擺東西前的半透明預覽（綠能放、紅不能放） */
 }
@@ -293,7 +294,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   /* 建築：一張圖蓋住整塊房子格 */
   for (const B of M.buildings) if (B.x <= x1 && B.x + B.w >= x0 && B.y <= y1 + 3 && B.y + B.h >= y0) {
     const o = SC.bld?.(B.id);
-    tall.push({ y: B.y + B.h - 1, draw: () => { bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, M.id === 'village' ? (o ? o.label : B.label) : M.id === 'farm' && B.id !== 'home' ? B.label : undefined); const e = SC.bldEggs?.[B.id]; if (e) eggSign(ctx, (B.x + B.w / 2) * TS, B.y * TS + 10, e, performance.now() / 1000); } });
+    tall.push({ y: B.y + B.h - 1, draw: () => { bldImage(ctx, B.x, B.y, B.w, B.h, o ? o.img : B.img, SC.pro ? undefined : M.id === 'village' ? (o ? o.label : B.label) : M.id === 'farm' && B.id !== 'home' ? B.label : undefined); const e = SC.bldEggs?.[B.id]; if (e) eggSign(ctx, (B.x + B.w / 2) * TS, B.y * TS + 10, e, performance.now() / 1000); } });
   }
   if (M.id === 'hill' && x1 >= 19 && y0 <= 8) tall.push({ y: 5.9, draw: () => waterfall(ctx, S, now) });
   for (const D of SC.props || []) {
@@ -301,7 +302,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
       const px = (D.x + ((D.w || 1) - 1) / 2) * TS, py = D.y * TS;
       if (!D.flat) { ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.ellipse(px + TS / 2, py + TS - 4, TS * D.sc * 0.36, 6, 0, 0, Math.PI * 2); ctx.fill(); }
       if (!prop(ctx, D.img, px, py, D.sc) && D.ic) { ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.ic, px + TS / 2, py + TS / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
-      if (D.lab) propLabel(ctx, px + TS / 2, py + TS + 2, D.lab);
+      if (D.lab && !SC.pro) propLabel(ctx, px + TS / 2, py + TS + 2, D.lab);
     };
     if (D.flat) draw(); else tall.push({ y: D.y, draw });
   }
@@ -411,8 +412,8 @@ function furnPiece(ctx: Ctx, f: Furn, SC: Scene) {
   if (!im) { ctx.fillStyle = '#7a4c2a'; ctx.fillRect(px + 4, py + 4, bw - 8, bh - 8); return; }
   const s = Math.min(ww / im.naturalWidth, hh / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
   ctx.drawImage(im, px - pad + (ww - iw) / 2, py + bh - ih, iw, ih);
-  if (f.t === 'C') bubble(ctx, px + bw / 2, py + bh - ih + 6, '🪞');   /* 衣櫃、工作台：一看就知道能點（她 12-17 找不到） */
-  if (f.t === 'J') bubble(ctx, px + bw / 2, py + bh - ih + 6, '🔨');
+  if (f.t === 'C' && !SC.pro) bubble(ctx, px + bw / 2, py + bh - ih + 6, '🪞');   /* 衣櫃、工作台：一看就知道能點（她 12-17 找不到） */
+  if (f.t === 'J' && !SC.pro) bubble(ctx, px + bw / 2, py + bh - ih + 6, '🔨');
 }
 function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Scene) {
   /* 家具常跨好幾格：只在左上角那格畫整塊 */
@@ -424,8 +425,8 @@ function furniture(ctx: Ctx, M: MapData, x: number, y: number, t: string, SC: Sc
   if (t === 'B') fit(px - 6, py - 10, bw + 12, bh + 10);
   else if (t === 'k') fit(px - 4, py - 12, bw + 8, bh + 10);
   else fit(px + 2, py + 2, bw - 4, bh - 4);
-  if (t === 'C' && M.id === 'house' && at(M, x - 1, y) !== 'C') bubble(ctx, px + TS / 2, py + 4, '🪞');
-  if (t === 'J') bubble(ctx, px + TS / 2, py + 4, '🔨');   /* 衣櫃：一看就知道點這裡換外形 */
+  if (t === 'C' && !SC.pro && M.id === 'house' && at(M, x - 1, y) !== 'C') bubble(ctx, px + TS / 2, py + 4, '🪞');
+  if (t === 'J' && !SC.pro) bubble(ctx, px + TS / 2, py + 4, '🔨');   /* 衣櫃：一看就知道點這裡換外形 */
   if (t === 'R' && SC.trough) { ctx.fillStyle = '#d6b36b'; ctx.fillRect(px + 8, py + 18, bw - 16, 8); }
   if (t === 'N' && SC.nest) {
     const c = Math.min(4, SC.nest);

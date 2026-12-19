@@ -10,11 +10,18 @@ import { inviteCode, invState } from '../core/invite';
 import { setAudioPrefs } from '../audio';
 
 /* ---------- 設定：存在這台裝置（跟存檔分開） ---------- */
-export interface Settings { lowq: boolean; tips: boolean; music?: boolean; sfx?: boolean; }
+export interface Settings { lowq: boolean; tips: boolean; music?: boolean; sfx?: boolean; pro?: boolean; }
 const KEY = '3g-farm-settings';
 export function settings(): Settings { try { const o = { lowq: false, tips: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; delete o.adult; delete o.allf; return o; } catch { return { lowq: false, tips: true }; } }
 /* 成人模式（12-18）、全女版（12-19）她說拿掉：舊裝置留著的 adult、allf 欄位讀進來就丟掉，存一次設定就清掉 */
-function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無痕模式存不了就算了 */ } }
+function saveSettings(s: Settings) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無痕模式存不了就算了 */ } setPro(!!s.pro); }
+/* 老手模式（12-19 她：攤給玩家看的東西，玩久的人不需要，要能關）：一個總開關，預設關，存在這台裝置。
+   開了：地圖上的建築名牌、屋裡衣櫃工作台的小泡泡、面板裡講規則的灰字（class how）、角色上門介紹功能、第一次到新地方的介紹、新手小提示都收起來。
+   頭上的「！」、下方目標條照舊（那是告訴妳今天有新東西）。 */
+let proOn = false;
+export const pro = () => proOn;
+export function setPro(on: boolean) { proOn = on; try { document.body.classList.toggle('pro', on); } catch { /* 測試環境沒有 body */ } }
+setPro(!!settings().pro);
 export function settingsPanel(onChange: () => void, persist: () => Promise<unknown> = async () => {}) {
   const s = settings();
   const row = (label: string, sub: string, on: boolean, flip: () => void) => { const b = h('button', on ? { class: 'main' } : {}, on ? '開' : '關'); b.onclick = () => { flip(); saveSettings(s); onChange(); settingsPanel(onChange, persist); }; return h('div', { class: 'row3' }, h('span', {}, label, h('br'), h('small', {}, sub)), h('span', { class: 'row2' }, b)); };
@@ -24,7 +31,8 @@ export function settingsPanel(onChange: () => void, persist: () => Promise<unkno
     row('低畫質（省電）', '畫面解析度降低、一秒畫 30 張；舊手機比較不燙', s.lowq, () => { s.lowq = !s.lowq; }),
     fishRow(onChange, persist),
     row('連續釣魚', '開：釣完自己在同一個地方再拋竿，一直釣到點畫面、走開或沒體力；關：一次釣一竿', fishLoop(), () => { setFishLoop(!fishLoop()); toast(fishLoop() ? '改成連續釣魚：點畫面就停' : '改成一次釣一竿'); }),
-    row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; }),
+    row('老手模式', '收起地圖上的建築名牌、店裡講規則的說明字、角色上門介紹功能、新手小提示。玩熟了再開', !!s.pro, () => { s.pro = !s.pro; toast(s.pro ? '老手模式：說明和名牌收起來了' : '說明和名牌都回來了'); }),
+    ...(s.pro ? [] : [row('新手小提示', '在對的時機跳一句提示（每句只跳一次）', s.tips, () => { s.tips = !s.tips; })]),
     inviteRow(onChange, persist)
   ), [{ text: '關閉', cls: 'ghost' }]);
 }
@@ -46,7 +54,7 @@ function inviteRow(onChange: () => void, persist: () => Promise<unknown>) {
 /* ---------- 小提示：每句一輩子只出一次，彼此至少隔 9 秒 ---------- */
 let tipAt = 0;
 export function tipTick(S: GameState, mapId: string, outdoor: boolean, now: number) {
-  if (!settings().tips || sheetOpen() || talking() || now - tipAt < 9000) return;
+  if (proOn || !settings().tips || sheetOpen() || talking() || now - tipAt < 9000) return;
   const T = S.tips, has = (f: (k: string) => boolean) => Object.keys(S.bag).some((k) => S.bag[k] > 0 && f(k));
   const list: [string, boolean, string][] = [
     ['move', mapId === 'house', '👣 點地面就會走過去；按住往哪邊滑就一直往那邊走，放開就停；鍵盤也可以用方向鍵、空白鍵。'],
