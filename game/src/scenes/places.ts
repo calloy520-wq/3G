@@ -362,7 +362,7 @@ export function kitchen(g: Host) {
     const list = (tab === 'can' ? can : ents.filter((e) => e.cat === tab)).slice().sort((a, b) => Number(can.includes(b)) - Number(can.includes(a)));
     if (!list.length) { body.append(h('p', { class: 'pr' }, tab === 'can' ? '背簍裡的材料還不夠做任何一道。點上面的分類看看各道菜要什麼材料。' : '這一類還沒有。')); return; }
     body.append(h('div', { class: 'grid' }, ...list.map((e) => card(e, can.includes(e)))));
-  }, [{ text: '📒 研究台（穿越者筆記）', onClick: () => { setTimeout(() => research(g as TownHost, 'dish'), 0); } }]);
+  }, [{ text: '📒 研究台（穿越者筆記）', onClick: () => { setTimeout(() => research(g as TownHost, 'dish', () => kitchen(g)), 0); } }]);
 }
 export function plaque(g: Host) {
   const S = g.S, H = HOUSES[S.houseLv], c = houseCost(S);

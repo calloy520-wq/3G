@@ -1285,8 +1285,8 @@ export class Game implements SideHost {
   /* 工作台（她 12-17：要有個做東西的地方）：合成書、裁縫台都從這裡進 */
   workbench() {
     sheet('🔨 工作台', '在這裡做東西：手工藝、布料、果樹肥、蜂箱、學會的現代手工；研究現代手工和發明，或是到裁縫台自己設計外觀。吃的都在灶台做。', [
-      { text: '🧰 合成書', cls: 'main', onClick: () => { setTimeout(() => T.craftBook(this), 0); } },
-      { text: '📒 穿越者筆記（手工・發明）', onClick: () => { setTimeout(() => T.research(this, 'hand'), 0); } },
+      { text: '🧰 合成書', cls: 'main', onClick: () => { setTimeout(() => T.craftBook(this, () => this.workbench()), 0); } },
+      { text: '📒 穿越者筆記（手工・發明）', onClick: () => { setTimeout(() => T.research(this, 'hand', () => this.workbench()), 0); } },
       { text: '🧵 裁縫台', onClick: () => { setTimeout(() => tailor(this), 0); } },
       { text: '關閉', cls: 'ghost' }]);
   }

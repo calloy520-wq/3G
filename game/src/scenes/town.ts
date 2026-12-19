@@ -424,14 +424,14 @@ function stockTab(g: Host, body: HTMLElement, redraw: () => void) {
 }
 
 /* ---------- 合成書：手工藝、材料、現代手工（學會的）；吃的都在家裡灶台（12-19 她） ---------- */
-export function craftBook(g: Host) {
+export function craftBook(g: Host, back?: () => void) {
   const S = g.S;
   live('🧰 合成書', (body, redraw) => {
     const info = ('點亮起來的那樣，選要做幾份就好。手工品可以賣給牧歌商行、放布莊或珍寶閣。現代手工（香皂、毛衣）要先在穿越者筆記學會。吃的（家常菜、現代料理、磨麵粉、醬油）都在家裡的灶台做。');
     const tile = (key: string, name: string, r: Record<string, number>, out: number, make: (all: boolean) => number) => {
       const n = timesCan(S, r), el = h('div', { class: 'item' + (n ? '' : ' dim') }, icon(key), name + (out > 1 ? ' ×' + out : ''), h('br'), h('small', {}, need(S, r)));
       if (n) { el.classList.add('tap'); el.onclick = () => qtyPick('🧰 ' + name, h('div', {}, icon(key), h('p', { class: 'pr' }, '一次要：' + need(S, r) + (out > 1 ? '\n一次做出 ' + out + ' 份' : ''))), n,
-        (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g), { ins: Object.keys(r), out: key, kind: 'craft' }); }
+        (q) => { let m = 0; for (let i = 0; i < q; i++) m += make(false); g.save(); return '做好了 ' + name + ' ×' + m + '！'; }, () => craftBook(g, back), { ins: Object.keys(r), out: key, kind: 'craft' }); }
       return { el, n };
     };
     const all = [...Object.keys(MAT_CRAFTS).filter((k) => k !== 'flour' && k !== 'soy' && k !== 'tofu').map((k) => tile(MAT_CRAFTS[k].out, MAT_CRAFTS[k].name, MAT_CRAFTS[k].need, 1, (a) => makeMat(S, k, a))),
@@ -441,7 +441,7 @@ export function craftBook(g: Host) {
     const can = all.filter((t) => t.n), rest = all.filter((t) => !t.n);
     body.append(qhead('現在做得出來（' + can.length + '）', info), can.length ? h('div', { class: 'grid' }, ...can.map((t) => t.el)) : h('p', { class: 'pr' }, '材料還不夠做任何一樣，點下面看要什麼材料。'));
     if (rest.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '還差材料的（' + rest.length + '）'), h('div', { class: 'grid' }, ...rest.map((t) => t.el))));
-  });
+  }, back ? [{ text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }] : []);
 }
 
 /* 短劇打賭贏了：錢＋聲望（研究當下就入帳，存檔才一致） */
@@ -454,7 +454,8 @@ function winBet(S: GameState, k: string): string {
    分「料理／手工／發明」三頁（香皂、毛衣這類不能吃的現代東西放手工，12-18 她說香皂不是料理）；每頁分成：可以研究、還差一點（列出缺什麼）、還沒認識的人（摺起來）、已完成（摺起來） */
 let researchTab: 'dish' | 'hand' | 'tech' = 'dish';
 const isFood = (key: string) => GOODS[key]?.kind === 'dish' || GOODS[key]?.kind === 'drink';
-export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech') {
+/* back：從灶台、工作台點進來的，底下多一顆「← 上一頁」回去（12-19 她：進研究台回不去灶台） */
+export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech', back?: () => void) {
   const S = g.S;
   if (tab) researchTab = tab;
   live('📒 穿越者筆記', (body, redraw) => {
@@ -470,7 +471,7 @@ export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech') {
         go: () => {
           if (!learnRecipe(S, k)) { toast('還不行'); return; }
           const won = winBet(S, k); g.updateHud(); g.save(); closeSheet();
-          g.playScene(DRAMA[k] ? dramaLines(k, S.story.step || 0) : RESEARCH_SCENE[k] || [], () => { banner('💡 穿越者的知識！學會了「' + r.name + '」' + won); research(g); });
+          g.playScene(DRAMA[k] ? dramaLines(k, S.story.step || 0) : RESEARCH_SCENE[k] || [], () => { banner('💡 穿越者的知識！學會了「' + r.name + '」' + won); research(g, undefined, back); });
         } };
     }) : Object.keys(TECHS).map((k) => {
       const t = TECHS[k], st = npc(S, t.by);
@@ -480,7 +481,7 @@ export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech') {
         go: () => {
           const e = inventTech(S, k); if (e) { toast(e); return; }
           const won = winBet(S, k); g.updateHud(); g.save(); closeSheet();
-          g.playScene(DRAMA[k] ? dramaLines(k, S.story.step || 0) : RESEARCH_SCENE[k] || [], () => { banner('⚙️ 發明成功！' + t.name + won); g.rebuild(); research(g); });
+          g.playScene(DRAMA[k] ? dramaLines(k, S.story.step || 0) : RESEARCH_SCENE[k] || [], () => { banner('⚙️ 發明成功！' + t.name + won); g.rebuild(); research(g, undefined, back); });
         } };
     });
     const label = (e: Ent) => h('span', {}, typeof e.ic === 'string' ? e.ic + ' ' : e.ic, e.name);
@@ -491,7 +492,7 @@ export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech') {
     if (near.length) { body.append(h('h3', {}, '⏳ 還差一點（' + near.length + '）')); near.forEach((e) => body.append(card(e))); }
     if (unmet.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '❔ 還沒認識懂行的人（' + unmet.length + '）'), ...unmet.map((e) => row(label(e), '多到鎮上走走、認識新朋友就會出現'))));
     if (done.length) body.append(h('details', { class: 'fold' }, h('summary', {}, '✓ 已經' + (researchTab === 'tech' ? '發明' : '學會') + '（' + done.length + '）'), ...done.map((e) => row(label(e), e.doneSub))));
-  });
+  }, back ? [{ text: '← 上一頁', cls: 'ghost', onClick: () => { setTimeout(back, 0); } }] : []);
 }
 
 /* ---------- 擺設：店裡賣的、背簍收著的、布置模式 ---------- */
