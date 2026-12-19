@@ -163,7 +163,9 @@ export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '大穀
 export const FOOD_OF = (kind: string) => (kind === 'silkworm' ? 'mulberry_leaf' : 'grass');
 export const ANIMAL_SELL: Record<string, number> = { chicken: 380, chick: 200, cow: 900, sheep: 650, duck: 450, pig: 700, silkworm: 700, bee: 600, goose: 500, rabbit: 550, pigeon: 300 };
 export const PRODUCT_EMOJI: Record<string, string> = { egg: '🥚', milk: '🥛', wool: '🧶', duck_egg: '🥚', mushroom: '🍄', silk: '🪡', honey: '🍯', goose_egg: '🥚', rabbit_fur: '🐇', pigeon_egg: '🥚' };
-export const NEST_MAX = 12, HATCH_SLOTS = 2, HATCH_DAYS = 3, CHICK_DAYS = 5, CAN_MAX = 30;
+/* 雞舍 1～3 級的窩數；孵蛋一窩 2 顆（12-19 她：4 個窩只能放 2 顆）→ 一次 6／8／10 顆 */
+export const COOP_NESTS = [0, 3, 4, 5], EGGS_PER_NEST = 2;
+export const NEST_MAX = 12, HATCH_DAYS = 3, CHICK_DAYS = 5, CAN_MAX = 30;
 export type ToolId = 'hoe' | 'can' | 'axe' | 'pick' | 'rod' | 'net';
 export const TOOLS: Record<ToolId, { name: string; ic: string }> = {
   hoe: { name: '鋤頭', ic: '⛏' },

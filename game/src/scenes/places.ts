@@ -11,7 +11,7 @@ import { itemEmoji, itemIcon, itemName } from '../data/items';
 import { ANIMALS, BARN_KINDS, HOME_NAME, HOUSES, KIND_BUILD, PEN_NAME, HATCH_DAYS, CHICK_DAYS, SKILLS, SKILL_PERKS, SMITH_Q, TOOLS, TOOL_TIER, XP_NEED, type AnimalKind, type SkillId, type ToolId } from '../data/nature';
 import { HOME_DISHES, MAT_CRAFTS, RECIPES } from '../data/recipes';
 import { moneyText } from '../core/calendar';
-import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, isBarnKind, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
+import { animalPrice, barnLv, coopCap, coopLv, buyAnimal, buyGrass, buyLeaf, feedHome, silkCap, isBarnKind, kindCap, kindCount, kindHome, LEAF_PRICE, hatchEgg, hatchMany, hatchSlots, homeCount, isChick, isGift, sellAnimal, takeEggs, nestEggs, nestMax, nestText, type PenId } from '../core/animals';
 import { canMake, cook, eat, houseCost, orderHouse, orderTool, smithOpen, smithTurnIn, toolBy, toolCost, toolEffect } from '../core/craft';
 import { canMax, maxEnergy, toolLv } from '../core/farm';
 import { off } from '../core/town';
@@ -358,9 +358,10 @@ export function nest(g: Host) {
     body.append(h('p', {}, '雞窩裡有' + nestText(S) + '（' + all + '／' + nestMax(S) + '）。' + (all >= nestMax(S) ? '滿了，不會再多下了！' : '')),
       h('p', { class: 'pr how' }, '吃飽的大雞、鴨每天各下 1 顆蛋到雞窩（雞沒餵也有三成機會，鴨要吃飽才下），滿 ' + nestMax(S) + ' 顆就停（雞舍擴建會變大）。'),
       btn('全部收走', () => { const t = nestText(S); takeEggs(S); toast('收了' + t + '！'); g.updateHud(); g.save(); redraw(); }, !all),
-      h('h3', {}, '🐣 孵蛋箱'), h('p', { class: 'pr how' }, '放 1 顆雞蛋，' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞。'),
-      h('p', {}, S.hatch.length ? S.hatch.map((d) => '🥚 還要 ' + d + ' 天').join('　') : '孵蛋箱是空的。'),
-      btn('放一顆蛋孵化', () => { const e = hatchEgg(S); toast(e || '把蛋放進溫暖的稻草裡……' + HATCH_DAYS + ' 天後見！'); g.save(); redraw(); }));
+      h('h3', {}, '🐣 孵蛋（' + S.hatch.length + '／' + hatchSlots(S) + ' 顆）'), h('p', { class: 'pr how' }, '雞蛋直接放進窩裡孵，一個窩 2 顆（擴建雞舍窩會變多）。' + HATCH_DAYS + ' 天孵出小雞；小雞每天吃飽長大一天，' + CHICK_DAYS + ' 天變大雞。'),
+      h('p', {}, S.hatch.length ? S.hatch.map((d) => '🥚 還要 ' + d + ' 天').join('　') : '窩裡還沒有在孵的蛋。'),
+      btn('放一顆蛋孵化', () => { const e = hatchEgg(S); toast(e || '把蛋放進溫暖的稻草裡……' + HATCH_DAYS + ' 天後見！'); g.save(); redraw(); }, S.hatch.length >= hatchSlots(S)),
+      btn('能放的都放', () => { const r = hatchMany(S); toast(r.n ? '放了 ' + r.n + ' 顆蛋進窩裡孵，' + HATCH_DAYS + ' 天後見！' : r.why || ''); g.save(); redraw(); }, S.hatch.length >= hatchSlots(S)));
   });
 }
 

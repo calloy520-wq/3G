@@ -1,5 +1,6 @@
 import type { Furn, MapData, Warp } from './types';
 import { SILKROOM, barnRect, coopRect, houseRect } from './farmMap';
+import { COOP_NESTS } from '../data/nature';
 
 /* 屋內：W 牆、U 匾額（擴建）、M 窗、F 地板、B 床、k 灶台、T 桌、C 衣櫃（點了換外形；12-17 小木屋也有）、J 工作台（合成、裁縫台）、O 出口、N 雞窩、R 飼料槽、Z 乾草 */
 const HOUSE_ROWS: Record<number, string[]> = {
@@ -77,12 +78,26 @@ export function buildHouse(lv: number, saved?: Spot[] | null): MapData {
   return M;
 }
 /* 雞舍 1～3 級（12-17 她要升級時屋裡也放大）：8×6 → 10×7 → 12×8 */
-const COOP_ROWS: Record<number, string[]> = {
-  1: ['WWMWWMWW', 'WNNFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'],
-  2: ['WWMWWWWMWW', 'WNNNFFFRRW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WFFFFFFFFW', 'WWWWWOWWWW'],
-  3: ['WWMWWWMWWWMW', 'WNNNNFFFRRRW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFFW', 'WFFFFFFFFFZW', 'WWWWWWOWWWWW']
-};
-export const buildCoop = (lv = 1) => interior('coop', '雞舍', COOP_ROWS[Math.max(1, Math.min(3, lv))], { x: coopRect(lv).door.x, y: coopRect(lv).door.y + 1 });
+/* 雞舍（12-19 她：「雞舍內有把動物分隔嗎」）：上半用矮柵欄隔成雞、鴨、鵝、兔、鴿五欄（前面開口，跟大穀倉一樣只在自己欄裡走），
+   下面走道：左邊一排窩（孵蛋也在窩裡），右邊飼料槽，三級多一捆乾草。窩數＝COOP_NESTS，孵蛋一窩 2 顆 */
+export const COOP_KINDS = ['chicken', 'duck', 'goose', 'rabbit', 'pigeon'] as const;
+const coopPenW = (lv: number) => (lv >= 3 ? 3 : 2), coopPenH = (lv: number) => (lv >= 2 ? 4 : 3);
+export function coopPens(lv = 1): Record<string, { x0: number; x1: number; y0: number; y1: number }> {
+  lv = Math.max(1, Math.min(3, lv)); const w = coopPenW(lv), out: Record<string, { x0: number; x1: number; y0: number; y1: number }> = {};
+  COOP_KINDS.forEach((k, i) => { const x0 = 1 + i * (w + 1); out[k] = { x0, x1: x0 + w - 1, y0: 1, y1: coopPenH(lv) }; });
+  return out;
+}
+function coopRows(lv: number): string[] {
+  const w = coopPenW(lv), inner = COOP_KINDS.length * w + COOP_KINDS.length - 1, W = inner + 2, mid = Math.floor(W / 2);
+  const top = Array.from({ length: W }, (_, x) => (x > 0 && x < W - 1 && (x - 1) % (w + 1) === Math.floor(w / 2) ? 'M' : 'W')).join('');
+  const pen = 'W' + COOP_KINDS.map(() => 'F'.repeat(w)).join('f') + 'W', nests = COOP_NESTS[lv], tr = lv >= 3 ? 3 : 2, hay = lv >= 3 ? 1 : 0;
+  const rows = [top]; for (let y = 1; y <= coopPenH(lv); y++) rows.push(pen);
+  rows.push('W' + 'F'.repeat(inner) + 'W');
+  rows.push('W' + 'N'.repeat(nests) + 'F'.repeat(inner - nests - tr - hay) + 'Z'.repeat(hay) + 'R'.repeat(tr) + 'W');
+  rows.push('W'.repeat(mid) + 'O' + 'W'.repeat(W - mid - 1));
+  return rows;
+}
+export const buildCoop = (lv = 1) => { lv = Math.max(1, Math.min(3, lv)); const M = interior('coop', '雞舍', coopRows(lv), { x: coopRect(lv).door.x, y: coopRect(lv).door.y + 1 }); M.pens = coopPens(lv); return M; };
 /* 大穀倉（12-17）：上半用籬笆隔成牛欄、羊欄、豬欄（前面開口，人可以走進去，動物只在自己的欄裡走），
    下半是走道：左邊飼料槽、右邊乾草 */
 export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1: number }> = {
@@ -90,6 +105,6 @@ export const BARN_PENS: Record<string, { x0: number; x1: number; y0: number; y1:
   sheep: { x0: 6, x1: 8, y0: 1, y1: 4 },
   pig: { x0: 10, x1: 12, y0: 1, y1: 4 }
 };
-export const buildBarn = (lv = 1) => interior('barn', '大穀倉', ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'], { x: barnRect(lv).door.x, y: barnRect(lv).door.y + 1 });
+export const buildBarn = (lv = 1) => { const M = interior('barn', '大穀倉', ['WWMWWWMWWWWMWW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WFFFFfFFFfFFFW', 'WRRFFFFFFFFZZW', 'WFFFFFFFFFFFFW', 'WWWWWWOWWWWWWW'], { x: barnRect(lv).door.x, y: barnRect(lv).door.y + 1 }); M.pens = BARN_PENS; return M; };
 /* 蠶房（家和雞舍中間） */
 export const buildPen = (_id: 'silkroom' = 'silkroom') => interior('silkroom', '蠶房', ['WWMWWMWW', 'WFFFFRRW', 'WFFFFFFW', 'WFFFFFFW', 'WFFFFFFW', 'WWWWOWWW'], { x: SILKROOM.door.x, y: SILKROOM.door.y + 1 });
