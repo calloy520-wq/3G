@@ -484,13 +484,19 @@ export function research(g: TownHost, tab?: 'dish' | 'hand' | 'tech') {
 }
 
 /* ---------- 擺設：店裡賣的、背簍收著的、布置模式 ---------- */
+/* 12-19 她：圖文要對得上 → 清單直接放擺設本身的圖（跟擺在地上的同一張），載不到才用表情符號 */
+function decorLabel(k: string, text: string) {
+  const im = h('img', { src: ASSET_BASE + 'decor/' + k + '.webp', alt: '' }) as HTMLImageElement;
+  im.onerror = () => im.replaceWith(h('span', { class: 'ic' }, DECOR[k].ic));
+  return h('span', {}, im, text);
+}
 export function decorRows(g: Host, where: string, body: HTMLElement, redraw: () => void) {
   const S = g.S, list = Object.keys(DECOR).filter((k) => DECOR[k].where === where);
   if (!list.length) return;
   body.append(h('h3', {}, where === 'seed' ? '花木' : '家具・擺設'), h('p', { class: 'pr how' }, '擺在家裡或院子（選單 →「布置」），每 10 點雅致，每天早上體力 +5。'));
   for (const k of list) {
     const D = DECOR[k];
-    body.append(row(D.ic + ' ' + D.name, moneyText(decorPrice(S, k)) + '・' + (D.place === 'in' ? '放屋裡' : D.place === 'out' ? '放院子' : '屋裡院子都行') + '・雅致 +' + D.elegance + (S.decorBag[k] ? '・收著 ' + S.decorBag[k] : ''),
+    body.append(row(decorLabel(k, D.name), moneyText(decorPrice(S, k)) + '・' + (D.place === 'in' ? '放屋裡' : D.place === 'out' ? '放院子' : '屋裡院子都行') + '・雅致 +' + D.elegance + (S.decorBag[k] ? '・收著 ' + S.decorBag[k] : ''),
       btn('買', () => { if (!buyDecor(S, k)) toast('錢不夠'); else toast('買了' + D.name + '，到家裡用「布置」擺上去'); g.updateHud(); g.save(); redraw(); })));
   }
 }
@@ -502,7 +508,7 @@ export function decorPanel(g: TownHost) {
   else if (!keys.length) body.append(h('p', { class: 'pr' }, '還沒有收著的擺設，先去買幾件吧。'));
   else for (const k of keys) {
     const D = DECOR[k], ok = D.place === 'any' || D.place === here;
-    body.append(row(D.ic + ' ' + D.name + ' ×' + decorHave(S, k), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜，派同伴「照顧動物」會每天幫妳收' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
+    body.append(row(decorLabel(k, D.name + ' ×' + decorHave(S, k)), ok ? (k === 'beehive' ? '農場草地、牧草地都能擺，擺好才會釀蜜；點蜂箱收蜂蜜，派同伴「照顧動物」會每天幫妳收' : '點「擺放」後，在地上點一格放下') : D.place === 'in' ? '要放屋裡' : '要放院子', btn('擺放', () => { closeSheet(); g.startPlacing(k); }, !ok)));
   }
   const btns = [...(here === 'in' ? [{ text: '搬家具', onClick: () => { g.startPlacing('__move'); } }] : []), ...(here ? [{ text: '收回模式', onClick: () => { g.startPlacing('__pick'); } }] : [])];
   sheet('🪴 布置', body, [...btns, { text: '關閉', cls: 'ghost' }]);
