@@ -250,7 +250,7 @@ function prompt(j, k, seed) {
 function chibiChain(j, keys, seed) {
   const one = j.g === 'm' ? '1boy, male focus' : '1girl';
   const clothes = j.outfit.split(',').filter((t) => !NSFW.test(t)).join(',') || 'chinese clothes, hanfu';
-  const head = (rows) => `masterpiece, best quality, character sheet, ${rows} of three panels separated by thin black lines, the exact same chibi character in every panel (same hairstyle, same hair color, same bangs, same outfit, same shoes), super deformed chibi, 2.5 heads tall, big head, short stubby limbs, cute chibi proportions in every panel, ${one}, ${j.look}, ${clothes}, fully clothed, wearing shoes, plain white background, full body, whole body visible, nothing cut off.`;
+  const head = (rows) => `masterpiece, best quality, character sheet, ${rows} of three panels separated by thin black lines, the exact same chibi character in every panel (same hairstyle, same hair color, same bangs, same outfit, same shoes), super deformed chibi, 2.5 heads tall, big head, short stubby limbs, cute chibi proportions in every panel, ${one}, ${j.look}, ${clothes}, fully clothed, wearing shoes, plain white background, full body, whole body visible, nothing cut off, exactly three panels in each row, no numbers, no text.`;
   const row = (k) => STRIPS[k].map((p, i) => ['Left', 'Middle', 'Right'][i] + ' panel: ' + PANEL[p] + '.').join(' ');
   const neg = NEG + ', nsfw, nude, naked, nipples, underwear, swimsuit, text, scenery, background, cropped' + (j.g === 'm' ? ', 1girl, female' : '');
   const W = 1536, H = 640, sa = keys.includes('A') ? seed : (j.sa ?? seed); j.sa = sa;
