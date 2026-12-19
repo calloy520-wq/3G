@@ -770,3 +770,31 @@ Object.assign(FROM, {
   laver: '海邊水邊礁石，退潮時翻（冬春）', pearl: '翻礁石撬開牡蠣，偶爾有珍珠',
   h_oysteromelet: '🍳 灶台：牡蠣 2＋雞蛋＋麵粉', h_laversoup: '🍳 灶台：紫菜＋雞蛋', h_abalonecong: '🍳 灶台：鮑魚＋稻米'
 });
+
+/* 12-19 溫室種花（data/flowers.ts）：花算作物類（生的，不上自己的店），花種跟樹苗一樣算材料；花做的茉莉花茶上茶鋪、四季花束上珍寶閣 */
+Object.assign(GOODS, {
+  fl_peony: { name: '牡丹', sell: 120, kind: 'crop' },
+  fl_jasmine: { name: '茉莉', sell: 90, kind: 'crop' },
+  fl_hibiscus: { name: '芙蓉', sell: 100, kind: 'crop' },
+  fl_narcissus: { name: '水仙', sell: 110, kind: 'crop' },
+  fl_orchid: { name: '蘭花', sell: 330, kind: 'crop' },
+  fseed_peony: { name: '牡丹花種', sell: 20, kind: 'mat' },
+  fseed_jasmine: { name: '茉莉花種', sell: 15, kind: 'mat' },
+  fseed_hibiscus: { name: '芙蓉花種', sell: 17, kind: 'mat' },
+  fseed_narcissus: { name: '水仙花種', sell: 17, kind: 'mat' },
+  fseed_orchid: { name: '蘭花花種', sell: 60, kind: 'mat' },
+  h_jasminetea: { name: '茉莉花茶', sell: 360, kind: 'dish', stam: 35 },
+  k_bouquet: { name: '四季花束', sell: 600, kind: 'craft' }
+} satisfies Record<string, Good>);
+Object.assign(EMOJI, {
+  fl_peony: '🏵️', fl_jasmine: '💮', fl_hibiscus: '🌺', fl_narcissus: '🌼', fl_orchid: '🪻',
+  fseed_peony: '🌱', fseed_jasmine: '🌱', fseed_hibiscus: '🌱', fseed_narcissus: '🌱', fseed_orchid: '🌱',
+  h_jasminetea: '🍵', k_bouquet: '💐'
+});
+Object.assign(FROM, {
+  fl_peony: '溫室花盆種（牡丹花種，5 天）', fl_jasmine: '溫室花盆種（茉莉花種，4 天）', fl_hibiscus: '溫室花盆種（芙蓉花種，5 天）',
+  fl_narcissus: '溫室花盆種（水仙花種，5 天）', fl_orchid: '溫室花盆種（蘭花花種，8 天）',
+  fseed_peony: '野外小動物（春天摸摸、餵食偶爾給，燕子最常叼來）、青禾種子鋪（春天）', fseed_jasmine: '野外小動物（夏天摸摸、餵食偶爾給，燕子最常叼來）、青禾種子鋪（夏天）',
+  fseed_hibiscus: '野外小動物（秋天摸摸、餵食偶爾給）、青禾種子鋪（秋天）', fseed_narcissus: '野外小動物（冬天摸摸、餵食偶爾給）、青禾種子鋪（冬天）', fseed_orchid: '野外小動物（四季，很少）、青禾種子鋪（四季）',
+  h_jasminetea: '灶台：茉莉 2、茶葉 1', k_bouquet: '合成書：牡丹、茉莉、芙蓉、水仙各 1'
+});
