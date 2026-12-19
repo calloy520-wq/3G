@@ -18,7 +18,7 @@ export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
 export interface AiMsg { me: boolean; t: string; }
 export interface AiMem { log: AiMsg[]; pend: AiMsg[]; note: string; }
 export interface NpcState { aff: number; met: boolean; talkDay: number; giftDay: number; seen: string[]; joined?: boolean; married?: boolean;
-  know?: string[]; ai?: AiMem; aix?: AiMem; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; evDay?: number; }
+  know?: string[]; hint?: string[]; ai?: AiMem; aix?: AiMem; work?: import('../data/bonds').WorkMode; used?: number; wedDay?: number; evDay?: number; }
 export interface Plot { till: boolean; wet: boolean; crop?: CropId; grown: number; }
 export interface Animal { id: string; kind: AnimalKind; name: string; love: number; fed: boolean; petted: boolean; ready: boolean; days: number; baby: number; bag?: boolean; }   /* bag：蜂箱收在布置裡還沒擺（12-18） */
 /* 後山、海邊每天重生的東西（換日就整份重來） */
