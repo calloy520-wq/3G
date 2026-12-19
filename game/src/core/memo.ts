@@ -28,16 +28,14 @@ export function diaryWrite(S: GameState, passedOut: boolean) {
 
 /* ---------- 圖鑑：背簍裡出現過的東西都記下來 ---------- */
 /* 圖鑑分類＝data/cats.ts 的 14 類（材料不列） */
-/* 四季標本（秋冬串，她要的新圖鑑）另外一頁：分類上算寶物（珍寶閣收），圖鑑裡獨立列，不跟寶物重複算 */
-const isSpec = (k: string) => GOODS[k]?.kind === 'specimen';
-export const DEX_KINDS: [string, string][] = [...CATS.filter(([c]) => c !== 'mat'), ['specimen', '🍂 四季標本']];
+export const DEX_KINDS: [string, string][] = CATS.filter(([c]) => c !== 'mat');
 export function dexScan(S: GameState): number {
   const D = (S.dex ||= {}); let n = 0;
   for (const k of Object.keys(S.bag)) if (S.bag[k] > 0 && GOODS[k] && !D[k]) { D[k] = 1; n++; }
   return n;
 }
 export const dexHas = (S: GameState, k: string) => !!S.dex?.[k];
-export const dexOf = (kind: string) => (kind === 'specimen' ? Object.keys(GOODS).filter(isSpec) : catItems(kind as Cat).filter((k) => !isSpec(k)));
+export const dexOf = (kind: string) => catItems(kind as Cat);
 
 /* ---------- 角色間小劇情：進鎮上時偶爾碰到（一天最多一段） ---------- */
 export function duoToday(S: GameState): Duo | null {
