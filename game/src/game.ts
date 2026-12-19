@@ -47,6 +47,7 @@ function cgMedia(still: string, video?: string): HTMLElement {
 import { banner, closeSheet, h, sheet, sheetOpen, toast } from './ui/ui';
 import { ask, play, setSnap, talking, type Said } from './ui/dialog';
 import { snap } from './scenes/snap';
+import { folk, stepFolk } from './scenes/folk';
 import { animalAt, animalSprites, holdAnimal, bugDef, bugNear, bugs, catchBug, heartAnimal, stepAnimals, stepBugs } from './scenes/critters';
 import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing, waterOfMap } from './scenes/fishing';
 import * as P from './scenes/places';
@@ -908,7 +909,7 @@ export class Game implements SideHost {
 
   scene(): Scene {
     const S = this.S, M = this.M;
-    const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M), bugs: bugs(), pro: pro() };
+    const SC: Scene = { debris: this.debrisMap(), animals: animalSprites(S, M), bugs: bugs(), folk: folk(M.id), pro: pro() };
     const F = fishing(); if (F) SC.bobber = { x: F.x, y: F.y, bite: F.phase === 'bite' };
     if (M.id === 'hill' || M.id === 'beach') {
       const W = wildDay(S, M), season = seasonOf(S.day);
@@ -1369,6 +1370,7 @@ export class Game implements SideHost {
     stepCrew(S, sec, () => this.updateHud());
     stepHand(S, A.fx, A.fy, S.x, S.y, sec);
     stepBugs(S, this.M, sec, A.fx, A.fy, A.moving);
+    stepFolk(S, this.M, sec, (x, y) => this.walkable(x, y), { x: S.x, y: S.y });
     const fr = stepFishing(S, sec);
     if (fr && fishLoop() && !('legend' in fr && fr.legend)) this.recastAt = performance.now() + 1100;   /* 連續釣魚：釣到或跑掉都再拋一竿；傳說先停下來看特效，看完才接著釣（上面 show 裡） */
     if (this.recastAt && !fishing() && performance.now() >= this.recastAt && !sheetOpen() && !talking()) {

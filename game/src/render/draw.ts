@@ -226,6 +226,7 @@ type Tall = { y: number; draw: () => void };
 
 export interface Person { id: string; x: number; y: number; img: string; name: string; mark?: boolean; say?: string; line?: string; lineSide?: number; pairImg?: string; pairName?: string; hide?: boolean; hop?: boolean; bath?: boolean; }
 export interface AnimalSprite { x: number; y: number; kind: string; flip: boolean; size: number; bubble: string; moving: boolean; say?: string; }
+import type { Folk } from '../scenes/folk';
 export interface Bug { k: string; x: number; y: number; t: number; }
 /* 每張地圖不同的東西：遊戲那邊整理好丟進來畫 */
 export interface Scene {
@@ -237,6 +238,7 @@ export interface Scene {
   herbDone?: (k: number) => boolean;
   animals?: AnimalSprite[];
   bugs?: Bug[];
+  folk?: Folk[];                                               /* 沒有臉的路人街坊（scenes/folk.ts），不能互動 */
   bobber?: { x: number; y: number; bite: boolean } | null;
   bldEggs?: Record<string, number>;                            /* 農場上雞舍頂冒「🥚N」 */
   trough?: boolean; nest?: number; hatching?: boolean; plaster?: boolean; bed?: number;
@@ -309,6 +311,7 @@ export function drawWorld(ctx: Ctx, S: GameState, M: MapData, V: View, A: Actor,
   for (const H of M.homes) if (H.x <= x1 && H.x + H.w >= x0 && H.y <= y1 + 3 && H.y + H.h >= y0) tall.push({ y: H.y + H.h - 1, draw: () => bldImage(ctx, H.x, H.y, H.w, H.h, H.img) });
   for (const P of people) if (!P.hide) tall.push({ y: P.y, draw: () => drawPerson(ctx, P, now) });
   for (const a of SC.animals || []) tall.push({ y: a.y, draw: () => drawAnimal(ctx, a, now) });
+  for (const f of SC.folk || []) if (f.x >= x0 - 1 && f.x <= x1 + 1 && f.y >= y0 - 1 && f.y <= y1 + 2) tall.push({ y: f.y, draw: () => drawFolk(ctx, f, now) });
   for (const b of SC.bugs || []) tall.push({ y: b.y, draw: () => drawBug(ctx, b) });
   tall.push({ y: A.fy + 0.01, draw: () => drawPlayer(ctx, S, A, now) });
   tall.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
@@ -551,6 +554,45 @@ function drawBobber(ctx: Ctx, B: { x: number; y: number; bite: boolean }, A: Act
   if (!A.rodDrawn) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + x) / 2, Math.max(ty, y) + 6, x, y); ctx.stroke(); }
   ctx.fillStyle = '#c23b2e'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
   if (B.bite) bubble(ctx, x, y - 10, '❗');
+}
+
+/* 路人：圓頭沒有臉、袍子、斗笠／頭巾／方巾／髮髻，手上提菜籃、挑扁擔、背柴、拿釣竿；下雨撐油紙傘。全部用畫的 */
+function drawFolk(ctx: Ctx, f: Folk, now: number) {
+  const cx = f.x * TS + TS / 2, by = f.y * TS + TS - 2, ph = (now + f.x * 0.7 + f.y * 0.3) * 9;
+  const step = f.moving ? Math.sin(ph) : 0, bob = f.moving ? -Math.abs(Math.sin(ph)) * 2 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.ellipse(cx, by, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(cx, by + bob); if (f.flip) ctx.scale(-1, 1);
+  const ink = 'rgba(70,45,30,.55)'; ctx.lineWidth = 1.5; ctx.strokeStyle = ink; ctx.lineJoin = 'round';
+  /* 背後的東西：柴、藥簍 */
+  if (f.item === 'wood') { ctx.fillStyle = '#a0784e'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.roundRect(-16 + i * 3, -50 + i * 2, 6, 30, 2); ctx.fill(); ctx.stroke(); } ctx.strokeStyle = '#6b4a2e'; ctx.beginPath(); ctx.moveTo(-17, -38); ctx.lineTo(-5, -36); ctx.stroke(); ctx.strokeStyle = ink; }
+  if (f.item === 'herb') { ctx.fillStyle = '#c9a46a'; ctx.beginPath(); ctx.roundRect(-19, -44, 13, 20, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#6fa04f'; ctx.beginPath(); ctx.arc(-15, -45, 4, 0, 7); ctx.arc(-10, -46, 4, 0, 7); ctx.fill(); }
+  /* 腿 */
+  ctx.fillStyle = '#4a3a30';
+  ctx.beginPath(); ctx.roundRect(-6 + step * 3, -10, 5, 10, 2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(1 - step * 3, -10, 5, 10, 2); ctx.fill();
+  /* 袍子＋腰帶 */
+  ctx.fillStyle = f.robe; ctx.beginPath(); ctx.moveTo(-9, -36); ctx.lineTo(9, -36); ctx.quadraticCurveTo(12, -20, 13, -8); ctx.quadraticCurveTo(0, -5, -13, -8); ctx.quadraticCurveTo(-12, -20, -9, -36); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = f.sash; ctx.fillRect(-10.5, -24, 21, 4);
+  ctx.strokeStyle = 'rgba(70,45,30,.35)'; ctx.beginPath(); ctx.moveTo(-5, -36); ctx.lineTo(2, -26); ctx.stroke(); ctx.strokeStyle = ink;
+  /* 手（前面那隻跟著擺） */
+  ctx.fillStyle = f.robe; ctx.beginPath(); ctx.ellipse(10, -26 - step * 2, 4, 8, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = f.skin; ctx.beginPath(); ctx.arc(11, -19 - step * 2, 3, 0, 7); ctx.fill();
+  /* 頭：沒有臉 */
+  ctx.fillStyle = f.skin; ctx.beginPath(); ctx.arc(0, -47, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = f.hair;
+  if (f.hat !== 'straw') { ctx.beginPath(); ctx.arc(0, -48, 12.5, Math.PI * 1.02, Math.PI * 1.98); ctx.fill(); }
+  if (f.hat === 'bun') { ctx.beginPath(); ctx.arc(-3, -61, 5.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#d9b44a'; ctx.beginPath(); ctx.moveTo(-10, -62); ctx.lineTo(4, -59); ctx.stroke(); ctx.strokeStyle = ink; }
+  if (f.hat === 'scarf') { ctx.fillStyle = f.sash; ctx.beginPath(); ctx.arc(0, -49, 13, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(10, -48); ctx.lineTo(-13, -46); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-12, -47); ctx.lineTo(-18, -40); ctx.lineTo(-13, -40); ctx.closePath(); ctx.fill(); }
+  if (f.hat === 'cap') { ctx.fillStyle = '#3d3a44'; ctx.beginPath(); ctx.roundRect(-9, -64, 18, 10, 2); ctx.fill(); ctx.stroke(); ctx.fillRect(-11, -56, 22, 3); }
+  if (f.hat === 'straw') { ctx.fillStyle = '#e1c27a'; ctx.beginPath(); ctx.moveTo(-21, -50); ctx.lineTo(0, -66); ctx.lineTo(21, -50); ctx.quadraticCurveTo(0, -46, -21, -50); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = 'rgba(140,100,40,.5)'; ctx.beginPath(); ctx.moveTo(-10, -50); ctx.lineTo(0, -64); ctx.lineTo(10, -50); ctx.stroke(); ctx.strokeStyle = ink; }
+  /* 手上的東西 */
+  if (f.item === 'basket') { ctx.fillStyle = '#c99a5a'; ctx.beginPath(); ctx.roundRect(8, -20 - step * 2, 13, 9, 3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(14.5, -20 - step * 2, 5, Math.PI, 0); ctx.stroke(); ctx.fillStyle = '#7fb05a'; ctx.beginPath(); ctx.arc(12, -21 - step * 2, 3, 0, 7); ctx.arc(17, -21 - step * 2, 3, 0, 7); ctx.fill(); }
+  if (f.item === 'pole') { ctx.strokeStyle = '#8a6a3e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-24, -36); ctx.lineTo(24, -36); ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = ink;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 22, -36); ctx.lineTo(s * 18, -20); ctx.moveTo(s * 22, -36); ctx.lineTo(s * 26, -20); ctx.stroke(); ctx.fillStyle = '#c99a5a'; ctx.beginPath(); ctx.roundRect(s * 22 - 6, -20, 12, 9, 3); ctx.fill(); ctx.stroke(); } ctx.lineWidth = 1.5; }
+  if (f.item === 'rod') { ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(11, -19); ctx.lineTo(26, -62); ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(26, -62); ctx.quadraticCurveTo(30, -40, 29, -30); ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = ink; }
+  if (f.item === 'fan') { ctx.fillStyle = '#f4ecd8'; ctx.beginPath(); ctx.moveTo(11, -19 - step * 2); ctx.arc(11, -19 - step * 2, 10, -Math.PI * 0.75, -Math.PI * 0.25); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (f.umbrella) { ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(11, -19); ctx.lineTo(6, -72); ctx.stroke(); ctx.lineWidth = 1.5; ctx.fillStyle = 'rgba(214,92,70,.92)'; ctx.beginPath(); ctx.moveTo(-22, -68); ctx.quadraticCurveTo(6, -94, 34, -68); ctx.quadraticCurveTo(6, -74, -22, -68); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(120,40,30,.6)'; ctx.stroke(); }
+  ctx.restore();
 }
 
 function drawPerson(ctx: Ctx, P: Person, now: number) {
