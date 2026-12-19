@@ -36,10 +36,19 @@ function genBeachFinds(day: number, M: MapData): Record<number, string> {
     if (M.tiles[k] !== 'a' || out[k] || M.deco?.[k] !== undefined) continue;
     const w = r(); out[k] = w < 0.42 ? 'shell' : w < 0.72 ? 'seaweed' : w < 0.98 ? 'starfish' : 'coral'; n++;
   }
+  /* 12-19 她：蟶子。沙上冒泡的小孔，每天 4 個，挖一個得 2 隻（另用一組亂數，原本的貝殼位置不變） */
+  const r2 = lcg(day * 6337 + 29); n = 0;
+  for (let i = 0; i < 200 && n < RAZOR_HOLES; i++) {
+    const x = 2 + Math.floor(r2() * (M.w - 4)), y = 9 + Math.floor(r2() * 8), k = y * M.w + x;
+    if (M.tiles[k] !== 'a' || out[k] || M.deco?.[k] !== undefined) continue;
+    out[k] = 'razor'; n++;
+  }
   return out;
 }
+export const RAZOR_HOLES = 4, RAZOR_N = 2;
 export function pickFind(S: GameState, M: MapData, k: number): string | null {
   const W = wildDay(S, M), it = W.finds[k]; if (!it) return null;
+  if (it === 'razor') { delete W.finds[k]; addItem(S, 'razor', RAZOR_N); addStat(S, 'forage', RAZOR_N); return '挖開冒泡的小孔——挖到蟶子 ×' + RAZOR_N + '！'; }
   delete W.finds[k]; addItem(S, it, 1); addStat(S, 'forage');
   return '撿到' + GOODS[it].name + (it === 'coral' ? '！好漂亮的珊瑚' : '');
 }
