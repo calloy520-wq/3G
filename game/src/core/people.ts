@@ -1,4 +1,5 @@
 import { gCall } from './gender';
+import { ROOTS } from '../data/talk/roots';
 import { CAST } from '../data/cast';
 import { SHOPKEEPERS } from '../data/bonds';
 import { FESTS, FEST_KEYS } from '../data/fest';
@@ -23,6 +24,7 @@ import { gainXp, skillLv } from './skills';
 import type { GameState, NpcState } from './state';
 
 export const TALK: Record<string, CharTalk> = { hongling, seed, cuiwei, doctor, xue, mayor, carpenter, smith, ranch, tavern, ...LATER };
+for (const id of Object.keys(ROOTS)) if (TALK[id] && !TALK[id].events.some((e) => e.id === ROOTS[id].id)) TALK[id].events.push(ROOTS[id]);   /* 來歷（12-19） */
 for (const T of Object.values(TALK)) T.events.sort((a, b) => a.aff - b.aff);   /* 心事件照好感排，新加的低好感事件會先演 */
 
 /* 每個人在哪：早上 6–11、白天 11–17、傍晚 17–22；晚上 10 點後都回家了 */

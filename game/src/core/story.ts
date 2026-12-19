@@ -146,7 +146,7 @@ export function afterDeed(S: GameState): StoryEv | null {
     const lines = STORY.ending.filter((l) => sp ? !(l.who === 'hongling') : l.who !== 'spouse').map((l) => l.who === 'spouse' ? { ...l, who: sp! } : l);
     return { key: 'ending', lines, banner: '👑 桃源鎮主：恭喜！買下了整個桃源鎮',
       done: () => { go(S, 'end'); S.story.lord = 1; addRep(S, 30); log(S, '第一部終章　桃源鎮主：買下了整個桃源鎮'); },
-      cg: { img: 'cg/ending.webp', title: '桃源鎮主', text: '全鎮張燈結綵，為妳辦了三天三夜的宴席。\n\n（這是第一部的結局。往後的日子，就在桃源鎮慢慢過吧。）' } };
+      cg: { img: 'cg/ending.webp', title: '桃源鎮主', text: '全鎮張燈結綵，為妳辦了三天三夜的宴席。\n\n（這是第一部的結局。往後的日子，就在桃源鎮慢慢過吧。回憶錄的「劇情回看」多了一段「大家的後來」。）' } };
   }
   if (n === 3) return { key: 'deed3', lines: STORY.deed3, done: () => {} };
   if (n === all - 1) return { key: 'deedLast', lines: STORY.deedLast, banner: '街坊湊的錢：2 貫・三郎好感 +5', done: () => { S.money += 2000; addAff(S, 'scar', 5); } };

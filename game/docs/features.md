@@ -734,3 +734,9 @@
 ### 測試與部署
 - 測試：`cd game && npx tsc --noEmit && npx vitest run && npx vite build && node tests/play.mjs`。按鈕巡邏在 `tests/buttons.mjs`，新功能巡邏（裁縫台用假畫師、男主角、同伴釣魚抓蟲）在 `tests/tour.mjs`，兩年長跑在 `tests/soak.test.ts`。
 - 部署：`node scripts/embed-deploy.mjs` 是測試網址，加 `3g-farm` 是正式網址。
+
+### 角色路線（12-19 她：每個人為什麼在這、玩家怎麼影響他後來；輕量、不動舊存檔）
+- 來歷：`data/talk/roots.ts` ROOTS，每人一段心事（代號 `root`，好感 20；鎮長 15），`core/people.ts` 併進各自 events。有：白芷、司徒霽、公輸妍、秦牧歌、冷月、影七、程硯之、劉鐵英。
+- 主線露面：`data/story.ts` 第三章試吃會（公輸妍、蘇媚兒、沈清弦、秦牧歌）、第四章（影七、林翠微報信，冷月擋路，白芷包紮，劉鐵英答應打鐵棍）、第五章（尹玲瓏、小松代溫晚舟、司徒霽寫狀紙）。只加台詞沒有條件。
+- 心事改成各自的心意（原本照「一對」寫）：林翠微 three／ridge、公輸妍 e2／e4、劉鐵英 e2／e4；代號不變。
+- 大家的後來：`core/after.ts` AFTER（每人 [成親, 知己, 街坊]，知己＝好感 60 以上）。當上鎮主（`S.story.lord`）後在回憶錄「劇情回看」最下面，當下算、不進存檔。測試 `tests/routes1219.test.ts`。

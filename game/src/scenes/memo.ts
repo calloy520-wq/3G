@@ -8,6 +8,7 @@ import { TALK } from '../core/people';
 import { DEX_KINDS, dexHas, dexOf, dexScan } from '../core/memo';
 import { HALL_NAME, hallPlay } from '../core/side';
 import { dateText } from '../core/calendar';
+import { AFTER_AFF, AFTER_NAME, afterList } from '../core/after';
 import { closeSheet, h, sheet, toast } from '../ui/ui';
 import { btn, icon } from './places';
 import type { TownHost } from './town';
@@ -46,6 +47,12 @@ export function memoPanel(g: TownHost) {
     for (const d of DUO) if (S.story['duo_' + d.key]) pairs.push(play(d.title, toL(d.lines)));
     for (const k of Object.keys(S.hall || {})) { const sc = hallPlay(S, k, true); if (sc) pairs.push(play(HALL_NAME[k], sc.lines)); }
     if (pairs.length) { body.append(h('h3', {}, '大家的故事'), h('div', { class: 'modes' }, ...pairs)); n += pairs.length; }
+    const af = afterList(S);
+    if (af.length) {
+      body.append(h('h3', {}, '🏡 大家的後來'), h('p', { class: 'pr' }, '當上鎮主以後，每個人的日子怎麼過，看妳跟他多熟：成親、知己（好感 ' + AFTER_AFF + ' 以上）、街坊。關係變了，後來也會跟著變。'));
+      for (const a of af) body.append(h('p', { class: 'pr' }, a.name + '（' + AFTER_NAME[a.kind] + '）：' + a.text));
+      n += af.length;
+    }
     if (!n) body.append(h('p', { class: 'pr' }, '看過的個人劇情、心願、小劇情都會收在這裡，隨時可以重看。'));
   }
   if (tab === 'dex') {
