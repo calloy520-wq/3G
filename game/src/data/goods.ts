@@ -1,5 +1,5 @@
 /* 由舊版 Farm.html 原樣搬過來的資料（2026-12-15）。數值照舊，要調再改這裡。 */
-export type Kind = 'crop' | 'animal' | 'fish' | 'ore' | 'bug' | 'forage' | 'herb' | 'craft' | 'dish' | 'drink' | 'mat' | 'relic';
+export type Kind = 'crop' | 'animal' | 'fish' | 'ore' | 'bug' | 'forage' | 'herb' | 'craft' | 'dish' | 'drink' | 'mat' | 'relic' | 'specimen';
 export interface Good { name: string; sell: number; kind: Kind; stam?: number; tonic?: number; }
 export const GOODS: Record<string, Good> = {
   cabbage: { name: '青菜', sell: 45, kind: 'crop' },
@@ -642,3 +642,59 @@ export const FROM: Record<string, string> = {
   wine_pear: '酒窖：梨子 4 釀 4 天', wine_rice: '酒窖：稻米 4 釀 3 天', wine_mead: '酒窖：蜂蜜 2 釀 5 天', wine_west: '西域旅商',
   pepper: '西域旅商', cheese: '西域旅商'
 };
+
+/* ---------- 12-19 四季變化（她：「全做吧，目前就是加強四季變化」）：秋冬作物、柿子、秋冬採集、冰釣、四季標本、秋冬料理、重陽冬至 ---------- */
+Object.assign(GOODS, {
+  sweetpotato: { name: '番薯', sell: 85, kind: 'crop' },
+  peanut: { name: '花生', sell: 70, kind: 'crop' },
+  napa: { name: '白菜', sell: 75, kind: 'crop' },
+  persimmon: { name: '柿子', sell: 95, kind: 'crop' },
+  sap_persimmon: { name: '柿子樹苗', sell: 400, kind: 'mat' },
+  wine_persimmon: { name: '柿子酒', sell: 580, kind: 'drink', stam: 25 },
+  chrysanth: { name: '野菊', sell: 30, kind: 'forage' },
+  osmanthus: { name: '桂花', sell: 40, kind: 'forage' },
+  plum: { name: '紅梅', sell: 50, kind: 'forage' },
+  winter_shoot: { name: '冬筍', sell: 90, kind: 'forage' },
+  fish_bighead: { name: '胖頭魚', sell: 140, kind: 'fish' },
+  fish_icewhite: { name: '冰下白魚', sell: 320, kind: 'fish' },
+  spec_peach: { name: '桃花瓣', sell: 40, kind: 'specimen' },
+  spec_clover: { name: '四葉草', sell: 220, kind: 'specimen' },
+  spec_dandelion: { name: '蒲公英', sell: 30, kind: 'specimen' },
+  spec_cicada: { name: '蟬蛻', sell: 50, kind: 'specimen' },
+  spec_lotus: { name: '荷花瓣', sell: 60, kind: 'specimen' },
+  spec_flame: { name: '鳳凰花', sell: 70, kind: 'specimen' },
+  spec_maple: { name: '楓葉', sell: 40, kind: 'specimen' },
+  spec_ginkgo: { name: '銀杏葉', sell: 40, kind: 'specimen' },
+  spec_pinecone: { name: '松果', sell: 30, kind: 'specimen' },
+  spec_frost: { name: '霜葉', sell: 40, kind: 'specimen' },
+  spec_icicle: { name: '冰凌', sell: 50, kind: 'specimen' },
+  spec_snow: { name: '雪晶', sell: 300, kind: 'specimen' },
+  h_roastsp: { name: '烤番薯', sell: 130, kind: 'dish', stam: 25 },
+  h_peanutsoup: { name: '花生甜湯', sell: 360, kind: 'dish', stam: 40 },
+  h_driedpers: { name: '柿餅', sell: 260, kind: 'dish', stam: 30 },
+  h_osmcake: { name: '桂花糕', sell: 380, kind: 'dish', stam: 45 },
+  h_chrystea: { name: '菊花茶', sell: 200, kind: 'dish', stam: 30 },
+  h_napaball: { name: '白菜獅子頭', sell: 300, kind: 'dish', stam: 50 },
+  h_shootpork: { name: '冬筍炒肉', sell: 320, kind: 'dish', stam: 50 },
+  k_plumvase: { name: '梅花插瓶', sell: 200, kind: 'craft' },
+  f_juhuajiu: { name: '菊花酒', sell: 120, kind: 'drink', stam: 20 }
+} satisfies Record<string, Good>);
+Object.assign(EMOJI, {
+  sweetpotato: '🍠', peanut: '🥜', napa: '🥬', persimmon: '🟠', sap_persimmon: '🌱', wine_persimmon: '🍶',
+  chrysanth: '🌼', osmanthus: '🌼', plum: '🌺', winter_shoot: '🎍', fish_bighead: '🐟', fish_icewhite: '🐟',
+  spec_peach: '🌸', spec_clover: '🍀', spec_dandelion: '🌬', spec_cicada: '🦗', spec_lotus: '🪷', spec_flame: '🌺',
+  spec_maple: '🍁', spec_ginkgo: '🍂', spec_pinecone: '🌰', spec_frost: '🍃', spec_icicle: '🧊', spec_snow: '❄️',
+  h_roastsp: '🍠', h_peanutsoup: '🥣', h_driedpers: '🟠', h_osmcake: '🍰', h_chrystea: '🍵', h_napaball: '🍲', h_shootpork: '🥘',
+  k_plumvase: '🏺', f_juhuajiu: '🍶'
+});
+Object.assign(FROM, {
+  sweetpotato: '種田（秋天）', peanut: '種田（秋天）', napa: '種田（冬天）', persimmon: '果園的柿子樹（秋天）', sap_persimmon: '青禾種子鋪（開墾果園後）',
+  wine_persimmon: '酒窖：柿子 4 釀 4 天', chrysanth: '後山野花（秋天開野菊）', osmanthus: '後山桂花樹（秋天）', plum: '後山梅樹（冬天）', winter_shoot: '後山竹叢（冬天砍竹子順手挖到）',
+  fish_bighead: '後山潭冰釣（冬天）', fish_icewhite: '後山潭冰釣（冬天，釣魚 3 級）',
+  spec_peach: '後山地上撿（春天）', spec_clover: '後山地上撿（春天，少見）', spec_dandelion: '後山地上撿（春天）',
+  spec_cicada: '後山地上撿（夏天）', spec_lotus: '後山地上撿（夏天）', spec_flame: '後山地上撿（夏天）',
+  spec_maple: '後山地上撿（秋天）', spec_ginkgo: '後山地上撿（秋天）', spec_pinecone: '後山地上撿（秋天）',
+  spec_frost: '後山地上撿（冬天）', spec_icicle: '後山地上撿（冬天）', spec_snow: '後山地上撿（冬天下雪天）',
+  h_roastsp: '灶台：番薯 1', h_peanutsoup: '灶台：花生 2、蜂蜜 1', h_driedpers: '灶台：柿子 2', h_osmcake: '灶台：桂花 2、稻米 1、蜂蜜 1',
+  h_chrystea: '灶台：野菊 2、茶葉 1', h_napaball: '灶台：白菜 1、豬肉 1', h_shootpork: '灶台：冬筍 1、豬肉 1', k_plumvase: '合成書：紅梅 2、陶土 1', f_juhuajiu: '重陽節登高'
+});

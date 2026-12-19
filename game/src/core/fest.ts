@@ -153,6 +153,29 @@ export function laba(S: GameState, help = false): FestResult | null {
     : '白芷遞來一碗熱騰騰的臘八粥：「趁熱喝，暖身子。」體力 +50。', up);
 }
 
+/* ---------- 12-19 重陽：結伴登後山，喝菊花酒（可以約一位好感 20 以上的人一起爬；一個人爬也行） ---------- */
+export function chongyang(S: GameState, id = ''): FestResult | null {
+  if (!open(S, 'chongyang')) return null;
+  if (id && !datable(S).includes(id)) return null;
+  S.minutes += 90; give(S, 'f_juhuajiu', 2); S.energy = Math.min(Math.max(S.energy, maxEnergy(S)), S.energy + 30);
+  if (id) addAff(S, id, 8); else S.rep = (S.rep || 0) + 1;
+  const up = festMark(S, 'chongyang'); festRec(S, id ? '和' + name(id) + '登後山過重陽' : '一個人登後山過重陽');
+  const msg = id ? name(id) + '陪妳一路爬上後山最高的那塊石頭。滿山紅葉，風一吹就落了妳一肩。' + name(id) + '替妳撥掉頭上的葉子，倒了一杯菊花酒給妳：「……明年也一起來吧。」\n\n（花了一個半鐘頭・體力 +30・菊花酒 ×2・' + name(id) + '好感 +8）'
+    : '妳一個人爬上後山，鎮上的老人家在山頂擺了菊花酒，一人塞了妳一杯：「年輕人，登高望遠，長長久久！」\n\n（花了一個半鐘頭・體力 +30・菊花酒 ×2・聲望 +1）';
+  return { ...res(msg, up), scene: id ? { who: id, title: '重陽・登高' } : undefined };
+}
+/* ---------- 12-19 冬至：廣場大鍋搓湯圓，家人同伴一起（大家好感 +3、湯圓 ×4、體力 +40） ---------- */
+export function solstice(S: GameState): (FestResult & { fam: string[] }) | null {
+  if (!open(S, 'solstice')) return null;
+  const fam = family(S);
+  for (const id of fam) addAff(S, id, 3);
+  S.minutes += 60; give(S, 'f_tangyuan', 4); S.energy += 40;
+  const up = festMark(S, 'solstice'); festRec(S, fam.length ? '和' + fam.map(name).join('、') + '搓冬至湯圓' : '在廣場跟鎮民一起搓冬至湯圓');
+  const msg = (fam.length ? fam.map(name).join('、') + '跟妳圍著大鍋，一人一團糯米，搓得滿手白粉。' : '廣場上的大嬸拉妳過去，塞給妳一團糯米：「冬至吃了湯圓，就長一歲啦！」')
+    + '狄三郎守著大鍋，一顆一顆撈起來分給大家：「冬至大如年！吃！」\n\n（花了一個鐘頭・體力 +40・湯圓 ×4' + (fam.length ? '・大家好感 +3' : '') + '）';
+  return { ...res(msg, up), scene: fam.length ? { who: fam[0], title: '冬至・搓湯圓' } : undefined, fam };
+}
+
 /* ---------- 除夕：年夜飯（家人＋約妳的人一起；大家好感 +5，赴約再 +4，體力回滿） ---------- */
 /* 年夜飯上每個人的新年願望（沒寫的人用共用句） */
 const EVE_WISH: Record<string, string> = {

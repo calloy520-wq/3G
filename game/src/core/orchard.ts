@@ -64,8 +64,9 @@ export function openOrchard(S: GameState) {
 /* 開墾後被果樹、路、酒窖、新橋（含橋兩頭的路）佔掉的格子：擺設不能留在這 */
 export function orchardBusy(x: number, y: number): boolean {
   if (ORCHARD_BRIDGES.some((bx) => (x === bx || x === bx + 1) && y >= BRIDGE_Y0 && y <= ORCHARD_PATH_Y)) return true;
+  if (x === ORCHARD_SIGN.x && y === ORCHARD_SIGN.y) return true;   /* 立牌 12-19 搬到果園西邊一格 (22,31) */
   if (!inOrchard(x, y)) return false;
-  return y === ORCHARD_PATH_Y || (x === ORCHARD_SIGN.x && y === ORCHARD_SIGN.y) || TREE_SPOTS.some(([a, b]) => a === x && b === y) || (x >= CELLAR.x && x < CELLAR.x + CELLAR.w && y >= CELLAR.y && y <= CELLAR.y + CELLAR.h) || (x >= GREENHOUSE.x && x < GREENHOUSE.x + GREENHOUSE.w && y >= GREENHOUSE.y && y <= GREENHOUSE.y + GREENHOUSE.h);
+  return y === ORCHARD_PATH_Y || TREE_SPOTS.some(([a, b]) => a === x && b === y) || (x >= CELLAR.x && x < CELLAR.x + CELLAR.w && y >= CELLAR.y && y <= CELLAR.y + CELLAR.h) || (x >= GREENHOUSE.x && x < GREENHOUSE.x + GREENHOUSE.w && y >= GREENHOUSE.y && y <= GREENHOUSE.y + GREENHOUSE.h);
 }
 
 /* 種樹：背簍要有那種樹苗 */

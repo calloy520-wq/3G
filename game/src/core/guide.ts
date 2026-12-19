@@ -7,6 +7,7 @@ import { westDay } from '../data/orchard';
 import { helpers } from './bonds';
 import { seasonOf } from './calendar';
 import { castOf, npc } from './people';
+import { snowCover } from './seasons';
 import type { GameState } from './state';
 
 export interface Guide { key: string; who: (S: GameState) => string; when: (S: GameState) => boolean; used?: (S: GameState) => boolean; lines: (who: string) => [string, string][]; }
@@ -31,6 +32,13 @@ export const GUIDES: Guide[] = [
     lines: (w) => [['narr', castOf(w).name + '一早就在田邊捲好袖子。'], [w, '田裡的事分我一點吧。在選單「家人與同伴」幫我排工作，要我顧店也行。']] },
   { key: 'venture', who: () => 'qianmom', when: (S) => met(S, 'qianmom'), used: (S) => !!S.venture || !!S.stock,
     lines: () => [['narr', '錢金鈴的轎子停在門口，她掀開簾子。'], ['qianmom', '手上有閒錢就交給我跑一趟商，保證不讓妳賠。想刺激一點，也能買鎮上鋪子的股份，有漲有跌。廣場北邊的黃金樓就是我的錢莊。']] },
+  /* 12-19 四季變化 */
+  { key: 'specimen', who: () => 'xue', when: (S) => S.day >= 6 && met(S, 'xue'), used: (S) => Object.keys(S.dex || {}).some((k) => k.startsWith('spec_')),
+    lines: () => [['narr', '司徒霽夾著一本厚厚的冊子路過，冊子裡夾滿了花瓣葉子。'], ['xue', '後山草地上，每季都會掉些好看的花瓣葉子，閃閃的那種就是。撿齊一季的，鎮長府有賞。圖鑑裡會多一類「四季標本」。']] },
+  { key: 'snowman', who: () => 'cuiwei', when: (S) => snowCover(S.day) && met(S, 'cuiwei'), used: (S) => !!S.snowmen?.length,
+    lines: () => [['narr', '林翠微頂著一頭雪跑過來，手裡捏著一顆雪球。'], ['cuiwei', '積雪了積雪了！妳家門口那幾堆雪，點一下就能堆雪人喔！我要看妳堆的！還有，後山潭結冰了，可以鑿洞釣魚！']] },
+  { key: 'greenhouse', who: () => 'seed', when: (S) => seasonOf(S.day) === 3 && met(S, 'seed') && !S.tech.includes('greenhouse'), used: (S) => S.tech.includes('greenhouse'),
+    lines: () => [['narr', '蘇青禾搓著手站在田邊，看著光禿禿的田。'], ['seed', '冬天大半的種子都種不活呢……妳點子多，要是想得出讓田過冬的法子，到研究台找我一起試試好不好？']] },
   /* 12-19 夏日海邊小屋：夏天白芷提醒硝石能製冰（穿越者自己想到要研發）；研發好的夏天，燕長纓來說小屋開了 */
   { key: 'ice', who: () => 'doctor', when: (S) => seasonOf(S.day) === 1 && S.day >= 8 && met(S, 'doctor'), used: (S) => S.tech.includes('ice'),
     lines: () => [['narr', '白芷提著藥箱經過，額頭上全是汗。'], ['doctor', '這幾天好多人中暑。藥櫃裡的硝石化進水裡，那盆水會變得冰涼……可惜也就涼一下。'], ['me', '（硝石製冰！回家到研究台試試「製冰法」，夏天就能在海邊開間小屋賣冰。）']] },

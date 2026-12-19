@@ -54,3 +54,28 @@ describe('鋪面擴建', () => {
     expect(extendShop(S, id)).toMatch(/不夠/); expect(S.shops[id].ext).toBeUndefined(); expect(S.money).toBe(999999);
   });
 });
+
+/* 12-19 她：農場上的房子升級要有佔地變化 */
+import { buildFarm, cellarRect, greenRect, silkRect, reservedLot, START } from '../src/world/farmMap';
+import { SOLID } from '../src/world/types';
+import { findPath } from '../src/world/path';
+import { existsSync } from 'node:fs';
+describe('蠶房、酒窖、溫室升級外觀變大', () => {
+  const all = { silkroom: 1, silkroom2: 1, silkroom3: 1, orchard: 1, cellar2: 1, cellar3: 1, greenhouse: 1, greenhouse2: 1 } as Record<string, 1>;
+  it('每一級的房子都在預留地裡、門口走得到、圖都在', () => {
+    for (const [lv, B] of [[1, silkRect(1)], [2, silkRect(2)], [3, silkRect(3)], [1, cellarRect(1)], [2, cellarRect(2)], [3, cellarRect(3)], [1, greenRect(1)], [2, greenRect(2)]] as const)
+      for (let y = B.y; y < B.y + B.h; y++) for (let x = B.x; x < B.x + B.w; x++) expect(reservedLot(x, y), lv + ' ' + x + ',' + y).toBe(true);
+    for (const b of [{}, all, { silkroom: 1, silkroom2: 1, orchard: 1, cellar2: 1, greenhouse: 1 }] as Record<string, 1>[]) {
+      const M = buildFarm(1, b), W = M.w;
+      const walk = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < M.h && !SOLID.has(M.tiles[y * W + x]) && !M.bldAt[y * W + x];
+      for (const B of M.buildings.filter((x) => ['silkroom', 'cellar', 'greenhouse'].includes(x.id))) {
+        expect(findPath(W, M.h, walk, START.x, START.y, (u, v) => u === B.front.x && v === B.front.y), B.id + JSON.stringify(b)).toBeTruthy();
+        expect(existsSync('../assets/' + B.img), B.img).toBe(true);
+      }
+    }
+    const M = buildFarm(1, all);
+    expect(M.buildings.find((b) => b.id === 'silkroom')).toMatchObject({ x: 17, y: 1, w: 5, h: 4, img: 'bld/silkroom3.webp' });
+    expect(M.buildings.find((b) => b.id === 'cellar')).toMatchObject({ w: 5, img: 'bld/cellar3.webp' });
+    expect(M.buildings.find((b) => b.id === 'greenhouse')).toMatchObject({ w: 5, img: 'bld/greenhouse2.webp' });
+  });
+});
