@@ -10,7 +10,7 @@ import { nextDay } from './core/day';
 import { animalSound, barnLv, coopLv, hasFeed, fatDucks, feedHome, releaseDuck, takeDucks, touchAnimal, type PenId } from './core/animals';
 import { castLine, legendGot, legendOmen, netR } from './core/craft';
 import { addStat, takeUps } from './core/skills';
-import { doGather, gatherLeft, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
+import { doGather, gatherLeft, hasSaltPan, mineVein, pickFind, pickHerb, wildDay } from './core/wild';
 import { saveSlot, exportText, type Slot } from './core/save';
 import type { DebrisKind, Dir, GameState, MapId } from './core/state';
 import { spotOf, homeSpot, mgrLotOf, atMgrLot, type TalkWhere, answer, canGift, castOf, fill, give, giftables, isOut, eventReady, npc, peopleHere, stageOf, talk, TALK } from './core/people';
@@ -52,7 +52,7 @@ import { cancelFishing, fishLoop, fishing, justFished, startFishing, stepFishing
 import * as P from './scenes/places';
 import { signText, wildSign } from './scenes/wildsign';
 import { guideSign } from './scenes/guidesign';
-import { guideDone, guideToday } from './core/guide';
+import { arriveGuide, guideDone, guideToday } from './core/guide';
 import { legendFx } from './scenes/legendfx';
 import { initAudio, musicKey, playMusic, setAudioPrefs, sfx, sfxForAct } from './audio';
 import * as T from './scenes/town';
@@ -478,11 +478,17 @@ export class Game implements SideHost {
     this.A.fx = at.x; this.A.fy = at.y; this.route = []; this.goal = null; handArrive(at.x, at.y);
     toast(T.name);
     this.checkUpdate();
+    if (w.to === 'hill' || w.to === 'beach') this.firstVisit(w.to);
     if (w.to === 'village') {
       const e = storyCheck(this.S, 'village');
       if (e) setTimeout(() => this.runStory(e), 200);
       else { const d = this.S.minutes < 21 * 60 ? duoToday(this.S) : null; if (d) { duoDone(this.S, d); memoNote(this.S, '看到' + d.ids.map((x) => castOf(x).name).join('和') + '「' + d.title + '」'); setTimeout(() => this.playScene([{ title: '小劇情　' + d.title, t: '（' + d.ids.map((x) => castOf(x).name).join('、') + '）' }, ...d.lines.map(([who, t]) => ({ who, t }))], () => this.save()), 300); } }
     }
+  }
+  /* 第一次到後山、海邊、礦坑：有人出來講兩句這裡能做什麼（core/guide.ts 的 ARRIVE） */
+  firstVisit(map: string, fresh = true) {
+    const L = arriveGuide(this.S, map, fresh); if (!L) return;
+    setTimeout(() => this.playScene(L.map(([who, t]) => ({ who, t })), () => this.save()), 250);
   }
   openBuilding(id: string) {
     if (id === 'home' || id === 'coop' || id === 'barn' || id === 'silkroom') { const M = this.M, k = Object.keys(M.warps).map(Number).find((k) => M.warps[k].to === (id === 'home' ? 'house' : id)); this.warp(k !== undefined ? M.warps[k] : undefined); return; }
@@ -758,9 +764,11 @@ export class Game implements SideHost {
     sheet('⛏ 礦坑入口', '洞口旁掛著一個升降籃。要下到第幾層？（最深到過第 ' + (this.S.mine?.best || 1) + ' 層）', [...L.map((f) => ({ text: '第 ' + f + ' 層', cls: f === L[L.length - 1] ? 'main' : '', onClick: () => { setTimeout(() => this.mineFloor(f), 0); } })), { text: '不進去了', cls: 'ghost' }]);
   }
   mineFloor(f: number) {
+    const fresh = !this.S.mine;
     this.maps.mine = buildMine(f, this.S.day);
     enterFloor(this.S, f, this.maps.mine);
     this.warp({ to: 'mine', x: MINE_ENTRY.x, y: MINE_ENTRY.y, name: '礦坑・第 ' + f + ' 層' });
+    this.firstVisit('mine', fresh);
     if (f > 1 && f % 5 === 0 && f === this.S.mine!.best) banner('⛏ 到了第 ' + f + ' 層！這層有升降籃，下次可以直接下來');
     this.save();
   }
@@ -880,7 +888,7 @@ export class Game implements SideHost {
       SC.herbDone = (k) => !!W.herb[k];
       SC.spotImg = (k) => {
         const kind = M.spots![k], G = GATHER[kind]; if (!G) return null;
-        if (kind === 'pan') { const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
+        if (kind === 'pan') { if (!hasSaltPan(S)) return null; const pd = S.saltpans[k]; return { img: 'props/' + (pd !== undefined && S.day > pd ? 'b_panready' : 'b_pan') + '.webp', dim: pd === undefined, scale: 1.5 }; }
         return { img: 'props/' + (G.img || 'h_' + kind) + '.webp', dim: kind !== 'palm' && (gatherLeft(S, M, k) <= 0 || !G.seasons.includes(season)), scale: G.sc || 1.1 };
       };
     }

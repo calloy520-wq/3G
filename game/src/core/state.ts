@@ -10,7 +10,7 @@ import { orchardBusy } from './orchard';
 import { BARN, FIELD, SILKROOM, barnLvOf, barnRect, coopLvOf, coopRect, FW, springRect, START, idx, inFieldRect, isField, inHomeLot, remapOld, reservedLot } from '../world/farmMap';
 import type { AnimalKind, ToolId } from '../data/nature';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export type DebrisKind = 'weed' | 'branch' | 'stone' | 'stump' | 'rock';
 /* AI 聊天的記憶（scenes/aichat.ts）：最近幾句＋還沒濃縮的句子＋回憶筆記 */
@@ -201,6 +201,8 @@ export function migrate(raw: unknown): GameState {
     const worms = S.animals.filter((a) => a.kind === 'silkworm').length;
     if (worms) { if (S.builds?.feeder) S.leafSilo = (S.leafSilo || 0) + worms * 7; else S.bag.mulberry_leaf = (S.bag.mulberry_leaf || 0) + worms * 7; }
   }
+  /* 12-19 她：曬鹽要研發才有（保留穿越者的力量）、不影響已經在玩的存檔 → 舊存檔一律當作已經會曬鹽，鹽池照舊 */
+  if (S.v < 6 && !S.tech.includes('salt')) S.tech.push('salt');
   /* 礦坑改成 5 層（12-18）：到過更深的算到底；人在第 6 層以下就送回後山洞口 */
   if (S.mine && (S.mine.best > MINE_MAX || S.mine.floor > MINE_MAX)) {
     if (S.map === 'mine' && S.mine.floor > MINE_MAX) { S.map = 'hill'; S.x = 2; S.y = 2; }

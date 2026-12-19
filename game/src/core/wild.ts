@@ -1,6 +1,6 @@
 import { GOODS } from '../data/goods';
 import { GATHER, HILL_DEB_W } from '../data/nature';
-import { seasonOf, SEASONS } from './calendar';
+import { seasonOf, SEASONS, weatherOf } from './calendar';
 import { addItem, spend, toolLv } from './farm';
 import { addStat } from './skills';
 import type { DebrisKind, GameState, WildDay } from './state';
@@ -44,8 +44,11 @@ export function pickFind(S: GameState, M: MapData, k: number): string | null {
   return '撿到' + GOODS[it].name + (it === 'coral' ? '！好漂亮的珊瑚' : '');
 }
 /* 曬鹽池：倒海水（2 體力）→ 隔天收鹽 2～3 份 */
+export const hasSaltPan = (S: GameState) => S.tech.includes('salt');
 export function saltPan(S: GameState, k: number): string {
-  const d = S.saltpans[k];
+  if (!hasSaltPan(S)) return '🏖 這片沙灘又平又曬得到太陽……好像能拿來做點什麼（回家到研究台試試「曬鹽法」）';
+  const d = S.saltpans[k], rain = weatherOf(S.day) === 'rain';
+  if (rain) return d === undefined ? '🌧 下雨天海水曬不乾，等放晴再來倒' : '🌧 下雨了，池裡的鹽水被沖淡，等放晴再來收（鹽不會不見）';
   if (d === undefined) { if (!spend(S, 2)) return '累壞了，回家睡一覺吧'; S.saltpans[k] = S.day; return '🌊 倒好海水了，曬一天，明天就能收鹽'; }
   if (S.day <= d) return '☀️ 正在曬鹽，明天再來收';
   const n = 2 + (Math.random() < 0.5 ? 1 : 0); delete S.saltpans[k]; addItem(S, 'salt', n);
@@ -56,7 +59,7 @@ export function gatherLeft(S: GameState, M: MapData, k: number): number {
 }
 export function doGather(S: GameState, M: MapData, k: number): { ok: boolean; msg: string; tool?: string } {
   const kind = M.spots?.[k] || '', G = GATHER[kind]; if (!G) return { ok: false, msg: '' };
-  if (kind === 'pan') return { ok: true, msg: saltPan(S, k), tool: 'water' };
+  if (kind === 'pan') { const msg = saltPan(S, k); return { ok: true, msg, tool: msg.startsWith('🌊') || msg.startsWith('🧂') ? 'water' : '' }; }
   if (!G.seasons.includes(seasonOf(S.day))) return { ok: false, msg: G.ic + ' ' + G.name + '：' + G.seasons.map((i) => SEASONS[i]).join('、') + '天才有' };
   if (G.tool && !toolLv(S, G.tool)) return { ok: false, msg: G.ic + ' ' + G.name + '要用' + G.toolName };
   const W = wildDay(S, M), used = W.gat[k] || 0;

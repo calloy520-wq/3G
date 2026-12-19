@@ -27,7 +27,8 @@ export function questPool(S: GameState): string[] {
   for (const c of CROP_IDS) if (c !== 'melon' && (CROPS[c].seasons as number[]).includes(s)) pool.push(c, c);
   for (const g of Object.keys(GATHER)) {
     const beach = g === 'pool' || g === 'pan';
-    if (!(beach ? S.beach : S.hill)) continue;   /* 去過那裡才會有人要那裡的東西 */
+    if (!(beach ? S.beach : S.hill)) continue;
+    if (g === 'pan' && !hasTech(S, 'salt')) continue;   /* 還不會曬鹽就不會有人跟妳要鹽 */   /* 去過那裡才會有人要那裡的東西 */
     if (GATHER[g].seasons.includes(s) && !pool.includes(GATHER[g].give)) pool.push(GATHER[g].give);
   }
   if (S.day >= 8 && S.hill) pool.push('coal', 'resin');

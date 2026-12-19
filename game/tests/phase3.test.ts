@@ -1,3 +1,4 @@
+import { weatherOf } from '../src/core/calendar';
 import { buildMine } from '../src/core/mine';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
@@ -139,6 +140,9 @@ describe('第三段：野外、釣魚、灶台、賣東西', () => {
   it('海邊：沙灘每天有東西、曬鹽隔天收', () => {
     const S = G(), M = buildBeach();
     expect(Object.keys(wildDay(S, M).finds).length).toBeGreaterThan(3);
+    while (weatherOf(S.day) === 'rain' || weatherOf(S.day + 1) === 'rain') S.day++;
+    expect(saltPan(S, 5)).toContain('研究台'); expect(S.saltpans[5]).toBeUndefined();   /* 12-19：沒研發曬鹽法就沒有鹽池 */
+    S.tech.push('salt');
     expect(saltPan(S, 5)).toContain('倒好海水'); expect(saltPan(S, 5)).toContain('正在曬');
     S.day++; expect(saltPan(S, 5)).toContain('收到鹽'); expect(S.bag.salt).toBeGreaterThanOrEqual(2);
   });
