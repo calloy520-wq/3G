@@ -27,12 +27,12 @@ describe('夏日海邊小屋', () => {
     expect(RESEARCH_SCENE.ice.length).toBeGreaterThan(2); expect(TECHS.ice.by).toBe('doctor');
     S.day = 2; expect(hutOpen(S)).toBe(false);
   });
-  it('製冰：1 體力換 12 塊，一天 3 次，不會洗掉沙灘上的撿拾物', () => {
+  it('製冰：1 體力換 30 塊，一天 5 次，不會洗掉沙灘上的撿拾物', () => {
     const S = ready(), M = buildBeach(), finds = { ...wildDay(S, M).finds }, e = S.energy;
-    for (let i = 0; i < 3; i++) expect(makeIce(S)).toContain('冰塊');
-    expect(makeIce(S)).toContain('用完'); expect(S.bag.ice).toBe(36); expect(S.energy).toBe(e - 3); expect(iceLeft(S)).toBe(0);
+    for (let i = 0; i < 5; i++) expect(makeIce(S)).toContain('冰塊');
+    expect(makeIce(S)).toContain('用完'); expect(S.bag.ice).toBe(150); expect(S.energy).toBe(e - 5); expect(iceLeft(S)).toBe(0);
     expect(wildDay(S, M).finds).toEqual(finds);
-    S.day++; expect(iceLeft(S)).toBe(3);
+    S.day++; expect(iceLeft(S)).toBe(5);
   });
   it('叫賣：收購價 ×1.5、晴天 30 位客人、下雨沒人', () => {
     const S = ready(); S.bag.h_honeyice = 50; S.bag.h_takoyaki = 1; const m = S.money;
