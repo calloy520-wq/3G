@@ -6,6 +6,9 @@ import { SIDE_Q, COUPLE_HEART, COUPLE_SIDE } from '../data/side';
 import { COUPLE_INFO } from '../data/bonds';
 import { TALK } from '../core/people';
 import { DEX_KINDS, dexHas, dexOf, dexScan } from '../core/memo';
+import { WILD } from '../data/wildlife';
+import { wildMet } from '../core/wildlife';
+import { ASSET_BASE } from '../render/images';
 import { HALL_NAME, hallPlay } from '../core/side';
 import { dateText } from '../core/calendar';
 import { AFTER_AFF, AFTER_NAME, afterList } from '../core/after';
@@ -63,6 +66,10 @@ export function memoPanel(g: TownHost) {
       body.append(h('h3', {}, name + '（' + have.length + '／' + ks.length + '）'));
       body.append(h('div', { class: 'dex' }, ...ks.map((k) => { const lg: Record<string, string> = FROM[k]?.startsWith('傳說') ? { class: 'legend' } : {}; const el = dexHas(S, k) ? h('span', { title: GOODS[k].name, ...lg }, icon(k), h('small', {}, GOODS[k].name)) : h('span', lg, h('b', {}, lg.class ? '🌟' : '❓'), h('small', {}, lg.class ? '傳說' : '？？？')); if (lg.class) el.addEventListener('click', () => toast('🌟 ' + FROM[k], 5000)); return el; })));
     }
+    /* 12-19 野外小動物：見過的才看得到圖和名字 */
+    const wm = WILD.filter((w) => wildMet(S, w.k)); got += wm.length; all += WILD.length;
+    body.append(h('h3', {}, '野外動物（' + wm.length + '／' + WILD.length + '）'));
+    body.append(h('div', { class: 'dex' }, ...WILD.map((w) => { if (!wildMet(S, w.k)) return h('span', {}, h('b', {}, '❓'), h('small', {}, '？？？')); const im = h('img', { src: ASSET_BASE + 'animal/w_' + w.k + '.webp', alt: w.name }); const el = h('span', { title: w.name }, im, h('small', {}, w.name)); el.addEventListener('click', () => toast('🐾 ' + w.name + '：' + ['春', '夏', '秋', '冬'].filter((_, i) => w.seasons.includes(i)).join('、') + '天，愛吃' + GOODS[w.likes].name, 4000)); return el; })));
     body.prepend(h('p', { class: 'pr' }, '拿過的東西都會記在這裡：' + got + '／' + all + '。金框是傳說，每年只會出現一次，點一下看提示。'));
     body.prepend(tabs);
   }

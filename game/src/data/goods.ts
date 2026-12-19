@@ -695,3 +695,49 @@ Object.assign(FROM, {
   h_roastsp: '灶台：番薯 1', h_peanutsoup: '灶台：花生 2、蜂蜜 1', h_driedpers: '灶台：柿子 2', h_osmcake: '灶台：桂花 2、稻米 1、蜂蜜 1',
   h_chrystea: '灶台：野菊 2、茶葉 1', h_napaball: '灶台：白菜 1、豬肉 1', h_shootpork: '灶台：冬筍 1、豬肉 1', k_plumvase: '合成書：紅梅 2、陶土 1', f_juhuajiu: '重陽節登高'
 });
+
+/* ---------- 12-19 第三波魚蟲（她：「更多蟲~動物~魚」）：補春天、冬天 ---------- */
+Object.assign(GOODS, {
+  fish_bitterling: { name: '鰟鮍', sell: 35, kind: 'fish' },
+  fish_snakehead: { name: '鱧魚', sell: 240, kind: 'fish' },
+  fish_burbot: { name: '江鱈', sell: 420, kind: 'fish' },
+  fish_rivershrimp: { name: '溪蝦', sell: 45, kind: 'fish' },
+  fish_anchovy: { name: '小鯷魚', sell: 30, kind: 'fish' },
+  fish_cuttle: { name: '花枝', sell: 200, kind: 'fish' },
+  fish_saury: { name: '秋刀魚', sell: 60, kind: 'fish' },
+  fish_mullet: { name: '烏魚', sell: 260, kind: 'fish' },
+  seacucumber: { name: '海參', sell: 450, kind: 'fish' },
+  fish_oarfish: { name: '皇帶魚', sell: 2000, kind: 'fish' },
+  bug_bumblebee: { name: '熊蜂', sell: 50, kind: 'bug' },
+  bug_inchworm: { name: '尺蠖', sell: 40, kind: 'bug' },
+  bug_tigerbeetle: { name: '虎甲蟲', sell: 260, kind: 'bug' },
+  bug_mayfly: { name: '蜉蝣', sell: 90, kind: 'bug' },
+  bug_shieldbug: { name: '椿象', sell: 35, kind: 'bug' },
+  bug_bellcricket: { name: '金鐘兒', sell: 140, kind: 'bug' },
+  bug_bagworm: { name: '蓑衣蟲', sell: 80, kind: 'bug' },
+  bug_winterlady: { name: '越冬瓢蟲', sell: 45, kind: 'bug' },
+  bug_springtail: { name: '雪跳蟲', sell: 180, kind: 'bug' },
+  bug_snowfly: { name: '雪蠍蛉', sell: 300, kind: 'bug' },
+  bug_sandhopper: { name: '沙跳蝦', sell: 40, kind: 'bug' },
+  bug_seaangel: { name: '海天使', sell: 1000, kind: 'bug' }
+} satisfies Record<string, Good>);
+Object.assign(EMOJI, {
+  fish_bitterling: '🐟', fish_snakehead: '🐟', fish_burbot: '🐟', fish_rivershrimp: '🦐', fish_anchovy: '🐟', fish_cuttle: '🦑', fish_saury: '🐟', fish_mullet: '🐟', seacucumber: '🥒', fish_oarfish: '🐉',
+  bug_bumblebee: '🐝', bug_inchworm: '🐛', bug_tigerbeetle: '🪲', bug_mayfly: '🪰', bug_shieldbug: '🪲', bug_bellcricket: '🦗', bug_bagworm: '🐛', bug_winterlady: '🐞', bug_springtail: '🦗', bug_snowfly: '🦟', bug_sandhopper: '🦐', bug_seaangel: '👼'
+});
+Object.assign(FROM, {
+  fish_bitterling: '農場的河（春天）', fish_snakehead: '農場的河（秋冬，釣魚 2 級）', fish_burbot: '農場的河（冬天，釣魚 4 級）', fish_rivershrimp: '後山瀑布潭（春夏秋）',
+  fish_anchovy: '海邊（春、冬）', fish_cuttle: '海邊（春天）', fish_saury: '海邊（秋天）', fish_mullet: '海邊（冬天）', seacucumber: '海邊（冬、春，釣魚 3 級）', fish_oarfish: '海邊（春天清晨 6～10 點，釣魚 7 級）',
+  bug_bumblebee: '農場、後山（春夏白天）', bug_inchworm: '後山（春天白天）', bug_tigerbeetle: '後山（春夏晴天，銅網以上）', bug_mayfly: '農場（春天傍晚 4～7 點）',
+  bug_shieldbug: '農場（秋天白天）', bug_bellcricket: '農場、後山（秋天晚上）', bug_bagworm: '後山（秋冬白天）', bug_winterlady: '農場、後山（冬天白天）',
+  bug_springtail: '後山（冬天下雪的白天）', bug_snowfly: '後山（冬天白天，銅網以上）', bug_sandhopper: '海邊（冬、春白天）', bug_seaangel: '海邊（冬天晚上，鐵網以上）'
+});
+
+/* 12-19 新牲畜（鵝、兔、鴿）的產物 */
+Object.assign(GOODS, {
+  goose_egg: { name: '鵝蛋', sell: 160, kind: 'animal' },
+  rabbit_fur: { name: '兔毛', sell: 200, kind: 'animal' },
+  pigeon_egg: { name: '鴿蛋', sell: 70, kind: 'animal' }
+} satisfies Record<string, Good>);
+Object.assign(EMOJI, { goose_egg: '🥚', rabbit_fur: '🐇', pigeon_egg: '🥚' });
+Object.assign(FROM, { goose_egg: '雞舍養鵝（兩天一顆）', rabbit_fur: '雞舍養兔（兩天一次）', pigeon_egg: '雞舍養鴿（每天）' });

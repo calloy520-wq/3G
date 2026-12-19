@@ -42,6 +42,11 @@ export const FISH: FishDef[] = [
   { k: 'fish_whitebait', seasons: [ 0, 3 ], w: 22, diff: 0.65, at: [ 'lake' ] },
   { k: 'fish_jelly', seasons: [ 1 ], w: 3, diff: 1.5, lv: 4, wx: 'sun', at: [ 'lake' ] },
   { k: 'fish_lenok', seasons: [ 3 ], w: 2.5, diff: 1.7, lv: 6, hours: [ 6, 10 ], at: [ 'lake' ] },
+  /* 12-19 第三波（她：「更多蟲~動物~魚」）：補春天、冬天 */
+  { k: 'fish_bitterling', seasons: [ 0 ], w: 18, diff: 0.6, at: [ 'river' ] },
+  { k: 'fish_snakehead', seasons: [ 2, 3 ], w: 6, diff: 1.3, lv: 2, at: [ 'river' ] },
+  { k: 'fish_burbot', seasons: [ 3 ], w: 5, diff: 1.45, lv: 4, at: [ 'river' ] },
+  { k: 'fish_rivershrimp', seasons: [ 0, 1, 2 ], w: 16, diff: 0.55, at: [ 'lake' ] },
   /* 12-18 她：「每季給不同的」→ 春天也有水裡的傳說（春：金鯉王＋梁祝雙蝶、夏：青龍＋金蟬、秋：玄龜＋促織大將軍、冬：鯨王＋冰魄鳳蝶） */
   { k: 'leg_carp', seasons: [ 0 ], w: 0, diff: 2.3, lv: 8, wx: 'sun', hours: [ 6, 10 ], at: [ 'river' ], boss: { name: '龍門金鯉王', drop: 'golden_scale', rod: 3, bite: 0.06, rumor: '老人家說，春天放晴的清晨（6～10 點），農場的河裡會有一尾金光閃閃的大鯉魚逆流而上，說是要去跳龍門。釣技要 8 級、竿子至少是鐵的才拉得住。', omen: '🐟 一大早，農場的河面上金光一閃，好像有什麼大東西逆流游過……', got: '🐟 一尾比人還長的金鯉衝出水面——牠在空中翻了個身，金鱗灑了妳一身，又一頭鑽回河裡往上游去了，只留下一片龍門金鱗。' } },
   { k: 'leg_turtle', seasons: [ 2 ], w: 0, diff: 2.3, lv: 9, wx: 'rain', at: [ 'river' ], boss: { name: '千年玄龜', drop: 'turtle_shell', rod: 3, bite: 0.05, rumor: '聽村裡的老人說，秋天下雨的日子，河裡有隻活了上千年的玄龜會浮上來透氣。釣技要有九成火候（9 級），竿子至少得是鐵的，不然牠一扯就斷。', omen: '🐢 下雨了。農場的河面上，好像有塊大石頭在慢慢移動……', got: '🐢 千年玄龜慢吞吞爬上岸，看了妳好久好久，留下一片玄龜甲，又慢慢游走了。' } },
@@ -59,6 +64,13 @@ export const SEA_FISH: FishDef[] = [ { k: 'fish_croaker', seasons: [ 0, 1, 2, 3 
   { k: 'fish_grouper', seasons: [ 1, 2 ], w: 4, diff: 1.45, lv: 4 },
   { k: 'urchin', seasons: [ 0, 3 ], w: 5, diff: 1.25, lv: 3 },
   { k: 'fish_marlin', seasons: [ 2 ], w: 0.6, diff: 2.15, lv: 8, wx: 'sun' },
+  /* 12-19 第三波：補春天、冬天的海 */
+  { k: 'fish_anchovy', seasons: [ 0, 3 ], w: 28, diff: 0.6 },
+  { k: 'fish_cuttle', seasons: [ 0 ], w: 10, diff: 1.2 },
+  { k: 'fish_saury', seasons: [ 2 ], w: 26, diff: 0.7 },
+  { k: 'fish_mullet', seasons: [ 3 ], w: 14, diff: 1.1 },
+  { k: 'seacucumber', seasons: [ 3, 0 ], w: 5, diff: 1.3, lv: 3 },
+  { k: 'fish_oarfish', seasons: [ 0 ], w: 0.8, diff: 2.0, lv: 7, hours: [ 6, 10 ] },
   { k: 'leg_whale', seasons: [ 3 ], w: 0, diff: 2.6, lv: 10, wx: 'sun', hours: [ 6, 9 ], boss: { name: '東海鯨王', drop: 'ambergris', rod: 4, bite: 0.06, rumor: '漁夫們都在傳：冬天放晴的清晨（6～9 點），東海鯨王會游到近海換氣。據說要釣技 10 級、玉竿才撐得住……就算撐住了，也會被拖著跑。', omen: '🐋 一大早，海面上遠遠噴起一道好高的水柱！', got: '🐋 竿子一沉——妳整個人被拖著跑了半個海灘！海面翻起一座小山，是鯨王！牠甩甩尾巴潛回深海，浪頭上漂來一塊龍涎香。' } } ];
 /* 蟲（12-18 擴充）：at＝在哪個地圖出現、hours＝幾點到幾點、wx＝天氣、w＝權重、odds＝一網抓到的機率（越稀有越會逃）、net＝捕蟲網要幾級。
    legend＝傳說（每年一次，抓到給 drop）、glow＝晚上會發光 */
@@ -97,6 +109,19 @@ export const BUGS: BugDef[] = [
   { k: 'bug_snowmoth', seasons: [ 3 ], at: [ 'hill' ], hours: NIGHT, w: 4, odds: 0.75, glow: true },
   { k: 'bug_ghostcrab', seasons: [ 0, 1, 2 ], at: [ 'beach' ], hours: NIGHT, w: 5, odds: 0.7 },
   { k: 'bug_horseshoe', seasons: [ 1 ], at: [ 'beach' ], hours: NIGHT, w: 1, odds: 0.5, net: 3 },
+  /* 12-19 第三波（她：「更多蟲」）：春天、冬天原本太少 */
+  { k: 'bug_bumblebee', seasons: [ 0, 1 ], at: [ 'farm', 'hill' ], hours: DAY, w: 9, odds: 0.85 },
+  { k: 'bug_inchworm', seasons: [ 0 ], at: [ 'hill' ], hours: DAY, w: 7, odds: 0.85 },
+  { k: 'bug_tigerbeetle', seasons: [ 0, 1 ], at: [ 'hill' ], hours: DAY, wx: 'sun', w: 2.5, odds: 0.65, net: 2 },
+  { k: 'bug_mayfly', seasons: [ 0 ], at: [ 'farm' ], hours: [ 16, 19 ], w: 6, odds: 0.8 },
+  { k: 'bug_shieldbug', seasons: [ 2 ], at: [ 'farm' ], hours: DAY, w: 9, odds: 0.85 },
+  { k: 'bug_bellcricket', seasons: [ 2 ], at: [ 'farm', 'hill' ], hours: NIGHT, w: 6, odds: 0.8 },
+  { k: 'bug_bagworm', seasons: [ 2, 3 ], at: [ 'hill' ], hours: DAY, w: 6, odds: 0.9 },
+  { k: 'bug_winterlady', seasons: [ 3 ], at: [ 'farm', 'hill' ], hours: DAY, w: 9, odds: 0.85 },
+  { k: 'bug_springtail', seasons: [ 3 ], at: [ 'hill' ], hours: DAY, wx: 'snow', w: 5, odds: 0.75 },
+  { k: 'bug_snowfly', seasons: [ 3 ], at: [ 'hill' ], hours: DAY, w: 2, odds: 0.6, net: 2 },
+  { k: 'bug_sandhopper', seasons: [ 3, 0 ], at: [ 'beach' ], hours: DAY, w: 7, odds: 0.8 },
+  { k: 'bug_seaangel', seasons: [ 3 ], at: [ 'beach' ], hours: NIGHT, w: 1, odds: 0.5, net: 3, glow: true },
   { k: 'bug_goldcicada', seasons: [ 1 ], at: [ 'hill' ], hours: [ 11, 14 ], wx: 'sun', w: 0.15, odds: 0.3, net: 4, glow: true, legend: { name: '金蟬', drop: 'cicada_shell', got: '✨ 網子罩住了金光——金蟬脫殼！牠溜了，網裡只剩一副金燦燦的蟬殼。', rumor: '聽說夏天大晴天的正午（11～14 點），後山樹上有一隻金光閃閃的蟬，叫聲特別清亮。網子要升到玉網才罩得住，而且牠很會溜。', omen: '✨ 今天好熱。後山的蟬叫聲裡，好像混著一聲特別清亮的……' } },
   { k: 'bug_general', seasons: [ 2 ], at: [ 'hill' ], hours: [ 19, 26 ], wx: 'sun', w: 0.15, odds: 0.3, net: 3, glow: true, legend: { name: '促織大將軍', drop: 'cricket_cage', got: '🦗 網子一罩——一隻披著金甲的大蟋蟀！牠振翅叫了三聲，聲音像在擂鼓，然後蹦進妳帶的竹籠裡不走了……原來竹籠早就變成一只金籠。', rumor: '鬥蟲的老行家說，秋天晴朗的晚上（7 點以後），後山草叢裡有一隻「促織大將軍」，叫聲像打鼓。網子要鐵網以上，而且牠跳得飛快。', omen: '🦗 秋夜要晴了。有人說昨晚後山的蟲叫聲裡，有一聲特別響，像在擂鼓……' } },
   { k: 'bug_frost', seasons: [ 3 ], at: [ 'hill' ], hours: [ 8, 16 ], wx: 'snow', w: 0.15, odds: 0.3, net: 4, glow: true, legend: { name: '冰魄鳳蝶', drop: 'frost_wings', got: '❄ 網子罩住一團冰藍色的光——是冰魄鳳蝶！牠停在妳指尖一下，翅膀上的霜花亮了亮，就化成雪片飛走了，網裡留下一對透明的冰魄蝶翼。', rumor: '傳說冬天下雪的白天（8～4 點），後山的雪地上會有一隻翅膀像冰晶的鳳蝶。要玉網才罩得住，雪一停牠就不見了。', omen: '❄ 下雪了。後山的雪地裡，好像有一點藍光在飄……' } },
@@ -104,7 +129,7 @@ export const BUGS: BugDef[] = [
 ];
 /* 一般、白天、不用升級網子的蟲：委託、行腳商、同伴「去抓蟲」用（螢火蟲另外加） */
 export const BUGS_BY_SEASON: Record<number, string[]> = Object.fromEntries([ 0, 1, 2, 3 ].map((s) => [ s, BUGS.filter((b) => b.seasons.includes(s) && b.hours === DAY && !b.wx && !b.net && !b.legend && b.w >= 8 && b.at.includes('farm')).map((b) => b.k) ]));
-export type AnimalKind = 'chicken' | 'cow' | 'sheep' | 'duck' | 'pig' | 'silkworm' | 'bee';
+export type AnimalKind = 'chicken' | 'cow' | 'sheep' | 'duck' | 'pig' | 'silkworm' | 'bee' | 'goose' | 'rabbit' | 'pigeon';
 export interface AnimalDef { name: string; price: number; home: 'coop' | 'barn' | 'silk' | 'hive'; product: string; every: number; size: number; still?: string; nofeed?: boolean; seasons?: number[]; }
 export const ANIMALS: Record<AnimalKind, AnimalDef> = {
   chicken: { name: '雞', price: 600, home: 'coop', product: 'egg', every: 1, size: 42 },
@@ -114,7 +139,11 @@ export const ANIMALS: Record<AnimalKind, AnimalDef> = {
   duck: { name: '鴨', price: 800, home: 'coop', product: 'duck_egg', every: 1, size: 40 },
   pig: { name: '豬', price: 1200, home: 'barn', product: 'mushroom', every: 1, size: 58 },
   silkworm: { name: '蠶', price: 1200, home: 'silk', product: 'silk', every: 1, size: 40, still: 'silkroom' },
-  bee: { name: '蜂箱', price: 1000, home: 'hive', product: 'honey', every: 2, size: 46, still: 'farm', nofeed: true, seasons: [ 0, 1, 2 ] }
+  bee: { name: '蜂箱', price: 1000, home: 'hive', product: 'honey', every: 2, size: 46, still: 'farm', nofeed: true, seasons: [ 0, 1, 2 ] },
+  /* 12-19 她：「更多動物」→ 鵝、兔、鴿都住雞舍（跟雞鴨共用格數），吃草料 */
+  goose: { name: '鵝', price: 900, home: 'coop', product: 'goose_egg', every: 2, size: 50 },
+  rabbit: { name: '兔', price: 1000, home: 'coop', product: 'rabbit_fur', every: 2, size: 38 },
+  pigeon: { name: '鴿', price: 500, home: 'coop', product: 'pigeon_egg', every: 1, size: 34 }
 };
 export const HOME_CAP: Record<string, number> = { coop: 8, barn: 4, silk: 3, hive: Infinity };
 /* 大穀倉（12-17 她定：牛棚、羊圈、豬圈合成一間，裡面分牛欄、羊欄、豬欄）：
@@ -132,8 +161,8 @@ export const KIND_BUILD: Record<string, string> = { sheep: 'fold', pig: 'sty', s
 export const HOME_NAME: Record<string, string> = { coop: '雞舍', barn: '大穀倉', silk: '蠶房', hive: '農場（自己擺）' };
 /* 吃什麼：蠶吃桑葉（12-17 她說蠶吃草料很怪），其他吃草料 */
 export const FOOD_OF = (kind: string) => (kind === 'silkworm' ? 'mulberry_leaf' : 'grass');
-export const ANIMAL_SELL: Record<string, number> = { chicken: 380, chick: 200, cow: 900, sheep: 650, duck: 450, pig: 700, silkworm: 700, bee: 600 };
-export const PRODUCT_EMOJI: Record<string, string> = { egg: '🥚', milk: '🥛', wool: '🧶', duck_egg: '🥚', mushroom: '🍄', silk: '🪡', honey: '🍯' };
+export const ANIMAL_SELL: Record<string, number> = { chicken: 380, chick: 200, cow: 900, sheep: 650, duck: 450, pig: 700, silkworm: 700, bee: 600, goose: 500, rabbit: 550, pigeon: 300 };
+export const PRODUCT_EMOJI: Record<string, string> = { egg: '🥚', milk: '🥛', wool: '🧶', duck_egg: '🥚', mushroom: '🍄', silk: '🪡', honey: '🍯', goose_egg: '🥚', rabbit_fur: '🐇', pigeon_egg: '🥚' };
 export const NEST_MAX = 12, HATCH_SLOTS = 2, HATCH_DAYS = 3, CHICK_DAYS = 5, CAN_MAX = 30;
 export type ToolId = 'hoe' | 'can' | 'axe' | 'pick' | 'rod' | 'net';
 export const TOOLS: Record<ToolId, { name: string; ic: string }> = {

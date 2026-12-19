@@ -558,7 +558,10 @@ const BUG_LOOK: Record<string, [string, string, string]> = {   /* [樣子, 主�
   bug_seafirefly: ['dot', '#7adcff', '#bff0ff'], bug_goldcicada: ['wing', '#f2c230', 'rgba(255,240,170,0.85)'], bug_lovers: ['wing', '#e87ab0', '#7ac0e8'], bug_general: ['hop', '#c8962a', '#6a4a1a'], bug_frost: ['wing', '#bfeaff', '#6ab8e8'],
   bug_cabbagewhite: ['wing', '#f6f6ee', '#8a8a80'], bug_damsel: ['fly2', '#2a9ad0', 'rgba(220,240,255,0.7)'], bug_strider: ['crawl', '#4a4038', '#2a2420'],
   bug_chafer: ['shell', '#3aa86a', '#c0a030'], bug_longhorn: ['shell', '#1a1a1a', '#e8e8e8'], bug_stick: ['hop', '#8a7a4a', '#5a4a2a'],
-  bug_jewel: ['shell', '#2ac08a', '#d24ab0'], bug_snowmoth: ['wing', '#f2f6ff', '#c8d8ea'], bug_ghostcrab: ['crab', '#e8d8b0', '#b09870'], bug_horseshoe: ['shell', '#6a5a3a', '#3a3020']
+  bug_jewel: ['shell', '#2ac08a', '#d24ab0'], bug_snowmoth: ['wing', '#f2f6ff', '#c8d8ea'], bug_ghostcrab: ['crab', '#e8d8b0', '#b09870'], bug_horseshoe: ['shell', '#6a5a3a', '#3a3020'],
+  bug_bumblebee: ['fly2', '#f0c030', 'rgba(240,240,255,0.75)'], bug_inchworm: ['worm', '#8acb4a', '#5a8a2a'], bug_tigerbeetle: ['shell', '#1a8a6a', '#e0d060'], bug_mayfly: ['fly2', '#e8dcb0', 'rgba(255,255,240,0.7)'],
+  bug_shieldbug: ['shell', '#5a8a3a', '#a0b050'], bug_bellcricket: ['hop', '#3a2a1a', '#8a6a3a'], bug_bagworm: ['worm', '#8a6a40', '#5a4020'], bug_winterlady: ['crawl', '#e04a2a', '#222'],
+  bug_springtail: ['hop', '#3a3a4a', '#8a8aa0'], bug_snowfly: ['hop', '#2a2a2a', '#6a6a7a'], bug_sandhopper: ['hop', '#e0c8a0', '#b09060'], bug_seaangel: ['dot', '#c8eaff', '#ffb0c8']
 };
 export function drawBugIcon(ctx: Ctx, b: Bug, x: number, y: number, f: number) {
   const d = BUG_DEFS.find((q) => q.k === b.k), [shape, c1, c2] = BUG_LOOK[b.k] || ['wing', '#f0a14a', '#3a2a1a'];
