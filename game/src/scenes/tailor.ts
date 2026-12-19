@@ -89,7 +89,9 @@ function keepMain(p: Uint8ClampedArray, W: number, H: number) {
   for (let i = 0; i < W * H; i++) if (lab[i] && !keep[lab[i] - 1]) p[i * 4 + 3] = 0;
 }
 /* 一張橫的三格圖切成三格：找出整條都是深色的分隔線，切在線的兩邊；找不到就平均切三等分、各內縮一點 */
+let lastLines = 3;   /* 上一張三格圖真的找到幾條分隔線（找不到＝畫師可能只畫了兩格） */
 function split3(im: HTMLImageElement): HTMLCanvasElement[] {
+  lastLines = 0;
   const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!; x.drawImage(im, 0, 0);
   const p = x.getImageData(0, 0, W, H).data, dark = (i: number) => p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] < 240;
@@ -103,8 +105,8 @@ function split3(im: HTMLImageElement): HTMLCanvasElement[] {
     const grow = (i: number, r: number): [number, number] => { let a = i, b = i; while (a > lo && colLine(a - 1, r)) a--; while (b < hi && colLine(b + 1, r)) b++; return [a - 2, b + 3]; };
     /* 找離 t 最近的一條：先找直線，再放寬到容許歪 16 像素 */
     const near = (r: number) => { let best = -1; for (let i = lo; i <= hi; i++) if (colLine(i, r) && (best < 0 || Math.abs(i - t) < Math.abs(best - t))) best = i; return best; };
-    const s0 = near(0); if (s0 >= 0) return grow(s0, 8);   /* 直線找到了，再容許歪 8 像素往兩邊擴，彎一點的地方不會留一截 */
-    const s1 = near(16); if (s1 >= 0) return grow(s1, 16);
+    const s0 = near(0); if (s0 >= 0) { lastLines++; return grow(s0, 8); }   /* 直線找到了，再容許歪 8 像素往兩邊擴，彎一點的地方不會留一截 */
+    const s1 = near(16); if (s1 >= 0) { lastLines++; return grow(s1, 16); }
     /* 沒畫線：改切在附近最空白的那一直條（兩個人物中間），不平均切 */
     let best = Math.round(t), bn = H;
     for (let i = Math.round(t - W / 8); i <= Math.round(t + W / 8); i++) { let n = 0; for (let j = 0; j < H; j += 2) if (dark(j * W + i) || p[(j * W + i) * 4] + p[(j * W + i) * 4 + 1] + p[(j * W + i) * 4 + 2] < 690) n++; if (n < bn) { bn = n; best = i; } }
@@ -278,8 +280,11 @@ function heroSheet(g: Host, w: Work) {
     { text: '不要了', cls: 'ghost', onClick: () => { toast('沒有扣布料'); } }]);
 }
 /* 把一張三格圖切好、去背，放進對應的格子；only 有給就只換那一格 */
-async function stripInto(w: Work, k: Strip, job: string, only?: string) {
-  const parts = split3(await fetchImg(job, k)).map((c) => cutWhite(c));
+async function stripInto(w: Work, k: Strip, job: string, only?: string, again = true) {
+  const cols = split3(await fetchImg(job, k));
+  /* 12-19 正式版實測：畫師偶爾只畫兩格（澆水和捕蟲擠成一格），切出來會有一格沒有人。找不到分隔線就自動重畫這張一次 */
+  if (lastLines < 2 && again) { const j2 = await until(await post({ job: w.job, step: k, model: model() }), () => {}); w.job = j2; return stripInto(w, k, j2, only, false); }
+  const parts = cols.map((c) => cutWhite(c));
   /* 縮到遊戲用的大小：以走路圖的高度為準，其他姿勢照同一個比例（拿竿子的會比較高、蹲下的比較矮） */
   const base = (k === 'A' && (!only || only === 'walk') ? parts[0].ch : w.cells.walk?.ch) || parts[0].ch;
   STRIPS[k].forEach((p, i) => {
