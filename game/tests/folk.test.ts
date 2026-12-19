@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { newGame } from '../src/core/state';
+import { folk, folkCount, stepFolk } from '../src/scenes/folk';
+import { PROJECTS } from '../src/core/spend';
+import { weatherOf } from '../src/core/calendar';
+import { buildVillage } from '../src/world/villageMap';
+import { buildBeach, buildHill } from '../src/world/wildMaps';
+import { at, SOLID } from '../src/world/types';
+
+/* 12-19 路人街坊：不能互動、不存檔；鎮上建設越多人越多，每張圖最多 10 個 */
+const sunny = (from: number) => { let d = from; while (weatherOf(d) !== 'sun') d++; return d; };
+describe('路人街坊', () => {
+  it('人數：鎮上 4 起跳、每項建設 +1、最多 10；海邊後山也有；農場沒有', () => {
+    const S = newGame('小禾', 'player', 1); S.day = sunny(5); S.minutes = 10 * 60;
+    expect(folkCount(S, 'village')).toBe(4);
+    for (const p of PROJECTS.slice(0, 3)) S.story['pj_' + p.k] = 1;
+    expect(folkCount(S, 'village')).toBe(7);
+    for (const p of PROJECTS) S.story['pj_' + p.k] = 1;
+    expect(folkCount(S, 'village')).toBe(10);
+    expect(folkCount(S, 'hill')).toBe(3);
+    expect(folkCount(S, 'beach')).toBeGreaterThanOrEqual(3);
+    expect(folkCount(S, 'farm')).toBe(0);
+    expect(folkCount(S, 'house')).toBe(0);
+    S.minutes = 23 * 60;
+    expect(folkCount(S, 'village')).toBe(2);
+    expect(folkCount(S, 'hill')).toBe(0);
+  });
+  it('走一陣子都待在路上／沙灘，不跑進牆、水裡，也不寫進存檔', () => {
+    for (const [M, floor] of [[buildVillage(), 'pqb'], [buildBeach(), 'ap'], [buildHill(), 'pg']] as const) {
+      const S = newGame('小禾', 'player', 1); S.day = sunny(40); S.minutes = 11 * 60; S.map = M.id as typeof S.map;
+      const before = JSON.stringify(S);
+      const ok = (x: number, y: number) => !SOLID.has(at(M, x, y));
+      for (let i = 0; i < 600; i++) {
+        stepFolk(S, M, 0.1, ok);
+        for (const f of folk(M.id)) for (const [x, y] of [[Math.floor(f.x), Math.floor(f.y)], [Math.ceil(f.x), Math.ceil(f.y)]]) expect(floor.includes(at(M, x, y)), M.id + ' ' + x + ',' + y).toBe(true);
+      }
+      expect(folk(M.id).length).toBe(folkCount(S, M.id));
+      expect(JSON.stringify(S)).toBe(before);
+    }
+  });
+});
